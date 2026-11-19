@@ -58,3 +58,33 @@ export function key<K extends string>(
   }
   return target
 }
+
+/**
+ * 定义依原生顺序赋值的双轴或四边缩写。
+ * @example directionalKey('gap', [key('row-gap'), key('column-gap')], isLiteralLength)
+ */
+export function directionalKey<K extends string>(
+  name: K,
+  longhands:
+    | readonly [JSSKeyDefinition, JSSKeyDefinition]
+    | readonly [JSSKeyDefinition, JSSKeyDefinition, JSSKeyDefinition, JSSKeyDefinition],
+  isLiteral: (value: unknown) => boolean,
+): JSSKeyDefinition<K> {
+  const positions = longhands.length === 2
+    ? [[0, 0], [0, 1]]
+    : [[0, 0, 0, 0], [0, 1, 0, 1], [0, 1, 2, 1], [0, 1, 2, 3]]
+  return key(name, { shorthand: { longhands, positions, isLiteral } })
+}
+
+/** 识别可直接独立赋值的常用长度和百分比字面量。 */
+export function isLiteralLength(
+  value: unknown,
+  { negative = false, percentage = true } = {},
+): boolean {
+  return value === 0 || (
+    typeof value === 'string' &&
+    (negative || !value.startsWith('-')) &&
+    (percentage || !value.endsWith('%')) &&
+    /^[+-]?(?:0|(?:\d+(?:\.\d+)?|\.\d+)(?:px|em|rem|%))$/i.test(value)
+  )
+}

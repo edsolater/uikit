@@ -5,8 +5,7 @@
  *
  * 让同一用途的声明在一处查找与维护。
  */
-import { key } from '@/style-system/key-definition'
-import { isString } from '@edsolater/fnkit'
+import { directionalKey, isLiteralLength, key } from '@/style-system/key-definition'
 
 export const $paddingBlockEnd = key('padding-block-end')
 
@@ -24,45 +23,23 @@ export const $paddingRight = key('padding-right')
 
 export const $paddingTop = key('padding-top')
 
-const isPaddingLength = (value: unknown): boolean =>
-  value === 0 ||
-  (isString(value) &&
-    /^(?:0|(?:\d+(?:\.\d+)?|\.\d+)(?:px|em|rem|%))$/i.test(value))
+export const $padding = directionalKey(
+  'padding',
+  [$paddingTop, $paddingRight, $paddingBottom, $paddingLeft],
+  value => isLiteralLength(value),
+)
 
-export const $padding = key('padding', {
-  shorthand: {
-    longhands: [$paddingTop, $paddingRight, $paddingBottom, $paddingLeft],
-    positions: [
-      [0, 0, 0, 0],
-      [0, 1, 0, 1],
-      [0, 1, 2, 1],
-      [0, 1, 2, 3],
-    ],
-    isLiteral: isPaddingLength,
-  },
-})
+export const $paddingBlock = directionalKey(
+  'padding-block',
+  [$paddingBlockStart, $paddingBlockEnd],
+  value => isLiteralLength(value),
+)
 
-export const $paddingBlock = key('padding-block', {
-  shorthand: {
-    longhands: [$paddingBlockStart, $paddingBlockEnd],
-    positions: [
-      [0, 0],
-      [0, 1],
-    ],
-    isLiteral: isPaddingLength,
-  },
-})
-
-export const $paddingInline = key('padding-inline', {
-  shorthand: {
-    longhands: [$paddingInlineStart, $paddingInlineEnd],
-    positions: [
-      [0, 0],
-      [0, 1],
-    ],
-    isLiteral: isPaddingLength,
-  },
-})
+export const $paddingInline = directionalKey(
+  'padding-inline',
+  [$paddingInlineStart, $paddingInlineEnd],
+  value => isLiteralLength(value),
+)
 
 /** 内部留白的 CSS 原名与具名 Key 对应表。 */
 export const paddingKeys = {

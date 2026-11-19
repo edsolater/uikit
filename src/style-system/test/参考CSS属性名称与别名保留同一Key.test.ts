@@ -156,7 +156,7 @@ test('同名登记保留首个对象与组合协议，内建别名不能被不�
   ])
   try {
     expect(compileCSS()).toContain('registry-first-total: 2;')
-    expect(compileCSS()).toContain('padding-top: 1px, 2px;')
+    expect(compileCSS()).toContain('padding-top: 1px;\npadding-top: 2px;')
   } finally {
     handle.remove()
   }

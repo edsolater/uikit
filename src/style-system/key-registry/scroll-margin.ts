@@ -5,19 +5,13 @@
  *
  * 让同一用途的声明在一处查找与维护。
  */
-import { key } from '@/style-system/key-definition'
-
-export const $scrollMargin = key('scroll-margin')
-
-export const $scrollMarginBlock = key('scroll-margin-block')
+import { directionalKey, isLiteralLength, key } from '@/style-system/key-definition'
 
 export const $scrollMarginBlockEnd = key('scroll-margin-block-end')
 
 export const $scrollMarginBlockStart = key('scroll-margin-block-start')
 
 export const $scrollMarginBottom = key('scroll-margin-bottom')
-
-export const $scrollMarginInline = key('scroll-margin-inline')
 
 export const $scrollMarginInlineEnd = key('scroll-margin-inline-end')
 
@@ -28,6 +22,27 @@ export const $scrollMarginLeft = key('scroll-margin-left')
 export const $scrollMarginRight = key('scroll-margin-right')
 
 export const $scrollMarginTop = key('scroll-margin-top')
+
+const isScrollMarginLength = (value: unknown): boolean =>
+  isLiteralLength(value, { negative: true, percentage: false })
+
+export const $scrollMargin = directionalKey(
+  'scroll-margin',
+  [$scrollMarginTop, $scrollMarginRight, $scrollMarginBottom, $scrollMarginLeft],
+  isScrollMarginLength,
+)
+
+export const $scrollMarginBlock = directionalKey(
+  'scroll-margin-block',
+  [$scrollMarginBlockStart, $scrollMarginBlockEnd],
+  isScrollMarginLength,
+)
+
+export const $scrollMarginInline = directionalKey(
+  'scroll-margin-inline',
+  [$scrollMarginInlineStart, $scrollMarginInlineEnd],
+  isScrollMarginLength,
+)
 
 /** 滚动目标外扩区的 CSS 原名与具名 Key 对应表。 */
 export const scrollMarginKeys = {

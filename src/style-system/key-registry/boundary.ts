@@ -5,7 +5,7 @@
  *
  * 让同一用途的声明在一处查找与维护。
  */
-import { key } from '@/style-system/key-definition'
+import { directionalKey, isLiteralLength, key } from '@/style-system/key-definition'
 
 export const $border = key('border')
 
@@ -44,8 +44,6 @@ export const $borderBottomRightRadius = key('border-bottom-right-radius')
 export const $borderBottomStyle = key('border-bottom-style')
 
 export const $borderBottomWidth = key('border-bottom-width')
-
-export const $borderColor = key('border-color')
 
 export const $borderEndEndRadius = key('border-end-end-radius')
 
@@ -111,8 +109,6 @@ export const $borderStartEndRadius = key('border-start-end-radius')
 
 export const $borderStartStartRadius = key('border-start-start-radius')
 
-export const $borderStyle = key('border-style')
-
 export const $borderTop = key('border-top')
 
 export const $borderTopColor = key('border-top-color')
@@ -124,8 +120,6 @@ export const $borderTopRightRadius = key('border-top-right-radius')
 export const $borderTopStyle = key('border-top-style')
 
 export const $borderTopWidth = key('border-top-width')
-
-export const $borderWidth = key('border-width')
 
 /**
  * 同址阴影声明使用默认逗号数组组合；组合值是否有效由浏览器判断。
@@ -182,6 +176,27 @@ export const $outlineStyle = key('outline-style')
 
 /** outline-width Key，设置轮廓线厚度。 */
 export const $outlineWidth = key('outline-width')
+
+export const $borderColor = directionalKey(
+  'border-color',
+  [$borderTopColor, $borderRightColor, $borderBottomColor, $borderLeftColor],
+  value => typeof value === 'string' &&
+    /^(?:#(?:[a-f0-9]{3,4}|[a-f0-9]{6}|[a-f0-9]{8})|transparent|currentcolor)$/i.test(value),
+)
+
+export const $borderStyle = directionalKey(
+  'border-style',
+  [$borderTopStyle, $borderRightStyle, $borderBottomStyle, $borderLeftStyle],
+  value => typeof value === 'string' &&
+    /^(?:none|hidden|dotted|dashed|solid|double|groove|ridge|inset|outset)$/i.test(value),
+)
+
+export const $borderWidth = directionalKey(
+  'border-width',
+  [$borderTopWidth, $borderRightWidth, $borderBottomWidth, $borderLeftWidth],
+  value => isLiteralLength(value, { percentage: false }) ||
+    (typeof value === 'string' && /^(?:thin|medium|thick)$/i.test(value)),
+)
 
 /** 盒子外框的 CSS 原名与具名 Key 对应表。 */
 export const boundaryKeys = {

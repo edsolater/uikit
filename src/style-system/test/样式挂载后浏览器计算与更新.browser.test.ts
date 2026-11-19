@@ -53,6 +53,18 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
+test('重复 margin 缩写与长属性保留浏览器的原生回退', () => {
+  handles.push(rules('.example', [
+    [$margin, '8px -12px'],
+    [$margin, 'invalid-margin'],
+    ['margin-left', '5px'],
+    ['margin-left', 'invalid-margin'],
+  ]))
+  root.mount()
+  const css = getComputedStyle(element)
+  expect([css.marginTop, css.marginRight, css.marginLeft]).toEqual(['8px', '-12px', '5px'])
+})
+
 test.each([false, true])('展开后保留 padding-left 的浏览器层叠顺序（独立项在前：%s）', leftFirst => {
   const padding = [$padding, valueSequence('8px', '24px')] as const
   const left = ['padding-left', '5px'] as const
@@ -416,13 +428,13 @@ test('交错条件块不能提前合并，否则会改变简写与详细属性�
 test('原生同名声明默认组合，浏览器忽略无效的组合值', () => {
   handles.push(
     rules('.example', [
-      [key('margin-left'), '7px'],
-      [key('margin-left'), '不是合法长度'],
+      [key('outline-offset'), '7px'],
+      [key('outline-offset'), '不是合法长度'],
     ]),
   )
   root.mount()
-  expect(style.textContent).toContain('margin-left: 7px, 不是合法长度;')
-  expect(getComputedStyle(element).marginLeft).toBe('0px')
+  expect(style.textContent).toContain('outline-offset: 7px, 不是合法长度;')
+  expect(getComputedStyle(element).outlineOffset).toBe('0px')
 })
 
 test('同名函数的完整依赖由后一个定义接管，不残留旧局部变量', () => {

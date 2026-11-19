@@ -5,9 +5,7 @@
  *
  * 让同一用途的声明在一处查找与维护。
  */
-import { key } from '@/style-system/key-definition'
-
-export const $overflow = key('overflow')
+import { directionalKey, key } from '@/style-system/key-definition'
 
 export const $overflowBlock = key('overflow-block')
 
@@ -18,6 +16,12 @@ export const $overflowInline = key('overflow-inline')
 export const $overflowX = key('overflow-x')
 
 export const $overflowY = key('overflow-y')
+
+export const $overflow = directionalKey(
+  'overflow',
+  [$overflowX, $overflowY],
+  value => typeof value === 'string' && /^(?:visible|hidden|clip|scroll|auto)$/i.test(value),
+)
 
 /** 盒内溢出的 CSS 原名与具名 Key 对应表。 */
 export const overflowKeys = {

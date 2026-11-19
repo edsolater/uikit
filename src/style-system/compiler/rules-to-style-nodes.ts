@@ -105,9 +105,10 @@ function expandKey(key: JSSKey, value: TokenInput): Rules | undefined {
       part === omit ||
       (isToken(part) && part.state?.values().some(rule => rule === omit)),
   )
-  const { longhands, positions, isLiteral } = target.shorthand
+  const shorthand = target.shorthand
+  const { longhands, positions } = shorthand
   // 无显式省略时，未确定语义的原生值仍交给浏览器解析。
-  if (!explicitOmit && !parts.every(isLiteral)) return
+  if (!explicitOmit && !parts.every(part => shorthand.isLiteral(part))) return
   const mapping = positions[parts.length - 1]
   if (mapping)
     return longhands.map((longhand, index) => [

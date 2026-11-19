@@ -9,7 +9,7 @@ import { assert } from '@edsolater/fnkit'
 import type { Rules } from '../../rule'
 import { createASTController, ASTSession } from '../ast-controller'
 import { ResourceCompilation } from './resource-compilation'
-import { compactShorthands, Join } from './join'
+import { Join } from './join'
 import { NodeCompilation } from './node-compilation'
 import type { JSSStyleNode, JSSContentNode } from '../contracts'
 import { TokenCompilation } from '../../token/compilation'
@@ -41,6 +41,6 @@ export function styleNodesToContentNodes(
     if (tokens.settle()) continue
     if (session.updateSettlement()) continue
     if (join.update()) continue
-    return compactShorthands(nodes.outputs(node => join.isOutput(node)))
+    return join.compactShorthands(nodes.outputs(node => join.isOutput(node)))
   }
 }

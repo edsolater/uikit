@@ -306,8 +306,9 @@ test('对象与字符串条目混入嵌套 Iterable 后保留声明顺序和内�
       ([, key, text]) => [key, text],
     ),
   ).toEqual([
+    ['margin', '1px'],
     ['margin-left', '2px'],
-    ['margin', '1px, 3px'],
+    ['margin', '3px'],
   ])
   expect(css).toContain('--ordered-local: red;')
   expect(css).toContain('padding: 4px;')
@@ -630,7 +631,7 @@ test('原生简写原样保留，复合字段由内容函数编译', () => {
   expect(css).toContain('border: none')
 })
 
-test('简写与详细属性保持相对顺序，同名声明在末项合并', () => {
+test('留白缩写与长属性依原声明顺序分别输出', () => {
   handles.push(
     rules('.Native', [
       [key('padding'), '2px 4px'],
@@ -644,8 +645,9 @@ test('简写与详细属性保持相对顺序，同名声明在末项合并', ()
       ([, name, text]) => [name, text],
     ),
   ).toEqual([
+    ['padding', '2px 4px'],
     ['padding-left', '8px'],
-    ['padding', '2px 4px, 10px'],
+    ['padding', '10px'],
   ])
   expect(compileCSS()).toContain('future-property: native-value;')
 })

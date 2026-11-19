@@ -9,11 +9,41 @@ import { rulesToStyleNodes } from '../compiler/rules-to-style-nodes'
 import { createJSSContent, type JSSContent } from '../content'
 import { key, propertyName } from '../key'
 import { declare } from '../operations/declare'
-import { omit, rule } from '../rule'
+import { omit, rule, rules } from '../rule'
 import { valueSequence } from '../pieces/token-factory/list'
 import { $padding, $paddingBlock, $paddingInline } from '../key-registry'
 
 const compositionA = stateCondition('&:where([data-a])')
+
+test('公开规则保留 margin 的负数、auto 与逐项省略', () => {
+  const handle = rules('.ShorthandMargin', {
+    margin: valueSequence('-8px', 'auto'),
+    'margin-inline': valueSequence(omit, 'auto'),
+  })
+  try {
+    expect(compileCSS()).toContain(
+      '.ShorthandMargin {\nmargin: -8px auto;\nmargin-inline-end: auto;\n}',
+    )
+  } finally {
+    handle.remove()
+  }
+})
+
+test.each([
+  ['inset-inline', ['inset-inline-start', 'inset-inline-end'], ['auto', '-2px']],
+  ['scroll-margin-block', ['scroll-margin-block-start', 'scroll-margin-block-end'], ['-3px', '7px']],
+  ['scroll-padding-inline', ['scroll-padding-inline-start', 'scroll-padding-inline-end'], ['auto', '5%']],
+  ['gap', ['row-gap', 'column-gap'], ['normal', '2rem']],
+  ['overflow', ['overflow-x', 'overflow-y'], ['hidden', 'auto']],
+  ['overscroll-behavior', ['overscroll-behavior-x', 'overscroll-behavior-y'], ['contain', 'none']],
+  ['border-width', ['border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width'], ['thin', '2px', 'thin', '2px']],
+])('注册的 %s 使用自己的长属性顺序展开和合并', (keyName, sides, values) => {
+  const scope = [condition('.DirectionalKey')]
+  const source: Parameters<typeof compileRules>[0] = [[scope, keyName, valueSequence(...values)]]
+  expect(rulesToStyleNodes(source).map(node => [propertyName(node.key!), node.content]))
+    .toEqual(sides.map((side, index) => [side, values[index]]))
+  expect(compileRules(source)).toBe(`.DirectionalKey {\n${keyName}: ${values.slice(0, 2).join(' ')};\n}`)
+})
 
 test('单值 min-height 在正常状态输出，plain 时让出完整声明', () => {
   const scope = [condition('.Example')]

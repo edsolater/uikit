@@ -700,13 +700,13 @@ test('聚合后的来源跨过其他属性移动，结果仍紧跟最后来源',
 })
 
 test('默认 Key 将重复声明合为一条逗号数组', () => {
-  const plain = key('margin-left')
+  const plain = key('outline-offset')
   const css = compileRules([
     [[condition('.Plain')], plain, '7px'],
     [[condition('.Plain')], plain, '不是合法长度'],
   ])
-  expect(css).toContain('margin-left: 7px, 不是合法长度;')
-  expect(css.match(/margin-left:/g)).toHaveLength(1)
+  expect(css).toContain('outline-offset: 7px, 不是合法长度;')
+  expect(css.match(/outline-offset:/g)).toHaveLength(1)
 })
 
 test('阴影关键词与其他内容按相同数组规则输出，CSS 有效性留给浏览器', () => {

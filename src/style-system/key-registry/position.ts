@@ -5,7 +5,7 @@
  *
  * 让同一用途的声明在一处查找与维护。
  */
-import { key } from '@/style-system/key-definition'
+import { directionalKey, isLiteralLength, key } from '@/style-system/key-definition'
 
 export const $anchorName = key('anchor-name')
 
@@ -25,15 +25,9 @@ export const $positionVisibility = key('position-visibility')
 
 export const $bottom = key('bottom')
 
-export const $inset = key('inset')
-
-export const $insetBlock = key('inset-block')
-
 export const $insetBlockEnd = key('inset-block-end')
 
 export const $insetBlockStart = key('inset-block-start')
-
-export const $insetInline = key('inset-inline')
 
 export const $insetInlineEnd = key('inset-inline-end')
 
@@ -46,6 +40,27 @@ export const $position = key('position')
 export const $right = key('right')
 
 export const $top = key('top')
+
+const isInsetValue = (value: unknown): boolean =>
+  value === 'auto' || isLiteralLength(value, { negative: true })
+
+export const $inset = directionalKey(
+  'inset',
+  [$top, $right, $bottom, $left],
+  isInsetValue,
+)
+
+export const $insetBlock = directionalKey(
+  'inset-block',
+  [$insetBlockStart, $insetBlockEnd],
+  isInsetValue,
+)
+
+export const $insetInline = directionalKey(
+  'inset-inline',
+  [$insetInlineStart, $insetInlineEnd],
+  isInsetValue,
+)
 
 /** 位置的 CSS 原名与具名 Key 对应表。 */
 export const positionKeys = {
