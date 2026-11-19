@@ -8,6 +8,7 @@
   "module": "./dist/index.js",
   "types": "./dist/index.d.ts",
   "sideEffects": [
+    "./dist/index.js",
     "**/*.css",
     "**/*.style.ts",
     "**/*.style.js"

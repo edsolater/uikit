@@ -23,6 +23,7 @@ import { contentLayout } from '../pieces/mixins/content'
 import { motionDuration } from '../pieces/tokens/motion'
 import { lineColor } from '../pieces/tokens/color/colors'
 import { stateCondition } from '../state-condition'
+import { valueSequence } from '../pieces/token-factory/list'
 
 const testLarge = stateCondition('&[data-large]')
 const testMedia = stateCondition('@media (width > 1px)')
@@ -50,6 +51,16 @@ afterEach(() => {
   element.remove()
   style.remove()
   vi.restoreAllMocks()
+})
+
+test.each([false, true])('展开后保留 padding-left 的浏览器层叠顺序（独立项在前：%s）', leftFirst => {
+  const padding = [$padding, valueSequence('8px', '24px')] as const
+  const left = ['padding-left', '5px'] as const
+  handles.push(rules('.example', leftFirst ? [left, padding] : [padding, left]))
+  root.mount()
+  const css = getComputedStyle(element)
+  expect([css.paddingTop, css.paddingRight, css.paddingBottom, css.paddingLeft])
+    .toEqual(['8px', '24px', '8px', leftFirst ? '24px' : '5px'])
 })
 
 test('简写与长属性覆盖生效，变量注册与局部定义沿同一次编译', () => {

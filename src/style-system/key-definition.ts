@@ -11,6 +11,13 @@ import type { TokenInput } from '@/style-system/token/core'
 /** 原生属性名称。 */
 export interface JSSKeyObject {
   toCSSString(): string
+  /** 长属性按 CSS 方向排序，各输入长度对应每个方向的值下标。 */
+  shorthand?: {
+    longhands: readonly JSSKeyDefinition[]
+    positions: readonly (readonly number[])[]
+    /** 判断原始值是否为可安全独立展开、再组成缩写的一项。 */
+    isLiteral(value: unknown): boolean
+  }
   /** 同完整地址的声明等级；普通 Key 省略时为最高档 999。 */
   priority?: number
   /**
@@ -42,7 +49,7 @@ export interface JSSKeyDefinition<
  */
 export function key<K extends string>(
   name: K,
-  options?: Pick<JSSKeyObject, 'join'>,
+  options?: Pick<JSSKeyObject, 'join' | 'shorthand'>,
 ): JSSKeyDefinition<K> {
   const target: JSSKeyDefinition<K> = {
     name,

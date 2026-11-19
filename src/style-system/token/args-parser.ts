@@ -27,6 +27,7 @@ import {
   type StateConditionInput,
 } from '../state-condition'
 import { resolveStateCondition } from '../state-condition-registry'
+import { omit } from '../rule'
 
 /** 默认内容中的普通函数是生产器，只能返回内容链可消费的输入。 */
 export type TokenDefaultInput<T extends TokenData> = T extends JSSContent
@@ -80,6 +81,11 @@ export function parseTokenArgs<T extends TokenData>(
         'Token 状态必须是可编译内容或状态回调。',
       )
       const resolved = resolveStateCondition(inputCondition)
+      if (rule === omit)
+        assert(
+          !resolved.header.trimStart().startsWith('@'),
+          'Token 的 omit 状态必须使用同一主体的选择器。',
+        )
       states.set(resolved.header, [resolved, rule])
     }
   return {

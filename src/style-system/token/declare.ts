@@ -25,6 +25,7 @@ import type { ContentView } from '../content'
 import { cssCustomProperty, cssOperation, type CSSCustomProperty } from './css'
 
 import type { ASTController, JSSStyleNode } from '../compiler/contracts'
+import { omit } from '../rule'
 
 /** 修改链绑定的真实声明及其结果；不持有局部依赖投影。 */
 export interface CSSDefinition {
@@ -347,6 +348,7 @@ function publishHomeStates(
   const node = definition.node
   let anchor = definition.node
   for (const [state, rule] of states ?? []) {
+    if (rule === omit) continue
     const path = appendStateCondition(node.conditionPath, state)
     const content: JSSContent = cssOperation((context, controller) => {
       let base = baseContent

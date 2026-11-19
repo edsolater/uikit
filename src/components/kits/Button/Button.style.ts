@@ -8,6 +8,7 @@
 import { componentName } from './Button.prop'
 import {
   rules,
+  omit,
   createNewTokenGenerator,
   multiply,
   colorMix,
@@ -86,15 +87,20 @@ export const buttonRadius = buttonToken('999px', { state: { plain: 0 } })
 
 export const buttonTextSize = buttonToken(textSize)
 export const buttonFontWeight = buttonToken(multiply(fontWeight, 7 / 4))
-export const buttonMinHeight = buttonToken(controlSize)
+export const buttonMinHeight = buttonToken(controlSize, {
+  state: { plain: omit },
+})
 export const buttonGap = buttonToken(baseSpace)
 export const buttonPaddingBlock = buttonToken(baseSpace, {
   state: {
     small: base => multiply(base, 1 / 2),
     xlarge: base => multiply(base, 3 / 2),
+    plain: omit,
   },
 })
-export const buttonPaddingInline = buttonToken(multiply(baseSpace, 3))
+export const buttonPaddingInline = buttonToken(multiply(baseSpace, 3), {
+  state: { plain: omit },
+})
 export const buttonBoxShadow = buttonToken(baseShadowSmall, {
   state: {
     filled: baseShadow,

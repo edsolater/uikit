@@ -21,8 +21,24 @@ import { isJSSKey, resolveJSSKey, type JSSKey } from './key'
 import { declare, isCSSPair, type Declaration } from './operations/declare'
 import type { TokenInput } from './token/core'
 import { registerRule } from './rule-registry'
+import { createJSSContent } from './content'
 
-/** 待编译内容或嵌套规则。 */
+/**
+ * 显式省略当前声明。组件只在负责某项样式的条件下声明属性，其余条件可以用
+ * `omit` 交还布局责任。其他匹配的 CSS 规则继续正常参与层叠。
+ * 在 Token 的同主体状态中，`omit` 省略引用该 Token 的属性。留白 Key 展开后逐项判断，
+ * 因此其他方向与同址的独立声明仍可生效，后代也能读取该 Token 的值。
+ *
+ * @example
+ * ```ts
+ * rules('.Example', { padding: omit })
+ * const space = token('8px', { state: { plain: omit } })
+ * rules('.Button', { padding: space })
+ * ```
+ */
+export const omit = createJSSContent(() => undefined)
+
+/** 待编译内容、嵌套规则或显式省略的声明。 */
 export type RuleValue = TokenInput | Rules
 
 /** 路径、目标与内容；字符串是普通 CSS 条件，空项沿用外层。 */
@@ -141,6 +157,7 @@ export function rules(
   const visit = (source: unknown): void => {
     if (source === undefined) return
     if (isCSSPair(source)) {
+      if (source[1] === omit) return
       const [key, content] = declare(source[0], source[1])
       if (content !== undefined)
         entries.push([conditionPath, key, content as RuleValue])

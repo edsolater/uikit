@@ -407,6 +407,14 @@ describe('Button styles', () => {
   )
 
   test('真实按钮的填充、轮廓、无边界与语气生效，动态外观退出后恢复', () => {
+    // 同一层中低特异度的页面布局可在 plain 时接管属性。
+    handles.push(
+      rules(['@layer uikit', ':where(button)'], {
+        margin: '7px',
+        padding: '5px 11px',
+        'min-height': '24px',
+      }),
+    )
     mountButtonStyles()
     const host = document.body.appendChild(document.createElement('div'))
     const selectedAppearance = createState<ButtonAppearance | undefined>(
@@ -444,9 +452,15 @@ describe('Button styles', () => {
     selectedAppearance.set('plain')
     flush()
     expectSameAppearance(appearance(dynamic), appearance(plain))
+    expect(read(dynamic).margin).toBe('7px')
+    expect(read(dynamic).padding).toBe('5px 11px')
+    expect(read(dynamic).minHeight).toBe('24px')
     selectedAppearance.set(undefined)
     flush()
     expectSameAppearance(appearance(dynamic), appearance(outlined))
+    expect(read(dynamic).minHeight).toBe('48px')
+    expect(read(dynamic).padding).toBe(read(outlined).padding)
+    expect(read(dynamic).padding).not.toBe('5px 11px')
   })
 
   test('普通按钮沿用区域内容色，嵌套语气内容色不改变其默认来源', async () => {
@@ -1010,6 +1024,9 @@ describe('Button styles', () => {
         host,
       )
 
+      const pageButton = host.appendChild(document.createElement('button'))
+      pageButton.disabled = true
+      const pageLayout = getComputedStyle(pageButton)
       for (const [index, entry] of cases.entries()) {
         const button = host.querySelector<HTMLButtonElement>(
           `[data-testid="disabled-${index}"]`,
@@ -1028,6 +1045,14 @@ describe('Button styles', () => {
           (0.48).toPrecision(3),
         )
         expect(computed.transform).toBe('none')
+        if (entry.selectedAppearance === 'plain') {
+          // 原生按钮基准以 em 表达内边距，比较相同字号的实际布局。
+          pageButton.style.fontSize = computed.fontSize
+          expect(computed.padding).toBe(pageLayout.padding)
+          expect(computed.margin).toBe(pageLayout.margin)
+          expect(computed.minHeight).toBe(pageLayout.minHeight)
+          continue
+        }
         expect(computed.minHeight).toBe(
           entry.size === 'small'
             ? '32px'
@@ -1104,12 +1129,16 @@ describe('Button styles', () => {
     expect(style.textContent).toBe(originalCSS)
   })
   test('公开控制点可在后代读取并复用状态，局部修改不影响相邻按钮和全局基准', () => {
+    const localAppearance = createState<ButtonAppearance>('outlined')
     const copiedTextState = token('10px', {
       name: 'public-button-control-text-state',
       address: '.Button .PublicControlProbe',
       state: buttonTextSize.state,
     })
     handles.push(
+      rules(['@layer controls', ':where(button[data-control="local"])'], {
+        'min-height': '24px',
+      }),
       rules('.Button .PublicControlProbe', {
         'font-size': copiedTextState,
         'letter-spacing': buttonTextSize,
@@ -1127,7 +1156,11 @@ describe('Button styles', () => {
     dispose = render(
       () => (
         <>
-          <Button size="large" htmlProps={{ 'data-control': 'local' }}>
+          <Button
+            size="large"
+            appearance={localAppearance}
+            htmlProps={{ 'data-control': 'local' }}
+          >
             <span class="PublicControlProbe" data-size="large">
               局部读取
             </span>
@@ -1202,6 +1235,15 @@ describe('Button styles', () => {
       ].map(roundCSSNumbers),
     )
     expect(read(neighbor)).toEqual(baseline)
+    localAppearance.set('plain')
+    flush()
+    expect(getComputedStyle(local).minHeight).toBe('24px')
+    expect(
+      getComputedStyle(local.querySelector('.PublicControlProbe')!).minHeight,
+    ).toBe('90px')
+    localAppearance.set('outlined')
+    flush()
+    expect(getComputedStyle(local).minHeight).toBe('90px')
     expect([
       getComputedStyle(global).fontSize,
       getComputedStyle(global).minHeight,

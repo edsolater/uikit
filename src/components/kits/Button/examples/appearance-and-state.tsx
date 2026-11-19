@@ -27,7 +27,7 @@ export function AppearanceAndStateExample() {
             </Heading>
           </div>
           <Text p label="描述">
-            按钮分别描述填充、轮廓或无边界外观、整体强调程度、动作语气和尺寸，不承载导航语义。
+            填充和轮廓按钮按尺寸提供留白。无边界按钮的内外边距和最小高度由页面布局决定。
           </Text>
 
           <div class="button-row">
@@ -227,6 +227,12 @@ export function AppearanceAndStateExample() {
               <Button xlarge filled>
                 XLarge
               </Button>
+            </div>
+            <div class="button-row">
+              <Button small plain>Small</Button>
+              <Button plain>Medium</Button>
+              <Button large plain>Large</Button>
+              <Button xlarge plain>XLarge</Button>
             </div>
           </div>
         </Article>

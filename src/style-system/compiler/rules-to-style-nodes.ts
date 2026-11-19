@@ -11,9 +11,11 @@ import {
   type ConditionPath,
   type TargetConditionPath,
 } from '../condition'
-import type { JSSKey } from '../key'
-import type { Rules } from '../rule'
+import { resolveJSSKey, type JSSKey } from '../key'
+import { omit, type Rules } from '../rule'
 import { isJSSContent } from '../content'
+import { valueSequenceParts } from '../pieces/token-factory/list'
+import { isToken, type TokenInput } from '../token/core'
 import type { JSSStyleNode } from './contracts'
 
 /**
@@ -38,6 +40,8 @@ export function rulesToStyleNodes(sourceRules: Rules): JSSStyleNode[] {
     expandingRuleGroups.add(rules)
     try {
       for (const [relativePath, ruleKey, ruleContent] of rules) {
+        // 省略的声明不建节点，也不参与同一属性的归并。
+        if (ruleContent === omit) continue
         const targetConditionPath = [
           ...parentPath,
           ...(resolveConditionPath(relativePath) ?? []),
@@ -56,13 +60,15 @@ export function rulesToStyleNodes(sourceRules: Rules): JSSStyleNode[] {
           continue
         }
         assert(
-          ruleContent === undefined ||
-            isString(ruleContent) ||
-            isNumber(ruleContent) ||
-            isJSSContent(ruleContent) ||
-            isFunction(ruleContent),
+          isDeclarationValue(ruleContent),
           'Rules 声明内容不是可编译的 CSS 内容。',
         )
+        const longhands =
+          key === undefined ? undefined : expandKey(key, ruleContent)
+        if (longhands) {
+          appendStyleNodes(longhands, targetConditionPath)
+          continue
+        }
         styleNodes.push({
           compileRevision: 0,
           conditionPath: { targetConditionPath, stateConditionPath: [] },
@@ -77,4 +83,34 @@ export function rulesToStyleNodes(sourceRules: Rules): JSSStyleNode[] {
 
   appendStyleNodes(sourceRules)
   return styleNodes
+}
+
+const isDeclarationValue = (value: unknown): value is TokenInput =>
+  value === undefined ||
+  isString(value) ||
+  isNumber(value) ||
+  isJSSContent(value) ||
+  isFunction(value)
+
+/** Key 将已知输入位置映射到真实属性，子项继续走同一个声明生成循环。 */
+function expandKey(key: JSSKey, value: TokenInput): Rules | undefined {
+  const values = valueSequenceParts(value)
+  if (!values?.every(isDeclarationValue)) return
+  const parts = values.filter(part => part !== undefined)
+  const target = resolveJSSKey(key)
+  if (isString(target) || isToken(target) || !target.shorthand) return
+  if (parts.length === 1) return [[undefined, target, parts[0]]]
+  const explicitOmit = parts.some(
+    part =>
+      part === omit ||
+      (isToken(part) && part.state?.values().some(rule => rule === omit)),
+  )
+  const { longhands, positions, isLiteral } = target.shorthand
+  // 无显式省略时，未确定语义的原生值仍交给浏览器解析。
+  if (!explicitOmit && !parts.every(isLiteral)) return
+  const mapping = positions[parts.length - 1]
+  if (mapping)
+    return longhands.map((longhand, index) => [
+      undefined, longhand, parts[mapping[index]],
+    ])
 }

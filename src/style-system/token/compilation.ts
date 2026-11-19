@@ -10,12 +10,21 @@ import {
   type JSSCompileContext,
   type JSSContent,
 } from '../content'
+import {
+  appendStateCondition,
+  condition,
+  conditionAddressKey,
+  type ConditionPath,
+} from '../condition'
+import { propertyName } from '../key'
+import { omit } from '../rule'
 import type { ASTController, JSSStyleNode } from '../compiler/contracts'
 import { isToken, type Token } from './core'
 import { cssCustomProperty, cssTokenName } from './css'
 import { activateCSSRegistration } from './registration'
 import {
   consumeDeclaration,
+  cssHomePath,
   declaredCSSProperty,
   ensureDefinition,
 } from './declare'
@@ -27,7 +36,12 @@ export class TokenCompilation {
   constructor(private controller: ASTController) {}
 
   /**
-   * 准备一个实际位置的 CSS 引用或声明目标，保留所属对象的共享生命周期。
+   * 按编译位置准备 Token。声明键取得变量名，声明值按需要取得直接值或变量引用。
+   * 需要变量时，先建立它的定义、状态和注册。
+   *
+   * @example
+   * // `min-height` 使用 Token `layout-height` 时，准备变量定义后交付：
+   * // min-height: var(--layout-height);
    */
   prepare(token: Token, context: JSSCompileContext): JSSContent {
     let consumers = this.consumers.get(token)
@@ -52,14 +66,51 @@ export class TokenCompilation {
       }
       consumeDeclaration(context, this.controller, target)
     }
-    return createJSSContent(
+    const reference = createJSSContent(
       resolve => token.toCSSString(resolve),
       variable ? [] : token.dependencies,
     )
+    return variable
+      ? this.publishPropertyOutsideOmittedStates(token, context, reference)
+      : reference
   }
 
   /**
-   * 在已知操作准备完成后确定输出类别，身份改变的位置重新读取实际依赖。
+   * 同一主体的 CSS 属性直接使用带省略状态的 Token 时，插入只在其余状态生效的声明。
+   * 返回 `omit` 省略原属性输出。变量定义仍由原声明准备，其他用法直接返回原引用。
+   *
+   * @example
+   * // .Example 的 min-height 引用 layout-height，且 plain: omit
+   * // 生成 &:where(:not(&[data-appearance="plain"])) { min-height: var(--layout-height); }
+   */
+  private publishPropertyOutsideOmittedStates(
+    token: Token,
+    { node, key, content, conditionPath }: JSSCompileContext,
+    reference: JSSContent,
+  ): JSSContent {
+    if (content !== token || key === undefined) return reference
+    const outputCondition = getPropertyOutputCondition(token, conditionPath)
+    if (!outputCondition || propertyName(key).startsWith('--'))
+      return reference
+
+    // 同址变量重绑定仍引用同名变量，沿用这个源声明已有的分支。
+    if (!this.controller.has({ productTag: node }))
+      this.controller.insert(
+        {
+          after: node,
+          conditionPath: appendStateCondition(conditionPath, outputCondition),
+        },
+        [key, reference],
+        { owner: node, productTag: node },
+      )
+    return omit
+  }
+
+  /**
+   * 核对 Token 的输出类别。类别变化时通知受影响的声明重编，返回 true 让编译继续一轮。
+   *
+   * @example
+   * // 后续声明要求 Token 成为变量时，原本读取直接值的声明改为读取变量。
    */
   settle(): boolean {
     let changed = false
@@ -96,4 +147,22 @@ export class TokenCompilation {
         .some(node => isToken(node.key) && node.key === token)
     )
   }
+}
+
+/**
+ * 取出属性可生效的条件。Token 有省略状态且当前地址是它的定义位置时，返回排除条件。
+ * 其他情况返回 undefined，属性沿用原地址。
+ *
+ * @example
+ * // .Example 上的 plain: omit 得到 &:where(:not(&[data-appearance="plain"]))。
+ * // .Example .Child 读取同一个固定在 .Example 的 Token 时得到 undefined。
+ */
+function getPropertyOutputCondition(token: Token, path: ConditionPath) {
+  const omittedStateSelectors = [...(token.state ?? [])].flatMap(([state, value]) =>
+    value === omit ? [state.header] : [],
+  )
+  if (!omittedStateSelectors.length) return
+  const home = cssHomePath(cssCustomProperty(token), path)
+  if (conditionAddressKey(home) !== conditionAddressKey(path)) return
+  return condition(`&:where(:not(${omittedStateSelectors.sort().join(', ')}))`)
 }

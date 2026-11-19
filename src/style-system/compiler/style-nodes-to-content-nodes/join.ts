@@ -16,9 +16,16 @@ import {
 } from '../../key'
 import type { ASTSession } from '../ast-controller'
 import { contentToCSSString } from '../content-nodes-to-css-string'
+import { $padding, $paddingBlock, $paddingInline } from '../../key-registry/padding'
 import { token } from '../../token/core'
 import { isCSSDefinitionControl } from '../../token/declare'
-import type { JSSStyleNode, ContentCompilationRecord } from '../contracts'
+import type {
+  JSSStyleNode,
+  JSSContentNode,
+  ContentCompilationRecord,
+} from '../contracts'
+
+const paddingShorthands = [$padding, $paddingBlock, $paddingInline]
 
 /** 业务连接回调前的一项声明输入；用于生成本次结果并核对后续失效。 */
 interface InputSnapshot {
@@ -28,6 +35,50 @@ interface InputSnapshot {
   revision: number
   priority: number
   effective: boolean
+}
+
+/** 只缩写同地址、同等级且连续收齐的长属性，避免改变其他声明的层叠次序。 */
+export function compactShorthands(nodes: JSSContentNode[]): JSSContentNode[] {
+  const output: JSSContentNode[] = []
+  for (let index = 0; index < nodes.length; ) {
+    const first = nodes[index]
+    const name = first.key === undefined ? undefined : propertyName(first.key)
+    const key = paddingShorthands.find(
+      item => item.shorthand?.longhands[0].name === name,
+    )
+    const shorthand = key?.shorthand
+    if (shorthand) {
+      const group = nodes.slice(index, index + shorthand.longhands.length)
+      if (
+        group.length === shorthand.longhands.length &&
+        group.every(
+          (node, position) =>
+            node.key !== undefined &&
+            propertyName(node.key) === shorthand.longhands[position].name &&
+            keyPriority(node.key) === keyPriority(first.key) &&
+            node.conditionPath.length === first.conditionPath.length &&
+            node.conditionPath.every(
+              (part, layer) => part.header === first.conditionPath[layer].header,
+            ),
+        )
+      ) {
+        // 含变量或声明关键字时，单条失效与整组缩写失效的效果可能不同。
+        const values = group.map(node => node.content)
+        if (values.every(shorthand.isLiteral)) {
+          const count =
+            shorthand.positions.findIndex(pattern =>
+              pattern.every((part, position) => values[part] === values[position]),
+            ) + 1
+          output.push({ ...first, key, content: values.slice(0, count).join(' ') })
+          index += group.length
+          continue
+        }
+      }
+    }
+    output.push(first)
+    index++
+  }
+  return output
 }
 
 /**
@@ -212,6 +263,20 @@ export class Join {
    */
   private join(address: string, group: Map<JSSStyleNode, number>): boolean {
     if (group.size < 2) return false
+    const nodes = [...group.keys()]
+    const firstKey = nodes[0].key!
+    const name = propertyName(firstKey)
+    if (
+      paddingShorthands.some(shorthand =>
+        shorthand.shorthand?.longhands.some(side => side.name === name),
+      ) &&
+      nodes.every(
+        ({ key }) =>
+          keyPriority(key) === keyPriority(firstKey) &&
+          (isString(key) || !key || !('join' in key) || !key.join),
+      )
+    )
+      return false // 原生留白长属性各自参与层叠，不连接成逗号列表。
     const previous = this.records.get(address)
     if (previous && previous.inputs.size === group.size) return false
     const { inputs, selected, anchor, join } = captureInputs(

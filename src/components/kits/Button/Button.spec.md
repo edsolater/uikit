@@ -22,6 +22,7 @@ FNKit 的 `createVirtualBatchAccessor(controllers)` 直接接收 Controller 集�
 - `tone` 表达动作的语义基调，当前确定的标记为 `danger`；原 `accent` 退出。其他候选以后讨论。
 - Variant 描述组件的分类选择，分组内单选，分组之间可以组合，例如 `danger` 与 `strong`。Status 独立描述当前成立的情况，多个状态可以叠加。两者都允许响应式变化。
 - `appearance` 表达外观形式，取值为 `filled`、`outlined`、`plain`。原始选择省略时仍为 `undefined`，由公开映射表转换成外观输出，初始映射为 `outlined`。
+- `plain` 将外边距、内边距和最小高度交给所在页面的 CSS。页面沿用 UIKit 原生控件基准时，按钮内边距为 `0.5em 0.875em`，随字号变化。切换为 `filled` 或 `outlined` 时，Button 应用该尺寸的最小高度及内边距。
 
 ## 样式来源与公开控制点
 

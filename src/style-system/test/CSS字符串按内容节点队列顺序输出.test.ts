@@ -11,7 +11,31 @@ import { contentNodesToCSSString } from '../compiler/content-nodes-to-css-string
 import { rulesToStyleNodes } from '../compiler/rules-to-style-nodes'
 import { styleNodesToContentNodes } from '../compiler/style-nodes-to-content-nodes/compilation'
 import { createJSSContent } from '../content'
-import type { Rules } from '../rule'
+import { compileRules } from '../css-root'
+import { omit, rules, type Rules } from '../rule'
+import { registeredRules } from '../rule-registry'
+import { token } from '../token'
+
+test('显式省略不建立样式节点，同一属性的其他声明正常输出', () => {
+  const offset = registeredRules.length
+  const spacing = token('4px', { name: 'omitted-space' })
+  const handle = rules('.A', [
+    [spacing, omit],
+    {
+      padding: [
+        [undefined, undefined, '8px'],
+        [undefined, undefined, omit],
+      ],
+    },
+  ])
+  try {
+    const source = registeredRules.slice(offset)
+    expect(rulesToStyleNodes(source)).toHaveLength(1)
+    expect(compileRules(source)).toBe('.A {\npadding: 8px;\n}')
+  } finally {
+    handle.remove()
+  }
+})
 
 test('解析完成仍保留内容对象，到最终输出才读取 CSS 文本', () => {
   const output = vi.fn(() => 'red')
