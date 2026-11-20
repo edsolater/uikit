@@ -15,11 +15,17 @@ export type StatProps = KitProps<{
   children?: JSX.Element
   /** 按当前内容收放，空内容可收至零高。 */
   fitContent?: Source<boolean | undefined>
+  /** 位置稳定的持久化键，用于复用相近宽度下的历史高度。 */
+  heightKey?: Source<string | undefined>
+  /** 内容已就绪并可记录自然高度。缺省时以非零自然高度判断。 */
+  ready?: Source<boolean | undefined>
 }
 
 export const statPropDefinition = {
   ...kitPropDefinition,
   fitContent: 'source',
+  heightKey: 'source',
+  ready: 'source',
   children: 'tracked-value',
 } as const
 

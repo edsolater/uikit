@@ -2,6 +2,7 @@
 import { expect, test } from 'vitest'
 import { createState, render, val } from '@/foundation'
 import { cssRoot } from '@/style-system'
+import { createIndexedDBStore } from '@/capabilities/IndexedDB/createIndexedDBStore'
 import { Stat } from './Stat'
 
 test('Stat 记住自然内容峰值，fitContent 随内容收放，重挂重新测量', async () => {
@@ -52,6 +53,56 @@ test('Stat 记住自然内容峰值，fitContent 随内容收放，重挂重新�
     host.style.height = 'auto'
     await settle()
     expect(height()).toBe(20)
+  } finally {
+    dispose()
+    host.remove()
+    style.remove()
+  }
+})
+
+test('Stat 按稳定位置和宽度复用高度，只落盘真实内容', async () => {
+  const heightKey = 'test.stat.height'
+  const store = createIndexedDBStore<{ widthBucket: number; heightPx: number }>(
+    'uikit-stat-heights',
+    'heights',
+  )
+  const narrow = { widthBucket: 9, heightPx: 100 }
+  const wide = { widthBucket: 15, heightPx: 70 }
+  await store.setItem([heightKey, narrow.widthBucket], narrow)
+  await store.setItem([heightKey, wide.widthBucket], wide)
+
+  const host = document.body.appendChild(document.createElement('div'))
+  const style = document.head.appendChild(document.createElement('style'))
+  style.id = 'css-root'
+  cssRoot.mount()
+  host.style.cssText = 'width:300px;line-height:20px'
+  const ready = createState(false)
+  const fitContent = createState(false)
+  const contentHeight = createState(56)
+  const dispose = render(
+    () => (
+      <Stat heightKey={heightKey} ready={ready} fitContent={fitContent}>
+        <div style={{ height: `${val(contentHeight)}px` }} />
+      </Stat>
+    ),
+    host,
+  )
+  const height = () => host.firstElementChild!.getBoundingClientRect().height
+  const records = async () => (await store.getItemsByPrefix([heightKey]))[0]
+  try {
+    await expect.poll(height).toBe(100)
+    host.style.width = '490px'
+    await expect.poll(height).toBe(70)
+    expect(await records()).toEqual([narrow, wide])
+
+    // 内容和占位等高时，ready 仍会触发落盘。
+    ready.set(true)
+    await expect.poll(records).toEqual([narrow, { ...wide, heightPx: 56 }])
+
+    fitContent.set(true)
+    contentHeight.set(88)
+    await expect.poll(height).toBe(88)
+    expect(await records()).toEqual([narrow, { ...wide, heightPx: 56 }])
   } finally {
     dispose()
     host.remove()

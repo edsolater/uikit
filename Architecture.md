@@ -15,7 +15,7 @@ Style System 的样式名称、语义主体与 CSS 实现位置见 [Style System
 - `src/components/plugins`：可挂接到 `Piv` 的交互和结构能力。`plugins/tools` 负责 Plugin 定义入口；每次在组件内调用插件创建函数 只构建一次，返回 `{ plugin, controller }`，单元的 `plugin` 在创建前提交已准备声明，`controller` 直接使用；组合工具统一返回角色能力结果集合 `plugins` 与对应的 `controller` 集合，各端能力通过 `plugins.role` 交给节点。拖放组合能力、draggable、droppable 及其示例归 `plugins/kits/dragAndDrop`；成对浮层能力 `createPopoverPlugins` 归 `plugins/kits/Popover`，只处理显隐、关联、状态和功能定位。
 - `src/components/tools`：服务构件定义、控制与检查的工具，包括 `kit` 创建入口、Props 干预、Controller 登记与 `ComponentIdentityMarker`。`tools/propsDeclaration` 由 Kit 和 Piv 共用，组织 shadowProps、is 与逐层消费；各构件直接交接消费视图，字段身份与业务值由当前层显式路由。`tools/ComponentIdentityMarker` 为 Kit 构件及使用方组合提供透明边界、用途说明和手动结构查看，不改变原主体或自动挂载开关。
 - `src/foundation`：基础状态、Effect、Context 契约及 Solid 运行时接入。允许直接引用 Solid 的实现边界见 [Foundation SPEC](src/foundation/SPEC.md)。
-- `src/capabilities`：使用 Foundation 的派生组合与浏览器协作能力。领域入口和内部阅读路线见 [Capabilities SPEC](src/capabilities/SPEC.md)。
+- `src/capabilities`：按领域组织可供组件直接使用的能力，包括状态派生和浏览器协作。领域入口和内部阅读路线见 [Capabilities SPEC](src/capabilities/SPEC.md)。
 - `src/color-system`：颜色信息与 JS 数值计算。材料先经过层级变换，再应用环境得到最终颜色；不依赖 JSS 或生成 CSS。
 - `src/style-system`：Rule、Token 样式定义领域（Token 为现役统一内容模型）。`rules()` 将 Key／Token 声明序列和 Mixin 组合转换为有序 Declaration，CSSRoot 持有源账本，编译器展开声明、状态与依赖，应用统一提交 CSS string；文件职责见 [Style System 架构](src/style-system/architecture.md)。
 - `src/css`：浏览器默认行为重置及 CSS 入口；原生控件、文档视觉策略与功能类由 Style System 登记，当前结构见 [CSS 架构](docs/style/CSS架构.md)。
@@ -23,9 +23,15 @@ Style System 的样式名称、语义主体与 CSS 实现位置见 [Style System
 - `src/types`：没有单一源码主体可归属的浏览器与 JSX 全局类型补丁。
 - `src/index.ts`：包根发布入口，只汇总现役公开能力和当前基础 CSS 入口。
 
+# Capabilities 的领域与适配
+
+IndexedDB 的存储能力归 [IndexedDB](src/capabilities/IndexedDB/createIndexedDBStore.ts)。核心只依赖浏览器与 JavaScript，负责异步按键读写，连接、事务和原生键范围均在内部处理。如果某个调用方需要把存储接入 Solid 状态或作用域，适配 Hook 与核心放在同一领域，由适配层依赖核心。调用其他 Hook 的入口也属于适配层，因为它承接了被调用 Hook 的框架约束。
+
+[Stat](src/components/kits/Stat/Stat.tsx) 负责测量与保留组件高度。启用高度记忆时，Stat 用稳定位置键和当前宽度选择记录，协调异步读写与本次测量，并直接调用 IndexedDB 工具。调用方通过组件 Props 表达位置和内容是否就绪。
+
 # 公开入口
 
-- `@edsolater/uikit` 从 `src/index.ts` 公开 components、foundation 和 hooks；`@edsolater/uikit/style-system` 独立公开完整样式 API 与类型。Mixin 直接使用效果名称，样式入口的 `clickable` 与包根组件插件分别导入。包根仍会加载 `src/css/all-base.css`。
+- `@edsolater/uikit` 从 `src/index.ts` 公开 components、foundation 和 capabilities；`@edsolater/uikit/style-system` 独立公开完整样式 API 与类型。Mixin 直接使用效果名称，样式入口的 `clickable` 与包根组件插件分别导入。包根仍会加载 `src/css/all-base.css`。
 - `src/components/index.ts`、`src/foundation/index.ts`、`src/capabilities/index.ts` 与 `src/style-system/index.ts` 聚合所属领域的本地模块；具体实现负责公开能力与内部机制的边界。
 - Example、测试和 spec 是相邻主体的验证或说明文件，不进入包发布入口。
 
