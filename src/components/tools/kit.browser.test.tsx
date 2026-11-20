@@ -7,7 +7,7 @@
  */
 import { afterEach, expect, test, vi } from 'vitest'
 import { createState, flush, render, val, type Source } from '@/foundation'
-import type { RefReceiver } from '@/hooks/createRef'
+import type { RefReceiver } from '@/capabilities/createRef'
 import { Piv } from '../Piv/Piv'
 import { flowGap } from '../kits/Flow/Flow.style'
 import type { FlowStyleConfig } from '../kits/Flow/Flow.style'

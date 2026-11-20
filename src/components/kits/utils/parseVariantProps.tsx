@@ -6,7 +6,7 @@
  * 组件可复用选择规则，同时保留持续响应的分类来源。
  */
 import { untrack } from '@/foundation/reactivity'
-import { derive } from '@/hooks'
+import { derive } from '@/capabilities'
 import { toRecord } from '@edsolater/fnkit'
 import { val, type Source } from '@/foundation'
 import type { ShadowProps } from '../../Piv/plugin/mergePivProps'

@@ -17,7 +17,7 @@ import {
 } from 'vitest'
 import { cssRoot } from '@/style-system'
 import { createState, Show, Loading, val } from '@/foundation'
-import { createRef } from '@/hooks/createRef'
+import { createRef } from '@/capabilities/createRef'
 import {
   Button,
   Piv,

@@ -1,5 +1,5 @@
 /** Hoverable Plugin：感知并控制一个 Piv 的 hover 状态。 */
-import { createToggle } from '@/hooks'
+import { createToggle } from '@/capabilities'
 import type { State } from '@/foundation'
 import { createInactivePlugin } from '../../tools/createInactivePlugin'
 

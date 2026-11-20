@@ -20,7 +20,7 @@ import {
   type FieldController,
   type LoopController,
 } from '@/components'
-import { createRef } from '@/hooks/createRef'
+import { createRef } from '@/capabilities/createRef'
 
 let dispose: (() => void) | undefined
 afterEach(() => {

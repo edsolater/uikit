@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { render, createState, flush, val } from '@/foundation'
-import { createRef } from '@/hooks/createRef'
+import { createRef } from '@/capabilities/createRef'
 import { Piv } from '@/components/Piv/Piv'
 import { cssRoot } from '@/style-system'
 import { Label } from './Label'

@@ -13,7 +13,7 @@ import {
   type MessageBoardProps,
   type MessageBoardController,
 } from './MessageBoard.prop'
-import { derive } from '@/hooks/stateUtils'
+import { derive } from '@/capabilities/stateUtils'
 
 import './MessageBoard.style'
 

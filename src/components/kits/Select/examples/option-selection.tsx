@@ -7,7 +7,7 @@
  */
 import { Field, Flow, Select, Text } from '@/components'
 import { createState } from '@/foundation'
-import { derive } from '@/hooks'
+import { derive } from '@/capabilities'
 /**
  * 选择工作阶段并显示当前结果。
  */

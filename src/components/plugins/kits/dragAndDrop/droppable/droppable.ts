@@ -5,7 +5,7 @@
  * 页面内材料按组合构建的内部身份配对，外部材料由目标的启用状态和 accepts 判断。
  */
 import { createState, val, type State } from '@/foundation'
-import { createToggle } from '@/hooks'
+import { createToggle } from '@/capabilities'
 import {
   createInactivePlugin,
   type PluginCoreContext,

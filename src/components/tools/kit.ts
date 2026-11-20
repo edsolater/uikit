@@ -15,7 +15,7 @@ import {
   type Val,
 } from '@/foundation'
 import { getOwner, runWithOwner, untrack } from '@/foundation/reactivity'
-import type { RefReceiver } from '@/hooks/createRef'
+import type { RefReceiver } from '@/capabilities/createRef'
 import type { PivProps } from '../Piv/Piv'
 import type { PivTag } from '../Piv/domMap'
 import type { Token } from '@/style-system'

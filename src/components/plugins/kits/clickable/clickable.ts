@@ -4,7 +4,7 @@
  *
  * 每次配置构建独立状态和完整功能成员；节点接入只提供元素引用。
  */
-import { createToggle } from '@/hooks'
+import { createToggle } from '@/capabilities'
 import type { State } from '@/foundation'
 import { task, type Task } from '@edsolater/fnkit'
 import { createInactivePlugin } from '../../tools/createInactivePlugin'

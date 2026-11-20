@@ -7,7 +7,7 @@
  */
 import { Button, Card, Flow, Heading, Page, Text, Checkbox } from '../../..'
 import { createState } from '@/foundation'
-import { derive } from '@/hooks'
+import { derive } from '@/capabilities'
 /**
  * 组合页面标题、正文和刷新动作，显示已刷新次数。
  */

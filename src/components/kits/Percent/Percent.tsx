@@ -6,7 +6,7 @@
  * 将比值语义与数字格式分别交给负责的组件。
  */
 import { Show, val } from '@/foundation'
-import { derive } from '@/hooks'
+import { derive } from '@/capabilities'
 import { Numeric } from '../Numeric/Numeric'
 import { Text } from '../Text/Text'
 import { Piv } from '../../Piv/Piv'

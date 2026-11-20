@@ -7,7 +7,7 @@
  */
 import { isObject } from '@edsolater/fnkit'
 import { val } from '@/foundation'
-import { derive } from '@/hooks'
+import { derive } from '@/capabilities'
 import type {
   InputValidationInput,
   InputValidityProps,

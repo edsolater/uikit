@@ -15,7 +15,7 @@ import {
   type FormFieldController,
 } from './FormField.prop'
 import { Flow } from '../Flow/Flow'
-import { derive } from '@/hooks'
+import { derive } from '@/capabilities'
 
 const FormFieldIdContext = createContext<Source<string | undefined> | null>(
   null,

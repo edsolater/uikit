@@ -12,8 +12,8 @@
 
 ```ts
 import { createState, val, stateView, createEffect } from '@/foundation'
-import { derive, mapSource } from '@/hooks/stateUtils'
-import { snapshot } from '@/hooks/snapshots'
+import { derive, mapSource } from '@/capabilities/stateUtils'
+import { snapshot } from '@/capabilities/snapshots'
 ```
 
 来源需要继续传递时保留 Source，在最终消费处读取。读取发生在响应式计算中时，会建立该计算对来源的依赖；保存 `val(source)` 得到的值，不会让这个变量自动跟随来源变化。
@@ -213,8 +213,8 @@ Effect 使用优先级：单来源 → 多来源数组 → 计算函数。不要
 - [source.ts](../createState/source.ts)：来源类型。
 - [promise-like.ts](../createState/promise-like.ts)：当前 Promise 转换。
 - [createEffect.ts](../createEffect.ts)：两阶段动作与生命周期。
-- [stateUtils.ts](../../hooks/stateUtils.ts)：派生与跟随组合。
-- [snapshots.ts](../../hooks/snapshots.ts)：树形快照。
+- [stateUtils.ts](../../capabilities/stateUtils.ts)：派生与跟随组合。
+- [snapshots.ts](../../capabilities/snapshots.ts)：树形快照。
 - [index.ts](../../index.ts)：包根公开出口。
 
 ## 组件树上下文

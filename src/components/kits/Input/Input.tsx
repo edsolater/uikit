@@ -20,7 +20,7 @@ import { createStatusPropsParser } from '../utils/parseStatusProps'
 import './Input.style'
 import { createFormFieldId, useFormFieldId } from '../FormField/FormField'
 import { val } from '@/foundation'
-import { derive } from '@/hooks'
+import { derive } from '@/capabilities'
 import { createInputValidity } from './validity'
 
 /**

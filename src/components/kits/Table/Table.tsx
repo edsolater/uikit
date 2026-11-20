@@ -6,7 +6,7 @@
  * 内容部件替换保留原始记录，不改变表格的原生结构。
  */
 import { For, stateView, val, type Source } from '@/foundation'
-import { derive } from '@/hooks'
+import { derive } from '@/capabilities'
 import { Piv } from '../../Piv/Piv'
 import { kit, type KitComponent } from '../../tools/kit'
 

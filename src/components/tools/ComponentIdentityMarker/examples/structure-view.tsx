@@ -14,7 +14,7 @@ import {
   Text,
 } from '../../..'
 import { createState, val } from '@/foundation'
-import { derive } from '@/hooks'
+import { derive } from '@/capabilities'
 
 /**
  * 显示可操作的计数卡片；查看模式关闭后继续保留当前计数。

@@ -8,7 +8,7 @@
 import { Flow } from '../Flow/Flow'
 import { Label } from '../Label/Label'
 import { kit, type KitComponent } from '../../tools/kit'
-import { derive } from '@/hooks'
+import { derive } from '@/capabilities'
 import {
   componentName,
   fieldPropDefinition,

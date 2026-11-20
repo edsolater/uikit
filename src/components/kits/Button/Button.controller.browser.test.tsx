@@ -1,8 +1,8 @@
 /** 验证组件控制与 DOM 引用各自的生命周期，以及整体命令的状态效果。 */
 import { flush } from 'solid-js'
 import { afterEach, expect, test, vi } from 'vitest'
-import { createRef } from '@/hooks/createRef'
-import { createDomRef } from '@/hooks/createDomRef'
+import { createRef } from '@/capabilities/createRef'
+import { createDomRef } from '@/capabilities/createDomRef'
 import { createState, render, Show, val, type Val } from '@/foundation'
 import { Button } from './Button'
 import type { ButtonController, ButtonProps } from './Button.prop'

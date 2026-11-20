@@ -2,7 +2,7 @@
 
 ## 文件定位
 
-- 本文件负责约束 `src/hooks` 目录里的 hook / primitive 源码应该怎么写。
+- 本文件负责约束 `src/capabilities` 目录里的 hook / primitive 源码应该怎么写。
 - 本文件不负责定义命名规则；命名规则单独维护在 [naming.md](./naming.md)。
 - 本文件不承载某一个具体 hook 的业务说明。
 
@@ -14,10 +14,10 @@
 
 ## 出口要求
 
-- `src/hooks/index.ts` 只汇总稳定出口。
+- `src/capabilities/index.ts` 只汇总稳定出口。
 - 导出注释不只是重复名字，还应指出它属于什么领域，或者说明它是全领域通用基础设施。
 - 如果某个 hook 的领域词不够清楚，应先修正命名，再考虑扩大对外暴露。
-- `src/hooks/index.ts` 顶部注释应同时指向目录入口和规则文档，不应只留一个模糊总入口。
+- `src/capabilities/index.ts` 顶部注释应同时指向目录入口和规则文档，不应只留一个模糊总入口。
 
 ## 新增或修改时的同步要求
 

@@ -7,7 +7,7 @@
  */
 import { Text } from '../Text/Text'
 import { val } from '@/foundation'
-import { derive } from '@/hooks'
+import { derive } from '@/capabilities'
 import { kit, type KitComponent } from '../../tools/kit'
 
 import { tabularNum } from '../../plugins/kits/tabular-num/tabular-num'

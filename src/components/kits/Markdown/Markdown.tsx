@@ -6,7 +6,7 @@
  * 解析与显示保持分工，组件不强制独立正文或卡片语义。
  */
 import { val } from '@/foundation'
-import { derive } from '@/hooks'
+import { derive } from '@/capabilities'
 import { Piv } from '../../Piv/Piv'
 import { kit, type KitComponent } from '../../tools/kit'
 import {

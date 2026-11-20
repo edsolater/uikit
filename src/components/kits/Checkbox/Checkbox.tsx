@@ -16,7 +16,7 @@ import { Label } from '../Label/Label'
 import { Piv } from '../../Piv/Piv'
 import { createFormFieldId } from '../FormField/FormField'
 import './Checkbox.style'
-import { derive } from '@/hooks'
+import { derive } from '@/capabilities'
 
 /**
  * 带可点击标题的二态表单选择。

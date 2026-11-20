@@ -12,7 +12,7 @@ import {
   type SelectProps,
   type SelectController,
 } from './Select.prop'
-import { derive } from '@/hooks/stateUtils'
+import { derive } from '@/capabilities/stateUtils'
 import { For, val } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import './Select.style'

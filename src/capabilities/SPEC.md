@@ -1,4 +1,4 @@
-# hooks 目录入口
+# Capabilities 目录入口
 
 ## 目录职责
 

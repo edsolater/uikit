@@ -8,7 +8,7 @@
 import { Piv } from '../../Piv/Piv'
 import { kit, type KitComponent } from '../../tools/kit'
 import { mapArray, createEffect, createState } from '@/foundation'
-import { createDomRef } from '@/hooks'
+import { createDomRef } from '@/capabilities'
 
 import {
   componentName,

@@ -2,7 +2,7 @@
 
 ## 文件定位
 
-- 本文件只负责约束 `src/hooks` 目录里的 hook / primitive 应该怎么命名。
+- 本文件只负责约束 `src/capabilities` 目录里的 hook / primitive 应该怎么命名。
 - 本文件不承载源码注释写法、出口注释写法或目录入口说明。
 
 ## 为什么必须显式写领域

@@ -10,7 +10,7 @@ import {
   type Source,
 } from '@/foundation'
 import { untrack } from '@/foundation/reactivity'
-import { derive } from '@/hooks'
+import { derive } from '@/capabilities'
 import { Button } from './Button'
 import {
   buttonPropDefinition,

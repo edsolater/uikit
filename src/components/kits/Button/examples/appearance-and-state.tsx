@@ -4,8 +4,8 @@
  */
 import { Button } from '../Button'
 import type { ButtonController } from '../Button.prop'
-import { createRef } from '@/hooks/createRef'
-import { createDomRef } from '@/hooks/createDomRef'
+import { createRef } from '@/capabilities/createRef'
+import { createDomRef } from '@/capabilities/createDomRef'
 import { Card } from '../../Card/Card'
 import { Article } from '../../Article/Article'
 import { ComponentIdentityMarkerStructureViewTrigger } from '../../../tools/ComponentIdentityMarker/ComponentIdentityMarkerStructureViewTrigger'

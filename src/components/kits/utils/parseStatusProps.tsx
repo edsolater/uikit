@@ -13,7 +13,7 @@ import {
   type State,
 } from '@/foundation'
 import { untrack } from '@/foundation/reactivity'
-import { derive } from '@/hooks'
+import { derive } from '@/capabilities'
 import type { ShadowProps } from '../../Piv/plugin/mergePivProps'
 import { hasPropDeclaration } from '../../tools/propsDeclaration/shadowProps'
 

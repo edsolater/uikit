@@ -5,7 +5,7 @@
  *
  * 让原生属性表达与组件的业务选值保持分离。
  */
-import { derive } from '@/hooks'
+import { derive } from '@/capabilities'
 import type { Source } from '@/foundation'
 
 /**

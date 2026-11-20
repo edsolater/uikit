@@ -7,7 +7,7 @@
  */
 import { Piv } from '../../Piv/Piv'
 import { val } from '@/foundation'
-import { derive } from '@/hooks'
+import { derive } from '@/capabilities'
 
 import { tooltip } from '../../plugins/kits/tooltip/tooltip'
 import { kit, type KitComponent } from '../../tools/kit'

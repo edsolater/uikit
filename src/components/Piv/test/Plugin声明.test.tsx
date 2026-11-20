@@ -4,7 +4,7 @@ import { render } from '@solidjs/web'
 import { afterEach, expect, test, vi } from 'vitest'
 import { createState, onCleanup, val } from '@/foundation'
 import { Piv } from '../Piv'
-import { createToggle } from '@/hooks'
+import { createToggle } from '@/capabilities'
 import { createInactivePlugin } from '../../plugins/tools/createInactivePlugin'
 import {
   createInternalDrag,

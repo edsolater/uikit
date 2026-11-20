@@ -7,7 +7,7 @@
  */
 import { Field, Flow, Text, TextArea } from '../../..'
 import { createState } from '@/foundation'
-import { derive } from '@/hooks'
+import { derive } from '@/capabilities'
 /**
  * 编辑多行内容并显示当前字数。
  */

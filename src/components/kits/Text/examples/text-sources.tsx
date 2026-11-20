@@ -7,7 +7,7 @@
  */
 import { Button, Flow, Heading, Text, type TextController } from '../../..'
 import { createState, val } from '@/foundation'
-import { createRef } from '@/hooks/createRef'
+import { createRef } from '@/capabilities/createRef'
 
 /**
  * 显示阅读进度，点击按钮会更新同一文字来源。

@@ -9,7 +9,7 @@ import { isPromiseLike, toStateViewFromPromiseLike } from './promise-like'
 import type { Source } from './source'
 import { mapStateView } from './state'
 import type { val, Val } from './read'
-import type { derive } from '../../hooks/stateUtils'
+import type { derive } from '../../capabilities/stateUtils'
 
 export const stateViewBrand = Symbol('StateView')
 

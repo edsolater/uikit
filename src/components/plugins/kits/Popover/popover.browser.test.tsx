@@ -10,7 +10,7 @@ import { createState, render, val } from '@/foundation'
 import { Button } from '@/components/kits/Button/Button'
 import { Card } from '@/components/kits/Card/Card'
 import { cssRoot, rules, whenPopoverFlip } from '@/style-system'
-import { createDomRef } from '@/hooks/createDomRef'
+import { createDomRef } from '@/capabilities/createDomRef'
 import { createPopoverPlugins } from './popover'
 import type {
   AnchorGap,

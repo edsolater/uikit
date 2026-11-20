@@ -42,7 +42,7 @@ import { PointerDraggingExample } from '@/components/plugins/kits/dragAndDrop/dr
 import { InternalAndFileDropExample } from '@/components/plugins/kits/dragAndDrop/droppable/examples/internal-and-file-drop'
 import { GroupedDragAndDropExample } from '@/components/plugins/kits/dragAndDrop/examples/grouped-drag-and-drop'
 import { ColorShowcase } from '@/style-system/pieces/tokens/color/ColorShowcase/ColorShowcase.example'
-import { UseDocumentTitleExample } from '@/hooks/useDocumentTitle/useDocumentTitle.example'
+import { UseDocumentTitleExample } from '@/capabilities/useDocumentTitle/useDocumentTitle.example'
 import './ExampleDashboard.style'
 import './ExampleHome.style'
 

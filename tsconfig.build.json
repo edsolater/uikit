@@ -20,8 +20,8 @@
     "src/base/hooks/**/*.tsx",
     "src/components/**/*.ts",
     "src/components/**/*.tsx",
-    "src/hooks/**/*.ts",
-    "src/hooks/**/*.tsx",
+    "src/capabilities/**/*.ts",
+    "src/capabilities/**/*.tsx",
     "src/foundation/**/*.ts",
     "src/foundation/**/*.tsx",
     "src/style-system/**/*.ts"

@@ -5,7 +5,7 @@
  * 页面内匹配使用组合构建的内部身份；独立调用时内部身份为 undefined。
  */
 import { createState, type State } from '@/foundation'
-import { createToggle } from '@/hooks'
+import { createToggle } from '@/capabilities'
 import {
   createInactivePlugin,
   type PluginCoreContext,

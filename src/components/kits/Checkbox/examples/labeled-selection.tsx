@@ -7,7 +7,7 @@
  */
 import { Checkbox, Flow, Text } from '@/components'
 import { createState } from '@/foundation'
-import { derive } from '@/hooks'
+import { derive } from '@/capabilities'
 /**
  * 切换确认选项并显示确认状态。
  */

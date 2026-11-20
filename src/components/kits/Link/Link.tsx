@@ -13,7 +13,7 @@ import {
   type LinkProps,
   type LinkController,
 } from './Link.prop'
-import { derive } from '@/hooks/stateUtils'
+import { derive } from '@/capabilities/stateUtils'
 
 import './Link.style'
 
