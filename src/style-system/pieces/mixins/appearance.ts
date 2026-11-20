@@ -2,7 +2,7 @@
 import type { Declarations } from '../../rule'
 import type { TokenInput } from '../../token'
 import { color, type ColorInput } from '../functions/color'
-import { valueList } from '../token-factory/list'
+import { joinTokens } from '../token-factory/list'
 import {
   $backgroundColor,
   $color,
@@ -30,5 +30,5 @@ export const paint = (options: ColorMixinOptions = {}): Declarations => [
  * 生成视觉层级的阴影声明。
  */
 export const elevation = (level?: TokenInput | TokenInput[]): Declarations => [
-  [$boxShadow, Array.isArray(level) ? valueList(...level) : level],
+  [$boxShadow, Array.isArray(level) ? joinTokens(level) : level],
 ]

@@ -1,10 +1,32 @@
 /** 验证 Token 的数组输出规则与可变内容。 */
 import { token, type TokenData } from '../token'
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { condition } from '../condition'
 import { compileRules } from '../css-root'
-import type { Rules } from '../rule'
-import { valueList, valueSequence } from '../pieces/token-factory/list'
+import { omit, type Rules } from '../rule'
+import { joinTokens } from '../pieces/token-factory/list'
+
+test.each([
+  { options: undefined, output: '1px, 3px' },
+  { options: 'in-list' as const, output: '1px, 3px' },
+  { options: 'in-sequence' as const, output: '1px 3px' },
+  { options: { separator: ',' }, output: '1px, 3px' },
+  { options: { separator: ' ' }, output: '1px 3px' },
+  { options: { separator: ' / ' }, output: '1px / 3px' },
+])('joinTokens 在编译时应用拼接选项 $options', ({ options, output }) => {
+  const produce = vi.fn(() => '3px')
+  const joined = joinTokens(['1px', undefined, produce], options)
+  expect(produce).not.toHaveBeenCalled()
+  expect(compileRules([[['.Joined'], '--joined', joined]])).toContain(`--joined: ${output};`)
+  expect(produce).toHaveBeenCalledOnce()
+})
+
+test('Key 能展开 joinTokens 生成的嵌套空格序列并只跳过 omit 项', () => {
+  const inner = joinTokens([omit, '8px'], 'in-sequence')
+  const padding = joinTokens([inner, '24px'], { separator: ' ' })
+  const css = compileRules([[['.Joined'], 'padding', padding]])
+  expect(css).toBe('.Joined {\npadding-right: 8px;\npadding-bottom: 24px;\npadding-left: 8px;\n}')
+})
 
 test('数组 Token 默认逗号输出，空项不占分隔位置，空格规则仍可选', () => {
   const css = compileRules([
@@ -129,10 +151,10 @@ test('嵌套数组、列表 Token、零与 false 按层解析，null 和 undefin
     [
       [condition('.NestedValue')],
       'box-shadow',
-      valueList(
-        valueSequence('1px', '2px', 'red'),
-        valueSequence('3px', '4px', 'blue'),
-      ),
+      joinTokens([
+        joinTokens(['1px', '2px', 'red'], 'in-sequence'),
+        joinTokens(['3px', '4px', 'blue'], 'in-sequence'),
+      ]),
     ],
     [
       [condition('.NestedValue')],

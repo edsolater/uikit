@@ -7,7 +7,7 @@
  */
 import { token, type TokenAddress } from '../../token'
 import type { TokenInput } from '../../token'
-import { valueSequence } from '../token-factory/list'
+import { joinTokens } from '../token-factory/list'
 import { baseSpace } from './space'
 import { baseBorderWidth } from './boundary'
 import { multiply } from '../functions/calc'
@@ -22,7 +22,7 @@ export const focusOutline = (
     address,
     // 轮廓读取调用者选择的轮廓颜色，使 danger 等局部声明继续生效。
     state: {
-      focus: valueSequence(multiply(baseBorderWidth, 2), 'solid', color),
+      focus: joinTokens([multiply(baseBorderWidth, 2), 'solid', color], 'in-sequence'),
     },
   })
 export const focusOffset = token('0px', {

@@ -10,7 +10,7 @@ import { expect, test } from 'vitest'
 import { condition } from '../condition'
 import { compileCSS, compileRules } from '../css-root'
 import { key } from '../key'
-import { valueList } from '../pieces/token-factory/list'
+import { joinTokens } from '../pieces/token-factory/list'
 import { $boxShadow } from '../key-registry'
 import { rule, rules, type Rules } from '../rule'
 import type { JSSCompileContext } from '../content'
@@ -412,7 +412,7 @@ test('join 保留输入 Token 对象时继续使用各声明位置的编译结�
   }
   const target = key('--retain-source-view', {
     join(items) {
-      return token([valueList(items[0], fresh), items[1]])
+      return token([joinTokens([items[0], fresh]), items[1]])
     },
   })
   const css = compileRules([

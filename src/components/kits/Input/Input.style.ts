@@ -24,7 +24,7 @@ import {
   motionEasing,
   boundary,
 } from '@/style-system'
-import { valueSequence } from '@/style-system/pieces/token-factory/list'
+import { joinTokens } from '@/style-system/pieces/token-factory/list'
 import { transitionValue } from '@/style-system/pieces/token-factory/transition'
 
 const inputAddress = ['@layer uikit', `.${componentName}`]
@@ -77,23 +77,23 @@ export const inputFocusShadow = inputToken('none', {
   state: [
     [
       'focus',
-      valueSequence(
+      joinTokens([
         0,
         0,
         0,
         '0.2em',
         colorMix([brandColorTheme, 0.25], 'transparent'),
-      ),
+      ], 'in-sequence'),
     ],
     [
       invalidFocus,
-      valueSequence(
+      joinTokens([
         0,
         0,
         0,
         '0.2em',
         colorMix([badColorTheme, 0.25], 'transparent'),
-      ),
+      ], 'in-sequence'),
     ],
   ],
 })

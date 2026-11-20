@@ -3,7 +3,7 @@ import { rules } from '../rule'
 import { token } from '../token'
 import { colorMix } from './functions/color-mix'
 import { accentColorTheme } from './tokens/color/seeds'
-import { valueSequence } from './token-factory/list'
+import { joinTokens } from './token-factory/list'
 
 const nativeControlBorder = token(colorMix([accentColorTheme, 0.1], 'gray'), {
   name: 'native-control-border',
@@ -26,8 +26,8 @@ const nativeControlFocusColor = token(
     name: 'native-control-focus-color',
   },
 )
-const controlBorder = valueSequence('1px', 'solid', nativeControlBorder)
-const focusOutline = valueSequence('2px', 'solid', nativeControlFocusColor)
+const controlBorder = joinTokens(['1px', 'solid', nativeControlBorder], 'in-sequence')
+const focusOutline = joinTokens(['2px', 'solid', nativeControlFocusColor], 'in-sequence')
 const textInputs =
   ':where(input:not([type]), input[type="text"], input[type="search"], input[type="email"], input[type="url"], input[type="tel"], input[type="password"], input[type="number"], input[type="date"], input[type="time"], input[type="datetime-local"], input[type="month"], input[type="week"], textarea, select)'
 const buttons =

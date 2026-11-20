@@ -23,7 +23,7 @@ import { contentLayout } from '../pieces/mixins/content'
 import { motionDuration } from '../pieces/tokens/motion'
 import { lineColor } from '../pieces/tokens/color/colors'
 import { stateCondition } from '../state-condition'
-import { valueSequence } from '../pieces/token-factory/list'
+import { joinTokens } from '../pieces/token-factory/list'
 
 const testLarge = stateCondition('&[data-large]')
 const testMedia = stateCondition('@media (width > 1px)')
@@ -66,7 +66,7 @@ test('重复 margin 缩写与长属性保留浏览器的原生回退', () => {
 })
 
 test.each([false, true])('展开后保留 padding-left 的浏览器层叠顺序（独立项在前：%s）', leftFirst => {
-  const padding = [$padding, valueSequence('8px', '24px')] as const
+  const padding = [$padding, joinTokens(['8px', '24px'], 'in-sequence')] as const
   const left = ['padding-left', '5px'] as const
   handles.push(rules('.example', leftFirst ? [left, padding] : [padding, left]))
   root.mount()

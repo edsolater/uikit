@@ -5,7 +5,7 @@ import { expect, test, vi } from 'vitest'
 import { compileRules } from '../css-root'
 import { condition, media, functionDefinition } from '../condition'
 import { createJSSContent, type JSSContent } from '../content'
-import { valueList, valueSequence } from '../pieces/token-factory/list'
+import { joinTokens } from '../pieces/token-factory/list'
 import { multiply } from '../pieces/functions/calc'
 import { key } from '../key'
 import { declare } from '../operations/declare'
@@ -42,8 +42,8 @@ test.each([
     直接内容: produce,
     Token: token(produce),
     嵌套数组: token([['1px', produce]]),
-    list: valueList('1px', produce),
-    sequence: valueSequence('1px', produce),
+    list: joinTokens(['1px', produce]),
+    sequence: joinTokens(['1px', produce], 'in-sequence'),
     替换基础: (() => {
       const changed = token<() => string>(() => 'old')
       changed.default = produce

@@ -21,7 +21,7 @@ import {
   baseShadowSmall,
   multiply,
 } from '@/style-system'
-import { valueSequence } from '@/style-system/pieces/token-factory/list'
+import { joinTokens } from '@/style-system/pieces/token-factory/list'
 const soft = stateCondition('&[data-variant="soft"]')
 const solid = stateCondition('&[data-variant="solid"]')
 const boardLineColor = color({
@@ -37,23 +37,23 @@ const background = token(colorMix([surfaceColorTheme, 0.78], 'transparent'), {
 })
 /** 完整边界材料，允许信息主体派生自己的语义差异。 */
 export const boardBorder = token(
-  valueSequence(
+  joinTokens([
     baseBorderWidth,
     'solid',
     colorMix([boardLineColor, 0.72], 'transparent'),
-  ),
+  ], 'in-sequence'),
   {
     name: 'board-border',
     state: [
       [
         soft,
-        valueSequence(
+        joinTokens([
           baseBorderWidth,
           'solid',
           colorMix([boardLineColor, 0.48], 'transparent'),
-        ),
+        ], 'in-sequence'),
       ],
-      [solid, valueSequence(baseBorderWidth, 'solid', boardLineColor)],
+      [solid, joinTokens([baseBorderWidth, 'solid', boardLineColor], 'in-sequence')],
     ],
   },
 )

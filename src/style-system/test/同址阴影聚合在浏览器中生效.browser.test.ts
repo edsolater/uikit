@@ -125,14 +125,14 @@ test('替换和撤销一项贡献后重挂载，计算值与 CSS 都无旧阴影
 })
 
 test('默认组合产生无效值时浏览器忽略整条声明', () => {
-  const margin = key('margin-left')
+  const offset = key('outline-offset')
   handles.push(
     rules('.aggregate-shadow-example', [
-      [margin, '7px'],
-      [margin, '无效长度'],
+      [offset, '7px'],
+      [offset, '无效长度'],
     ]),
   )
   cssRoot.mount()
-  expect(style.textContent).toContain('margin-left: 7px, 无效长度;')
-  expect(getComputedStyle(element).marginLeft).toBe('0px')
+  expect(style.textContent).toContain('outline-offset: 7px, 无效长度;')
+  expect(getComputedStyle(element).outlineOffset).toBe('0px')
 })

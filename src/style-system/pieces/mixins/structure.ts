@@ -1,7 +1,7 @@
 /** 主体尺寸与边界 Mixin。 */
 import type { Declarations } from '../../rule'
 import type { TokenInput } from '../../token'
-import { valueSequence } from '../token-factory/list'
+import { joinTokens } from '../token-factory/list'
 import {
   $minHeight,
   $border,
@@ -47,7 +47,7 @@ export const boundary = (options: BoundaryMixinOptions = {}): Declarations => [
   [
     $border,
     Array.isArray(options.border)
-      ? valueSequence(...options.border)
+      ? joinTokens(options.border, 'in-sequence')
       : options.border,
   ],
   [$borderColor, options.borderColor],

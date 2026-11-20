@@ -158,7 +158,7 @@ onCompile(context, ast) {
 
 ## 内容链与 Token 坍缩
 
-`Token` 包装 Content，默认把数组递归输出为逗号列表，也可用 `toCSSString` 改写输出，不改变 Token 身份。`valueList` 与 `valueSequence` 分别装配默认逗号和空格列表；Token 的 `dependencies` 显露嵌套数组中的待编译内容对象。JSS 内容组织工具和 Atom Creator 构造的内容对象同样在 `dependencies` 中显露原操作数，让次波编译嵌套引用。每个声明角色按内容对象保存唯一位置记录，通知与 Controller 操作修改该记录；最终输出与同址聚合直接读取同一份记录，没有额外的返回值或结果副本。
+`Token` 包装 Content，默认把数组递归输出为逗号列表，也可用 `toCSSString` 改写输出，不改变 Token 身份。`joinTokens(items, options?)` 默认采用 `'in-list'`，也可选择 `'in-sequence'` 或通过 `{ separator }` 指定分隔符。空格序列保留原始组成项供 CSS Key 按方向展开。Token 的 `dependencies` 显露嵌套数组中的待编译内容对象。JSS 内容组织工具和 Atom Creator 构造的内容对象同样在 `dependencies` 中显露原操作数，让次波编译嵌套引用。每个声明角色按内容对象保存唯一位置记录，通知与 Controller 操作修改该记录，最终输出与同址聚合直接读取同一份记录，没有额外的返回值或结果副本。
 
 需要 CSS variable 身份的 Token 在坍缩路径中通过指定地址查询保障根据地声明，生成 CSS var() 引用；普通 Token 直接输出 CSS value。onCompile 仅提供对象生命周期的 AST 操作机会，不要求所有 Token 都建立声明。token/declare.ts 建立显式基础与根据地状态产物，保留消费者关系，modify 以这些事实连接步骤与发布结果，不做局部输入观察或任意依赖投影。多个独立控制点需要换值时用并列 declare(target, newToken)。
 

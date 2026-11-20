@@ -20,24 +20,24 @@ import {
   colorMix,
   boundary,
 } from '@/style-system'
-import { valueSequence } from '@/style-system/pieces/token-factory/list'
+import { joinTokens } from '@/style-system/pieces/token-factory/list'
 
 const narrow = stateCondition('@media (max-width: 640px)')
 const muted = colorMix([contentColorTheme, 0.7], [surfaceColorTheme, 0.3])
 const smallText = multiply(textSize, 0.75)
 const semibold = multiply(fontWeight, 1.25)
 const shellPadding = token(
-  valueSequence('24px', 'clamp(16px, 5vw, 80px)', '96px'),
+  joinTokens(['24px', 'clamp(16px, 5vw, 80px)', '96px'], 'in-sequence'),
   {
     name: 'example-shell-padding',
     state: [
       [
         narrow,
-        valueSequence(
+        joinTokens([
           multiply(baseSpace, 3),
           multiply(baseSpace, 1.5),
           multiply(baseSpace, 4),
-        ),
+        ], 'in-sequence'),
       ],
     ],
   },
@@ -59,11 +59,11 @@ const buttonGap = token(() => baseSpace, {
   state: [[narrow, multiply(baseSpace, 0.5)]],
 })
 const rowBorder = token(
-  valueSequence(
+  joinTokens([
     baseBorderWidth,
     'solid',
     colorMix([boundaryColorTheme, 0.2], 'transparent'),
-  ),
+  ], 'in-sequence'),
   {
     name: 'example-setting-border',
     state: [[stateCondition('&:first-child'), 0]],
@@ -117,7 +117,7 @@ rules('.button-row', {
 rules('.button-example-grid', {
   'display': 'grid',
   'grid-template-columns': 'max-content repeat(4, minmax(0, 1fr))',
-  'gap': valueSequence(baseSpace, multiply(baseSpace, 1.5)),
+  'gap': joinTokens([baseSpace, multiply(baseSpace, 1.5)], 'in-sequence'),
   'align-items': 'center',
 })
 rules('.button-example-grid > div', { 'min-inline-size': 0 })
@@ -135,7 +135,7 @@ rules('.setting-row', {
   'flex-direction': rowDirection,
   'justify-content': 'space-between',
   'gap': rowGap,
-  'padding': valueSequence(multiply(baseSpace, 1.5), 0),
+  'padding': joinTokens([multiply(baseSpace, 1.5), 0], 'in-sequence'),
   'border-block-start': rowBorder,
 })
 rules('.setting-copy, .field-copy', {
@@ -179,7 +179,7 @@ rules('.title-card', {
   'justify-content': 'space-between',
   'align-items': 'center',
   'gap': multiply(baseSpace, 1.5),
-  'padding': valueSequence(multiply(baseSpace, 2), multiply(baseSpace, 3)),
+  'padding': joinTokens([multiply(baseSpace, 2), multiply(baseSpace, 3)], 'in-sequence'),
   'border-radius': multiply(baseRadius, 3),
   'background': surfaceColorTheme,
 })
@@ -189,14 +189,14 @@ rules('.title-card strong', {
 })
 rules('.structure-case', {
   'position': 'relative',
-  'padding': valueSequence(multiply(baseSpace, 1.5), multiply(baseSpace, 2)),
+  'padding': joinTokens([multiply(baseSpace, 1.5), multiply(baseSpace, 2)], 'in-sequence'),
   'border': '1px solid #d0d7de',
   'border-radius': multiply(baseRadius, 2),
   'background': '#ffffff',
 })
 rules('.structure-tag', {
   'width': 'fit-content',
-  'padding': valueSequence(multiply(baseSpace, 0.25), baseSpace),
+  'padding': joinTokens([multiply(baseSpace, 0.25), baseSpace], 'in-sequence'),
   'border-radius': baseRadius,
   'background': 'red',
   'color': 'white',
@@ -207,7 +207,7 @@ rules('.structure-button', {
   'position': 'relative',
   'width': 'fit-content',
   'min-height': '36px',
-  'padding': valueSequence(0, multiply(baseSpace, 2)),
+  'padding': joinTokens([0, multiply(baseSpace, 2)], 'in-sequence'),
   'border': '1px solid #d0d7de',
   'border-radius': multiply(baseRadius, 2),
   'background': '#ffffff',

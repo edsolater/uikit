@@ -9,7 +9,7 @@ import { isJSSContent } from '../../content'
 import { isObject } from '@edsolater/fnkit'
 import type { Declarations } from '../../rule'
 import type { TokenInput } from '../../token'
-import { valueSequence } from '../token-factory/list'
+import { joinTokens } from '../token-factory/list'
 import {
   $font,
   $fontSize,
@@ -97,7 +97,7 @@ export const contentLayout = (
  * 内边距声明；未指定的方向不赋值。
  */
 function paddingDeclarations(input: PaddingInput): Declarations {
-  if (Array.isArray(input)) return [[$padding, valueSequence(...input)]]
+  if (Array.isArray(input)) return [[$padding, joinTokens(input, 'in-sequence')]]
   if (isObject(input) && !isJSSContent(input)) {
     const sides = input as PaddingSides
     return [

@@ -20,7 +20,7 @@ import {
   createNewTokenGenerator,
   stateCondition,
 } from '@/style-system'
-import { valueSequence } from '@/style-system/pieces/token-factory/list'
+import { joinTokens } from '@/style-system/pieces/token-factory/list'
 
 // 输入框及焦点反馈
 const selectInputAddress = ['@layer uikit', `.${componentName}`]
@@ -34,13 +34,13 @@ const selectInputBorderColor = selectInputToken(
 )
 const selectInputShadow = selectInputToken('none', {
   state: {
-    focusWithin: valueSequence(
+    focusWithin: joinTokens([
       0,
       0,
       0,
       '0.2em',
       colorMix([brandColorTheme, 0.25], 'transparent'),
-    ),
+    ], 'in-sequence'),
   },
 })
 rules(selectInputAddress, {

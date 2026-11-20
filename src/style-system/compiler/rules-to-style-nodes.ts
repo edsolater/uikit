@@ -14,7 +14,7 @@ import {
 import { resolveJSSKey, type JSSKey } from '../key'
 import { omit, type Rules } from '../rule'
 import { isJSSContent } from '../content'
-import { valueSequenceParts } from '../pieces/token-factory/list'
+import { sequenceParts } from '../pieces/token-factory/list'
 import { isToken, type TokenInput } from '../token/core'
 import type { JSSStyleNode } from './contracts'
 
@@ -94,7 +94,7 @@ const isDeclarationValue = (value: unknown): value is TokenInput =>
 
 /** Key 将已知输入位置映射到真实属性，子项继续走同一个声明生成循环。 */
 function expandKey(key: JSSKey, value: TokenInput): Rules | undefined {
-  const values = valueSequenceParts(value)
+  const values = sequenceParts(value)
   if (!values?.every(isDeclarationValue)) return
   const parts = values.filter(part => part !== undefined)
   const target = resolveJSSKey(key)

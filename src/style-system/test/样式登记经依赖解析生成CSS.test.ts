@@ -24,7 +24,7 @@ import {
 import { key, registerGlobalJSSKeyInStorage } from '../key'
 import { declare } from '../operations/declare'
 import { createJSSContent } from '../content'
-import { valueSequence } from '../pieces/token-factory/list'
+import { joinTokens } from '../pieces/token-factory/list'
 import { $margin, $marginLeft } from '../key-registry'
 import { $padding } from '../key-registry'
 import { $border } from '../key-registry'
@@ -603,8 +603,8 @@ test('原生简写原样保留，复合字段由内容函数编译', () => {
     rules('.example', [
       [$margin, '4px'],
       [$marginLeft, '8px'],
-      [$padding, valueSequence('1px', '2px', '3px')],
-      [$border, valueSequence('red', '4px', 'solid')],
+      [$padding, joinTokens(['1px', '2px', '3px'], 'in-sequence')],
+      [$border, joinTokens(['red', '4px', 'solid'], 'in-sequence')],
       [
         $font,
         fontValue({

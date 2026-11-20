@@ -16,7 +16,7 @@ import {
   lineColor,
   colorMix,
 } from '@/style-system'
-import { valueSequence } from '@/style-system/pieces/token-factory/list'
+import { joinTokens } from '@/style-system/pieces/token-factory/list'
 import type { Source } from '@/foundation'
 import type { StyleConfig } from '../../tools/styleConfig'
 import { componentName } from './Table.prop'
@@ -121,7 +121,7 @@ rules(`${tableAddress} > table > :is(thead,tbody) > tr > :is(th,td)`, {
   'font-size': tableCellFontSize,
   'min-width': tableColumnMinWidth,
   'width': tableColumnWidth,
-  'border-bottom': valueSequence('1px', 'solid', lineColor(contentColor)),
+  'border-bottom': joinTokens(['1px', 'solid', lineColor(contentColor)], 'in-sequence'),
   'text-align': 'left',
   'vertical-align': 'top',
 })

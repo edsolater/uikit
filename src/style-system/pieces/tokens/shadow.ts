@@ -1,7 +1,7 @@
 /** 阴影材料按几何尺度分档，模糊半径由单一长度基准提供。 */
 import { whenDarkTheme } from '../conditions/environment'
 import { shadowValue } from '../token-factory/shadow'
-import { valueList } from '../token-factory/list'
+import { joinTokens } from '../token-factory/list'
 import { token } from '../../token'
 import { multiply } from '../functions/calc'
 import { oklch } from '../functions/oklch'
@@ -62,7 +62,7 @@ export const baseShadowSmall = token(
 )
 /** 两层阴影的基准档。 */
 export const baseShadow = token(
-  valueList(
+  joinTokens([
     shadowValue({
       x: 0,
       y: shadowDistance,
@@ -77,14 +77,14 @@ export const baseShadow = token(
       blur: multiply(shadowDistance, 18),
       color: shadowColor,
     }),
-  ),
+  ]),
   {
     name: 'base-shadow',
     address: ':root',
     state: [
       [
         whenDarkTheme,
-        valueList(
+        joinTokens([
           shadowValue({
             x: 0,
             y: shadowDistance,
@@ -99,7 +99,7 @@ export const baseShadow = token(
             blur: multiply(shadowDistance, 28),
             color: shadowColor,
           }),
-        ),
+        ]),
       ],
     ],
   },
@@ -107,7 +107,7 @@ export const baseShadow = token(
 
 /** 比基准档更大位移与模糊范围的两层阴影。 */
 export const baseShadowLarge = token(
-  valueList(
+  joinTokens([
     shadowValue({
       x: 0,
       y: multiply(shadowDistance, 2),
@@ -122,14 +122,14 @@ export const baseShadowLarge = token(
       blur: multiply(shadowDistance, 24),
       color: shadowColor,
     }),
-  ),
+  ]),
   {
     name: 'base-shadow-large',
     address: ':root',
     state: [
       [
         whenDarkTheme,
-        valueList(
+        joinTokens([
           shadowValue({
             x: 0,
             y: multiply(shadowDistance, 2),
@@ -144,7 +144,7 @@ export const baseShadowLarge = token(
             blur: multiply(shadowDistance, 36),
             color: shadowColor,
           }),
-        ),
+        ]),
       ],
     ],
   },
@@ -152,7 +152,7 @@ export const baseShadowLarge = token(
 
 /** 更大位移与模糊范围的两层阴影。 */
 export const baseShadowLarger = token(
-  valueList(
+  joinTokens([
     shadowValue({
       x: 0,
       y: multiply(shadowDistance, 4),
@@ -165,14 +165,14 @@ export const baseShadowLarger = token(
       blur: multiply(shadowDistance, 40),
       color: shadowColor,
     }),
-  ),
+  ]),
   {
     name: 'base-shadow-larger',
     address: ':root',
     state: [
       [
         whenDarkTheme,
-        valueList(
+        joinTokens([
           shadowValue({
             x: 0,
             y: multiply(shadowDistance, 4),
@@ -187,7 +187,7 @@ export const baseShadowLarger = token(
             blur: multiply(shadowDistance, 56),
             color: shadowColor,
           }),
-        ),
+        ]),
       ],
     ],
   },
@@ -195,7 +195,7 @@ export const baseShadowLarger = token(
 
 /** 最大位移与模糊范围的两层阴影。 */
 export const baseShadowLargest = token(
-  valueList(
+  joinTokens([
     shadowValue({
       x: 0,
       y: multiply(shadowDistance, 12),
@@ -208,14 +208,14 @@ export const baseShadowLargest = token(
       blur: multiply(shadowDistance, 88),
       color: shadowColor,
     }),
-  ),
+  ]),
   {
     name: 'base-shadow-largest',
     address: ':root',
     state: [
       [
         whenDarkTheme,
-        valueList(
+        joinTokens([
           shadowValue({
             x: 0,
             y: multiply(shadowDistance, 12),
@@ -230,7 +230,7 @@ export const baseShadowLargest = token(
             blur: multiply(shadowDistance, 108),
             color: shadowColor,
           }),
-        ),
+        ]),
       ],
     ],
   },

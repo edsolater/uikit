@@ -15,7 +15,7 @@ import {
   multiply,
   boundary,
 } from '@/style-system'
-import { valueSequence } from '@/style-system/pieces/token-factory/list'
+import { joinTokens } from '@/style-system/pieces/token-factory/list'
 
 const narrow = stateCondition('@media (max-width: 640px)')
 const medium = stateCondition('@media (max-width: 1100px)')
@@ -47,10 +47,10 @@ const ribbonSize = token('11px', {
   state: [[narrow, '10px']],
 })
 const copyPadding = token(
-  valueSequence('48px', multiply(baseSpace, 1.5), multiply(baseSpace, 1.5)),
+  joinTokens(['48px', multiply(baseSpace, 1.5), multiply(baseSpace, 1.5)], 'in-sequence'),
   {
     name: 'example-copy-padding',
-    state: [[narrow, valueSequence('40px', baseSpace, baseSpace)]],
+    state: [[narrow, joinTokens(['40px', baseSpace, baseSpace], 'in-sequence')]],
   },
 )
 

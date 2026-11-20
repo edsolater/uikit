@@ -10,15 +10,15 @@ import { createJSSContent, type JSSContent } from '../content'
 import { key, propertyName } from '../key'
 import { declare } from '../operations/declare'
 import { omit, rule, rules } from '../rule'
-import { valueSequence } from '../pieces/token-factory/list'
+import { joinTokens } from '../pieces/token-factory/list'
 import { $padding, $paddingBlock, $paddingInline } from '../key-registry'
 
 const compositionA = stateCondition('&:where([data-a])')
 
 test('公开规则保留 margin 的负数、auto 与逐项省略', () => {
   const handle = rules('.ShorthandMargin', {
-    margin: valueSequence('-8px', 'auto'),
-    'margin-inline': valueSequence(omit, 'auto'),
+    margin: joinTokens(['-8px', 'auto'], 'in-sequence'),
+    'margin-inline': joinTokens([omit, 'auto'], 'in-sequence'),
   })
   try {
     expect(compileCSS()).toContain(
@@ -39,7 +39,7 @@ test.each([
   ['border-width', ['border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width'], ['thin', '2px', 'thin', '2px']],
 ])('注册的 %s 使用自己的长属性顺序展开和合并', (keyName, sides, values) => {
   const scope = [condition('.DirectionalKey')]
-  const source: Parameters<typeof compileRules>[0] = [[scope, keyName, valueSequence(...values)]]
+  const source: Parameters<typeof compileRules>[0] = [[scope, keyName, joinTokens(values, 'in-sequence')]]
   expect(rulesToStyleNodes(source).map(node => [propertyName(node.key!), node.content]))
     .toEqual(sides.map((side, index) => [side, values[index]]))
   expect(compileRules(source)).toBe(`.DirectionalKey {\n${keyName}: ${values.slice(0, 2).join(' ')};\n}`)
@@ -98,7 +98,7 @@ test('Token 的同主体 omit 只限制引用它的方向，后代继续继承',
     state: [[stateCondition('&[data-plain]'), omit]],
   })
   const css = compileRules([
-    [[subject], $padding, valueSequence(spacing, '20px')],
+    [[subject], $padding, joinTokens([spacing, '20px'], 'in-sequence')],
     [[subject], 'margin', createJSSContent(() => '7px', [spacing])],
     [[subject, '.Child'], 'padding', spacing],
   ])
@@ -117,9 +117,9 @@ test('Token 的同主体 omit 只限制引用它的方向，后代继续继承',
 test('物理与逻辑 Key 在归并前展开方向，omit 只跳过对应项', () => {
   const scope = [condition('.Example')]
   const nodes = rulesToStyleNodes([
-    [scope, $padding, valueSequence('8px', '24px')],
-    [scope, $padding, valueSequence(omit, '24px')],
-    [scope, $paddingBlock, valueSequence(omit, '24px')],
+    [scope, $padding, joinTokens(['8px', '24px'], 'in-sequence')],
+    [scope, $padding, joinTokens([omit, '24px'], 'in-sequence')],
+    [scope, $paddingBlock, joinTokens([omit, '24px'], 'in-sequence')],
     [scope, $paddingInline, omit],
   ])
   expect(nodes.map(node => [propertyName(node.key!), node.content])).toEqual([
@@ -152,8 +152,8 @@ test('其他格式器只登记资源依赖时照常输出', () => {
 })
 
 test.each([
-  { label: '直接项', padding: valueSequence(omit, '24px'), result: 'padding-right: 24px;\npadding-left: 24px;' },
-  { label: '嵌套项', padding: valueSequence(valueSequence(omit, '8px'), '24px'), result: 'padding-right: 8px;\npadding-bottom: 24px;\npadding-left: 8px;' },
+  { label: '直接项', padding: joinTokens([omit, '24px'], 'in-sequence'), result: 'padding-right: 24px;\npadding-left: 24px;' },
+  { label: '嵌套项', padding: joinTokens([joinTokens([omit, '8px'], 'in-sequence'), '24px'], 'in-sequence'), result: 'padding-right: 8px;\npadding-bottom: 24px;\npadding-left: 8px;' },
 ])('值序列中的显式 omit 保留其他方向（$label）', ({ padding, result }) => {
   const scope = [condition('.Example')]
   const css = compileRules([
@@ -193,7 +193,7 @@ test('原生缩写、其他条件与中间声明阻止跨序压缩', () => {
 test.each(['var(--inset)', '8px 24px', 'inherit'])(
   '单个完整 CSS 文本 %s 保留为原生 padding 值',
   value => {
-    const css = compileRules([[[condition('.Example')], $padding, valueSequence(value)]])
+    const css = compileRules([[[condition('.Example')], $padding, joinTokens([value], 'in-sequence')]])
     expect(css).toBe(`.Example {\npadding: ${value};\n}`)
   },
 )
@@ -201,13 +201,13 @@ test.each(['var(--inset)', '8px 24px', 'inherit'])(
 test.each([{ other: [] }, { other: ['3px'] }])('具名 Token 保留浏览器解析完整 padding 的职责（追加 $other）', ({ other }) => {
   const scope = [condition('.Example')]
   const inset = token('8px 24px', { name: 'complete-inset' })
-  const css = compileRules([[scope, $padding, valueSequence(inset, ...other)]])
+  const css = compileRules([[scope, $padding, joinTokens([inset, ...other], 'in-sequence')]])
   expect(css).toBe(`.Example {\n--complete-inset: 8px 24px;\npadding: ${['var(--complete-inset)', ...other].join(' ')};\n}`)
 })
 
 test.each([false, true])('展开的 padding 与独立 left 按声明顺序层叠（独立项在前：%s）', leftFirst => {
   const scope = [condition('.Example')]
-  const inset = [scope, $padding, valueSequence('8px', '24px')] as const
+  const inset = [scope, $padding, joinTokens(['8px', '24px'], 'in-sequence')] as const
   const left = [scope, 'padding-left', '5px'] as const
   const css = compileRules(leftFirst ? [[...left], [...inset]] : [[...inset], [...left]])
   expect(css).toBe(leftFirst
@@ -221,7 +221,7 @@ test('留白仍按显式等级归并，有明确 join 时沿用其规则', () =>
   const weakLeft = { ...key('padding-left'), priority: 1 }
   const joinRight = key('padding-right', { join: () => '15px' })
   const css = compileRules([
-    [scope, $padding, valueSequence('8px', '24px')],
+    [scope, $padding, joinTokens(['8px', '24px'], 'in-sequence')],
     [scope, weakLeft, '5px'],
     [scope, joinRight, '7px'],
   ])

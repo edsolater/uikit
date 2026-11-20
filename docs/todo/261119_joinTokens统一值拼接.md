@@ -2,15 +2,16 @@
 
 成文日期：2026-11-19。
 
-状态：待办。
+状态：已完成。
 
-`valueList()` 和 `valueSequence()` 都按输入顺序解析各项，再拼成一个 Token 的 CSS 输出。两者分别使用逗号和空格。后续用一个 `joinTokens()` 接收有序输入，由 `operator` 指定分隔符。
+`joinTokens(items, options?)` 接收有序输入，编译时逐项解析 Token，再按输入顺序拼接。默认使用 `'in-list'`，也可选择 `'in-sequence'` 或通过 `{ separator }` 指定分隔符。
 
 ```ts
-joinTokens([tokenA, tokenB], { operator: ',' })
-joinTokens([tokenA, tokenB], { operator: ' ' })
+joinTokens([tokenA, tokenB])
+joinTokens([tokenA, tokenB], 'in-sequence')
+joinTokens([tokenA, tokenB], { separator: ' / ' })
 ```
 
-实现时保留输入顺序与 Token 的延迟取值。CSS Key 仍可在拼接前取得原始组成项，用于按方向展开和处理 `omit`。
+`'in-list'` 与 `{ separator: ',' }` 都输出逗号加空格。`'in-sequence'` 与 `{ separator: ' ' }` 都保留原始组成项，供 CSS Key 按方向展开和处理 `omit`。
 
 [现有值拼接入口](../../src/style-system/pieces/token-factory/list.ts)
