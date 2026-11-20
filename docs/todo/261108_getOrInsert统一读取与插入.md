@@ -1,6 +1,6 @@
 成文日期：2026-11-08。
 
-状态：FNKit 已实现 `getOrInsert`。UIKit 的 Popover 已在使用，Token 注册、Token 修改和 Props 字段控制中的 `mapGet` 也已迁移。其他项目的调用仍待安排。
+状态：已完成。FNKit 已实现 `getOrInsert`。UIKit 的 Popover、Token 注册、Token 修改和 Props 字段控制均已使用该接口。
 
 # 读取与插入
 
@@ -35,7 +35,3 @@ const group = getOrInsert(popoverGroups, id, createPopoverGroup)
 ```
 
 这里保留 `WeakMap`，不增加 `getPopoverGroup` 包装函数。
-
-# 后续迁移
-
-旧 `mapGet` 只支持 `Map`。跨项目调用尚未迁移，具体发布与迁移另行安排。
