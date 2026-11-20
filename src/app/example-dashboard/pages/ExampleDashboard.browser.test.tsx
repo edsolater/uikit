@@ -187,6 +187,7 @@ describe('ExampleDashboard', () => {
       'heading',
       'label',
       'table',
+      'database',
       'loop',
       'component-identity-marker',
       'component-identity-marker-structure-view-trigger',

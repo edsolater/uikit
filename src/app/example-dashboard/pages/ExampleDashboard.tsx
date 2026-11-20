@@ -26,6 +26,7 @@ import { HeadingLevelsExample } from '@/components/kits/Heading/examples/heading
 import { FieldLabelExample } from '@/components/kits/Label/examples/field-label'
 import { ContextualHelpExample } from '@/components/kits/Help/examples/contextual-help'
 import { RecordTableExample } from '@/components/kits/Table/examples/record-table'
+import { MarketEventsExample } from '@/components/kits/Database/examples/market-events'
 import { ReactiveListExample } from '@/components/kits/Loop/examples/reactive-list'
 import { BoundaryRegistrationExample } from '@/components/tools/ComponentIdentityMarker/examples/boundary-registration'
 import { StructureViewExample } from '@/components/tools/ComponentIdentityMarker/examples/structure-view'
@@ -334,6 +335,15 @@ export const exampleEntries: ExampleEntry[] = [
     summary: '记录、列顺序与中文表头。',
     thumbnail: new URL('../thumbnails/table.webp', import.meta.url).href,
     content: RecordTableExample,
+  },
+  {
+    id: 'database',
+    level: 2,
+    title: 'Database',
+    category: exampleCategories.component,
+    summary: '按声明列对齐长描述与读数，可切换阅读宽度。',
+    thumbnail: new URL('../thumbnails/database.webp', import.meta.url).href,
+    content: MarketEventsExample,
   },
   {
     id: 'loop',

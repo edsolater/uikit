@@ -167,6 +167,13 @@ export type {
 export { Table } from './kits/Table/Table'
 export type { TableProps, TableController } from './kits/Table/Table.prop'
 export type { TableStyleConfig } from './kits/Table/Table.style'
+export { Database } from './kits/Database/Database'
+export type {
+  DatabaseProps,
+  DatabaseColumn,
+  DatabaseWidth,
+  DatabaseController,
+} from './kits/Database/Database.prop'
 export * from './kits/kitContext'
 export {
   createVariantPropsParser,
