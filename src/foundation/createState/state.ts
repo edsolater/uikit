@@ -5,7 +5,7 @@
  * State 建立在 StateView 之上，但不负责 Source 的统一转换。
  */
 import { callableObjectSymbol, hasProperty, isTrue } from '@edsolater/fnkit'
-import { createMemo } from 'solid-js'
+import { createMemo, createSignal, untrack } from 'solid-js'
 import { stateViewBrand, type StateView } from './state-view'
 import { isPromiseLike } from './promise-like'
 import { val, type Val } from './read'
@@ -30,8 +30,123 @@ export interface State<T = any> extends StateView<T> {
   [stateBrand]: true
 
   /** 写入新来源或根据当前值更新，返回同一个 State。 */
-  set(newValue: StateUpdate<T>): State<T>
+  set(newValue: StateUpdate<T>): this
 }
+
+/** 每个插件用当前 State 安装独立能力。 */
+export interface StatePluginContext<T> {
+  /** 插件所属的可读写 State。 */
+  state: State<T>
+
+  /**
+   * 用生效值的前后两项累积响应式结果，首次生效只建立起点。
+   * reduce 是纯计算，返回下一份累积结果。读取结果会跟随 State 的生效时序。
+   */
+  trackChanges<R>(
+    initial: R,
+    reduce: (previous: T, current: T, result: R) => R,
+  ): () => R
+}
+
+/** 配置会创建新插件，执行会交付要安装到原 State 的成员。 */
+export interface StatePlugin<
+  T,
+  Extension extends object = object,
+  Controller extends object = object,
+  Config extends object = object,
+> {
+  withConfig: (overrides?: Partial<Config>) => StatePlugin<T, Extension, Controller, Config>
+  controller: Controller
+  get plugin(): this
+  exec: (context: StatePluginContext<T>) => Extension
+}
+
+type StatePluginExec = (context: StatePluginContext<any>, config: any) => object
+
+type StatePluginDefinition<Config, Exec, Controller> = {
+  defaults: Config
+  controller: (config: NoInfer<Config>) => Controller
+  exec: Exec
+}
+
+type BoundStatePluginExec<Exec extends StatePluginExec> =
+  Parameters<Exec>['length'] extends 1
+    ? Exec
+    : Exec extends <T>(context: StatePluginContext<T>, config: never) => object
+      ? <T>(context: StatePluginContext<T>) => ReturnType<Exec>
+      : (context: Parameters<Exec>[0]) => ReturnType<Exec>
+
+type DefinedStatePlugin<Config, Exec extends StatePluginExec, Controller> = {
+  withConfig: (overrides?: Partial<Config>) => DefinedStatePlugin<Config, Exec, Controller>
+  controller: Controller
+  get plugin(): DefinedStatePlugin<Config, Exec, Controller>
+  exec: BoundStatePluginExec<Exec>
+}
+
+/**
+ * 用默认配置创建可直接安装的插件。withConfig 合并当前配置并创建新插件和 controller；
+ * 宿主调用 exec 时，才会为该 State 创建附加成员。
+ * 未指定 State 值类型时，exec 必须适用于各类 State；只接受某种值的插件应声明对应的 StatePluginContext。
+ */
+export function defineStatePlugin<
+  Config extends object,
+  Exec extends <T>(context: StatePluginContext<T>, config: NoInfer<Config>) => object,
+  Controller extends object,
+>(definition: StatePluginDefinition<Config, Exec, Controller>): DefinedStatePlugin<Config, Exec, Controller>
+export function defineStatePlugin<
+  Config extends object,
+  Exec extends (context: StatePluginContext<any>, config: NoInfer<Config>) => object,
+  Controller extends object,
+>(definition: StatePluginDefinition<Config, Exec, Controller>): DefinedStatePlugin<Config, Exec, Controller>
+export function defineStatePlugin<
+  Config extends object,
+  Exec extends StatePluginExec,
+  Controller extends object,
+>({ defaults, controller, exec }: StatePluginDefinition<Config, Exec, Controller>): DefinedStatePlugin<Config, Exec, Controller> {
+  /**
+   * 为当前配置创建独立插件，后续配置以这份配置为起点。
+   */
+  function configure(config: Config): DefinedStatePlugin<Config, Exec, Controller> {
+    const plugin: DefinedStatePlugin<Config, Exec, Controller> = {
+      withConfig: overrides => configure({ ...config, ...overrides }),
+      controller: controller(config),
+      exec: ((context: Parameters<Exec>[0]) => exec(context, config)) as BoundStatePluginExec<Exec>,
+      get plugin() {
+        return plugin
+      },
+    }
+    return plugin
+  }
+
+  return configure({ ...defaults })
+}
+
+declare const statePluginMembers: unique symbol
+
+/** 仅用于表示附加成员的类型依赖 State 的值类型。 */
+export interface StatePluginMemberTypes {
+  value: unknown
+  members: object
+}
+
+/** 泛型插件可声明成员怎样随 State 值类型变化，普通插件直接使用 exec 返回类型。 */
+export interface StatePluginWithMemberTypes<Types extends StatePluginMemberTypes> {
+  [statePluginMembers]?: Types
+}
+
+type StatePluginMembers<Value, Plugin extends StatePlugin<Value>> =
+  Plugin extends StatePluginWithMemberTypes<infer Types>
+    ? (Types & { value: Value })['members']
+    : ReturnType<Plugin['exec']>
+
+/** 逐项累积确定会安装的插件。单个位置里的候选仍然是联合类型。 */
+type InstalledPluginMembers<Value, Plugins extends StatePlugin<Value>[]> =
+  Plugins extends [
+    infer First extends StatePlugin<Value>,
+    ...infer Rest extends StatePlugin<Value>[],
+  ]
+    ? StatePluginMembers<Value, First> & InstalledPluginMembers<Value, Rest>
+    : unknown
 
 /**
  * 判断一个值是否是我们创造的 state。
@@ -45,6 +160,7 @@ export function isState(value: unknown): value is State {
  * StateView 来源参与持续派生，Promise 完成后继续读取其中的来源；调用方不必先用 val 解包。
  * 写入只改变当前状态，不回写上游；后续上游变化继续驱动计算来源。
  * 相对更新基于已有当前值，已有 Promise 由基础层接续；计算来源尚无初值时不预存更新命令。
+ * 传入 plugin 时，把各插件提供的属性和方法安装到返回的同一个 State。
  * @example
  * function Component() {
  *   const count = createState(0) // count 是一个 State<number>
@@ -54,19 +170,31 @@ export function isState(value: unknown): value is State {
  * const outside = createState(false)
  * const inside = createState(outside) // State<boolean>，不需要 () => val(outside)
  * inside.set(true) // 不回写 outside
+ * @example
+ * const count = createState(2, { plugin: [stateHistoryStack] })
+ * count.set(5)
+ * flush()
+ * count.prev // 2
  */
 export function createState<T = unknown>(): State<Val<T> | undefined>
+export function createState<T, const Plugins extends StatePlugin<NoInfer<Val<T>>>[]>(
+  initialValue: StateSource<T>,
+  options: AsyncSignalOptions<Val<T>> & {
+    plugin: Plugins
+  },
+): State<Val<T>> & InstalledPluginMembers<Val<T>, Plugins>
 export function createState<T>(
   initialValue: StateSource<T>,
-  options?: AsyncSignalOptions<Val<T>>,
+  options?: AsyncSignalOptions<Val<T>> & { plugin?: never },
 ): State<Val<T>>
 export function createState(
   initialValue?: any,
-  options?: AsyncSignalOptions<any>,
+  options?: AsyncSignalOptions<any> & { plugin?: StatePlugin<any>[] },
 ): State<any> {
+  const { plugin, ...signalOptions } = options ?? {}
   const [solidjsAccessor, solidjsSetSignal, sourceAccessor] = createAsyncSignal(
     initialValue,
-    options,
+    signalOptions,
   )
 
   const thisState: State & StateSourceAccess = Object.assign(solidjsAccessor, {
@@ -83,7 +211,41 @@ export function createState(
       return mapStateView(thisState, toNew)
     },
   } satisfies Pick<State, keyof State> & StateSourceAccess)
+
+  if (plugin?.length) {
+    const context: StatePluginContext<any> = {
+      state: thisState,
+      trackChanges: (initial, reduce) => trackStateChanges(solidjsAccessor, initial, reduce),
+    }
+    for (const statePlugin of plugin) {
+      Object.defineProperties(thisState, Object.getOwnPropertyDescriptors(statePlugin.exec(context)))
+    }
+  }
   return thisState
+}
+
+/**
+ * 用已通过 State 相等判断的值计算插件结果，和当前 State 一起由 Solid 提交。
+ * 每次计算返回完整快照，读取中断或仍在等待时保留上次结果。
+ */
+function trackStateChanges<T, R>(
+  read: () => T,
+  initial: R,
+  reduce: (previous: T, current: T, result: R) => R,
+): () => R {
+  // 可写计算的读取端在暂时无人读取时仍跟随来源，作用域销毁时由 Solid 释放。
+  const [changes] = createSignal<[current: T, result: R] | undefined>(
+    previous => {
+      const current = read()
+      const result = previous ? untrack(() => reduce(previous[0], current, previous[1])) : initial
+      return [current, result]
+    },
+    { loadingValue: undefined },
+  )
+  return () => {
+    const frame = changes()
+    return frame ? frame[1] : initial
+  }
 }
 
 /**

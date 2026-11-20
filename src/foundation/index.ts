@@ -8,6 +8,7 @@
 export * from './createState/state-view'
 export * from './createState/source'
 export * from './createState/state'
+export * from './createState/plugins/stateHistoryStack'
 export * from './createState/read'
 export * from './createState/tools'
 export * from './createEffect'

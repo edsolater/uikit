@@ -79,6 +79,33 @@ handler.set(() => anotherOnClick)
 
 `val(fn)` 保留普通函数，不调用它。对象状态的通知来自 `.set()`，直接修改对象内部字段不会自动触发这套 State 的通知。
 
+## 安装插件并读取历史
+
+```ts
+import { createState, flush, stateHistoryStack } from '@/foundation'
+
+const count = createState(2, { plugin: [stateHistoryStack] })
+count.set(5)
+flush()
+
+count()    // 5
+count.prev // 2
+```
+
+插件把属性和方法安装到原 State 上，`set()` 仍返回同一个 State。History 为每个实例独立记录已经生效的旧值，`prev` 可单独在响应式计算中读取。示例中用 `flush()` 显式观察提交结果，应用中的响应式消费者会按原生调度更新。
+
+初值建立记录的起点，`prev` 此时是 `undefined`。直接写入、上游变化和 Promise 完成共用同一条生效路径。未完成的 Promise、被 `equals` 拦下的值和未生效的批次中间值都不会入栈。显式配置的 `loadingValue` 若成为对外可读的初值，也会成为历史起点。
+
+用 `defineStatePlugin({ defaults, controller, exec })` 创建可直接安装的默认插件对象。`plugin.withConfig(overrides)` 浅合并当前配置并返回新的插件对象。新插件的 `controller` 由新配置创建，`plugin.plugin` 指向当前插件自身，配置结果可以直接解构为 `{ plugin, controller }`。
+
+安装时，`createState` 调用 `plugin.exec(context)`。定义中的 `exec(context, config)` 取得该插件的配置和所属 State，每次安装返回一个普通成员对象。属性、方法和 getter 都应定义为该对象的自有成员。插件成员名应彼此不同，并避开基础 State 成员。
+
+插件定义没有声明 State 值类型时，`exec` 须适用于各类 State。只用于某种值的插件可以声明 `StatePluginContext<T>`，安装时会检查值类型。`createState` 会推导确定会安装的插件成员。按条件选一个插件时，只有各候选都有的成员可以直接读取；分支各自的成员需先缩窄。
+
+希望 State 的值覆盖多种类型时，可声明来源的返回类型，让 `createState` 同时推导值和插件成员。例如 `createState((): number | string => 1, { plugin: [stateHistoryStack] })` 的 `prev` 类型是 `number | string | undefined`。
+
+`trackChanges(initial, reduce)` 用前值、当前值与上次结果计算下一份响应式结果。History 的 `prev` 属于安装它的 State，每个实例独立保存上一值。安装 History 时就会订阅生效值，这次订阅也是对 `lazy` State 的首次读取。所属作用域释放后停止跟随。
+
 # 派生与转换
 
 | API                          | 用法                                    | 当前行为                                                             |
@@ -177,7 +204,6 @@ Effect 使用优先级：单来源 → 多来源数组 → 计算函数。不要
 | `stateBrand`、`stateViewBrand` | 包根／Foundation                                             | 身份标记，业务通常不需要操作                  |
 | `createMemo`                   | `@/foundation/reactivity`：`createMemo(() => computation())` | 内部导出，未由包根公开；`_map()` 在内部使用 |
 | `createRenderEffect`           | Foundation 内部入口，参数形式与 createEffect 相同            | DOM 提交使用，未由包根公开                    |
-| `createStateWithPrev()`        | 包根／Hooks                                                  | 已导出但尚未实现，调用会抛错                  |
 
 | 类型                     | 表达什么                                            |
 | ------------------------ | --------------------------------------------------- |
