@@ -175,6 +175,8 @@ export function isState(value: unknown): value is State {
  * count.set(5)
  * flush()
  * count.prev // 2
+ *
+ * @see [State 插件目录](./plugins/README.md)
  */
 export function createState<T = unknown>(): State<Val<T> | undefined>
 export function createState<T, const Plugins extends StatePlugin<NoInfer<Val<T>>>[]>(

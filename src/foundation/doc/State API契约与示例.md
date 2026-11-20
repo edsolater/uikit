@@ -79,22 +79,11 @@ handler.set(() => anotherOnClick)
 
 `val(fn)` 保留普通函数，不调用它。对象状态的通知来自 `.set()`，直接修改对象内部字段不会自动触发这套 State 的通知。
 
-## 安装插件并读取历史
+## 安装插件
 
-```ts
-import { createState, flush, stateHistoryStack } from '@/foundation'
+可选插件及各自的用途见 [State 插件目录](../createState/plugins/README.md)。例如，需要上一次生效值时，可通过 `createState(value, { plugin: [stateHistoryStack] })` 安装[历史记录插件](../createState/plugins/stateHistoryStack/README.md)，再从 `state.prev` 读取。
 
-const count = createState(2, { plugin: [stateHistoryStack] })
-count.set(5)
-flush()
-
-count()    // 5
-count.prev // 2
-```
-
-插件把属性和方法安装到原 State 上，`set()` 仍返回同一个 State。History 为每个实例独立记录已经生效的旧值，`prev` 可单独在响应式计算中读取。示例中用 `flush()` 显式观察提交结果，应用中的响应式消费者会按原生调度更新。
-
-初值建立记录的起点，`prev` 此时是 `undefined`。直接写入、上游变化和 Promise 完成共用同一条生效路径。未完成的 Promise、被 `equals` 拦下的值和未生效的批次中间值都不会入栈。显式配置的 `loadingValue` 若成为对外可读的初值，也会成为历史起点。
+插件把属性和方法安装到原 State 上，`set()` 仍返回同一个 State。
 
 用 `defineStatePlugin({ defaults, controller, exec })` 创建可直接安装的默认插件对象。`plugin.withConfig(overrides)` 浅合并当前配置并返回新的插件对象。新插件的 `controller` 由新配置创建，`plugin.plugin` 指向当前插件自身，配置结果可以直接解构为 `{ plugin, controller }`。
 
@@ -104,7 +93,7 @@ count.prev // 2
 
 希望 State 的值覆盖多种类型时，可声明来源的返回类型，让 `createState` 同时推导值和插件成员。例如 `createState((): number | string => 1, { plugin: [stateHistoryStack] })` 的 `prev` 类型是 `number | string | undefined`。
 
-`trackChanges(initial, reduce)` 用前值、当前值与上次结果计算下一份响应式结果。History 的 `prev` 属于安装它的 State，每个实例独立保存上一值。安装 History 时就会订阅生效值，这次订阅也是对 `lazy` State 的首次读取。所属作用域释放后停止跟随。
+`trackChanges(initial, reduce)` 用前值、当前值与上次结果计算下一份响应式结果。观察从插件安装开始，所属作用域释放后停止。
 
 # 派生与转换
 
