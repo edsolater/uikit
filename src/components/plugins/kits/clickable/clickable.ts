@@ -6,10 +6,10 @@
  */
 import { createToggle } from '@/hooks'
 import type { State } from '@/foundation'
-import type { PromiseResultProxy } from '@edsolater/fnkit'
+import { task, type Task } from '@edsolater/fnkit'
 import { createInactivePlugin } from '../../tools/createInactivePlugin'
+import { taskDOMReady } from '../../tools/taskDOMReady'
 import { hoverable } from '../hoverable/hoverable'
-import type { HoverableController } from '../hoverable/hoverable'
 
 /** 点击能力的配置。 */
 export interface ClickableOptions {
@@ -22,21 +22,31 @@ export interface ClickableOptions {
 }
 
 /** 节点点击功能。 */
-export interface ClickableController extends HoverableController {
+export interface ClickableController {
+  hovered: State<boolean>
   focused: State<boolean>
   pressed: State<boolean>
-  focus(): PromiseResultProxy<void>
-  blur(): PromiseResultProxy<void>
-  press(): void
-  release(): void
-  click(): PromiseResultProxy<void>
+  hover: Task<void>
+  unhover: Task<void>
+  toggleHover: Task<void>
+  resetHover: Task<void>
+  /** 更新焦点状态，并尝试让节点获得真实焦点。 */
+  focus: Task<boolean>
+  /** 更新焦点状态，并尝试移除节点的真实焦点。 */
+  blur: Task<boolean>
+  press: Task<void>
+  release: Task<void>
+  /** 对可点击的节点发起原生点击。 */
+  click: Task<boolean>
 }
 
 /**
  * 配置点击能力；悬停子能力在同一节点执行并提供同一份功能成员。
  *
- * 元素方法可等待；节点尚未接入时等待首次接入，后续节点更换暂不支持。
- * TODO：公开操作的返回值改为 Promise<boolean>。
+ * DOM 任务等待节点首次挂载，每次调用返回独立 TaskResult。
+ * @example
+ * const { controller } = clickable()
+ * const focused = await controller.focus().result
  */
 export const clickable = createInactivePlugin<
   ClickableOptions,
@@ -48,7 +58,7 @@ export const clickable = createInactivePlugin<
     addProps,
     domProxy,
   }): ClickableController {
-    const hover = hoverable({
+    const { plugin: hoverPlugin, controller: hoverControl } = hoverable({
       componentName: options.componentName,
       initialHovered: options.initialHovered,
     })
@@ -58,25 +68,35 @@ export const clickable = createInactivePlugin<
     const [pressed, pressControl] = createToggle(
       options.initialPressed ?? false,
     )
+    /** Task 插件，等节点挂载后再进入业务操作。 */
+    const afterDomMount = taskDOMReady(domProxy)
     const members: ClickableController = {
-      ...hover.controller,
+      hovered: hoverControl.hovered,
       focused,
       pressed,
-      focus() {
+      hover: task(hoverControl.hover),
+      unhover: task(hoverControl.unhover),
+      toggleHover: task(hoverControl.toggleHover),
+      resetHover: task(hoverControl.resetHover),
+      focus: task(({ el }) => {
         focusControl.turnOn()
-        return domProxy.focus()
-      },
-      blur() {
+        el.focus()
+        return el.matches(':focus')
+      }, { plugin: [afterDomMount] }),
+      blur: task(({ el }) => {
         focusControl.turnOff()
-        return domProxy.blur()
-      },
-      press: pressControl.turnOn,
-      release: pressControl.turnOff,
-      click() {
-        return domProxy.click()
-      },
+        el.blur()
+        return !el.matches(':focus')
+      }, { plugin: [afterDomMount] }),
+      press: task(pressControl.turnOn),
+      release: task(pressControl.turnOff),
+      click: task(({ el }) => {
+        if (el.matches(':disabled')) return false
+        el.click()
+        return true
+      }, { plugin: [afterDomMount] }),
     }
-    addProps({ is: hover })
+    addProps({ is: hoverPlugin })
     addProps({
       htmlProps: {
         'tabIndex': options.tabIndex ?? 0,
@@ -92,9 +112,9 @@ export const clickable = createInactivePlugin<
         click: ({ event }) => options.onClick?.(event),
         focusin: focusControl.turnOn,
         focusout: focusControl.turnOff,
-        pointerdown: members.press,
-        pointerup: members.release,
-        pointercancel: members.release,
+        pointerdown: pressControl.turnOn,
+        pointerup: pressControl.turnOff,
+        pointercancel: pressControl.turnOff,
         keyup: ({ event, element: current }) => {
           if (
             current.nodeName !== 'BUTTON' &&

@@ -16,22 +16,23 @@ function build<T>(factory: () => T): T {
 }
 
 describe('clickable controller', () => {
-  test('Controller 暴露 hover、focused、pressed 状态和对应操作', async () => {
+  test('无 DOM 时可执行悬停和按压任务', async () => {
     const { controller } = build(() => clickable())
 
-    controller.hover()
-    controller.press()
-    controller.focus()
+    await controller.hover().result
+    await controller.press().result
     await expect.poll(controller.hovered).toBe(true)
     expect(val(controller.pressed)).toBe(true)
-    expect(val(controller.focused)).toBe(true)
 
-    controller.unhover()
-    controller.release()
-    controller.blur()
+    await controller.unhover().result
+    await controller.release().result
     await expect.poll(controller.hovered).toBe(false)
     expect(val(controller.pressed)).toBe(false)
-    expect(val(controller.focused)).toBe(false)
+
+    await controller.toggleHover().result
+    await expect.poll(controller.hovered).toBe(true)
+    await controller.resetHover().result
+    await expect.poll(controller.hovered).toBe(false)
   })
 
   test('options 初始化状态，多个 Controller 保持独立', () => {

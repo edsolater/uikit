@@ -973,7 +973,7 @@ test('后续监听取消打开不移动焦点，卸载时恢复原有 autofocus'
 for (const step of ['挂载', '取消', '退出作用域'] as const) {
   test(`正文引用先于挂载交付，${step}后打开请求得到对应结果`, async () => {
     const host = document.createElement('main')
-    let request!: TaskResult<void>
+    let request!: TaskResult<boolean>
     dispose = render(() => {
       const { controller, plugins } = createPopoverPlugins()
       request = controller.showPopover()
@@ -1007,7 +1007,7 @@ for (const step of ['挂载', '取消', '退出作用域'] as const) {
     } else {
       dispose!()
       dispose = undefined
-      await expect(request.result).resolves.toBeUndefined()
+      await expect(request.result).resolves.toBe(false)
     }
     expect(await success).toBe(false)
     checked.mockClear()
@@ -1045,15 +1045,19 @@ test('显隐指令同步返回 TaskResult，支持等待和取消未执行的操
   expect(body.matches(':popover-open')).toBe(false)
 
   const shown = controller.showPopover()
-  expect(await shown.result).toBeUndefined()
+  expect(await shown.result).toBe(true)
   expect(await shown.isSuccess).toBe(true)
   expect(body.matches(':popover-open')).toBe(true)
   expect(await controller.showPopover().isSuccess).toBe(true)
-  expect(await controller.togglePopover({ force: false }).isSuccess).toBe(true)
+  const toggled = controller.togglePopover({ force: false })
+  expect(await toggled.result).toBe(true)
+  expect(await toggled.isSuccess).toBe(true)
   expect(body.matches(':popover-open')).toBe(false)
   expect(await controller.togglePopover().isSuccess).toBe(true)
   expect(body.matches(':popover-open')).toBe(true)
-  expect(await controller.hidePopover().isSuccess).toBe(true)
+  const hidden = controller.hidePopover()
+  expect(await hidden.result).toBe(true)
+  expect(await hidden.isSuccess).toBe(true)
   expect(body.matches(':popover-open')).toBe(false)
   expect(await controller.hidePopover().isSuccess).toBe(true)
 
@@ -1061,7 +1065,7 @@ test('显隐指令同步返回 TaskResult，支持等待和取消未执行的操
     once: true,
   })
   const blocked = controller.togglePopover({ force: true })
-  expect(await blocked.result).toBeUndefined()
+  expect(await blocked.result).toBe(false)
   expect(await blocked.isSuccess).toBe(false)
   expect(body.matches(':popover-open')).toBe(false)
 

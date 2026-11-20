@@ -1,5 +1,6 @@
 /** 在真实浏览器中验证焦点、pointer、键盘点击和实例隔离。 */
 import { render } from '@solidjs/web'
+import { createRoot } from 'solid-js'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { createState, val } from '@/foundation'
 import { Card } from '@/components/kits/Card/Card'
@@ -72,10 +73,11 @@ describe('clickable', () => {
     first.dispatchEvent(new PointerEvent('pointerup'))
     await expect.poll(firstController.pressed).toBe(false)
 
-    await firstController.focus()
+    expect(await firstController.focus().result).toBe(true)
     expect(document.activeElement).toBe(first)
     await expect.poll(firstController.focused).toBe(true)
-    await firstController.blur()
+    expect(await firstController.blur().result).toBe(true)
+    expect(document.activeElement).not.toBe(first)
     await expect.poll(firstController.focused).toBe(false)
 
     const onClick = vi.fn()
@@ -150,16 +152,16 @@ test('能力结果直接使用，控制独立节点，卸载后清理声明事�
     new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }),
   )
   expect(onClick).toHaveBeenCalledOnce()
-  await first.focus()
+  expect(await first.focus().result).toBe(true)
   expect(document.activeElement).toBe(firstElement)
 
   dispose()
   dispose = undefined
   expect(first.focus).toBeDefined()
   expect(first.click).toBeDefined()
-  await first.click()
+  expect(await first.click().result).toBe(false)
   expect(onClick).toHaveBeenCalledOnce()
-  await first.focus()
+  expect(await first.focus().result).toBe(false)
   expect(document.activeElement).not.toBe(firstElement)
 })
 
@@ -175,14 +177,51 @@ test('条件隐藏时元素方法等待首次接入', async () => {
   }, host)
   expect(controller.focus).toBeDefined()
   const pending = controller.focus()
+  expect(val(controller.focused)).toBe(false)
   expect(document.activeElement).not.toBe(host.firstElementChild)
 
   visible.set(true)
   await expect.poll(() => host.querySelector('.Card')).not.toBeNull()
   const element = host.querySelector<HTMLElement>('.Card')!
-  await pending
-  await controller.focus()
+  expect(await pending.result).toBe(true)
   expect(document.activeElement).toBe(element)
-  await controller.click()
+  await expect.poll(controller.focused).toBe(true)
+  expect(await controller.click().result).toBe(true)
   expect(onClick).toHaveBeenCalledOnce()
+})
+
+test.each([0, 3])('恢复任务前后释放 Clickable 时，节点仍挂载也不会在退出后点击（%i）', async turns => {
+  const host = document.body.appendChild(document.createElement('div'))
+  let released = false
+  const onClick = vi.fn(() => released)
+  const { capability, release } = createRoot(release => ({
+    capability: clickable({ onClick }),
+    release,
+  }))
+  dispose = render(() => <Piv as="button" is={capability} />, host)
+  const idle = Promise.withResolvers<IdleRequestCallback>()
+  const requestIdle = vi
+    .spyOn(window, 'requestIdleCallback')
+    .mockImplementation(callback => {
+      idle.resolve(callback)
+      return 1
+    })
+
+  try {
+    const pending = capability.controller.click()
+    const resume = await idle.promise
+    if (turns) {
+      resume({ didTimeout: false, timeRemaining: () => 10 })
+      for (let turn = 0; turn < turns; turn++) await Promise.resolve()
+    }
+    released = true
+    release()
+    expect(host.firstElementChild?.isConnected).toBe(true)
+    if (!turns) resume({ didTimeout: false, timeRemaining: () => 10 })
+    const clicked = await pending.result
+    expect(onClick).toHaveBeenCalledTimes(clicked ? 1 : 0)
+    expect(onClick.mock.results.map(result => result.value)).not.toContain(true)
+  } finally {
+    requestIdle.mockRestore()
+  }
 })

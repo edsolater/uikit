@@ -72,7 +72,7 @@ export function hasTooltipContent(source: TooltipOptions['content']) {
 
 /** 转交同一次显隐的结果和动作报告，保留底层异常。 */
 async function forwardPopoverAction(
-  execution: TaskResult<void>,
+  execution: TaskResult<void | boolean>,
   context: TaskContext,
   dismissed?: AbortSignal,
 ) {

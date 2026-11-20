@@ -11,6 +11,8 @@ import { whenAttachedInDocument } from '../../tools/whenAttachedInDocument'
 export type DomProxy<T extends HTMLElement> = PromiseResultProxy<T> & {
   /** 等待元素接入文档；插件作用域退出时返回 false，调用方取消时以原原因拒绝。 */
   isReady(observeRoot?: Document | ShadowRoot, signal?: AbortSignal): Promise<boolean>
+  /** 同步检查已取得的节点仍在文档中，且代理的所属作用域仍存活。 */
+  isAttached(el: T): boolean
 }
 
 /** 为首次 DOM 引用提供就绪查询，保留原代理的属性、方法与 Promise 协议。 */
@@ -37,12 +39,22 @@ export function createDomProxy<T extends HTMLElement>(
       throw error
     }
   }
+
+  /**
+   * 在业务操作开始前检查节点与代理是否仍可用。
+   */
+  function isAttached(el: T): boolean {
+    return !signal?.aborted && el.isConnected
+  }
+
   return new Proxy(proxy, {
     get(target, key) {
-      return key === 'isReady' ? isReady : Reflect.get(target, key)
+      if (key === 'isReady') return isReady
+      if (key === 'isAttached') return isAttached
+      return Reflect.get(target, key)
     },
     has(target, key) {
-      return key === 'isReady' || Reflect.has(target, key)
+      return key === 'isReady' || key === 'isAttached' || Reflect.has(target, key)
     },
   }) as DomProxy<T>
 }

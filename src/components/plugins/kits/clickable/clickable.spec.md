@@ -19,13 +19,16 @@ function Example() {
 }
 ```
 
-配置调用在组件内完成并立即构建状态与 Controller；`plugin` 交给 `is`，`controller` 直接使用。`focus`、`blur` 同步更新状态；`focus`、`blur`、`click` 的 DOM 操作返回可等待结果，节点未接入时等待首次接入，后续节点更换暂不支持。
+在组件内调用 `clickable()` 构建状态与 Controller。能力对象可交给 `is`，通过 `controller` 调用操作。
 
 ## Controller
 
 - 状态面板：`hovered`、`focused`、`pressed`。
-- 操作按钮：`hover()`、`unhover()`、`focus()`、`blur()`、`press()`、`release()`、`click()`。
-- click 是瞬时操作，不制造会滞留且含义不清的 `clicked` 状态。
+- 每个操作都是 Task，每次调用返回独立的 `TaskResult`。
+- `focus()`、`blur()`、`click()` 返回 `TaskResult<boolean>`。例如，`await controller.focus().result` 表示是否实际聚焦。原生禁用的控件点击返回 `false`。
+- DOM 操作等待首次挂载。同一 Controller 始终指向首次接入的节点。作用域先释放时，操作值为 `false`。
+- `focus()`、`blur()` 在节点挂载后更新 `focused`，并执行对应的原生焦点操作。
+- `hover()`、`unhover()`、`toggleHover()`、`resetHover()`、`press()`、`release()` 改变状态，返回 `TaskResult<void>`。
 - clickable 内部构建自己的 hoverable 并通过 `is` 提交其声明；不同 clickable 不共享 hover 状态。
 
 ## 验证

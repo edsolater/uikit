@@ -128,7 +128,7 @@ controller.togglePopover({ force: false })
 | `hidePopover()`           | 请求原生关闭；Plugin 不再额外恢复触发端焦点                                           |
 | `togglePopover(options?)` | `force` 省略时切换，true 请求打开，false 请求关闭；焦点遵守上述打开配置和原生关闭行为 |
 
-每个指令都同步返回独立的 `TaskResult<void>`。`execution.isSuccess` 表示本次显隐是否成功，已经在目标状态时也为 `true`。未取得正文元素、取得正文后发现作用域已退出，或打开被 Before 拒绝时，`isSuccess` 为 `false`，`execution.result` 仍正常兑现。原生操作抛错或任务取消时，`isSuccess` 为 `false`，`result` 仍按原规则拒绝。等待这些结果不要求原生 `toggle` 已送达或 CSS 过渡已结束。
+`showPopover()`、`hidePopover()` 和 `togglePopover()` 每次调用都同步返回独立的 `TaskResult<boolean>`。`result` 表示原生操作是否达到目标状态，`isSuccess` 跟随这个布尔值。打开会等正文挂载。未取得正文、作用域已退出或动作被 Before 拒绝时，结果为 `false`。原生操作抛错或任务取消时，`isSuccess` 为 `false`，`result` 按原原因拒绝。三种结算都可以用 `isDone` 等待，无需等原生 `toggle` 事件或 CSS 过渡结束。
 
 ```ts
 const opening = popoverController.showPopover()

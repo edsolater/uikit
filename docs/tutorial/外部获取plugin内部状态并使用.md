@@ -25,11 +25,10 @@ function Example() {
 }
 ```
 
-事件回调用块体发起命令，不把命令代理作为事件回调的返回值。需要结果时，在自己的操作流程中等待它：
+事件回调可以在块体内发起操作。需要判断操作是否成功时，读取本次结果。
 
 ```ts
-const operation = controller.focus()
-await operation
+const focused = await controller.focus().result
 ```
 
 ## Controller 完整，不等于节点已经就绪
@@ -43,9 +42,7 @@ Controller 的方法和状态在构建返回时已经存在，不使用 `Partial
   → 依赖 DOM 的命令才能对取得的元素执行
 ```
 
-当前 `clickable` 的 `focus`、`blur`、`click` 直接复用 `domProxy` 命令代理。首次 DOM 尚未接入时，调用会等待，而不是自动 no-op；如果始终没有首次节点，也不能承诺操作会自行结束。
-
-取得 DOM 又不等于完成操作条件。元素可能尚未插入文档；原生操作还可能失败。当前命令返回 `PromiseResultProxy<void>`，等待完成不表示已经得到了“操作是否成功”的 boolean，也不保证所有异常都被吞掉。
+`clickable` 的 `focus`、`blur`、`click` 每次调用返回独立的 `TaskResult<boolean>`。任务会等待节点首次挂载，也可调用本次结果的 `cancel()` 结束等待。
 
 ## 状态、命令与节点资源各自负责
 
@@ -89,6 +86,4 @@ popoverController.togglePopover === triggerController.togglePopover // true
 
 ## 尚未实现的能力
 
-- [Task 与 TaskResult 异步操作](../../../fnkit/docs/plans/261108_Task与Result执行.md)：统一就绪等待、一次执行的结果和取消；当前没有提供这套 API。
 - [if 显隐复用 DOM](../todo/261107_if显隐复用DOM.md)：显隐时复用同一元素尚未实现，当前不能假定已经做到。
-- [操作成功 boolean](../../../fnkit/docs/plans/261108_PromiseResultProxy完整Promise与惰性计算.md)：底层完整 Promise 兼容与惰性计算已完成；业务操作返回 `Promise<boolean>` 属于尚未实施的第二阶段。

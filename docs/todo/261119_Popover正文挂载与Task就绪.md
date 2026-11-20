@@ -12,9 +12,9 @@
 
 ## 挂载等待的接入方式
 
-Popover 的打开 Task 使用 `domTask({ getDom, waitForAttachment: true, getAction })`。每次执行由 `getDom()` 取得正文代理，等 `isReady()` 确认挂载后，由 `getAction(body)` 生成本次动作。关闭和切换在取得正文后直接尝试原生操作。显隐是否达成通过 `TaskResult.isSuccess` 获取，原生操作抛出的错误通过 `result` 传递。
+Popover 的打开 Task 用 `taskDOMReady` 等待正文挂载，再执行原生打开操作。关闭和切换只等待正文引用。三项操作都通过 `TaskResult<boolean>.result` 返回结果，`isSuccess` 跟随该结果。原生异常和主动取消仍按原原因拒绝。
 
-[domTask 实现](../../src/components/tools/domTask.ts)
+[taskDOMReady 实现](../../src/components/plugins/tools/taskDOMReady.ts)
 
 ## 等待期间的取消与退出
 

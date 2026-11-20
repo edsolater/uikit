@@ -7,6 +7,7 @@
 import {
   getOrInsert,
   IdGenerator,
+  task,
   type Task,
 } from '@edsolater/fnkit'
 import {
@@ -21,7 +22,7 @@ import {
 } from '@/foundation'
 import { createInactivePlugins } from '../../tools/createInactivePlugins'
 import type { DomProxy } from '../../tools/domProxy'
-import { domTask } from '@/components/tools/domTask'
+import { taskDOMReady } from '../../tools/taskDOMReady'
 import type {
   PluginCoreContext,
   PluginResult,
@@ -118,15 +119,15 @@ export interface PopoverTriggerController {
    * 显示本组浮层；操作配置尚待确定。
    * 同步返回本次 TaskResult；await execution.result 等待原生操作执行，execution.cancel() 可取消尚未执行的操作。
    */
-  showPopover: Task<void>
+  showPopover: Task<boolean>
   /**
    * 关闭本组浮层；焦点恢复遵循浏览器原生行为。
    */
-  hidePopover: Task<void>
+  hidePopover: Task<boolean>
   /**
    * 切换浮层；force 可指定打开或关闭。
    */
-  togglePopover: Task<void, [options?: { force?: boolean }]>
+  togglePopover: Task<boolean, [options?: { force?: boolean }]>
 }
 
 /**
@@ -140,15 +141,15 @@ export interface PopoverBodyController {
   /**
    * 请求显示本组正文，打开配置由正文端决定。
    */
-  showPopover: Task<void>
+  showPopover: Task<boolean>
   /**
    * 请求关闭本组正文，焦点恢复遵循浏览器原生行为。
    */
-  hidePopover: Task<void>
+  hidePopover: Task<boolean>
   /**
    * 切换正文；force 可指定打开或关闭。
    */
-  togglePopover: Task<void, [options?: { force?: boolean }]>
+  togglePopover: Task<boolean, [options?: { force?: boolean }]>
 }
 
 /**
@@ -254,39 +255,33 @@ function createPopoverActions(group: ReturnType<typeof createPopoverGroup>) {
     /**
      * 请求显示本组浮层。
      */
-    showPopover: domTask({
-      getDom: () => group.bodyTarget,
-      waitForAttachment: true,
-      getAction: body => () => {
-        if (!active) return false
-        body.showPopover()
-        return body.matches(':popover-open')
-      },
-    }),
+    showPopover: task(({ el }) => {
+      if (!active) return false
+      el.showPopover()
+      return el.matches(':popover-open')
+    }, { plugin: [taskDOMReady(() => group.bodyTarget)] }),
     /**
      * 请求关闭本组浮层并读取实际关闭结果。
      */
-    hidePopover: domTask({
-      getDom: () => group.bodyTarget,
-      getAction: body => () => {
-        if (!active) return false
-        if (body.matches(':popover-open')) body.hidePopover()
-        const open = body.matches(':popover-open')
-        group.isOpen.set(open)
-        return !open
-      },
+    hidePopover: task(async ({ canContinue }) => {
+      const body = await group.bodyTarget
+      await canContinue()
+      if (!body || !active) return false
+      if (body.matches(':popover-open')) body.hidePopover()
+      const open = body.matches(':popover-open')
+      group.isOpen.set(open)
+      return !open
     }),
     /**
      * 切换或指定打开状态。
      */
-    togglePopover: domTask({
-      getDom: () => group.bodyTarget,
-      getAction: body => (options?: { force?: boolean }) => {
-        if (!active) return false
-        const expectedOpen = options?.force ?? !body.matches(':popover-open')
-        body.togglePopover(options?.force)
-        return body.matches(':popover-open') === expectedOpen
-      },
+    togglePopover: task(async ({ canContinue }, options?: { force?: boolean }) => {
+      const body = await group.bodyTarget
+      await canContinue()
+      if (!body || !active) return false
+      const expectedOpen = options?.force ?? !body.matches(':popover-open')
+      body.togglePopover(options?.force)
+      return body.matches(':popover-open') === expectedOpen
     }),
   }
 }
