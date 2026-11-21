@@ -6,21 +6,14 @@
  */
 import { callableObjectSymbol, hasProperty, isTrue } from '@edsolater/fnkit'
 import {
-  createMemo,
   type MemoOptions,
   type SignalOptions,
 } from 'solid-js'
 import { stateViewBrand, type StateView } from './state-view'
-import { isPromiseLike } from './promise-like'
 import type { Source } from './source'
 import { val, type Val } from './read'
 import { stateSourceAccessor, type StateSourceAccess } from './state-source'
-import {
-  connect,
-  connections,
-  createWritableConnection,
-  readConnection,
-} from './state-connection'
+import { createStateCore, stateQueue } from './state-core'
 import { installStatePlugins, type InstalledPluginMembers, type StatePlugin } from './plugins/state-plugin'
 
 export {
@@ -97,24 +90,24 @@ export function createState(
   initialValue?: any,
   options?: StateOptions<any> & { plugin?: StatePlugin<any>[] },
 ): State<any> {
-  const connection = createWritableConnection(initialValue, options)
-  const read = readConnection(connection, options)
+  const core = createStateCore(initialValue, options)
+  const read = core.read
 
   const thisState: State & StateSourceAccess = Object.assign(read, {
     _read: read,
-    [stateSourceAccessor]: connection.readSource,
+    [stateSourceAccessor]: core.source,
     [callableObjectSymbol]: true,
     [stateViewBrand]: true,
     [stateBrand]: true,
     set(newValue) {
-      connection.write(newValue)
+      core.write(newValue)
       return thisState
     },
     _map(toNew) {
       return mapStateView(thisState, toNew)
     },
   } satisfies Pick<State, keyof State> & StateSourceAccess)
-  connections.set(thisState, connection)
+  Object.defineProperty(thisState, stateQueue, { value: core.queue })
 
   if (options?.plugin?.length) installStatePlugins(thisState, options.plugin)
   return thisState
@@ -128,26 +121,14 @@ export function mapStateView<T, U>(
   view: StateView<T>,
   mapper: (value: T) => U,
 ): StateView<Val<U>> {
-  const upstream = connections.get(view)
-  const derived = upstream && connect(source => mapper(val(source) as T), upstream)
-  const read = derived
-    ? readConnection(derived)
-    : mapView(view, mapper)
+  const core = createStateCore(view, {}, mapper)
   const mappedView: StateView<any> = {
-    _read: read,
+    _read: core.read,
     [stateViewBrand]: true,
     _map(toNew) {
       return mapStateView(mappedView, toNew)
     },
   }
-  if (derived) connections.set(mappedView, derived)
+  Object.defineProperty(mappedView, stateQueue, { value: core.queue })
   return mappedView
-}
-
-function mapView<T, U>(view: StateView<T>, mapper: (value: T) => U) {
-  const source = createMemo(() => {
-    const value = mapper(view._read())
-    return isPromiseLike(value) ? Promise.resolve(value) : value
-  })
-  return createMemo(() => val(source()))
 }
