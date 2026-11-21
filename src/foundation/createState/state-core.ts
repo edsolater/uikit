@@ -77,13 +77,13 @@ function consume(queue: QueueReader, select = queue) {
 export function createStateCore(initial: unknown, options: Options = {}, map?: (value: any) => unknown): StateCore {
   // 来源入口延迟安装，仍须归 State 的创建作用域，不能归首次读取它的短期消费者。
   const owner = getOwner()
-  const input = isStateView(initial) ? initial : undefined
+  const input = untrack(() => isStateView(initial)) ? initial as StateView : undefined
   // UIKit 视图直接交接原队列，外部视图通过公开读取协议发布完成值。
   const internal = input && queueOf(input)
   const upstream: QueueReader | undefined = internal ?? (map ? createMemo<Queue>(() => [val(initial)]) : undefined)
   let compute: (() => unknown) | undefined
   if (!upstream) {
-    if (isFunction(initial)) compute = initial
+    if (untrack(() => isFunction(initial))) compute = initial as () => unknown
     else if (input) compute = () => input._read()
   }
   // 同一槽位持有当前来源观察：函数来源的 Effect，或 mapper 交回的动态结果。
