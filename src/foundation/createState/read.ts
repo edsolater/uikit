@@ -1,6 +1,6 @@
 /**
- * Source 的最终读取边界：递归读取 StateView 与 PromiseLike，普通值原样返回。
- * StateView 直接读取；Promise 复用 stateView 按来源身份保存的视图。
+ * Source 的最终读取边界：递归读取 State 与 PromiseLike，普通值原样返回。
+ * State 直接读取；Promise 通过原生异步读取入口按来源身份复用完成值。
  */
 import {
   isExist,
@@ -8,16 +8,15 @@ import {
   type ResultValue,
   type Primitive,
 } from '@edsolater/fnkit'
-import { isPromiseLike } from './promise-like'
+import { isPromiseLike, readPromise } from './promise-like'
 import type { Source } from './source'
-import { isStateView, type StateView } from './state-view'
-import { stateView } from './tools/state-view'
+import { isState, type State } from './state'
 
-/** 解除 PromiseLike 与 StateView 包装后得到的最终读取值。 */
+/** 解除 PromiseLike 与 State 包装后得到的最终读取值。 */
 export type Val<S> =
   S extends PromiseLike<infer InnerS>
     ? Val<Awaited<InnerS>>
-    : S extends StateView<infer InnerS>
+    : S extends State<infer InnerS>
       ? Val<InnerS>
       : S
 
@@ -29,7 +28,7 @@ export type Val<S> =
  * 函数默认值仅在选中时求值，其结果仍按同一读取协议处理。
  *
  * Promise 来源应保持稳定；不要在每次响应式读取时现场创建新 Promise。
- * 需要持续异步计算时，使用 createState 的计算来源或 derive。
+ * 需要持续异步计算时，使用 createState 的计算来源或 state。
  *
  * @example 组件中使用
  * const visible = createState(true)
@@ -40,7 +39,7 @@ export type Val<S> =
  *
  * element.hidden = !val(visible) // 最终消费：允许
  *
- * const className = derive(visible, v => v ? 'visible' : 'hidden')
+ * const className = state(visible, v => v ? 'visible' : 'hidden')
  * element.className = val(className) // 最终消费：允许
  *
  * // bad: 提前解包后继续传递，会丢失动态性
@@ -54,7 +53,7 @@ export type Val<S> =
 
 export function val<S extends Primitive>(source: S): S
 export function val<R>(source: PromiseLike<R>): Val<PromiseLike<R>>
-export function val<V>(source: StateView<V>): Val<StateView<V>>
+export function val<V>(source: State<V>): Val<State<V>>
 /**
  * 这是常用 Source<V> 正向契约的便捷重载，不代表 Source 可以被可靠反推。
  * 极少数完全不透明的泛型 S 可能无法得到完美推断，但不应因此把复杂度扩散到所有业务类型。
@@ -67,8 +66,8 @@ export function val<S, const DefaultValue>(
 ): Exclude<Val<S>, null | undefined> | Val<ResultValue<DefaultValue>>
 export function val(source: any, defaultValue?: any) {
   while (true) {
-    if (isStateView(source)) source = source._read()
-    else if (isPromiseLike(source)) source = stateView(source)._read()
+    if (isState(source)) source = source._read()
+    else if (isPromiseLike(source)) source = readPromise(source)
     else break
   }
   return !isExist(source) && arguments.length > 1

@@ -5,9 +5,8 @@
  *
  * 让上层通过 UIKit 自有契约使用底层运行时。
  */
-export * from './createState/state-view'
 export * from './createState/source'
-export { createState, isState, stateBrand, mapStateView, type State } from './createState/state'
+export { createState, isState, stateBrand, type State } from './createState/state'
 export {
   defineStatePlugin,
   type StatePlugin,

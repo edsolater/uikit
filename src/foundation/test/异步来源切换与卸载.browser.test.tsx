@@ -6,7 +6,7 @@ import {
   Errored,
   createEffect,
   onCleanup,
-  stateView,
+  state,
 } from '@/foundation'
 import { afterEach, expect, test } from 'vitest'
 
@@ -59,9 +59,9 @@ test('异步来源替换丢弃迟到结果，卸载释放动作和 DOM', async (
 })
 
 for (const empty of [null, undefined]) {
-  test(`裸 Promise 与 StateView 先显示等待，完成 ${String(empty)} 后才选用空值默认值`, async () => {
+  test(`裸 Promise 与 State 先显示等待，完成 ${String(empty)} 后才选用空值默认值`, async () => {
     const request = Promise.withResolvers<number | null | undefined>()
-    const view = stateView(request.promise)
+    const view = state(request.promise)
     host = document.body.appendChild(document.createElement('div'))
     dispose = render(
       () => (
@@ -96,9 +96,9 @@ for (const empty of [null, undefined]) {
   })
 }
 
-test('裸 Promise 与 StateView 的空值默认值不截获错误边界', async () => {
+test('裸 Promise 与 State 的空值默认值不截获错误边界', async () => {
   const request = Promise.withResolvers<number>()
-  const view = stateView(request.promise)
+  const view = state(request.promise)
   host = document.body.appendChild(document.createElement('div'))
   dispose = render(
     () => (

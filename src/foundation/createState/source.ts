@@ -2,28 +2,24 @@
  * Source 领域。
  *
  * 本文件定义可以继续传递给组件、hook 与能力 options 的值来源协议。
- * 它只描述合法输入形态，不负责读取 Source，也不执行向 StateView 的转换。
+ * 它只描述合法输入形态，不负责读取 Source，也不执行向 State 的转换。
  */
 import type { MayArray } from '@edsolater/fnkit'
-import { isPromiseLike } from './promise-like'
-import { isStateView, type StateView } from './state-view'
-
-/** 可以稳定转换成 StateView<V> 的对象。 */
-export type StateViewable<V> = StateView<V> | PromiseLike<V | StateView<V>>
+import type { State } from './state'
 
 /**
  * 可以被组件 props、hook 参数或能力 options 继续传递的值来源。
  *
- * `Source<V>` 表示一个当前值为 V，或能够稳定转换成 `StateView<V>` 的对象。
+ * `Source<V>` 表示一个当前值为 V，或能够稳定转换成 `State<V>` 的对象。
  * PromiseLike 的等待与失败由 Solid 传播，不要求把 undefined 加入完成值类型。
  *
  * 需要继续向下传递时保留 Source；只有在最终消费点才通过 val() 读取当前值。
  *
  * Source 是从内容值到可接受输入的正向约束，不是携带内容类型身份的容器，因此不可逆。
- * 不要通过 `S extends Source<infer V>` 提取内容值：裸值分支会让 StateView 等包装器既能被解释为
+ * 不要通过 `S extends Source<infer V>` 提取内容值：裸值分支会让 State 等包装器既能被解释为
  * Source 包装，也能被解释为内容值本身。需要从实际输入推断读取结果时，应先推断完整的 S，再使用 `Val<S>`。
  */
-export type Source<V> = V | StateViewable<V>
+export type Source<V> = V | State<V> | PromiseLike<V | State<V>>
 
 /**
  * 一个完整的 Source：它承载单个值或值列表，并允许列表中的每一项独立保持为 Source。
@@ -32,10 +28,3 @@ export type Source<V> = V | StateViewable<V>
  * `Source<MayArraySource<V>>`，否则会重复表达同一层包装关系。
  */
 export type MayArraySource<V> = Source<MayArray<Source<V> | undefined>>
-
-/** 判断未知值是否能够稳定转换为 StateView。 */
-export function isStateViewable(
-  value: unknown,
-): value is StateViewable<unknown> {
-  return isStateView(value) || isPromiseLike(value)
-}

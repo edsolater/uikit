@@ -1,5 +1,5 @@
 /** 对照同组市场事件的描述和出现率，切换描述列的阅读空间。 */
-import { createState, stateView } from '@/foundation'
+import { state, createState } from '@/foundation'
 import {
   Button,
   Database,
@@ -43,9 +43,8 @@ export function MarketEventsExample() {
         {widths.map(option => (
           <Button
             small
-            appearance={stateView<ButtonAppearance>(() =>
-              defaultItemWidth() === option.value ? 'filled' : 'outlined',
-            )}
+            appearance={state((): ButtonAppearance =>
+              defaultItemWidth() === option.value ? 'filled' : 'outlined')}
             htmlProps={{
               'aria-pressed': () =>
                 defaultItemWidth() === option.value ? 'true' : 'false',

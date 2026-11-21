@@ -30,7 +30,7 @@ describe('具体定义消费与CSS同名层叠', () => {
         registration: { syntax: '<number>', inherits: true, initialValue: 0 },
       },
     )
-    token(multiply('var(--dormant-name)', 2), 'dormant-derived')
+    token(multiply('var(--dormant-name)', 2), 'dormant-mapped')
     expect(compileRules([])).toBe('')
     const css = compileRules([[['.Unrelated'], 'display', 'block']])
     expect(declarationsAt(css, ['.Unrelated'])).toEqual(['display: block;'])

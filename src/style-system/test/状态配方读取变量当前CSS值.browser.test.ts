@@ -18,14 +18,14 @@ test('状态配方将来源的局部7px乘2，直接派生也读取局部值', (
     name: 'current-local-direct-size',
     address: '.LocalContext',
   })
-  const derived = token('1px', {
-    name: 'current-local-derived-size',
+  const mapped = token('1px', {
+    name: 'current-local-mapped-size',
     address: '.LocalContext',
     state: [[currentHover, multiply(source, 2)]],
   })
   document.body.appendChild(document.createElement('style')).textContent =
     compileRules([
-      [[condition('.LocalContext')], 'width', derived],
+      [[condition('.LocalContext')], 'width', mapped],
       [[condition('.LocalContext')], 'height', source],
       [[condition('.LocalContext')], 'margin-left', direct],
       [[condition('.LocalContext')], source, '7px'],

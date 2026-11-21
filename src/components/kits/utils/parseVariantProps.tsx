@@ -7,7 +7,7 @@
  */
 import { untrack } from '@/foundation/reactivity'
 import { toRecord } from '@edsolater/fnkit'
-import { stateView, val, type Source } from '@/foundation'
+import { state, val, type Source } from '@/foundation'
 import type { ShadowProps } from '../../Piv/plugin/mergePivProps'
 import { mapVariantProps } from './variantPropsMapping'
 
@@ -167,13 +167,15 @@ function parseVariantGroup(
   }
 
   // 选值时即认领实际读取的字段；只访问显式分组或首个成立候选之前的输入。
-  return stateView(() => {
+  const selected = state(() => {
     if (!candidatesOnly && group.groupName in propRecord)
       return val(propRecord[group.groupName] as Source<string | undefined>)
     return group.candidates.find(
       candidate => val(propRecord[candidate] as Source<boolean | undefined>) === true,
     )
   })
+  untrack(() => val(selected))
+  return selected
 }
 
 /**

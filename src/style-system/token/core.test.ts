@@ -69,16 +69,16 @@ test('显式名称属于当前定义，多级引用不累计来源，前缀仅�
 test('引用内容不继承来源名称，匿名来源仍保持纯值输出', () => {
   const source = token('2px')
   const reference = resolveTokenName(source)
-  const local = token(source, { name: 'derived-spacing' })
+  const local = token(source, { name: 'mapped-spacing' })
   const css = compileRules([
     [['.Anonymous'], 'width', source],
-    [['.Derived'], 'width', local],
+    [['.Mapped'], 'width', local],
   ])
   expect(css).toContain('width: 2px;')
-  expect(css).toContain('--derived-spacing: 2px;')
-  expect(css).toContain('width: var(--derived-spacing);')
+  expect(css).toContain('--mapped-spacing: 2px;')
+  expect(css).toContain('width: var(--mapped-spacing);')
   expect(resolveTokenName(source)).toBe(reference)
-  expect(css).not.toContain(`--derived-spacing-${reference}`)
+  expect(css).not.toContain(`--mapped-spacing-${reference}`)
 })
 
 test('普通匿名值直接输出，引用创建保留表达式与独立身份', () => {

@@ -8,9 +8,8 @@ import {
   type MemoOptions,
   type SignalOptions,
 } from 'solid-js'
-import { stateViewBrand, type StateView } from './state-view'
 import type { Source } from './source'
-import { val, type Val } from './read'
+import type { val, Val } from './read'
 import { stateSourceAccessor, type StateSourceAccess } from './state-source'
 import { createStateCore, stateQueue } from './state-core'
 import { installStatePlugins, type InstalledPluginMembers, type StatePlugin } from './plugins/state-plugin'
@@ -24,13 +23,19 @@ export {
 } from './plugins/state-plugin'
 
 type StateSource<T> = Source<T> | (() => Source<T>)
-type StateUpdate<T> = Source<T> | ((previous: T) => Source<T>)
+// 来源允许把 State<number> 交给 Source<number | undefined> 的消费者。
+// 更新函数沿用 set 方法参数的双变规则，避免相对更新参数使整个 State 变成不变类型。
+// 借用来源的调用者遵守节点原值域，扩大消费值域不表示可以反向写入新增的值。
+type StateUpdate<T> = Source<T> | { update(previous: T): Source<T> }['update']
 type StateOptions<T> = Pick<MemoOptions<T>, 'name' | 'equals' | 'loadingValue' | 'unobserved'> &
   Pick<SignalOptions<T>, 'ownedWrite'>
 
 export const stateBrand = Symbol('State')
 
-export interface State<T = any> extends StateView<T> {
+export interface State<T = any> {
+  /** @deprecated 内部读取入口。业务使用 {@link val} 读取。 */
+  _read(): T
+
   /** 读取当前值，并在响应式作用域中跟踪更新。 */
   (): T
 
@@ -52,8 +57,8 @@ export function isState(value: unknown): value is State {
 }
 
 /**
- * 从完整来源创建可写值状态，直接接收普通值、PromiseLike、State、StateView 及计算来源。
- * StateView 来源参与持续派生，Promise 完成后继续读取其中的来源；调用方不必先用 val 解包。
+ * 从完整来源创建可写值状态，直接接收普通值、PromiseLike、State、State 及计算来源。
+ * State 来源参与持续派生，Promise 完成后继续读取其中的来源；调用方不必先用 val 解包。
  * 写入只改变当前状态，不回写上游；后续上游变化继续驱动计算来源。
  * 每次写入先登记，实际读取时按顺序计算仍有效的待办。
  * 传入 plugin 时，把各插件提供的属性和方法安装到返回的同一个 State。
@@ -107,37 +112,13 @@ function stateFromCore(core: ReturnType<typeof createStateCore>): State {
     _read: read,
     [stateSourceAccessor]: core.source,
     [callableObjectSymbol]: true,
-    [stateViewBrand]: true,
     [stateBrand]: true,
     set(newValue) {
       core.write(newValue)
       return thisState
     },
-    _map(toNew) {
-      return mapStateView(thisState, toNew)
-    },
   } satisfies Pick<State, keyof State> & StateSourceAccess)
   Object.defineProperty(thisState, stateQueue, { value: core.queue })
 
   return thisState
-}
-
-/**
- * 创建缓存当前映射结果的 StateView，映射返回的 StateView 会继续跟随其当前值。
- * 派生视图属于创建时的响应式作用域，作用域释放后停止跟随依赖。
- */
-export function mapStateView<T, U>(
-  view: StateView<T>,
-  mapper: (value: T) => U,
-): StateView<Val<U>> {
-  const core = createStateCore(view, {}, mapper)
-  const mappedView: StateView<any> = {
-    _read: core.read,
-    [stateViewBrand]: true,
-    _map(toNew) {
-      return mapStateView(mappedView, toNew)
-    },
-  }
-  Object.defineProperty(mappedView, stateQueue, { value: core.queue })
-  return mappedView
 }

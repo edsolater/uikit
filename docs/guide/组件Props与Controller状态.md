@@ -123,7 +123,7 @@ kit 负责同一个 Controller 的组装、登记、ref 换接和透明 Componen
 
 | 字段定义            | 核心取得的内容                                       | Controller.props |
 | ------------------- | ---------------------------------------------------- | ---------------- |
-| `source`            | 只读 StateView，交给实际消费者读取                   | 可写 State       |
+| `source`            | 来源 State，交给实际消费者读取                   | 可写 State       |
 | `tracked-value`     | 当前值，本次读取参与响应依赖收集                     | 可写 State       |
 | `untracked-value`   | 当前值，不收集本次外层响应依赖；再次读取仍取得当时值 | 可写 State       |
 | `only-through-prop` | 上游原声明，不解包、不缓存                           | 不公开该字段     |

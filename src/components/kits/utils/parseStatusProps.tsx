@@ -6,12 +6,10 @@
  * 组件可统一表达加载、禁用等状态，不必各自管理来源与节点映射。
  */
 import {
-  derive,
+  state,
   createState,
-  stateView,
   val,
   type Source,
-  type StateView,
   type State,
 } from '@/foundation'
 import { untrack } from '@/foundation/reactivity'
@@ -31,7 +29,7 @@ export type StatusSources<StatusName extends string> = {
 /** 按候选原名直接读取状态，不添加前缀或改变大小写。 */
 export type StatusController<StatusName extends string> = Record<
   StatusName,
-  StateView<boolean>
+  State<boolean>
 > & {
   /** 仅修改既非创建时由外部声明、也未被当前外部声明占用的状态。 */
   setStatus(status: StatusName, value: boolean | undefined): void
@@ -90,7 +88,7 @@ export function createStatusPropsParser<
     const initiallyExternal = new Set(
       untrack(() => candidates.filter(name => hasPropDeclaration(props, name))),
     )
-    // 建立持续读取的状态来源和只读视图；内部写入不回写上游。
+    // 建立可控状态来源与布尔映射节点；内部写入不回写上游。
     // 候选全集逐项构造同名记录，Object.fromEntries 不保留该键域证明。
     const statusStates = Object.fromEntries(
       candidates.map(statusName => [
@@ -102,7 +100,7 @@ export function createStatusPropsParser<
     const statusViews = Object.fromEntries(
       candidates.map(statusName => [
         statusName,
-        derive(statusStates[statusName], Boolean),
+        state(statusStates[statusName], Boolean),
       ]),
     ) as Record<StatusName, State<boolean>>
     // 操作入口还要检查当前声明，尊重创建后新增的外部状态。
@@ -117,7 +115,7 @@ export function createStatusPropsParser<
         statusStates[status].set(value)
       },
       /**
-       * 提供该状态是否成立的响应式只读视图。
+       * 提供该状态是否成立的响应式布尔节点。
        */
       hasStatus(status) {
         return statusViews[status]
@@ -125,10 +123,11 @@ export function createStatusPropsParser<
     }
 
     // 首次计算同时领取各状态字段，后续按候选顺序更新 data-status。
-    const statusAttribute = stateView(() => {
+    const statusAttribute = state(() => {
       const active = candidates.filter(name => val(statusSources[name]) === true)
       return active.length ? active.join(' ') : undefined
     })
+    untrack(() => val(statusAttribute))
 
     const effectResult: ShadowProps<any>[] = []
 

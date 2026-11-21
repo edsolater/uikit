@@ -1,4 +1,6 @@
 import { flush } from 'solid-js'
+import { render } from '@solidjs/web'
+import { state, createState, val, type State } from "@/foundation"
 /**
  * 浏览器标题与 State 来源的同步验证。
  *
@@ -7,9 +9,7 @@ import { flush } from 'solid-js'
  * 防止标题 hook 更换状态协议后丢失同步与清理行为。
  */
 // @vitest-environment jsdom
-import { render } from '@solidjs/web'
 import { describe, expect, test } from 'vitest'
-import { derive, createState, val, type State } from '@/foundation'
 import { useDocumentTitle } from './useDocumentTitle'
 
 describe('useDocumentTitle', () => {
@@ -20,7 +20,7 @@ describe('useDocumentTitle', () => {
     let currentTitle!: State<string>
     const host = document.createElement('div')
     const dispose = render(() => {
-      currentTitle = useDocumentTitle(derive(index, value => titles[value]))
+      currentTitle = useDocumentTitle(state(index, value => titles[value]))
       return <span>{val(currentTitle)}</span>
     }, host)
 

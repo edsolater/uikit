@@ -1,11 +1,9 @@
 import { createRoot, flush, NotReadyError, resolve } from 'solid-js'
 import { expect, expectTypeOf, test } from 'vitest'
 import { createState, type State } from '../state'
-import { state } from './state'
 import { val } from '../read'
 import type { Source } from '../source'
-import type { StateView } from '../state-view'
-import { stateView } from './state-view'
+import { state } from './state'
 
 test('state 将来源转成可写节点，并保留已有节点的身份和类型', () => {
   const existing = Object.assign(createState(1), { label: '数量' })
@@ -18,7 +16,43 @@ test('state 将来源转成可写节点，并保留已有节点的身份和类�
   flush()
   expect(count()).toBe(3)
   const format = (n: number) => String(n)
-  expect(state(format)()).toBe(format)
+  expect(state(() => format)()).toBe(format)
+})
+
+test('函数来源按需计算对象并缓存，上游更新后才产生新结果', () => {
+  const scope = createRoot(dispose => {
+    const source = createState(2)
+    let calls = 0
+    const node = state(() => {
+      calls++
+      return { count: val(source) }
+    })
+    const mapped = state(() => val(source), value => {
+      expectTypeOf(value).toEqualTypeOf<number>()
+      return value * 2
+    })
+    return { source, node, mapped, calls: () => calls, dispose }
+  })
+  try {
+    expect(scope.calls()).toBe(0)
+    const first = val(scope.node)
+    expect(first).toEqual({ count: 2 })
+    expect(scope.calls()).toBe(1)
+    expect(val(scope.node)).toBe(first)
+    expect(scope.calls()).toBe(1)
+    expect(val(scope.mapped)).toBe(4)
+    scope.source.set(3)
+    flush()
+    expect(scope.calls()).toBe(1)
+    const second = val(scope.node)
+    expect(second).toEqual({ count: 3 })
+    expect(second).not.toBe(first)
+    expect(val(scope.node)).toBe(second)
+    expect(scope.calls()).toBe(2)
+    expect(val(scope.mapped)).toBe(6)
+  } finally {
+    scope.dispose()
+  }
 })
 
 test('默认值节点可以独立写入，函数默认值仅在选中时计算并跟随依赖', () => {
@@ -77,11 +111,11 @@ test('来源为空时回默认值，更新后继续跟随且不吞 false、0 或
   dispose()
 })
 
-test('等待 Promise 完成后才对最终值应用默认，包括完成为 StateView 的来源', async () => {
-  const deferred = Promise.withResolvers<undefined | StateView<undefined>>()
+test('等待 Promise 完成后才对最终值应用默认，包括完成为 State 的来源', async () => {
+  const deferred = Promise.withResolvers<undefined | State<undefined>>()
   const view = state(deferred.promise, { defaultValue: '完成默认' })
   expect(() => val(view)).toThrow(NotReadyError)
-  deferred.resolve(stateView(undefined))
+  deferred.resolve(state(undefined))
   await resolve(() => val(view))
   expect(val(view)).toBe('完成默认')
   const plain = state(Promise.resolve(undefined), { defaultValue: '默认' })

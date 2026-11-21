@@ -3,9 +3,9 @@
  *
  * 负责标识的设置、循环切换和派生匹配，不负责标识对应的业务动作。
  *
- * 让标识状态通过 UIKit 的 State 与 StateView 统一读取。
+ * 让标识状态通过 UIKit 的 State 统一读取。
  */
-import { derive, createState, val, type State, type StateView } from '@/foundation'
+import { state, createState, val, type State} from '@/foundation'
 import { createMatcher, type MatcherOperator } from './matcher'
 import type { PresentPrimitive, Primitive } from '@edsolater/fnkit'
 
@@ -105,14 +105,14 @@ export interface CycleIdentOperator<
   isLast: () => boolean
 
   /**
-   * 创建通过 val() 读取的 StateView，用于判断当前 ident 是否是第一个。
+   * 创建通过 val() 读取的 State，用于判断当前 ident 是否是第一个。
    */
-  matchFirst: () => StateView<boolean>
+  matchFirst: () => State<boolean>
 
   /**
-   * 创建通过 val() 读取的 StateView，用于判断当前 ident 是否是最后一个。
+   * 创建通过 val() 读取的 State，用于判断当前 ident 是否是最后一个。
    */
-  matchLast: () => StateView<boolean>
+  matchLast: () => State<boolean>
 }
 
 type IdentValue<T extends Primitive = Primitive> = T
@@ -262,11 +262,11 @@ export function createIdent(
   }
 
   const matchFirst = () => {
-    return derive(ident, value => value === idents[0])
+    return state(ident, value => value === idents[0])
   }
 
   const matchLast = () => {
-    return derive(ident, value => value === idents[idents.length - 1])
+    return state(ident, value => value === idents[idents.length - 1])
   }
 
   return [

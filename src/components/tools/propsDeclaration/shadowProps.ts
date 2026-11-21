@@ -5,7 +5,7 @@
  * 下层遵守本接口，不通过展开原始对象恢复已经消费的字段。
  */
 import { getOrInsert, isObjectLike, type MayArray } from '@edsolater/fnkit'
-import { createState, type StateView } from '@/foundation'
+import { state, type State } from '@/foundation'
 import {
   createMemo,
   getOwner,
@@ -82,7 +82,7 @@ export interface PropsDeclaration<Props extends object> {
   createAccumulatedSource(
     key: PropertyKey,
     direct?: PropSource,
-  ): StateView<unknown>
+  ): State<unknown>
 }
 
 interface DeclarationScope {
@@ -343,7 +343,7 @@ export function createPropsDeclaration<Props extends object>(
   function markUsedOnRead(view?: object): object {
     output = view
     const componentOwner = options.needsSource ? getOwner() : null
-    let fieldSources: Map<PropertyKey, StateView<unknown>> | undefined
+    let fieldSources: Map<PropertyKey, State<unknown>> | undefined
     const result = new Proxy(
       {},
       {
@@ -390,7 +390,7 @@ export function createPropsDeclaration<Props extends object>(
   function createAccumulatedSource(
     key: PropertyKey,
     direct?: PropSource,
-  ): StateView<unknown> {
+  ): State<unknown> {
     const participating = createMemo(() =>
       withReader(
         fieldReader(key),
@@ -398,7 +398,7 @@ export function createPropsDeclaration<Props extends object>(
         claims.has(key),
       ),
     )
-    const source = createState(() =>
+    const source = state(() =>
       accumulation!.merge(participating().values),
     )
     sourceStopsLower ??= new WeakMap()

@@ -9,7 +9,6 @@ import {
   createState,
   val,
   type State,
-  type StateView,
   type Val,
 } from '@/foundation'
 import { getOwner, runWithOwner, untrack } from '@/foundation/reactivity'
@@ -17,8 +16,7 @@ import { cacheFn, getOrInsert } from '@edsolater/fnkit'
 import { readStateSource } from '@/foundation/createState/state-source'
 import type {
   PropsDeclaration,
-  PropSource,
-} from './propsDeclaration/shadowProps'
+  PropSource} from './propsDeclaration/shadowProps'
 
 /**
  * 一个字段交给组件的形式，以及 Controller 能否修改它。
@@ -26,7 +24,7 @@ import type {
  */
 export type PropDefinition =
   /**
-   * 核心取得稳定的 StateView，作为 Source 交给实际消费者。
+   * 核心取得稳定的 State，作为 Source 交给实际消费者。
    * 消费者负责读取当前值，并在自己的消费作用域建立响应依赖。
    */
   | 'source'
@@ -73,7 +71,7 @@ export type ControlledProps<
   [Key in keyof Props]: Definition[Key] extends 'only-through-prop'
     ? Props[Key]
     : Definition[Key] extends 'source'
-      ? StateView<Val<Props[Key]>>
+      ? State<Val<Props[Key]>>
       : Val<Props[Key]>
 }
 
@@ -138,13 +136,13 @@ export function createPropsController<
   definition: Definition,
   options?: PropsControllerOptions<Props, Definition>,
 ) {
-  // 保存实例归属；字段 State 与 StateView 按需建立。
+  // 保存实例归属；字段控制节点与累加来源按需建立。
   const owner = getOwner()
   const defaultSources = options?.defaultSources
   const declaration = options?.declaration
   const fields = new Map<
     PropertyKey,
-    { state?: State<unknown>; view?: StateView<unknown> }
+    { state?: State<unknown>; view?: State<unknown> }
   >()
   // 记录显式写入的字段，让没有上游声明的字段也能显示；普通查询不计入。
   const writtenKeys = createState<(string | symbol)[]>([])
@@ -200,7 +198,7 @@ export function createPropsController<
   }
   /**
    * 读取可控字段的完成值，only-through-prop 字段保留原声明。
-   * 例如结构查看先读 label，不会因此使下层失去该字段，也不预建核心的 StateView。
+   * 例如结构查看先读 label，不会因此使下层失去该字段，也不预建核心的 State。
    */
   function readProp<Key extends keyof Props>(
     key: Key,

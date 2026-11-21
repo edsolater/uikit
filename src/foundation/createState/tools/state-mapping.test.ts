@@ -3,20 +3,17 @@ import { createRoot, createEffect, createSignal, resolve, flush } from 'solid-js
 import { expect, expectTypeOf, test, vi } from 'vitest'
 import {
   createState,
-  derive,
-  mapSource,
   state,
   val,
   type Source,
-  type StateView,
   type State,
 } from '@/foundation'
 
 test('派生以 State 为起点，结果可以继续作为 State 派生', () => {
   const base = state(3)
-  const doubled = derive(base, n => n * 2)
+  const doubled = state(base, n => n * 2)
   expectTypeOf(doubled).toEqualTypeOf<State<number>>()
-  expect(val(derive(doubled, n => n + 1))).toBe(7)
+  expect(val(state(doubled, n => n + 1))).toBe(7)
   doubled.set(10)
   flush()
   expect(val(doubled)).toBe(10)
@@ -24,32 +21,29 @@ test('派生以 State 为起点，结果可以继续作为 State 派生', () => 
   base.set(4)
   flush()
   expect(val(doubled)).toBe(8)
-  expectTypeOf<typeof derive>().parameter(0).toExtend<State>()
-  expectTypeOf<number>().not.toExtend<Parameters<typeof derive>[0]>()
-  expectTypeOf<() => number>().not.toExtend<Parameters<typeof derive>[0]>()
-  expectTypeOf<StateView<number>>().not.toExtend<Parameters<typeof derive>[0]>()
+
 })
 
 test('首次读取前上游更新撤销派生节点的本地覆盖，计算仍等到读取', () => {
   const scope = createRoot(dispose => {
     const base = createState(1)
     const mapper = vi.fn((n: number) => n * 2)
-    const derived = derive(base, mapper)
-    const mapped = createState(base, { map: mapper })
-    return { base, mapper, derived, mapped, dispose }
+    const mapped = state(base, mapper)
+    const direct = createState(base, { map: mapper })
+    return { base, mapper, mapped, direct, dispose }
   })
   try {
-    scope.derived.set(9)
     scope.mapped.set(9)
+    scope.direct.set(9)
     flush()
     scope.base.set(3)
     flush()
     expect(scope.mapper).not.toHaveBeenCalled()
-    expect(val(scope.derived)).toBe(6)
     expect(val(scope.mapped)).toBe(6)
+    expect(val(scope.direct)).toBe(6)
     expect(scope.mapper).toHaveBeenCalledTimes(2)
-    expect(val(scope.derived)).toBe(6)
     expect(val(scope.mapped)).toBe(6)
+    expect(val(scope.direct)).toBe(6)
     expect(scope.mapper).toHaveBeenCalledTimes(2)
   } finally {
     scope.dispose()
@@ -57,7 +51,7 @@ test('首次读取前上游更新撤销派生节点的本地覆盖，计算仍�
 })
 
 test('字段映射直接返回 Source，类型和运行值都展开为完成值', () => {
-  const { selected, first, second, derived, dispose } = createRoot(dispose => {
+  const { selected, first, second, mapped, dispose } = createRoot(dispose => {
     const first = createState<string | undefined>('第一份')
     const second = createState<string | undefined>('第二份')
     const selected = createState({ source: first })
@@ -66,18 +60,18 @@ test('字段映射直接返回 Source，类型和运行值都展开为完成值'
         return val(selected).source
       },
     }
-    const derived = derive(state(props), s => s.size)
-    expectTypeOf(derived).toEqualTypeOf<State<string | undefined>>()
-    return { selected, first, second, derived, dispose }
+    const mapped = state(state(props), s => s.size)
+    expectTypeOf(mapped).toEqualTypeOf<State<string | undefined>>()
+    return { selected, first, second, mapped, dispose }
   })
   try {
-    expect(val(derived)).toBe('第一份')
+    expect(val(mapped)).toBe('第一份')
     selected.set({ source: second })
     flush()
-    expect(val(derived)).toBe('第一份')
+    expect(val(mapped)).toBe('第一份')
     first.set('第一份已更新')
     flush()
-    expect(val(derived)).toBe('第一份已更新')
+    expect(val(mapped)).toBe('第一份已更新')
   } finally {
     dispose()
   }
@@ -88,11 +82,11 @@ test('mapper 创建的新 Promise 只随上游变化生产一次，普通函数�
   const handler = vi.fn(() => '业务函数')
   const source = createState(2)
   const { mapped, functionValue, dispose } = createRoot(dispose => ({
-    mapped: derive(source, value => {
+    mapped: state(source, value => {
       calls++
       return Promise.resolve(value * 2)
     }),
-    functionValue: derive(state({ handler }), props => props.handler),
+    functionValue: state(state({ handler }), props => props.handler),
     dispose,
   }))
   expectTypeOf(mapped).toEqualTypeOf<State<number>>()
@@ -123,8 +117,8 @@ test.each(['普通来源', 'State'])(
         calls++
         return props.value
       }
-      const mapped = kind === 'State' ? derive(state(input), mapper) : mapSource(input, mapper)
-      const next = derive(state(mapped), value => {
+      const mapped = kind === 'State' ? state(state(input), mapper) : state(input, mapper)
+      const next = state(state(mapped), value => {
         expectTypeOf(value).toEqualTypeOf<string>()
         return `${value}。`
       })
@@ -151,7 +145,7 @@ test.each(['普通来源', 'State'])(
 test('映射返回的 State 更新时可以撤销下游的本地覆盖', () => {
   const scope = createRoot(dispose => {
     const inner = createState(2)
-    const fromState = derive(createState(1), () => inner)
+    const fromState = state(createState(1), () => inner)
     return {
       inner,
       fromState,
@@ -178,16 +172,16 @@ test('派生只跟踪显式来源，mapper 内部读取只取当时的值', () =
     const base = createState(1)
     const [offset, setOffset] = createSignal(0)
     const mapper = vi.fn((n: number) => n + offset())
-    const derived = derive(base, mapper)
-    return { base, setOffset, mapper, derived, local: createState(derived), dispose }
+    const mapped = state(base, mapper)
+    return { base, setOffset, mapper, mapped, local: createState(mapped), dispose }
   })
   try {
-    expect(val(scope.derived)).toBe(1)
+    expect(val(scope.mapped)).toBe(1)
     scope.local.set(9)
     flush()
     scope.setOffset(2)
     flush()
-    expect(val(scope.derived)).toBe(1)
+    expect(val(scope.mapped)).toBe(1)
     expect(val(scope.local)).toBe(9)
     expect(scope.mapper).toHaveBeenCalledTimes(1)
 
@@ -195,7 +189,7 @@ test('派生只跟踪显式来源，mapper 内部读取只取当时的值', () =
     flush()
     expect(scope.mapper).toHaveBeenCalledTimes(1)
     expect(val(scope.local)).toBe(6)
-    expect(val(scope.derived)).toBe(6)
+    expect(val(scope.mapped)).toBe(6)
     expect(scope.mapper).toHaveBeenCalledTimes(2)
   } finally {
     scope.dispose()
@@ -209,8 +203,8 @@ test('映射切换到同值 State 时后继仍计算，消费者动作按结果�
   const first = createState('相同值')
   const second = createState('相同值')
   const scope = createRoot(dispose => {
-    const mapped = derive(selected, enabled => (enabled ? first : second))
-    const next = derive(mapped, value => {
+    const mapped = state(selected, enabled => (enabled ? first : second))
+    const next = state(mapped, value => {
       nextCalls++
       return `${value}。`
     })
@@ -240,7 +234,7 @@ test('显式派生链随写入失效，读取时按链计算并缓存对象', ()
     const source = createState(3)
     const firstMapper = vi.fn((value: number) => value % 2)
     const secondMapper = vi.fn((value: number) => ({ value }))
-    const next = derive(derive(source, firstMapper), secondMapper)
+    const next = state(state(source, firstMapper), secondMapper)
     return { source, next, firstMapper, secondMapper, dispose }
   })
   try {
@@ -273,7 +267,7 @@ test('显式派生链随写入失效，读取时按链计算并缓存对象', ()
 test('先声明派生再登记更新，首读包含更新且空提交后复用结果', () => {
   const { source, view, dispose } = createRoot(dispose => {
     const source = createState(() => ({ n: 3 }))
-    return { source, view: derive(source, s => ({ n: s.n * 2 })), dispose }
+    return { source, view: state(source, s => ({ n: s.n * 2 })), dispose }
   })
   try {
     source.set(s => ({ n: s.n + 1 }))
@@ -292,7 +286,7 @@ test('等待中的派生作用域释放后，异步完成不再提交动作', as
   const observed = vi.fn()
   let calls = 0
   const dispose = createRoot(dispose => {
-    const mapped = derive(state({}), () => {
+    const mapped = state(state({}), () => {
       calls++
       return request.promise
     })

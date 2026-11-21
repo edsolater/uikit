@@ -2,7 +2,7 @@
 
 本目录定义 UIKit 的基础状态、响应式动作、上下文契约，并接入当前 Solid 运行时。使用这些能力的 Hooks、组件和示例从 UIKit 的入口导入，不直接引用 Solid。
 
-- `createState/` 提供可读写的 State、只读 StateView 和统一的 Source 读取入口，供业务传递来源或消费完成值。[State 规范](./createState/SPEC.md)
+- `createState/` 提供可读写的 State 和统一的 Source 读取入口，供业务传递来源或消费完成值。[State 规范](./createState/SPEC.md)
 - `createEffect.ts`：响应式动作、挂载、清理与显式提交入口。
 - `context.ts`：原生 Context 提供与读取接入。
 - `reactivity.ts`：库内部计算与 owner 作用域接入，不进入公开聚合出口。
@@ -10,13 +10,17 @@
 - `types.ts`：当前渲染运行时的类型桥接；仍沿用 Solid 类型，尚未消除类型契约对运行时的依赖。
 - `index.ts`：基础状态、Effect、Context 与原生 Loading/Errored 的公开出口；包根公开 render、For、Show、createComponent 与 JSX 类型供应用挂载和组合渲染，渲染完整能力随所属模块导出，getOwner、runWithOwner、untrack、createMemo 接入仅留在内部 reactivity.ts。
 
-`state`、`stateView`、`derive` 与 `mapSource` 属于 `createState/`。Capabilities 在这些工具之上提供值匹配、快照等领域组合。
+`state`、`withDefault` 与 `val` 属于 `createState/`。withDefault 表达给来源补默认值，直接复用 state 的 defaultValue 配置。state 表达取得、跟随和展示计算，createState 表达主动创建受控根节点；二者都保留完整 State 能力，按只读方式使用属于调用约定。Capabilities 在这些工具之上提供值匹配、快照等领域组合。
 
 `createRoot` 从渲染入口公开，沿用原生根作用域契约；脱离组件生命周期管理资源时，调用方负责调用其 dispose。`flush` 留在响应式动作入口，测试或宿主需要观察已提交结果时可显式调用，不以此替代业务动作的正常调度。`createComponent` 同样从渲染入口公开，保留组件求值与作用域行为；不建立另一套组件或状态协议。
 
-生产源码中，直接引用 `solid-js` 与 `@solidjs/web` 的实现限定为本目录的 `createState/state.ts`、`createState/state-core.ts`、`createState/tools/state-view.ts`、`createState/promise-like.ts`、`createState/plugins/state-plugin.ts`、`createEffect.ts`、`context.ts`、`reactivity.ts`、`render.ts`、`types.ts`。`src/types/htmlPopover.d.ts` 的第三方模块类型扩展、测试及构建配置按各自职责保留 Solid 引用。
+## 框架导入边界
 
-JSX 编译器仍会在构建产物中生成 `@solidjs/web` 引用；编译器与运行时版本由构建接入管理，源码导入收口不会消除这些生成依赖。
+本目录是 UIKit 与 Solid 运行时之间的唯一接入层。`src/foundation/` 之外的逻辑与业务代码（含示例）不得直接 import 或 export `solid-js`、`@solidjs/web` 及其任何子路径，类型导入同样收口到本目录。上层依据 UIKit 契约取得状态、渲染、生命周期与上下文能力，Foundation 负责与框架真实语义对接。
+
+公开能力经 `@/foundation` 导入。内部原生计算、owner 和 untrack 经 `@/foundation/reactivity` 导入。测试可按验证需要直接引用 Solid，测试不受业务导入边界限制。第三方 JSX 模块扩展由 `types/htmlPopover.d.ts` 承担。
+
+`jsxImportSource` 等编译配置及构建产物中自动生成的运行时引用属于构建桥接；它们不授予 Foundation 外源码直接导入框架的权限。
 
 当前接入 Solid 2。组件迁移的验收范围为 Button，其余组件与工具的已知差异见 [Solid 2 迁移计划](../../docs/plans/2026-10-20-Solid2迁移.md)。
 

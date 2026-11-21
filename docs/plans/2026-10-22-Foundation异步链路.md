@@ -1,5 +1,7 @@
 # Foundation 异步链路改造 Plan
 
+> 本文保留历史方案与运行事实。状态入口以当前 [State 统一来源与映射入口](261121_State统一来源与映射入口.md)及 [State SPEC](../../src/foundation/createState/SPEC.md)为准。本文接口表述已按当前统一名称整理，历史实现不作为现役设计依据。
+
 > 历史入口说明（2026-10-23）：Storybook 已退出当前项目。本文相关配置路径、命令与验收结果保留为当时事实，不再作为现役执行指引；当前预览由既有 Example 承担。
 
 ## 当前轮：宿主 App 直接提供唯一 Context 根（已完成）
@@ -61,27 +63,27 @@ type-check、build、git diff --check 通过；unit 63 文件 483 项、browser 
 
 type-check、build、git diff --check 通过；unit 63 文件 483 项、browser 28 文件 211 项全部通过，四个 .exit 均为 0。日志保存在 agents/run/native-context。本轮没有失败测试或生产补偿；浏览器主动错误场景仍由原生边界展示。index 与行动前快照逐字节一致，没有暂存、提交或回退；未启动额外服务，无临时原型待清理。最终独立实际差异、Plan 与验证证据复核均通过，无剩余实施项。
 
-## 前轮：删除独立 runner，StateView 直接构造只读能力（已完成）
+## 前轮：删除独立 runner，State 直接构造只读能力（已完成）
 
-用户要求先删 createReactionFn，再简化 stateView 借道可写 State 的链路，不新增包装、不转移复杂度。行动前 HEAD 为 a8fe6aa，工作树与 index 均干净；本轮快照与验证保存在 agents/run/readonly-state-view，不改 index、不回退。
+用户要求先删 createReactionFn，再简化 state 借道可写 State 的链路，不新增包装、不转移复杂度。行动前 HEAD 为 a8fe6aa，工作树与 index 均干净；本轮快照与验证保存在 agents/run/readonly-state-view，不改 index、不回退。
 
 ### 范围与实施顺序
 
 1. 删除 createReactiveRunner.ts、唯一出口、3 项专属测试及现役文档说明；全 src 未发现生产消费者。read/state-view 的真实行为测试改用所在测试中的原生 createRoot/createMemo/resolve，不另建同形测试 runner。
-2. stateView 保持已存在 StateView 的身份与 Promise 身份缓存。普通非函数值直接构造 read/brand/map 只读对象，不建立 Signal、不生成 setter；函数输入保持现役文档规定的计算语义，用单一原生 Memo 缓存依赖及等待异步，函数结果中的函数仍作为数据。已有 mapStateView 与 options.map/函数 mapper 简写复用，不新增工厂。
-3. 同步 StateView 文档；旧函数输入的类型声明与实际计算结果不一致，需要按已成立运行语义核准最小类型修正，不改变 Source 协议或普通函数数据的其他入口。
+2. state 保持已存在 State 的身份与 Promise 身份缓存。普通非函数值直接构造 read/brand/map 只读对象，不建立 Signal、不生成 setter；函数输入保持现役文档规定的计算语义，用单一原生 Memo 缓存依赖及等待异步，函数结果中的函数仍作为数据。已有 mapState 与 options.map/函数 mapper 简写复用，不新增工厂。
+3. 同步 State 文档；旧函数输入的类型声明与实际计算结果不一致，需要按已成立运行语义核准最小类型修正，不改变 Source 协议或普通函数数据的其他入口。
 4. 保留 Promise 缓存、无 owner 固定计算、映射换源与作用域清理；不修改 createAsyncSignal、context、mergeProps、cleanupAction。重新按真实需求审查测试，unit/browser/type-check/build 全部验证，最后独立审查实际差异与逻辑链。
 
 ### 行动前审查
 
-独立审核与原生复用核对已确认以上边界。函数是计算输入的依据来自现役 API 文档与运行，而非只由函数类型猜测；不得把函数直接作为常量返回。普通值没有写入职责，移除借道 createState 可同时减少两层响应式节点和写入接口。本轮只允许在 stateView 原分支直接构造协议对象，不将同一流程搬到新 helper。
+独立审核与原生复用核对已确认以上边界。函数是计算输入的依据来自现役 API 文档与运行，而非只由函数类型猜测；不得把函数直接作为常量返回。普通值没有写入职责，移除借道 createState 可同时减少两层响应式节点和写入接口。本轮只允许在 state 原分支直接构造协议对象，不将同一流程搬到新 helper。
 
 ### 实施结果与审查依据
 
 - createReactionFn/ReactiveRunner 的实现、Foundation 出口、3 项专属测试及现役文档说明已删除，src 检索无残留。read/state-view 测试在各自用例中直接使用原生 root 与 memo，保留既有依赖、等待、错误、fallback、嵌套来源及身份断言，没有新建测试 runner。
-- stateView 普通值分支直接组装 read/brand/map 对象，普通非函数值只读闭包，不产生响应式节点。函数分支只有一个原生 Memo，thenable 通过标准 Promise.resolve 展开；已有视图、Promise 缓存与末尾可选 map 保持原位置。mapStateView 继续负责真正映射，未移动其实现或修改可写 State。
+- state 普通值分支直接组装 read/brand/map 对象，普通非函数值只读闭包，不产生响应式节点。函数分支只有一个原生 Memo，thenable 通过标准 Promise.resolve 展开；已有视图、Promise 缓存与末尾可选 map 保持原位置。mapState 继续负责真正映射，未移动其实现或修改可写 State。
 - 修正函数输入的既有类型不一致：现有 3 个 Source 重载仅增加 `| (() => V)`，使已经成立的函数计算结果按 Awaited<V> 声明。没有改 Source 本体、增加泛型辅助层或改变函数结果作为数据的行为。
-- 读取链由 stateView → createState → createAsyncSignal → 来源 Signal/结果 Memo → 可写对象，收回 stateView → 普通值读取或原生 Memo → 只读对象。普通非函数值由 2 个响应式节点降到 0，函数计算由 2 个降到 1；setter 与 State 身份不再为只读转换创建。
+- 读取链由 state → createState → createAsyncSignal → 来源 Signal/结果 Memo → 可写对象，收回 state → 普通值读取或原生 Memo → 只读对象。普通非函数值由 2 个响应式节点降到 0，函数计算由 2 个降到 1；setter 与 State 身份不再为只读转换创建。
 
 ### 测试与验证结果
 
@@ -95,11 +97,11 @@ type-check、build、git diff --check 通过；unit 63 文件 483 项、browser 
 
 用户明确授权删除 followState。原生计算在执行函数时读取来源便能建立动态依赖；现有 createState 计算来源与 map 已承担派生，检索没有 followState 业务调用。因此删除它独立创建运行器、向另一个 State 写值及返回停止函数的接口，不给派生再保留一条复制路径。函数壳本身不会使普通值响应式，本轮不改变 createAsyncSignal 的值/函数分流。
 
-范围仅 stateUtils 的 followState 与专用 imports、仅包含其 3 项测试的 stateUtils.test.ts、Hooks 出口注释/SPEC 和 Foundation SPEC/API 说明。mapSource、derive、mapStateView、createReactionFn 与既有映射依赖及异步测试保留。旧 Plan 中的 followState 记录保留历史身份，由本轮删除裁决替代。独立前置审核通过；不改 index、不回退。
+范围仅 stateUtils 的 followState 与专用 imports、仅包含其 3 项测试的 stateUtils.test.ts、Hooks 出口注释/SPEC 和 Foundation SPEC/API 说明。来源映射工具、state、mapState、createReactionFn 与既有映射依赖及异步测试保留。旧 Plan 中的 followState 记录保留历史身份，由本轮删除裁决替代。独立前置审核通过；不改 index、不回退。
 
 验证 type-check、unit、browser、build、git diff --check 与 index 指纹，证据位于 agents/run/follow-state-removal；不为删除无消费者能力新增测试。
 
-已删除函数及专用 imports、3 项专属测试和现役文档说明；src 检索无 followState 残留。stateUtils.ts 净减少 21 行，专属测试文件减少 56 行，mapSource/derive 代码及原生映射测试未改。type-check、build、差异检查通过；unit 63 文件 482 项、browser 28 文件 211 项全部通过，四项运行退出码为 0。index 指纹不变，独立实际差异与最终证据复核通过；本轮没有临时原型、服务或待清理附件。无剩余实施项。
+已删除函数及专用 imports、3 项专属测试和现役文档说明；src 检索无 followState 残留。stateUtils.ts 净减少 21 行，专属测试文件减少 56 行，来源映射工具/state 代码及原生映射测试未改。type-check、build、差异检查通过；unit 63 文件 482 项、browser 28 文件 211 项全部通过，四项运行退出码为 0。index 指纹不变，独立实际差异与最终证据复核通过；本轮没有临时原型、服务或待清理附件。无剩余实施项。
 
 ## 前轮：删除 State 的空释放接口（已完成）
 
@@ -115,7 +117,7 @@ type-check、build、git diff --check 通过；unit 63 文件 483 项、browser 
 
 ### 当前需求与实施裁决
 
-- val 负责递归读取完成值。第二参数只在最终完成值为 null/undefined 时选用；普通 Promise 与 StateView 一致，等待和失败继续进入 Solid/UI 的 Loading、Errored。
+- val 负责递归读取完成值。第二参数只在最终完成值为 null/undefined 时选用；普通 Promise 与 State 一致，等待和失败继续进入 Solid/UI 的 Loading、Errored。
 - 本轮方案删除 Promise 转换的 defaultValue/errorValue/onRejected 策略，以及对应类型、重载和出口。它们是此前 Foundation 选择的兼容策略，不是本轮用户逐字列出的 API；删除是落实读取与 UI 边界分工的实现裁决。全 src 非测试调用审计仅找到 Foundation 内部分派及公开类型出口，没有业务消费者需要迁移。
 - read.ts 删除 Promise 专用 owner 探查、catch 与二次转换；promise-like.ts 只负责协议识别与原生计算，退出多层默认/错误选择与动作通知；state-view.ts 只负责身份复用、转换和已有映射选项。
 - 保留固定 Promise 的身份缓存和无 owner 原生计算：响应式重算重复读取需保持同一异步节点，首消费者卸载不应终止其他消费者；现有跨 owner、失去订阅后复读成功/失败测试继续验证，不为机械删 owner 而丢失生命周期。
@@ -124,23 +126,23 @@ type-check、build、git diff --check 通过；unit 63 文件 483 项、browser 
 ### 顺序与验收
 
 1. 先保存基线、审查生产调用点并取得独立前置约束审核；已完成。
-2. 依次精简 val、Promise 转换、stateView 分派和公开出口，同步领域 SPEC/API 文档。逻辑必须是读来源 → 判断最终空值，不能改名或搬迁旧异步 fallback 图。
-3. 重审测试：退出等待/失败被转换为默认值及 onRejected 策略测试；保留完成值、错误、嵌套来源、身份复用、默认函数惰性与订阅边界。增加必要实际 UI 断言，确认 raw Promise/StateView 都交由 Loading/Errored，完成空值才显示 fallback。
+2. 依次精简 val、Promise 转换、state 分派和公开出口，同步领域 SPEC/API 文档。逻辑必须是读来源 → 判断最终空值，不能改名或搬迁旧异步 fallback 图。
+3. 重审测试：退出等待/失败被转换为默认值及 onRejected 策略测试；保留完成值、错误、嵌套来源、身份复用、默认函数惰性与订阅边界。增加必要实际 UI 断言，确认 raw Promise/State 都交由 Loading/Errored，完成空值才显示 fallback。
 4. 运行全量 unit、browser、type-check、build，独立审查实际差异；不补 flush 或扩大 ownedWrite。最后记录失败尝试、退出依据、验证结果及工作区完整性，清理本轮无用临时产物。
 
 ### 实施结果与语义变化
 
 - val 现为递归读取最终值 → 判断空值 → 按需求值默认来源。已删除 runWithOwner 探查、catch 及 Promise 专用二次转换，没有新增替代边界。
-- Promise 转换只创建一个原生可写计算并公开读取端；删除 defaultValue/errorValue/onRejected 类型与配置、默认值身份 memo、来源选择 memo、error boundary、通知 effect 和最终选择 memo。stateView 统一缓存与 map 分派，包根与 Foundation 类型出口同步删除。
+- Promise 转换只创建一个原生可写计算并公开读取端；删除 defaultValue/errorValue/onRejected 类型与配置、默认值身份 memo、来源选择 memo、error boundary、通知 effect 和最终选择 memo。state 统一缓存与 map 分派，包根与 Foundation 类型出口同步删除。
 - 这是明确的 API/行为调整：默认值不再代替等待或失败；这些状态由 UI 边界显示。Promise 转换 options 现在只保留 map。普通值读取同时修复 `val(null)` 旧实现返回 undefined 的不一致，未传默认值时保留 null；显式 null 默认值也保留 null。
 - 固定 Promise 的 WeakMap 与无 owner 原生 Signal 保留原职责。原生 createMemo 在无 owner/失去观察时可释放，createSignal(fn) 关闭 AUTO_DISPOSE，故替换成 memo 会重复进入异步等待；身份与生命周期回归完整通过。
 
 ### 测试裁决与失败修正
 
 - Promise 转换测试删除 5 项旧策略：默认错误回退通知、独立 errorValue、异步默认/错误选择、onRejected 动作释放、默认 getter Promise 身份；完成 undefined 测试保留并改为原生等待后读取。
-- stateView 删除 2 项旧 defaultValue/errorValue 分派测试，Promise map 测试改为等待后才执行映射；映射、身份复用、跨 owner、全部失观察后的成功/失败保持测试均保留。
+- state 删除 2 项旧 defaultValue/errorValue 分派测试，Promise map 测试改为等待后才执行映射；映射、身份复用、跨 owner、全部失观察后的成功/失败保持测试均保留。
 - val 原有等待/错误回退断言改为原生等待和原始错误传播；默认函数测试验证空值订阅与非空后停止订阅，异步默认来源仅在完成空值后选择；新增 1 项普通/嵌套空值及 null 默认值矩阵。因此 unit 净减少 6 项，不靠保留旧策略达到绿灯。
-- 现有领域浏览器文件增加 3 项：raw Promise 与 StateView 同屏验证等待→null、等待→undefined 后使用默认值，以及拒绝进入 Errored；原有换源、迟到、动作释放、DOM 卸载断言不变。
+- 现有领域浏览器文件增加 3 项：raw Promise 与 State 同屏验证等待→null、等待→undefined 后使用默认值，以及拒绝进入 Errored；原有换源、迟到、动作释放、DOM 卸载断言不变。
 - 首轮聚焦测试暴露测试写法错误：effect 简写返回 push 长度触发原生 REACTIVITY_HALTED，后续测试受污染；改为 void 动作。旧 expectTypeOf(val(pending)) 实际执行读取，改成函数返回类型检查；同步错误被原生 StatusError 包装，改核消息，resolve 仍核原始错误身份。生产源码未为这些失败加任何补偿。
 
 ### 验证与当前状态
@@ -227,7 +229,7 @@ type-check、build、git diff --check 通过；unit 63 文件 483 项、browser 
 - 原版两层是责任起点，不机械要求所有输入恰好两个节点。普通值/现成 Promise 仍为来源+结果两层；计算函数保留一个唯一的 native 初始计算，防止等待更新时重复调用来源。resolve(initialSource) 与两层 read:initial 候选会重复源函数；resolve(readSource) 又会读到自己刚写入的 Promise，不能成立。原生重新派生结果为 10 不授权提前丢弃用户命令，因此不采用静默 no-op。
 - 删除 InitialSource 对象、read/update 字段、readInitial 中转及 IIFE。来源只保有结果记录或待应用的更新函数；多次 updater 的函数组合仍保留，因为确有连续更新需要。真正应用函数时以 native untrack 保持命令旁读不订阅。额外 native 初始计算仍保留，不谎称回到全输入两节点，也不声称消灭了待转换事实。
 - 完全去掉 source loadingValue 会使两条真实 set(7) 回归等待超时；使用 native 明确支持的 loadingValue:undefined，仅代表内部尚无来源结果，外层继续读唯一初始计算而保持真实 pending，没有 undefined 假就绪。
-- 完成 Promise 的显式 fallback 先对固定来源作无 owner 原生读取，不让尚未处理的错误订阅绕过 fallback。成功直接使用结果；等待/失败才在原消费者作用域建立原生回退边界。结果含 StateView 时，后续 val 仍跟踪该动态视图。catch 仅包原始读，不捕获 fallback 自身的失败。
+- 完成 Promise 的显式 fallback 先对固定来源作无 owner 原生读取，不让尚未处理的错误订阅绕过 fallback。成功直接使用结果；等待/失败才在原消费者作用域建立原生回退边界。结果含 State 时，后续 val 仍跟踪该动态视图。catch 仅包原始读，不捕获 fallback 自身的失败。
 - 普通 try-read 与 untrack 都无法阻止原生 pending 强制订阅造成错误绕过边界，日志 read-fastpath/read-fastpath-second 留证；latest 窗口候选 22 项中 2 项超时，改变这条链的持有/读取语义，保留 read-verdict.log 后退出，不补 flush 修饰测试。最终单一 null-context 读取候选通过原行为。
 - native 节点分配临时证据：同一已成功完成 Promise 配 fallback，十次读取从 70 个节点降为 0（allocation.json）。这是构图分配证据，不是页面速度或所有 settled 状态的承诺；已拒绝来源仍需回退边界。不新增全局位置缓存。
 - 新 updater 旁读反例先红（11 被 factor 变化变成 10），现并入既有 lazy false/true 行为矩阵，保留所有连续更新/恢复派生断言，并断言来源总计两次（初始化悬挂尝试+完成后重算），factor 变化不重算。fallback 自身错误只执行一次新增同名回归。
@@ -249,9 +251,9 @@ type-check、build、git diff --check 通过；unit 63 文件 483 项、browser 
 
 ## 目标与当前事实
 
-本轮从用户已回退后的 HEAD `4225c00` 开始，行动前工作区和暂存区均为空；快照保存在 agents/run/foundation-async-chain。上一轮 createStateView/fields 结构方案已退出，本轮不恢复它，不重划现有 State/mapStateView 构造。
+本轮从用户已回退后的 HEAD `4225c00` 开始，行动前工作区和暂存区均为空；快照保存在 agents/run/foundation-async-chain。上一轮 createState/fields 结构方案已退出，本轮不恢复它，不重划现有 State/mapState 构造。
 
-目标是让 Promise 在 Foundation 的 State、Source、StateView、val、Effect 与跟随链中进入 Solid 2 的计算、等待、错误和清理机制，由 UI 处理异步。默认 pending/rejected 不再伪装成 undefined；明确请求的 defaultValue/errorValue/onRejected 仍是独立的可选业务契约。
+目标是让 Promise 在 Foundation 的 State、Source、State、val、Effect 与跟随链中进入 Solid 2 的计算、等待、错误和清理机制，由 UI 处理异步。默认 pending/rejected 不再伪装成 undefined；明确请求的 defaultValue/errorValue/onRejected 仍是独立的可选业务契约。
 
 ## 文件职责与允许改动
 
@@ -291,7 +293,7 @@ type-check、build、git diff --check 通过；unit 63 文件 483 项、browser 
 
 1. 默认 Promise 原先 `.then(set)` 跳过 native pending/error；现在固定 Promise 用无 owner 的原生 `createSignal(fn)`，只公开读取。先试 ownerless memo，但全部观察结束会 AUTO_DISPOSE，复读重启异步 flight，错误短暂失真；该候选退出。固定 Promise 没有业务响应式上游或外部资源，WeakMap 生命周期随来源 GC，不将此方案外推到任意派生。
 2. 显式 fallback 用来源选择、错误边界和最终读取各自负责；保留一个 lazy memo 缓存 default getter 产生的 Promise 身份。原 readError memo 已删除，在 error 分支选择时取一次即可。正式测试覆盖默认/错误 Promise、完成 undefined、onRejected 动作可写状态且卸载后停止。
-3. 实验 `val(p, () => Promise.resolve(3))` 在每次 compute 重跑现场制造新 Promise 导致无限重试，已停止并保留日志。它违反既有“消费处不现场创建新 Promise”约定，不新增全局调用位置缓存；改测稳定异步默认来源，以及单次 stateView 转换 getter 身份。完成后默认函数不执行、不订阅的断言仍保留。
+3. 实验 `val(p, () => Promise.resolve(3))` 在每次 compute 重跑现场制造新 Promise 导致无限重试，已停止并保留日志。它违反既有“消费处不现场创建新 Promise”约定，不新增全局调用位置缓存；改测稳定异步默认来源，以及单次 state 转换 getter 身份。完成后默认函数不执行、不订阅的断言仍保留。
 4. setter 直接读 pending 来源会抛 NotReady。函数初始来源现在保存未解包的同步结果记录；只在间接读取上游未完成时原生挂起，记录承接纯 updater，首次完成消费一次，后续依赖变化恢复裸派生。直接返回旧 Promise 若由 initial memo 提前等待，会在旧结果到达时覆盖较晚赋值；因此 initial memo 返回 captureResult 记录，保留已验证的晚到不覆盖行为。
 5. 首次 lazy write 仍需启动原生来源，避免初始计算覆盖写入；仅启动探查在 null owner 执行，实际 setter 保留原上下文权限。初始独立 probe 漏 development 条件，误将 root owner 当合法命令；真实 dev native/UIKit 均拒绝任何普通 root owner 内写入，正式回归保留该拒绝，并以真正 Effect 动作验证合法写入。不扩 ownedWrite。
 6. runner 原 compute 动作及局部结果退出，原生 memo 拥有结果，普通 Effect 拥有可选动作。尝试 RenderEffect 动作仍被原生 dev 写限制拒绝，已改正确的普通 Effect；followState 的读取变换在 compute、写入在动作，不模拟旧同步首写。thenable 先经标准 Promise 协议吸收，再由原生计算等待。

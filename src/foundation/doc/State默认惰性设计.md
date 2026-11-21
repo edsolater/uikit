@@ -32,13 +32,13 @@ const third = count()
 console.assert(third.n === 3 && updated === 2 && third !== first)
 ```
 
-第一次读取包含此前登记的更新。直接赋值会取代尚未消费的旧更新。相对更新按顺序取得前一步的完成值，中途等待 Promise 或 StateView 时保留已经成功返回的前缀。一次性 updater 读取的普通响应源不会成为后续更新依赖。已经读过的 State 遵循 Solid 提交时机，例中第二次写入后用 `flush()` 明确观察的是新提交。
+第一次读取包含此前登记的更新。直接赋值会取代尚未消费的旧更新。相对更新按顺序取得前一步的完成值，中途等待 Promise 或 State 时保留已经成功返回的前缀。一次性 updater 读取的普通响应源不会成为后续更新依赖。已经读过的 State 遵循 Solid 提交时机，例中第二次写入后用 `flush()` 明确观察的是新提交。
 
 `state()`、`val(state)` 和渲染或 Effect 中的实际读取都能消费结果。History 的 `trackChanges` 主动订阅 State，因此即使没有组件读取，History 也可以成为消费者。
 
 # 两层派生何时读取 State
 
-下面逐层声明 `derive`。声明时就关联上游，初始化和两个 mapper 都等待实际读取。首次读到末端时，三者各执行一次。
+下面逐层声明 `state`。声明时就关联上游，初始化和两个 mapper 都等待实际读取。首次读到末端时，三者各执行一次。
 
 ```ts
 createRoot(dispose => {
@@ -47,11 +47,11 @@ createRoot(dispose => {
     calls.source++
     return { n: 1 }
   })
-  const first = derive(source, s => {
+  const first = state(source, s => {
     calls.first++
     return { base: s, doubled: s.n * 2 }
   })
-  const second = derive(first, s => {
+  const second = state(first, s => {
     calls.second++
     return { parent: s, label: String(s.doubled) }
   })
@@ -70,7 +70,7 @@ createRoot(dispose => {
 })
 ```
 
-`secondValue.parent === firstValue` 检查的是对象身份。读过 `second` 后再读 `first` 和 `source`，这两层直接交付此前求出的对象。显式来源的读取参与追踪。mapper 在 untrack 中接收完成值，即使读取 Props 字段时触发 getter，getter 内的读取也不会新增派生依赖。若 mapper 返回 StateView，消费派生结果时仍会展开并跟随它。
+`secondValue.parent === firstValue` 检查的是对象身份。读过 `second` 后再读 `first` 和 `source`，这两层直接交付此前求出的对象。显式来源的读取参与追踪。mapper 在 untrack 中接收完成值，即使读取 Props 字段时触发 getter，getter 内的读取也不会新增派生依赖。若 mapper 返回 State，消费派生结果时仍会展开并跟随它。
 
 # 上游变化与本地覆盖
 
@@ -82,7 +82,7 @@ createRoot(dispose => {
 
 ```ts
 const input = createState(1)
-const upstream = derive(input, value => value % 2)
+const upstream = state(input, value => value % 2)
 const local = createState(upstream)
 local.set(9)
 flush()
@@ -117,13 +117,30 @@ set(value) {
 
 ## 函数来源的持续观察
 
-对于 `createState(() => ...)`，首次消费还要安装原始来源的自动读取，让后续来源变化可以接管本地覆盖。原生 Effect 的读取阶段消费来源队列，动作回调发布得到的数组。函数内部读取 UIKit State 时建立队列变化的观察，通知只登记待办。观察在纯计算阶段运行，保证一个消费者同时读取上下游时得到同一轮结果。
+对于 `createState(() => ...)`，首次消费还要安装原始来源的原生计算，让后续来源变化可以接管本地覆盖。来源观察使用同步原生 Memo，读取入口直接返回它的 accessor。State 消费这个 accessor，等待与错误由原生计算沿读取链传播。
 
-来源函数始终由原生 Effect 的读取阶段求值。State 队列通知只登记新待办；等实际消费这个待办时，在 State 的创建作用域替换原生读取入口，再由它执行来源函数。这样切换分支后，Solid 跟踪的是本次实际读取的原生信号，旧分支的订阅随旧入口释放。原生信号引发的自动读取也通过这个入口执行。初始化、后续手动消费与原生自动消费都不会绕过原生跟踪上下文直接调用来源函数。
+```ts
+// 伪代码
+installSourceReader(queue) {
+  let first = true
+  return createMemo(() => {
+    const publish = !first
+    first = false
+    const next = selectInitialOrPendingQueue(queue)
+    collapse(next)
+    if (publish) record(next)
+    return next
+  }, { sync: true })
+}
+```
 
-本轮对 State 队列的原生观察直接归属于这个来源 Effect。它重算或销毁时，Solid 清理本轮子观察；State 无需另建空 root、保存观察 owner 或手动释放这批子观察。创建 State 时的原始作用域仍负责来源 Effect 和消费端交付的生命周期。
+首次同步求值已经向当前读取者交付了同一份队列，额外发布它会重复通知。来源第一次进入等待后，原生 Memo 在 Promise 就绪时恢复计算；此时得到的新队列需要在纯计算阶段登记，让正在等待的消费者继续读取。队列交付若放入业务动作阶段，会使 Loading 的恢复依赖尚未获准执行的动作，形成相互等待。
 
-原生 Effect 自己接收等待与错误，真正消费来源待办的同步读取也必须收到相同结果。因此安装时捕获的等待或失败交回当前来源待办并同步重抛，后续异步交付继续由 Effect 处理，不会把尚未完成队列的首项 `undefined` 当作完成值。当前消费的是本地写入结果时，安装来源观察不代表消费该来源的结果；原始来源的等待不会阻塞本地值。
+来源函数始终在原生 Memo 的计算中求值。函数内部读取 UIKit State 时建立队列变化的观察，通知只登记待办；实际消费这个待办时，在 State 的创建作用域替换原生读取入口。切换分支后，Solid 跟踪本次真正读取的原生信号，旧分支的订阅随旧入口释放。原生信号引发的自动重算也经过同一个入口。
+
+队列的原生观察属于本轮来源计算。它重算或销毁时，Solid 清理本轮子观察；State 无需另存观察 owner 或手动释放这批子观察。创建 State 时的原始作用域负责来源计算和消费端交付的生命周期。
+
+当前来源待办直接读取原生 accessor，因此 pending 与错误沿原生读取链传播。安装过程不再捕获错误后额外包装成另一条抛错待办。当前消费的是本地写入结果时，安装原来源计算也不代表消费它的 accessor，原来源的等待不会遮盖已经完成的本地值。
 
 ## 手动读取和自动读取共用入口
 
@@ -215,7 +232,7 @@ collapse(queue) {
 
 ## 核心的四个入口
 
-`createStateCore` 为 State、派生 State 和只读映射视图提供同一套核心算法。调用处按需要使用各入口。
+`createStateCore` 为创建和映射节点提供同一套核心算法。创建、读取、写入与来源交接各自承担明确职责。
 
 | 入口 | 交付的行为 |
 | --- | --- |
@@ -224,6 +241,6 @@ collapse(queue) {
 | `read` | 实际消费队列，展开为完成值，并按 Solid 的交付选项提供结果。 |
 | `source` | 取得用于声明判定的原始来源，执行本地待办后仍保留来源实体。 |
 
-`read` 和 `source` 共用队列选择与坍缩行为。前者继续沿 `val` 协议展开，后者在继承输入时保留输入视图本身，使内部声明查询可以区分来源实体与它当前读得的 `undefined`。
+`read` 和 `source` 共用队列选择与坍缩行为。前者继续沿 `val` 协议展开，后者在继承输入时保留输入节点本身，使内部声明查询可以区分来源实体与它当前读得的 `undefined`。
 
-State 节点自身（如 `count()`）就是完成值 accessor，直接交给 Solid 或业务调用也须展开内部 StateView、Promise。`val(source)` 则是所有来源的通用读取边界，还要支持外部 StateView 返回嵌套视图或 Promise。两者各自承担读取契约；不能删掉任一边界的展开，也不为省去最终普通值的检查而增加身份登记、品牌或另一份缓存。
+State 节点自身（如 `count()`）就是完成值 accessor，直接交给 Solid 或业务调用也须展开内部 State、Promise。`val(source)` 则是所有来源的通用读取边界，还要支持State 返回嵌套节点或 Promise。两者各自承担读取契约；不能删掉任一边界的展开，也不为省去最终普通值的检查而增加身份登记、品牌或另一份缓存。

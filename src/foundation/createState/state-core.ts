@@ -1,7 +1,7 @@
 /**
  * State 的核心算法实现。
  *
- * 组织队列发布、实际读取与来源观察，为 State 和派生视图交付一致的读写行为。
+ * 组织队列发布、实际读取与来源观察，为所有 State 交付一致的读写行为。
  *
  * 核心集中维护提交与消费的时序，业务入口通过 read、write、source 和 queue 使用对应能力。
  * 队列的执行与原地坍缩由 state-queue.ts 负责，完整运行链见领域设计文档。
@@ -9,13 +9,13 @@
  * @see ../doc/State默认惰性设计.md
  */
 import { isFunction } from '@edsolater/fnkit'
-import { createEffect, createMemo, createRoot, createSignal, getObserver, getOwner, isEqual, onCleanup, runWithOwner, untrack, type Accessor, type MemoOptions, type SignalOptions } from 'solid-js'
+import { createMemo, createRoot, createSignal, getObserver, getOwner, isEqual, onCleanup, runWithOwner, untrack, type Accessor, type MemoOptions, type SignalOptions } from 'solid-js'
 import { val } from './read'
-import { isStateViewable } from './source'
-import { isStateView, type StateView } from './state-view'
+import { isPromiseLike } from './promise-like'
+import { isState, type State } from './state'
 import { collapse, type Queue } from './state-queue'
 
-/** State 与派生视图持有的内部队列入口，供显式上游交接同一份待办。 */
+/** State 持有的内部队列入口，供显式上游交接同一份待办。 */
 export const stateQueue = Symbol('StateQueue')
 /** 取得依赖链当前可见的队列。附带首读和真实消费的交接入口。 */
 type QueueReader = Accessor<Queue> & {
@@ -33,7 +33,7 @@ type StateCore = {
   read: Accessor<unknown>
   /** 接受新来源或相对更新，只登记队列并发布变化。 */
   write: (source: unknown) => void
-  /** 消费当前来源的待办，保留 StateView、PromiseLike 和函数数据等来源实体。 */
+  /** 消费当前来源的待办，保留 State、PromiseLike 和函数数据等来源实体。 */
   source: Accessor<unknown>
   /** 观察当前队列及其提交时机，取得队列时保留待办。 */
   queue: QueueReader
@@ -48,11 +48,11 @@ type Watch = (get: QueueReader, consumed: Queue) => void
 let reading: { observer: ReturnType<typeof getObserver>; watch: Watch } | undefined
 
 /**
- * 取得已有 State 或派生视图的队列，使后继来源可以共享同一前缀。
- * 外部 StateView 没有这个入口，按其公开读取协议消费。
+ * 取得 State 的队列，使后继来源可以共享同一前缀。
+ * 所有 State 都在节点构造时安装这个入口。
  */
-function queueOf(view: StateView) {
-  return (view as StateView & { [stateQueue]?: QueueReader })[stateQueue]
+function queueOf(node: State) {
+  return (node as State & { [stateQueue]: QueueReader })[stateQueue]
 }
 
 /**
@@ -77,16 +77,11 @@ function consume(queue: QueueReader, select = queue) {
 export function createStateCore(initial: unknown, options: Options = {}, map?: (value: any) => unknown): StateCore {
   // 来源入口延迟安装，仍须归 State 的创建作用域，不能归首次读取它的短期消费者。
   const owner = getOwner()
-  const input = untrack(() => isStateView(initial)) ? initial as StateView : undefined
-  // UIKit 视图直接交接原队列，外部视图通过公开读取协议发布完成值。
-  const internal = input && queueOf(input)
-  const upstream: QueueReader | undefined = internal ?? (map ? createMemo<Queue>(() => [val(initial)]) : undefined)
-  let compute: (() => unknown) | undefined
-  if (!upstream) {
-    if (untrack(() => isFunction(initial))) compute = initial as () => unknown
-    else if (input) compute = () => input._read()
-  }
-  // 同一槽位持有当前来源观察：函数来源的 Effect，或 mapper 交回的动态结果。
+  const input = untrack(() => isState(initial)) ? initial as State : undefined
+  // 明确的 State 来源直接交接原队列，函数来源由实际计算建立原生依赖。
+  const upstream = input && queueOf(input)
+  const compute = !upstream && untrack(() => isFunction(initial)) ? initial as () => unknown : undefined
+  // 同一槽位持有当前来源观察：函数来源的纯计算，或 mapper 交回的动态结果。
   let stopReading: (() => void) | undefined
   if (owner) onCleanup(() => stopReading?.())
   /** 最近采用或首读选中的上游队列。 */
@@ -137,7 +132,7 @@ export function createStateCore(initial: unknown, options: Options = {}, map?: (
 
   /**
    * 首次消费采用当时可见的本地写入或上游待办，此后读取遵循提交时机。
-   * follow 为 false 时仅选本地来源，供声明查询保留上游视图的身份。
+   * follow 为 false 时仅选本地来源，供声明查询保留上游节点的身份。
    */
   function select(follow = true): Queue {
     if (!first) return queue()
@@ -192,55 +187,52 @@ export function createStateCore(initial: unknown, options: Options = {}, map?: (
   }
 
   /**
-   * 将来源队列交给原生 Effect 的读取阶段执行，动作阶段只交付数组。
+   * 用原生纯计算观察来源，读取端直接交给实际消费者，等待和错误沿原生依赖传播。
    * 首次消费先安装原始来源，本地覆盖仍可被后续来源变化接管。
-   * State 来源通知产生新待办后，下一次实际读取替换原生读取入口，原生依赖随本次分支重新建立。
-   * Effect 接管后续异步错误；创建时的失败交回真正消费来源的 defer，保留同步等待与失败语义。
+   * 首次同步坍缩已修改当前队列；后续计算和异步就绪在纯阶段发布新队列。
+   * 交付不能依赖 Effect 动作阶段，否则 Loading 等待就绪、动作等待挂载会互相阻塞。
    */
   function startReading(node: Queue) {
     stopReading?.()
     let firstQueue: Queue | undefined = !started && node !== initialNode ? initialNode : node
     started = true
-    let failure: { error: unknown } | undefined
-    stopReading = runWithOwner(owner, () => createRoot(dispose => {
-      createEffect(() => {
+    let initialRead = true
+    return runWithOwner(owner, () => createRoot(dispose => {
+      stopReading = dispose
+      return createMemo(() => {
+        const publish = !initialRead
+        initialRead = false
         const next = firstQueue ?? defer()
         firstQueue = undefined
         evaluating = true
         try {
           collapse(next)
-        } catch (error) {
-          failure = { error }
-          throw error
         } finally {
           evaluating = false
         }
+        if (publish) innerRecord(next)
         return next
-      }, { effect: innerRecord, error: error => innerRecord([undefined, () => { throw error }]) }, { defer: true })
-      return dispose
+      }, { sync: true })
     }))
-    return failure
   }
 
   /**
-   * 创建等待消费的函数来源队列。来源函数在原生 Effect 的读取阶段执行。
+   * 创建等待消费的函数来源队列。来源函数在原生纯计算中执行。
    * 外部消费进入 startReading；它读取同一队列时，evaluating 让本步骤执行来源算法。
-   * 原生信号和 State 分支都跟随本次来源读取，旧分支由原生 Effect 释放。
+   * 原生信号和 State 分支都跟随本次来源读取，旧分支由原生计算释放。
    */
   function defer(): Queue {
     const node: Queue = [undefined, () => {
       if (!evaluating) {
-        const failure = startReading(node)
-        if (failure) throw failure.error
-        return node[0]
+        return startReading(node)()[0]
       }
       const parent = reading
       reading = { observer: getObserver(), watch }
       queue.observe = observeUpstream
       try {
         const next = compute!()
-        // 直接返回 StateView 也要持续跟随它，即使函数体没有读取其当前值。
-        const returned = isStateView(next) && queueOf(next)
+        // 直接返回 State 也要持续跟随它，即使函数体没有读取其当前值。
+        const returned = isState(next) && queueOf(next)
         if (returned) watch(returned, untrack(returned))
         return next
       } finally {
@@ -259,9 +251,11 @@ export function createStateCore(initial: unknown, options: Options = {}, map?: (
       const selected = untrack(upstream!.first ?? upstream!)
       inherited = selected
       const value = val(collapse(selected))
-      const result = untrack(() => map!(value))
-      if (isStateViewable(result)) {
-        const resultQueue = isStateView(result) && queueOf(result)
+      // 映射创建的结果节点归本 State 的创建作用域，避免首个消费者卸载时销毁共享来源。
+      // runWithOwner 同时关闭依赖追踪，mapper 内的普通读取仍只取得当时值。
+      const result = runWithOwner(owner, () => map!(value))
+      if (isState(result) || isPromiseLike(result)) {
+        const resultQueue = isState(result) && queueOf(result)
         stopReading = runWithOwner(owner, () => createRoot(dispose => {
           let first = true
           createMemo(() => {
@@ -289,7 +283,7 @@ export function createStateCore(initial: unknown, options: Options = {}, map?: (
   /**
    * 持续观察一个已读取的来源，变化时只登记新的计算待办。
    * consumed 保留首读已经使用的节点，避免该节点随后提交时重复作废同一结果。
-   * 调用发生在来源 Effect 的读取阶段，原生作用域负责重算或销毁时清理本轮观察。
+   * 调用发生在来源纯计算内，原生作用域负责重算或销毁时清理本轮观察。
    */
   function watch(get: QueueReader, consumed: Queue) {
     let armed = false
@@ -327,7 +321,7 @@ export function createStateCore(initial: unknown, options: Options = {}, map?: (
         pending = prefix.concat(value => untrack(() => source(val(value)))) as Queue
       } else {
         const equals = options.equals ?? isEqual
-        const canCompare = equals === isEqual || !isStateViewable(previous[0]) && !isStateViewable(source)
+        const canCompare = equals === isEqual || !isState(previous[0]) && !isPromiseLike(previous[0]) && !isState(source) && !isPromiseLike(source)
         if (equals && previous.length === 1 && canCompare && equals(previous[0], source)) {
           return previous
         }
@@ -340,14 +334,12 @@ export function createStateCore(initial: unknown, options: Options = {}, map?: (
 
   /**
    * 取得用于声明判定的原始来源，执行本地待办后仍保留来源实体。
-   * 继承状态下交回输入视图本身，使声明查询可以区分来源与来源当前的空值。
+   * 继承状态下交回输入节点本身，使声明查询可以区分来源与来源当前的空值。
    */
   function source() {
     const node = consume(queue, () => select(false))
     return node === inherited && input ? input : collapse(node)
   }
 
-  // 普通 StateView 保留其建立映射时的求值时机。
-  if (map && !internal) delivered = createMemo(value)
   return { read, write, source, queue }
 }

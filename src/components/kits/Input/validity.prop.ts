@@ -6,7 +6,7 @@
  * 将校验契约与读取方式集中声明，计算实现只消费这些事实。
  */
 import type { PropsDefinition } from '../../tools/propDefinition'
-import type { MayArraySource, Source, StateView } from '@/foundation'
+import type { MayArraySource, Source, State } from '@/foundation'
 import type { StatusProps } from '../utils/parseStatusProps'
 
 /** 一项可持续更新的有效性条件，should 为 true 时通过。 */
@@ -32,7 +32,7 @@ export type InputValidityProps = StatusProps<'invalid'> & {
 
 /** 保留响应来源的最终有效性，不接管字段值。 */
 export type InputValidity = {
-  isValid: StateView<boolean>
+  isValid: State<boolean>
 }
 
 /** 有效性判断持续消费 invalid 与 validIf 的来源。 */

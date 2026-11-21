@@ -9,14 +9,14 @@ import {
 } from 'solid-js'
 /**
  * 本文件验证 Val 与 val 的最终读取协议。
- * 它不承担 Source 输入类型和 stateView 转换 options 的测试。
+ * 它不承担 Source 输入类型和 state 转换 options 的测试。
  */
 import { toPromiseResultProxy } from '@edsolater/fnkit'
 import { expect, expectTypeOf, test } from 'vitest'
 import { val, type Val } from './read'
 import type { Source } from './source'
 import { createState } from './state'
-import type { StateView } from './state-view'
+import type { State } from './state'
 
 interface Deferred<V> {
   promise: Promise<V>
@@ -50,10 +50,10 @@ test('val 保留普通值本身', () => {
   expect(val(object)).toEqual({ id: 'first' })
 })
 
-test('Val 递归解除 StateView 与 PromiseLike 包装', () => {
-  expectTypeOf<Val<StateView<StateView<number>>>>().toEqualTypeOf<number>()
-  expectTypeOf<Val<StateView<Promise<number>>>>().toEqualTypeOf<number>()
-  expectTypeOf<Val<Promise<StateView<number>>>>().toEqualTypeOf<number>()
+test('Val 递归解除 State 与 PromiseLike 包装', () => {
+  expectTypeOf<Val<State<State<number>>>>().toEqualTypeOf<number>()
+  expectTypeOf<Val<State<Promise<number>>>>().toEqualTypeOf<number>()
+  expectTypeOf<Val<Promise<State<number>>>>().toEqualTypeOf<number>()
 })
 
 test('默认值先按 result 递归求值，代理仍按 Source 读取', async () => {
@@ -112,7 +112,7 @@ test('val 在 PromiseLike 完成前保留原生 pending', () => {
   expect(() => val(source)).toThrow(NotReadyError)
 })
 
-test('PromiseLike 完成后更新 StateView 并重新运行响应式消费', async () => {
+test('PromiseLike 完成后更新 State 并重新运行响应式消费', async () => {
   const deferred = createDeferred<number>()
   const observedValues: (number | undefined)[] = []
   const { read, dispose } = createRoot(dispose => ({
@@ -207,7 +207,7 @@ test('val 继续读取 PromiseLike 完成后取得的 Source', async () => {
   dispose()
 })
 
-test('PromiseResultProxy 作为 PromiseLike Source 自动转换为 StateView', async () => {
+test('PromiseResultProxy 作为 PromiseLike Source 自动转换为 State', async () => {
   const deferred = createDeferred<{ value: number }>()
   const promiseResultProxy = toPromiseResultProxy(deferred.promise)
   const observedValues: ({ value: number } | undefined)[] = []

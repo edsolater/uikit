@@ -1,8 +1,7 @@
 /** Button 通过 Kit 取得补充业务声明，并只向根节点交接尚未消费的输入。 */
 import { afterEach, expect, test, vi } from 'vitest'
 import {
-  derive,
-  mapSource,
+  state,
   createState,
   flush,
   render,
@@ -50,12 +49,12 @@ test('消费视图映射字段时不产生身份探测警告或认领其他业�
       size,
       unused: '保留字段',
     }).markUsedOnRead()
-    const selected = mapSource(props, s => s.size)
+    const selected = state(props, s => s.size)
     remaining = createPropsDeclaration<{
       size?: Source<ButtonSize | undefined>
       unused?: string
     }>({ shadowProps: props }).markUsedOnRead()
-    const content = mapSource(remaining, s => s.unused)
+    const content = state(remaining, s => s.unused)
     return <Button size={selected}>{content}</Button>
   }
   try {
@@ -73,18 +72,18 @@ test('消费视图映射字段时不产生身份探测警告或认领其他业�
   }
 })
 
-type DeriveFixtureProps = KitProps<{
-  controller: DeriveFixtureController
+type MappingFixtureProps = KitProps<{
+  controller: MappingFixtureController
   domTag: 'button'
 }> & {
   size?: Source<ButtonSize | undefined>
 }
-type DeriveFixtureDefinition = KitPropDefinition<{ size: 'source' }>
-interface DeriveFixtureController extends KitController<{
-  props: DeriveFixtureProps
-  propDefinition: DeriveFixtureDefinition
+type MappingFixtureDefinition = KitPropDefinition<{ size: 'source' }>
+interface MappingFixtureController extends KitController<{
+  props: MappingFixtureProps
+  propDefinition: MappingFixtureDefinition
 }> {}
-const deriveFixtureDefinition: DeriveFixtureDefinition = {
+const stateFixtureDefinition: MappingFixtureDefinition = {
   ...kitPropDefinition,
   size: 'source',
 }
@@ -98,13 +97,13 @@ for (const controlled of [false, true]) {
     const selected = createState({ source: current })
     const request = Promise.withResolvers<ButtonSize>()
     const Fixture: KitComponent<{
-      props: DeriveFixtureProps
-      controller: DeriveFixtureController
+      props: MappingFixtureProps
+      controller: MappingFixtureController
     }> = kit(
-      { name: 'DeriveFieldFixture', propDefinition: deriveFixtureDefinition },
+      { name: 'MappingFieldFixture', propDefinition: stateFixtureDefinition },
       props => {
-        const size = derive(
-          createState(() => props.size),
+        const size = state(
+          () => props.size,
           value => value,
         )
         return (

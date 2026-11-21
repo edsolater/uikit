@@ -46,7 +46,7 @@ import {
   useKitContext,
   val,
   type KitContextNode,
-  type StateView,
+  type State,
 } from '@edsolater/uikit'
 
 interface CardPayloads {
@@ -82,7 +82,7 @@ function Card(props: { children?: any }) {
   )
 }
 
-function Title(props: { text: StateView<string> }) {
+function Title(props: { text: State<string> }) {
   const card = useKitContext<CardPayloads>({ target: 'Card' })
   createEffect(props.text, text => {
     card?.setTitle(text.trim())

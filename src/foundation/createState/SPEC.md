@@ -10,17 +10,22 @@ State 保存一个可更新的来源。业务可以把它交给其他组件，�
 
 # 来源与完成值
 
-- `state(source)` 供调用方从已有来源取得可写 State。转换具有幂等性：`const node = state(source)` 之后，`state(node) === node`，插件也随原节点保留。其他来源通过 `createState` 创建节点。
+- `state(source)` 表达取得、跟随来源与展示计算；返回完整 State，按只读方式使用是约定，不额外限制写入。转换具有幂等性：`const node = state(source)` 之后，`state(node) === node`，插件也随原节点保留。需要调用方主动建立并控制根节点时使用 `createState`。
 - `state(source, { defaultValue })` 创建带默认值的独立节点，来源完成为 `null` 或 `undefined` 时选用默认值；`false`、`0` 和空字符串保留。来源与默认值的后续变化持续传入，写入该节点只改变自身。函数默认值在选中且实际读取时执行，未变化时复用结果。异步来源先等待完成，再判断是否回退。空 options 与省略 options 一样保留已有 State 的身份。
-- 普通函数也是 Source 的合法值。`val(state(handler))` 取得函数本身；`createState(() => compute())` 登记需要按需执行的计算。
-- State 保留当前原始 Source。拥有 State 的内部设施可通过 [state-source.ts](./state-source.ts) 读取该来源。例如，受控 Props 可以区分显式声明的 `undefined` 和当前读得 `undefined` 的 StateView。此 accessor 仅供内部使用。
-- `stateView(source)` 原样返回已有 StateView，普通值转换为只读视图。入口判定来源身份时不订阅 Props 的声明形状。函数来源沿用 Solid Memo 的求值时机，计算返回的普通函数保留为数据。转换选项仅提供 `map`，在取得视图后应用。等待展示和错误处理由原生 UI 边界负责。
-- `derive(base, mapper)` 的第一项必须是 State。映射返回新的 State，可直接作为下一次 `derive` 的上游。mapper 在 `untrack` 中执行：例如 `n => n + offset()` 只在执行时取当时的 offset。单独更新 offset 保留已有派生结果和下游本地覆盖；base 有效更新后，下一次消费按新的 base 和当时的 offset 计算。mapper 返回的 Source 继续按下文的结果读取协议展开。
-- `derive(base, mapper)` 通过 `createState(base, { map: mapper })` 创建节点。显式来源在创建时交接，mapper 按需且在 untrack 中运行，节点组装由 createState 内部完成。
-- `mapSource(source, mapper)` 接收普通 Source，返回只读 StateView。
-- 从 State 继续派生时，mapper 在实际读取时执行。映射保留 mapper 交回的结果或 Promise 身份，再递归读取完成值。若 mapper 返回 U，派生节点类型为 `State<Val<U>>`，后继 mapper 接收完成值。Promise 兑现为 StateView 后继续跟随该视图的变化。完成值相等时沿用已有发布结果，消费者动作仍可去重。
+- `withDefault(source, defaultValue)` 表达给来源补默认值，接受普通值和 State 等来源，内部只转交 `state(source, { defaultValue })`。默认判断、异步处理和持续跟随由 state 保持唯一实现。
+- `state(fn)` 登记计算来源，按需求值并跟随函数内的真实依赖。交付函数数据使用 `state(() => handler)`，实际完成值为 handler，不再执行它。`val(handler)` 仍直接保留普通函数值。
+- State 保留当前原始 Source。拥有 State 的内部设施可通过 [state-source.ts](./state-source.ts) 读取该来源。例如，受控 Props 可以区分显式声明的 `undefined` 和当前读得 `undefined` 的 State。此 accessor 仅供内部使用。
+- `state(source, mapper)` 接收普通来源或已有 State，返回独立的映射节点；对象第二参数支持 `{ map, defaultValue }`。mapper 在 `untrack` 中执行，隐式读取只取当时值，mapper 返回的 State 或 Promise 继续沿同一读取链跟随。
+- `state(base, mapper)` 通过 `createState(base, { map: mapper })` 创建节点。显式来源在创建时交接，mapper 按需且在 untrack 中运行，节点组装由 createState 内部完成。
+- 从 State 继续派生时，mapper 在实际读取时执行。映射保留 mapper 交回的结果或 Promise 身份，再递归读取完成值。若 mapper 返回 U，派生节点类型为 `State<Val<U>>`，后继 mapper 接收完成值。Promise 兑现为 State 后继续跟随该视图的变化。完成值相等时沿用已有发布结果，消费者动作仍可去重。
 - `val(source, defaultValue)` 递归取得完成值，只在结果为 `null` 或 `undefined` 时选用默认值。省略默认值则保留原值。函数默认值仅在选中时执行，其结果沿同一协议读取。
 
 # 等待与失败
 
-同一 PromiseLike 按身份复用视图、完成值及失败。固定 Promise 的身份缓存随来源回收，首个消费者退出后其余消费者仍可读取。独立派生仍归自己的响应式作用域。UI 读取挂起或失败的来源时，由最近的原生 `Loading` 或 `Errored` 边界处理。等待和失败沿读取链传播，包括设置了 `val` 默认值的读取。浏览器示例见 [AsyncState](./AsyncState.example.tsx)。
+同一 PromiseLike 按身份复用原生读取端、完成值及失败。固定 Promise 的身份缓存随来源回收，首个消费者退出后其余消费者仍可读取。独立派生仍归自己的响应式作用域。UI 读取挂起或失败的来源时，由最近的原生 `Loading` 或 `Errored` 边界处理。等待和失败沿读取链传播，包括设置了 `val` 默认值的读取。浏览器示例见 [AsyncState](./AsyncState.example.tsx)。
+
+# 来源观察与同步交付
+
+函数来源在实际消费时接入原生同步 Memo。首次同步结果由当前读取直接取得，不额外登记同一队列；后续原生重算或异步恢复成功后，在纯计算阶段发布新队列。消费方直接读取原生 accessor，等待和错误沿同一读取链传播。业务 createEffect 的动作阶段继续负责业务副作用，来源队列的交付归 State 内部纯计算。
+
+未来的节点 Promise 协议与未决行为记录在 [State 兼容 Promise 协议 TODO](../../../docs/todo/261121_State兼容Promise协议.md)。该方向尚未实施。

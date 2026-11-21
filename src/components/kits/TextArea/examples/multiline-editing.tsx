@@ -6,7 +6,7 @@
  * 让使用者验证控件值的持续更新和独立字段组织。
  */
 import { Field, Flow, Text, TextArea } from '../../..'
-import { derive, createState } from '@/foundation'
+import { state, createState } from '@/foundation'
 /**
  * 编辑多行内容并显示当前字数。
  */
@@ -26,7 +26,7 @@ export function MultilineEditingExample() {
           />
         )}
       </Field>
-      <Text>{derive(text, value => '已输入 ' + value.length + ' 个字符')}</Text>
+      <Text>{state(text, value => '已输入 ' + value.length + ' 个字符')}</Text>
     </Flow>
   )
 }

@@ -1,5 +1,6 @@
 /** 统一 state 映射在真实挂载、异步边界与声明代理中的行为。 */
 import { afterEach, expect, test, vi } from 'vitest'
+import { createMemo } from 'solid-js'
 import { createState, Errored, flush, Loading, render, state, val, type Source } from '@/foundation'
 import { Button } from '@/components/kits/Button/Button'
 import type { ButtonSize } from '@/components/kits/Button/Button.prop'
@@ -14,6 +15,28 @@ afterEach(() => {
   dispose = undefined
   host?.remove()
 })
+
+test.each(['直接计算', '原生计算'] as const)(
+  '异步 State 经%s再次消费时，Loading 自然退出',
+  async kind => {
+    host = document.body.appendChild(document.createElement('main'))
+    const request = Promise.withResolvers<string>()
+    function Content() {
+      const source = state(() => request.promise, value => value)
+      const read = () => val(source)
+      const result = createState(kind === '原生计算' ? createMemo(read) : read)
+      return <span data-result>{val(result)}</span>
+    }
+    dispose = render(() => (
+      <Errored fallback={<p>读取失败</p>}>
+        <Loading fallback={<p>等待</p>}><Content /></Loading>
+      </Errored>
+    ), host)
+    expect(host.textContent).toBe('等待')
+    request.resolve('完成')
+    await expect.poll(() => host.querySelector('[data-result]')?.textContent).toBe('完成')
+  },
+)
 
 test('Promise 映射在 Loading 中等待完成并只运行一次 mapper', async () => {
   host = document.body.appendChild(document.createElement('main'))
@@ -38,8 +61,8 @@ test('计算来源的 getter 切换 State 后只跟随新来源，支持 Promise
   const props = { get value() { return val(selected).source } }
   const request = Promise.withResolvers<string>()
   dispose = render(() => {
-    const result = state(createState(() => props.value), value => value + '映射')
-    const asynchronous = state(createState(() => request.promise), value => value + '异步映射')
+    const result = state(() => props.value, value => value + '映射')
+    const asynchronous = state(() => request.promise, value => value + '异步映射')
     return <Errored fallback={<p>失败</p>}><Loading fallback={<p>等待</p>}><span data-result>{val(result)}</span><span data-async>{val(asynchronous)}</span></Loading></Errored>
   }, host)
   request.resolve('请求')
@@ -79,18 +102,18 @@ test('声明代理的身份探测不发出警告，mapper 只领取实际消费�
   }
 })
 
-type DeriveFixtureProps = KitProps<{
-  controller: DeriveFixtureController
+type MappingFixtureProps = KitProps<{
+  controller: MappingFixtureController
   domTag: 'button'
 }> & {
   size?: Source<ButtonSize | undefined>
 }
-type DeriveFixtureDefinition = KitPropDefinition<{ size: 'source' }>
-interface DeriveFixtureController extends KitController<{
-  props: DeriveFixtureProps
-  propDefinition: DeriveFixtureDefinition
+type MappingFixtureDefinition = KitPropDefinition<{ size: 'source' }>
+interface MappingFixtureController extends KitController<{
+  props: MappingFixtureProps
+  propDefinition: MappingFixtureDefinition
 }> {}
-const deriveFixtureDefinition: DeriveFixtureDefinition = {
+const stateFixtureDefinition: MappingFixtureDefinition = {
   ...kitPropDefinition,
   size: 'source',
 }
@@ -104,13 +127,13 @@ for (const controlled of [false, true]) {
     const selected = createState({ source: current })
     const request = Promise.withResolvers<ButtonSize>()
     const Fixture: KitComponent<{
-      props: DeriveFixtureProps
-      controller: DeriveFixtureController
+      props: MappingFixtureProps
+      controller: MappingFixtureController
     }> = kit(
-      { name: 'DeriveFieldFixture', propDefinition: deriveFixtureDefinition },
+      { name: 'MappingFieldFixture', propDefinition: stateFixtureDefinition },
       props => {
         const size = state(
-          createState(() => props.size),
+          () => props.size,
           value => value,
         )
         return (

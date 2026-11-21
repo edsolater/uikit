@@ -1,17 +1,17 @@
+import { createRoot, flush } from 'solid-js'
 /**
- * 匹配 StateView 的响应式行为验收。
+ * 匹配 State 的响应式行为验收。
  *
  * 验证匹配结果跟随值与条件来源变化，以及标识循环使用同一读取协议。
  *
- * 避免从原生 accessor 切换到 StateView 时丢失动态匹配能力。
+ * 避免从原生 accessor 切换到 State 时丢失动态匹配能力。
  */
-import { createRoot, flush } from 'solid-js'
+import { createState, val, type State } from "@/foundation"
 import { expect, expectTypeOf, test } from 'vitest'
-import { createState, val, type StateView } from '@/foundation'
 import { createIdent } from './ident'
 import { createMatcher } from './matcher'
 
-test('匹配与反向匹配通过 StateView 跟随值和响应式条件变化', () => {
+test('匹配与反向匹配通过 State 跟随值和响应式条件变化', () => {
   const {
     source,
     enabled,
@@ -37,7 +37,7 @@ test('匹配与反向匹配通过 StateView 跟随值和响应式条件变化', 
     }
   })
   try {
-    expectTypeOf(equalsOne).toEqualTypeOf<StateView<boolean>>()
+    expectTypeOf(equalsOne).toEqualTypeOf<State<boolean>>()
     expect(val(equalsOne)).toBe(true)
     expect(val(differsFromOne)).toBe(false)
     expect(val(matchesCondition)).toBe(true)
@@ -60,7 +60,7 @@ test('匹配与反向匹配通过 StateView 跟随值和响应式条件变化', 
   }
 })
 
-test('标识循环的首尾匹配通过 StateView 跟随同一个标识状态', () => {
+test('标识循环的首尾匹配通过 State 跟随同一个标识状态', () => {
   const { ident, operator, first, last, dispose } = createRoot(dispose => {
     const [ident, operator] = createIdent<'first' | 'last'>('first', {
       idents: ['first', 'last'],
@@ -71,7 +71,7 @@ test('标识循环的首尾匹配通过 StateView 跟随同一个标识状态', 
     return { ident, operator, first, last, dispose }
   })
   try {
-    expectTypeOf(first).toEqualTypeOf<StateView<boolean>>()
+    expectTypeOf(first).toEqualTypeOf<State<boolean>>()
     expect(val(first)).toBe(true)
     expect(val(last)).toBe(false)
     operator.next()

@@ -1,12 +1,10 @@
 /** 验证 State 的统一异步读写、函数值与派生生命周期。 */
 import { createRoot, createSignal, flush, getOwner, NotReadyError, resolve, runWithOwner, until } from 'solid-js'
 import { expect, expectTypeOf, test } from 'vitest'
-import { derive } from './tools'
+import { state } from './tools'
 import { createEffect } from '../createEffect'
 import { val } from './read'
 import { createState, isState, type State } from './state'
-import { isStateView } from './state-view'
-import { stateView } from './tools/state-view'
 import { readStateSource } from './state-source'
 import type { Source } from './source'
 
@@ -18,8 +16,8 @@ test('直接接收上游State，读取值且独立写入，后续上游变化继
   try {
     expectTypeOf(scope.inside).toEqualTypeOf<State<boolean>>()
     expect(isState(scope.inside)).toBe(true)
-    expect(isStateView(scope.inside)).toBe(true)
-    expect(stateView(scope.inside)).toBe(scope.inside)
+    expect(isState(scope.inside)).toBe(true)
+    expect(state(scope.inside)).toBe(scope.inside)
     expect(readStateSource(scope.inside)).toBe(scope.outside)
     expect(scope.inside()).toBe(false)
     scope.inside.set(true)
@@ -40,7 +38,7 @@ test('显式上游在下游首次读取前就能撤销本地覆盖，派生仍�
   let mapped = 0
   const scope = createRoot(dispose => {
     const input = createState(1)
-    const parent = stateView(input, value => {
+    const parent = state(input, value => {
       mapped++
       return value % 2
     })
@@ -172,9 +170,9 @@ test.each(['直接', '计算型', '显式派生'] as const)(
           notifications++
         },
       })
-      const mapped = createState(() => source() + 1)
-      const derived = stateView(source, n => n + 1)
-      return { source, mapped, derived, nested: createState(mapped), dispose }
+      const computed = createState(() => source() + 1)
+      const mapped = state(source, n => n + 1)
+      return { source, computed, mapped, nested: createState(mapped), dispose }
     })
     const values: number[] = []
     try {
@@ -182,7 +180,7 @@ test.each(['直接', '计算型', '显式派生'] as const)(
       flush()
       expect(notifications).toBe(0)
       const stopFirst = createRoot(dispose => {
-        const input = first === '直接' ? scope.source : first === '计算型' ? scope.mapped : scope.derived
+        const input = first === '直接' ? scope.source : first === '计算型' ? scope.computed : scope.mapped
         createEffect(input, value => {
           values.push(value)
         })
@@ -220,7 +218,7 @@ test('相对更新返回等待中的视图时，重试从未完成的步骤继�
   const request = Promise.withResolvers<number>()
   const scope = createRoot(dispose => ({
     state: createState(1),
-    waiting: stateView(request.promise),
+    waiting: state(request.promise),
     dispose,
   }))
   const steps: number[] = []
@@ -247,14 +245,14 @@ test('相对更新返回等待中的视图时，重试从未完成的步骤继�
   }
 })
 
-test('StateView及Source泛型直接作为来源，选项与相对更新使用内容值类型', () => {
+test('State及Source泛型直接作为来源，选项与相对更新使用内容值类型', () => {
   function build<T>(source: Source<T>) {
     return createState(source)
   }
   const scope = createRoot(dispose => {
     const outside = createState(2)
     const inside = createState<number>(
-      stateView(outside, value => value * 2),
+      state(outside, value => value * 2),
       {
         equals(previous, next) {
           expectTypeOf(previous).toEqualTypeOf<number>()
@@ -728,7 +726,7 @@ test('相同派生值不重复触发消费者动作，作用域退出后停止�
   const source = createState(1)
   const actions: number[] = []
   const dispose = createRoot(dispose => {
-    const parity = derive(source, value => value % 2)
+    const parity = state(source, value => value % 2)
     createEffect(parity, value => {
       actions.push(value)
     })
@@ -802,8 +800,8 @@ test('异步映射直接读取完成值，后续映射只接收完成结果', as
   const deferred = Promise.withResolvers<number>()
   const scope = createRoot(dispose => {
     const source = createState(1)
-    const mapped = derive(source, () => deferred.promise)
-    return { mapped, chained: derive(mapped, value => value * 2), dispose }
+    const mapped = state(source, () => deferred.promise)
+    return { mapped, chained: state(mapped, value => value * 2), dispose }
   })
   try {
     const readMapped = () => val(scope.mapped)
@@ -817,14 +815,14 @@ test('异步映射直接读取完成值，后续映射只接收完成结果', as
   }
 })
 
-test('映射函数值保持身份，返回 StateView 随换源退订旧来源', () => {
+test('映射函数值保持身份，返回 State 随换源退订旧来源', () => {
   const fn = () => 7
   let runs = 0
   const scope = createRoot(dispose => {
     const chooseFirst = createState(true)
     const first = createState(1)
     const second = createState(2)
-    const selected = derive(chooseFirst, enabled => {
+    const selected = state(chooseFirst, enabled => {
       runs += 1
       return enabled ? first : second
     })
@@ -833,7 +831,7 @@ test('映射函数值保持身份，返回 StateView 随换源退订旧来源', 
       first,
       second,
       selected,
-      functionValue: derive(first, () => fn),
+      functionValue: state(first, () => fn),
       dispose,
     }
   })
@@ -851,7 +849,7 @@ test('映射函数值保持身份，返回 StateView 随换源退订旧来源', 
     scope.second.set(3)
     flush()
     expect(val(scope.selected)).toBe(3)
-    expect(val(derive(scope.selected, value => value * 2))).toBe(6)
+    expect(val(state(scope.selected, value => value * 2))).toBe(6)
   } finally {
     scope.dispose()
   }
@@ -866,7 +864,7 @@ test('映射 thenable 的嵌套 Promise 直接读取为完成值', async () => {
     },
   }
   const scope = createRoot(dispose => ({
-    view: derive(createState(0), () => thenable),
+    view: state(createState(0), () => thenable),
     dispose,
   }))
   try {
@@ -889,7 +887,7 @@ test.each(['完成', '拒绝'])(
     const error = new Error('当前映射失败')
     const scope = createRoot(dispose => {
       const source = createState(0)
-      const view = derive(source, index =>
+      const view = state(source, index =>
         index === 0
           ? stale.promise
           : index === 1
@@ -929,7 +927,7 @@ test('异步映射的作用域释放后停止跟随来源与迟到结果', async
   const actions: number[] = []
   let runs = 0
   const dispose = createRoot(dispose => {
-    const view = derive(source, () => {
+    const view = state(source, () => {
       runs += 1
       return deferred.promise
     })
@@ -996,7 +994,7 @@ test('中间值相同仍按上游提交覆盖下游待办，只消费后续相�
   const calls: string[] = []
   const { input, upper, lower, dispose } = createRoot(dispose => {
     const input = createState(1)
-    const upper = stateView(input, value => {
+    const upper = state(input, value => {
       calls.push('中间映射')
       return value % 2
     })

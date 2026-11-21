@@ -1,3 +1,5 @@
+import { flush, createRoot, createSignal } from 'solid-js'
+import { render } from '@solidjs/web'
 /**
  * Piv 声明组织与节点语义验证。
  *
@@ -5,10 +7,9 @@
  *
  * 保证管理层声明正确交给底层真实元素，不复制节点或改变声明所有权。
  */
-import { flush, createRoot, createSignal } from 'solid-js'
+import { createContext, createState, isState, onCleanup, onMount, useContext, val } from "@/foundation"
 // @vitest-environment jsdom
 
-import { render } from '@solidjs/web'
 import { describe, expect, test, vi } from 'vitest'
 import * as idBinding from './id'
 import * as classBinding from './className'
@@ -20,15 +21,6 @@ import type { PivProps } from './Piv'
 import { bindStyleConfig } from '../tools/styleConfig'
 import { createPropsController } from '../tools/propDefinition'
 import { pivPropsDefinition } from './Piv.prop'
-import {
-  createContext,
-  createState,
-  isStateView,
-  onCleanup,
-  onMount,
-  useContext,
-  val,
-} from '@/foundation'
 import { Piv } from './Piv'
 import { ElementDeclarationsContext } from './elementDeclarations'
 import { createInactivePlugin } from '@/components/plugins/tools/createInactivePlugin'
@@ -494,7 +486,7 @@ describe('Piv children', () => {
     expect([initialized, cleaned]).toEqual([1, 1])
   })
 
-  test('StateView 可以作为 children 直接传入并持续更新', () => {
+  test('State 可以作为 children 直接传入并持续更新', () => {
     const host = document.createElement('div')
     const content = createState('修改前')
     const dispose = render(() => <Piv>{content}</Piv>, host)
@@ -610,7 +602,7 @@ describe('Piv Source 属性', () => {
     expect(element.hasAttribute('id')).toBe(false)
   })
 
-  test('id 接收单个 StateView 并持续更新真实 DOM 身份', () => {
+  test('id 接收单个 State 并持续更新真实 DOM 身份', () => {
     const host = document.createElement('div')
     const id = createState<string | undefined>('before')
     const dispose = render(() => <Piv id={id} />, host)
@@ -659,7 +651,7 @@ describe('Piv Source 属性', () => {
     dispose()
   })
 
-  test('class、style 和 htmlProps 都可以直接接收整体 StateView', () => {
+  test('class、style 和 htmlProps 都可以直接接收整体 State', () => {
     const host = document.createElement('div')
     const className = createState('before')
     const style = createState({ color: 'red' })
@@ -688,7 +680,7 @@ describe('Piv Source 属性', () => {
     dispose()
   })
 
-  test('UIKit StateView 提交后更新 class 和 data attribute', () => {
+  test('UIKit State 提交后更新 class 和 data attribute', () => {
     const host = document.createElement('div')
     const className = createState('before')
     const value = createState(2)
@@ -781,7 +773,7 @@ describe('Piv Source 属性', () => {
 })
 
 describe('Piv style 属性', () => {
-  test('Solid 动态 style 与字段 StateView 都会更新同一个 DOM', () => {
+  test('Solid 动态 style 与字段 State 都会更新同一个 DOM', () => {
     const host = document.createElement('div')
     const backgroundColor = createState('black')
     let setColor!: (value: string) => void
@@ -814,7 +806,7 @@ describe('Piv style 属性', () => {
     dispose()
   })
 
-  test('plugin 与直接 props 各自提供 StateView 列表时仍按字段优先级合并', () => {
+  test('plugin 与直接 props 各自提供 State 列表时仍按字段优先级合并', () => {
     const host = document.createElement('div')
     const pluginStyles = createState([
       { 'color': 'green', 'background-color': 'black' },

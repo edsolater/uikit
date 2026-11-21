@@ -6,7 +6,6 @@ import {
   createState,
   defineStatePlugin,
   isState,
-  isStateView,
   stateHistoryStack,
   type State,
   type StatePlugin,
@@ -94,7 +93,7 @@ test('历史在原 State 上同步读取，各实例独立，两次提交之间�
     expectTypeOf(first.changes).returns.toEqualTypeOf<[number, number][]>()
     expectTypeOf(second.prev).toEqualTypeOf<string | undefined>()
     expect(isState(first)).toBe(true)
-    expect(isStateView(first)).toBe(true)
+    expect(isState(first)).toBe(true)
     expect(first.prev).toBeUndefined()
     expect(first.set(5)).toBe(first)
     flush()
