@@ -1,5 +1,5 @@
 /** 验证现有派生入口的 Source 结果类型、异步身份、完成值去重与作用域清理。 */
-import { createRoot, createEffect, resolve, flush } from 'solid-js'
+import { createRoot, createEffect, createSignal, resolve, flush } from 'solid-js'
 import { expect, expectTypeOf, test, vi } from 'vitest'
 import {
   createState,
@@ -62,39 +62,79 @@ test('mapper 创建的新 Promise 只随上游变化生产一次，普通函数�
   }
 })
 
-test('Promise 完成 State 后后继派生接收标量，并持续跟随内部 State', async () => {
-  let calls = 0
-  const values: string[] = []
-  const inner = createState('初值')
+test.each(['普通来源', 'State'])(
+  '%s 的映射 Promise 完成 State 后，后继派生持续跟随内部 State',
+  async kind => {
+    let calls = 0
+    const values: string[] = []
+    const inner = createState('初值')
+    const scope = createRoot(dispose => {
+      const input = { value: Promise.resolve(inner) }
+      const mapped = derive(kind === 'State' ? createState(input) : input, props => {
+        calls++
+        return props.value
+      })
+      const next = derive(mapped, value => {
+        expectTypeOf(value).toEqualTypeOf<string>()
+        return `${value}。`
+      })
+      createEffect(() => val(next), value => {
+        values.push(value)
+      })
+      return { next, dispose }
+    })
+    try {
+      expect(await resolve(() => val(scope.next))).toBe('初值。')
+      flush()
+      expect(values).toEqual(['初值。'])
+      inner.set('新值')
+      flush()
+      expect(val(scope.next)).toBe('新值。')
+      expect(calls).toBe(1)
+      expect(values).toEqual(['初值。', '新值。'])
+    } finally {
+      scope.dispose()
+    }
+  },
+)
+
+test('实际读到的依赖以后可以撤销下游的本地覆盖', () => {
   const scope = createRoot(dispose => {
-    const mapped = derive({ value: Promise.resolve(inner) }, props => {
-      calls++
-      return props.value
-    })
-    const next = derive(mapped, value => {
-      expectTypeOf(value).toEqualTypeOf<string>()
-      return `${value}。`
-    })
-    createEffect(() => val(next), value => {
-      values.push(value)
-    })
-    return { mapped, next, dispose }
+    const [readOffset, setOffset] = createSignal(0)
+    const inner = createState(2)
+    const fromState = derive(createState(1), () => inner)
+    const fromNative = derive(createState(1), value => value + readOffset())
+    return {
+      inner,
+      fromState,
+      setOffset,
+      localState: createState(fromState),
+      localNative: createState(fromNative),
+      dispose,
+    }
   })
   try {
-    expect(await resolve(() => val(scope.next))).toBe('初值。')
+    scope.localState.set(9)
     flush()
-    expect(values).toEqual(['初值。'])
-    inner.set('新值')
+    expect(scope.localState()).toBe(9)
+    expect(val(scope.fromState)).toBe(2)
+    expect(scope.localState()).toBe(9)
+    scope.inner.set(3)
     flush()
-    expect(val(scope.next)).toBe('新值。')
-    expect(calls).toBe(1)
-    expect(values).toEqual(['初值。', '新值。'])
+    expect(scope.localState()).toBe(3)
+
+    expect(scope.localNative()).toBe(1)
+    scope.localNative.set(9)
+    flush()
+    scope.setOffset(2)
+    flush()
+    expect(scope.localNative()).toBe(3)
   } finally {
     scope.dispose()
   }
 })
 
-test('映射切换到同值 State 时不重跑后继 mapper 或重复通知', () => {
+test('映射切换到同值 State 时后继仍计算，消费者动作按结果去重', () => {
   let nextCalls = 0
   const values: string[] = []
   const selected = createState(true)
@@ -117,13 +157,64 @@ test('映射切换到同值 State 时不重跑后继 mapper 或重复通知', ()
     selected.set(false)
     flush()
     expect(val(scope.next)).toBe('相同值。')
-    expect(nextCalls).toBe(1)
+    expect(nextCalls).toBe(2)
     expect(values).toEqual(['相同值。'])
     second.set('新值')
     flush()
     expect(val(scope.next)).toBe('新值。')
   } finally {
     scope.dispose()
+  }
+})
+
+test('显式派生链随写入失效，读取时按链计算并缓存对象', () => {
+  const { source, next, firstMapper, secondMapper, dispose } = createRoot(dispose => {
+    const source = createState(3)
+    const firstMapper = vi.fn((value: number) => value % 2)
+    const secondMapper = vi.fn((value: number) => ({ value }))
+    const next = derive(derive(source, firstMapper), secondMapper)
+    return { source, next, firstMapper, secondMapper, dispose }
+  })
+  try {
+    source.set(5)
+    flush()
+    expect(firstMapper).not.toHaveBeenCalled()
+    expect(secondMapper).not.toHaveBeenCalled()
+
+    const first = val(next)
+    expect(first).toEqual({ value: 1 })
+    expect(val(next)).toBe(first)
+    expect(firstMapper).toHaveBeenCalledTimes(1)
+    expect(secondMapper).toHaveBeenCalledTimes(1)
+
+    source.set(7)
+    flush()
+    expect(firstMapper).toHaveBeenCalledTimes(1)
+    expect(secondMapper).toHaveBeenCalledTimes(1)
+    const second = val(next)
+    expect(second).toEqual(first)
+    expect(second).not.toBe(first)
+    expect(val(next)).toBe(second)
+    expect(firstMapper).toHaveBeenCalledTimes(2)
+    expect(secondMapper).toHaveBeenCalledTimes(2)
+  } finally {
+    dispose()
+  }
+})
+
+test('先声明派生再登记更新，首读包含更新且空提交后复用结果', () => {
+  const { source, view, dispose } = createRoot(dispose => {
+    const source = createState(() => ({ n: 3 }))
+    return { source, view: derive(source, s => ({ n: s.n * 2 })), dispose }
+  })
+  try {
+    source.set(s => ({ n: s.n + 1 }))
+    const first = val(view)
+    expect(first).toEqual({ n: 8 })
+    flush()
+    expect(val(view)).toBe(first)
+  } finally {
+    dispose()
   }
 })
 

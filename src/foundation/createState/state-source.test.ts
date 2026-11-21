@@ -9,19 +9,14 @@ test('内部来源保留惰性State、函数数据、Promise和显式undefined',
   let reads = 0
   let calls = 0
   const { state, lazy, dispose } = createRoot(dispose => ({
-    state: createState<unknown>(undefined, { lazy: true }),
-    lazy: createState(
-      () => {
-        reads++
-        return '惰性值'
-      },
-      { lazy: true },
-    ),
+    state: createState<unknown>(undefined),
+    lazy: createState(() => {
+      reads++
+      return '惰性值'
+    }),
     dispose,
   }))
   try {
-    // 沿原惰性首写契约初始化直接State，再验证读取来源不启动结果层。
-    expect(val(state)).toBeUndefined()
     state.set(lazy)
     flush()
     expect(readStateSource(state)).toBe(lazy)

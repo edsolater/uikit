@@ -3,7 +3,7 @@
  *
  * 本文件定义可读取、可映射的状态视图，以及 StateView 对外暴露的统一转换能力。
  */
-import { hasProperty, isFunction, isTrue } from '@edsolater/fnkit'
+import { isFunction } from '@edsolater/fnkit'
 import { createMemo, runWithOwner, untrack } from 'solid-js'
 import { isPromiseLike, toStateViewFromPromiseLike } from './promise-like'
 import type { Source } from './source'
@@ -47,7 +47,7 @@ export type StateViewOptions<V, U> = {
  * 判断未知值是否为 StateView。
  */
 export function isStateView(value: unknown): value is StateView {
-  return hasProperty(value, stateViewBrand, isTrue)
+  return (value as StateView | null | undefined)?.[stateViewBrand] === true
 }
 
 /**

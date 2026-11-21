@@ -243,9 +243,8 @@ test('首次消费缺省来源时构建工厂，输出投影不改变输入视�
         defaultSources: {
           group(original) {
             input = original
-            return createState(
-              () => (val(original.candidate) ? '选中' : undefined),
-              { lazy: true },
+            return createState(() =>
+              val(original.candidate) ? '选中' : undefined,
             )
           },
         },
@@ -316,7 +315,7 @@ test('默认工厂捕获另一缺省字段的同一Source，首次写入及后�
           count: countSource,
           label(input) {
             const source = input.count
-            return createState(() => `数量${val(source)}`, { lazy: true })
+            return createState(() => `数量${val(source)}`)
           },
         },
       },
@@ -492,7 +491,7 @@ test('已处理视图保留字段转换和嵌套读取，不把 label 的屏障�
 test('取得跨层稳定 Source 不求值上游 Source', () =>
   createRoot(dispose => {
     const read = vi.fn(() => undefined)
-    const upstream = createState(read, { lazy: true })
+    const upstream = createState(read)
     const parent = createPropsDeclaration(
       { class: upstream },
       { accumulate: pivPropAccumulation },

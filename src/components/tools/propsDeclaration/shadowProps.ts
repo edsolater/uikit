@@ -380,12 +380,7 @@ export function createPropsDeclaration<Props extends object>(
         claims.has(key),
       ),
     )
-    const source = createState(
-      () => accumulation!.merge(participating().values),
-      {
-        lazy: true,
-      },
-    )
+    const source = createState(() => accumulation!.merge(participating().values))
     sourceStopsLower ??= new WeakMap()
     sourceStopsLower.set(source, () => participating().stopsLower)
     return source

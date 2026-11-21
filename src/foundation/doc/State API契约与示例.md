@@ -18,6 +18,8 @@ import { snapshot } from '@/capabilities/snapshots'
 
 来源需要继续传递时保留 Source，在最终消费处读取。读取发生在响应式计算中时，会建立该计算对来源的依赖；保存 `val(source)` 得到的值，不会让这个变量自动跟随来源变化。
 
+`createState` 默认按需计算。实际读取才执行计算，依赖未变化时重复读取复用同一个结果。`derive` 和 `stateView` 依照原有的求值时机消费来源。
+
 # 创建与读写
 
 以下示例使用 `const count = createState(1)`。
@@ -28,9 +30,9 @@ import { snapshot } from '@/capabilities/snapshots'
 | ----------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------- |
 | `createState(value)`          | `createState(1)`                     | 创建 `State<number>`                                                                              |
 | `createState<T>()`            | `createState<number>()`              | 初始值为 `undefined`，返回 `State<number \| undefined>`                                           |
-| `createState(() => value)`    | `createState(() => expensiveInit())` | 计算函数持续跟随同步读取的依赖，返回 Promise 时由 Solid 等待                                      |
-| `state.set(value)`            | `count.set(3)`                       | 写入新值并返回 State 自身；与当前值严格相等时不通知变化                                           |
-| `state.set(previous => next)` | `count.set(n => n + 1)`              | 基于已有当前值更新；已有 Promise 由基础层接续，回调接收完成值                                     |
+| `createState(() => value)`    | `createState(() => expensiveInit())` | 初次读取时执行计算函数，持续跟随同步读取的依赖，返回 Promise 时由 Solid 等待                      |
+| `state.set(value)`            | `count.set(3)`                       | 登记新值并返回 State 自身。与当前值严格相等时不通知变化                                           |
+| `state.set(previous => next)` | `count.set(n => n + 1)`              | 登记相对更新，消费时按顺序执行回调并传入上一步的完成值                                           |
 | `val(source)`                 | `val(count)`                         | 读取当前值，递归解除 StateView、PromiseLike 包装；等待和失败由 Solid 传播，真正完成的空值仍是空值 |
 | `val(source, fallback)`       | `val(count, 0)`                      | 最终结果为 `null` 或 `undefined` 时使用 fallback；fallback 可以是函数                             |
 | `state._read()`                | `count._read()`                       | 读取完成结果；不继续解除结果内的 StateView，业务请使用 `val()`                                  |
@@ -120,7 +122,7 @@ const doubled = derive(count, n => n * 2)
 createEffect(doubled, value => console.log(value))
 ```
 
-派生视图属于创建时的响应式作用域。派生结果相等时，不重复通知消费者动作。
+从 State 派生时，依赖在声明时关联，mapper 等到读取才执行。依赖没有变化时，重复读取复用同一份结果。上游接受写入后会使派生失效，完成值的相等判断仍可为消费者动作去重。派生视图属于创建时的响应式作用域。
 
 当前 `derive()` 不会自动解包数组中的来源。这与 Effect 的来源数组契约不同：
 
@@ -150,7 +152,9 @@ const total = derive(
 
 `createState<T>` 接受完整来源，包括普通值、PromiseLike、State、StateView 以及返回这些来源的计算函数，结果使用递归展开后的 `Val<T>`；`equals`、`loadingValue` 和相对更新的 previous 均针对内容值类型。Promise 完成后得到的 StateView 也会继续跟随其变化。直接传入 StateView 或计算来源时，下游可独立写入而不回写上游，后续上游变化继续驱动下游；无需在业务层用 Effect 搬运值。
 
-相对更新要求来源已有当前值：已有 Promise 由基础层接续，previous 接收完成值；计算来源尚无初值时不预存更新命令。依赖初值的 UI 在 Loading 内读取，完成后提供更新交互，无需业务 await；Loading 不替任意命令排队。lazy 计算在首次读取后建立当前值。`options` 支持 name、equals、lazy、loadingValue、unobserved、ownedWrite；ownedWrite 仅在明确需要计算域写入时显式使用，默认不启用。如果要把 StateView 对象本身作为数据保存，应显式放入普通对象字段，例如 `createState({ reference: outsideState })`。
+首次读取 State 时会应用此前登记的更新。已有生效值时，后续写入沿用 Solid 的提交时机。Promise 仍由基础层接续，更新函数接收完成值。Loading 负责渲染等待。
+
+`options` 支持 `name`、`equals`、`loadingValue`、`unobserved` 和 `ownedWrite`。确实需要从计算作用域写入时才启用 `ownedWrite`。如果要把 StateView 对象本身作为数据保存，可以放入普通对象字段，例如 `createState({ reference: outsideState })`。
 
 val 的默认函数仅在最终完成空值时执行，返回稳定 Promise 时仍由 Solid 等待。stateView 的选项只提供 map；等待和失败展示由 Loading、Errored 负责。同一个 Promise 的转换视图按身份缓存，首消费者释放不会终止后续消费者。不要在响应式读取中每次创建新 Promise 再交给 val，包括默认函数每次返回新 Promise；需要异步计算时用 createState 的计算来源或 derive 建立计算节点。
 

@@ -1,6 +1,6 @@
 /**
  * Source 的最终读取边界：递归读取 StateView 与 PromiseLike，普通值原样返回。
- * 来源身份与转换由 stateView 负责；val 只在消费点取得当前值。
+ * StateView 直接读取；Promise 复用 stateView 按来源身份保存的视图。
  */
 import {
   isExist,
@@ -8,8 +8,9 @@ import {
   type ResultValue,
   type Primitive,
 } from '@edsolater/fnkit'
-import { isStateViewable, type Source } from './source'
-import { stateView, type StateView } from './state-view'
+import { isPromiseLike } from './promise-like'
+import type { Source } from './source'
+import { isStateView, stateView, type StateView } from './state-view'
 
 /** 解除 PromiseLike 与 StateView 包装后得到的最终读取值。 */
 export type Val<S> =
@@ -64,8 +65,12 @@ export function val<S, const DefaultValue>(
   defaultValue: DefaultValue,
 ): Exclude<Val<S>, null | undefined> | Val<ResultValue<DefaultValue>>
 export function val(source: any, defaultValue?: any) {
-  const value = isStateViewable(source) ? val(stateView(source)._read()) : source
-  return !isExist(value) && arguments.length > 1
+  while (true) {
+    if (isStateView(source)) source = source._read()
+    else if (isPromiseLike(source)) source = stateView(source)._read()
+    else break
+  }
+  return !isExist(source) && arguments.length > 1
     ? val(result(defaultValue))
-    : value
+    : source
 }

@@ -282,13 +282,10 @@ test('核心取得的受控累加Source保持身份与动态值，包含直接�
   let computations = 0
   let rawReads = 0
   let initialComputations = -1
-  const shadow = createState(
-    () => {
-      computations++
-      return '补充类'
-    },
-    { lazy: true },
-  )
+  const shadow = createState(() => {
+    computations++
+    return '补充类'
+  })
   const supplied = {
     get class() {
       rawReads++
@@ -338,13 +335,10 @@ test('核心取得的受控累加Source保持身份与动态值，包含直接�
 
 test('本地先清空再取得Source不会认领被截断的上游', () => {
   let reads = 0
-  const value = createState(
-    () => {
-      reads++
-      return '隐藏来源'
-    },
-    { lazy: true },
-  )
+  const value = createState(() => {
+    reads++
+    return '隐藏来源'
+  })
   const upstream = createPropsDeclaration({ class: value }).markUsedOnRead()
   const host = document.body.appendChild(document.createElement('main'))
   let controller!: CaptureController
@@ -373,13 +367,10 @@ test('Controller写入惰性Source后只取得核心Source不求值，后续仍�
   const warnings = vi.spyOn(console, 'warn')
   const current = createState('初值')
   let reads = 0
-  const lazy = createState(
-    () => {
-      reads++
-      return val(current)
-    },
-    { lazy: true },
-  )
+  const lazy = createState(() => {
+    reads++
+    return val(current)
+  })
   const host = document.body.appendChild(document.createElement('main'))
   let controller!: CaptureController
   try {
@@ -448,13 +439,10 @@ test('Controller写入Promise后只取得核心Source不订阅，实际消费才
 test('取得累加Source即占有上游声明，尚未求值时其他分支不能再次认领', () => {
   const host = document.body.appendChild(document.createElement('main'))
   let reads = 0
-  const value = createState(
-    () => {
-      reads++
-      return '上游类'
-    },
-    { lazy: true },
-  )
+  const value = createState(() => {
+    reads++
+    return '上游类'
+  })
   const upstream = createPropsDeclaration({ class: value }).markUsedOnRead()
   let initialReads = -1
   let availableAgain = true

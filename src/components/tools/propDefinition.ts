@@ -174,7 +174,6 @@ export function createPropsController<
       )
       const state: State<unknown> = createState<unknown>(
         () => (key in source ? Reflect.get(source, key) : fallback()),
-        { lazy: true },
       )
       const set = state.set
       /**
