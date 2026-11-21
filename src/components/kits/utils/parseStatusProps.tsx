@@ -6,14 +6,15 @@
  * 组件可统一表达加载、禁用等状态，不必各自管理来源与节点映射。
  */
 import {
+  derive,
   createState,
+  stateView,
   val,
   type Source,
   type StateView,
   type State,
 } from '@/foundation'
 import { untrack } from '@/foundation/reactivity'
-import { derive } from '@/capabilities'
 import type { ShadowProps } from '../../Piv/plugin/mergePivProps'
 import { hasPropDeclaration } from '../../tools/propsDeclaration/shadowProps'
 
@@ -103,7 +104,7 @@ export function createStatusPropsParser<
         statusName,
         derive(statusStates[statusName], Boolean),
       ]),
-    ) as Record<StatusName, StateView<boolean>>
+    ) as Record<StatusName, State<boolean>>
     // 操作入口还要检查当前声明，尊重创建后新增的外部状态。
     const statusController: StatusController<StatusName> = {
       ...statusViews,
@@ -123,12 +124,10 @@ export function createStatusPropsParser<
       },
     }
 
-    // 按候选顺序生成当前成立的 data-status。
-    const statusAttribute = derive(statusSources, states => {
-      const activeStatuses = options.candidates.filter(
-        statusName => val(states[statusName]) === true,
-      )
-      return activeStatuses.length > 0 ? activeStatuses.join(' ') : undefined
+    // 首次计算同时领取各状态字段，后续按候选顺序更新 data-status。
+    const statusAttribute = stateView(() => {
+      const active = candidates.filter(name => val(statusSources[name]) === true)
+      return active.length ? active.join(' ') : undefined
     })
 
     const effectResult: ShadowProps<any>[] = []

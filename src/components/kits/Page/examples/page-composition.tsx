@@ -6,8 +6,7 @@
  * 让使用者观察页面阅读范围及独立组件的组织关系。
  */
 import { Button, Card, Flow, Heading, Page, Text, Checkbox } from '../../..'
-import { createState } from '@/foundation'
-import { derive } from '@/capabilities'
+import { derive, createState } from '@/foundation'
 /**
  * 组合页面标题、正文和刷新动作，显示已刷新次数。
  */

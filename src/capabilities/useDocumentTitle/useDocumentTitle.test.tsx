@@ -9,8 +9,7 @@ import { flush } from 'solid-js'
 // @vitest-environment jsdom
 import { render } from '@solidjs/web'
 import { describe, expect, test } from 'vitest'
-import { createState, val, type State } from '@/foundation'
-import { derive } from '../stateUtils'
+import { derive, createState, val, type State } from '@/foundation'
 import { useDocumentTitle } from './useDocumentTitle'
 
 describe('useDocumentTitle', () => {

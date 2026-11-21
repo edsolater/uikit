@@ -13,7 +13,7 @@ import {
   type LinkProps,
   type LinkController,
 } from './Link.prop'
-import { derive } from '@/capabilities/stateUtils'
+import { val } from '@/foundation'
 
 import './Link.style'
 
@@ -37,9 +37,7 @@ export const Link: KitComponent<{
         class={name}
         htmlProps={{
           'href': props.href,
-          'aria-current': derive(props.current, current =>
-            current ? 'page' : undefined,
-          ),
+          get 'aria-current'() { return val(props.current) ? 'page' : undefined },
           'target': props.newTab ? '_blank' : undefined,
           'rel': props.newTab ? 'noopener noreferrer' : undefined,
         }}

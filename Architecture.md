@@ -14,8 +14,8 @@ Style System 的样式名称、语义主体与 CSS 实现位置见 [Style System
 - `src/components/kits`：可供组合的界面构件，包括基础承载与完整用途组件。Popover 与 Tooltip 的浮层能力归 plugins，旧 `kits/Popover` 的 Surface／显隐生产设施已退出；物理残留清理状态见[本轮实施详情](agents/运行方案/261106_Popover与Tooltip能力重构_实施详情.md#旧设施退出与清理受阻)。组件在各自目录内维护主体、样式、测试与 Example；语义层级区分组织承载能力、独立信息体与常用信息聚合模式，具体契约见 [组件职责与样式归属](docs/guide/组件职责与样式归属.md#零级零点五级一级与二级组件)。Card 与 Board 共享承载实现，以不同名称表达独立信息体和底层承载角色；MessageBoard 使用 Board，公共库不提供 Form。
 - `src/components/plugins`：可挂接到 `Piv` 的交互和结构能力。`plugins/tools` 负责 Plugin 定义入口；每次在组件内调用插件创建函数 只构建一次，返回 `{ plugin, controller }`，单元的 `plugin` 在创建前提交已准备声明，`controller` 直接使用；组合工具统一返回角色能力结果集合 `plugins` 与对应的 `controller` 集合，各端能力通过 `plugins.role` 交给节点。拖放组合能力、draggable、droppable 及其示例归 `plugins/kits/dragAndDrop`；成对浮层能力 `createPopoverPlugins` 归 `plugins/kits/Popover`，只处理显隐、关联、状态和功能定位。
 - `src/components/tools`：服务构件定义、控制与检查的工具，包括 `kit` 创建入口、Props 干预、Controller 登记与 `ComponentIdentityMarker`。`tools/propsDeclaration` 由 Kit 和 Piv 共用，组织 shadowProps、is 与逐层消费；各构件直接交接消费视图，字段身份与业务值由当前层显式路由。`tools/ComponentIdentityMarker` 为 Kit 构件及使用方组合提供透明边界、用途说明和手动结构查看，不改变原主体或自动挂载开关。
-- `src/foundation`：基础状态、Effect、Context 契约及 Solid 运行时接入。允许直接引用 Solid 的实现边界见 [Foundation SPEC](src/foundation/SPEC.md)。
-- `src/capabilities`：按领域组织可供组件直接使用的能力，包括状态派生和浏览器协作。领域入口和内部阅读路线见 [Capabilities SPEC](src/capabilities/SPEC.md)。
+- `src/foundation`：基础状态、Effect、Context 契约及 Solid 运行时接入。状态工具 `state`、`stateView` 和 `derive` 的实现位于 [createState/tools/](src/foundation/createState/tools/)，行为契约见 [State 规范](src/foundation/createState/SPEC.md)。允许直接引用 Solid 的实现边界见 [Foundation SPEC](src/foundation/SPEC.md)。
+- `src/capabilities`：按领域组织可供组件直接使用的能力，包括值匹配、快照和浏览器协作。领域入口和内部阅读路线见 [Capabilities SPEC](src/capabilities/SPEC.md)。
 - `src/color-system`：颜色信息与 JS 数值计算。材料先经过层级变换，再应用环境得到最终颜色；不依赖 JSS 或生成 CSS。
 - `src/style-system`：Rule、Token 样式定义领域（Token 为现役统一内容模型）。`rules()` 将 Key／Token 声明序列和 Mixin 组合转换为有序 Declaration，CSSRoot 持有源账本，编译器展开声明、状态与依赖，应用统一提交 CSS string；文件职责见 [Style System 架构](src/style-system/architecture.md)。
 - `src/css`：浏览器默认行为重置及 CSS 入口；原生控件、文档视觉策略与功能类由 Style System 登记，当前结构见 [CSS 架构](docs/style/CSS架构.md)。

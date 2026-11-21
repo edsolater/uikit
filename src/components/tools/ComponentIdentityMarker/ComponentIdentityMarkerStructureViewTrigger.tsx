@@ -5,8 +5,7 @@
  *
  * 当前以内容之外的浮动按钮呈现，并保持清晰，随时能够关闭查看。
  */
-import { createState, val, Show } from '@/foundation'
-import { derive } from '@/capabilities'
+import { derive, createState, val, Show } from '@/foundation'
 import { Button } from '../../kits/Button/Button'
 import { StructureViewControl } from './ComponentIdentityMarker'
 import { StructureViewOverlay } from './StructureViewOverlay'

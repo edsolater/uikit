@@ -323,7 +323,7 @@ createPopoverPlugins = createInactivePlugins(
 
 #### 阶段 B：本轮施工、删除与责任接管
 
-Tooltip 是描述宿主自身的一元能力：调用者仍写 `is={tooltip({ content })}`，不接触组 id、trigger／body 或额外内容组件。`TooltipOptions` 的位置／间距采用 `$anchorPosition`、`$anchorGap`（sm／md／lg），默认 top／md；本轮用户新裁决以 md 覆盖此前保留旧 8px 的 lg 方案。Source 完成值为 null／undefined 时回落默认，使用 createState/tools 的 withDefault 保留响应更新，不镜像 State。内部按 `trigger`／`body` 配置复用 `createPopoverPlugins`，不自行复制定位、原生显隐或打开状态。
+Tooltip 是描述宿主自身的一元能力：调用者仍写 `is={tooltip({ content })}`，不接触组 id、trigger／body 或额外内容组件。`TooltipOptions` 的位置／间距采用 `$anchorPosition`、`$anchorGap`（sm／md／lg），默认 top／md；本轮用户新裁决以 md 覆盖此前保留旧 8px 的 lg 方案。Source 完成值为 null／undefined 时回落默认，使用 createState/tools 的 state(source, { defaultValue }) 保留响应更新。内部按 `trigger`／`body` 配置复用 `createPopoverPlugins`，不自行复制定位、原生显隐或打开状态。
 
 ```tsx
 pluginCore({ pluginOptions, addProps, domProxy }) {
@@ -331,8 +331,8 @@ pluginCore({ pluginOptions, addProps, domProxy }) {
     trigger: { triggerAction: false },
     body: {
       popover: 'hint', autoFocus: false,
-      $anchorPosition: withDefault(pluginOptions.$anchorPosition, 'top'),
-      $anchorGap: withDefault(pluginOptions.$anchorGap, 'md'),
+      $anchorPosition: state(pluginOptions.$anchorPosition, { defaultValue: 'top' }),
+      $anchorGap: state(pluginOptions.$anchorGap, { defaultValue: 'md' }),
     },
   })
   const body = createComponent(Piv, {

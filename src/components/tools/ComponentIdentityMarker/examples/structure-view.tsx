@@ -13,8 +13,7 @@ import {
   ComponentIdentityMarkerStructureViewTrigger,
   Text,
 } from '../../..'
-import { createState, val } from '@/foundation'
-import { derive } from '@/capabilities'
+import { derive, createState, val } from '@/foundation'
 
 /**
  * 显示可操作的计数卡片；查看模式关闭后继续保留当前计数。

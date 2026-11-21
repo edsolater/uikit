@@ -5,8 +5,7 @@
  *
  * 内容部件替换保留原始记录，不改变表格的原生结构。
  */
-import { For, stateView, val, type Source } from '@/foundation'
-import { derive } from '@/capabilities'
+import { createState, For, val } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import { kit, type KitComponent } from '../../tools/kit'
 
@@ -40,17 +39,14 @@ const tableComponent: KitComponent<{
   },
   (props, { name }) => {
     // keys 是表格结构的来源；renderParts 只改变内容，不改变结构层级。
-    const columnKeys = derive(props, s => {
-      const keys = s.keys
-      return keys ? val(keys) : pickTableColumnKeys(val(s.data))
-    })
+    const columnKeys = createState(() => val(props.keys) ?? pickTableColumnKeys(val(props.data)))
 
     /**
      * 将当前列的配置来源与业务强度交给单元格样式解释，保留来源的持续读取。
      */
     const bindCellStyle = (
       columnKey: PropertyKey,
-      intensity?: Source<number | null | undefined>,
+      getIntensity?: () => number | null | undefined,
     ) =>
       bindStyleConfig(tableCellStyleConfig, {
         get $styleConfig() {
@@ -58,7 +54,7 @@ const tableComponent: KitComponent<{
           return {
             $width: val(config?.$columnWidths)?.[columnKey],
             $minWidth: val(config?.$columnMinWidths)?.[columnKey],
-            $intensity: intensity,
+            $intensity: getIntensity?.(),
           }
         },
       })
@@ -71,14 +67,14 @@ const tableComponent: KitComponent<{
               <For each={val(columnKeys)}>
                 {columnKey => {
                   // 列结构保持稳定，渲染器替换在内容消费时读取。
-                  const headContent = derive(props, s => {
-                    const renderHead = s.renderParts?.tableHead?.[columnKey] as
+                  const headContent = () => {
+                    const renderHead = props.renderParts?.tableHead?.[columnKey] as
                       ((key: PropertyKey) => JSXable) | undefined
-                    return toJSX(renderHead?.(columnKey) ?? columnKey)
-                  })
+                    return toJSX(val(renderHead?.(columnKey) ?? columnKey))
+                  }
                   return (
                     <Piv as="th" shadowProps={bindCellStyle(columnKey)}>
-                      {headContent}
+                      {headContent()}
                     </Piv>
                   )
                 }}
@@ -92,7 +88,7 @@ const tableComponent: KitComponent<{
                   <For each={val(columnKeys)}>
                     {columnKey => {
                       // 同一行列的内容持续读取当前渲染器，保留 key 与值的分发关联。
-                      const cellContent = stateView(() => {
+                      const cellContent = () => {
                         const renderCell = props.renderParts?.tableCell?.[
                           columnKey
                         ] as
@@ -103,22 +99,16 @@ const tableComponent: KitComponent<{
                               index: number,
                             ) => JSXable)
                           | undefined
-                        return toJSX(
-                          renderCell?.(
-                            row[columnKey],
-                            columnKey,
-                            row,
-                            index(),
-                          ) ?? (row[columnKey] as JSXable),
-                        )
-                      })
-                      const intensity = stateView(() =>
-                        props.cellIntensity?.[columnKey]?.(row, index()),
-                      )
+                        const content = renderCell?.(row[columnKey], columnKey, row, index())
+                          ?? (row[columnKey] as JSXable)
+                        return toJSX(val(content))
+                      }
                       return (
                         <Piv
                           as="td"
-                          shadowProps={bindCellStyle(columnKey, intensity)}
+                          shadowProps={bindCellStyle(columnKey, () =>
+                            props.cellIntensity?.[columnKey]?.(row, index()),
+                          )}
                           htmlProps={{
                             'attr:title': () =>
                               props.cellTitle?.[columnKey]?.(row, index()),
@@ -127,7 +117,7 @@ const tableComponent: KitComponent<{
                             },
                           }}
                         >
-                          {cellContent}
+                          {cellContent()}
                         </Piv>
                       )
                     }}

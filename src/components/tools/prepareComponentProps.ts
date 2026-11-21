@@ -45,6 +45,9 @@ export function prepareComponentProps<
   // 合并补充声明，再将样式快捷字段归入配置。
   const declarations = createPropsDeclaration(rawProps, {
     accumulate: pivPropAccumulation,
+    needsSource: options.enableController
+      ? undefined
+      : key => Reflect.get(options.propDefinition, key) === 'source',
   })
   const normalizedProps = parseStyleConfigProps(declarations.resolvedProps)
 

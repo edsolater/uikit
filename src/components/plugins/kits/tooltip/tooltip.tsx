@@ -19,7 +19,7 @@ import {
   createEffect,
   onCleanup,
   Show,
-  withDefault,
+  state,
   val,
 } from '@/foundation'
 import { createInactivePlugin } from '../../tools/createInactivePlugin'
@@ -109,8 +109,8 @@ export const tooltip = createInactivePlugin<TooltipOptions, TooltipController>({
       body: {
         popover: 'hint',
         autoFocus: false,
-        $anchorPosition: withDefault(options.$anchorPosition, 'top'),
-        $anchorGap: withDefault(options.$anchorGap, 'md'),
+        $anchorPosition: state(options.$anchorPosition, { defaultValue: 'top' }),
+        $anchorGap: state(options.$anchorGap, { defaultValue: 'md' }),
       },
     })
     let hovered = false

@@ -6,8 +6,7 @@
  * 让使用者验证选择结果，而非只看到静态控件。
  */
 import { Field, Flow, Select, Text } from '@/components'
-import { createState } from '@/foundation'
-import { derive } from '@/capabilities'
+import { derive, createState } from '@/foundation'
 /**
  * 选择工作阶段并显示当前结果。
  */

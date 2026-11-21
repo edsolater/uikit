@@ -1,11 +1,9 @@
 /**
  * 匹配器负责围绕现有 Source 提供匹配与判断能力。
  *
- * 这个文件不创建状态，不决定值怎么更新，
- * 只负责把“当前值如何被匹配”收口成可复用的小语法。
+ * 即时判断直接读取来源，响应式判断在结果被消费时计算。
  */
-import { derive } from '../stateUtils'
-import { val, type Source, type StateView } from '@/foundation'
+import { derive, createState, val, type Source, type StateView } from '@/foundation'
 import { isFunction } from '@edsolater/fnkit'
 
 type MatcherPredicate<Value> = (value: Value) => Source<boolean>
@@ -88,13 +86,10 @@ export function createMatcher<Value>(
   }
 
   const match = (targetValueOrPredicate: Value | MatcherPredicate<Value>) => {
-    return derive(source, value => {
-      if (isPredicate(targetValueOrPredicate)) {
-        return val(targetValueOrPredicate(value))
-      }
-
-      return is(targetValueOrPredicate)
-    })
+    if (isPredicate(targetValueOrPredicate)) {
+      return createState(() => val(targetValueOrPredicate(val(source))))
+    }
+    return createState(() => Object.is(val(source), targetValueOrPredicate))
   }
 
   const notMatch = (

@@ -6,8 +6,7 @@
  * 让使用者验证选项的点击范围和状态反馈。
  */
 import { Checkbox, Flow, Text } from '@/components'
-import { createState } from '@/foundation'
-import { derive } from '@/capabilities'
+import { derive, createState } from '@/foundation'
 /**
  * 切换确认选项并显示确认状态。
  */

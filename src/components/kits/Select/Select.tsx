@@ -12,7 +12,6 @@ import {
   type SelectProps,
   type SelectController,
 } from './Select.prop'
-import { derive } from '@/capabilities/stateUtils'
 import { For, val } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import './Select.style'
@@ -56,7 +55,7 @@ export const Select: KitComponent<{
               as="option"
               htmlProps={{
                 value: option.value,
-                selected: derive(props.value, value => value === option.value),
+                get selected() { return val(props.value) === option.value },
               }}
             >
               {option.label}

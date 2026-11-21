@@ -7,7 +7,6 @@
  */
 import { Text } from '../Text/Text'
 import { val } from '@/foundation'
-import { derive } from '@/capabilities'
 import { kit, type KitComponent } from '../../tools/kit'
 
 import { tabularNum } from '../../plugins/kits/tabular-num/tabular-num'
@@ -27,20 +26,18 @@ export const Numeric: KitComponent<{
 }> = kit(
   { name: componentName, propDefinition: numericPropDefinition },
   (props, { name }) => {
-    const text = derive(props, s => {
-      const value = val(s.value),
-        digits = val(s.significantDigits) ?? 3
-      return value == null || !Number.isFinite(value)
-        ? '/'
-        : new Intl.NumberFormat('zh-CN', {
-            minimumSignificantDigits: digits,
-            maximumSignificantDigits: digits,
-          }).format(value)
-    })
     return (
       <Text shadowProps={props} class={name} is={tabularNum()}>
-        {text}
+        {formatNumber(val(props.value), val(props.significantDigits) ?? 3)}
       </Text>
     )
   },
 )
+
+function formatNumber(value: number | null | undefined, digits: number) {
+  if (value == null || !Number.isFinite(value)) return '/'
+  return new Intl.NumberFormat('zh-CN', {
+    minimumSignificantDigits: digits,
+    maximumSignificantDigits: digits,
+  }).format(value)
+}

@@ -6,9 +6,8 @@
  * 组件可复用选择规则，同时保留持续响应的分类来源。
  */
 import { untrack } from '@/foundation/reactivity'
-import { derive } from '@/capabilities'
 import { toRecord } from '@edsolater/fnkit'
-import { val, type Source } from '@/foundation'
+import { stateView, val, type Source } from '@/foundation'
 import type { ShadowProps } from '../../Piv/plugin/mergePivProps'
 import { mapVariantProps } from './variantPropsMapping'
 
@@ -167,11 +166,12 @@ function parseVariantGroup(
     )
   }
 
-  return derive(propRecord, s => {
-    if (!candidatesOnly && group.groupName in s)
-      return s[group.groupName] as Source<string | undefined>
+  // 选值时即认领实际读取的字段；只访问显式分组或首个成立候选之前的输入。
+  return stateView(() => {
+    if (!candidatesOnly && group.groupName in propRecord)
+      return val(propRecord[group.groupName] as Source<string | undefined>)
     return group.candidates.find(
-      candidate => val(s[candidate] as Source<boolean | undefined>) === true,
+      candidate => val(propRecord[candidate] as Source<boolean | undefined>) === true,
     )
   })
 }

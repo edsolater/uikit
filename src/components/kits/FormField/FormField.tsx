@@ -5,7 +5,7 @@
  *
  * 将原生关联身份集中在组合处，控件仍各自拥有输入状态。
  */
-import { createContext, useContext, val, type Source } from '@/foundation'
+import { createContext, stateView, useContext, val, type Source } from '@/foundation'
 import type { PivProps } from '../../Piv/Piv'
 import { kit, type KitComponent } from '../../tools/kit'
 import {
@@ -15,7 +15,6 @@ import {
   type FormFieldController,
 } from './FormField.prop'
 import { Flow } from '../Flow/Flow'
-import { derive } from '@/capabilities'
 
 const FormFieldIdContext = createContext<Source<string | undefined> | null>(
   null,
@@ -36,8 +35,9 @@ export function createFormFieldId<Props extends Pick<PivProps, 'id'>>(
   props: Props,
   fallback?: PivProps['id'] | null,
 ) {
-  return derive(props, s => {
-    const value = 'id' in s ? val(s.id) : val(fallback)
+  // 首次读取须在 shadowProps 转交前领取 id，后续读取跟随声明的添加或删除。
+  return stateView(() => {
+    const value = 'id' in props ? val(props.id) : val(fallback)
     return value == null ? undefined : String(value)
   })
 }

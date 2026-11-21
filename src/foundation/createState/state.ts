@@ -1,8 +1,7 @@
 /**
  * State 领域。
  *
- * 本文件定义可写 State，并负责创建与识别 State。
- * State 建立在 StateView 之上，但不负责 Source 的统一转换。
+ * 本文件定义可写 State，提供创建和识别节点的入口。
  */
 import { callableObjectSymbol, hasProperty, isTrue } from '@edsolater/fnkit'
 import {
@@ -76,6 +75,11 @@ export function isState(value: unknown): value is State {
  * @see [State 插件目录](./plugins/README.md)
  */
 export function createState<T = unknown>(): State<Val<T> | undefined>
+/** 从已有 State 创建映射节点。map 在 untrack 中执行，返回来源仍持续跟随更新。 */
+export function createState<T, U>(
+  initialValue: State<T>,
+  options: StateOptions<Val<U>> & { map: (value: T) => U; plugin?: never },
+): State<Val<U>>
 export function createState<T, const Plugins extends StatePlugin<NoInfer<Val<T>>>[]>(
   initialValue: StateSource<T>,
   options: StateOptions<Val<T>> & {
@@ -88,9 +92,15 @@ export function createState<T>(
 ): State<Val<T>>
 export function createState(
   initialValue?: any,
-  options?: StateOptions<any> & { plugin?: StatePlugin<any>[] },
+  options?: StateOptions<any> & { plugin?: StatePlugin<any>[]; map?: (value: any) => unknown },
 ): State<any> {
-  const core = createStateCore(initialValue, options)
+  const node = stateFromCore(createStateCore(initialValue, options, options?.map))
+  if (options?.plugin?.length) installStatePlugins(node, options.plugin)
+  return node
+}
+
+/** 创建与派生都把同一套队列读写能力交给节点。派生核心额外登记 mapper。 */
+function stateFromCore(core: ReturnType<typeof createStateCore>): State {
   const read = core.read
 
   const thisState: State & StateSourceAccess = Object.assign(read, {
@@ -109,7 +119,6 @@ export function createState(
   } satisfies Pick<State, keyof State> & StateSourceAccess)
   Object.defineProperty(thisState, stateQueue, { value: core.queue })
 
-  if (options?.plugin?.length) installStatePlugins(thisState, options.plugin)
   return thisState
 }
 

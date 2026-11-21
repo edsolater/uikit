@@ -5,8 +5,7 @@
  *
  * 将比值语义与数字格式分别交给负责的组件。
  */
-import { Show, val } from '@/foundation'
-import { derive } from '@/capabilities'
+import { createState, Show, val } from '@/foundation'
 import { Numeric } from '../Numeric/Numeric'
 import { Text } from '../Text/Text'
 import { Piv } from '../../Piv/Piv'
@@ -29,9 +28,9 @@ export const Percent: KitComponent<{
 }> = kit(
   { name: componentName, propDefinition: percentPropDefinition },
   (props, { name }) => {
-    const percentage = derive(props, s => {
-      const numerator = val(s.numerator),
-        denominator = val(s.denominator)
+    const percentage = createState(() => {
+      const numerator = val(props.numerator)
+      const denominator = val(props.denominator)
       if (
         numerator == null ||
         denominator == null ||

@@ -7,7 +7,14 @@
  */
 export * from './createState/state-view'
 export * from './createState/source'
-export * from './createState/state'
+export { createState, isState, stateBrand, mapStateView, type State } from './createState/state'
+export {
+  defineStatePlugin,
+  type StatePlugin,
+  type StatePluginContext,
+  type StatePluginMemberTypes,
+  type StatePluginWithMemberTypes,
+} from './createState/plugins/state-plugin'
 export * from './createState/plugins/stateHistoryStack'
 export * from './createState/read'
 export * from './createState/tools'

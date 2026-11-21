@@ -5,7 +5,7 @@
 # 目标与行动前事实
 
 - 用户指出 `statusStates[statusName].map(Boolean)` 也应使用 derive，希望派生意图直接可见；此前错误的 `stateView` 与 `val` 组合属于同一审查目标。
-- [stateUtils.ts](../../src/capabilities/stateUtils.ts)已有 `derive(source, mapper)`，经 Foundation 映射产生只读 StateView，mapper 返回的 Source 由现有映射层展开为完成值。无需再设计派生入口。
+- [现行 State 工具](../../src/foundation/createState/tools/index.ts)已有 `derive(source, mapper)`，经 Foundation 映射产生只读 StateView，mapper 返回的 Source 由现有映射层展开为完成值。无需再设计派生入口。
 - 现有 `derive(source)` 原样返回 Source，不新建 StateView，也不创建计算。保留其真实含义，不能将 `derive(() => …)` 当成新增 getter 派生形式。
 - [Status 解析器](../../src/components/kits/utils/parseStatusProps.tsx)仍使用 State 的 `.map(Boolean)`；[Variant 解析器](../../src/components/kits/utils/parseVariantProps.tsx)已经通过双参数 derive 表达持续选择。这些是方向依据，不代表全仓已经盘点。
 - 本次没有确定待改调用数量。后续从 `src` 各领域及现役 Example、测试示例、文档取得实际清单，逐项依据用途判断。

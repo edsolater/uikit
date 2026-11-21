@@ -5,7 +5,7 @@
  *
  * 让业务拥有数据来源，组件统一维护候选交互和原生选择语义。
  */
-import { createState, stateView, For, Show, val } from '@/foundation'
+import { createState, For, Show, val } from '@/foundation'
 import { kit, type KitComponent } from '../../tools/kit'
 import {
   componentName,
@@ -41,11 +41,9 @@ export const SelectInput: KitComponent<{
       isEditing = createState(false),
       activeOptionIndex = createState(0)
     // 查询结果变化后，所有交互与无障碍声明共用当前仍存在的活动项。
-    const currentOptionIndex = stateView(() => {
-      const lastIndex = val(props.options).length - 1
-      return lastIndex < 0
-        ? undefined
-        : Math.min(val(activeOptionIndex), lastIndex)
+    const currentOptionIndex = createState(() => {
+      const count = val(props.options).length
+      return count > 0 ? Math.min(val(activeOptionIndex), count - 1) : undefined
     })
     let inputElement: HTMLInputElement
     const { plugins: popoverPlugins, controller: popoverController } =

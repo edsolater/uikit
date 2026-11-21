@@ -4,9 +4,14 @@
  * 原始数据共享；只有自动交接携带消费状态。先读取者取得声明，同层重复读取仍可用。
  * 下层遵守本接口，不通过展开原始对象恢复已经消费的字段。
  */
-import { isObjectLike, type MayArray } from '@edsolater/fnkit'
+import { getOrInsert, isObjectLike, type MayArray } from '@edsolater/fnkit'
 import { createState, type StateView } from '@/foundation'
-import { createMemo, untrack } from '@/foundation/reactivity'
+import {
+  createMemo,
+  getOwner,
+  runWithOwner,
+  untrack,
+} from '@/foundation/reactivity'
 import { collectPluginDeclarations } from './plugins'
 import type { PluginInput } from '../../plugins/tools/createInactivePlugin'
 
@@ -54,6 +59,8 @@ export interface PropAccumulation {
 export interface PropsDeclarationOptions {
   /** 累加字段随实际读取认领来源；普通覆盖字段预先认领实际选中的来源。 */
   accumulate?: PropAccumulation
+  /** 核心按此字段协议领取累加来源，普通字段仍转交选中的原输入。 */
+  needsSource?: (key: PropertyKey) => boolean
 }
 
 /** 本层供基础设施探测、核心消费和显式交接使用的同一份声明入口。 */
@@ -335,11 +342,22 @@ export function createPropsDeclaration<Props extends object>(
   function markUsedOnRead<View extends object>(view: View): View
   function markUsedOnRead(view?: object): object {
     output = view
+    const componentOwner = options.needsSource ? getOwner() : null
+    let fieldSources: Map<PropertyKey, StateView<unknown>> | undefined
     const result = new Proxy(
       {},
       {
         get: (_, key) => {
           scope.claim(key, owner)
+          // 核心接收累加字段的来源后仍可读取之后的合并值。
+          if (
+            options.needsSource?.(key) &&
+            accumulates(key) &&
+            available(key, owner)
+          )
+            return getOrInsert((fieldSources ??= new Map()), key, () =>
+              runWithOwner(componentOwner, () => createAccumulatedSource(key)),
+            )
           return scope.read(key, owner, true)
         },
         has: (_, key) => scope.has(key, owner),
@@ -380,7 +398,9 @@ export function createPropsDeclaration<Props extends object>(
         claims.has(key),
       ),
     )
-    const source = createState(() => accumulation!.merge(participating().values))
+    const source = createState(() =>
+      accumulation!.merge(participating().values),
+    )
     sourceStopsLower ??= new WeakMap()
     sourceStopsLower.set(source, () => participating().stopsLower)
     return source

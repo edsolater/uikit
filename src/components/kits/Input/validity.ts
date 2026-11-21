@@ -6,8 +6,7 @@
  * 字段值、DOM 与提示呈现由各自组件负责。
  */
 import { isObject } from '@edsolater/fnkit'
-import { val } from '@/foundation'
-import { derive } from '@/capabilities'
+import { createState, val } from '@/foundation'
 import type {
   InputValidationInput,
   InputValidityProps,
@@ -19,16 +18,10 @@ import type {
  * 结果只读，不回写调用方的条件或字段值。
  */
 export function createInputValidity(props: InputValidityProps): InputValidity {
-  const allRulesPassed = derive(props, s => {
-    const validIf = val(s.validIf)
-    const validationInputs =
-      validIf === undefined ? [] : Array.isArray(validIf) ? validIf : [validIf]
-    return validationInputs.every(isValidationPassed)
-  })
-
-  const isValid = derive(allRulesPassed, areAllRulesPassed => {
-    if (!areAllRulesPassed) return false
-    return val(props.invalid) !== true
+  const isValid = createState(() => {
+    const validIf = val(props.validIf)
+    const rules = validIf === undefined ? [] : Array.isArray(validIf) ? validIf : [validIf]
+    return rules.every(isValidationPassed) && val(props.invalid) !== true
   })
 
   return {

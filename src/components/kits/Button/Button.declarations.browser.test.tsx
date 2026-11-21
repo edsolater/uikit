@@ -1,6 +1,8 @@
 /** Button 通过 Kit 取得补充业务声明，并只向根节点交接尚未消费的输入。 */
 import { afterEach, expect, test, vi } from 'vitest'
 import {
+  derive,
+  mapSource,
   createState,
   flush,
   render,
@@ -10,7 +12,6 @@ import {
   type Source,
 } from '@/foundation'
 import { untrack } from '@/foundation/reactivity'
-import { derive } from '@/capabilities'
 import { Button } from './Button'
 import {
   buttonPropDefinition,
@@ -39,7 +40,7 @@ afterEach(() => {
   document.body.replaceChildren()
 })
 
-test('消费视图可直接 derive 字段，不产生身份探测警告或认领其他业务字段', () => {
+test('消费视图映射字段时不产生身份探测警告或认领其他业务字段', () => {
   const warning = vi.spyOn(console, 'warn')
   const host = document.body.appendChild(document.createElement('main'))
   const size = createState<ButtonSize | undefined>('small')
@@ -49,12 +50,12 @@ test('消费视图可直接 derive 字段，不产生身份探测警告或认领
       size,
       unused: '保留字段',
     }).markUsedOnRead()
-    const selected = derive(props, s => s.size)
+    const selected = mapSource(props, s => s.size)
     remaining = createPropsDeclaration<{
       size?: Source<ButtonSize | undefined>
       unused?: string
     }>({ shadowProps: props }).markUsedOnRead()
-    const content = derive(remaining, s => s.unused)
+    const content = mapSource(remaining, s => s.unused)
     return <Button size={selected}>{content}</Button>
   }
   try {
@@ -89,7 +90,7 @@ const deriveFixtureDefinition: DeriveFixtureDefinition = {
 }
 
 for (const controlled of [false, true]) {
-  test(`Kit ${controlled ? '受控' : '非受控'}输入直接 derive 字段，保留普通值、State、getter、换源及异步边界`, async () => {
+  test(`Kit ${controlled ? '受控' : '非受控'}输入通过字段派生尺寸，保留普通值、State、getter、换源及异步边界`, async () => {
     const warning = vi.spyOn(console, 'warn')
     const host = document.body.appendChild(document.createElement('main'))
     const current = createState<ButtonSize | undefined>('small')
@@ -101,11 +102,17 @@ for (const controlled of [false, true]) {
       controller: DeriveFixtureController
     }> = kit(
       { name: 'DeriveFieldFixture', propDefinition: deriveFixtureDefinition },
-      props => (
-        <Button shadowProps={props} size={derive(props, s => s.size)}>
-          字段派生
-        </Button>
-      ),
+      props => {
+        const size = derive(
+          createState(() => props.size),
+          value => value,
+        )
+        return (
+          <Button shadowProps={props} size={size}>
+            字段派生
+          </Button>
+        )
+      },
     )
     const receive = controlled ? () => undefined : undefined
     try {

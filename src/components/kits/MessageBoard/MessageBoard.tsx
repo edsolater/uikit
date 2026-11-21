@@ -13,7 +13,7 @@ import {
   type MessageBoardProps,
   type MessageBoardController,
 } from './MessageBoard.prop'
-import { derive } from '@/capabilities/stateUtils'
+import { val } from '@/foundation'
 
 import './MessageBoard.style'
 
@@ -37,9 +37,7 @@ export const MessageBoard: KitComponent<{
         class={name}
         htmlProps={{
           'data-tone': props.tone,
-          'role': derive(props.tone, tone =>
-            tone === 'error' ? 'alert' : 'status',
-          ),
+          get role() { return val(props.tone) === 'error' ? 'alert' : 'status' },
         }}
       >
         {props.children}

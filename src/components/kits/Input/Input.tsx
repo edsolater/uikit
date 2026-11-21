@@ -20,7 +20,6 @@ import { createStatusPropsParser } from '../utils/parseStatusProps'
 import './Input.style'
 import { createFormFieldId, useFormFieldId } from '../FormField/FormField'
 import { val } from '@/foundation'
-import { derive } from '@/capabilities'
 import { createInputValidity } from './validity'
 
 /**
@@ -51,10 +50,9 @@ export const Input: KitComponent<{
     // 取得表单关联标识，并把校验结果接为 invalid 来源。
     const id = createFormFieldId(props, useFormFieldId())
     const validity = createInputValidity(props)
-    const isInvalid = derive(validity.isValid, isValid => !isValid)
     const { effectResult: statusEffectResultProps, controller } =
       parseInputStatusProps({
-        invalid: isInvalid,
+        get invalid() { return !val(validity.isValid) },
       })
     exposeController(controller)
 

@@ -3,8 +3,7 @@
  * 它只服务本地 HTML 验证，不参与 hooks 正式导出。
  */
 import { Button, Card, Article } from '@/components'
-import { createState, val } from '@/foundation'
-import { derive } from '../stateUtils'
+import { derive, createState, val } from '@/foundation'
 import { useDocumentTitle } from './useDocumentTitle'
 
 export function UseDocumentTitleExample() {

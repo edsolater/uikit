@@ -13,9 +13,10 @@ import {
  */
 import { expect, expectTypeOf, test } from 'vitest'
 
-import { val } from './read'
-import { createState, isState } from './state'
-import { stateView, type StateView } from './state-view'
+import { val } from '../read'
+import { createState, isState } from '../state'
+import type { StateView } from '../state-view'
+import { stateView } from './state-view'
 
 interface Deferred<V> {
   promise: Promise<V>

@@ -6,7 +6,6 @@
  * 让标题、控件和说明各自保持职责，通过字段身份协作。
  */
 import { Show, val } from '@/foundation'
-import { derive } from '@/capabilities'
 import { Help } from '../Help/Help'
 import { Piv } from '../../Piv/Piv'
 
@@ -45,7 +44,7 @@ export const Label: KitComponent<{
           <Help
             tooltip={props.tooltip}
             trigger={props.tooltipTrigger}
-            label={derive(props, s => val(s.children) + '说明')}
+            label={val(props.children) + '说明'}
           />
         </Show>
       </Piv>

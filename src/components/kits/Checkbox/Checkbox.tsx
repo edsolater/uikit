@@ -5,6 +5,7 @@
  *
  * 选项标题与字段状态属于组件，业务选择规则留给调用方。
  */
+import { state } from '@/foundation'
 import { kit, type KitComponent } from '../../tools/kit'
 import {
   componentName,
@@ -16,7 +17,6 @@ import { Label } from '../Label/Label'
 import { Piv } from '../../Piv/Piv'
 import { createFormFieldId } from '../FormField/FormField'
 import './Checkbox.style'
-import { derive } from '@/capabilities'
 
 /**
  * 带可点击标题的二态表单选择。
@@ -32,7 +32,7 @@ export const Checkbox: KitComponent<{
   },
   (props, { name }) => {
     const id = createFormFieldId(props, crypto.randomUUID())
-    const label = derive(props, s => s.label)
+    const label = state(props.label)
     return (
       <Piv shadowProps={props} class={name}>
         <Piv

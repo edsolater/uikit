@@ -10,7 +10,8 @@ import {
 } from '@edsolater/fnkit'
 import { isPromiseLike } from './promise-like'
 import type { Source } from './source'
-import { isStateView, stateView, type StateView } from './state-view'
+import { isStateView, type StateView } from './state-view'
+import { stateView } from './tools/state-view'
 
 /** 解除 PromiseLike 与 StateView 包装后得到的最终读取值。 */
 export type Val<S> =

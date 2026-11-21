@@ -3,12 +3,58 @@ import { createRoot, createEffect, createSignal, resolve, flush } from 'solid-js
 import { expect, expectTypeOf, test, vi } from 'vitest'
 import {
   createState,
+  derive,
+  mapSource,
+  state,
   val,
   type Source,
   type StateView,
   type State,
 } from '@/foundation'
-import { derive } from './stateUtils'
+
+test('派生以 State 为起点，结果可以继续作为 State 派生', () => {
+  const base = state(3)
+  const doubled = derive(base, n => n * 2)
+  expectTypeOf(doubled).toEqualTypeOf<State<number>>()
+  expect(val(derive(doubled, n => n + 1))).toBe(7)
+  doubled.set(10)
+  flush()
+  expect(val(doubled)).toBe(10)
+  expect(val(base)).toBe(3)
+  base.set(4)
+  flush()
+  expect(val(doubled)).toBe(8)
+  expectTypeOf<typeof derive>().parameter(0).toExtend<State>()
+  expectTypeOf<number>().not.toExtend<Parameters<typeof derive>[0]>()
+  expectTypeOf<() => number>().not.toExtend<Parameters<typeof derive>[0]>()
+  expectTypeOf<StateView<number>>().not.toExtend<Parameters<typeof derive>[0]>()
+})
+
+test('首次读取前上游更新撤销派生节点的本地覆盖，计算仍等到读取', () => {
+  const scope = createRoot(dispose => {
+    const base = createState(1)
+    const mapper = vi.fn((n: number) => n * 2)
+    const derived = derive(base, mapper)
+    const mapped = createState(base, { map: mapper })
+    return { base, mapper, derived, mapped, dispose }
+  })
+  try {
+    scope.derived.set(9)
+    scope.mapped.set(9)
+    flush()
+    scope.base.set(3)
+    flush()
+    expect(scope.mapper).not.toHaveBeenCalled()
+    expect(val(scope.derived)).toBe(6)
+    expect(val(scope.mapped)).toBe(6)
+    expect(scope.mapper).toHaveBeenCalledTimes(2)
+    expect(val(scope.derived)).toBe(6)
+    expect(val(scope.mapped)).toBe(6)
+    expect(scope.mapper).toHaveBeenCalledTimes(2)
+  } finally {
+    scope.dispose()
+  }
+})
 
 test('字段映射直接返回 Source，类型和运行值都展开为完成值', () => {
   const { selected, first, second, derived, dispose } = createRoot(dispose => {
@@ -20,8 +66,8 @@ test('字段映射直接返回 Source，类型和运行值都展开为完成值'
         return val(selected).source
       },
     }
-    const derived = derive(props, s => s.size)
-    expectTypeOf(derived).toEqualTypeOf<StateView<string | undefined>>()
+    const derived = derive(state(props), s => s.size)
+    expectTypeOf(derived).toEqualTypeOf<State<string | undefined>>()
     return { selected, first, second, derived, dispose }
   })
   try {
@@ -46,11 +92,11 @@ test('mapper 创建的新 Promise 只随上游变化生产一次，普通函数�
       calls++
       return Promise.resolve(value * 2)
     }),
-    functionValue: derive({ handler }, props => props.handler),
+    functionValue: derive(state({ handler }), props => props.handler),
     dispose,
   }))
-  expectTypeOf(mapped).toEqualTypeOf<StateView<number>>()
-  expectTypeOf(functionValue).toEqualTypeOf<StateView<typeof handler>>()
+  expectTypeOf(mapped).toEqualTypeOf<State<number>>()
+  expectTypeOf(functionValue).toEqualTypeOf<State<typeof handler>>()
   try {
     expect(await resolve(() => val(mapped))).toBe(4)
     expect(calls).toBe(1)
@@ -73,11 +119,12 @@ test.each(['普通来源', 'State'])(
     const inner = createState('初值')
     const scope = createRoot(dispose => {
       const input = { value: Promise.resolve(inner) }
-      const mapped = derive(kind === 'State' ? createState(input) : input, props => {
+      const mapper = (props: typeof input) => {
         calls++
         return props.value
-      })
-      const next = derive(mapped, value => {
+      }
+      const mapped = kind === 'State' ? derive(state(input), mapper) : mapSource(input, mapper)
+      const next = derive(state(mapped), value => {
         expectTypeOf(value).toEqualTypeOf<string>()
         return `${value}。`
       })
@@ -245,11 +292,11 @@ test('等待中的派生作用域释放后，异步完成不再提交动作', as
   const observed = vi.fn()
   let calls = 0
   const dispose = createRoot(dispose => {
-    const mapped = derive({}, () => {
+    const mapped = derive(state({}), () => {
       calls++
       return request.promise
     })
-    expectTypeOf(mapped).toEqualTypeOf<StateView<number>>()
+    expectTypeOf(mapped).toEqualTypeOf<State<number>>()
     createEffect(() => val(mapped), observed)
     return dispose
   })

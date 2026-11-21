@@ -6,8 +6,7 @@
  * 让使用者验证控件值的持续更新和独立字段组织。
  */
 import { Field, Flow, Text, TextArea } from '../../..'
-import { createState } from '@/foundation'
-import { derive } from '@/capabilities'
+import { derive, createState } from '@/foundation'
 /**
  * 编辑多行内容并显示当前字数。
  */

@@ -1,11 +1,12 @@
 /** 验证 State 的统一异步读写、函数值与派生生命周期。 */
 import { createRoot, createSignal, flush, getOwner, NotReadyError, resolve, runWithOwner, until } from 'solid-js'
 import { expect, expectTypeOf, test } from 'vitest'
-import { derive } from '../../capabilities/stateUtils'
+import { derive } from './tools'
 import { createEffect } from '../createEffect'
 import { val } from './read'
 import { createState, isState, type State } from './state'
-import { isStateView, stateView } from './state-view'
+import { isStateView } from './state-view'
+import { stateView } from './tools/state-view'
 import { readStateSource } from './state-source'
 import type { Source } from './source'
 

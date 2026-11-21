@@ -1,6 +1,6 @@
 /** Database 按声明列组织记录，同组表头和数据共享浏览器计算的轨道。 */
 import { IdGenerator } from '@edsolater/fnkit'
-import { For, Show, stateView, val, type JSX } from '@/foundation'
+import { For, Show, val, type JSX } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import { kit, type KitComponent } from '../../tools/kit'
 import { toJSX } from '../../tools/toJSX'
@@ -35,18 +35,10 @@ const databaseComponent: KitComponent<{
   },
   (props, { name }) => {
     const columns = () => val(props.columns)
-    const tracks = stateView(
-      () =>
-        columns()
-          .map(column => {
-            const width =
-              val(column.$width) ??
-              val(val(props.$styleConfig)?.$defaultItemWidth) ??
-              'auto'
-            return `fit-content(${widths[width].toCSSString()})`
-          })
-          .join(' ') || 'none',
-    )
+    const tracks = () => columns().map(column => {
+      const width = val(column.$width) ?? val(val(props.$styleConfig)?.$defaultItemWidth) ?? 'auto'
+      return `fit-content(${widths[width].toCSSString()})`
+    }).join(' ') || 'none'
     const captionId = `uikit-database-caption-${captionIds.genID()}`
     const caption = () => val(props.caption)
     const hasCaption = () => {
@@ -59,7 +51,7 @@ const databaseComponent: KitComponent<{
         <Piv
           shadowProps={props}
           class={name}
-          style={{ '--database-columns': tracks }}
+          style={{ '--database-columns': tracks() }}
           htmlProps={{
             role: 'table',
             'aria-describedby': () => (hasCaption() ? captionId : undefined),

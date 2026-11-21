@@ -5,10 +5,10 @@
  *
  * 字段关联与编排留在组件，输入值仍由调用方拥有。
  */
+import { state } from '@/foundation'
 import { Flow } from '../Flow/Flow'
 import { Label } from '../Label/Label'
 import { kit, type KitComponent } from '../../tools/kit'
-import { derive } from '@/capabilities'
 import {
   componentName,
   fieldPropDefinition,
@@ -30,7 +30,7 @@ export const Field: KitComponent<{
   },
   (props, { name }) => {
     const id = crypto.randomUUID()
-    const label = derive(props, s => s.label)
+    const label = state(props.label)
     return (
       <Flow shadowProps={props} class={name} $col>
         <Label for={id} tooltip={props.tooltip}>

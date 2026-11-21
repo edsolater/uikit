@@ -1,18 +1,17 @@
-本文整理 UIKit 当前 State 相关 API，供业务使用和后续契约修订。内容按 2026-10-22 的 Solid 2 异步链路核对。默认读取保留原生等待和失败，业务通过 UI 边界处理。
+本文整理 UIKit 当前 State 相关 API，供业务使用和后续契约修订。默认读取保留原生等待和失败，业务通过 UI 边界处理。
 
 # 基本概念与入口
 
 | 概念           | 含义                                                       |
 | -------------- | ---------------------------------------------------------- |
 | `State<T>`     | 可读取、可修改、可派生的状态                               |
-| `StateView<T>` | 可读取、可派生的状态视图，接口不提供 `.set()`              |
+| `StateView<T>` | 只读视图，可通过 `mapSource` 映射              |
 | `Source<T>`    | 接受普通值或状态来源的输入类型，供组件 props、函数参数使用 |
 
 业务常用 API 可从包根导入；仓库内部也可以从所属领域导入：
 
 ```ts
-import { createState, val, stateView, createEffect } from '@/foundation'
-import { derive, mapSource } from '@/capabilities/stateUtils'
+import { createState, state, val, stateView, derive, mapSource, createEffect } from '@/foundation'
 import { snapshot } from '@/capabilities/snapshots'
 ```
 
@@ -28,6 +27,8 @@ import { snapshot } from '@/capabilities/snapshots'
 
 | API                           | 用法                                 | 当前行为                                                                                          |
 | ----------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `state(source)` | `const node = state(props.label)` | 取得可写 State。再次调用 `state(node)` 返回同一节点；传入普通函数时保留函数值。 |
+| `state(source, { defaultValue })` | `state(props.label, { defaultValue: '帮助说明' })` | 创建带默认值的独立节点，完成值为 null／undefined 时回退；来源更新持续传入，写入不回写来源。函数默认值只在选中时执行。 |
 | `createState(value)`          | `createState(1)`                     | 创建 `State<number>`                                                                              |
 | `createState<T>()`            | `createState<number>()`              | 初始值为 `undefined`，返回 `State<number \| undefined>`                                           |
 | `createState(() => value)`    | `createState(() => expensiveInit())` | 初次读取时执行计算函数，持续跟随同步读取的依赖，返回 Promise 时由 Solid 等待                      |
@@ -102,14 +103,14 @@ handler.set(() => anotherOnClick)
 | API                          | 用法                                    | 当前行为                                                             |
 | ---------------------------- | --------------------------------------- | -------------------------------------------------------------------- |
 | `state._map(mapper)`          | `count._map(n => n * 2)`                 | 内部接口，业务派生请使用 `derive`                           |
-| 派生返回 StateView      | `derive(selected, id => states[id])`        | 跟随所返回视图的当前值                                               |
+| mapper 返回 StateView      | `derive(selected, id => states[id])`        | 跟随所返回视图的当前值                                               |
 | `stateView(value)`           | `stateView(10)`                         | 普通值直接转换成只读 StateView；函数输入由原生计算跟踪依赖并等待异步 |
 | `stateView(view)`            | `stateView(count)`                      | 返回原有视图                                                         |
 | `stateView(source, mapper)`  | `stateView(count, n => n * 2)`          | 转换来源后派生                                                       |
 | `stateView(source, { map })` | `stateView(count, { map: n => n * 2 })` | 上一行的 options 写法                                                |
-| `mapSource(source, mapper)`  | `mapSource(count, n => n * 2)`          | 执行 `stateView(source)._map(mapper)`                                 |
-| `derive(source, mapper)`     | `derive(count, n => n * 2)`             | 当前调用 mapSource，行为相同                                         |
-| `derive(source)`             | `derive(count)`                         | 原样返回 source，不建立新计算                                        |
+| `mapSource(source, mapper)`  | `mapSource(count, n => n * 2)`          | 从 Source 映射出只读 StateView                                 |
+| `derive(baseState, mapper)`     | `derive(count, n => n * 2)`             | 创建新的 State，在读取时映射，可继续作为上游派生                                         |
+| `derive(baseState)`             | `derive(count)`                         | 原样返回传入的 State                                        |
 | `snapshot(tree)`             | `snapshot({ count, values: [count] })`  | 递归读取对象、数组中的 StateView，返回当前快照；不等待 Promise       |
 
 函数来源的结果类型使用 `Awaited<T>`；需要把函数本身作为数据时，写成 `stateView(() => handler)`，返回的 handler 不会再次执行。
@@ -119,20 +120,18 @@ handler.set(() => anotherOnClick)
 ```ts
 const count = createState(1)
 const doubled = derive(count, n => n * 2)
-createEffect(doubled, value => console.log(value))
+const label = derive(doubled, n => String(n))
+createEffect(label, value => console.log(value))
 ```
 
-从 State 派生时，依赖在声明时关联，mapper 等到读取才执行。依赖没有变化时，重复读取复用同一份结果。上游接受写入后会使派生失效，完成值的相等判断仍可为消费者动作去重。派生视图属于创建时的响应式作用域。
+从 State 派生时，依赖在声明时关联，mapper 等到读取才执行。依赖没有变化时，重复读取复用同一份结果。上游接受写入后会使派生失效，完成值的相等判断仍可为消费者动作去重。派生 State 属于创建时的响应式作用域。
 
-当前 `derive()` 不会自动解包数组中的来源。这与 Effect 的来源数组契约不同：
+多个来源共同决定一个需要复用的结果时，在同一个计算函数里读取它们。价格或数量更新后，下次读取总价会重新计算。
 
 ```ts
 const price = createState(10)
 const quantity = createState(2)
-const total = derive(
-  [price, quantity],
-  ([price, quantity]) => val(price) * val(quantity),
-)
+const total = createState(() => val(price) * val(quantity))
 ```
 
 # 同步与异步使用同一读取链
@@ -161,11 +160,10 @@ val 的默认函数仅在最终完成空值时执行，返回稳定 Promise 时�
 ```tsx
 const selectedId = createState('A')
 const item = derive(selectedId, id => loadItem(id))
-const title = derive(item, s => s.title)
 
 <Errored fallback={error => <p>失败：{String(error())}</p>}>
   <Loading fallback={<p>读取中</p>}>
-    <h2>{val(title)}</h2>
+    <h2>{val(item).title}</h2>
   </Loading>
 </Errored>
 ```
@@ -201,7 +199,7 @@ Effect 使用优先级：单来源 → 多来源数组 → 计算函数。不要
 | 类型                     | 表达什么                                            |
 | ------------------------ | --------------------------------------------------- |
 | `State<T>`               | 可写状态                                            |
-| `StateView<T>`           | 可读、可派生视图                                    |
+| `StateView<T>`           | 可读取、可映射的只读视图                                    |
 | `Source<T>`              | 普通值或来源；Source<number> 可接收 Promise<number> |
 | `StateViewable<T>`       | StateView 或允许的 PromiseLike 来源                 |
 | `MayArraySource<T>`      | 单值或列表来源，列表中的项目也可以独立为来源        |
@@ -211,13 +209,15 @@ Effect 使用优先级：单来源 → 多来源数组 → 计算函数。不要
 
 # 源码依据
 
-- [state.ts](../createState/state.ts)：状态创建、存储、写入与派生。
-- [state-view.ts](../createState/state-view.ts)：视图协议与转换入口。
+- [state.ts](../createState/state.ts)：创建可写节点并接入队列的读写能力。
+- [tools/state.ts](../createState/tools/state.ts)：从来源取得 State，保留已有节点身份。
+- [tools/derive.ts](../createState/tools/derive.ts)：从已有 State 派生新的 State。
+- [tools/state-view.ts](../createState/tools/state-view.ts)：将来源接入只读视图。
 - [read.ts](../createState/read.ts)：val 及其类型。
 - [source.ts](../createState/source.ts)：来源类型。
 - [promise-like.ts](../createState/promise-like.ts)：当前 Promise 转换。
 - [createEffect.ts](../createEffect.ts)：两阶段动作与生命周期。
-- [stateUtils.ts](../../capabilities/stateUtils.ts)：派生与跟随组合。
+- [tools/index.ts](../createState/tools/index.ts)：State 领域工具的汇总出口。
 - [snapshots.ts](../../capabilities/snapshots.ts)：树形快照。
 - [index.ts](../../index.ts)：包根公开出口。
 
