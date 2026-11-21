@@ -12,6 +12,7 @@ State 保存一个可更新的来源。业务可以把它交给其他组件，�
 
 - State 保留当前原始 Source。拥有 State 的内部设施可通过 [state-source.ts](./state-source.ts) 读取该来源。例如，受控 Props 可以区分显式声明的 `undefined` 和当前读得 `undefined` 的 StateView。此 accessor 仅供内部使用。
 - `stateView(source)` 原样返回已有 StateView，普通值转换为只读视图。入口判定来源身份时不订阅 Props 的声明形状。函数来源沿用 Solid Memo 的求值时机，计算返回的普通函数保留为数据。转换选项仅提供 `map`，在取得视图后应用。等待展示和错误处理由原生 UI 边界负责。
+- `derive(base, mapper)` 跟踪显式来源 `base`。mapper 在 `untrack` 中执行：例如 `n => n + offset()` 只在执行时取当时的 offset。单独更新 offset 保留已有派生结果和下游本地覆盖；base 有效更新后，下一次消费按新的 base 和当时的 offset 计算。mapper 返回的 Source 继续按下文的结果读取协议展开。
 - 从 State 或其派生视图继续派生时，mapper 在实际读取时执行。映射保留 mapper 交回的结果或 Promise 身份，再递归读取完成值。返回类型为 `Val<U>`，后继 mapper 接收完成值。Promise 兑现为 StateView 后继续跟随该视图的变化。完成值相等时沿用已有发布结果，消费者动作仍可去重。
 - `val(source, defaultValue)` 递归取得完成值，只在结果为 `null` 或 `undefined` 时选用默认值。省略默认值则保留原值。函数默认值仅在选中时执行，其结果沿同一协议读取。
 

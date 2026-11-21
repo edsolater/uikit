@@ -11,7 +11,7 @@ import {
 import { derive } from './stateUtils'
 
 test('字段映射直接返回 Source，类型和运行值都展开为完成值', () => {
-  const { selected, second, derived, dispose } = createRoot(dispose => {
+  const { selected, first, second, derived, dispose } = createRoot(dispose => {
     const first = createState<string | undefined>('第一份')
     const second = createState<string | undefined>('第二份')
     const selected = createState({ source: first })
@@ -22,13 +22,16 @@ test('字段映射直接返回 Source，类型和运行值都展开为完成值'
     }
     const derived = derive(props, s => s.size)
     expectTypeOf(derived).toEqualTypeOf<StateView<string | undefined>>()
-    return { selected, second, derived, dispose }
+    return { selected, first, second, derived, dispose }
   })
   try {
     expect(val(derived)).toBe('第一份')
     selected.set({ source: second })
     flush()
-    expect(val(derived)).toBe('第二份')
+    expect(val(derived)).toBe('第一份')
+    first.set('第一份已更新')
+    flush()
+    expect(val(derived)).toBe('第一份已更新')
   } finally {
     dispose()
   }
@@ -98,18 +101,14 @@ test.each(['普通来源', 'State'])(
   },
 )
 
-test('实际读到的依赖以后可以撤销下游的本地覆盖', () => {
+test('映射返回的 State 更新时可以撤销下游的本地覆盖', () => {
   const scope = createRoot(dispose => {
-    const [readOffset, setOffset] = createSignal(0)
     const inner = createState(2)
     const fromState = derive(createState(1), () => inner)
-    const fromNative = derive(createState(1), value => value + readOffset())
     return {
       inner,
       fromState,
-      setOffset,
       localState: createState(fromState),
-      localNative: createState(fromNative),
       dispose,
     }
   })
@@ -122,13 +121,35 @@ test('实际读到的依赖以后可以撤销下游的本地覆盖', () => {
     scope.inner.set(3)
     flush()
     expect(scope.localState()).toBe(3)
+  } finally {
+    scope.dispose()
+  }
+})
 
-    expect(scope.localNative()).toBe(1)
-    scope.localNative.set(9)
+test('派生只跟踪显式来源，mapper 内部读取只取当时的值', () => {
+  const scope = createRoot(dispose => {
+    const base = createState(1)
+    const [offset, setOffset] = createSignal(0)
+    const mapper = vi.fn((n: number) => n + offset())
+    const derived = derive(base, mapper)
+    return { base, setOffset, mapper, derived, local: createState(derived), dispose }
+  })
+  try {
+    expect(val(scope.derived)).toBe(1)
+    scope.local.set(9)
     flush()
     scope.setOffset(2)
     flush()
-    expect(scope.localNative()).toBe(3)
+    expect(val(scope.derived)).toBe(1)
+    expect(val(scope.local)).toBe(9)
+    expect(scope.mapper).toHaveBeenCalledTimes(1)
+
+    scope.base.set(4)
+    flush()
+    expect(scope.mapper).toHaveBeenCalledTimes(1)
+    expect(val(scope.local)).toBe(6)
+    expect(val(scope.derived)).toBe(6)
+    expect(scope.mapper).toHaveBeenCalledTimes(2)
   } finally {
     scope.dispose()
   }

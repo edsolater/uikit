@@ -75,6 +75,7 @@ function consume(queue: QueueReader, select = queue) {
  * 原 owner 释放时，已安装的来源观察随之退出。
  */
 export function createStateCore(initial: unknown, options: Options = {}, map?: (value: any) => unknown): StateCore {
+  // 来源入口延迟安装，仍须归 State 的创建作用域，不能归首次读取它的短期消费者。
   const owner = getOwner()
   const input = isStateView(initial) ? initial : undefined
   const upstream = input && queueOf(input)
@@ -85,14 +86,9 @@ export function createStateCore(initial: unknown, options: Options = {}, map?: (
     if (isFunction(initial)) compute = initial
     else if (input) compute = () => input._read()
   }
-  // 来源的持续自动读取与本轮计算建立的观察分别清理。换源时只替换后者。
-  let watchOwner = owner
-  let release: (() => void) | undefined
+  // 来源读取由创建 State 的作用域持有；本轮队列观察由原生 Effect 自行清理。
   let stopReading: (() => void) | undefined
-  if (owner) onCleanup(() => {
-    release?.()
-    stopReading?.()
-  })
+  if (owner) onCleanup(() => stopReading?.())
   /** 最近采用或首读选中的上游队列。 */
   let inherited: Queue | undefined
   /** 显式上游提交时，为它交付的本地队列或映射待办。 */
@@ -130,8 +126,10 @@ export function createStateCore(initial: unknown, options: Options = {}, map?: (
   queue.observe = observeUpstream
   // Solid 的消费端交付入口。每次求值仍从队列读取完成值。
   let delivered: Accessor<unknown> | undefined
-  // 只标识原始来源的自动读取是否已安装。
-  let started = false
+  // 无计算来源时无需安装；已有来源的安装状态不受本地待办覆盖影响。
+  let started = !compute
+  // defer 在原生读取内执行算法；外部读到新待办时只安装这个读取入口，避免重入安装。
+  let evaluating = false
 
   /**
    * 首次消费采用当时可见的本地写入或上游待办，此后读取遵循提交时机。
@@ -178,46 +176,60 @@ export function createStateCore(initial: unknown, options: Options = {}, map?: (
    * 单项队列直接交付其首项。自动消费者实际读取来源时也经过队列坍缩。
    */
   function finish(node: Queue) {
-    // 首次消费时安装来源的原生读取，临时写入仍可被后续来源更新接管。
-    startReading(node)
-    return val(collapse(node))
+    if (started) return val(collapse(node))
+    let result: unknown
+    try {
+      result = collapse(node)
+    } finally {
+      // 本地写入覆盖初始化待办后仍安装原来源；本地步骤等待或失败也不能断开来源。
+      if (!started) startReading(node)
+    }
+    return val(result)
   }
 
   /**
-   * 首次消费时安装原始来源的自动读取，使后续来源变化可以接管临时本地值。
-   * 安装会实际消费来源，即使本次选中的是本地覆盖。后续通知发布来源的新队列。
-   * 原生 Effect 的读取阶段消费队列，动作阶段只交付数组，失败留待消费者读取时传播。
+   * 将来源队列交给原生 Effect 的读取阶段执行，动作阶段只交付数组。
+   * 首次消费先安装原始来源，本地覆盖仍可被后续来源变化接管。
+   * State 来源通知产生新待办后，下一次实际读取替换原生读取入口，原生依赖随本次分支重新建立。
+   * Effect 接管后续异步错误；创建时的失败交回真正消费来源的 defer，保留同步等待与失败语义。
    */
   function startReading(node: Queue) {
-    if (!compute || started) return
+    stopReading?.()
+    let firstQueue: Queue | undefined = !started && node !== initialNode && !map ? initialNode : node
     started = true
-    let firstQueue: Queue | undefined = node === initialNode || map ? node : initialNode
+    let failure: { error: unknown } | undefined
     stopReading = runWithOwner(owner, () => createRoot(dispose => {
       createEffect(() => {
         const next = firstQueue ?? defer()
         firstQueue = undefined
-        collapse(next)
+        evaluating = true
+        try {
+          collapse(next)
+        } catch (error) {
+          failure = { error }
+          throw error
+        } finally {
+          evaluating = false
+        }
         return next
       }, { effect: innerRecord, error: error => innerRecord([undefined, () => { throw error }]) }, { defer: true })
       return dispose
     }))
+    return failure
   }
 
   /**
-   * 创建等待消费的初始化或映射队列。
-   * 求值时采用上游实际选中的队列，每轮重建来源观察，分支切换后释放旧观察。
+   * 创建等待消费的初始化或映射队列，来源函数始终在原生 Effect 的读取阶段执行。
+   * 外部消费进入 startReading；它读取同一队列时，evaluating 让本步骤执行来源算法。
+   * 每轮采用当前上游队列并替换旧观察，使原生信号和 State 分支都跟随本次读取。
    */
   function defer(): Queue {
     const node: Queue = [undefined, () => {
-      if (!started) {
-        startReading(node)
-        if (node.length === 1) return node[0]
+      if (!evaluating) {
+        const failure = startReading(node)
+        if (failure) throw failure.error
+        return node[0]
       }
-      release?.()
-      runWithOwner(owner, () => createRoot(dispose => {
-        release = dispose
-        watchOwner = getOwner()
-      }))
       const parent = reading
       reading = { observer: getObserver(), watch }
       queue.observe = observeUpstream
@@ -248,17 +260,18 @@ export function createStateCore(initial: unknown, options: Options = {}, map?: (
   /**
    * 持续观察一个已读取的来源，变化时只登记新的计算待办。
    * consumed 保留首读已经使用的节点，避免该节点随后提交时重复作废同一结果。
+   * 调用发生在来源 Effect 的读取阶段，原生作用域负责重算或销毁时清理本轮观察。
    */
   function watch(get: QueueReader, consumed: Queue) {
     if (get === upstream) return
     let armed = false
     // 通知必须在纯计算阶段登记，消费者同时读取上下游才会看到同一轮结果。
-    runWithOwner(watchOwner, () => createMemo(() => {
+    createMemo(() => {
       const next = get()
       if (armed && next !== consumed) innerRecord(defer())
       consumed = armed ? next : consumed
       armed = true
-    }, { sync: true }))
+    }, { sync: true })
     const observe = queue.observe
     queue.observe = () => {
       observe?.()
@@ -281,8 +294,8 @@ export function createStateCore(initial: unknown, options: Options = {}, map?: (
   function write(source: unknown) {
     set(previous => {
       if (isFunction(source)) {
-        // 尚未消费的前缀仍引用原数组，避免上下游各执行一次相同更新。
-        const prefix: Queue = previous.length === 1 ? previous : [undefined, () => collapse(previous)]
+        // 共享前缀直接保存原数组，由 collapse 迭代消费，避免递归或重复执行同一步骤。
+        const prefix: Queue = previous.length === 1 ? previous : [undefined, previous]
         pending = prefix.concat(value => untrack(() => source(val(value)))) as Queue
       } else {
         const equals = options.equals ?? isEqual

@@ -70,7 +70,7 @@ createRoot(dispose => {
 })
 ```
 
-`secondValue.parent === firstValue` 检查的是对象身份。读过 `second` 后再读 `first` 和 `source`，这两层直接交付此前求出的对象。普通对象、原生 accessor 或 Props 作为映射来源时，沿用这些来源原有的读取和追踪时机。
+`secondValue.parent === firstValue` 检查的是对象身份。读过 `second` 后再读 `first` 和 `source`，这两层直接交付此前求出的对象。显式来源的读取参与追踪。mapper 在 untrack 中接收完成值，即使读取 Props 字段时触发 getter，getter 内的读取也不会新增派生依赖。若 mapper 返回 StateView，消费派生结果时仍会展开并跟随它。
 
 # 上游变化与本地覆盖
 
@@ -96,7 +96,7 @@ console.assert(local() === 1)
 
 # 队列的发布、读取与坍缩
 
-State 用 Solid signal 保存队列。队列第一项是当前来源，其余项是等待执行的函数。传入普通值时，初始队列已有一项；传入函数时，初始队列为 `[undefined, initialize]`。队列长度本身表达是否有待办。
+State 用 Solid signal 保存队列。队列第一项是当前来源，其余项是等待执行的函数，也可以包含尚未消费的共享前缀队列。传入普通值时，初始队列已有一项；传入函数时，初始队列为 `[undefined, initialize]`。队列长度本身表达是否有待办。
 
 ## 写入发布新数组，Solid 负责触发
 
@@ -115,23 +115,33 @@ set(value) {
 
 上游变化需要让派生重新求值时，观察回调只登记新的初始化待办。业务函数的执行入口始终是读取队列。首次消费会安装原始来源的自动读取；即使当前值已有本地覆盖，这个原生消费者也会实际读取来源队列，建立后续来源恢复的观察。它可以执行原始初始化函数，当前本地值仍按已提交的队列交付。这个行为由“临时写入后，上游仍可再次接管”的外部契约要求。来源由原生 Effect 持续观察。它的读取阶段同样消费来源队列，动作回调只发布得到的数组。函数内部读取 UIKit State 时，当场建立队列变化的原生观察，通知只登记待办。这个通知观察在纯计算阶段运行，以保证一个消费者同时读取上下游时得到同一轮结果。
 
+来源函数始终由原生 Effect 的读取阶段求值。State 队列通知只登记新待办；等实际消费这个待办时，在 State 的创建作用域替换原生读取入口，再由它执行来源函数。这样切换分支后，Solid 跟踪的是本次实际读取的原生信号，旧分支的订阅随旧入口释放。原生信号引发的自动读取也通过这个入口执行。初始化、后续手动消费与原生自动消费都不会绕过原生跟踪上下文直接调用来源函数。
+
+本轮对 State 队列的原生观察直接归属于这个来源 Effect。它重算或销毁时，Solid 清理本轮子观察；State 无需另建空 root、保存观察 owner 或手动释放这批子观察。创建 State 时的原始作用域仍负责来源 Effect 和消费端交付的生命周期。
+
+原生 Effect 自己接收等待与错误，真正消费来源待办的同步读取也必须收到相同结果。因此安装时捕获的等待或失败交回当前来源待办并同步重抛，后续异步交付继续由 Effect 处理，不会把尚未完成队列的首项 `undefined` 当作完成值。当前消费的是本地写入结果时，安装来源观察不代表消费该来源的结果；原始来源的等待不会阻塞本地值。
+
 ## 手动读取和自动读取共用入口
 
 ```ts
 // 伪代码
 read() {
-  const items = queue()
-
-  while (items.length > 1) {
-    const next = items[1](items[0])
-    items.splice(0, 2, next)
+  if (started) return val(collapse(selectQueue()))
+  let result
+  try {
+    result = collapse(selectQueue())
+  } finally {
+    if (!started) installSourceReader()
   }
-
-  return items[0]
+  return val(result)
 }
 ```
 
 业务调用 `val(state)` 是手动读取。渲染、Effect、派生和 History 等响应式消费者读取 State 时，也进入同一条坍缩路径。自动消费者已经构成实际读取，会执行尚未完成的待办。
+
+来源待办在被消费时安装自己的原生读取入口。本地写入可能已经覆盖这个待办，所以读完当前队列后，还要安装尚未启动的原始来源观察。安装放在 `finally` 中：即使本地相对步骤等待或失败，上游后来仍能覆盖这些本地待办；原始来源的等待也不会遮盖已经完成的本地值。
+
+没有计算来源时，创建阶段将 `started` 置为 `true`，表示无需安装来源读取；已经安装的来源也保持这个状态。它们直接坍缩并交付当前队列，不进入首次安装的 `try/finally`。来源失效后产生的新待办仍在实际消费时替换原生读取入口。
 
 每一步成功返回后，才用 `splice` 把当前值和该步骤替换为下一值。这个数组的引用保持不变，已经成功的前缀保留在队列中。后一步等待或失败时，再次读取继续处理剩余步骤。步骤之间要先用 `val` 取得前一步的完成值。
 
@@ -160,6 +170,31 @@ val(state)                 // { n: 9 }
              [下游结果]
 ```
 
+共享前缀直接保存原队列数组，不包装成递归调用 `collapse(previous)` 的函数。读取时用临时遍历栈依次进入前缀；前缀只剩一项后，将其完成值替换到后继队列中，再继续消费本地步骤。连续相对写入形成再长的共享前缀，也不会占用等长的 JavaScript 调用栈。成功的前缀仍被原地缩短，随后单独读取上游不会重复运行函数。队列已经只有一项时直接返回，不建立遍历栈。
+
+```ts
+// 伪代码：栈只服务于本次消费，不持有依赖关系或业务结果。
+collapse(queue) {
+  if (queue.length === 1) return queue[0]
+  const parents = []
+  let current = queue
+  while (true) {
+    if (current.length === 1) {
+      if (parents.length === 0) return current[0]
+      const value = current[0]
+      current = parents.pop()
+      current.splice(0, 2, value)
+    } else if (isSharedPrefix(current[1])) {
+      parents.push(current)
+      current = current[1]
+    } else {
+      const value = current[1](current[0])
+      current.splice(0, 2, value)
+    }
+  }
+}
+```
+
 ## 修改后的路线检查
 
 检查以可观察的行为和真正的执行入口为依据。
@@ -186,3 +221,5 @@ val(state)                 // { n: 9 }
 | `source` | 取得用于声明判定的原始来源，执行本地待办后仍保留来源实体。 |
 
 `read` 和 `source` 共用队列选择与坍缩行为。前者继续沿 `val` 协议展开，后者在继承输入时保留输入视图本身，使内部声明查询可以区分来源实体与它当前读得的 `undefined`。
+
+`state()` 本身是完成值 accessor，直接交给 Solid 或业务调用也须展开内部 StateView、Promise。`val(source)` 则是所有来源的通用读取边界，还要支持外部 StateView 返回嵌套视图或 Promise。两者各自承担读取契约；不能删掉任一边界的展开，也不为省去最终普通值的检查而增加身份登记、品牌或另一份缓存。
