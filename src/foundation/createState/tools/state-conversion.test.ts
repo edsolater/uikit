@@ -78,9 +78,9 @@ test('映射视图复用当前结果，切换分支后跟随新来源，并随�
   let mappingCount = 0
   const { view, dispose } = createRoot(dispose => {
     const selected = state(source, enabled => {
-        mappingCount += 1
-        return enabled ? first : second
-      })
+      mappingCount += 1
+      return enabled ? first : second
+    })
     const view = state(selected, value => value * 2)
     return { view, dispose }
   })
@@ -119,7 +119,7 @@ test('state 在 PromiseLike 转换后应用 options.map', async () => {
   const view = state(deferred.promise, {
     map: value => `value:${value}`,
   })
-  const observedValues: string[] = []
+  const observedValues: (string | undefined)[] = []
   const { read, dispose } = createRoot(dispose => ({
     read: createMemo(() => {
       const value = val(view)
@@ -134,8 +134,7 @@ test('state 在 PromiseLike 转换后应用 options.map', async () => {
   expect(read).toThrow(NotReadyError)
 
   deferred.resolve(8)
-  await deferred.promise
-  await Promise.resolve()
+  await resolve(read)
 
   expect(read()).toBe('value:8')
   expect(observedValues).toEqual(['value:8'])

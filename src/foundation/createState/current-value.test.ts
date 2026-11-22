@@ -1,10 +1,10 @@
 /** 完成值与待办独立的公开行为；检查回调执行与对象身份，不观察私有队列。 */
-import { createRoot, flush, NotReadyError, until } from 'solid-js'
+import { NotReadyError, createRoot, flush, until } from 'solid-js'
 import { expect, expectTypeOf, test, vi } from 'vitest'
 import { createState, type State } from './state'
 import { state } from './tools/state'
 import { val } from './read'
-import { slice } from './async/slice'
+import { slice } from './read'
 import { createEffect } from '../createEffect'
 
 async function expectPending(promise: PromiseLike<unknown>) {
@@ -34,13 +34,17 @@ for (const initial of [1, undefined, null, false, 0, '', { count: 1 }]) {
       expect(await awaited).toBe(3)
       await until(() => val(node) === 3)
       expect(val(node)).toBe(3)
-    } finally { request.resolve(3) }
+    } finally {
+      request.resolve(3)
+    }
   })
 }
 
 test('同步新值更新完成值，异步请求只在完成后替换它', async () => {
   const request = Promise.withResolvers<{ count: number }>()
-  const first = { count: 1 }, second = { count: 2 }, third = { count: 3 }
+  const first = { count: 1 },
+    second = { count: 2 },
+    third = { count: 3 }
   const node = createState(first)
   expect(val(node)).toBe(first)
   node.set(second)
@@ -93,8 +97,16 @@ test('来源与 mapper 未读不执行，重复读取成功对象不重算', asy
   const scope = createRoot(dispose => {
     const input = createState(1)
     const initialize = vi.fn(() => ({ count: val(input) }))
-    const mapper = vi.fn((value: { count: number }) => ({ count: value.count * 2 }))
-    return { input, initialize, mapper, node: state(state(initialize), mapper), dispose }
+    const mapper = vi.fn((value: { count: number }) => ({
+      count: value.count * 2,
+    }))
+    return {
+      input,
+      initialize,
+      mapper,
+      node: state(state(initialize), mapper),
+      dispose,
+    }
   })
   try {
     flush()
@@ -120,23 +132,33 @@ test('来源与 mapper 未读不执行，重复读取成功对象不重算', asy
     expect(await scope.node).toBe(second)
     expect(scope.initialize).toHaveBeenCalledTimes(2)
     expect(scope.mapper).toHaveBeenCalledTimes(2)
-  } finally { scope.dispose() }
+  } finally {
+    scope.dispose()
+  }
 })
 
-test('直接赋值覆盖未读相对更新，不执行已退出的待办', () => {
-  const update = vi.fn((value: { count: number }) => ({ count: value.count + 1 }))
-  const node = createState({ count: 1 })
-  const replacement = { count: 9 }
-  node.set(update)
-  node.set(replacement)
-  flush()
-  expect(val(node)).toBe(replacement)
-  expect(update).not.toHaveBeenCalled()
-})
+test.each(['普通值', 'Promise'] as const)(
+  '%s直接赋值覆盖未读相对更新，不执行已退出的待办',
+  async kind => {
+    const update = vi.fn((value: { count: number }) => ({
+      count: value.count + 1,
+    }))
+    const node = createState({ count: 1 })
+    const replacement = { count: 9 }
+    node.set(update)
+    node.set(kind === '普通值' ? replacement : Promise.resolve(replacement))
+    flush()
+    expect(await slice(node)).toBe(replacement)
+    expect(val(node)).toBe(replacement)
+    expect(update).not.toHaveBeenCalled()
+  },
+)
 
 test('成功的相对前缀更新完成值，后续异步步骤不跳过或重放', async () => {
   const request = Promise.withResolvers<{ count: number }>()
-  const first = vi.fn((value: { count: number }) => ({ count: value.count + 1 }))
+  const first = vi.fn((value: { count: number }) => ({
+    count: value.count + 1,
+  }))
   const pending = vi.fn((_value: { count: number }) => request.promise)
   const last = vi.fn((value: { count: number }) => ({ count: value.count + 1 }))
   const node = createState({ count: 1 })
@@ -203,7 +225,9 @@ test('自动消费者只交付每次成功结果一次，旁读不重复派发�
     expect(mapper).toHaveBeenCalledTimes(2)
     expect(val(scope.node)).toBe(4)
     expect(action).toHaveBeenCalledTimes(2)
-  } finally { scope.dispose() }
+  } finally {
+    scope.dispose()
+  }
 })
 
 test('已有完成值的片段仍等待捕获待办，后续写入不进入旧片段', async () => {
@@ -222,29 +246,32 @@ test('已有完成值的片段仍等待捕获待办，后续写入不进入旧�
   expect(val(node)).toBe(7)
   expect(await node).toBe(7)
 })
-test.each([true, false])('首次映射可用上游当前完成值，片段仍等待新结果，提前声明 %s', async declareFirst => {
-  const request = Promise.withResolvers<number>()
-  const base = createState(5)
-  const mapper = vi.fn((value: number) => ({ count: value * 2 }))
-  const before = declareFirst ? state(base, mapper) : undefined
-  base.set(request.promise)
-  flush()
-  const mapped = before ?? state(base, mapper)
-  expect(mapper).not.toHaveBeenCalled()
-  const first = val(mapped)
-  expect(first).toEqual({ count: 10 })
-  expect(val(mapped)).toBe(first)
-  expect(mapper.mock.calls.map(([value]) => value)).toEqual([5])
-  const current = slice(mapped)
-  await expectPending(current)
-  expect(val(mapped)).toBe(first)
-  expect(mapper).toHaveBeenCalledTimes(1)
-  request.resolve(7)
-  const final = await current
-  expect(final).toEqual({ count: 14 })
-  expect(val(mapped)).toBe(final)
-  expect(mapper.mock.calls.map(([value]) => value)).toEqual([5, 7])
-})
+test.each([true, false])(
+  '首次映射可用上游当前完成值，片段仍等待新结果，提前声明 %s',
+  async declareFirst => {
+    const request = Promise.withResolvers<number>()
+    const base = createState(5)
+    const mapper = vi.fn((value: number) => ({ count: value * 2 }))
+    const before = declareFirst ? state(base, mapper) : undefined
+    base.set(request.promise)
+    flush()
+    const mapped = before ?? state(base, mapper)
+    expect(mapper).not.toHaveBeenCalled()
+    const first = val(mapped)
+    expect(first).toEqual({ count: 10 })
+    expect(val(mapped)).toBe(first)
+    expect(mapper.mock.calls.map(([value]) => value)).toEqual([5])
+    const current = slice(mapped)
+    await expectPending(current)
+    expect(val(mapped)).toBe(first)
+    expect(mapper).toHaveBeenCalledTimes(1)
+    request.resolve(7)
+    const final = await current
+    expect(final).toEqual({ count: 14 })
+    expect(val(mapped)).toBe(final)
+    expect(mapper.mock.calls.map(([value]) => value)).toEqual([5, 7])
+  },
+)
 
 test('显式来源的完成值属于各自节点，上游尚无值不抹除本地完成值', async () => {
   const first = Promise.withResolvers<number>()

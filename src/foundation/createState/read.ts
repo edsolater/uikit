@@ -8,7 +8,7 @@ import {
   type ResultValue,
   type Primitive,
 } from '@edsolater/fnkit'
-import { isPromiseLike, readPromise } from './async/promise-like'
+import { isPromiseLike, readPromise } from './promise-like'
 import type { Source } from './source'
 import { isState, type State } from './state'
 
@@ -73,4 +73,11 @@ export function val(source: any, defaultValue?: any) {
   return !isExist(source) && arguments.length > 1
     ? val(result(defaultValue))
     : source
+}
+
+/**
+ * 取得 State 本次读取范围的完整结果，切片归属由 State 自身维护。
+ */
+export function slice<T>(node: State<T>): Promise<T> {
+  return node._slice()
 }

@@ -1,230 +1,135 @@
-`createState` 把初始化和相对更新放到实际消费时执行，业务无需传 `lazy: true`。以 State 为起点的派生链也等到读取才计算。可观察的读写契约见 [State 规范](../createState/SPEC.md)。
+# State 默认惰性设计
 
-设计出发点是把传递来源与读取结果分开。只传递 State 或从它派生的视图时，初始化、更新函数和 mapper 都保持待求值。这里的「坍缩」指实际读取让待求值的来源产生可复用的结果。
+State 的惰性针对用户计算：创建、登记函数更新和依赖失效都不执行计算，实际读取才接管并推进当时的待办。同步消费者取得 current，异步消费者等待自己这次读取的完整结果。本文描述已确认的目标合同；生产重组已按[唯一现役 Plan](../../../docs/plans/261122_State等待完成值并兼容Promise协议.md)完成正式阅读结构，保留两项真实失败与 raw 窄边界 TODO；性能方向已停止。
 
-# 第一次读与之后的提交
+## 当前值与待办各自负责什么
 
-`createState(compute)` 保留函数。若写成 `createState(compute())`，JavaScript 会在创建 State 前调用它。下面的例子无需组件作用域或订阅。
+当前实现分别承载完成值、等待与后续更新：current 表示已完成值，并与原生读端共同交付，不设未完成的 undefined 占位，pending 表达正在等待的前项，queue 是保存后续函数的 signal accessor。current 交付当下值，pending 阻止后继越过异步前项，queue 让读取者跟踪待办变化。read 读取 queue，因而参与响应式；它接管调用时的待办范围，依序执行可完成步骤，遇等待保留进度。
 
-```ts
-let initialized = 0
-let updated = 0
-const count = createState(() => {
-  initialized++
-  return { n: 1 }
-})
-function increment(previous: { n: number }) {
-  updated++
-  return { n: previous.n + 1 }
-}
-count.set(increment)
-console.assert(initialized === 0 && updated === 0)
-
-const first = count()
-console.assert(first.n === 2 && initialized === 1 && updated === 1)
-flush()
-console.assert(val(count) === first)
-
-count.set(increment)
-flush()
-console.assert(updated === 1)
-const third = count()
-console.assert(third.n === 3 && updated === 2 && third !== first)
+```mermaid
+flowchart LR
+    subgraph State[State 节点]
+      C[原生 async value 当前值]
+      P[pending 等待前项]
+      Q[queue 函数待办信号]
+      R[read 本次读取]
+      Q -->|响应式读取与接管| R
+      P -->|等待后续接| R
+      R -->|成功步骤| C
+    end
+    C --> V[val 同步消费者]
+    R --> S[slice 固定请求的 Promise]
 ```
 
-第一次读取包含此前登记的更新。直接赋值会取代尚未消费的旧更新。相对更新按顺序取得前一步的完成值，中途等待 Promise 或 State 时保留已经成功返回的前缀。一次性 updater 读取的普通响应源不会成为后续更新依赖。已经读过的 State 遵循 Solid 提交时机，例中第二次写入后用 `flush()` 明确观察的是新提交。
+普通值初始化或普通值 set 直接写 current；普通 set 清除旧 pending 和 queue。Promise set 覆盖 pending，清除旧 queue，保留 current。函数 set 追加 untracked updater，不执行、不清前项。初始化函数由原生 tracked 来源承载，实际读取时才运行，不要求与 updater 共享物理容器；Promise 初始化也是按需接入的初始异步来源，不能推断创建时已运行或已发布值。
 
-`state()`、`val(state)` 和渲染或 Effect 中的实际读取都能消费结果。History 的 `trackChanges` 主动订阅 State，因此即使没有组件读取，History 也可以成为消费者。
+相对 updater 取得前一步真正完成的结果。函数返回 Promise 时该步骤进入等待，之后的函数只能等它完成。需要表达“先 +1、再等待 Promise、再 +1”时，用 `set(() => promise)`；直接 `set(promise)` 是覆盖，不保留前面的待办。
 
-# 两层派生何时读取 State
+业务 set updater 应是纯函数，这是调用方与 State 的君子协定，不增加纯净性检测。每次登记的 updater 只执行0次或1次：未被读取接管就被覆盖可丢弃为0次；执行后的返回值、Promise 或原始业务错误由该项共享，不因等待恢复或多个 slice 重跑。相同函数 set 两次是两项，可各执行一次。tracked 初始 Source 计算另循原生语义：首次读取才执行，依赖失效无人读不算；遇原生 NotReady 挂起后，依赖就绪允许原生重新求值。不能把业务 updater 包进这种自动计算而借机重跑，也不以改任务编号伪装业务 body 重试。测试计数观察这些行为，不检测纯净性。
 
-下面逐层声明 `state`。声明时就关联上游，初始化和两个 mapper 都等待实际读取。首次读到末端时，三者各执行一次。
+## 为什么读取要有自己的范围
 
-```ts
-createRoot(dispose => {
-  const calls = { source: 0, first: 0, second: 0 }
-  const source = createState(() => {
-    calls.source++
-    return { n: 1 }
-  })
-  const first = state(source, s => {
-    calls.first++
-    return { base: s, doubled: s.n * 2 }
-  })
-  const second = state(first, s => {
-    calls.second++
-    return { parent: s, label: String(s.doubled) }
-  })
-
-  console.assert(calls.source === 0 && calls.first === 0 && calls.second === 0)
-  const secondValue = val(second)
-  const firstValue = val(first)
-  const sourceValue = source()
-  console.assert(secondValue.parent === firstValue && firstValue.base === sourceValue)
-  flush()
-  console.assert(source() === sourceValue)
-  console.assert(val(first) === firstValue)
-  console.assert(val(second) === secondValue)
-  console.assert(calls.source === 1 && calls.first === 1 && calls.second === 1)
-  dispose()
-})
-```
-
-`secondValue.parent === firstValue` 检查的是对象身份。读过 `second` 后再读 `first` 和 `source`，这两层直接交付此前求出的对象。显式来源的读取参与追踪。mapper 在 untrack 中接收完成值，即使读取 Props 字段时触发 getter，getter 内的读取也不会新增派生依赖。若 mapper 返回 State，消费派生结果时仍会展开并跟随它。
-
-# 上游变化与本地覆盖
-
-固定初值 State 直接写入已知完成值时，Solid 可以在无人读取的提交阶段比较 `equals`。等值写入保留已发布的引用和下游的本地覆盖。原始来源仍能区分输入，例如按奇偶比较时，写入 `3` 后原始来源可以是 `3`，公开读取仍为此前发布的 `1`。`equals: false` 允许同值再次发布。相对更新函数仍等待消费才执行。
-
-计算型来源只跟踪上一次实际求值时读取的依赖。分支条件变化后，计算尚未执行，尚未读取的新分支没有依赖关系。对已经建立的依赖，先提交本地覆盖、再提交真实上游变化时应以上游为准。后续独立提交的本地写入仍能生效，中途是否读取不应改变这个顺序。
-
-一次有效写入进入上游后，后续依赖随之失效。中间的派生即使又算出相同结果，下游仍在读取时重新计算。结果相等时，实际消费者的动作可继续去重。
-
-```ts
-const input = createState(1)
-const upstream = state(input, value => value % 2)
-const local = createState(upstream)
-local.set(9)
-flush()
-console.assert(local() === 9)
-input.set(3)
-flush()
-console.assert(local() === 1)
-```
-
-后续若调整 State 的求值或发布时机，可用初始化和更新的调用次数、空提交前后的对象身份，以及等值上游提交后本地覆盖是否保留来判断影响。比较动态分支或派生时，同时记录来源种类、owner 和真实消费者，以便复现相同的读取顺序。
-
-首读交接负责把首次消费前已经登记的待办交给本次读取。例如初值对象 `{ n: 3 }`，登记 `+1` 再消费 `×2` 派生，首读必须为 `{ n: 8 }`，空 `flush()` 后仍复用同一结果对象。后续写入继续遵循原生提交时机。这是保留首读选择的行为依据。
-
-# 完成值、待办与自然推进
-
-State 的当前请求使用一份 StateWork 记录进度。value 独立保存已经成功取得的值，hasValue 区分从未完成与合法的 undefined。pending 只保存未完成工作；source 保留最后产出的原始来源实体，供声明查询使用。原始 State 节点、Promise 或函数数据的身份不能仅凭完成值重建，因此 source 不是另一份完成值缓存。
-
-写入发布新的工作记录，由 Solid signal 通知真实消费者。相对更新保留前置请求，再追加相对步骤；直接来源覆盖旧待办，同时保留可交付的已完成值。没有实际读取时，登记不执行初始化、updater 或 mapper。
-
-```text
-write(relative)：发布含共享前置工作与相对步骤的新请求
-write(source)：发布替换来源的新请求，保留已有完成值
-
-advanceWork(request)：
-  没有待办，直接交付 value
-  顺序进入共享前缀、执行函数或读取来源
-  函数成功返回后，把待办改记为返回来源，不再重放函数
-  来源完成后更新 value，移除成功待办
-  遇到必须等待的来源就停止，留下 value 与剩余待办
-  全部成功后 pending 为空，后续读取直接复用 value
-```
-
-成功前缀可能已经形成当前值，整份工作仍未完成。Promise 尚未完成时不能当作新完成值，后面的相对 updater 也不能跳过它。错误不构成完成值，沿原生错误机制传播；同步读取可以保留原生状态包装，slice 的拒绝交付原始错误原因。undefined、null、false、0 和空串都是有效完成值，不能用真假判定是否曾经完成。
-
-# val 的当下值与 slice 的整份工作
+pending 恢复延续的是已经发生的读取。其后新追加、尚未被新 read 接管的函数没有消费者，不能因为旧等待结束就自动执行。
 
 ```ts
 const request = Promise.withResolvers<number>()
 const node = createState(1)
-val(node)
-let prefixCalls = 0
-node.set(n => {
-  prefixCalls++
-  return n + 1
-})
+let laterCalls = 0
+node.set(n => n + 1)
 node.set(() => request.promise)
 node.set(n => n + 1)
-
-val(node) // 2，第一步已经成功，后续仍等待 request
-const selected = slice(node) // 保持 pending，不能提前以 2 完成
+val(node) // 2，推进到 pending
+const first = slice(node)
+node.set(n => { laterCalls++; return n + 100 })
 request.resolve(10)
-await selected // 11，同一 Promise 等整份捕获工作完成
-val(node) // 11
-prefixCalls // 1，成功前缀没有重放
+await first // 11
+laterCalls // 0，追加后无人读取
+val(node) // 111，这次读取才执行新函数
+laterCalls // 1
 ```
 
-val 和节点调用都推进当前工作至首个必须等待的异步阻挡。已有完成值时返回它，首次尚无完成值时传播原生 NotReady。渲染、Effect 与 History 的实际读取同样消费工作。只有正常等待允许交付已有值，业务错误不能伪装成等待。
+若追加 +100 后、resolve 前已有第二次 `slice(node)`，第二次读取就接管了新增函数。两个请求共享前项，分别交付 11 和 111；成功前缀和 +100 均只执行一次。第一次切片的范围不会随第二次读取扩大。用户所说的编号表达读取归属和截止，不强制任何内部计数器或字段。
 
-slice 在调用时固定当前值连同已提交的整份剩余工作，始终返回标准 Promise，直到捕获工作全部完成才交付。后续推进不会替换已经返回的 Promise。slice 之后的新 set 不进入旧工作，旧结果也不得回写覆盖新节点。
+## 派生切片继续所选 Promise 链
+
+同步前缀不等于切片已经完成。切片固定的是调用时连通的未完成 Promise 请求引用及其后续计算，等待未来结果；不能把上游当下数字冻结成完整结果。
 
 ```ts
 const request = Promise.withResolvers<number>()
-const node = createState(1)
-val(node)
-node.set(request.promise)
-flush()
-val(node) // 1，等待期间保留已成功值
-const selected = slice(node) // 等待本次工作，不立即交付 1
+const a = createState(1)
+const b = state(() => val(a) * 2)
+val(b) // 2
+
+a.set(request.promise)
+const first = slice(b) // 接管连通的本次请求，不能提前以旧值2完成
+request.resolve(10)
+await first // 20
+```
+
+等待期间 a、b 的同步读取保留已经形成的完成前缀；first 沿所选 Promise 链等到10并得到20。后续新请求不混入本次切片，成功业务更新项与结果仍共享。
+
+## 覆盖不取消已经交出的请求
+
+普通值和 Promise set 是对当前节点的绝对覆盖，旧请求退出当前槽位；已返回的 Promise 仍完成自己的结果，不能回写新节点。
+
+```ts
+const request = Promise.withResolvers<number>()
+const node = createState(request.promise)
+const first = slice(node)
 node.set(7)
-flush()
 request.resolve(3)
-await selected // 3
+await first // 3
 val(node) // 7
 ```
 
-切片只固定入口 StateWork，不保存整条读取链的输入表。每项 State 来源任务在首次消费时绑定所选工作，显式 mapper 也只选一次自己的上游工作，等待恢复继续处理它。普通值和 Promise 没有工作版本选择，不创建这个绑定读端。并行片段推进同一份工作，复用已经成功的步骤；不要求不同 slice 调用返回同一个 Promise。
+绝对覆盖只撤销旧 pending、queue 对当前节点的资格；已经被旧 slice 接管的范围仍完整完成，包括尚未执行的尾部函数。例如旧请求接管 Promise10 后的 +1，再 set(7)，旧 slice 仍应得到11，当前节点仍为7。不能把“覆盖可丢弃0次”扩展为取消已交出请求的尾项。
 
-# 严格来源读取与业务同步读取
+成功函数、成功回调和结果对象由各次读取共享，不能为切片重新执行。标准 Promise 结算后保持结果；新 slice 取得新读取范围，不要求不同 slice 返回同一 Promise 实例。
 
-队列的 SourceReader 回调决定来源实体如何完成。State 核心传入 completeSource：任务直接持有 State 时，推进选中的内部工作，等其完整结果，不能把上游当前部分值当成该任务最终完成。普通值和 Promise 沿 val 协议读取。
+## 原生追踪只在实际执行发生
 
-用户计算函数明确写出的 val 仍只读取当下完成值，不会因位于 slice 上下文而变成严格等待。该区别保留业务函数的原意。显式映射首次尚无自身完成值时，可以用上游已有完成值形成当前映射前缀；若上游仍有待办，映射工作继续保留严格等待步骤，切片仍须等它完成。
+初始函数的内部读取在首次实际执行时交由原生机制追踪，依赖变化只登记重算，无人读取不运行函数。分支依赖以实际访问为准，不预读未执行分支。普通 set updater 在 untracked 范围执行，其内部读取不会建立持续依赖。显式 mapper 保持已有 untrack 契约，返回来源的持续跟随与 mapper 的隐式读取是不同责任。
 
-```text
-任务持有来源节点 → completeSource → 来源工作全部完成 → 后继步骤
-用户函数显式 val → 当前已成功值或首次 NotReady → 用户函数自己的计算
-```
+原生 untrack／runWithOwner 限定追踪范围时，State 自建 collecting 必须遵守同一边界。否则元数据读取也会成为错误的持续依赖，使本地覆盖被无关更新撤销。应修正收集范围，不为某个字段加特殊判断。
 
-# 严格推进与同步交付的分工
+queue signal 同时承接待办失效与有效异步完成的响应式发布。已有 `a=createState(1)`、`b=createState(() => val(a)*2)` 首读 b 为2，a.set(n=>n+1) 只排队仍须使 b 失效，下次读 b 才消费得4。有效 pending 完成后交由原生 async value 更新并发布，即使 queue 已空或留有尚未被新读取接管的函数；通知不能直接执行这些晚到函数。旧已覆盖请求不更新 current，也不作为当前有效值通知。这不规定克隆数组、版本字段或额外触发器。
 
-Core 的 finish 是严格工作入口，来源任务、显式映射和切片都使用它。State 节点负责公开的 read、value、completedOrThrow 与交付 Memo。当前工作语境可以维护来源观察，固定旧工作语境只推进，不能接管当前节点。slice 不处理同步前缀回退，因此仍等待完整结果。
+State.subscribe 是 State 的核心通知能力：set 成立时同步推送尚未坍缩的读取函数，让订阅方决定是否读取。接到回调不等于 read；只保存 getter 而不调用它，不运行初始函数或 updater。通知载荷是 State 的读取入口，例如 `() => val(source)`；多个订阅方调用它时共同经过队列消费，共享同一更新项的一次执行与结果。不能将原始 initializer 或 updater 交给各订阅者分别执行。getter 只在实际调用时 read 并接管当时范围，不是通知时的 slice，不要求每次通知的 getter 具有相同身份。更新函数仍只归 queue 拥有，不能作为订阅载荷让通知设施代为执行。显式订阅通知、Solid UI 的 queue signal 与原生依赖收集是三个职责：前者交出读取能力，queue signal 使 UI 读取者失效，原生机制负责实际 read 的依赖收集与清理。它们不因名字相近而合成另一套依赖图。本轮目标是在 State 核心直接持有纯订阅对象并实现该合同，优先复用 FNKit EventEmitter 与 Subscription，不保存第二份业务值；纯订阅接入已实现，FNKit 无需为本次接入修改。
 
-```text
-finish(work)：
-  严格推进 work
-  当前语境下维护来源观察；固定旧工作不安装观察
+FNKit createSubscribable 会 result 求值普通函数并同化 thenable，不能直接将 getter 或 State 当作其 setter 载荷；要保留 getter 作为数据和 queue 的执行权，不能盲目合并。Solid RC15 createReaction 支持追踪与一次失效通知、需要重新追踪，但不保证 tracking 回调在变化时不重跑；直接用 createEffect 自动运行初始计算也不满足惰性。具体契约差异见唯一 Plan，本轮优先复用 FNKit 的 EventEmitter 与 Subscription 管理订阅，可在核对实际契约后修改 FNKit。
 
-同步读取：
-  推进当前工作
-  正常等待 → completedOrThrow 统一选择已有前缀或继续等待
-  业务错误 → 继续抛出
+## dirty 后本地覆盖的 raw 来源边界
 
-切片读取：
-  finish(首次选中的入口工作)，等待全部完成
-```
+raw Solid 闭包建立追踪后失效，无人读取就不再执行来源。若此时又有 State 本地绝对覆盖，在来源尚未实际重读、原生追踪尚未重建前，raw 再变可能无法撤销该本地值。这是保留惰性时已接受的窄互操作限制；实际重读与重建时机以最终源码测量为准，不能把读取本地 current 等同于执行来源。
 
-推进函数本身和原生公开 Memo 的读取都可能遇到等待，两个交付位置使用同一判断，不各自定义前缀政策。普通读取有 loadingValue 时由原生 Memo 交付；固定片段内业务显式 val 仍保持同步当前值语义。
+普通 raw 失效仍只登记 dirty、下次实际来源消费重算，动态分支与 State 直接订阅也仍是核心能力。不给上述组合建立历史图或提前跑来源；消费者调查与原生实证在唯一 Plan 中，边界用例已作为 TODO 记录，未解决且不计通过，普通核心功能的通过不消除该限制。
 
-# 共享前缀与重复读取
+## 同步 current 与完整请求
 
-相对写入保存对前置 StateWork 的引用，不复制它的函数列表。advanceWork 用本次消费的遍历栈进入共享前缀，完成后把已成功结果交给后继。等待时也把成功前缀交给请求的当前值，剩余任务继续等待。遍历栈不保存依赖图或长期业务结果。
+val 和节点调用通过原生 async value 读取；已有完成值时同步交付 current，首次 pending 无值时抛原生 NotReady，由 Loading 接管。完成 undefined、null、false、0 和空字符串都保留。slice 等待本次范围完整完成，已有 current 不代表请求已经完成。真实业务错误须传播并使切片拒绝，已有完成值或首次等待都不能成为吞错理由。
 
-成功待办移除后不会再执行。空待办直接交付独立 value，重复读取保持同一对象引用；这体现缓存速度，不需要再保存一份结果。先读末端再读上游、先 slice 再 val，都共享已经成功的实际计算。
+这里仅改变 State 的同步 current 读取合同，裸 Promise 的 val 协议不由此改写。then 委托内部 `_slice()`，await 与 Promise.resolve 的读取时机是 JavaScript 真正调用 then 时。普通对象与数组不深度展开，通过 `{ source: node }` 保留节点身份。
 
-# 来源观察与生命周期
+## 同一 State 的两种读取交付
 
-函数来源首次实际消费时，startReading 在 State 创建作用域安装原生 Memo。Memo 执行来源函数，以 `{ source: result }` 交接原始返回值，避免提前同化 Promise 或 thenable State。工作待办实际读取 `native().source`，让等待、恢复与错误经过原生 accessor。组件构建期间的 untrack 读取同样经过它，Solid 因而能够接续首次未就绪的组件读取。
+State 自身是原生 async 的 thenable，完整切片由 State 内部 `_slice()` 唯一负责。外部 `slice(s)` 与 `val(s)` 同处 `src/foundation/createState/read.ts`：slice 只委托 `s._slice()`，对应 val 委托 `s._read()` 的入口关系；then 是 State 自身的方法，也委托同一 `_slice()`，不复制接管范围、推进、等待或结算机制。`_slice()` 固定调用时的读取范围并返回标准 Promise，保持现有切片语义。一般 Source 的外部 slice 支持留待后续，本轮只覆盖 State。旧 `async/slice.ts` 与生产 `async/index.ts` 已退出，不保留独立工具实现或兼容再导出；Promise 输入桥接现位于根目录 `promise-like.ts`。read.ts 的 slice、State._slice 与 State 方法 then 已完成装配；入口已接通；正式阅读结构已落盘，可从 Core 主线接手阅读；当前仍有2项真实失败和1项 raw 窄边界 TODO，性能方向已停止。
 
-首次同步求值以及初始 NotReady 后的首次成功都属于原请求。成功返回 Promise 的函数不因等待该 Promise 而再次执行；函数体读取未就绪来源而尚未成功返回时，原生计算继续重试。函数来源只记录自己实际访问的输入工作；这些输入仍为同一版本时推进原工作，换版时则登记新的待办。成功后来源失效也只登记待办，用户函数等下次实际消费才重新执行；旧原生计算保留这段等待期间的依赖。
+State 的异步与 thenable 是自身能力，根目录 promise-like.ts 保留 Promise 输入桥接，旧 async 的生产 slice/index 入口已退出。旧外部切片推进职责已收回 `_slice()`，外层仅保留委托，不代表给同步 State 外挂一套 Promise 协议。
 
-原生 Memo 的成功返回封套就是“函数已成功”的依据，不再另存 outcome、blocked 或 queued 状态。是否已经安装来源计算，直接由已有作用域的释放端判断，不另存 started 标记。原始工厂返回的 State 在本地覆盖期间继续跟随；当前结果来源按实体身份维护，来自同一实体的新工作复用已有观察。两者同源时由原始返回源唯一观察。固定旧片段只推进捕获的工作，不替换当前节点的观察。
+## 为什么交给原生 async value
 
-原始来源观察和当前完成值是不同事实。本地覆盖不能抹去原始来源的持续更新能力，source 查询也必须保留来源实体。创建 State 时的 owner 负责这些观察与交付端生命周期；短期消费者退出不销毁共享来源。切片等待不附着短期调用方 owner，不增加取消协议。
+current 不是普通值加错误捕获的备用缓存。原生 async 读取端负责区分未完成、完成 undefined 与真实错误，把首次等待交给 Loading，并在依赖就绪后恢复 tracked 初始计算。已经存在的 Promise 沿原生设施观察与调度，不人为延后到首读才监听，也不新增异步包装制造不同时间语义。
 
-# 节点交付与核心推进
+State 仍负责业务 updater 的一次执行、读取接管范围与绝对覆盖资格；原生恢复不允许重跑业务 updater。初始 tracked 计算被 NotReady 中断后可按原生规则重新求值，成功缓存重复读取仍复用。正式阅读结构已交接，已知两项失败保留，性能已停，本轮已授权实际重组与必要 FNKit 修改，业务调用方不补偿。
 
-| 入口 | 责任 |
-| --- | --- |
-| queue / select | 取得当前提交的 StateWork，首读选择保留本轮本地提交时序，不执行用户算法。 |
-| write / innerRecord | 登记本地更新或来源更新，发布工作记录；来源覆盖退出它取代的本地待办。 |
-| read / value（state.ts） | 调用核心严格推进，再经过同一公开交付规则返回已有完成值。 |
-| completedOrThrow（state.ts） | 统一正常等待、同步前缀、loadingValue 与业务错误的交付判断。 |
-| finish | 所有严格推进的唯一入口；当前语境维护来源观察，固定旧工作只推进。 |
-| completeSource | 严格读取任务持有的来源实体；固定片段只推进捕获工作。 |
-| advanceWork / sourceWork | 共用顺序推进算法；前者取得完整完成值，后者保留终端原始来源。 |
-| source | 提供声明查询所需的原始来源身份，不能用当前 undefined 代替来源节点。 |
-| slice | 捕获已提交工作，通过原生 resolve 等待完整结果或拒绝，不以部分值提前结算。 |
+## 从正式主线阅读实现
 
-源码中的 StateOptions 只由 State API 定义，Core 复用同一选项合同。
+从 [Core](../createState/state-core.ts) 的 write → capture → progress → read／slice 顺读。固定步骤与一次求值在 [Range](../createState/state-range.ts)，来源追踪与 owner 在 [Origin](../createState/state-origin.ts)，品牌与 capture／watch 协议在 [node](../createState/state-node.ts)。Core 不再持有范围游标或 Origin 的整套来源状态。
 
-来源函数执行期间使用一个读取上下文，同时识别来源消费、交接真实消费者生命周期，并记录它自身实际访问的工作。来源消费直接推进队列，不经过公开值相等判断。只有未完成计算保留输入登记，成功或业务失败后退出；无 State 输入时不创建输入表。切片只保存入口工作，并不登记或合并其他计算的输入表。
+Origin 用稳定 seed 交接未完成消费；完成沿 range 的原生 getter 传播，只有当前范围 progress 能发布 current。单个业务项共享 outcome，不让多个读端各跑一次。完成通知不当成新来源输入，不再使用 settled／notify／waited／seedPending 补齐协议。真实接口与限制以 [SPEC](../createState/SPEC.md#接手阅读的入口) 为准。
 
-State API 只持公开交付 Memo 和创建作用域，公开值遵循 equals 与 loadingValue，直接消费已有 queue.first／finish／observe；不复制工作结果，也不管理来源观察。Core 不再提供公开 read 包装，工作推进与节点交付各有唯一入口。
+当前仍有两项真实失败：原生异步动作可能 `[2,4,4]`，History.prev 可能把当前5记成上一值而非2；mapper 未重跑。这些问题未解决，不宣称核心所有通知都正确。raw 窄边界另保留1项TODO。State.unobserved／loadingValue 已撤，插件原生 Signal 配置保留。用户选择先交清楚可读的结构，停止性能方向，不为测试全绿再加入完整性协调层。
 
-实现入口见 [State API](../createState/state.ts)、[State 核心](../createState/state-core.ts)、[工作推进](../createState/state-queue.ts)、[读取上下文](../createState/state-consumption.ts)、[切片](../createState/async/slice.ts) 和 [val](../createState/read.ts)。调用次数、错误、对象身份与读写顺序属于公共行为验收；私有队列长度不作为测试枷锁。结构审查另外核对完成值与待办的职责、函数分配、生命周期和无行为依据的冗余。
+## 原生等待与完成 undefined
+
+首次 pending 由原生 NotReady 表达；只有真正完成 undefined，val 才正常返回 undefined，fallback 才可选中。派生计算读取未就绪来源时传播等待，不把 undefined 代入算术。State<T> 的 T 表达完成值，不为 pending 强制加入 undefined。原生 async value 负责 Promise、NotReady 与错误，State 负责更新项一次求值、固定读取范围及覆盖资格。完整验收以唯一 Plan 为准。

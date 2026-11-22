@@ -1,6 +1,16 @@
 /** 真实界面保留当前完成值，异步片段与后续显示各自保持对应结果。 */
+import { isPending } from 'solid-js'
 import { afterEach, expect, test, vi } from 'vitest'
-import { createState, Errored, flush, Loading, render, state, val, slice } from '@/foundation'
+import {
+  createState,
+  Errored,
+  flush,
+  Loading,
+  render,
+  state,
+  val,
+  slice,
+} from '@/foundation'
 import { Piv } from '@/components/Piv/Piv'
 
 let dispose: (() => void) | undefined
@@ -14,13 +24,16 @@ test('首次等待的片段固定旧请求，界面仍能显示后续新值', as
   const host = document.body.appendChild(document.createElement('main'))
   const request = Promise.withResolvers<string>()
   const node = createState(request.promise)
-  dispose = render(() => (
-    <Errored fallback={<p>失败</p>}>
-      <Loading fallback={<p>等待</p>}>
-        <Piv as="span">{node}</Piv>
-      </Loading>
-    </Errored>
-  ), host)
+  dispose = render(
+    () => (
+      <Errored fallback={<p>失败</p>}>
+        <Loading fallback={<p>等待</p>}>
+          <Piv as="span">{node}</Piv>
+        </Loading>
+      </Errored>
+    ),
+    host,
+  )
   expect(host.textContent).toBe('等待')
   const first = slice(node)
   node.set('当前值')
@@ -36,11 +49,16 @@ test('已有显示遇到新请求时保持当前值，请求完成后更新界�
   const host = document.body.appendChild(document.createElement('main'))
   const request = Promise.withResolvers<string>()
   const node = createState('初值')
-  dispose = render(() => (
-    <Errored fallback={<p>失败</p>}>
-      <Loading fallback={<p>等待</p>}><Piv as="span">{node}</Piv></Loading>
-    </Errored>
-  ), host)
+  dispose = render(
+    () => (
+      <Errored fallback={<p>失败</p>}>
+        <Loading fallback={<p>等待</p>}>
+          <Piv as="span">{node}</Piv>
+        </Loading>
+      </Errored>
+    ),
+    host,
+  )
   expect(host.textContent).toBe('初值')
   node.set(request.promise)
   flush()
@@ -74,4 +92,53 @@ test('JSX 与手动读取共享已完成映射，不重复执行业务函数', a
   expect(await node).toBe(6)
   expect(val(node)).toBe(6)
   expect(mapper).toHaveBeenCalledTimes(2)
+})
+
+test('同步前缀展示2时保留原生pending，完整请求与界面随后得到11', async () => {
+  const request = Promise.withResolvers<number>()
+  const node = createState(1)
+  const prefix = vi.fn((value: number) => value + 1)
+  const tail = vi.fn((value: number) => value + 1)
+  const host = document.body.appendChild(document.createElement('main'))
+  dispose = render(
+    () => (
+      <Loading fallback={<p>等待</p>}>
+        <Piv as="span">{node}</Piv>
+      </Loading>
+    ),
+    host,
+  )
+  expect(host.textContent).toBe('1')
+  node
+    .set(prefix)
+    .set(() => request.promise)
+    .set(tail)
+  flush()
+  expect(host.textContent).toBe('2')
+  expect(isPending(node)).toBe(true)
+  const complete = slice(node)
+  request.resolve(10)
+  expect(await complete).toBe(11)
+  await expect.poll(() => host.textContent).toBe('11')
+  expect(isPending(node)).toBe(false)
+  expect(prefix).toHaveBeenCalledTimes(1)
+  expect(tail).toHaveBeenCalledTimes(1)
+})
+
+test('首次等待交给Loading，真正完成undefined后正常交付', async () => {
+  const request = Promise.withResolvers<undefined>()
+  const node = createState(request.promise)
+  const host = document.body.appendChild(document.createElement('main'))
+  dispose = render(
+    () => (
+      <Loading fallback={<p>等待</p>}>
+        <span>{String(val(node))}</span>
+      </Loading>
+    ),
+    host,
+  )
+  expect(host.textContent).toBe('等待')
+  request.resolve(undefined)
+  expect(await slice(node)).toBeUndefined()
+  await expect.poll(() => host.textContent).toBe('undefined')
 })

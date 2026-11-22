@@ -176,7 +176,8 @@ test('异步容器交接 State 来源后，读取继续跟随其更新', async (
   const promiseResultProxy = toPromiseResultProxy(
     deferred.promise.then(value => ({ value })),
   ).value
-  const sourceFromProxy: Source<{ source: Source<number> } | undefined> = promiseResultProxy
+  const sourceFromProxy: Source<{ source: Source<number> } | undefined> =
+    promiseResultProxy
   const projected = state(promiseResultProxy, value => value.source)
   const source = createState(2)
   const observedValues: number[] = []
@@ -193,6 +194,7 @@ test('异步容器交接 State 来源后，读取继续跟随其更新', async (
   expectTypeOf(() => val(projected, 0)).returns.toEqualTypeOf<number>()
   expect(observedValues).toEqual([])
   expect(read).toThrow(NotReadyError)
+  expect(observedValues).toEqual([])
 
   deferred.resolve({ source })
   await promiseResultProxy

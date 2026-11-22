@@ -1,10 +1,41 @@
 /** State 的 Promise 接入沿用原生回调、等待与作用域行为。 */
-import { createMemo, createRoot, createSignal as createNativeSignal, flush, NotReadyError } from 'solid-js'
+import {
+  NotReadyError,
+  createMemo,
+  createRoot,
+  createSignal as createNativeSignal,
+  flush,
+} from 'solid-js'
 import { expect, expectTypeOf, test, vi } from 'vitest'
 import { createState } from '../state'
 import { state } from '../tools/state'
 import { val } from '../read'
-import { slice } from './slice'
+import { slice } from '../read'
+
+test('已完成派生的slice接管上游当时连通的Promise链，等待完成后交20', async () => {
+  const pending = Promise.withResolvers<number>()
+  const scope = createRoot(dispose => {
+    const upstream = state(1)
+    const derived = state(() => val(upstream) * 2)
+    return { upstream, derived, dispose }
+  })
+  try {
+    expect(val(scope.derived)).toBe(2)
+    scope.upstream.set(pending.promise)
+    let completed = false
+    const first = slice(scope.derived).then(value => {
+      completed = true
+      return value
+    })
+    await Promise.resolve()
+    expect(completed).toBe(false)
+    pending.resolve(10)
+    expect(await first).toBe(20)
+  } finally {
+    pending.resolve(10)
+    scope.dispose()
+  }
+})
 
 test('await 是一次实际读取，未消费的计算到等待时才执行并复用对象', async () => {
   let calls = 0
@@ -37,7 +68,11 @@ test('then 回调异步交付，返回值和错误恢复沿用原生 Promise', a
   expect(await pending).toBe(6)
   expect(await node.then()).toBe(3)
   const error = new Error('回调失败')
-  await expect(node.then(() => { throw error })).rejects.toBe(error)
+  await expect(
+    node.then(() => {
+      throw error
+    }),
+  ).rejects.toBe(error)
   expect(await Promise.reject(error).then(undefined, () => node)).toBe(3)
 })
 
@@ -79,7 +114,7 @@ test('pending 来源及 then 拒绝回调保留原始错误', async () => {
 test('片段等待原请求，后续写入留给当前 State 和之后的片段', async () => {
   const request = Promise.withResolvers<number>()
   const input = createState(1)
-  const node = state(() => val(input) === 1 ? request.promise : 7)
+  const node = state(() => (val(input) === 1 ? request.promise : 7))
   const waiting = slice(node)
   input.set(2)
   flush()
@@ -112,9 +147,13 @@ test('对象内部的 Promise 保持原引用，不扩大为整份对象的等�
   const request = Promise.withResolvers<number>()
   const original = { promise: request.promise }
   const node = state(original)
-  expectTypeOf<Awaited<typeof node>>().toEqualTypeOf<{ promise: Promise<number> }>()
+  expectTypeOf<Awaited<typeof node>>().toEqualTypeOf<{
+    promise: Promise<number>
+  }>()
   let fieldSettled = false
-  request.promise.then(() => { fieldSettled = true })
+  request.promise.then(() => {
+    fieldSettled = true
+  })
   const value = await node
   expect(value).toBe(original)
   expect(value.promise).toBe(request.promise)
@@ -160,20 +199,23 @@ test('pending 根节点片段固定原 Promise，后续写入留在当前节点'
   expect(val(node)).toBe(7)
 })
 
-test.each(['直接切片', '预读等待'] as const)('%s 后并行片段复用已访问的 pending 函数来源', async mode => {
-  const request = Promise.withResolvers<number>()
-  const input = createState(request.promise)
-  const node = state(() => val(input))
-  if (mode === '预读等待') expect(() => val(node)).toThrow(NotReadyError)
-  const first = slice(node)
-  const second = slice(node)
-  input.set(7)
-  flush()
-  request.resolve(3)
-  expect(await first).toBe(3)
-  expect(await second).toBe(3)
-  expect(val(node)).toBe(7)
-})
+test.each(['直接切片', '预读当前值'] as const)(
+  '%s 后尚未返回的原生来源恢复读取当前输入',
+  async mode => {
+    const request = Promise.withResolvers<number>()
+    const input = createState(request.promise)
+    const node = state(() => val(input))
+    if (mode === '预读当前值') expect(() => val(node)).toThrow(NotReadyError)
+    const first = slice(node)
+    const second = slice(node)
+    input.set(7)
+    flush()
+    request.resolve(3)
+    expect(await first).toBe(7)
+    expect(await second).toBe(7)
+    expect(val(node)).toBe(7)
+  },
+)
 
 test('显式 mapper 的并行片段固定原上游队列', async () => {
   const request = Promise.withResolvers<number>()
@@ -191,24 +233,23 @@ test('显式 mapper 的并行片段固定原上游队列', async () => {
   expect(mapper).toHaveBeenCalledTimes(2)
 })
 
-test('同一请求成功后，片段与 val 共享对象且不再计算', async () => {
+test('原生来源等待完成后生成对象，并行片段共享成功结果', async () => {
   const request = Promise.withResolvers<number>()
   const input = createState(request.promise)
   const compute = vi.fn(() => ({ value: val(input) }))
   const node = state(compute)
-  const first = slice(node)
-  const second = slice(node)
+  const firstSlice = slice(node)
+  const secondSlice = slice(node)
+  expect(() => val(node)).toThrow(NotReadyError)
   request.resolve(3)
-  const result = await first
-  expect(await second).toBe(result)
+  const first = await firstSlice
+  expect(first).toEqual({ value: 3 })
+  expect(await secondSlice).toBe(first)
+  expect(val(node)).toBe(first)
+  expect(await slice(node)).toBe(first)
   const completedCalls = compute.mock.calls.length
-  expect(val(node)).toBe(result)
-  expect(await slice(node)).toBe(result)
+  expect(val(node)).toBe(first)
   expect(compute).toHaveBeenCalledTimes(completedCalls)
-  input.set(7)
-  flush()
-  expect(val(node)).toEqual({ value: 7 })
-  expect(val(node)).not.toBe(result)
 })
 
 test('相对更新步骤的片段在原请求完成后只成功计算一次', async () => {
@@ -225,12 +266,60 @@ test('相对更新步骤的片段在原请求完成后只成功计算一次', as
   expect(update).toHaveBeenCalledTimes(1)
 })
 
+test.each(['下次 val', '第二次 slice'] as const)(
+  '第一次读取不接管后来追加的待办，由%s接管',
+  async consumeLate => {
+    const request = Promise.withResolvers<number>()
+    const node = createState(1)
+    const prefix = vi.fn((value: number) => value + 1)
+    const pending = vi.fn(() => request.promise)
+    const suffix = vi.fn((value: number) => value + 1)
+    const late = vi.fn((value: number) => value + 100)
+    node.set(prefix).set(pending).set(suffix)
+    expect(val(node)).toBe(2)
+    const first = slice(node)
+    node.set(late)
+    expect(late).not.toHaveBeenCalled()
+    const second = consumeLate === '第二次 slice' ? slice(node) : undefined
+    expect(late).not.toHaveBeenCalled()
+    request.resolve(10)
+    expect(await first).toBe(11)
+    if (second) expect(await second).toBe(111)
+    else expect(late).not.toHaveBeenCalled()
+    expect(val(node)).toBe(111)
+    expect(prefix).toHaveBeenCalledTimes(1)
+    expect(pending).toHaveBeenCalledTimes(1)
+    expect(suffix).toHaveBeenCalledTimes(1)
+    expect(late).toHaveBeenCalledTimes(1)
+  },
+)
+
+test('Promise 直接写入保留完成值，替换旧请求和未接管待办', async () => {
+  const oldRequest = Promise.withResolvers<number>()
+  const replacement = Promise.withResolvers<number>()
+  const node = createState(1)
+  const oldSuffix = vi.fn((value: number) => value + 1)
+  const abandoned = vi.fn((value: number) => value + 100)
+  node.set(() => oldRequest.promise).set(oldSuffix)
+  const first = slice(node)
+  node.set(abandoned).set(replacement.promise)
+  expect(val(node)).toBe(1)
+  const second = slice(node)
+  replacement.resolve(20)
+  oldRequest.resolve(10)
+  expect(await second).toBe(20)
+  expect(await first).toBe(11)
+  expect(val(node)).toBe(20)
+  expect(oldSuffix).toHaveBeenCalledTimes(1)
+  expect(abandoned).not.toHaveBeenCalled()
+})
+
 test('旧片段的 mapper 返回来源时，不接管当前节点的观察', async () => {
   const request = Promise.withResolvers<number>()
   const input = createState(request.promise)
   const first = createState(10)
   const second = createState(20)
-  const node = state(input, value => value === 3 ? first : second)
+  const node = state(input, value => (value === 3 ? first : second))
   const part = slice(node)
   input.set(7)
   flush()
@@ -245,53 +334,62 @@ test('旧片段的 mapper 返回来源时，不接管当前节点的观察', asy
   expect(val(node)).toBe(21)
 })
 
-test('函数分支切换后，旧片段迟到不覆盖当前分支', async () => {
+test('尚未成功返回的原生函数挂起后按当前分支恢复', async () => {
   const request = Promise.withResolvers<number>()
   const selected = createState(true)
   const first = createState(request.promise)
   const second = createState(20)
-  const node = state(() => val(selected) ? val(first) : val(second))
+  const node = state(() => (val(selected) ? val(first) : val(second)))
   const part = slice(node)
   selected.set(false)
   flush()
   expect(val(node)).toBe(20)
   request.resolve(3)
-  expect(await part).toBe(3)
+  expect(await part).toBe(20)
   expect(val(node)).toBe(20)
   first.set(11)
   flush()
   expect(val(node)).toBe(20)
 })
 
-test('同步计算错误通过 rejected Promise 交付，不同步抛出', async () => {
-  const error = new Error('同步计算失败')
-  const node = state(() => { throw error })
-  let promise!: Promise<never>
-  expect(() => { promise = slice(node) }).not.toThrow()
-  await expect(promise).rejects.toBe(error)
-})
+test.each(['初始函数', '更新函数'] as const)(
+  '%s的同步错误由片段拒绝，重复读取不重跑同项',
+  async kind => {
+    const error = new Error('同步计算失败')
+    let calls = 0
+    const compute = (): number => {
+      calls++
+      throw error
+    }
+    const node =
+      kind === '初始函数' ? state(compute) : createState(1).set(compute)
+    let promise!: Promise<number>
+    expect(() => {
+      promise = slice(node)
+    }).not.toThrow()
+    await expect(promise).rejects.toBe(error)
+    expect(calls).toBe(1)
+    await expect(slice(node)).rejects.toBe(error)
+    expect(calls).toBe(1)
+    expect(() => val(node)).toThrow('同步计算失败')
+    expect(calls).toBe(1)
+  },
+)
 
-test('同一未完成计算的并行片段复用 producer，就绪时仅执行一次原生重试', async () => {
+test('原生来源读取未就绪依赖时挂起，就绪后恢复正常计算', async () => {
   const request = Promise.withResolvers<number>()
-  const scope = createRoot(dispose => {
-    const input = createState(request.promise)
-    const calculate = vi.fn(() => val(input))
-    return { node: state(calculate), calculate, dispose }
-  })
-  try {
-    expect(scope.calculate).not.toHaveBeenCalled()
-    const first = slice(scope.node)
-    expect(scope.calculate).toHaveBeenCalledTimes(1)
-    const second = slice(scope.node)
-    expect(scope.calculate).toHaveBeenCalledTimes(1)
-    request.resolve(3)
-    expect(await first).toBe(3)
-    expect(await second).toBe(3)
-    expect(scope.calculate).toHaveBeenCalledTimes(2)
-    expect(val(scope.node)).toBe(3)
-    expect(await slice(scope.node)).toBe(3)
-    expect(scope.calculate).toHaveBeenCalledTimes(2)
-  } finally { scope.dispose() }
+  const input = createState(request.promise)
+  const calculate = vi.fn(() => val(input) * 2)
+  const node = state(calculate)
+  expect(calculate).not.toHaveBeenCalled()
+  expect(() => val(node)).toThrow(NotReadyError)
+  const first = slice(node)
+  request.resolve(3)
+  expect(await first).toBe(6)
+  expect(val(node)).toBe(6)
+  const completedCalls = calculate.mock.calls.length
+  expect(await slice(node)).toBe(6)
+  expect(calculate).toHaveBeenCalledTimes(completedCalls)
 })
 
 test('函数返回 State 的并行片段固定同一工作，不改选后来切换的分支', async () => {
@@ -300,7 +398,7 @@ test('函数返回 State 的并行片段固定同一工作，不改选后来切�
     const choose = createState(true)
     const first = createState(request.promise)
     const second = state(7)
-    const node = state(() => val(choose) ? first : second)
+    const node = state(() => (val(choose) ? first : second))
     return { choose, first, node, dispose }
   })
   try {
@@ -316,7 +414,9 @@ test('函数返回 State 的并行片段固定同一工作，不改选后来切�
     scope.first.set(4)
     flush()
     expect(val(scope.node)).toBe(7)
-  } finally { scope.dispose() }
+  } finally {
+    scope.dispose()
+  }
 })
 
 test('相对更新等待 State 完成后继续后继，当前值与片段共同得到最终结果', async () => {
@@ -344,36 +444,29 @@ test('相对更新等待 State 完成后继续后继，当前值与片段共同�
     expect(first).toHaveBeenCalledTimes(1)
     expect(pending).toHaveBeenCalledTimes(1)
     expect(last).toHaveBeenCalledTimes(1)
-  } finally { scope.dispose() }
+  } finally {
+    scope.dispose()
+  }
 })
 
-test('嵌套等待首次完成仍是同一工作，片段和当前值共享成功对象', async () => {
+test('嵌套原生来源等待完成，并行片段共享同一个成功对象', async () => {
   const request = Promise.withResolvers<number>()
-  const scope = createRoot(dispose => {
-    const input = state(request.promise)
-    const calculateChild = vi.fn(() => val(input))
-    const child = state(calculateChild)
-    const calculateParent = vi.fn(() => ({ n: val(child) }))
-    return { node: state(calculateParent), calculateChild, calculateParent, dispose }
-  })
-  try {
-    const first = slice(scope.node)
-    const second = slice(scope.node)
-    expect(scope.calculateChild).toHaveBeenCalledTimes(1)
-    expect(scope.calculateParent).toHaveBeenCalledTimes(1)
-    request.resolve(3)
-    const firstResult = await first
-    const secondResult = await second
-    flush()
-    expect(firstResult).toEqual({ n: 3 })
-    expect(secondResult).toBe(firstResult)
-    expect(val(scope.node)).toBe(firstResult)
-    expect(await slice(scope.node)).toBe(firstResult)
-    expect(scope.calculateChild).toHaveBeenCalledTimes(2)
-    expect(scope.calculateParent).toHaveBeenCalledTimes(2)
-  } finally { scope.dispose() }
+  const input = state(request.promise)
+  const child = state(() => val(input))
+  const calculateParent = vi.fn(() => ({ n: val(child) }))
+  const node = state(calculateParent)
+  const first = slice(node)
+  const second = slice(node)
+  expect(() => val(node)).toThrow(NotReadyError)
+  request.resolve(3)
+  const firstResult = await first
+  expect(firstResult).toEqual({ n: 3 })
+  expect(await second).toBe(firstResult)
+  expect(val(node)).toBe(firstResult)
+  const completedCalls = calculateParent.mock.calls.length
+  expect(await slice(node)).toBe(firstResult)
+  expect(calculateParent).toHaveBeenCalledTimes(completedCalls)
 })
-
 
 test('原生分支更新不提前生产 Promise，两个静态片段各自等待原请求', async () => {
   const firstRequest = Promise.withResolvers<number>()
@@ -404,5 +497,7 @@ test('原生分支更新不提前生产 Promise，两个静态片段各自等待
     expect(val(scope.node)).toBe(7)
     expect(await slice(scope.node)).toBe(7)
     expect(calls).toBe(2)
-  } finally { scope.dispose() }
+  } finally {
+    scope.dispose()
+  }
 })

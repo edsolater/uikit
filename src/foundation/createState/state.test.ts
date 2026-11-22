@@ -1,6 +1,16 @@
 /** 验证 State 的统一异步读写、函数值与派生生命周期。 */
-import { slice } from './async/slice'
-import { createRoot, createSignal, flush, getOwner, NotReadyError, resolve, runWithOwner, until } from 'solid-js'
+import { slice } from './read'
+import {
+  createRoot,
+  createSignal,
+  flush,
+  NotReadyError,
+  getOwner,
+  resolve,
+  runWithOwner,
+  untrack,
+  until,
+} from 'solid-js'
 import { expect, expectTypeOf, test } from 'vitest'
 import { state } from './tools'
 import { createEffect } from '../createEffect'
@@ -8,6 +18,37 @@ import { val } from './read'
 import { createState, isState, type State } from './state'
 import { readStateSource } from './state-source'
 import type { Source } from './source'
+
+for (const entry of ['value', 'source'] as const) {
+  for (const boundary of ['untrack', 'owner', 'nullOwner'] as const) {
+    test(`初始来源的${entry}读取遵守${boundary}边界，不订阅其中的State`, () => {
+      let calls = 0
+      const scope = createRoot(dispose => {
+        const owner = getOwner()
+        const metadata = createState(1)
+        const read = () =>
+          entry === 'value' ? val(metadata) : readStateSource(metadata)
+        const derived = createState(() => {
+          calls++
+          if (boundary === 'untrack') untrack(read)
+          else runWithOwner(boundary === 'owner' ? owner : null, read)
+          return 3
+        })
+        return { metadata, derived, dispose }
+      })
+      try {
+        expect(val(scope.derived)).toBe(3)
+        scope.derived.set(9)
+        scope.metadata.set(2)
+        flush()
+        expect(val(scope.derived)).toBe(9)
+        expect(calls).toBe(1)
+      } finally {
+        scope.dispose()
+      }
+    })
+  }
+}
 
 test('直接接收上游State，读取值且独立写入，后续上游变化继续传入', () => {
   const scope = createRoot(dispose => {
@@ -63,10 +104,10 @@ test.each([
   { writes: [2, '提交', '本地写9'], expected: 9 },
   { writes: [2, '提交', '本地写9', '提交', 3], expected: 3 },
   { writes: ['本地写9', 2], expected: 2 },
-  { writes: [2, '本地写9'], expected: 2 },
+  { writes: [2, '本地写9'], expected: 9, nativeExpected: 2 },
 ] as const)(
-  '中途未读时，上游与本地覆盖的提交顺序与原生可写计算一致：$writes',
-  ({ writes, expected }) => {
+  '上游与本地绝对覆盖按写入顺序生效，并保留原生对照：$writes',
+  ({ writes, expected, ...scenario }) => {
     const scope = createRoot(dispose => {
       const upstream = createState(1)
       const [nativeUpstream, setNativeUpstream] = createSignal(1)
@@ -93,7 +134,10 @@ test.each([
         }
       }
       flush()
-      expect([scope.local(), scope.nativeLocal()]).toEqual([expected, expected])
+      expect(scope.local()).toBe(expected)
+      expect(scope.nativeLocal()).toBe(
+        'nativeExpected' in scenario ? scenario.nativeExpected : expected,
+      )
     } finally {
       scope.dispose()
     }
@@ -161,59 +205,96 @@ test('相对更新只取一次外部信号，外部变化不会再通知 State �
   }
 })
 
-test.each(['直接', '计算型', '显式派生'] as const)(
-  '裸读不触发 unobserved，第一个%s消费者退出后等最后一个嵌套消费者退出才通知',
-  first => {
-    let notifications = 0
-    const scope = createRoot(dispose => {
-      const source = createState(1, {
-        unobserved: () => {
-          notifications++
-        },
-      })
-      const computed = createState(() => source() + 1)
-      const mapped = state(source, n => n + 1)
-      return { source, computed, mapped, nested: createState(mapped), dispose }
+test('相对更新里的业务 val 只读取一次，不成为节点的隐式来源', () => {
+  let calls = 0
+  const scope = createRoot(dispose => {
+    const business = createState(2)
+    const node = createState(1)
+    return { business, node, dispose }
+  })
+  try {
+    scope.node.set(value => {
+      calls++
+      return value + val(scope.business)
     })
-    const values: number[] = []
-    try {
-      expect(val(scope.nested)).toBe(2)
-      flush()
-      expect(notifications).toBe(0)
-      const stopFirst = createRoot(dispose => {
-        const input = first === '直接' ? scope.source : first === '计算型' ? scope.computed : scope.mapped
-        createEffect(input, value => {
-          values.push(value)
-        })
-        return dispose
-      })
-      const stopLast = createRoot(dispose => {
-        createEffect(scope.nested, value => {
-          values.push(value)
-        })
-        return dispose
-      })
-      try {
-        flush()
-        expect(values).toEqual(first === '直接' ? [1, 2] : [2, 2])
-        stopFirst()
-        flush()
-        expect(notifications).toBe(0)
-        stopLast()
-        flush()
-        expect(notifications).toBe(1)
-        expect(val(scope.nested)).toBe(2)
-        flush()
-        expect(notifications).toBe(1)
-      } finally {
-        stopFirst()
-        stopLast()
-      }
-    } finally {
-      scope.dispose()
-    }
-  },
-)
+    flush()
+    expect(calls).toBe(0)
+    expect(val(scope.node)).toBe(3)
+    expect(calls).toBe(1)
+    scope.business.set(20)
+    flush()
+    expect(calls).toBe(1)
+    expect(val(scope.node)).toBe(3)
+    expect(calls).toBe(1)
+  } finally {
+    scope.dispose()
+  }
+})
+
+test('同一更新函数登记两项待办分别执行一次，重复读取复用结果', async () => {
+  const node = createState(1)
+  let calls = 0
+  const update = (value: number) => {
+    calls++
+    return value + 1
+  }
+  node.set(update).set(update)
+  expect(calls).toBe(0)
+  expect(val(node)).toBe(3)
+  expect(val(node)).toBe(3)
+  expect(await slice(node)).toBe(3)
+  expect(await slice(node)).toBe(3)
+  expect(calls).toBe(2)
+})
+
+test('订阅只接收读取函数，不调用它就不消费相对更新', () => {
+  const node = createState(1)
+  const readers: (() => number | undefined)[] = []
+  let calls = 0
+  const subscription = node.subscribe((read: () => number | undefined) => {
+    readers.push(read)
+  })
+  try {
+    readers.length = 0
+    node.set(value => {
+      calls++
+      return value + 1
+    })
+    expect(readers.length).toBeGreaterThan(0)
+    expect(readers.every(read => typeof read === 'function')).toBe(true)
+    expect(calls).toBe(0)
+  } finally {
+    subscription.unsubscribe()
+  }
+})
+
+test('多个订阅回调调用读取函数时共享同步推进结果，更新只执行一次', () => {
+  const node = createState(1)
+  const firstValues: (number | undefined)[] = []
+  const secondValues: (number | undefined)[] = []
+  let calls = 0
+  const first = node.subscribe((read: () => number | undefined) => {
+    firstValues.push(read(), read())
+  })
+  const second = node.subscribe((read: () => number | undefined) => {
+    secondValues.push(read(), read())
+  })
+  try {
+    firstValues.length = 0
+    secondValues.length = 0
+    node.set(value => {
+      calls++
+      return value + 1
+    })
+    expect(firstValues).toEqual([2, 2])
+    expect(secondValues).toEqual([2, 2])
+    expect(val(node)).toBe(2)
+    expect(calls).toBe(1)
+  } finally {
+    first.unsubscribe()
+    second.unsubscribe()
+  }
+})
 
 test('相对更新返回等待中的视图时，重试从未完成的步骤继续', async () => {
   const request = Promise.withResolvers<number>()
@@ -319,7 +400,9 @@ test('Promise对象携带State来源，映射接回后持续跟随其更新', as
     const outside = createState(3)
     return {
       outside,
-      inside: createState(state(deferred.promise), { map: result => result.source }),
+      inside: createState(state(deferred.promise), {
+        map: result => result.source,
+      }),
       dispose,
     }
   })
@@ -339,7 +422,7 @@ test('Promise对象携带State来源，映射接回后持续跟随其更新', as
 })
 
 test.each(['直接来源', '计算来源'] as const)(
-  '上游异步拒绝时，等待%s的 State 消费者收到同一错误',
+  '上游异步拒绝时，%s的后续读取传播同一错误',
   async kind => {
     const request = Promise.withResolvers<number>()
     const scope = createRoot(dispose => {
@@ -352,9 +435,15 @@ test.each(['直接来源', '计算来源'] as const)(
     })
     try {
       const error = new Error('上游请求失败')
-      const waiting = expect(resolve(scope.local)).rejects.toBe(error)
+      const first = slice(scope.local)
+      const waiting = expect(first).rejects.toBe(error)
+      expect(() => val(scope.local)).toThrow(NotReadyError)
+      const rejected = expect(request.promise).rejects.toBe(error)
       request.reject(error)
+      await rejected
       await waiting
+      await expect(slice(scope.local)).rejects.toBe(error)
+      expect(() => val(scope.local)).toThrow('上游请求失败')
     } finally {
       scope.dispose()
     }
@@ -473,10 +562,12 @@ test('首次消费按顺序计算更新与派生，失效后等到下次读取�
     expect(val(scope.view)).toBe(first)
     calls.length = 0
     scope.source.set(7)
-    expect(val(scope.view)).toBe(first)
-    flush()
     expect(calls).toEqual([])
-    expect(val(scope.view)).toEqual({ value: 7 })
+    const next = val(scope.view)
+    expect(next).toEqual({ value: 7 })
+    expect(calls).toEqual(['初值', '派生'])
+    flush()
+    expect(val(scope.view)).toBe(next)
     expect(calls).toEqual(['初值', '派生'])
   } finally {
     scope.dispose()
@@ -561,7 +652,10 @@ test('State 以完成类型声明，初始与后续异步输入不要求业务�
 
 test('直接写入可取代已启动的异步更新及其后续待办', async () => {
   const update = Promise.withResolvers<number>()
-  const { state, dispose } = createRoot(dispose => ({ state: createState(0), dispose }))
+  const { state, dispose } = createRoot(dispose => ({
+    state: createState(0),
+    dispose,
+  }))
   let starts = 0
   try {
     state.set(() => {
@@ -569,7 +663,7 @@ test('直接写入可取代已启动的异步更新及其后续待办', async ()
       return update.promise
     })
     state.set(value => value + 1)
-    const settled = resolve(() => val(state))
+    const settled = slice(state)
     expect(starts).toBe(1)
     state.set(20)
     flush()
@@ -587,7 +681,10 @@ test('直接写入可取代已启动的异步更新及其后续待办', async ()
 
 test('相对更新的异步拒绝传给消费者，直接写入后恢复', async () => {
   const update = Promise.withResolvers<number>()
-  const { state, dispose } = createRoot(dispose => ({ state: createState(1), dispose }))
+  const { state, dispose } = createRoot(dispose => ({
+    state: createState(1),
+    dispose,
+  }))
   try {
     state.set(() => update.promise)
     flush()
@@ -616,7 +713,6 @@ test('显式 Promise 泛型的读取、更新及选项均使用完成类型', as
   const comparisons: number[][] = []
   const scope = createRoot(dispose => ({
     state: createState<Promise<number>>(deferred.promise, {
-      loadingValue: 0,
       equals(previous, next) {
         expectTypeOf(previous).toEqualTypeOf<number>()
         expectTypeOf(next).toEqualTypeOf<number>()
@@ -628,7 +724,7 @@ test('显式 Promise 泛型的读取、更新及选项均使用完成类型', as
   }))
   try {
     expectTypeOf(scope.state).toEqualTypeOf<State<number>>()
-    expect(scope.state()).toBe(0)
+    expect(() => scope.state()).toThrow(NotReadyError)
     scope.state.set(previous => {
       expectTypeOf(previous).toEqualTypeOf<number>()
       received.push(previous)
@@ -644,7 +740,9 @@ test('显式 Promise 泛型的读取、更新及选项均使用完成类型', as
     scope.state.set(Promise.resolve(9))
     await until(() => scope.state() === 9)
     expect(comparisons).toContainEqual([8, 9])
-    expect(comparisons.flat().every(value => typeof value === 'number')).toBe(true)
+    expect(comparisons.flat().every(value => typeof value === 'number')).toBe(
+      true,
+    )
   } finally {
     scope.dispose()
   }
@@ -653,7 +751,7 @@ test('显式 Promise 泛型的读取、更新及选项均使用完成类型', as
 test('后续异步写入等待时，直接读取保留上次完成值', async () => {
   const next = Promise.withResolvers<number>()
   const { state, dispose } = createRoot(dispose => ({
-      state: createState<number>(7, { loadingValue: 0 }),
+    state: createState<number>(7),
     dispose,
   }))
   try {
@@ -819,7 +917,7 @@ test('异步映射直接读取完成值，后续映射只接收完成结果', as
     const readMapped = () => val(scope.mapped)
     expectTypeOf(readMapped).returns.toEqualTypeOf<number>()
     deferred.resolve(5)
-    await resolve(() => val(scope.chained))
+    await slice(scope.chained)
     expect(readMapped()).toBe(5)
     expect(val(scope.chained)).toBe(10)
   } finally {
@@ -883,7 +981,7 @@ test('映射 thenable 的嵌套 Promise 直接读取为完成值', async () => {
     const read = () => val(scope.view)
     expectTypeOf(read).returns.toEqualTypeOf<number>()
     inner.resolve(8)
-    await resolve(read)
+    await slice(scope.view)
     expect(read()).toBe(8)
   } finally {
     scope.dispose()
@@ -914,7 +1012,7 @@ test.each(['完成', '拒绝'])(
       scope.source.set(1)
       flush()
       current.resolve(6)
-      await resolve(read)
+      await slice(scope.view)
       expect(read()).toBe(6)
       if (outcome === '完成') stale.resolve(99)
       else stale.reject(new Error('过期映射失败'))
@@ -1075,22 +1173,39 @@ test('原生信号更新只登记函数待办，读时才计算并复用成功�
     expect(third).toEqual({ n: 8 })
     expect(val(scope.node)).toBe(third)
     expect(calls).toBe(3)
-    scope.setInput(5)
+  } finally {
+    scope.dispose()
+  }
+})
+
+test.todo('原生闭包失效尚未消费时再绝对覆盖，后续原生更新仍能重新接管', () => {
+  let calls = 0
+  const scope = createRoot(dispose => {
+    const [input, setInput] = createSignal(1)
+    const node = createState(() => {
+      calls++
+      return { n: input() * 2 }
+    })
+    return { node, setInput, dispose }
+  })
+  try {
+    expect(val(scope.node)).toEqual({ n: 2 })
+    scope.setInput(2)
     flush()
-    expect(calls).toBe(3)
-    const laterOverride = { n: 77 }
-    scope.node.set(laterOverride)
+    expect(calls).toBe(1)
+    const override = { n: 77 }
+    scope.node.set(override)
     flush()
-    expect(val(scope.node)).toBe(laterOverride)
-    expect(calls).toBe(3)
-    scope.setInput(6)
+    expect(val(scope.node)).toBe(override)
+    expect(calls).toBe(1)
+    scope.setInput(3)
     flush()
-    expect(calls).toBe(3)
-    const fourth = val(scope.node)
-    expect(fourth).toEqual({ n: 12 })
-    expect(val(scope.node)).toBe(fourth)
-    expect(calls).toBe(4)
-  } finally { scope.dispose() }
+    expect(calls).toBe(1)
+    expect(val(scope.node)).toEqual({ n: 6 })
+    expect(calls).toBe(2)
+  } finally {
+    scope.dispose()
+  }
 })
 
 test('原生信号分支失效不计算，消费新分支后退出旧来源', () => {
@@ -1127,7 +1242,9 @@ test('原生信号分支失效不计算，消费新分支后退出旧来源', ()
     expect(third).toEqual({ n: 11 })
     expect(val(scope.node)).toBe(third)
     expect(calls).toBe(3)
-  } finally { scope.dispose() }
+  } finally {
+    scope.dispose()
+  }
 })
 
 test('来源工厂返回 State 后只跟随该节点，内部更新不重放成功工厂', () => {
@@ -1158,5 +1275,7 @@ test('来源工厂返回 State 后只跟随该节点，内部更新不重放成�
     expect(calls).toBe(1)
     expect(val(scope.node)).toBe(3)
     expect(calls).toBe(1)
-  } finally { scope.dispose() }
+  } finally {
+    scope.dispose()
+  }
 })

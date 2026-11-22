@@ -1,9 +1,10 @@
-import { createRoot, flush, NotReadyError, resolve } from 'solid-js'
+import { NotReadyError, createRoot, flush } from 'solid-js'
 import { expect, expectTypeOf, test } from 'vitest'
 import { createState, type State } from '../state'
 import { val } from '../read'
 import type { Source } from '../source'
 import { state } from './state'
+import { slice } from '../read'
 
 test('state 将来源转成可写节点，并保留已有节点的身份和类型', () => {
   const existing = Object.assign(createState(1), { label: '数量' })
@@ -27,10 +28,13 @@ test('函数来源按需计算对象并缓存，上游更新后才产生新结�
       calls++
       return { count: val(source) }
     })
-    const mapped = state(() => val(source), value => {
-      expectTypeOf(value).toEqualTypeOf<number>()
-      return value * 2
-    })
+    const mapped = state(
+      () => val(source),
+      value => {
+        expectTypeOf(value).toEqualTypeOf<number>()
+        return value * 2
+      },
+    )
     return { source, node, mapped, calls: () => calls, dispose }
   })
   try {
@@ -60,10 +64,12 @@ test('默认值节点可以独立写入，函数默认值仅在选中时计算�
     const source = createState<number | undefined>(1)
     const fallback = createState(4)
     let calls = 0
-    const node = state(source, { defaultValue: () => {
-      calls++
-      return val(fallback)
-    } })
+    const node = state(source, {
+      defaultValue: () => {
+        calls++
+        return val(fallback)
+      },
+    })
     return { source, fallback, node, calls: () => calls, dispose }
   })
   try {
@@ -116,10 +122,10 @@ test('等待 Promise 完成后才对最终值应用默认，包括完成为 Stat
   const view = state(deferred.promise, { defaultValue: '完成默认' })
   expect(() => val(view)).toThrow(NotReadyError)
   deferred.resolve(state(undefined))
-  await resolve(() => val(view))
+  await slice(view)
   expect(val(view)).toBe('完成默认')
   const plain = state(Promise.resolve(undefined), { defaultValue: '默认' })
-  await resolve(() => val(plain))
+  await slice(plain)
   expect(val(plain)).toBe('默认')
 })
 

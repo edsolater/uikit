@@ -4,7 +4,7 @@
  */
 import { expect, test } from 'vitest'
 import { NotReadyError, resolve } from 'solid-js'
-import { state } from '../tools/state'
+import { state } from './tools/state'
 
 interface Deferred<V> {
   promise: Promise<V>
