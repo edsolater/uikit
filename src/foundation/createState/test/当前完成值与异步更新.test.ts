@@ -1,11 +1,12 @@
 /** 完成值与待办独立的公开行为；检查回调执行与对象身份，不观察私有队列。 */
 import { NotReadyError, createRoot, flush, until } from 'solid-js'
 import { expect, expectTypeOf, test, vi } from 'vitest'
-import { createState, type State } from './state'
-import { state } from './tools/state'
-import { val } from './read'
-import { slice } from './read'
-import { createEffect } from '../createEffect'
+import { createState } from '../tools/createState'
+import type { State } from '../state'
+import { state } from '../tools/state'
+import { val } from '../read'
+import { slice } from '../read'
+import { createEffect } from '../../createEffect'
 
 async function expectPending(promise: PromiseLike<unknown>) {
   const settled = vi.fn()

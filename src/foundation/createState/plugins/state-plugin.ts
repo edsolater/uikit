@@ -184,10 +184,18 @@ export type InstalledPluginMembers<Value, Plugins extends StatePlugin<Value>[]> 
     ? StatePluginMembers<Value, First> & InstalledPluginMembers<Value, Rest>
     : unknown
 
+/** 注册完成值的变更监听，接收宿主实际提交的前后两项。 */
+type ObserveCommits<T> = (listener: (previous: T, current: T) => void) => void
+
 /**
  * 把插件生成的成员安装到原 State，保留成员的访问器等属性描述符。
+ * 显式提供提交监听时，历史直接接收提交结果，安装插件不会读取待办值。
  */
-export function installStatePlugins<T>(state: State<T>, plugins: StatePlugin<T>[]): void {
+export function installStatePlugins<T>(
+  state: State<T>,
+  plugins: StatePlugin<T>[],
+  observeCommits?: ObserveCommits<T>,
+): void {
   /** 本次安装共用的宿主上下文，插件通过它读取宿主和累积生效值。 */
   const context: StatePluginContext<T> = {
     /**
@@ -198,12 +206,41 @@ export function installStatePlugins<T>(state: State<T>, plugins: StatePlugin<T>[
     /**
      * 读取该宿主的生效值并累积插件结果。
      */
-    trackChanges: (initial, reduce) => trackStateChanges(state.accessor, initial, reduce),
+    trackChanges: observeCommits
+      ? (initial, reduce) => trackStateCommits(observeCommits, initial, reduce)
+      : (initial, reduce) => trackStateChanges(state.accessor, initial, reduce),
   }
 
   /** plugin 是当前要执行并安装到宿主的插件。 */
   for (const plugin of plugins) {
     Object.defineProperties(state, Object.getOwnPropertyDescriptors(plugin.exec(context)))
+  }
+}
+
+/**
+ * 累积宿主实际提交的前后值。读取累积结果时跟踪提交变化。
+ */
+function trackStateCommits<T, R>(
+  observeCommits: ObserveCommits<T>,
+  initial: R,
+  reduce: (previous: T, current: T, result: R) => R,
+): () => R {
+  /** 每次提交归约后的最新结果，供同步读取。 */
+  let result = initial
+
+  /** 提交的响应式通知，读取端与结果保存在同一插件实例中。 */
+  const [trackCommit, notifyCommit] = createSignal(0, {
+    equals: false,
+    ownedWrite: true,
+  })
+
+  observeCommits((previous, current) => {
+    result = untrack(() => reduce(previous, current, result))
+    notifyCommit(0)
+  })
+  return () => {
+    trackCommit()
+    return result
   }
 }
 

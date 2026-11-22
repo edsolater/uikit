@@ -16,8 +16,226 @@ import { expect, expectTypeOf, test } from 'vitest'
 import { state } from './tools'
 import { createEffect } from '../createEffect'
 import { val } from './read'
-import { createState, isState, type State } from './state'
+import { createState } from './tools/createState'
+import { isState } from './tools/isState'
+import type { State } from './state'
+import { stateHistoryStack } from './plugins/stateHistoryStack'
 import type { Source } from './source'
+
+test('构造计算只取得一次初值，第一次读取用给定值覆盖并记录前值', () => {
+  /** 构造计算读取的上游状态。 */
+  const count = createState(3)
+
+  /** 构造计算的执行次数。 */
+  let computeCalls = 0
+
+  /** 构造先得到 3，第一次读取再消费给定的 10。 */
+  const local = createState(10, {
+    compute: () => {
+      computeCalls++
+      return val(count)
+    },
+    plugin: [stateHistoryStack],
+  })
+
+  expect(computeCalls).toBe(1)
+  expect(val(local)).toBe(10)
+  flush()
+  expect(local.prev).toBe(3)
+
+  count.set(4)
+  flush()
+  expect(val(local)).toBe(10)
+  expect(local.prev).toBe(3)
+  expect(computeCalls).toBe(1)
+})
+
+test('构造计算按顺序读取 State 元组，后续写入不重新计算', () => {
+  /** 元组中的数值状态。 */
+  const count = createState(3)
+
+  /** 元组中的文本状态。 */
+  const label = createState('初始')
+
+  /** 只取得构造阶段快照的 State。 */
+  const local = createState(undefined, { compute: [count, label] })
+
+  expectTypeOf(local).toEqualTypeOf<State<[number, string]>>()
+  count.set(10)
+  flush()
+  expect(val(local)).toEqual([3, '初始'])
+})
+
+test('构造阶段发起的异步计算不能覆盖先完成的读取写入', async () => {
+  /** 等待中的构造结果。 */
+  const request = Promise.withResolvers<number>()
+
+  /** 验证异步计算是否在构造中开始。 */
+  let computeCalls = 0
+
+  /** 读取时直接写入的 10 可以先于构造结果完成。 */
+  const local = createState(10, {
+    compute: async () => {
+      computeCalls++
+      return request.promise
+    },
+  })
+
+  expect(computeCalls).toBe(1)
+  expect(val(local)).toBe(10)
+  request.resolve(3)
+  expect(await request.promise).toBe(3)
+  await Promise.resolve()
+  flush()
+  expect(await slice(local)).toBe(10)
+  expect(computeCalls).toBe(1)
+})
+
+test('主动写入先完成时，当前值转向写入结果并保留到旧构造请求完成后', async () => {
+  /** 尚未完成的构造结果。 */
+  const request = Promise.withResolvers<number>()
+
+  /** 构造工作与后续写入共用的实例。 */
+  const local = createState(10, { compute: request.promise })
+
+  local.set(7)
+  flush()
+  expect(val(local)).toBe(7)
+  request.resolve(3)
+  await request.promise
+  flush()
+  expect(await slice(local)).toBe(7)
+})
+
+test('先完成的构造结果可以在异步副作用等待期间读取', async () => {
+  /** 独立完成的构造请求。 */
+  const compute = Promise.withResolvers<number>()
+
+  /** 首次读取时接管的副作用请求。 */
+  const effect = Promise.withResolvers<number>()
+
+  /** 两项异步工作分别交付构造值和覆盖值。 */
+  const local = createState(effect.promise, { compute: compute.promise })
+
+  /** 切片固定请求中的副作用结果。 */
+  const pending = slice(local)
+
+  compute.resolve(3)
+  await compute.promise
+  flush()
+  expect(val(local)).toBe(3)
+
+  effect.resolve(10)
+  expect(await pending).toBe(10)
+  expect(val(local)).toBe(10)
+})
+
+test('覆盖前取得的切片继续等待旧构造结果，完成后不改变当前值', async () => {
+  /** 构造阶段已经接收的异步计算。 */
+  const request = Promise.withResolvers<number>()
+
+  /** 只消费构造结果的独立 State。 */
+  const local = createState(undefined, { compute: request.promise })
+
+  /** 写入前选中的构造切片。 */
+  const beforeWrite = slice(local)
+
+  local.set(7)
+  flush()
+  expect(val(local)).toBe(7)
+  request.resolve(3)
+  expect(await beforeWrite).toBe(3)
+  expect(await slice(local)).toBe(7)
+  expect(val(local)).toBe(7)
+})
+
+test('读取保留已完成值，切片等待本次副作用返回的 Promise', async () => {
+  /** 决定这次副作用交付同步值还是等待请求。 */
+  const active = createState(false)
+
+  /** 新一轮副作用交付的结果。 */
+  const request = Promise.withResolvers<number>()
+
+  /** 用于核对副作用确实到读取时才执行。 */
+  let effectCalls = 0
+
+  /** 按当前依赖交付完成值或正在进行的异步结果。 */
+  const local = createState(() => {
+    effectCalls++
+    return val(active) ? request.promise : 3
+  })
+
+  expect(effectCalls).toBe(0)
+  expect(val(local)).toBe(3)
+  expect(effectCalls).toBe(1)
+  active.set(true)
+  flush()
+  expect(effectCalls).toBe(1)
+
+  expect(val(local)).toBe(3)
+  /** 该切片从调用时起就等待同一次异步更新。 */
+  const pendingRead = slice(local)
+
+  expect(effectCalls).toBe(2)
+  request.resolve(4)
+  expect(await pendingRead).toBe(4)
+  expect(val(local)).toBe(4)
+  expect(effectCalls).toBe(2)
+})
+
+test('有构造结果时首次读跳过函数，之后的异步副作用接收已经交付的值', async () => {
+  /** 构造时提供初始结果的 State。 */
+  const count = createState(3)
+
+  /** 读取后才交付的新结果。 */
+  const request = Promise.withResolvers<number>()
+
+  /** 副作用实际收到的已完成值。 */
+  const effectInputs: number[] = []
+
+  /** 构造结果先可读，随后只消费一次副作用。 */
+  const local = createState(value => {
+    expectTypeOf(value).toEqualTypeOf<number>()
+    effectInputs.push(value)
+    return request.promise
+  }, { compute: count })
+
+  expect(val(local)).toBe(3)
+  expect(effectInputs).toEqual([])
+  expect(val(local)).toBe(3)
+  expect(effectInputs).toEqual([3])
+
+  /** 在副作用尚未完成时固定的切片。 */
+  const selected = slice(local)
+
+  request.resolve(4)
+  expect(await selected).toBe(4)
+  expect(val(local)).toBe(4)
+  expect(effectInputs).toEqual([3])
+  expect(val(count)).toBe(3)
+})
+
+test('覆盖前切到的副作用继续完成，后续读取使用覆盖后的值', async () => {
+  /** 首次读取时已经完成的构造值。 */
+  const count = createState(3)
+
+  /** 即将被覆盖的副作用工作。 */
+  const request = Promise.withResolvers<number>()
+
+  /** 先取构造值、再于读取时发起副作用的状态。 */
+  const local = createState(() => request.promise, { compute: count })
+
+  expect(val(local)).toBe(3)
+  /** 覆盖前固定的副作用工作。 */
+  const beforeWrite = slice(local)
+
+  local.set(7)
+  flush()
+  expect(val(local)).toBe(7)
+  request.resolve(4)
+  expect(await beforeWrite).toBe(4)
+  expect(await slice(local)).toBe(7)
+})
 
 test('两个实例的 set 单独作为回调时各自写回原实例', () => {
   const a = createState(0)

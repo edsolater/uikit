@@ -2,13 +2,52 @@
 
 State 通过原生 async value 向业务交付完成值，并通过标准 Promise 交付一次读取的完整结果。本文按已确认的新合同定义目标，**阅读结构已落盘，已知2项失败仍保留**；状态与阶段边界见[唯一现役 Plan](../../../docs/plans/261122_State等待完成值并兼容Promise协议.md)。用法见 [State API 契约与示例](../doc/State%20API契约与示例.md)，因果说明见 [State 默认惰性设计](../doc/State默认惰性设计.md)。
 
+## 构造时解析与读取时更新
+
+`createState(sideEffect, { compute })` 在构造时解析一次可选的 `compute`。
+同步结果成为初始当前值。异步结果进入等待中的工作，在完成前，当前值可以是 `undefined`。
+后续依赖变化可以登记 `sideEffect`，由实际读取消费。
+
+### 构建示例
+
+```ts
+import { createState, stateHistoryStack, val } from '@edsolater/uikit'
+
+// 只有读取阶段的输入。函数在首次读取时执行。
+const count = createState(3)
+const doubled = createState(() => val(count) * 2)
+val(doubled) // 6
+
+// compute 在构造时取值。直接提供的 10 在第一次读取时覆盖它。
+const local = createState(10, { compute: count, plugin: [stateHistoryStack] })
+val(local) // 10
+local.prev // 3
+
+// 回调形式先交付构造值，下次读取才把当前值交给回调。
+const counter = createState(previous => previous + 1, { compute: () => 3 })
+val(counter) // 3
+val(counter) // 4
+
+// 仅执行一次构造计算。State 元组按原顺序取值。
+const label = createState('初始')
+const snapshot = createState(undefined, { compute: [count, label] })
+val(snapshot) // [3, '初始']
+```
+
+提供 `compute` 时，读取阶段的函数跳过首次读取，之后执行时接收当时的当前值。
+需要明确写入 `undefined` 时调用 `set(undefined)`。
+
+后续写入可替换 State 所跟随的 Promise。
+已经切出的 Promise 仍会独立完成，State 的当前值跟随替换后的工作。
+`val` 交付读取时已经完成的值，`slice` 等待调用时选中的工作完成。
+
 ## 接手阅读的入口
 
-先读 [State 实例](./state.ts)。`createState` 返回普通类实例。接受 Source 的入口直接接收实例，接受 accessor 的入口使用实例的稳定读取函数 `.accessor`。写入登记更新，读取时 State 实例固定本次范围。只有当前范围可以发布完成值。同步读取得到已完成的前缀，切片等待本次范围的最终结果。
+[createState()](./tools/createState.ts) 构建新的 [State 实例](./state.ts)。[isState()](./tools/isState.ts) 识别实例，[state()](./tools/state.ts) 取得来源对应的实例。接受 Source 的入口直接接收实例，接受 accessor 的入口使用实例的稳定读取函数 `.accessor`。写入登记更新，读取时 State 实例固定本次范围。只有当前范围可以发布完成值。同步读取得到已完成的前缀，切片等待本次范围的最终结果。
 
 - [state-range.ts](./state-range.ts) 按序执行本次范围的步骤。同步推进到第一个异步阻塞就停，严格读取继续等到本次范围完成。State 实例记录哪个范围已接入展示。
-- [state-input-tracker.ts](./state-input-tracker.ts) 管理初始化来源、映射与订阅。在同一原生追踪域中登记实际读到的 State 实例。State 通过 `prepareInputUpdate` 取得来源更新，通过 `hasUnconsumedUpdate` 判断是否还有待消费的工作。
-- 来源更新时，输入追踪器收到失效通知。读取返回的 State 时，Range 只取得本次结果的读取函数。组件通过 `val` 读取状态值，由组件层决定属性如何合并。
+- State 实例用 `#dependencies: State[]` 保存直接依赖的 State。读取函数实际执行时记录依赖，依赖变化只登记下一次读取的工作。
+- 读取返回的 State 时，Range 只取得本次结果的读取函数。组件通过 `val` 读取状态值，由组件层决定属性如何合并。
 - [read.ts](./read.ts) 放 val 与外部 slice，分别委托 `_read`／`_slice`，then 是 State 方法。
 
 完成传播沿原生 getter；旧 settled／notify／waited／seedPending 协调字段已退出，不把本地完成恢复广播成新的来源输入，也不在范围完成后通过 Promise adapter 回等可变 current/display。当前值桥接与公开 delivery Memo 仍在，未宣称全 native-only。
@@ -135,4 +174,4 @@ raw 闭包首次实际读取建立原生追踪，随后失效无人读只登记 
 
 `val(pendingState, 0)` 在首次未就绪时同样抛 NotReady，完成 null／undefined 才选默认值。派生计算读取未就绪来源时传播原生等待，不把 undefined 代入算术形成 NaN。State<T> 的 T 继续表达完成值，slice 返回 Promise<T>；不因等待给同步读取增加 undefined。
 
-当前 State／输入追踪器／Range 已按数据所有权拆分，旧整份 StateWork 组织不再使用。业务 updater 至多执行一次、错误缓存与 tracked Source 的原生异步恢复分别由测试证明。生产完成状况以实施详情和验证证据为准。
+依赖、订阅和待办由 State 实例持有，Range 管理一次读取选中的工作。业务 updater 至多执行一次、错误缓存与 tracked Source 的原生异步恢复分别由测试证明。生产完成状况以实施详情和验证证据为准。

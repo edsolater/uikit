@@ -1,7 +1,8 @@
 /** 默认值快捷入口沿用 State 的来源跟随、值域与独立写入。 */
 import { createRoot, flush } from 'solid-js'
 import { expect, expectTypeOf, test } from 'vitest'
-import { createState, type State } from '../state'
+import { createState } from './createState'
+import type { State } from '../state'
 import { val } from '../read'
 import { withDefault } from './with-default'
 

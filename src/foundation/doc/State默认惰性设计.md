@@ -124,7 +124,7 @@ State 仍负责业务 updater 的一次执行、读取接管范围与绝对覆�
 
 ## 从正式主线阅读实现
 
-从 [State 实例](../createState/state.ts) 的写入和读取入口看起。写入登记待办，读取固定本次范围。[Range](../createState/state-range.ts) 按序推进已选步骤，[输入追踪器](../createState/state-input-tracker.ts) 登记读到的 State 实例，并在 owner 退出时清理订阅。
+从 [State 实例](../createState/state.ts) 的写入和读取入口看起。写入登记待办，读取固定本次范围。[Range](../createState/state-range.ts) 按序推进已选步骤，State 实例记录实际读到的依赖，并在所属作用域退出时清理订阅。
 
 State 记住已接管的来源更新，以便下次读取沿用同一范围。范围内的每个步骤共享执行结果。旧切片仍可等待自己的结果，只有当前范围能回写 State 的完成值。详见 [State 契约](../createState/SPEC.md#接手阅读的入口)。
 

@@ -131,43 +131,14 @@ Solid RC15 的 createReaction 提供追踪回调与一次失效通知，但一�
 
 ## 正式阅读结构与领域交接
 
-本轮要让读者从 State 实例 直接看见“写入 → 接管 → 续接 → 当前值／切片”，把复杂度放回拥有对应事实的对象，并能依靠窄接口理解其结果。目的不是降低 Core 行数、合并 getter 或追求速度；不以机械搬文件、共享整个 Core 或把旧 queue／consumption 换名达成表面拆分。已经验证的原生等待与接线算法保留，本轮不探索另一套 async 方案。
+State 实例负责写入、读取与交付。读取期间发现的直接依赖以 `State[]` 保存在实例里。上游失效时登记新的副作用待办，副作用等到读取才执行。
 
-```mermaid
-flowchart TB
-    A[val 与 slice] --> C[State 实例 写入 接管 续接 交付]
-    C -->|准备来源更新| O[state-input-tracker 输入依赖]
-    O -->|本次来源更新| C
-    O -->|invalidate resume 与失效 accessor| C
-    C -->|固定步骤与起点| R[state-range 范围]
-    R -->|完成值 前缀 声明来源| C
-    O -->|订阅来源失效| S[上游 State 实例]
-    R -->|读取本次结果| S
-    C -->|范围读取与输入失效| D[state-source 内部接口]
-```
-
-| 唯一载体 | 数据所有权与对外责任 |
+| 文件 | 职责 |
 | --- | --- |
-| `state.ts` | current、pending、queue、declared，以及当前展示和 getter 通知。主线只组合写入、范围接管、有效完成发布与同步／切片交付；以 pending===range 判定 progress 的当前发布资格，旧 range 仍完成但不回写。保持 current/native 桥和已证原生接法，不再拥有来源计算的整套私有状态或范围游标。 |
-| `state-range.ts` | 记录本次读取的步骤、执行进度和各步结果。同步推进与严格读取共用同一进度。步骤返回 State 时，Range 保存本次结果的读取函数。 |
-| `state-input-tracker.ts` | 追踪初始化来源与首次读取涉及的 State，管理映射及 owner 清理。来源失效时登记更新，Core 读取时取得同一份待消费更新。 |
-| `state-source.ts` | 提供 State 实例之间的范围读取与输入失效通知。State 实例判断由定义类的 `state.ts` 提供。 |
-| `read.ts` | val 与 slice 分别委托实例的 `_read` 和 `_slice`。 |
-| `promise-like.ts` 与 FNKit EventEmitter／Subscription | 继续承担已证 Promise 输入桥接和纯订阅监听，不扩大成第二份 State 值存储。 |
-
-```text
-write(input)：函数入 queue；绝对来源 inputTracker.override，清 pending／queue，普通值 commit；通知 getter
-Core 取本次范围：接管新的来源更新，将尚未读过的队列接在当前范围之后
-同步读：范围推进到完成或首次阻塞，Core 负责将等待中的范围接入展示
-read()：同 Source 追踪域先登记直属依赖并读严格范围；其他场景交当前完成值／原生 display
-slice()：调用时选定范围，等待其最终结果；没有待办时交付当前值
-```
-
-输入追踪器缓存的 NotReady 经 readInitializerResult 进入 Range 的原生 getter。State 实例就是依赖节点。输入追踪器收集实际读到的实例，Range 读取返回实例在本次消费时选中的结果。
-
-同一来源更新沿用同一份 InputUpdate。Range 持有未完成的执行进度，Core 决定当前节点的发布资格，输入追踪器持有来源身份与订阅生命周期。
-
-旧 Core 内范围的游标／outcome／previous 迁入 range，旧 initializer／inputs／returned／Reaction 状态迁入输入追踪器。清理结束时这些事实各有唯一拥有者，Core 不再逐字段操作输入追踪器和 Range 的内部状态，也不保留旧分支作兼容。拆分后的代码和注释必须共同说明黑盒输入、输出与必要限制，不能每次理解一个步骤都要求读者绕回大 Core。
+| `state.ts` | 持有当前完成值、待办及直接依赖。读取时选定执行范围。已被覆盖的 Promise 仍能完成此前取得的切片。 |
+| `state-range.ts` | 保存本次读取选定的步骤、进度及结果。同步读与切片共享步骤求值。 |
+| `state-source.ts` | State 实例之间的完成值读取与输入失效通知。 |
+| `read.ts` | val 与 slice 委托 State 的 `_read` 和 `_slice`。 |
 
 ## 删除没有实际消费的 State 选项
 
@@ -178,7 +149,7 @@ slice()：调用时选定范围，等待其最终结果；没有待办时交付�
 ## 实施顺序、验证与停止
 
 1. L1 先准备测试与变更注释，独立核对选项消费证据和新结构边界；删除 State.unobserved／loadingValue 的公开承诺与对应验证，不移动原生插件合同。按用户的最新边际裁决清理仅想象未来的复杂组合，真实核心测试继续约束实现。
-2. 保留原生等待链路。Range 持有固定进度，输入追踪器收集直属 State 实例并随 owner 清理订阅。Core 按需接管来源更新。
+2. 保留原生等待链路。Range 持有固定进度。State 在读取时记录直接依赖，并随 owner 清理订阅。
 3. Core 负责写入、范围接管、有效发布以及当前值和切片的交付。同步推进与严格读取共享步骤结果。
 4. 运行核心行为与真实浏览器验证，再完成整体单测、浏览器、类型及差异检查；独立检查数据所有权、最小接口、注释与实际依赖是否一致。当前停止性能方向，不以旧性能采样或新跑分为本轮交付目标；后续只有用户重新授权才恢复性能工作。
 

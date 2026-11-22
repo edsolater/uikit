@@ -22,6 +22,17 @@ import { snapshot } from '@/capabilities/snapshots'
 
 以下示例使用 `const count = createState(1)`。
 
+`createState` 的第一项可以是值、State、Promise 或函数。
+需要构造时先取得一个值时，在第二项提供 `compute`。它只解析一次，侧重建立初始当前值。
+第一项在读取时应用。函数读取到的 State 可以成为后续更新的依赖。
+
+```ts
+const count = createState(3)
+const local = createState(10, { compute: count })
+
+val(local) // 10，第一次读取用 10 覆盖构造时取得的 3
+```
+
 `createState(1)` 返回一个 State 实例。接受 Source 的入口直接传 `count`，同步取值用 `val(count)`。需要零参数读取函数时传 `count.accessor`。取得该属性不会执行待办，接收方调用函数时才读取当前值并参与依赖追踪。首次异步等待由原生 NotReady 表达，`slice(count)` 返回本次切片的 Promise。State 同时具有 then 协议，原生异步 signal 的计算直接返回 count 时会读取完成值。需要在原生 signal 的完成值中保存 State 实例，用 `{ count }` 保存身份，替换时同样交付含新节点的对象。
 
 | API                           | 用法                                 | 契约行为                                                                                          |
@@ -153,7 +164,7 @@ const total = state(() => val(price) * val(quantity))
 
 # 同步当前值与完整异步结果
 
-State 的 current 表示已完成值，并与原生读端共同交付，不设未完成的 undefined 占位。普通值初始化或普通值 set 直接写 current，普通 set 同时清除旧 pending 和 queue。Promise set 保留 current、覆盖 pending、清 queue；函数 set 追加 untracked updater。初始函数由输入追踪器的原生追踪承载，实际读取才运行，原生机制追踪其实际依赖；依赖变化只登记重算。Promise 初始化按需接入初始异步来源，不表示创建时已执行或发布。
+State 的 current 表示已完成值，并与原生读端共同交付，不设未完成的 undefined 占位。普通值初始化或普通值 set 直接写 current，普通 set 同时清除旧 pending 和 queue。Promise set 保留 current、覆盖 pending、清 queue；函数 set 追加 untracked updater。读取阶段的函数在实际读取时运行，State 实例记录它实际读取的依赖；依赖变化只登记重算。Promise 初始化按需接入初始异步来源，不表示创建时已执行或发布。
 
 ```mermaid
 flowchart LR
@@ -309,7 +320,7 @@ Effect 使用优先级：单来源 → 多来源数组 → 计算函数。不要
 
 StateOptions 只接受 name、equals、ownedWrite；不再承诺 State.unobserved／loadingValue。raw 闭包的窄互操作 TODO 仍保留。整体新检查771通过、2失败、1TODO，浏览器455通过，类型与差异退出0；旧776／455记录不能代替本版结果。性能方向已停止。
 
-阅读从 [State 实例](../createState/state.ts) 开始，再按需要进入 [Range 固定进度](../createState/state-range.ts)和 [输入追踪器](../createState/state-input-tracker.ts)。完整职责和失败影响见 [SPEC](../createState/SPEC.md#接手阅读的入口)。
+阅读从 [State 实例](../createState/state.ts) 开始，再按需要进入 [Range 固定进度](../createState/state-range.ts)。完整职责和失败影响见 [SPEC](../createState/SPEC.md#接手阅读的入口)。
 
 # 辅助与内部能力
 

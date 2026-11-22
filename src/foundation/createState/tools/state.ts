@@ -9,7 +9,9 @@
 import { isFunction, type ResultValue } from '@edsolater/fnkit'
 import { untrack } from 'solid-js'
 import type { Val } from '../read'
-import { createState, isState, type State } from '../state'
+import { createState } from './createState'
+import { isState } from './isState'
+import type { State } from '../state'
 
 /** 已有 State 保留来源身份；函数来源只求值一层，返回的函数仍是数据。 */
 type StateValue<S> = S extends State

@@ -15,7 +15,7 @@ import {
 } from 'solid-js'
 import { isArray, isFunction } from '@edsolater/fnkit'
 import { val, type Val } from './createState/read'
-import { isState } from './createState/state'
+import { isState } from './createState/tools/isState'
 import { isPromiseLike } from './createState/promise-like'
 
 /** 显式提交沿用原生契约，供宿主或测试观察已经提交的响应式结果。 */

@@ -7,7 +7,7 @@ import {
   flush,
 } from 'solid-js'
 import { expect, expectTypeOf, test, vi } from 'vitest'
-import { createState } from '../state'
+import { createState } from '../tools/createState'
 import { state } from '../tools/state'
 import { val } from '../read'
 import { slice } from '../read'

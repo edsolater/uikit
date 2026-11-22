@@ -12,7 +12,7 @@ import {
 } from './createEffect'
 import { createRoot } from './render'
 
-import { createState } from './createState/state'
+import { createState } from './createState/tools/createState'
 import { val } from './createState/read'
 
 test('计算返回 State 时持续读取其完成值，不转换成一次 Promise 快照', () => {

@@ -12,7 +12,7 @@ import {
   type State,
   type StatePlugin,
   type StatePluginContext,
-} from '../../../index'
+} from '../../../../index'
 
 /**
  * 记录 State 交付的前后值，供测试验证自定义插件同时取得两项。

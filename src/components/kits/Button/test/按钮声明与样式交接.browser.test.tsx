@@ -11,14 +11,14 @@ import {
   type Source,
 } from '@/foundation'
 import { untrack } from '@/foundation/reactivity'
-import { Button } from './Button'
+import { Button } from '../Button'
 import {
   buttonPropDefinition,
   type ButtonProps,
   type ButtonController,
   type ButtonSize,
-} from './Button.prop'
-import { createInactivePlugin } from '../../plugins/tools/createInactivePlugin'
+} from '../Button.prop'
+import { createInactivePlugin } from '../../../plugins/tools/createInactivePlugin'
 import {
   kit,
   kitPropDefinition,
@@ -26,11 +26,11 @@ import {
   type KitProps,
   type KitController,
   type KitPropDefinition,
-} from '../../tools/kit'
-import { createPropsDeclaration } from '../../tools/propsDeclaration/shadowProps'
-import { componentBoundaries } from '../../tools/ComponentIdentityMarker/ComponentIdentityMarker'
+} from '../../../tools/kit'
+import { createPropsDeclaration } from '../../../tools/propsDeclaration/shadowProps'
+import { componentBoundaries } from '../../../tools/ComponentIdentityMarker/ComponentIdentityMarker'
 import { cssRoot } from '@/style-system'
-import type { StyleConfigInputProps } from '../../tools/parseStyleConfigProps'
+import type { StyleConfigInputProps } from '../../../tools/parseStyleConfigProps'
 
 let dispose: (() => void) | undefined
 afterEach(() => {

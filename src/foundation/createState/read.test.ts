@@ -15,7 +15,7 @@ import { toPromiseResultProxy } from '@edsolater/fnkit'
 import { expect, expectTypeOf, test } from 'vitest'
 import { val, type Val } from './read'
 import type { Source } from './source'
-import { createState } from './state'
+import { createState } from './tools/createState'
 import type { State } from './state'
 import { state } from './tools/state'
 

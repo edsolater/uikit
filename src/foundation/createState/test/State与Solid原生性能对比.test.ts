@@ -20,7 +20,7 @@ import {
   runWithOwner,
   DEV,
 } from 'solid-js'
-import { createState } from '../state'
+import { createState } from '../tools/createState'
 import { val } from '../read'
 
 const root = fileURLToPath(new URL('../../../../', import.meta.url))
