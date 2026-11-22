@@ -10,8 +10,8 @@ import {
   type MayArraySource,
   type Source,
 } from '@/foundation'
-import { mapArray } from '@/foundation/render'
-import { createMemo } from '@/foundation/reactivity'
+import { mapArray } from '@/foundation'
+import { createMemo } from '@/foundation'
 import { isString, isTruthy, toArray } from '@edsolater/fnkit'
 
 type StyleValueAtom = string | number | null | undefined

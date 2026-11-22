@@ -3,7 +3,7 @@ import { token } from '../token'
 import { expect, it } from 'vitest'
 import { condition } from '../condition'
 import { createJSSContent, type JSSContent } from '../content'
-import { key, type JSSKeyObject } from '../key'
+import { key, type JSSKeyObject } from '../key-definition'
 import { compileRules } from '../css-root'
 import type { JSSStyleNode } from '../compiler/contracts'
 

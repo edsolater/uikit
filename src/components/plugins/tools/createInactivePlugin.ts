@@ -12,7 +12,7 @@ import {
   isObject,
   isString,
 } from '@edsolater/fnkit'
-import { getOwner } from '@/foundation/reactivity'
+import { getOwner } from '@/foundation'
 import { createDomProxy, type DomProxy } from './domProxy'
 import type { ShadowProps } from '../../Piv/plugin/mergePivProps'
 import type { PivTag } from '../../Piv/domMap'

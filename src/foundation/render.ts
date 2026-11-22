@@ -7,17 +7,6 @@
  */
 import { createMemo, omit as nativeOmit, type Merge } from 'solid-js'
 import { isFunction } from '@edsolater/fnkit'
-export {
-  For,
-  Show,
-  Loading,
-  Errored,
-  children,
-  mapArray,
-  createComponent,
-  createRoot,
-} from 'solid-js'
-export { render, insert } from '@solidjs/web'
 
 /** 使用 Solid 的惰性过滤视图，支持 Props 对象及其 getter。 */
 export const omitProps = nativeOmit as typeof nativeOmit & {

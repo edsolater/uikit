@@ -11,7 +11,7 @@ import {
   type StatePluginContext,
   type StatePluginMemberTypes,
   type StatePluginWithMemberTypes,
-} from '../../state'
+} from '../state-plugin'
 
 /** 每次值生效时压入上一值。链表留在插件内部，`prev` 只读栈顶。 */
 interface HistoryEntry<T> {

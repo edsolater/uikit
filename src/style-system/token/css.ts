@@ -12,7 +12,7 @@ import {
   type JSSContent,
 } from '../content'
 import type { ASTController } from '../compiler/contracts'
-import type { JSSKeyObject } from '../key'
+import type { JSSKeyObject } from '../key-definition'
 import {
   tokenBaseContent,
   type Token,

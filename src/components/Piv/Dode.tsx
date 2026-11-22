@@ -16,8 +16,8 @@ import {
   useContext,
   val,
 } from '@/foundation'
-import { children, insert, mapArray } from '@/foundation/render'
-import { getOwner, runWithOwner, untrack } from '@/foundation/reactivity'
+import { children, insert, mapArray } from '@/foundation'
+import { getOwner, runWithOwner, untrack } from '@/foundation'
 
 import { consumeClassName, type ClassNameList } from './className'
 import {

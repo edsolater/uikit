@@ -4,8 +4,8 @@
  * 同名 key 按声明顺序处理；普通值覆盖，显式合并和函数可读取前值。
  */
 import { type JSX, val, type MayArraySource } from '@/foundation'
-import { mapArray } from '@/foundation/render'
-import { createMemo } from '@/foundation/reactivity'
+import { mapArray } from '@/foundation'
+import { createMemo } from '@/foundation'
 import { isTruthy, toArray } from '@edsolater/fnkit'
 import type { PivHTMLElement, PivTag } from './domMap'
 import {

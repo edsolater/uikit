@@ -7,7 +7,7 @@
  */
 import { expect, it } from 'vitest'
 import { condition } from '../condition'
-import { key } from '../key'
+import { key } from '../key-definition'
 import { ASTSession, createASTController } from './ast-controller'
 import type { JSSStyleNode } from './contracts'
 

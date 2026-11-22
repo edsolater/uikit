@@ -11,13 +11,13 @@ import { Button } from '@/components/kits/Button/Button'
 import { Card } from '@/components/kits/Card/Card'
 import { cssRoot, rules, whenPopoverFlip } from '@/style-system'
 import { createDomRef } from '@/capabilities/createDomRef'
-import { createPopoverPlugins } from './popover'
+import { createPopoverPlugins } from './index'
 import type {
   AnchorGap,
   AnchorPosition,
   PopoverBodyOptions,
   PopoverTransition,
-} from './popover'
+} from './index'
 
 let dispose: (() => void) | undefined
 beforeEach(() => {

@@ -7,7 +7,7 @@ import { expect, test } from 'vitest'
 import { compileRules } from '../css-root'
 import { declare } from '../operations/declare'
 import type { JSSContent } from '../content'
-import { key } from '../key'
+import { key } from '../key-definition'
 import { condition } from '../condition'
 import { multiply } from '../pieces/functions/calc'
 

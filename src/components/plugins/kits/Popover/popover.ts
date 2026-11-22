@@ -32,11 +32,6 @@ import {
   createPopoverTransitions,
   type PopoverTransitionListener,
 } from './popover-transition'
-export type {
-  PopoverTransition,
-  PopoverTransitionContext,
-  PopoverTransitionListener,
-} from './popover-transition'
 
 export type AnchorPosition = 'top' | 'right' | 'bottom' | 'left'
 export type AnchorGap = 'sm' | 'md' | 'lg'

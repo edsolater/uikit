@@ -6,7 +6,7 @@
 
 Foundation 将 Solid 的渲染、响应式计算、作用域和类型接入为 UIKit 能力。`src/foundation/` 之外的逻辑与业务代码（含示例）统一从 Foundation 导入，直接 import 或 export `solid-js`、`@solidjs/web` 及其子路径均不允许，类型导入也遵守同一边界。
 
-公开状态、渲染和生命周期能力经 `@/foundation` 取得。基础设施确需原生计算、owner 与 untrack 时，从 `@/foundation/reactivity` 取得。测试可按验证需要直接引用 Solid，测试不受业务导入边界限制。第三方 JSX 类型补充同样归 Foundation。JSX 编译选项与产物运行时依赖由构建桥接负责，编译器自动生成的模块引用不代表上层源码取得直接接入权限。详细契约见 [Foundation SPEC](src/foundation/SPEC.md)。
+公开状态、渲染和生命周期能力经 `@/foundation` 取得。基础设施确需原生计算、owner 与 untrack 时，从 `@/foundation` 取得。测试可按验证需要直接引用 Solid，测试不受业务导入边界限制。第三方 JSX 类型补充同样归 Foundation。JSX 编译选项与产物运行时依赖由构建桥接负责，编译器自动生成的模块引用不代表上层源码取得直接接入权限。详细契约见 [Foundation SPEC](src/foundation/SPEC.md)。
 
 # 当前系统组成
 

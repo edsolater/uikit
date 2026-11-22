@@ -11,7 +11,7 @@ import {
   getOwner,
   runWithOwner,
   untrack,
-} from '@/foundation/reactivity'
+} from '@/foundation'
 import { collectPluginDeclarations } from './plugins'
 import type { PluginInput } from '../../plugins/tools/createInactivePlugin'
 

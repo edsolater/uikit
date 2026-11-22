@@ -1,5 +1,5 @@
 /** 验证同源指令写入、输入声明形状与分阶段输出，不涉及具体组件。 */
-import { createMemo } from '@/foundation/reactivity'
+import { createMemo } from '@/foundation'
 import { expect, expectTypeOf, test, vi } from 'vitest'
 import {
   createRoot,

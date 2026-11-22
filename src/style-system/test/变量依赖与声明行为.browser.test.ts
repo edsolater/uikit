@@ -8,7 +8,7 @@ import { compileRules } from '../css-root'
 import { declare } from '../operations/declare'
 import { add, multiply } from '../pieces/functions/calc'
 
-import { key } from '../key'
+import { key } from '../key-definition'
 import { condition } from '../condition'
 
 afterEach(() => document.body.replaceChildren())

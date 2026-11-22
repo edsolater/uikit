@@ -5,7 +5,7 @@ import {
   type PromiseResultProxy,
 } from '@edsolater/fnkit'
 import { onCleanup } from '@/foundation'
-import { isDisposed, runWithOwner, type getOwner } from '@/foundation/reactivity'
+import { isDisposed, runWithOwner, type getOwner } from '@/foundation'
 import { whenAttachedInDocument } from '../../tools/whenAttachedInDocument'
 
 export type DomProxy<T extends HTMLElement> = PromiseResultProxy<T> & {

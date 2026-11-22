@@ -9,7 +9,7 @@ import { stateCondition } from '../state-condition'
 import { token } from '../token'
 import { expect, test } from 'vitest'
 import { condition } from '../condition'
-import { key, type JSSKeyObject } from '../key'
+import { key, type JSSKeyObject } from '../key-definition'
 
 import { compileRules } from '../css-root'
 import {

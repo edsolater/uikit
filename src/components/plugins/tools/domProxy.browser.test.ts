@@ -1,7 +1,7 @@
 import { createRoot } from 'solid-js'
 import { render } from '@solidjs/web'
 import { expect, test, vi } from 'vitest'
-import { createComponent } from '@/foundation/render'
+import { createComponent } from '@/foundation'
 import { Piv } from '@/components/Piv/Piv'
 import { isPromiseResultProxy } from '@edsolater/fnkit'
 import {

@@ -1,7 +1,7 @@
 /** 验证实际组件接管声明、显式字段路由与旧过滤视图退出后的生命周期。 */
 import { afterEach, expect, test, vi } from 'vitest'
 import { createState, flush, render, val } from '@/foundation'
-import { untrack } from '@/foundation/reactivity'
+import { untrack } from '@/foundation'
 import {
   Board,
   Article,

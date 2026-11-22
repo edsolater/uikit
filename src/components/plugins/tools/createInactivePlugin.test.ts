@@ -2,7 +2,7 @@
 // @vitest-environment jsdom
 import { createRoot } from 'solid-js'
 import { render } from '@solidjs/web'
-import { createComponent } from '@/foundation/render'
+import { createComponent } from '@/foundation'
 import { Piv } from '@/components/Piv/Piv'
 import { expect, test, vi } from 'vitest'
 import {

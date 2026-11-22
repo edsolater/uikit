@@ -10,7 +10,7 @@ import {
   Errored,
   type Source,
 } from '@/foundation'
-import { untrack } from '@/foundation/reactivity'
+import { untrack } from '@/foundation'
 import { Button } from '../Button'
 import {
   buttonPropDefinition,

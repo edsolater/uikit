@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import { condition, resolveConditionPath } from './condition'
 import { compileCSS, compileRules } from './css-root'
 import { rules } from './rule'
-import { key } from './key'
+import { key } from './key-definition'
 import { token } from './token'
 
 test('单类地址转义为真实 CSS 类选择器，显式 Condition 保持身份', () => {

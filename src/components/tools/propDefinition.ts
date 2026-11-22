@@ -11,7 +11,7 @@ import {
   type State,
   type Val,
 } from '@/foundation'
-import { getOwner, runWithOwner, untrack } from '@/foundation/reactivity'
+import { getOwner, runWithOwner, untrack } from '@/foundation'
 import { cacheFn, getOrInsert } from '@edsolater/fnkit'
 import type {
   PropsDeclaration,

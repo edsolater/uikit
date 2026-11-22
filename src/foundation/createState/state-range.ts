@@ -14,7 +14,7 @@ import {
 } from 'solid-js'
 import { isPromiseLike, readPromise } from './promise-like'
 import { getCompletionReader } from './state-source'
-import { isState } from './tools/isState'
+import { isState } from './state'
 
 /**
  * 同一个登记项保存成功结果或原错误，原生恢复不重放业务函数。

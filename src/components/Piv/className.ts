@@ -9,7 +9,7 @@ import {
   type MayArraySource,
   type Source,
 } from '@/foundation'
-import { mapArray } from '@/foundation/render'
+import { mapArray } from '@/foundation'
 import {
   isObject,
   isArray,

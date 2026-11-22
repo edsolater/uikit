@@ -1,3 +1,4 @@
+import { flush } from 'solid-js'
 /** 验证两阶段动作、挂载执行与卸载清理。 */
 // @vitest-environment jsdom
 import { render } from '@solidjs/web'
@@ -8,9 +9,8 @@ import {
   onCleanup,
   onMount,
   createRenderEffect,
-  flush,
 } from './createEffect'
-import { createRoot } from './render'
+import { createRoot } from './index'
 
 import { createState } from './createState/tools/createState'
 import { val } from './createState/read'

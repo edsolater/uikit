@@ -21,7 +21,8 @@ import {
   resolveConditionPath,
   type ConditionInput,
 } from '../condition'
-import { key, registerGlobalJSSKeyInStorage } from '../key'
+import { key } from '../key-definition'
+import { registerGlobalJSSKeyInStorage } from '../key'
 import { declare } from '../operations/declare'
 import { createJSSContent } from '../content'
 import { joinTokens } from '../pieces/token-factory/list'

@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest'
 import type { JSSContent } from '../../content'
 import { compileRules } from '../../css-root'
-import type { JSSKeyObject } from '../../key'
+import type { JSSKeyObject } from '../../key-definition'
 import type { Rules } from '../../rule'
 
 test.each([false, true])(

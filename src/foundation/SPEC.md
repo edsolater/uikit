@@ -18,7 +18,7 @@
 
 本目录是 UIKit 与 Solid 运行时之间的唯一接入层。`src/foundation/` 之外的逻辑与业务代码（含示例）不得直接 import 或 export `solid-js`、`@solidjs/web` 及其任何子路径，类型导入同样收口到本目录。上层依据 UIKit 契约取得状态、渲染、生命周期与上下文能力，Foundation 负责与框架真实语义对接。
 
-公开能力经 `@/foundation` 导入。内部原生计算、owner 和 untrack 经 `@/foundation/reactivity` 导入。测试可按验证需要直接引用 Solid，测试不受业务导入边界限制。第三方 JSX 模块扩展由 `types/htmlPopover.d.ts` 承担。
+公开能力经 `@/foundation` 导入。内部原生计算、owner 和 untrack 经 `@/foundation` 导入。测试可按验证需要直接引用 Solid，测试不受业务导入边界限制。第三方 JSX 模块扩展由 `types/htmlPopover.d.ts` 承担。
 
 `jsxImportSource` 等编译配置及构建产物中自动生成的运行时引用属于构建桥接；它们不授予 Foundation 外源码直接导入框架的权限。
 

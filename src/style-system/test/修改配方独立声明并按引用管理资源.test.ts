@@ -2,7 +2,7 @@
 import { expect, test, vi } from 'vitest'
 import { compileRules } from '../css-root'
 import { token } from '../token'
-import { key } from '../key'
+import { key } from '../key-definition'
 import { declare } from '../operations/declare'
 import { modify } from '../operations/modify'
 import { modification } from '../modification'

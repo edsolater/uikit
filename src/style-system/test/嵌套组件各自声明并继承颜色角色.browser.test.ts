@@ -1,7 +1,7 @@
 /** 验证共享组件颜色角色由各选择器声明，并按原生 CSS 作用域传给嵌套内容。 */
 import { token } from '../token'
 import { declare } from '../operations/declare'
-import { key } from '../key'
+import { key } from '../key-definition'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { cssRoot } from '../css-root'
 import { rules, type RulesHandle } from '../rule'

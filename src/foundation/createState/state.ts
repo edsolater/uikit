@@ -30,18 +30,16 @@ import {
 import { getCompletionReader, onInputInvalidated } from './state-source'
 import type { Source } from './source'
 import type { val } from './read'
-import {
-  installStatePlugins,
-  type StatePlugin,
-} from './plugins/state-plugin'
+import { installStatePlugins, type StatePlugin } from './plugins/state-plugin'
 
-export {
-  defineStatePlugin,
-  type StatePlugin,
-  type StatePluginContext,
-  type StatePluginMemberTypes,
-  type StatePluginWithMemberTypes,
-} from './plugins/state-plugin'
+/**
+ * 判断输入是否为 State 类的实例。识别时不读取实例的当前值。
+ */
+
+export function isState(value: unknown): value is State {
+  return value instanceof State
+}
+
 
 /**
  * State.set 提交的直接输入，或按上一步完成值计算下一输入的更新函数。
@@ -96,31 +94,46 @@ type SideEffectStep = {
 type PendingStep = UpdateStep | SideEffectStep
 
 /**
- * 读取构造时选定的值。若选定的 State 尚在等待，就保留它的固定结果。
- */
-function readComputeInput(input: unknown): unknown {
-  if (!(input instanceof State)) return input
-
-  /** 构造时选定的 State 读取范围。 */
-  let read = () => {
-    read = input[getCompletionReader]() ?? input.accessor
-
-    return read()
-  }
-  try {
-    return read()
-  } catch (error) {
-    if (!(error instanceof NotReadyError)) throw error
-    return resolve(() => read())
-  }
-}
-
-/**
- * 执行一次构造计算，交付同步值或已开始的异步结果。
+ * 执行一次 compute，并组织整个构造计算的结果。
+ * 函数调用一次后，将返回值交给 readComputeInput；直接输入同样按单项处理。
+ * 直接传入的 State 数组按原顺序读取：全部同步时返回值数组，
+ * 有任一项需要等待时返回 Promise.all。单项的 State 读取与等待由
+ * readComputeInput 负责，本函数负责 compute 的调用形式和数组结果的组合。
+ * 当前函数返回的数组按普通值处理，只有直接传入的 State 数组会逐项读取。
  */
 function resolveCompute(compute: unknown): unknown {
+  /**
+   * 取得一个构造输入的结果，供直接输入、函数返回值和 State 数组中的单项共用。
+   * 普通值与 Promise 原样返回；State 已就绪时返回完成值，
+   * 尚未就绪时返回等待本次选定结果的 Promise。业务错误原样抛出。
+   * State 后续写入不会替换这里已经选定的执行范围。
+   */
+  function readComputeInput(input: unknown): unknown {
+    if (!isState(input)) return input
+
+    /**
+     * 构造时选定的 State 读端。首次调用后保存本次范围的读端；
+     * 没有待办范围时保存 accessor。异步恢复继续调用同一读端。
+     */
+    let read = () => {
+      read = input[getCompletionReader]() ?? input.accessor
+
+      return read()
+    }
+    try {
+      return read()
+    } catch (error) {
+      if (!(error instanceof NotReadyError)) throw error
+      /** 原生等待恢复后继续读取已选定的结果，交付标准 Promise。 */
+      return resolve(() => read())
+    }
+  }
+
   if (isFunction(compute)) return readComputeInput(compute())
-  if (!Array.isArray(compute) || !compute.every(input => input instanceof State))
+  if (
+    !Array.isArray(compute) ||
+    !compute.every(input => input instanceof State)
+  )
     return readComputeInput(compute)
 
   /** 按输入顺序取得的完成值或异步切片。 */
@@ -129,14 +142,21 @@ function resolveCompute(compute: unknown): unknown {
   return values.some(isPromiseLike) ? Promise.all(values) : values
 }
 
-/** 当前副作用执行所处的 Solid 观察者，以及这次实际读取的 State。 */
-let activeSideEffect: {
-  /** 执行副作用的观察者，untrack 或切换作用域后不再属于这次执行。 */
-  observer: ReturnType<typeof getObserver>
+/**
+ * 建立 State 的按需更新关系。副作用读取其他 State 时，在这里登记依赖，
+ * 供所属 State 订阅；以后上游变化只安排重新计算，实际计算留到下次读取。
+ * 执行副作用前启用这份记录，执行结束后恢复外层记录。
+ * 没有副作用正在执行时为 undefined，普通读取无需登记依赖。
+ */
+let currentSideEffectExecution:
+  | {
+      /** 判断一次读取是否应登记到当前副作用，排除 untrack 和其他计算作用域的读取。 */
+      observer: ReturnType<typeof getObserver>
 
-  /** 当前执行已读取的直属依赖。 */
-  dependencies: Set<State>
-} | undefined
+      /** 本次执行需要订阅的上游 State，用于在上游变化时安排下一次计算。 */
+      dependencies: Set<State>
+    }
+  | undefined
 
 /**
  * 一个可写的状态实例。同步读取消费当前可完成的待办，切片等待读取时已登记的全部工作。
@@ -174,7 +194,8 @@ export class State<T = any> implements PromiseLike<T> {
       },
     )
 
-    if (first && sideEffect instanceof State) this.#dependOn([sideEffect], first)
+    if (first && sideEffect instanceof State)
+      this.#dependOn([sideEffect], first)
     if (this.#owner)
       onCleanup(() => {
         this.#dependencySubscriptions.forEach(subscription =>
@@ -208,13 +229,15 @@ export class State<T = any> implements PromiseLike<T> {
   #skipFirstSideEffect = false
 
   /** 构造计算尚在等待的结果。读取后，记录同一份工作对应的范围。 */
-  #pendingCompute: {
-    /** 构造计算原有的 Promise 引用。 */
-    input: Promise<unknown>
+  #pendingCompute:
+    | {
+        /** 构造计算原有的 Promise 引用。 */
+        input: Promise<unknown>
 
-    /** 通过读取接管同一份计算时选定的范围。 */
-    range?: StateRange
-  } | undefined
+        /** 通过读取接管同一份计算时选定的范围。 */
+        range?: StateRange
+      }
+    | undefined
 
   /**
    * 开始构造计算。只有 State 仍持有这份 Promise 时，它完成的值才提交。
@@ -237,7 +260,10 @@ export class State<T = any> implements PromiseLike<T> {
     pending.input.then(
       value => {
         if (this.#pendingCompute !== pending) return
-        if (this.#pending === pending || this.#pending === this.#pendingCompute.range)
+        if (
+          this.#pending === pending ||
+          this.#pending === this.#pendingCompute.range
+        )
           this.#pending = undefined
         this.#commit(value)
         this.#resume()
@@ -414,11 +440,13 @@ export class State<T = any> implements PromiseLike<T> {
               const dependencies = new Set<State>()
 
               /** 嵌套执行完成后恢复的外层副作用。 */
-              const parent = activeSideEffect
+              const parent = currentSideEffectExecution
 
-              activeSideEffect = { observer: getObserver(), dependencies }
+              currentSideEffectExecution = { observer: getObserver(), dependencies }
               try {
-                result = { value: hasCompute ? input(this.#current?.value) : input() }
+                result = {
+                  value: hasCompute ? input(this.#current?.value) : input(),
+                }
                 resumed = retrying
               } catch (error) {
                 result = { error }
@@ -427,7 +455,7 @@ export class State<T = any> implements PromiseLike<T> {
                   throw error
                 }
               } finally {
-                activeSideEffect = parent
+                currentSideEffectExecution = parent
                 this.#dependOn([...dependencies], step)
               }
               waiting = false
@@ -608,8 +636,11 @@ export class State<T = any> implements PromiseLike<T> {
    * 历史插件也可能记录这次重复交付。范围内业务步骤仍共享同一次结果。
    */
   _read = (): T => {
-    if (activeSideEffect && activeSideEffect.observer === getObserver()) {
-      activeSideEffect.dependencies.add(this)
+    if (
+      currentSideEffectExecution &&
+      currentSideEffectExecution.observer === getObserver()
+    ) {
+      currentSideEffectExecution.dependencies.add(this)
 
       /** 供外部初始化计算读取的固定范围。 */
       const selected = runWithOwner(null, () => this.#getCurrentRange())

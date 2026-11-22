@@ -4,7 +4,7 @@ import { slice, val } from '../read'
 import type { Source } from '../source'
 import type { State } from '../state'
 import { createState } from './createState'
-import { isState } from './isState'
+import { isState } from '../state'
 import { state } from './state'
 
 test('state 将来源转成可写节点，并保留已有节点的身份和类型', () => {

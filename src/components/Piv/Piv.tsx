@@ -7,7 +7,7 @@
  */
 import { toArray, type MayArray } from '@edsolater/fnkit'
 import { val, type JSX, type MayArraySource } from '@/foundation'
-import { createComponent } from '@/foundation/render'
+import { createComponent } from '@/foundation'
 import { resolvePivLabel } from './label'
 import type { HTMLPropsRecord } from './html-props'
 import { Dode, type DodeDOMProps } from './Dode'

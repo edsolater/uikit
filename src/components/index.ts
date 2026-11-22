@@ -131,7 +131,7 @@ export {
   type PopoverController,
   type PopoverTriggerController,
   type PopoverBodyController,
-} from './plugins/kits/Popover/popover'
+} from './plugins/kits/Popover'
 export { Card } from './kits/Card/Card'
 export type {
   CardVariantProps,

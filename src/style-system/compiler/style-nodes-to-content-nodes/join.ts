@@ -8,13 +8,8 @@
 import { createCompiledContent } from '../compiled-content'
 import { isString, assert } from '@edsolater/fnkit'
 import { conditionAddressKey } from '../../condition'
-import {
-  keyPriority,
-  propertyName,
-  type JSSKey,
-  type JSSKeyDefinition,
-  type JSSKeyObject,
-} from '../../key'
+import { type JSSKeyDefinition, type JSSKeyObject } from '../../key-definition'
+import { keyPriority, propertyName, type JSSKey,  } from '../../key'
 import type { ASTSession } from '../ast-controller'
 import { contentToCSSString } from '../content-nodes-to-css-string'
 import { keyRegistry } from '../../key-registry'

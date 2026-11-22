@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { condition } from '../condition'
 import { cssRoot } from '../css-root'
-import { key } from '../key'
+import { key } from '../key-definition'
 import { $boxShadow } from '../key-registry'
 import { rule, rules, type RulesHandle } from '../rule'
 import { token } from '../token'

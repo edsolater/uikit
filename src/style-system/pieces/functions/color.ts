@@ -15,7 +15,6 @@ import {
 } from '../../token'
 import { oklch, type ColorDescription } from './oklch'
 
-export type { ColorDescription } from './oklch'
 
 /** 直接颜色内容，或根据来源调整通道的颜色描述。 */
 export type ColorInput = TokenInput | ColorDescription

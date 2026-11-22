@@ -5,7 +5,7 @@
  *
  * 将原生关联身份集中在组合处，控件仍各自拥有输入状态。
  */
-import { untrack } from '@/foundation/reactivity'
+import { untrack } from '@/foundation'
 import { createContext, state, useContext, val, type Source } from '@/foundation'
 import type { PivProps } from '../../Piv/Piv'
 import { kit, type KitComponent } from '../../tools/kit'

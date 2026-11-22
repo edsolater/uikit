@@ -11,7 +11,6 @@ import type { JSSKeyDefinition, JSSKeyObject } from './key-definition'
 import { isToken, type Token } from './token/core'
 import { cssTokenName } from './token/css'
 
-export { key, type JSSKeyDefinition, type JSSKeyObject } from './key-definition'
 
 /** 属性或变量声明目标。 */
 export type JSSKey = JSSKeyObject | Token | string

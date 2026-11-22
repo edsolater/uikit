@@ -5,19 +5,31 @@
  *
  * 让上层通过 UIKit 自有契约使用底层运行时。
  */
-export * from './createState/source'
-export type { State } from './createState/state'
-export {
-  defineStatePlugin,
-  type StatePlugin,
-  type StatePluginContext,
-  type StatePluginMemberTypes,
-  type StatePluginWithMemberTypes,
-} from './createState/plugins/state-plugin'
-export * from './createState/plugins/stateHistoryStack'
-export * from './createState/read'
-export * from './createState/tools'
+export * from './createState'
 export * from './createEffect'
-export * from './context'
+export { createContext, useContext, type Context } from 'solid-js'
 export * from './render'
-export * from './types'
+export type { JSX } from '@solidjs/web'
+export type { Element as JSXElement, Accessor, Component } from 'solid-js'
+export { flush } from 'solid-js'
+
+/** Foundation 接入的原生计算与作用域能力。 */
+export {
+  createMemo,
+  getOwner,
+  isDisposed,
+  runWithOwner,
+  untrack,
+} from 'solid-js'
+
+export {
+  For,
+  Show,
+  Loading,
+  Errored,
+  children,
+  mapArray,
+  createComponent,
+  createRoot,
+} from 'solid-js'
+export { render, insert } from '@solidjs/web'

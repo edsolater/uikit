@@ -1,6 +1,6 @@
 /** 消费元素引用声明，并随声明和元素退出释放资源。 */
 import { createRenderEffect } from '@/foundation'
-import { mapArray } from '@/foundation/render'
+import { mapArray } from '@/foundation'
 import { isFunction, toArray, type MayArray } from '@edsolater/fnkit'
 import type { PivHTMLElement, PivTag } from './domMap'
 import type { RefReceiver } from '@/capabilities/createRef'

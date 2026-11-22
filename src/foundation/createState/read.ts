@@ -10,7 +10,7 @@ import {
 } from '@edsolater/fnkit'
 import { isPromiseLike, readPromise } from './promise-like'
 import type { Source } from './source'
-import { isState } from './tools/isState'
+import { isState } from './state'
 import type { State } from './state'
 
 /** 解除 PromiseLike 与 State 包装后得到的最终读取值。 */
