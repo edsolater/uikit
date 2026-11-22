@@ -227,7 +227,7 @@ await first // 20
 
 `a=createState(promise); b=createState(() => val(a)*2); val(b)` 首次读取未就绪来源时传播原生 NotReady，交由 Loading；完成 undefined 才正常返回 undefined。完成值类型保持 T，不以 pending 推导 NaN 或要求业务处理额外 undefined。
 
-mapper、默认值、equals、owner 和原始来源身份继续保留；StateOptions 现只提供 name、equals、ownedWrite，State.loadingValue／unobserved 已撤销，插件原生 Signal 的同名能力不受影响。需要完整结果时业务显式使用 slice；读取链真实错误保留。
+mapper、默认值、equals和 owner继续保留；StateOptions 现只提供 name、equals、ownedWrite，State.loadingValue／unobserved 已撤销，插件原生 Signal 的同名能力不受影响。需要完整结果时业务显式使用 slice；读取链真实错误保留。
 
 ## State 内部切片与外部 slice
 

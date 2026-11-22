@@ -17,7 +17,6 @@ import { state } from './tools'
 import { createEffect } from '../createEffect'
 import { val } from './read'
 import { createState, isState, type State } from './state'
-import { readDirectDeclaration } from './state-source'
 import type { Source } from './source'
 
 test('两个实例的 set 单独作为回调时各自写回原实例', () => {
@@ -61,35 +60,32 @@ test('State 实例提供稳定的 accessor，取出时保持惰性，传给原�
   }
 })
 
-for (const entry of ['value', 'declaration'] as const) {
-  for (const boundary of ['untrack', 'owner', 'nullOwner'] as const) {
-    test(`初始来源的${entry}读取遵守${boundary}边界，不订阅其中的State`, () => {
-      let calls = 0
-      const scope = createRoot(dispose => {
-        const owner = getOwner()
-        const metadata = createState(1)
-        const read = () =>
-          entry === 'value' ? val(metadata) : readDirectDeclaration(metadata)
-        const derived = createState(() => {
-          calls++
-          if (boundary === 'untrack') untrack(read)
-          else runWithOwner(boundary === 'owner' ? owner : null, read)
-          return 3
-        })
-        return { metadata, derived, dispose }
+for (const boundary of ['untrack', 'owner', 'nullOwner'] as const) {
+  test(`初始来源的读取遵守${boundary}边界，不订阅其中的State`, () => {
+    let calls = 0
+    const scope = createRoot(dispose => {
+      const owner = getOwner()
+      const metadata = createState(1)
+      const read = () => val(metadata)
+      const derived = createState(() => {
+        calls++
+        if (boundary === 'untrack') untrack(read)
+        else runWithOwner(boundary === 'owner' ? owner : null, read)
+        return 3
       })
-      try {
-        expect(val(scope.derived)).toBe(3)
-        scope.derived.set(9)
-        scope.metadata.set(2)
-        flush()
-        expect(val(scope.derived)).toBe(9)
-        expect(calls).toBe(1)
-      } finally {
-        scope.dispose()
-      }
+      return { metadata, derived, dispose }
     })
-  }
+    try {
+      expect(val(scope.derived)).toBe(3)
+      scope.derived.set(9)
+      scope.metadata.set(2)
+      flush()
+      expect(val(scope.derived)).toBe(9)
+      expect(calls).toBe(1)
+    } finally {
+      scope.dispose()
+    }
+  })
 }
 
 test('直接接收上游State，读取值且独立写入，后续上游变化继续传入', () => {
@@ -101,7 +97,6 @@ test('直接接收上游State，读取值且独立写入，后续上游变化继
     expectTypeOf(scope.inside).toEqualTypeOf<State<boolean>>()
     expect(isState(scope.inside)).toBe(true)
     expect(state(scope.inside)).toBe(scope.inside)
-    expect(readDirectDeclaration(scope.inside)).toBe(scope.outside)
     expect(val(scope.inside)).toBe(false)
     scope.inside.set(true)
     flush()
@@ -115,6 +110,30 @@ test('直接接收上游State，读取值且独立写入，后续上游变化继
   } finally {
     scope.dispose()
   }
+})
+
+test('首次读取前已被覆盖的初始化函数不为探查依赖而执行', async () => {
+  let calls = 0
+  const a = createState(1)
+  const b = createState(() => {
+    calls++
+    return val(a) * 2
+  })
+  const c = createState(() => val(b) + 1)
+
+  a.set(2)
+  flush()
+  expect(calls).toBe(0)
+
+  b.set(10)
+  flush()
+  expect(await slice(c)).toBe(11)
+  expect(calls).toBe(0)
+
+  a.set(3)
+  flush()
+  expect(val(c)).toBe(11)
+  expect(calls).toBe(0)
 })
 
 test('显式上游在下游首次读取前就能撤销本地覆盖，派生仍等到读取才执行', () => {

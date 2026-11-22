@@ -123,7 +123,7 @@ queue signal 同时承接待办失效与有效异步完成的响应式发布。�
 
 State.subscribe 是 State 的核心通知能力：set 成立时同步推送尚未坍缩的读取函数，让订阅方决定是否读取。接到回调不等于 read；只保存 getter 而不调用它，不运行初始函数或 updater。通知载荷是 State 的读取入口，例如 `() => val(source)`；多个订阅方调用它时共同经过队列消费，共享同一更新项的一次执行与结果。不能将原始 initializer 或 updater 交给各订阅者分别执行。getter 只在实际调用时 read 并接管当时范围，不是通知时的 slice，不要求每次通知的 getter 具有相同身份。更新函数仍只归 queue 拥有，不能作为订阅载荷让通知设施代为执行。显式订阅通知、Solid UI 的 queue signal 与原生依赖收集是三个职责：前者交出读取能力，queue signal 使 UI 读取者失效，原生机制负责实际 read 的依赖收集与清理。它们不因名字相近而合成另一套依赖图。本轮目标是在 State 核心直接持有纯订阅对象并实现该合同，优先复用 FNKit EventEmitter 与 Subscription，不保存第二份业务值；纯订阅接入已实现，FNKit 无需为本次接入修改。
 
-已有 mapper 的 untrack、显式来源跟随、默认值顺序、原始来源身份查询和 owner 生命周期继续保留；短期等待方释放不取消已交出的 Promise。
+已有 mapper 的 untrack、显式来源跟随、默认值顺序和 owner 生命周期继续保留；短期等待方释放不取消已交出的 Promise。
 
 复用须核对实际求值协议。[FNKit reference](../../../fnkit/reference.md)与[公开出口](../../../fnkit/src/index.ts)提供能力查证入口，[createSubscribable](../../../fnkit/src/structure-subscribable.ts) 的初值与 set dispatcher 经 result 递归执行普通函数，set 还会同化 thenable；默认相同值不推送，可用 force:true，subscribe 的 immediately 默认 true、可设 false。因此不能把 read 普通函数或具有 then 的 State 直接作为 setter 载荷，再原样合并后声称通知仍惰性。State 需要传递的是 getter 数据，更新函数执行权留在队列；本轮优先使用 FNKit 的 EventEmitter 与 Subscription；它们原样传递 getter，只管理监听关系，不保存或求值业务值，State 的 set 与读取仍由 State 负责。必要时可修改 FNKit。
 
@@ -143,15 +143,15 @@ flowchart TB
     R -->|完成值 前缀 声明来源| C
     O -->|订阅来源失效| S[上游 State 实例]
     R -->|读取本次结果| S
-    C -->|声明实体| D[state-source 接线]
+    C -->|范围读取与输入失效| D[state-source 内部接口]
 ```
 
 | 唯一载体 | 数据所有权与对外责任 |
 | --- | --- |
 | `state.ts` | current、pending、queue、declared，以及当前展示和 getter 通知。主线只组合写入、范围接管、有效完成发布与同步／切片交付；以 pending===range 判定 progress 的当前发布资格，旧 range 仍完成但不回写。保持 current/native 桥和已证原生接法，不再拥有来源计算的整套私有状态或范围游标。 |
-| `state-range.ts` | 记录本次读取的步骤、执行进度和各步结果。同步推进、严格读取、声明查询共用同一进度。步骤返回 State 时，Range 保存本次结果的读取函数。 |
+| `state-range.ts` | 记录本次读取的步骤、执行进度和各步结果。同步推进与严格读取共用同一进度。步骤返回 State 时，Range 保存本次结果的读取函数。 |
 | `state-input-tracker.ts` | 追踪初始化来源与首次读取涉及的 State，管理映射及 owner 清理。来源失效时登记更新，Core 读取时取得同一份待消费更新。 |
-| `state-source.ts` | 提供声明实体查询和 Foundation 内部的来源接线。State 实例判断由定义类的 `state.ts` 提供。 |
+| `state-source.ts` | 提供 State 实例之间的范围读取与输入失效通知。State 实例判断由定义类的 `state.ts` 提供。 |
 | `read.ts` | val 与 slice 分别委托实例的 `_read` 和 `_slice`。 |
 | `promise-like.ts` 与 FNKit EventEmitter／Subscription | 继续承担已证 Promise 输入桥接和纯订阅监听，不扩大成第二份 State 值存储。 |
 
@@ -173,13 +173,13 @@ slice()：调用时选定范围，等待其最终结果；没有待办时交付�
 
 已核查非测试消费：State.unobserved 没有调用，现有 observe 递归只为它存在；State.loadingValue 也没有非测试调用，插件使用的原生 Signal.loadingValue 不属于 State 选项。这两个选项的测试准备经独立审查后，公开承诺、实现、专用 observe 递归和仅为此服务的字段已退出。原生 Signal 的选项不删、不因同名波及插件。
 
-真正创建 owner、ownedWrite、ref／stat、owner 卸载取消、参与真实运行的 raw memo／shadowProps、声明查询 metadata_source／propDefinition 原 Source 实体、默认 NotReady／Loading／错误、派生切片20、updater0／1次、结果对象身份、subscribe 与 then 都必须保留。name／equals 转发成本低，不为删除而删除。尚未使用、只为想象未来且实现困难的边际组合退出，只在负责声明的必要注释／TODO 说明限制；synthetic 测试本身不构成保留复杂能力的消费者证据。真实生产运转必需的行为不能借“边际”删除，已接受的 raw 窄边界也不扩大或假装修复。
+真正创建 owner、ownedWrite、ref／stat、owner 卸载取消、参与真实运行的 raw memo／shadowProps、默认 NotReady／Loading／错误、派生切片20、updater0／1次、结果对象身份、subscribe 与 then 都必须保留。name／equals 转发成本低，不为删除而删除。尚未使用、只为想象未来且实现困难的边际组合退出，只在负责声明的必要注释／TODO 说明限制；synthetic 测试本身不构成保留复杂能力的消费者证据。真实生产运转必需的行为不能借“边际”删除，已接受的 raw 窄边界也不扩大或假装修复。
 
 ## 实施顺序、验证与停止
 
 1. L1 先准备测试与变更注释，独立核对选项消费证据和新结构边界；删除 State.unobserved／loadingValue 的公开承诺与对应验证，不移动原生插件合同。按用户的最新边际裁决清理仅想象未来的复杂组合，真实核心测试继续约束实现。
 2. 保留原生等待链路。Range 持有固定进度，输入追踪器收集直属 State 实例并随 owner 清理订阅。Core 按需接管来源更新。
-3. Core 负责写入、范围接管、有效发布以及当前值和切片的交付。同步推进、严格读取与声明查询共享步骤结果。
+3. Core 负责写入、范围接管、有效发布以及当前值和切片的交付。同步推进与严格读取共享步骤结果。
 4. 运行核心行为与真实浏览器验证，再完成整体单测、浏览器、类型及差异检查；独立检查数据所有权、最小接口、注释与实际依赖是否一致。当前停止性能方向，不以旧性能采样或新跑分为本轮交付目标；后续只有用户重新授权才恢复性能工作。
 
 验收必须同时覆盖以下结果与反例：
@@ -195,7 +195,7 @@ slice()：调用时选定范围，等待其最终结果；没有待办时交付�
 - 真实 Loading 在首次 pending 显示等待、完成后恢复；tracked 初始来源在依赖就绪后可按原生规则重新求值，动态分支切换清理旧依赖边。不能以只在普通 current 上 catch／fallback 代替原生 async 读取通过。
 - 业务 updater 真实 throw 后，同项错误由后续 val／slice 共享，计数仍为1；分别捕获各次失败，不把同步 throw 后不可达的 slice 当作已测试。
 - 首次 pending 的 val 抛原生 NotReady；完成 undefined、null、false、0、空字符串不误判。真实错误保持传播与拒绝，不能被默认值或无值判断吞掉。
-- 显式来源与 mapper、分支依赖、equals、默认值、原始来源身份、owner、History 与 Effect 的实际行为按其原有目的验证，不以旧内部结构自证。
+- 显式来源与 mapper、分支依赖、equals、默认值、owner、History 与 Effect 的实际行为按其原有目的验证，不以旧内部结构自证。
 - 外部 slice 与 val 同处 read.ts；旧 async/slice.ts 不留实现或兼容再导出。then 是 State 方法，与外部 slice 一样仅委托 State._slice，不新增平行切片机制或扩大到一般 Source。
 - then 时序、Promise 拒绝原因、对象字段引用和标准 Promise 已结算结果保持固定。
 

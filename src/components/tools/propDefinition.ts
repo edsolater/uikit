@@ -13,7 +13,6 @@ import {
 } from '@/foundation'
 import { getOwner, runWithOwner, untrack } from '@/foundation/reactivity'
 import { cacheFn, getOrInsert } from '@edsolater/fnkit'
-import { readDirectDeclaration } from '@/foundation/createState/state-source'
 import type {
   PropsDeclaration,
   PropSource} from './propsDeclaration/shadowProps'
@@ -185,16 +184,36 @@ export function createPropsController<
       return state
     }))
   }
-  // 合并时仅替换 Controller 已写入的直接声明，保留来源实体的含义。
+  // 合并时仅替换 Controller 已写入的直接声明，由属性合并层处理字段值。
   const writtenDirectProps: PropSource = {
     /**
      * 只报告已经显式写入的字段。
      */
     has: key => val(writtenKeys).includes(key as string | symbol),
     /**
-     * 返回当前层的直接声明，由各字段的合并规则决定如何处理空值。
+     * 读取 Controller 写入后本层的当前值，由字段合并规则处理空值。
      */
-    read: key => readDirectDeclaration(getState(key as string | symbol)),
+    read: key => val(getState(key as string | symbol)),
+
+    /**
+     * 交出可延后读取的字段状态。需要判断空值是否截断补充层时，合并策略再读取当前值。
+     */
+    readContribution(key) {
+      /** Controller 当前层的字段状态。 */
+      const field = getState(key as string | symbol)
+
+      return {
+        /** 本层参与合并的值来源。 */
+        value: field,
+
+        /**
+         * 当前值为空时，使用该字段已有的空值截断规则。
+         */
+        get stopsLower() {
+          return val(field) === undefined
+        },
+      }
+    },
   }
   /**
    * 读取可控字段的完成值，only-through-prop 字段保留原声明。

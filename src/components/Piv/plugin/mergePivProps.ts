@@ -58,6 +58,7 @@ function mergePivPropValues(participating: readonly unknown[]): unknown {
   let values: unknown[] | undefined
   for (let index = participating.length - 1; index >= 0; index--) {
     const value = val(participating[index])
+    if (value === undefined) continue
     if (firstValue === undefined) firstValue = value
     else (values ??= [firstValue]).push(value)
   }

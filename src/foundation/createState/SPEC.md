@@ -6,16 +6,16 @@ State 通过原生 async value 向业务交付完成值，并通过标准 Promis
 
 先读 [State 实例](./state.ts)。`createState` 返回普通类实例。接受 Source 的入口直接接收实例，接受 accessor 的入口使用实例的稳定读取函数 `.accessor`。写入登记更新，读取时 State 实例固定本次范围。只有当前范围可以发布完成值。同步读取得到已完成的前缀，切片等待本次范围的最终结果。
 
-- [state-range.ts](./state-range.ts) 按序执行本次范围的步骤。同步推进到第一个异步阻塞就停，严格读取继续等到本次范围完成。声明查询沿用已执行步骤的结果。State 实例记录哪个范围已接入展示。
+- [state-range.ts](./state-range.ts) 按序执行本次范围的步骤。同步推进到第一个异步阻塞就停，严格读取继续等到本次范围完成。State 实例记录哪个范围已接入展示。
 - [state-input-tracker.ts](./state-input-tracker.ts) 管理初始化来源、映射与订阅。在同一原生追踪域中登记实际读到的 State 实例。State 通过 `prepareInputUpdate` 取得来源更新，通过 `hasUnconsumedUpdate` 判断是否还有待消费的工作。
-- 来源更新时，输入追踪器收到失效通知。读取返回的 State 时，Range 只取得本次结果的读取函数。Props 用 [readDirectDeclaration](./state-source.ts) 取得当前生效的直接声明，以区分显式清空和暂时为空的状态来源。
+- 来源更新时，输入追踪器收到失效通知。读取返回的 State 时，Range 只取得本次结果的读取函数。组件通过 `val` 读取状态值，由组件层决定属性如何合并。
 - [read.ts](./read.ts) 放 val 与外部 slice，分别委托 `_read`／`_slice`，then 是 State 方法。
 
 完成传播沿原生 getter；旧 settled／notify／waited／seedPending 协调字段已退出，不把本地完成恢复广播成新的来源输入，也不在范围完成后通过 Promise adapter 回等可变 current/display。当前值桥接与公开 delivery Memo 仍在，未宣称全 native-only。
 
 ## 当前失败与选项边界
 
-StateOptions 只提供 name、equals、ownedWrite。State.unobserved 与 State.loadingValue 已撤销，专属 observe 递归同步退出；插件直接使用的原生 Signal.loadingValue 不受影响。真实 owner 取消、ownedWrite、参与运行的 raw memo、原 Source 声明实体与固定切片仍保留。
+StateOptions 只提供 name、equals、ownedWrite。State.unobserved 与 State.loadingValue 已撤销，专属 observe 递归同步退出；插件直接使用的原生 Signal.loadingValue 不受影响。真实 owner 取消、ownedWrite、参与运行的 raw memo与固定切片仍保留。
 
 异步完成可能向原生自动消费者重复交付同一值：动作观察到 `[2, 4, 4]`，mapper 本身没有重跑。这是当前普通异步消费路径的真实失败，不能承诺动作恰好一次。History 也可能重复压栈，使当前5被记作 prev，而非上一个2；该插件没有非测试生产调用，但问题未解决，不能按正常历史值使用。对应断言原样失败，没有改成通过或 TODO。
 
@@ -28,6 +28,7 @@ State 需要分别承担完成值交付、未完成请求续接和未读更新�
 - 普通值初始化或普通值 set 直接写 current；普通 set 清除旧 pending 与 queue。
 - Promise set 保留 current，以新 Promise 覆盖 pending，清除旧 queue。Promise 初始化按需登记初始异步来源，不据此断言创建时计算或发布。
 - 初始函数属于原生 tracked 来源，创建时不执行；不要求与业务 updater 存放在同一个容器。实际读取运行时由原生机制追踪依赖，依赖变化只登记待办，无人读取不重算。
+- 直接传入的 State 在创建时就是已知依赖。初始化函数执行前，其闭包中的依赖尚未建立。首次读取前若已写入覆盖值，读取覆盖值也不会执行该初始化函数来探查依赖。
 - 函数 set 只追加 untracked updater；它内部的响应式读取不建立持续依赖。
 - 成功步骤交出实际结果，后继 updater 使用前项完成值；遇 pending 停止，不能拿旧 current 跳过前项。成功函数、成功回调与结果对象不重复计算。
 
@@ -110,7 +111,7 @@ State 自身是原生 async 的 thenable，完整切片由 State 内部 `_slice(
 
 State<T> 的 T 表达完成值，then 委托内部 `_slice()`。直接 then 在实际调用时读取；await 与 Promise.resolve 按 JavaScript thenable 调度调用 then，不承诺在 Promise.resolve 的调用行已读取。标准 Promise 结算后保持结果，不要求不同 slice 具有相同 Promise 身份。
 
-普通对象和数组不遍历属性，`{ node }` 保留节点身份。等待方退出不取消已经交出的标准 Promise；State 的来源仍遵循创建 owner 的生命周期。显式 mapper 的 untrack、来源持续跟随、默认值顺序和原始来源身份查询保留其原合同，不以旧内部工作对象组织绑定未来实现。
+普通对象和数组不遍历属性，`{ node }` 保留节点身份。等待方退出不取消已经交出的标准 Promise；State 的来源仍遵循创建 owner 的生命周期。显式 mapper 的 untrack、来源持续跟随、默认值顺序保留其原合同，不以旧内部工作对象组织绑定未来实现。
 
 ## 原生追踪作用域
 

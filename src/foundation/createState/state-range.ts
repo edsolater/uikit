@@ -39,7 +39,7 @@ export type UpdateStep = {
 }
 
 /**
- * Core 可推进到首个异步阻塞点，也可读取最终值或声明实体。游标留在范围内部。
+ * Core 可推进到首个异步阻塞点，也可读取最终值。游标留在范围内部。
  */
 export type StateRange = {
   /** 完整范围的原生读取入口，异步未就绪时交给 Solid 等待。 */
@@ -49,11 +49,6 @@ export type StateRange = {
    * 推进可同步完成的步骤，遇到第一个异步阻塞点即停。
    */
   advanceUntilPending(): void
-
-  /**
-   * 最后一步解包前的返回值，保留 State 或 Promise 对象。
-   */
-  readLastStepResult(): unknown
 
   /** 所有已选步骤是否都已交付完成值。 */
   readonly finished: boolean
@@ -99,9 +94,6 @@ export function createStateRange(
   /** 已完成前缀的值，作为下一步更新的输入。 */
   let value = start
 
-  /** 当前步骤解包前的返回结果，可能是 State 或 Promise。 */
-  let stepResult: unknown
-
   /** 当前范围是否已取得执行起点。 */
   let started = false
 
@@ -115,9 +107,9 @@ export function createStateRange(
   } | undefined
 
   /**
-   * 在范围内部推进，末项声明查询保留原实体，其余读取展开到完成值。
+   * 按序推进所选步骤，交付最后一个完成值。
    */
-  function advance(result: 'value' | 'lastStepResult'): unknown {
+  function advance(): unknown {
     if (!started) {
       if (readInitializerResult) {
         /** 初始化函数的结果，作为已求值的首个步骤。 */
@@ -155,8 +147,10 @@ export function createStateRange(
         failure = update.outcome
         throw failure.error
       }
-      stepResult = update.outcome.value
-      if (result === 'lastStepResult' && cursor === updates.length - 1) return stepResult
+
+      /** 当前步骤的返回值，可能还需读取 State 或等待 Promise。 */
+      const stepResult = update.outcome.value
+
       try {
         if (isState(stepResult)) {
           update.readCompletion ??= stepResult[getCompletionReader]()
@@ -188,7 +182,7 @@ export function createStateRange(
   /** 从完整值读取路径进入的惰性 Solid 读端。 */
   const read = runWithOwner(
     null,
-    () => createSignal(() => advance('value'), { lazy: true })[0],
+    () => createSignal(() => advance(), { lazy: true })[0],
   )
 
   /** 这段工作交给宿主的读端与完成状态。 */
@@ -208,19 +202,11 @@ export function createStateRange(
      */
     advanceUntilPending() {
       try {
-        advance('value')
+        advance()
       } catch (error) {
         if (failure) throw failure.error
         if (!(error instanceof NotReadyError)) throw error
       }
-    },
-
-    /**
-     * 声明查询与值读取共用步骤结果，末项 State 或 Promise 不在这里解包。
-     */
-    readLastStepResult() {
-      advance('lastStepResult')
-      return stepResult
     },
   }
   return range

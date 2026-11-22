@@ -36,7 +36,7 @@ describe('配置插件消费', () => {
       missing.set(undefined)
       flush()
       expect(merged.class).toBe(value)
-      expect(trailing.class).toEqual(['low', undefined])
+      expect(trailing.class).toBe('low')
       expect(literal.class).toBe('low')
     } finally {
       dispose()

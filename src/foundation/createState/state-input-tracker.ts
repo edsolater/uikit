@@ -79,17 +79,17 @@ type InputTrackerOptions = {
  * 向宿主交付来源更新及失效通知。
  */
 export function createStateInputTracker(
-  initial: unknown,
+  initialInput: unknown,
   map: ((value: any) => unknown) | undefined,
   options: InputTrackerOptions,
 ) {
   /** 创建时直接给出的上游 State。 */
-  const initialState = isState(initial) ? initial : undefined
+  const initialState = isState(initialInput) ? initialInput : undefined
 
   /** 创建时交给本实例按需执行的初始化函数。 */
   const initialize =
-    !initialState && !isPromiseLike(initial) && isFunction(initial)
-      ? (initial as () => unknown)
+    !initialState && !isPromiseLike(initialInput) && isFunction(initialInput)
+      ? (initialInput as () => unknown)
       : undefined
 
   /** 当前输入是否有待重新求值的工作。 */
@@ -254,14 +254,7 @@ export function createStateInputTracker(
    * 按需准备来源更新。再次读取同一次更新时，返回同一份步骤描述。
    */
   function prepareInputUpdate(hasCurrent: boolean): InputUpdate | undefined {
-    if (disposed) return undefined
-    if (local) {
-      if (initialize && !tracking) {
-        trackInitializer()
-        if (result && 'value' in result) follow(result.value)
-      }
-      return undefined
-    }
+    if (disposed || local) return undefined
     if (initialState && dirty) {
       /** 上游为本次更新选定的完整结果读端。 */
       const readCompletion = initialState[getCompletionReader]()
@@ -340,13 +333,6 @@ export function createStateInputTracker(
      */
     hasUnconsumedUpdate(consumed: InputUpdate | undefined) {
       return dirty || inputUpdate !== consumed
-    },
-
-    /**
-     * 判断当前声明是否仍由初始化函数提供。
-     */
-    usesInitializer() {
-      return Boolean(initialize && !local)
     },
   }
 }

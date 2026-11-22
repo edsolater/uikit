@@ -1,5 +1,5 @@
 /** State 实例持有当前值、待办和订阅；来源追踪与一次切片的执行进度分别归 输入追踪器 和 Range。 */
-import { EventEmitter, hasProperty, isFunction } from '@edsolater/fnkit'
+import { EventEmitter, isFunction } from '@edsolater/fnkit'
 import { bindThis } from '../bind-this'
 import {
   createMemo,
@@ -29,11 +29,7 @@ import {
   type StateRange,
   type UpdateStep,
 } from './state-range'
-import {
-  readDirectDeclarationKey,
-  getCompletionReader,
-  onInputInvalidated,
-} from './state-source'
+import { getCompletionReader, onInputInvalidated } from './state-source'
 import type { Source } from './source'
 import type { val, Val } from './read'
 import {
@@ -92,23 +88,31 @@ export class State<T = any> implements PromiseLike<T> {
   /** 创建这个 State 时所在的 Solid 作用域。 */
   #owner = getOwner()
 
-  /** 本实例的输入追踪器，记录初始化函数依赖的 State，并订阅当前作为来源的 State。 */
-  #inputTracker: ReturnType<typeof createStateInputTracker>
+  /** 本实例的上游依赖与订阅记录，可以包含多个 State。初始化函数重新求值时，按实际读取更新依赖。 */
+  #dependencies: ReturnType<typeof createStateInputTracker>
 
   /**
    * 从初始输入和配置建立实例。options.map 将已有 State 的完成值转换为本实例的输入。
    */
-  constructor(initial: unknown, options: StateConstructorOptions) {
+  constructor(initialInput: unknown, options: StateConstructorOptions) {
     this.#options = options
-    this.#lastKnownDeclaration = initial
-    if (isPromiseLike(initial)) this.#pending = { input: initial }
-    else if (!isState(initial) && !isFunction(initial))
-      this.#current = { value: initial }
+
+    // 初始化时，如果输入是 Promise，那么会等待其完成，然后更新为 Promise 的完成值。
+    if (isPromiseLike(initialInput)) {
+      this.#pending = { input: initialInput }
+    }
+    // 初始化时，如果输入是 普通值 而非function 或 State的，那么会直接把它作为当前值。
+    else if (!isState(initialInput) && !isFunction(initialInput)) {
+      this.#current = { value: initialInput }
+    }
+
+    // 建立待更新队列
     ;[this.#queue, this.#setQueue] = createSignal<UpdateStep[]>([], {
       equals: false,
       ownedWrite: options.ownedWrite,
     })
-    this.#inputTracker = createStateInputTracker(initial, options.map, {
+
+    this.#dependencies = createStateInputTracker(initialInput, options.map, {
       owner: this.#owner,
       invalidation: this.#queue,
       invalidate: () => this.#invalidate(),
@@ -154,9 +158,8 @@ export class State<T = any> implements PromiseLike<T> {
           return updates
         }
 
-        this.#inputTracker.override(dispatch)
+        this.#dependencies.override(dispatch)
         this.#consumedInputUpdate = undefined
-        this.#lastKnownDeclaration = dispatch
         this.#pending =
           isState(dispatch) || isPromiseLike(dispatch)
             ? { input: dispatch }
@@ -215,7 +218,7 @@ export class State<T = any> implements PromiseLike<T> {
     this.#queue()
 
     /** 输入追踪器为本次读取准备的更新步骤。已有步骤按对象身份复用。 */
-    const update = this.#inputTracker.prepareInputUpdate(Boolean(this.#current))
+    const update = this.#dependencies.prepareInputUpdate(Boolean(this.#current))
 
     if (update && update !== this.#consumedInputUpdate) {
       this.#consumedInputUpdate = update
@@ -259,9 +262,8 @@ export class State<T = any> implements PromiseLike<T> {
        */
       progress: (selected, value, stepResult) => {
         if (this.#pending !== selected) return
-        this.#lastKnownDeclaration = stepResult
         this.#commit(value)
-        if (isState(stepResult)) this.#inputTracker.follow(stepResult)
+        if (isState(stepResult)) this.#dependencies.follow(stepResult)
       },
     })
   }
@@ -326,7 +328,7 @@ export class State<T = any> implements PromiseLike<T> {
 
     if (
       this.#current &&
-      !this.#inputTracker.hasUnconsumedUpdate(this.#consumedInputUpdate) &&
+      !this.#dependencies.hasUnconsumedUpdate(this.#consumedInputUpdate) &&
       !updates.length &&
       (!this.#pending || this.#currentRange()?.finished)
     )
@@ -439,39 +441,6 @@ export class State<T = any> implements PromiseLike<T> {
     )
   }
 
-  /** 当前已知的直接声明，保留初始输入、绝对写入或最近完成步骤解包前的来源。 */
-  #lastKnownDeclaration: unknown;
-
-  /**
-   * Props 合并要区分显式写入的 undefined 和当前值为 undefined 的上游 State。
-   * 返回字段的来源本身；查询和普通读取共用待办已执行的结果。
-   */
-  [readDirectDeclarationKey](): unknown {
-    /** 是否已把本实例登记为外层初始化函数的依赖。登记后在外层追踪域之外查询声明。 */
-    const trackedByInitializer = collectState(this)
-
-    return trackedByInitializer
-      ? runWithOwner(null, () => this.#readLatestDeclaration())
-      : this.#readLatestDeclaration()
-  }
-
-  /**
-   * 读取队列以跟踪后续写入。直接写入的来源已知；若由初始化函数或待办决定，
-   * 则推进到末项产生来源为止，把末项返回的 State 或 Promise 原样交给调用方。
-   */
-  #readLatestDeclaration(): unknown {
-    /** 可能生成新声明的本地待办。 */
-    const updates = this.#queue()
-
-    if (!updates.length && !this.#inputTracker.usesInitializer())
-      return this.#lastKnownDeclaration
-
-    /** 可能产生最新声明的执行范围。 */
-    const selected = this.#getCurrentRange()
-
-    return selected ? selected.readLastStepResult() : this.#lastKnownDeclaration
-  }
-
   /** 这个 State 的事件订阅器，包含公开的写入通知和内部的来源失效通知。 */
   #subscriber = new EventEmitter<{
     /** 本地写入已生效的通知。载荷是当前值的读取函数。 */
@@ -497,13 +466,13 @@ export class State<T = any> implements PromiseLike<T> {
 }
 
 /**
- * 通过内部声明读取方法识别 State。检查过程不读取值或登记依赖。
+ * 判断输入是否为 State 类的实例。识别时不读取实例的当前值。
  */
 export function isState(value: unknown): value is State {
-  return untrack(() => hasProperty(value, readDirectDeclarationKey, isFunction))
+  return value instanceof State
 }
 
-/** {@link createState} 的首个参数 initialValue：可直接传入来源，也可传入按需返回来源的初始化函数。 */
+/** {@link createState} 的首个参数 initialInput：可直接传入来源，也可传入按需返回来源的初始化函数。 */
 type StateInput<T> = Source<T> | (() => Source<T>)
 
 /**
@@ -537,7 +506,7 @@ export function createState<T = unknown>(): State<Val<T> | undefined>
  * 从已有 State 创建映射节点。map 在 untrack 中执行，返回来源仍持续跟随更新。
  */
 export function createState<T, U>(
-  initialValue: State<T>,
+  initialInput: State<T>,
   options: StateOptions<Val<U>> & {
     /**
      * 将上游 State 的完成值转换为新实例的输入。
@@ -556,7 +525,7 @@ export function createState<
   T,
   const Plugins extends StatePlugin<NoInfer<Val<T>>>[],
 >(
-  initialValue: StateInput<T>,
+  initialInput: StateInput<T>,
   options: StateOptions<Val<T>> & {
     /** 安装到新实例上的插件，返回类型保留这些插件提供的成员。 */
     plugin: Plugins
@@ -567,7 +536,7 @@ export function createState<
  * 从初始输入及可选配置创建可写 State。
  */
 export function createState<T>(
-  initialValue: StateInput<T>,
+  initialInput: StateInput<T>,
   options?: StateOptions<Val<T>> & {
     /** 此重载返回基础 State。安装插件时使用插件重载。 */
     plugin?: never
@@ -578,14 +547,14 @@ export function createState<T>(
  * 根据初始输入构建实例，并在返回前安装选定的插件。
  */
 export function createState(
-  initialValue?: any,
+  initialInput?: any,
   options: StateConstructorOptions & {
     /** 创建后安装到新实例上的插件。 */
     plugin?: StatePlugin<any>[]
   } = {},
 ): State<any> {
   /** 本次创建的实例，也是插件成员的安装目标。 */
-  const instance = new State(initialValue, options)
+  const instance = new State(initialInput, options)
 
   if (options.plugin?.length) installStatePlugins(instance, options.plugin)
   return instance

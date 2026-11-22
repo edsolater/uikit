@@ -518,7 +518,7 @@ test('取得跨层稳定 Source 不求值上游 Source', () =>
     const lower = child.markUsedOnRead(childControl.props)
     const captured = Reflect.get(lower, 'class')
     expect(read).not.toHaveBeenCalled()
-    expect(val(captured)).toEqual(['低', undefined])
+    expect(val(captured)).toBe('低')
     expect(read).toHaveBeenCalledTimes(1)
     dispose()
   }))
