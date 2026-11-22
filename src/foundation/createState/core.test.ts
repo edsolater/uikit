@@ -253,14 +253,13 @@ test('覆盖前切到的副作用继续完成，后续读取使用覆盖后的�
   expect(await slice(local)).toBe(7)
 })
 
-test('两个实例的 set 单独作为回调时各自写回原实例', () => {
+test('两个实例通过自身 set 写入，分别返回本实例且互不影响', () => {
   const a = createState(0)
   const b = createState(0)
-  const setA = a.set
-  const setB = b.set
 
-  expect(setA(1)).toBe(a)
-  expect(setB(2)).toBe(b)
+  expect(a.set(1)).toBe(a)
+  expect([val(a), val(b)]).toEqual([1, 0])
+  expect(b.set(2)).toBe(b)
   expect([val(a), val(b)]).toEqual([1, 2])
 })
 

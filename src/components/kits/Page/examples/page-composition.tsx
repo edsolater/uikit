@@ -31,7 +31,7 @@ export function PageCompositionExample() {
         <Checkbox
           label="显示内建页标题"
           checked={showTitle}
-          onChange={showTitle.set}
+          onChange={value => showTitle.set(value)}
         />
         <Text>{state(count, value => '已刷新 ' + value + ' 次')}</Text>
         <Card>

@@ -2,11 +2,11 @@
 import { playwright } from '@vitest/browser-playwright'
 import solid from '@solidjs/vite-plugin'
 import { defineConfig } from 'vitest/config'
-import { compileBindThis, sourceAlias } from './vite.shared'
+import { sourceAlias } from './vite.shared'
 
 export default defineConfig({
   resolve: { alias: sourceAlias },
-  plugins: [compileBindThis, solid()],
+  plugins: [solid()],
   test: {
     include: ['src/app/example-dashboard/thumbnail/**/*.thumbnail.tsx'],
     browser: {

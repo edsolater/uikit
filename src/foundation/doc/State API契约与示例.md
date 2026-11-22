@@ -69,6 +69,8 @@ compute 的一次性依赖收集与 sideEffect 首次读取执行已接通，已
 
 ## 订阅读取能力
 
+set 是普通实例方法；直接调用 `count.set(value)`，作为回调时写 `value => count.set(value)`。
+
 State.subscribe 是 State 的核心通知能力：set 成立时同步推送尚未坍缩的读取函数，让订阅方决定是否读取。接到回调不等于 read；只保存 getter 而不调用它，不运行 sideEffect 函数或 updater。通知载荷是 State 的读取入口，例如 `() => val(input)`；多个订阅方调用它时共同经过队列消费，共享同一更新项的一次执行与结果。不能将原始 initializer 或 updater 交给各订阅者分别执行。getter 只在实际调用时 read 并接管当时范围，不是通知时的 slice，不要求每次通知的 getter 具有相同身份。更新函数仍只归 queue 拥有，不能作为订阅载荷让通知设施代为执行。显式订阅通知、Solid UI 的 queue signal 与原生依赖收集是三个职责：前者交出读取能力，queue signal 使 UI 读取者失效，原生机制负责实际 read 的依赖收集与清理。它们不因名字相近而合成另一套依赖图。本轮目标是在 State 核心直接持有纯订阅对象并实现该合同，优先复用 FNKit EventEmitter 与 Subscription，不保存第二份业务值；纯订阅接入已实现，FNKit 无需为本次接入修改。
 
 例如订阅回调只把收到的 getter 保存到变量，再执行 `node.set(n => n + 1)`，通知已经发生但 updater 调用数仍为0；业务随后调用保存的 getter，才消费这项更新。是否注册即推送不在这里套用 FNKit 默认值，不能用它替换 State 的 set 通知合同。

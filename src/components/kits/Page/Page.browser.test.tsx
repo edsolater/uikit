@@ -80,7 +80,7 @@ test('无附加标题的页面保留正文，字段颜色输入、勾选帮助�
           label="确认"
           checked={checked}
           tooltip="确认说明"
-          onChange={checked.set}
+          onChange={value => checked.set(value)}
         />
         <Details
           summary={<Text emphasis>摘要模板</Text>}

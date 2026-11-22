@@ -15,7 +15,6 @@ import {
   type Setter,
   type SignalOptions,
 } from 'solid-js'
-import { bindThis } from '../bind-this'
 import { isPromiseLike } from './promise-like'
 import type { val } from './read'
 import type { Source } from './source'
@@ -168,7 +167,6 @@ export class State<T = any> implements PromiseLike<T> {
   /**
    * 登记更新并返回自身。函数读取时执行，直接值覆盖旧工作；成立的写入通知订阅者。
    */
-  @bindThis
   set(dispatch: StateDispatch<T>): this {
     /** 判断直接写入是否改变当前值。 */
     const equals = this.#stateSolidjsOptions.equals ?? isEqual

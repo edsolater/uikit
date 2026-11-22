@@ -14,7 +14,7 @@ import { pathToFileURL } from 'node:url'
 import { build } from 'vite'
 import solid from '@solidjs/vite-plugin'
 import { expect, test } from 'vitest'
-import { compileBindThis, sourceAlias } from '../../../vite.shared'
+import { sourceAlias } from '../../../vite.shared'
 
 test('仅具名导入声明和编译入口，字符串属性无需 Key 初始化即可打包消费', () => {
   const output = runBundledConsumer(`
@@ -175,7 +175,7 @@ test('发布包根与样式子路径独立消费，区分点击插件与样式',
   await build({
     configFile: false,
     logLevel: 'silent',
-    plugins: [compileBindThis, solid()],
+    plugins: [solid()],
     resolve: { alias: sourceAlias, conditions: ['browser'] },
     build: {
       outDir: packageDirectory,

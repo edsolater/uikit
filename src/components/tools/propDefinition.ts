@@ -177,7 +177,7 @@ export function createPropsController<
        * 接受字段修改，并让原本缺失的字段进入当前视图。
        */
       state.set = value => {
-        const result = set(value)
+        const result = set.call(state, value)
         writtenKeys.set(keys => (keys.includes(key) ? keys : [...keys, key]))
         return result
       }

@@ -7,7 +7,7 @@
  */
 import solid from '@solidjs/vite-plugin'
 import { defineConfig } from 'vitest/config'
-import { compileBindThis, sourceAlias } from './vite.shared'
+import { sourceAlias } from './vite.shared'
 
 export default defineConfig({
   resolve: { alias: sourceAlias, conditions: ['browser'] },
@@ -15,7 +15,7 @@ export default defineConfig({
     resolve: { conditions: ['browser'] },
     noExternal: ['solid-js', '@solidjs/web'],
   },
-  plugins: [compileBindThis, solid()],
+  plugins: [solid()],
   test: {
     environment: 'node',
     include: ['src/**/*.test.{ts,tsx}'],

@@ -233,6 +233,8 @@ queue signal 必须让消费者感知登记失效与有效完成。`a=createStat
 
 有效 pending 的结果仍属于当前节点时，原生 async value 接收成功结果后须让响应式消费者感知状态变化，即使 queue 为空或有未被读取接管的晚到函数。发布不等于执行这些函数。已被绝对覆盖的旧请求不更新 current，也不能作为当前有效值通知。此责任不要求克隆数组、版本字段或第二套触发器。
 
+set 是普通实例方法，使用 `count.set(value)` 调用；作为回调时用 `value => count.set(value)`，不直接传递 `count.set`。
+
 State.subscribe 是 State 的核心通知能力：set 成立时同步推送尚未坍缩的读取函数，让订阅方决定是否读取。接到回调不等于 read；只保存 getter 而不调用它，不运行 sideEffect 函数或 updater。通知载荷是 State 的读取入口，例如 `() => val(input)`；多个订阅方调用它时共同经过队列消费，共享同一更新项的一次执行与结果。不能将原始 sideEffect 或 updater 交给各订阅者分别执行。getter 只在实际调用时 read 并接管当时范围，不是通知时的 slice，不要求每次通知的 getter 具有相同身份。更新函数仍只归 queue 拥有，不能作为订阅载荷让通知设施代为执行。显式订阅通知、Solid UI 的 queue signal 与原生依赖收集是三个职责：前者交出读取能力，queue signal 使 UI 读取者失效，原生机制负责实际 read 的依赖收集与清理。它们不因名字相近而合成另一套依赖图。本轮目标是在 State 核心直接持有纯订阅对象并实现该合同，优先复用 FNKit EventEmitter 与 Subscription，不保存第二份业务值；纯订阅接入已实现，FNKit 无需为本次接入修改。
 
 固定初值的 equals、有效值去重、插件 History 与 Effect 的实际动作继续按其原业务目的验收，不能把每次订阅 getter 通知当作完成值已经改变。

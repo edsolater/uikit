@@ -7,11 +7,10 @@
  */
 import { defineConfig } from 'vitest/config'
 import base from './vitest.config'
-import { compileBindThis } from './vite.shared'
 
 export default defineConfig({
   ...base,
-  plugins: [compileBindThis],
+  plugins: [],
   resolve: { ...base.resolve, conditions: ['browser', 'production'] },
   ssr: {
     resolve: { conditions: ['browser', 'production'] },
