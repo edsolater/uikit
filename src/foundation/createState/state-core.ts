@@ -1,345 +1,446 @@
 /**
- * State 的核心算法实现。
- *
- * 组织队列发布、实际读取与来源观察，为所有 State 交付一致的读写行为。
- *
- * 核心集中维护提交与消费的时序，业务入口通过 read、write、source 和 queue 使用对应能力。
- * 队列的执行与原地坍缩由 state-queue.ts 负责，完整运行链见领域设计文档。
- *
- * @see ../doc/State默认惰性设计.md
+ * State 核心负责完成值与剩余待办的严格推进、工作发布和来源观察。
+ * 公共同步交付由 State 节点负责，固定片段继续自己的工作。
  */
-import { isFunction } from '@edsolater/fnkit'
-import { createMemo, createRoot, createSignal, getObserver, getOwner, isEqual, onCleanup, runWithOwner, untrack, type Accessor, type MemoOptions, type SignalOptions } from 'solid-js'
-import { val } from './read'
-import { isPromiseLike } from './promise-like'
-import { isState, type State } from './state'
-import { collapse, type Queue } from './state-queue'
 
-/** State 持有的内部队列入口，供显式上游交接同一份待办。 */
-export const stateQueue = Symbol('StateQueue')
-/** 取得依赖链当前可见的队列。附带首读和真实消费的交接入口。 */
-type QueueReader = Accessor<Queue> & {
-  /** 首读可选取已登记但尚未提交的写入。 */
-  first?: Accessor<Queue>
-  /** 把实际消费者接入上游的 unobserved 生命周期。 */
-  observe?: () => void
-}
+import { isFunction } from '@edsolater/fnkit'
+import { val } from './read'
+import {
+  createMemo,
+  createRoot,
+  createSignal,
+  getObserver,
+  getOwner,
+  isEqual,
+  NotReadyError,
+  onCleanup,
+  runWithOwner,
+  untrack,
+  type Accessor,
+} from 'solid-js'
+import { isPromiseLike } from './async/promise-like'
+import { isState, type State, type StateOptions } from './state'
+import {
+  advanceWork,
+  sourceWork,
+  type StateWork,
+  type PendingTask,
+  type SourceTask,
+} from './state-queue'
+import {
+  canRetryComputation,
+  captureComputation,
+  captureQueue,
+  isFixedRead,
+  queueOf,
+  type QueueReader,
+} from './state-consumption'
+
 /**
- * State 核心的四个内部入口。
- * 队列交接、完成值读取、原始来源查询和本地写入分别遵循各自的协议。
+ * 核心提供待办写入、声明来源查询与严格工作入口。
+ * source 保留来源实体身份，与该实体当前完成值不同。
  */
 type StateCore = {
-  /** 消费待办并展开为完成值，参与原生响应式交付与消费生命周期。 */
-  read: Accessor<unknown>
-  /** 接受新来源或相对更新，只登记队列并发布变化。 */
   write: (source: unknown) => void
-  /** 消费当前来源的待办，保留 State、PromiseLike 和函数数据等来源实体。 */
+
   source: Accessor<unknown>
-  /** 观察当前队列及其提交时机，取得队列时保留待办。 */
+
   queue: QueueReader
 }
 
-/** 沿用 Solid 的交付与生命周期选项，同时约束 State 的等值写入和所属作用域内写入。 */
-type Options = Pick<MemoOptions<unknown>, 'name' | 'equals' | 'loadingValue' | 'unobserved'> &
-  Pick<SignalOptions<unknown>, 'ownedWrite'>
-/** 为实际读过的来源安装原生观察。consumed 标识这次已经消费的队列。 */
-type Watch = (get: QueueReader, consumed: Queue) => void
-// 仅在计算步骤执行期间有效。以 observer 区分本轮读取和嵌套计算、untrack 中的读取。
-let reading: { observer: ReturnType<typeof getObserver>; watch: Watch } | undefined
-
 /**
- * 取得 State 的队列，使后继来源可以共享同一前缀。
- * 所有 State 都在节点构造时安装这个入口。
+ * 严格读取任务持有的来源实体，State 推进选中的内部工作，普通值与 Promise 沿用 val。
+ * State 来源首次访问时固定本任务要推进的工作，后续等待继续同一工作。
+ * 固定旧工作不接管当前观察；业务函数显式 val 仍同步交付其当前完成值。
  */
-function queueOf(node: State) {
-  return (node as State & { [stateQueue]: QueueReader })[stateQueue]
+export function completeSource(task: SourceTask): unknown {
+  const source = task.source
+  if (!untrack(() => isState(source))) return val(source)
+  const reader = queueOf(source as State)
+  if (!task.read) {
+    const work = captureQueue(reader, reader.first)
+    task.read = () => {
+      reader()
+      return reader.finish(work)
+    }
+  }
+  return task.read()
 }
 
 /**
- * 选择本次要消费的队列，并在当前计算的读取范围内安装来源观察。
- * 非本轮 observer 的读取沿用 Solid 自身的追踪范围，保留 untrack 的含义。
+ * 新工作独立保存完成值与待办；普通值已完成，State 与 Promise 经实际消费才完成。
+ * 自身已有完成值优先；首次转换只借来源现成值，不为取初值运行算法。
+ * hasValue 区分合法 undefined 与尚无完成值。
  */
-function consume(queue: QueueReader, select = queue) {
-  if (!reading || reading.observer !== getObserver()) return select()
-  const node = untrack(select)
-  reading.watch(queue, node)
-  return node
+function makeWork(
+  source: unknown,
+  previous?: StateWork,
+  pending?: PendingTask[],
+): StateWork {
+  const known =
+    !pending && untrack(() => !isState(source) && !isPromiseLike(source))
+  const completed = known
+    ? undefined
+    : previous?.hasValue
+      ? previous
+      : runWithOwner(null, () =>
+          isState(source) ? queueOf(source)() : previous,
+        )
+  return {
+    source,
+    value: known ? source : completed?.value,
+    hasValue: known || completed?.hasValue === true,
+    pending: pending ?? (known ? [] : [{ source }]),
+  }
 }
 
 /**
- * 为普通来源、函数来源或映射来源建立 State 内部的读写入口。
- * read 交付完成值，write 登记本地更新，source 交付原始来源，queue 供后继来源观察。
- *
- * 传入 map 时，映射接收来源的完成值。函数来源和映射等到实际消费才执行。
- * 等值选项影响直接写入与结果交付，loadingValue 交由 Solid 处理等待展示。
- * 原 owner 释放时，已安装的来源观察随之退出。
+ * 组织来源发布、本地写入与完成值交付，更新只登记待办，读取才推进。
+ * 普通值不建立原生来源计算；函数来源的观察归创建作用域，短期消费者退出不销毁共享来源。
  */
-export function createStateCore(initial: unknown, options: Options = {}, map?: (value: any) => unknown): StateCore {
-  // 来源入口延迟安装，仍须归 State 的创建作用域，不能归首次读取它的短期消费者。
+export function createStateCore(
+  initial: unknown,
+  options: StateOptions<unknown>,
+  map?: (value: any) => unknown,
+): StateCore {
   const owner = getOwner()
-  const input = untrack(() => isState(initial)) ? initial as State : undefined
-  // 明确的 State 来源直接交接原队列，函数来源由实际计算建立原生依赖。
-  const upstream = input && queueOf(input)
-  const compute = !upstream && untrack(() => isFunction(initial)) ? initial as () => unknown : undefined
-  // 同一槽位持有当前来源观察：函数来源的纯计算，或 mapper 交回的动态结果。
-  let stopReading: (() => void) | undefined
-  if (owner) onCleanup(() => stopReading?.())
-  /** 最近采用或首读选中的上游队列。 */
-  let inherited: Queue | undefined
-  /** 显式上游提交时，为它交付的本地队列或映射待办。 */
-  let inheritedResult: Queue
-  /** 最近一次已接受、尚可供首读选用的本地写入。 */
-  let pending: Queue | undefined
-  /** 区分本地写入节点与继承节点，首读时维持覆盖顺序。 */
-  let lastWrite: Queue | undefined
+  const input = untrack(() => isState(initial)) ? (initial as State) : undefined
 
-  const initialNode: Queue = compute ? defer() : [initial]
+  const upstream = input && queueOf(input)
+  const compute =
+    !upstream && untrack(() => isFunction(initial))
+      ? (initial as () => unknown)
+      : undefined
+
+  let stopReading: (() => void) | undefined
+  let stopResult: (() => void) | undefined
+  let stopReturned: (() => void) | undefined
+  let returnedSource: State | undefined
+  let observedSource: unknown
+  if (owner)
+    onCleanup(() => {
+      stopReading?.()
+      stopResult?.()
+      stopReturned?.()
+    })
+
+  let inherited: StateWork | undefined
+
+  let inheritedResult: StateWork
+
+  let pendingPublication: { work: StateWork } | undefined
+
   const [signal, set] = upstream
-    ? createSignal(() => {
-        pending = undefined
-        const next = upstream()
-        if (map && next === inherited) return inheritedResult
-        if (map && stopReading) {
-          stopReading()
-          stopReading = undefined
-        }
-        inherited = next
-        return (inheritedResult = map ? mappedQueue() : next)
-      }, { name: options.name, ownedWrite: options.ownedWrite, sync: true })
-    : createSignal<Queue>(initialNode, { name: options.name, ownedWrite: options.ownedWrite })
+    ? createSignal(
+        () => {
+          const previous = pendingPublication?.work ?? inheritedResult
+          pendingPublication = undefined
+          const next = upstream()
+          if (next === inherited) return { work: inheritedResult }
+          stopResult?.()
+          stopResult = undefined
+          observedSource = undefined
+          inherited = next
+          return {
+            work: (inheritedResult = map
+              ? mappedQueue(previous)
+              : makeWork(input, previous)),
+          }
+        },
+        { name: options.name, ownedWrite: options.ownedWrite, sync: true },
+      )
+    : createSignal(
+        { work: compute ? defer() : makeWork(initial) },
+        { name: options.name, ownedWrite: options.ownedWrite },
+      )
   let first = true
-  // 首读可以提前选中 pending。同轮后继读取沿用它，等新提交到来再退出预览。
-  let preview: { committed: Queue; selected: Queue } | undefined
-  // 内部队列观察会长期存活，这个独立入口只统计真正消费值的观察者。
-  const observed = options.unobserved && createSignal(undefined, { unobserved: options.unobserved })[0]
+  let publicationView: Accessor<{ work: StateWork }> | undefined
+
+  let preview:
+    | { committed: { work: StateWork }; selected: { work: StateWork } }
+    | undefined
+
+  const observed =
+    options.unobserved &&
+    createSignal(undefined, { unobserved: options.unobserved })[0]
+
   /**
-   * 交回依赖链可见的队列，同轮保留首次消费已选中的预览。
+   * 读取原生工作发布；首读已选中尚未提交的本地工作时，同轮消费沿用该预览。
+   * 只选择工作，不执行算法；提交交接不应让同一份工作重复失效。
    */
-  const queue: QueueReader = () => {
+  function publication() {
     const committed = signal()
-    if (preview && (preview.committed === committed || preview.selected === committed)) return preview.selected
+    if (
+      preview &&
+      (preview.committed === committed || preview.selected === committed)
+    )
+      return preview.selected
     preview = undefined
     return committed
   }
+  /**
+   * 有未提交首读预览且处在真实原生观察中时，按需建立发布选择计算。
+   * 普通值不建立此计算；原生提交前后的同一发布身份不会成为新业务工作。
+   */
+  const queue: QueueReader = () => {
+    if (preview && !publicationView && getObserver()) {
+      publicationView = runWithOwner(owner, () =>
+        createMemo(publication, {
+          loadingValue: preview!.selected,
+          sync: true,
+        }),
+      )
+    }
+    return (publicationView ?? publication)().work
+  }
+
+  queue.finish = finish
   queue.first = select
   queue.observe = observeUpstream
-  // Solid 的消费端交付入口。每次求值仍从队列读取完成值。
-  let delivered: Accessor<unknown> | undefined
-  // 无计算来源时无需安装；已有来源的安装状态不受本地待办覆盖影响。
-  let started = !compute
-  // defer 在原生读取内执行算法；外部读到新待办时只安装这个读取入口，避免重入安装。
-  let evaluating = false
 
   /**
-   * 首次消费采用当时可见的本地写入或上游待办，此后读取遵循提交时机。
-   * follow 为 false 时仅选本地来源，供声明查询保留上游节点的身份。
+   * 首次选择当下本地发布；元数据查询脱离当前原生执行快照，不执行来源算法。
+   * 后续读取沿原生队列发布，同轮保留首读预览。
    */
-  function select(follow = true): Queue {
+  function select(): StateWork {
     if (!first) return queue()
-    const node = pending && reading ? runWithOwner(null, queue) : queue()
     first = false
-    const selected = pending ?? (follow && !map && node !== lastWrite ? upstream?.first?.() : undefined)
-    if (!selected || selected === node) return node
-    preview = { committed: node, selected }
-    return selected
+    const committed = runWithOwner(null, signal)
+    if (pendingPublication && pendingPublication !== committed)
+      preview = { committed, selected: pendingPublication }
+    return queue()
   }
 
   /**
-   * 为裸读、本轮计算和 Solid 消费者交付当前完成值。
-   * 只有真实消费者参与 unobserved 通知。交付选项通过原生 memo 生效。
+   * 严格推进一份工作；固定片段止于推进，不接管当前观察。
+   * 当前结果按来源实体持续观察，同实体的新工作不重建观察。
+   * 原始工厂返回源由自己的生命周期观察，不重复安装结果观察。
    */
-  function read() {
-    const observer = getObserver()
-    // 嵌套声明查询可能显式 untrack。只有同一读取范围才能建立本轮来源观察。
-    if (reading && reading.observer === observer) {
-      return value()
-    }
-    if (!observer && typeof options.equals !== 'function' && !('loadingValue' in options)) {
-      return value()
-    }
-    delivered ??= runWithOwner(owner, () => createMemo(value, { ...options, unobserved: undefined, lazy: true }))
-    const result = delivered()
-    if (observer) queue.observe?.()
-    return result
-  }
-
-  /**
-   * 消费当前选中的队列，供裸读和原生交付共用。
-   */
-  function value() {
-    return finish(consume(queue, select))
-  }
-
-  /**
-   * 保持原始来源的持续观察，并取得本次选中队列的完成值。
-   * 单项队列直接交付其首项。自动消费者实际读取来源时也经过队列坍缩。
-   */
-  function finish(node: Queue) {
-    if (started) return val(collapse(node))
-    let result: unknown
+  function finish(node: StateWork) {
     try {
-      result = collapse(node)
+      return advanceWork(node, completeSource)
     } finally {
-      // 本地写入覆盖初始化待办后仍安装原来源；本地步骤等待或失败也不能断开来源。
-      if (!started) startReading(node)
-    }
-    return val(result)
-  }
-
-  /**
-   * 用原生纯计算观察来源，读取端直接交给实际消费者，等待和错误沿原生依赖传播。
-   * 首次消费先安装原始来源，本地覆盖仍可被后续来源变化接管。
-   * 首次同步坍缩已修改当前队列；后续计算和异步就绪在纯阶段发布新队列。
-   * 交付不能依赖 Effect 动作阶段，否则 Loading 等待就绪、动作等待挂载会互相阻塞。
-   */
-  function startReading(node: Queue) {
-    stopReading?.()
-    let firstQueue: Queue | undefined = !started && node !== initialNode ? initialNode : node
-    started = true
-    let initialRead = true
-    return runWithOwner(owner, () => createRoot(dispose => {
-      stopReading = dispose
-      return createMemo(() => {
-        const publish = !initialRead
-        initialRead = false
-        const next = firstQueue ?? defer()
-        firstQueue = undefined
-        evaluating = true
-        try {
-          collapse(next)
-        } finally {
-          evaluating = false
+      if (!isFixedRead()) {
+        if (compute && !stopReading) startReading(node)
+        const source = node.source
+        if (source !== observedSource) {
+          stopResult?.()
+          observedSource = source
+          stopResult =
+            isState(source) && source !== returnedSource
+              ? observeSourceWork(queueOf(source), () =>
+                  innerRecord(makeWork(source)),
+                )
+              : undefined
         }
-        if (publish) innerRecord(next)
-        return next
-      }, { sync: true })
-    }))
-  }
-
-  /**
-   * 创建等待消费的函数来源队列。来源函数在原生纯计算中执行。
-   * 外部消费进入 startReading；它读取同一队列时，evaluating 让本步骤执行来源算法。
-   * 原生信号和 State 分支都跟随本次来源读取，旧分支由原生计算释放。
-   */
-  function defer(): Queue {
-    const node: Queue = [undefined, () => {
-      if (!evaluating) {
-        return startReading(node)()[0]
       }
-      const parent = reading
-      reading = { observer: getObserver(), watch }
-      queue.observe = observeUpstream
-      try {
-        const next = compute!()
-        // 直接返回 State 也要持续跟随它，即使函数体没有读取其当前值。
-        const returned = isState(next) && queueOf(next)
-        if (returned) watch(returned, untrack(returned))
-        return next
-      } finally {
-        reading = parent
-      }
-    }]
-    return node
-  }
-
-  /**
-   * 消费显式来源的队列后执行映射。mapper 中的读取只取当时的值。
-   * 返回动态来源时才持续观察它；上游切换到不同队列或 State 所属作用域释放时退出。
-   */
-  function mappedQueue(): Queue {
-    return [undefined, () => {
-      const selected = untrack(upstream!.first ?? upstream!)
-      inherited = selected
-      const value = val(collapse(selected))
-      // 映射创建的结果节点归本 State 的创建作用域，避免首个消费者卸载时销毁共享来源。
-      // runWithOwner 同时关闭依赖追踪，mapper 内的普通读取仍只取得当时值。
-      const result = runWithOwner(owner, () => map!(value))
-      if (isState(result) || isPromiseLike(result)) {
-        const resultQueue = isState(result) && queueOf(result)
-        stopReading = runWithOwner(owner, () => createRoot(dispose => {
-          let first = true
-          createMemo(() => {
-            // State 的队列发布本身就是更新，读取完成值会提前消费它的待办。
-            if (resultQueue) resultQueue()
-            else val(result)
-            if (!first) innerRecord([result])
-            first = false
-          }, { sync: true })
-          return dispose
-        }))
-      }
-      return result
-    }]
-  }
-
-  /**
-   * 将真实消费者的读取沿上游传递，使最后一个消费者退出时能触发生命周期回调。
-   */
-  function observeUpstream() {
-    observed?.()
-    upstream?.observe?.()
-  }
-
-  /**
-   * 持续观察一个已读取的来源，变化时只登记新的计算待办。
-   * consumed 保留首读已经使用的节点，避免该节点随后提交时重复作废同一结果。
-   * 调用发生在来源纯计算内，原生作用域负责重算或销毁时清理本轮观察。
-   */
-  function watch(get: QueueReader, consumed: Queue) {
-    let armed = false
-    // 通知必须在纯计算阶段登记，消费者同时读取上下游才会看到同一轮结果。
-    createMemo(() => {
-      const next = get()
-      if (armed && next !== consumed) innerRecord(defer())
-      consumed = armed ? next : consumed
-      armed = true
-    }, { sync: true })
-    const observe = queue.observe
-    queue.observe = () => {
-      observe?.()
-      get.observe?.()
     }
   }
 
   /**
-   * 接收原生观察交回的队列，替换已被来源更新覆盖的本地待办。
+   * 把成功工厂返回的 State 当作持续来源，而不是工厂函数体的输入依赖。
+   * 返回实体变化只登记该实体的新工作，不重放成功工厂；本地覆盖不销毁原始返回源。
+   * 工厂自身真实输入换源时释放旧返回源观察；与当前结果同源时由此处唯一观察。
    */
-  function innerRecord(node: Queue) {
-    pending = undefined
-    runWithOwner(null, () => set(node))
-  }
-
-  /**
-   * 登记本地写入，保留来源后续接管的能力。
-   * 函数追加相对更新，直接值替换旧待办。只有已知完成值才在写入阶段比较 equals。
-   */
-  function write(source: unknown) {
-    set(previous => {
-      if (isFunction(source)) {
-        // 共享前缀直接保存原数组，由 collapse 迭代消费，避免递归或重复执行同一步骤。
-        const prefix: Queue = previous.length === 1 ? previous : [undefined, previous]
-        pending = prefix.concat(value => untrack(() => source(val(value)))) as Queue
-      } else {
-        const equals = options.equals ?? isEqual
-        const canCompare = equals === isEqual || !isState(previous[0]) && !isPromiseLike(previous[0]) && !isState(source) && !isPromiseLike(source)
-        if (equals && previous.length === 1 && canCompare && equals(previous[0], source)) {
-          return previous
-        }
-        pending = [source]
-      }
-      lastWrite = pending
-      return pending
+  function observeReturned(source: unknown) {
+    stopReturned?.()
+    stopReturned = undefined
+    returnedSource = untrack(() => isState(source))
+      ? (source as State)
+      : undefined
+    if (!returnedSource) return
+    if (returnedSource === observedSource) {
+      stopResult?.()
+      stopResult = undefined
+    }
+    const get = queueOf(returnedSource)
+    observeInput(get)
+    stopReturned = observeSourceWork(get, () => {
+      stopResult?.()
+      stopResult = undefined
+      observedSource = undefined
+      innerRecord(makeWork(source))
     })
   }
 
   /**
-   * 取得用于声明判定的原始来源，执行本地待办后仍保留来源实体。
-   * 继承状态下交回输入节点本身，使声明查询可以区分来源与来源当前的空值。
+   * 观察单一来源的工作身份，不消费来源算法；基准在观察自身的原生作用域中建立。
+   * 首轮只记录基准，后续工作换版才通知；返回源与当前结果各自保留独立生命周期。
    */
-  function source() {
-    const node = consume(queue, () => select(false))
-    return node === inherited && input ? input : collapse(node)
+  function observeSourceWork(get: QueueReader, onChange: () => void) {
+    return runWithOwner(owner, () =>
+      createRoot(dispose => {
+        let consumed: StateWork | undefined
+        createMemo(
+          () => {
+            const next = get.first()
+            if (consumed && next !== consumed) onChange()
+            consumed = next
+          },
+          { sync: true },
+        )
+        return dispose
+      }),
+    )
   }
 
-  return { read, write, source, queue }
+  /**
+   * 实际消费时建立本次来源的原生计算，来源与等待留在这次作用域中。
+   * 未完成来源的已访问输入仍为同一版本时继续原工作；成功来源失效只登记新待办。
+   * 失败沿原生错误机制唤醒消费者；返回 State 作为来源继续观察。
+   * 读取端经过原生 accessor，等待与失败由 Solid 交接，未跟踪读取也能恢复。
+   */
+  function startReading(work: StateWork) {
+    stopReading?.()
+    let native!: Accessor<{ source: unknown }>
+    stopReading = runWithOwner(owner, () =>
+      createRoot(dispose => {
+        native = createMemo<{ source: unknown }>(previous => {
+          if (previous || !canRetryComputation(work)) {
+            stopResult?.()
+            stopResult = undefined
+            observeReturned(undefined)
+            observedSource = undefined
+            innerRecord(defer())
+            return new Promise<never>(() => {})
+          }
+          queue.observe = observeUpstream
+          const source = captureComputation(work, compute!, observeInput)
+          observeReturned(source)
+          return { source }
+        })
+        return dispose
+      }),
+    )
+    return () => native().source
+  }
+
+  /**
+   * 待办在首次消费时取得来源，成功返回的 Promise 或 State 留给后续来源步骤完成。
+   * 挂起重试继续同一份工作，成功工厂不重放；固定旧片段只推进捕获的计算。
+   */
+  function defer(): StateWork {
+    let read: (() => unknown) | undefined
+    const work = makeWork(undefined, undefined, [
+      {
+        run() {
+          if (isFixedRead()) return captureComputation(work, compute!)
+          read ??= startReading(work)
+          return read()
+        },
+      },
+    ])
+    return work
+  }
+
+  /**
+   * 先完成显式上游，再于 untrack 中执行 mapper；返回 State 或 Promise 继续作为来源完成。
+   * 首次推进固定上游工作，等待恢复复用它；新上游发布另建映射工作。
+   * 映射创建的节点归当前 State 创建作用域，旧片段不安装当前来源观察。
+   */
+  function mappedQueue(previous?: StateWork): StateWork {
+    const work = makeWork(undefined, previous, [{ run }])
+    let selected: StateWork | undefined
+
+    /**
+     * 首次尚无映射值时可先映射上游现成的完成值；上游仍有待办则追加严格后继。
+     * 已有映射完成值时不重复映射旧输入；片段始终等待后继全部完成。
+     */
+    function run() {
+      selected ??= untrack(upstream!.first)
+      if (!isFixedRead()) inherited = selected
+      let value: unknown
+      try {
+        value = upstream!.finish(selected)
+      } catch (error) {
+        if (
+          !(error instanceof NotReadyError) ||
+          work.hasValue ||
+          !selected.hasValue
+        )
+          throw error
+        value = selected.value
+        work.pending.push({ run })
+      }
+      return runWithOwner(owner, () => map!(value))
+    }
+    return work
+  }
+
+  /**
+   * 沿显式来源传递真实消费者，保留最后消费者退出时的原生 unobserved 行为。
+   */
+  function observeUpstream() {
+    observed?.()
+    upstream?.observe()
+  }
+
+  /**
+   * 仅组合实际读取来源的消费者生命周期，不观察失效、不建立额外依赖计算。
+   */
+  function observeInput(get: QueueReader) {
+    const observe = queue.observe
+    queue.observe = () => {
+      observe()
+      get.observe()
+    }
+  }
+
+  /**
+   * 发布来源交回的新工作，撤销被覆盖本地待办，沿用当前已完成值。
+   * 发布本次工作封套，完成值仍由工作自己保存。
+   */
+  function innerRecord(node: StateWork) {
+    pendingPublication = undefined
+    runWithOwner(null, () =>
+      set(publication => {
+        const previous = publication.work
+        if (!node.hasValue && previous.hasValue) {
+          node.value = previous.value
+          node.hasValue = true
+        }
+        return { work: node }
+      }),
+    )
+  }
+
+  /**
+   * 相对更新保留前置工作，直接来源替换旧待办；写入本身不执行用户算法。
+   * 只有已知值参与写入阶段 equals，不能为比较提前消费来源。
+   */
+  function write(source: unknown) {
+    set(publication => {
+      const previous = publication.work
+      let nextWork: StateWork
+      if (isFunction(source)) {
+        nextWork = makeWork(undefined, previous, [
+          { prefix: previous },
+          { run: value => untrack(() => source(value)) },
+        ])
+      } else {
+        const equals = options.equals ?? isEqual
+        const known = !isState(source) && !isPromiseLike(source)
+        if (
+          equals &&
+          !previous.pending.length &&
+          previous.hasValue &&
+          known &&
+          equals(previous.value, source)
+        )
+          return publication
+        nextWork = makeWork(source, previous)
+      }
+      return (pendingPublication = { work: nextWork })
+    })
+  }
+
+  /**
+   * 查询声明实体，只推进必要前置步骤，不解包最终来源，保留 State 来源身份。
+   */
+  function source() {
+    const node = captureQueue(queue, select)
+    return sourceWork(node, completeSource)
+  }
+
+  return { write, source, queue }
 }

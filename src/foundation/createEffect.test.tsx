@@ -15,6 +15,27 @@ import { createRoot } from './render'
 import { createState } from './createState/state'
 import { val } from './createState/read'
 
+test('计算返回 State 时持续读取其完成值，不转换成一次 Promise 快照', () => {
+  const node = createState(2)
+  const values: number[] = []
+  const dispose = createRoot(dispose => {
+    createEffect(() => node, value => {
+      expectTypeOf(value).toEqualTypeOf<number>()
+      values.push(value)
+    })
+    return dispose
+  })
+  try {
+    flush()
+    expect(values).toEqual([2])
+    node.set(4)
+    flush()
+    expect(values).toEqual([2, 4])
+  } finally {
+    dispose()
+  }
+})
+
 for (const { name, register } of [
   { name: '作用域清理', register: onCleanup },
   {

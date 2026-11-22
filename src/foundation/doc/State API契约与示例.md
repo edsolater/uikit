@@ -10,7 +10,7 @@
 业务常用 API 可从包根导入；仓库内部也可以从所属领域导入：
 
 ```ts
-import { createState, state, withDefault, val, createEffect } from '@/foundation'
+import { createState, state, withDefault, slice, val, createEffect, flush } from '@/foundation'
 import { snapshot } from '@/capabilities/snapshots'
 ```
 
@@ -22,7 +22,7 @@ import { snapshot } from '@/capabilities/snapshots'
 
 以下示例使用 `const count = createState(1)`。
 
-可写的 `State<T>` 本身就是 `() => T`。参数需要 accessor 时可以直接传 `count`，接收方调用它时读取最新值。若要在 Solid 原生 signal 中保存 State 实例，用 `createSignal(() => count)` 初始化，用 `setSource(() => nextState)` 替换实例。
+可写的 `State<T>` 本身就是 `() => T`。参数需要 accessor 时可以直接传 `count`，接收方调用它时读取最新值。State 同时具有 then 协议，原生异步 signal 的计算直接返回 count 时会读取完成值。需要在原生 signal 的完成值中保存 State 实例，用 `{ source: count }` 保存身份，替换时同样交付含新节点的对象。
 
 | API                           | 用法                                 | 当前行为                                                                                          |
 | ----------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------- |
@@ -150,7 +150,7 @@ const total = state(() => val(price) * val(quantity))
 
 `createState<T>` 接受完整来源，包括普通值、PromiseLike、State 以及返回这些来源的计算函数，结果使用递归展开后的 `Val<T>`；`equals`、`loadingValue` 和相对更新的 previous 均针对内容值类型。Promise 完成后得到的 State 也会继续跟随其变化。直接传入 State 或计算来源时，下游可独立写入而不回写上游，后续上游变化继续驱动下游；无需在业务层用 Effect 搬运值。
 
-首次读取 State 时会应用此前登记的更新。已有生效值时，后续写入沿用 Solid 的提交时机。Promise 仍由基础层接续，更新函数接收完成值。Loading 负责渲染等待。 函数来源的内部读取通过原生同步 Memo 传播等待和错误；异步恢复后的队列在纯计算阶段交付，Loading 的恢复无需等待业务 Effect 的动作回调。
+首次读取 State 时会应用此前登记的更新。已有生效值时，后续写入沿用 Solid 的提交时机。Promise 仍由基础层接续，更新函数接收完成值。Loading 负责渲染等待。 函数来源的内部读取通过原生同步 Memo 传播等待和错误；同一请求恢复只继续原工作，初始 NotReady 后首次成功也不发布替代工作，只有来源身份变化才登记新工作。内部交接位于纯计算阶段，Loading 的恢复无需等待业务 Effect 的动作回调。
 
 `options` 支持 `name`、`equals`、`loadingValue`、`unobserved` 和 `ownedWrite`。确实需要从计算作用域写入时才启用 `ownedWrite`。如果要把 State 对象本身作为数据保存，可以放入普通对象字段，例如 `createState({ reference: outsideState })`。
 
@@ -168,6 +168,115 @@ const item = state(selectedId, id => loadItem(id))
 ```
 
 `Loading`、`Errored` 从包根或 Foundation 导入，直接对应 Solid 2 原生边界；异步完成后继续渲染，错误由最近的 Errored 展示。后续请求等待时，Loading 遵循原生语义，可能保留已显示内容，不等同于每次都强制显示 fallback。
+
+## 从 State 切片读取完成值
+
+State<T> 的 T 是完成值。val 同步取得当下已经成功形成的值；slice 静态捕获调用时当前值和已经提交的整份剩余工作，返回标准 Promise<T>，直到捕获工作全部完成才交付。已经存在当前值不代表整份工作完成。
+
+```ts
+const fromValue = state(3)
+const fromPromise = state(Promise.resolve(3))
+const fromFunction = state(() => 3)
+const fromAsyncFunction = state(() => Promise.resolve(3))
+
+const first = slice(fromValue) // Promise<number>
+const second = slice(fromPromise) // Promise<number>
+const third = slice(fromFunction) // Promise<number>
+const fourth = slice(fromAsyncFunction) // Promise<number>
+```
+
+同步值也统一返回 Promise。slice 在调用时固定根来源并开始实际消费，当前读取或计算失败通过 Promise 拒绝交付。val 保持同步：有完成值时交付当前值，首次尚无完成值时通过 NotReady 进入原生等待边界。错误沿原生错误机制传播，不因有旧值而吞错；slice 拒绝交付原始错误原因。
+
+```ts
+const request = Promise.withResolvers<number>()
+const node = createState(request.promise)
+const selected = slice(node)
+
+node.set(7)
+flush()
+request.resolve(3)
+
+await selected // 3，本次来源是原 request
+val(node) // 7，当前节点已经接受新写入
+```
+
+本次读取实际访问过的 State 保留其选中队列，等待恢复继续使用同一读取上下文。分支尚未执行时不会预读它的来源。切片和普通读取共享成功结果，来源没有变化时，await slice(node) 得到的对象与随后 val(node) 相同，成功完成的计算步骤不重复执行。
+
+### 成功前缀与完整结果
+
+```ts
+const request = Promise.withResolvers<number>()
+const node = createState(1)
+val(node)
+node.set(n => n + 1)
+node.set(() => request.promise)
+node.set(n => n + 1)
+
+val(node) // 2，读取推进到首个必须等待的异步阻挡
+const selected = slice(node) // 保持 pending，包含调用时已经提交的全部工作
+request.resolve(10)
+await selected // 11，同一次 Promise 现在才完成
+val(node) // 11，成功步骤不会重新计算
+```
+
+Promise 尚未完成时不会产生新完成值，后面的 updater 不能先执行。slice 之后的新 set 不进入旧切片，旧结果不覆盖当前的新值。同一请求的后续推进不替换已经返回的 Promise，不要求不同 slice 调用拥有相同 Promise 身份。
+
+任务显式持有来源 State 时，内部严格读取该来源工作的完整结果；用户函数写出的 val 则始终表达当前值读取。只传递节点或登记更新不执行算法，初始化、updater、mapper 与实际消费者动作的调用次数和对象引用用于验证成功结果没有重复计算。
+
+### then 调用与标准 JavaScript 时序
+
+State<T> 兼容 PromiseLike<T>，直接调用 node.then(...) 时同步切片，随后按标准 Promise 执行回调。await node、Promise.resolve(node) 和标准 Promise 的 resolve 回调会按 JavaScript 的 thenable 调度调用 then；来源在 then 真正执行时固定。代码写出 Promise.resolve(node) 的瞬间，不能据此认定 State 的 then 已经运行。
+
+```ts
+const count = createState(1)
+const settled = Promise.resolve(count)
+await settled // 1
+
+count.set(2)
+flush()
+await settled // 仍为 1
+await count // 新的 then 调用读取 2
+```
+
+已经结算的 Promise 保持该次结果。新的 slice 或 then 调用选择新的当前来源。切片等待独立于等待方的短期作用域，等待方退出不会取消已开始的标准 Promise；来源节点继续遵循自身的生命周期。
+
+### 对象字段保留来源身份
+
+通过 Promise 传递节点身份时，用对象字段显式表达，再由 state 的 mapper 取回该节点。Promise 交付稳定对象，state 继续跟随 mapper 返回的来源。
+
+```ts
+const count = createState(1)
+const packet = Promise.resolve({ source: count })
+const followed = state(packet, record => record.source)
+await followed // 1
+
+count.set(2)
+flush()
+await followed // 2
+const delivered = await packet
+delivered.source === count // true
+```
+
+原生 Solid 2 的 createSignal 计算直接返回 State 时也会按 thenable 协议取得完成值。需要保存节点实例时交付 `{ source: count }`，再从对象字段取得该实例。
+
+```ts
+const request = Promise.resolve(3)
+const direct = state(request) // State<number>
+const record = state({ promise: request }) // State<{ promise: Promise<number> }>
+const result = await record
+result.promise === request // true
+```
+
+来源展开只沿当前值外层的 State 与 Promise 包装继续读取，普通对象和数组的字段保持业务值，不深度遍历或复制。
+
+```mermaid
+flowchart LR
+    S[State 当前队列] -->|val 或节点调用| V[当前值的同步读取]
+    S -->|slice 或 then 实际调用| Q[本次选中的队列]
+    Q --> W[Promise 完成值]
+    N[后续写入的新队列] --> V
+    O[含 Promise 或 State 字段的对象] -->|保留属性引用| W
+```
 
 # 响应式动作与清理
 
@@ -208,7 +317,8 @@ Effect 使用优先级：单来源 → 多来源数组 → 计算函数。不要
 - [tools/with-default.ts](../createState/tools/with-default.ts)：补默认值的语义快捷入口。
 - [read.ts](../createState/read.ts)：val 及其类型。
 - [source.ts](../createState/source.ts)：来源类型。
-- [promise-like.ts](../createState/promise-like.ts)：当前 Promise 转换。
+- [async/promise-like.ts](../createState/async/promise-like.ts)：Promise 输入的识别与原生读取。
+- [async/slice.ts](../createState/async/slice.ts)：将 State 本次固定来源交给标准 Promise。
 - [createEffect.ts](../createEffect.ts)：两阶段动作与生命周期。
 - [tools/index.ts](../createState/tools/index.ts)：State 领域工具的汇总出口。
 - [snapshots.ts](../../capabilities/snapshots.ts)：树形快照。

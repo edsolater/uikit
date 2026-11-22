@@ -1,4 +1,5 @@
 /** 验证 State 的统一异步读写、函数值与派生生命周期。 */
+import { slice } from './async/slice'
 import { createRoot, createSignal, flush, getOwner, NotReadyError, resolve, runWithOwner, until } from 'solid-js'
 import { expect, expectTypeOf, test } from 'vitest'
 import { state } from './tools'
@@ -235,7 +236,7 @@ test('相对更新返回等待中的视图时，重试从未完成的步骤继�
       steps.push(value)
       return value + 1
     })
-    const settled = resolve(scope.state)
+    const settled = slice(scope.state)
     expect(steps).toEqual([1, 2])
     request.resolve(10)
     expect(await settled).toBe(11)
@@ -312,15 +313,19 @@ test('计算来源可直接返回State，选择变化后跟随新来源并停止
   }
 })
 
-test('Promise完成后得到State来源，直接读取值并持续跟随其更新', async () => {
-  const deferred = Promise.withResolvers<State<number>>()
+test('Promise对象携带State来源，映射接回后持续跟随其更新', async () => {
+  const deferred = Promise.withResolvers<{ source: State<number> }>()
   const scope = createRoot(dispose => {
     const outside = createState(3)
-    return { outside, inside: createState(deferred.promise), dispose }
+    return {
+      outside,
+      inside: createState(state(deferred.promise), { map: result => result.source }),
+      dispose,
+    }
   })
   try {
     expectTypeOf(scope.inside).toEqualTypeOf<State<number>>()
-    deferred.resolve(scope.outside)
+    deferred.resolve({ source: scope.outside })
     expect(await resolve(scope.inside)).toBe(3)
     scope.outside.set(7)
     flush()
@@ -587,9 +592,16 @@ test('相对更新的异步拒绝传给消费者，直接写入后恢复', async
     state.set(() => update.promise)
     flush()
     const error = new Error('更新失败')
-    const rejection = expect(resolve(() => val(state))).rejects.toBe(error)
+    expect(val(state)).toBe(1)
+    const current = slice(state)
+    const failed = expect(current).rejects.toBe(error)
+    const rejection = expect(update.promise).rejects.toBe(error)
     update.reject(error)
     await rejection
+    flush()
+    expect(() => val(state)).toThrow('更新失败')
+    await failed
+    await expect(slice(state)).rejects.toBe(error)
     state.set(3)
     flush()
     expect(val(state)).toBe(3)
@@ -911,7 +923,7 @@ test.each(['完成', '拒绝'])(
       expect(read()).toBe(6)
       scope.source.set(2)
       flush()
-      const settled = resolve(read)
+      const settled = slice(scope.view)
       failure.reject(error)
       await expect(settled).rejects.toBe(error)
       expect(read).toThrow('当前映射失败')
@@ -1025,4 +1037,126 @@ test('中间值相同仍按上游提交覆盖下游待办，只消费后续相�
   } finally {
     dispose()
   }
+})
+
+test('原生信号更新只登记函数待办，读时才计算并复用成功对象', () => {
+  let calls = 0
+  const scope = createRoot(dispose => {
+    const [input, setInput] = createSignal(1)
+    const node = createState(() => {
+      calls++
+      return { n: input() * 2 }
+    })
+    return { node, setInput, dispose }
+  })
+  try {
+    expect(calls).toBe(0)
+    const first = val(scope.node)
+    expect(first).toEqual({ n: 2 })
+    expect(calls).toBe(1)
+    scope.setInput(2)
+    scope.setInput(3)
+    flush()
+    expect(calls).toBe(1)
+    const second = val(scope.node)
+    expect(second).toEqual({ n: 6 })
+    expect(second).not.toBe(first)
+    expect(val(scope.node)).toBe(second)
+    expect(calls).toBe(2)
+    const override = { n: 99 }
+    scope.node.set(override)
+    flush()
+    expect(val(scope.node)).toBe(override)
+    expect(calls).toBe(2)
+    scope.setInput(4)
+    flush()
+    expect(calls).toBe(2)
+    const third = val(scope.node)
+    expect(third).toEqual({ n: 8 })
+    expect(val(scope.node)).toBe(third)
+    expect(calls).toBe(3)
+    scope.setInput(5)
+    flush()
+    expect(calls).toBe(3)
+    const laterOverride = { n: 77 }
+    scope.node.set(laterOverride)
+    flush()
+    expect(val(scope.node)).toBe(laterOverride)
+    expect(calls).toBe(3)
+    scope.setInput(6)
+    flush()
+    expect(calls).toBe(3)
+    const fourth = val(scope.node)
+    expect(fourth).toEqual({ n: 12 })
+    expect(val(scope.node)).toBe(fourth)
+    expect(calls).toBe(4)
+  } finally { scope.dispose() }
+})
+
+test('原生信号分支失效不计算，消费新分支后退出旧来源', () => {
+  let calls = 0
+  const scope = createRoot(dispose => {
+    const [choose, setChoose] = createSignal(true)
+    const [first, setFirst] = createSignal(1)
+    const [second, setSecond] = createSignal(10)
+    const node = createState(() => {
+      calls++
+      return { n: choose() ? first() : second() }
+    })
+    return { node, setChoose, setFirst, setSecond, dispose }
+  })
+  try {
+    const first = val(scope.node)
+    expect(first).toEqual({ n: 1 })
+    expect(calls).toBe(1)
+    scope.setChoose(false)
+    scope.setFirst(2)
+    flush()
+    expect(calls).toBe(1)
+    const second = val(scope.node)
+    expect(second).toEqual({ n: 10 })
+    expect(calls).toBe(2)
+    scope.setFirst(3)
+    flush()
+    expect(val(scope.node)).toBe(second)
+    expect(calls).toBe(2)
+    scope.setSecond(11)
+    flush()
+    expect(calls).toBe(2)
+    const third = val(scope.node)
+    expect(third).toEqual({ n: 11 })
+    expect(val(scope.node)).toBe(third)
+    expect(calls).toBe(3)
+  } finally { scope.dispose() }
+})
+
+test('来源工厂返回 State 后只跟随该节点，内部更新不重放成功工厂', () => {
+  let calls = 0
+  let inner!: State<number>
+  const scope = createRoot(dispose => {
+    const node = createState(() => {
+      calls++
+      inner = createState(1)
+      return inner
+    })
+    return { node, dispose }
+  })
+  try {
+    expect(val(scope.node)).toBe(1)
+    expect(calls).toBe(1)
+    inner.set(2)
+    flush()
+    expect(calls).toBe(1)
+    expect(val(scope.node)).toBe(2)
+    expect(calls).toBe(1)
+    scope.node.set(9)
+    flush()
+    expect(val(scope.node)).toBe(9)
+    expect(calls).toBe(1)
+    inner.set(3)
+    flush()
+    expect(calls).toBe(1)
+    expect(val(scope.node)).toBe(3)
+    expect(calls).toBe(1)
+  } finally { scope.dispose() }
 })

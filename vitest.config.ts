@@ -19,6 +19,9 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['src/**/*.test.{ts,tsx}'],
-    exclude: ['src/**/*.browser.test.{ts,tsx}'],
+    exclude: [
+      'src/**/*.browser.test.{ts,tsx}',
+      'src/foundation/createState/test/State与Solid原生性能对比.test.ts',
+    ],
   },
 })

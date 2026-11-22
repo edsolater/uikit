@@ -8,16 +8,16 @@ import {
   type ResultValue,
   type Primitive,
 } from '@edsolater/fnkit'
-import { isPromiseLike, readPromise } from './promise-like'
+import { isPromiseLike, readPromise } from './async/promise-like'
 import type { Source } from './source'
 import { isState, type State } from './state'
 
 /** 解除 PromiseLike 与 State 包装后得到的最终读取值。 */
 export type Val<S> =
-  S extends PromiseLike<infer InnerS>
-    ? Val<Awaited<InnerS>>
-    : S extends State<infer InnerS>
-      ? Val<InnerS>
+  S extends State<infer InnerS>
+    ? Val<InnerS>
+    : S extends PromiseLike<infer InnerS>
+      ? Val<Awaited<InnerS>>
       : S
 
 /**
@@ -52,8 +52,8 @@ export type Val<S> =
  */
 
 export function val<S extends Primitive>(source: S): S
-export function val<R>(source: PromiseLike<R>): Val<PromiseLike<R>>
 export function val<V>(source: State<V>): Val<State<V>>
+export function val<R>(source: PromiseLike<R>): Val<PromiseLike<R>>
 /**
  * 这是常用 Source<V> 正向契约的便捷重载，不代表 Source 可以被可靠反推。
  * 极少数完全不透明的泛型 S 可能无法得到完美推断，但不应因此把复杂度扩散到所有业务类型。

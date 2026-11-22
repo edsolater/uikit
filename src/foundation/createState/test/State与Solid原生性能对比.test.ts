@@ -1,0 +1,414 @@
+/**
+ * State 与 Solid 原生实现的可重复性能验收。
+ *
+ * 先验证公开结果与业务计算次数，再独立测量构造、读取、更新和来源恢复；输出原始样本与环境记录。
+ *
+ * 通过专用命令运行，不进入普通单测，不把机器噪声或两种求值策略的差异设为失败比率。
+ */
+import assert from 'node:assert/strict'
+import { createHash, hash } from 'node:crypto'
+import { globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { cpus, platform, release } from 'node:os'
+import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { afterAll, test } from 'vitest'
+import {
+  createSignal,
+  createMemo,
+  createRoot,
+  flush,
+  runWithOwner,
+  DEV,
+} from 'solid-js'
+import { createState } from '../state'
+import { val } from '../read'
+
+const root = fileURLToPath(new URL('../../../../', import.meta.url))
+const rounds = 5
+const calibrationTargetMs = 160
+const verificationOnly = process.env.STATE_PERFORMANCE_VERIFY === '1'
+const payload = Buffer.alloc(48 * 1024, 0x31)
+
+/**
+ * 产生足以观察未读更新差异的确定性业务计算，不用空循环代替实际工作。
+ */
+function expensive(seed) {
+  payload.writeInt32LE(seed)
+  return hash('sha256', payload, 'buffer').readInt32LE()
+}
+
+/**
+ * 每批场景独立持有并释放原生作用域，清理耗时不进入场景的计时区间。
+ */
+function scoped(api, run) {
+  return api.createRoot(dispose => {
+    try {
+      return run()
+    } finally {
+      dispose()
+    }
+  })
+}
+
+/**
+ * 只测普通数值节点的批量构造，随后确认最后一个节点仍能正确读取。
+ */
+function numericCreate(api, count) {
+  return scoped(api, () => {
+    const start = performance.now()
+    const nodes = Array.from({ length: count }, (_, n) => api.createState(n))
+    const ms = performance.now() - start
+    assert.equal(nodes.length, count)
+    assert.equal(nodes[count - 1](), count - 1)
+    return { ms }
+  })
+}
+
+/**
+ * 读取已经消费过的同一组节点；对象场景另验重复读取保持引用身份。
+ */
+function hotRead(api, count, object, useVal) {
+  return scoped(api, () => {
+    const nodes = Array.from({ length: 64 }, (_, n) =>
+      api.createState(object ? { n } : n),
+    )
+    const first = nodes.map(node => node())
+    api.flush()
+    let sum = 0
+    const start = performance.now()
+    if (useVal) {
+      for (let i = 0; i < count; i++) sum += api.val(nodes[i & 63]).n
+    } else if (object) {
+      for (let i = 0; i < count; i++) sum += nodes[i & 63]().n
+    } else {
+      for (let i = 0; i < count; i++) sum += nodes[i & 63]()
+    }
+    const ms = performance.now() - start
+    assert.equal(sum, (count / 64) * 2016)
+    for (let i = 0; i < 64; i++) assert.equal(nodes[i](), first[i])
+    return { ms }
+  })
+}
+
+/**
+ * 测量反复提交并消费的完整更新周期，区分直接值写入与相对业务函数。
+ */
+function writes(api, count, relative) {
+  return scoped(api, () => {
+    const node = api.createState({ n: 0 })
+    node()
+    let calls = 0,
+      sum = 0
+    const update = value => (++calls, { n: value.n + 1 })
+    // 创建归根作用域，写入按正常事件调用在 owner 外执行；上下文切换不计时。
+    const ms = runWithOwner(null, () => {
+      const start = performance.now()
+      for (let i = 1; i <= count; i++) {
+        node.set(relative ? update : { n: i })
+        api.flush()
+        sum += node().n
+      }
+      return performance.now() - start
+    })
+    assert.equal(sum, (count * (count + 1)) / 2)
+    assert.equal(calls, relative ? count : 0)
+    return { ms, calls }
+  })
+}
+
+/**
+ * 声明并消费两层派生，确认每个初始化和 mapper 只成功计算一次。
+ */
+function declareRead(api, count) {
+  return scoped(api, () => {
+    let initial = 0,
+      mapped = 0,
+      sum = 0
+    const start = performance.now()
+    const leaves = Array.from({ length: count }, (_, n) => {
+      const source = api.createState(() => (++initial, { n }))
+      const first = api.mapState(
+        source,
+        value => (++mapped, { n: value.n + 1 }),
+      )
+      return api.mapState(first, value => (++mapped, { n: value.n + 1 }))
+    })
+    api.flush()
+    const beforeRead = { initial, mapped }
+    for (const leaf of leaves) sum += api.val(leaf).n
+    const ms = performance.now() - start
+    assert.equal(beforeRead.initial, api.native ? count : 0)
+    assert.equal(beforeRead.mapped, api.native ? count * 2 : 0)
+    assert.equal(sum, (count * (count - 1)) / 2 + count * 2)
+    assert.equal(initial, count)
+    assert.equal(mapped, count * 2)
+    return { ms, beforeRead, initial, mapped }
+  })
+}
+
+/**
+ * 分开测准备阶段和未读更新的 set+flush；明确原生已经计算、State 只登记的工作差异。
+ */
+function unread(api, count) {
+  return scoped(api, () => {
+    let calls = 0
+    const setupStart = performance.now()
+    const nodes = Array.from({ length: count }, (_, n) =>
+      api.createState({ n }),
+    )
+    for (const node of nodes) node()
+    api.flush()
+    const setupMs = performance.now() - setupStart
+    const update = value => (++calls, { n: expensive(value.n) })
+    const ms = runWithOwner(null, () => {
+      const start = performance.now()
+      for (const node of nodes) node.set(update)
+      api.flush()
+      return performance.now() - start
+    })
+    assert.equal(calls, api.native ? count : 0)
+    return { ms, setupMs, calls }
+  })
+}
+
+/**
+ * 消费原始来源后本地覆盖，再由真实上游变化恢复，验证发布顺序与求值次数。
+ */
+function sourceRecovery(api, count) {
+  return scoped(api, () => {
+    const input = api.createState({ n: 0 })
+    let computed = 0,
+      mapped = 0,
+      sum = 0
+    const source = api.createState(
+      () => (++computed, { n: api.val(input).n + 1 }),
+    )
+    const leaf = api.mapState(source, value => (++mapped, { n: value.n + 1 }))
+    api.val(leaf)
+    api.flush()
+    const ms = runWithOwner(null, () => {
+      const start = performance.now()
+      for (let i = 1; i <= count; i++) {
+        source.set({ n: -1 })
+        api.flush()
+        input.set({ n: i })
+        api.flush()
+        sum += api.val(leaf).n + source().n
+      }
+      return performance.now() - start
+    })
+    assert.equal(sum, count * (count + 1) + count * 3)
+    assert.equal(computed, count + 1)
+    assert.equal(mapped, (api.native ? 2 : 1) * count + 1)
+    return { ms, computed, mapped }
+  })
+}
+
+const cases = {
+  '普通数值创建': { size: 4096, run: numericCreate },
+  '普通数值热读取': {
+    size: 262144,
+    run: (api, n) => hotRead(api, n, false, false),
+  },
+  '对象节点热读取': {
+    size: 262144,
+    run: (api, n) => hotRead(api, n, true, false),
+  },
+  '对象热 val(state) 读取': {
+    size: 262144,
+    run: (api, n) => hotRead(api, n, true, true),
+  },
+  '值 set-flush-read': { size: 2048, run: (api, n) => writes(api, n, false) },
+  '函数 set-flush-read': { size: 2048, run: (api, n) => writes(api, n, true) },
+  '声明并首读两层派生': { size: 256, run: declareRead },
+  '未消费复杂更新的 set-flush': { size: 512, run: unread },
+  '来源失效读取与本地覆盖恢复': { size: 512, run: sourceRecovery },
+}
+
+/**
+ * 汇总同一操作的多轮实际耗时，保留全部样本以及中位数和波动范围。
+ */
+function summarize(samples) {
+  const sorted = samples.toSorted((a, b) => a - b)
+  return {
+    samples,
+    medianMs: sorted[Math.floor(sorted.length / 2)],
+    minMs: sorted[0],
+    maxMs: sorted.at(-1),
+  }
+}
+
+/**
+ * 以相同调用形式接入当前 State 和原生信号。差异只在各自公开创建、读取和派生能力。
+ */
+const variants = {
+  uikit: {
+    createState,
+    val,
+    mapState: (base, map) => createState(base, { map }),
+    createRoot,
+    flush,
+    native: false,
+  },
+  native: {
+    createState(source) {
+      const [read, set] = createSignal(source)
+      return Object.assign(read, { set })
+    },
+    val: source => source(),
+    mapState: (base, map) => createMemo(() => map(base())),
+    createRoot,
+    flush,
+    native: true,
+  },
+}
+const keys = Object.keys(variants)
+const sources = Object.fromEntries(
+  globSync('src/foundation/createState/**/*.ts', {
+    cwd: root,
+    exclude: ['**/*.test.ts', '**/test/**'],
+  }).map(path => [
+    path.replaceAll('\\', '/'),
+    createHash('sha256')
+      .update(readFileSync(resolve(root, path)))
+      .digest('hex'),
+  ]),
+)
+const started = performance.now()
+const results: unknown[] = []
+
+/**
+ * 批量执行同一场景；准备耗时只在未读更新场景单独报告，不与 set+flush 混合。
+ */
+function batch(spec, api, count) {
+  let ms = 0,
+    setupMs = 0
+  for (let i = 0; i < count; i++) {
+    const result = spec.run(api, spec.size)
+    ms += result.ms
+    setupMs += result.setupMs ?? 0
+  }
+  return { ms, setupMs }
+}
+
+for (const [name, spec] of Object.entries(cases))
+  test(
+    name,
+    async () => {
+      assert.equal(
+        DEV,
+        undefined,
+        '性能配置必须使用双方共享的 Solid 生产运行时',
+      )
+      const verification = Object.fromEntries(
+        keys.map(key => [key, spec.run(variants[key], spec.size)]),
+      )
+      if (verificationOnly) {
+        results.push({ name, verification })
+        return
+      }
+      for (const key of keys)
+        for (let i = 0; i < 3; i++) spec.run(variants[key], spec.size)
+      const probes = keys.map(
+        key =>
+          summarize(
+            Array.from(
+              { length: 3 },
+              () => spec.run(variants[key], spec.size).ms,
+            ),
+          ).medianMs,
+      )
+      let batches = Math.max(
+        1,
+        Math.ceil(calibrationTargetMs / Math.min(...probes)),
+      )
+      const calibration = keys.map(
+        key => batch(spec, variants[key], batches).ms,
+      )
+      batches = Math.max(
+        1,
+        Math.ceil((batches * calibrationTargetMs) / Math.min(...calibration)),
+      )
+      const samples = Object.fromEntries(keys.map(key => [key, [] as number[]]))
+      const setup = Object.fromEntries(keys.map(key => [key, [] as number[]]))
+      for (let round = 0; round < rounds; round++)
+        for (let offset = 0; offset < keys.length; offset++) {
+          const key = keys[(round + offset) % keys.length]
+          global.gc!()
+          const result = batch(spec, variants[key], batches)
+          samples[key].push(result.ms)
+          setup[key].push(result.setupMs)
+          await new Promise(resolve => setImmediate(resolve))
+        }
+      const timing = Object.fromEntries(
+        keys.map(key => [key, summarize(samples[key])]),
+      )
+      results.push({
+        name,
+        size: spec.size,
+        batches,
+        operations: spec.size * batches,
+        verification,
+        timing,
+        equivalentWork:
+          name !== '未消费复杂更新的 set-flush' &&
+          name !== '来源失效读取与本地覆盖恢复',
+        ...(name === '未消费复杂更新的 set-flush'
+          ? {
+              setup: Object.fromEntries(
+                keys.map(key => [key, summarize(setup[key])]),
+              ),
+            }
+          : {}),
+      })
+      console.log(
+        `${name}：UIKit ${timing.uikit.medianMs.toFixed(1)}ms；Solid ${timing.native.medianMs.toFixed(1)}ms；${spec.size * batches} 次操作`,
+      )
+    },
+    180000,
+  )
+
+afterAll(() => {
+  const directory = resolve(
+    root,
+    'agents/run/state-performance',
+    new Date().toISOString().replaceAll(/[:.]/g, '-'),
+  )
+  mkdirSync(directory, { recursive: true })
+  const report = {
+    mode: verificationOnly ? '仅行为验证' : '行为验证与性能采样',
+    elapsedMs: performance.now() - started,
+    environment: {
+      node: process.version,
+      solid: JSON.parse(
+        readFileSync(
+          resolve(root, 'node_modules/solid-js/package.json'),
+          'utf8',
+        ),
+      ).version,
+      nodeEnv: process.env.NODE_ENV,
+      solidDevelopment: DEV !== undefined,
+      platform: platform(),
+      release: release(),
+      cpu: cpus()[0].model,
+      logicalCpus: cpus().length,
+    },
+    method: {
+      rounds,
+      calibrationTargetMs,
+      conditions: ['browser', 'production'],
+      gc: '每轮计时外显式GC',
+      timing:
+        '每批操作区间之和；未读更新另列setup；不同场景不可相加或按层数拆分',
+    },
+    sources,
+    completedCases: results.length,
+    expectedCases: Object.keys(cases).length,
+    results,
+  }
+  const target = resolve(directory, 'results.json')
+  writeFileSync(target, JSON.stringify(report, null, 2))
+  console.log(
+    `性能报告：${target}；总耗时 ${(report.elapsedMs / 1000).toFixed(1)} 秒`,
+  )
+})

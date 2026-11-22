@@ -1,10 +1,10 @@
 /**
  * 本文件验证 PromiseLike 转换产生的 State 结算行为。
- * State 身份复用由 state-view.test.ts 验证。
+ * State 身份复用由 ../tools/state.test.ts 验证。
  */
 import { expect, test } from 'vitest'
 import { NotReadyError, resolve } from 'solid-js'
-import { state } from './tools/state'
+import { state } from '../tools/state'
 
 interface Deferred<V> {
   promise: Promise<V>

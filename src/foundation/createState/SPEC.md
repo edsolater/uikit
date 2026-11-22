@@ -22,10 +22,28 @@ State 保存一个可更新的来源。业务可以把它交给其他组件，�
 
 # 等待与失败
 
-同一 PromiseLike 按身份复用原生读取端、完成值及失败。固定 Promise 的身份缓存随来源回收，首个消费者退出后其余消费者仍可读取。独立派生仍归自己的响应式作用域。UI 读取挂起或失败的来源时，由最近的原生 `Loading` 或 `Errored` 边界处理。等待和失败沿读取链传播，包括设置了 `val` 默认值的读取。浏览器示例见 [AsyncState](./AsyncState.example.tsx)。
+State 独立保存已经成功形成的 value，待办只记录未完成工作。实际读取顺序推进，成功步骤移除；遇到首个必须等待的异步阻挡就停，保留成功前缀和剩余待办。val 与节点调用同步交付当下完成值，首次尚无完成值时才传播 NotReady。Promise 未完成不能覆盖 value，后继相对更新不能绕过它。undefined、null、false、0 和空字符串均是有效完成值。错误继续传播，不能因已有值而吞错。
+
+同一 PromiseLike 按身份复用原生读取端、完成值及失败。固定 Promise 的身份缓存随来源回收，首个消费者退出后其余消费者仍可读取。独立派生仍归自己的响应式作用域。首次尚无完成值时的等待及业务失败由最近的原生 `Loading` 或 `Errored` 边界处理；已有完成值时，正常等待保留它。裸 Promise 的等待与失败继续沿读取链传播，`val` 默认值不吞掉它们。浏览器示例见 [AsyncState](./AsyncState.example.tsx)。
 
 # 来源观察与同步交付
 
-函数来源在实际消费时接入原生同步 Memo。首次同步结果由当前读取直接取得，不额外登记同一队列；后续原生重算或异步恢复成功后，在纯计算阶段发布新队列。消费方直接读取原生 accessor，等待和错误沿同一读取链传播。业务 createEffect 的动作阶段继续负责业务副作用，来源队列的交付归 State 内部纯计算。
+函数来源在实际消费时接入原生 Memo。首次同步交付或初始 NotReady 后首次成功都属于同一请求，不额外发布新工作。同一工作等待恢复时只继续完成原工作；只有来源身份变化才登记新的来源工作。消费方实际读取该原生 accessor，等待与错误通过 Solid 的读取机制交接；组件构建期间的 untrack 读取也能在首次等待结束后继续。内部来源读取与切片均等待所选工作的完整结果；业务同步读取交付合法完成前缀，slice 不使用前缀回退。工作交接位于纯计算阶段，业务 createEffect 的动作阶段继续负责业务副作用。
 
-未来的节点 Promise 协议与未决行为记录在 [State 兼容 Promise 协议 TODO](../../../docs/todo/261121_State兼容Promise协议.md)。该方向尚未实施。
+# 节点切片与等待协议
+
+State<T> 以 T 表达完成值，并接入 PromiseLike<T>。`slice(node)` 在调用栈中固定当前值和已经提交的整份剩余工作并开始实际消费，统一返回标准 Promise<T>。同一次返回的 Promise 等待捕获工作全部完成，已有 value 不意味着工作已经完成，不能提前以部分值结算。同步值、Promise、返回任一形态的计算函数使用相同接口；读取和计算失败通过 Promise 拒绝交付，slice 本身不向调用方同步抛出。
+
+切片只固定入口 State 当时的工作。每项 State 来源任务和显式映射在首次推进时选中自身的来源工作，等待恢复继续推进它；函数来源只保留自身已经访问的未完成输入。尚未执行的分支不会被提前读取。切片不建立全图输入表、依赖快照或全局版本历史。
+
+例如根来源 request 正在等待时，先 slice 再 set(7)，随后 request 完成为 3，本次切片得到 3，val(node) 读取 7。后续写入发布新队列，已经开始的切片继续消费此前选中的队列。切片和同步读取共享成功的队列结果，来源未更新时，slice 与随后 val 取得同一对象，成功步骤不重复计算。
+
+例如从 1 连续登记 +1、返回待完成 Promise 的 updater 和 +1，第一次 val 得到成功前缀 2；此时 slice 仍 pending，Promise 完成为 10 后它才交付最终 11，成功前缀不会重放。任务持有的来源 State 通过 SourceReader 严格推进完整工作；用户计算函数中显式 val 始终只读取当前值。
+
+val 保持同步读取契约，首次尚无完成值时沿原生边界传播 NotReady。State 的 then 只委托 `async/slice.ts`，直接调用 then 时切片。await node 和 Promise.resolve(node) 由 JavaScript 调用 then，切片时机是 then 真正执行时，不承诺在 Promise.resolve 的调用行立即固定来源。
+
+标准 Promise 结算后保持结果，通过对象字段 `{ source: node }` 传递节点身份，再以 `state(promise, record => record.source)` 可以接回持续跟随。普通对象和数组不遍历属性，`state({ promise })` 保留 Promise 字段引用。
+
+切片等待独立于短命调用方 owner，调用方退出不会取消已开始的标准 Promise。State 来源自身的作用域生命周期保持既有规则。Promise 输入识别与原生读取由 `async/promise-like.ts` 负责，mapper 的 untrack 与默认值顺序保持原契约。
+
+方向与实施状态见 [State 兼容 Promise 协议记录](../../../docs/todo/261121_State兼容Promise协议.md)。

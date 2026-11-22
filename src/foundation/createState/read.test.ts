@@ -17,6 +17,7 @@ import { val, type Val } from './read'
 import type { Source } from './source'
 import { createState } from './state'
 import type { State } from './state'
+import { state } from './tools/state'
 
 interface Deferred<V> {
   promise: Promise<V>
@@ -170,17 +171,18 @@ test('val 的默认值不截获 PromiseLike 失败', async () => {
   await expect(settled).rejects.toBe(error)
   expect(() => val(deferred.promise, 0)).toThrow('读取失败')
 })
-test('val 继续读取 PromiseLike 完成后取得的 Source', async () => {
-  const deferred = createDeferred<Source<number>>()
+test('异步容器交接 State 来源后，读取继续跟随其更新', async () => {
+  const deferred = createDeferred<{ source: Source<number> }>()
   const promiseResultProxy = toPromiseResultProxy(
     deferred.promise.then(value => ({ value })),
   ).value
-  const sourceFromProxy: Source<number | undefined> = promiseResultProxy
+  const sourceFromProxy: Source<{ source: Source<number> } | undefined> = promiseResultProxy
+  const projected = state(promiseResultProxy, value => value.source)
   const source = createState(2)
   const observedValues: number[] = []
   const { read, dispose } = createRoot(dispose => ({
     read: createMemo(() => {
-      const value = val(promiseResultProxy, 0)
+      const value = val(projected, 0)
       observedValues.push(value)
       return value
     }),
@@ -188,11 +190,11 @@ test('val 继续读取 PromiseLike 完成后取得的 Source', async () => {
   }))
 
   expect(sourceFromProxy).toBe(promiseResultProxy)
-  expectTypeOf(() => val(promiseResultProxy, 0)).returns.toEqualTypeOf<number>()
+  expectTypeOf(() => val(projected, 0)).returns.toEqualTypeOf<number>()
   expect(observedValues).toEqual([])
   expect(read).toThrow(NotReadyError)
 
-  deferred.resolve(source)
+  deferred.resolve({ source })
   await promiseResultProxy
   await until(() => read() === 2)
 

@@ -5,6 +5,7 @@ import {
   createState,
   state,
   val,
+  slice,
   type Source,
   type State,
 } from '@/foundation'
@@ -92,11 +93,11 @@ test('mapper 创建的新 Promise 只随上游变化生产一次，普通函数�
   expectTypeOf(mapped).toEqualTypeOf<State<number>>()
   expectTypeOf(functionValue).toEqualTypeOf<State<typeof handler>>()
   try {
-    expect(await resolve(() => val(mapped))).toBe(4)
+    expect(await slice(mapped)).toBe(4)
     expect(calls).toBe(1)
     source.set(3)
     flush()
-    expect(await resolve(() => val(mapped))).toBe(6)
+    expect(await slice(mapped)).toBe(6)
     expect(calls).toBe(2)
     expect(val(functionValue)).toBe(handler)
     expect(handler).not.toHaveBeenCalled()
@@ -106,19 +107,20 @@ test('mapper 创建的新 Promise 只随上游变化生产一次，普通函数�
 })
 
 test.each(['普通来源', 'State'])(
-  '%s 的映射 Promise 完成 State 后，后继派生持续跟随内部 State',
+  '%s 的映射 Promise 通过对象携带 State，接回来源后后继持续更新',
   async kind => {
     let calls = 0
     const values: string[] = []
     const inner = createState('初值')
     const scope = createRoot(dispose => {
-      const input = { value: Promise.resolve(inner) }
+      const input = { value: Promise.resolve({ source: inner }) }
       const mapper = (props: typeof input) => {
         calls++
         return props.value
       }
-      const mapped = kind === 'State' ? state(state(input), mapper) : state(input, mapper)
-      const next = state(state(mapped), value => {
+      const completed = kind === 'State' ? state(state(input), mapper) : state(input, mapper)
+      const mapped = state(completed, result => result.source)
+      const next = state(mapped, value => {
         expectTypeOf(value).toEqualTypeOf<string>()
         return `${value}。`
       })
@@ -303,4 +305,29 @@ test('等待中的派生作用域释放后，异步完成不再提交动作', as
   flush()
   expect(observed).not.toHaveBeenCalled()
   expect(calls).toBe(1)
+})
+
+test.each(['显式上游映射', '函数来源'] as const)('%s 同轮切换来源时，旧来源不能接管新分支', kind => {
+  const scope = createRoot(dispose => {
+    const choose = createState(true)
+    const first = createState(1)
+    const second = createState(2)
+    const node = kind === '显式上游映射'
+      ? state(choose, enabled => enabled ? first : second)
+      : state(() => val(choose) ? first : second)
+    return { choose, first, second, node, dispose }
+  })
+  try {
+    expect(val(scope.node)).toBe(1)
+    scope.choose.set(false)
+    scope.first.set(3)
+    flush()
+    expect(val(scope.node)).toBe(2)
+    scope.first.set(4)
+    flush()
+    expect(val(scope.node)).toBe(2)
+    scope.second.set(5)
+    flush()
+    expect(val(scope.node)).toBe(5)
+  } finally { scope.dispose() }
 })

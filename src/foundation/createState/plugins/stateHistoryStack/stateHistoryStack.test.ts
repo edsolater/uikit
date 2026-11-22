@@ -1,11 +1,12 @@
 /** 验证 State 的插件成员与有效值历史。 */
 import { isCallable } from '@edsolater/fnkit'
-import { createMemo, createRoot, flush, resolve } from 'solid-js'
+import { createMemo, createRoot, flush } from 'solid-js'
 import { expect, expectTypeOf, test, vi } from 'vitest'
 import {
   createState,
   defineStatePlugin,
   isState,
+  slice,
   stateHistoryStack,
   type State,
   type StatePlugin,
@@ -156,12 +157,12 @@ test('尚未完成的 Promise 不入栈，初次完成无上一个值，释放�
   try {
     expect(state.prev).toBeUndefined()
     initial.resolve(2)
-    expect(await resolve(state)).toBe(2)
+    expect(await slice(state)).toBe(2)
     expect(state.prev).toBeUndefined()
     upstream.set(later.promise)
     flush()
     later.resolve(5)
-    expect(await resolve(state)).toBe(5)
+    expect(await slice(state)).toBe(5)
     expect(state.prev).toBe(2)
     upstream.set(new Promise(() => {}))
     flush()

@@ -15,7 +15,8 @@ import {
 } from 'solid-js'
 import { isArray, isFunction } from '@edsolater/fnkit'
 import { val, type Val } from './createState/read'
-import { isPromiseLike } from './createState/promise-like'
+import { isState } from './createState/state'
+import { isPromiseLike } from './createState/async/promise-like'
 
 /** 显式提交沿用原生契约，供宿主或测试观察已经提交的响应式结果。 */
 export { flush } from 'solid-js'
@@ -79,6 +80,7 @@ function normalizeEffectSource(source: unknown): () => unknown {
   return isFunction(source)
     ? () => {
         const result = source()
+        if (isState(result)) return val(result)
         return isPromiseLike(result) ? Promise.resolve(result) : result
       }
     : isArray(source)

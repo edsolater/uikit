@@ -21,3 +21,5 @@ export * from './createEffect'
 export * from './context'
 export * from './render'
 export * from './types'
+
+export * from './createState/async'
