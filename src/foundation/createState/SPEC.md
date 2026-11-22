@@ -4,12 +4,12 @@ State 通过原生 async value 向业务交付完成值，并通过标准 Promis
 
 ## 接手阅读的入口
 
-先读 [state-core.ts](./state-core.ts)：write → capture → range 的有效 progress → read／readCurrent → slice → source／subscribe。Core 拥有 current、pending、queue、declared 和展示通知，只有仍为 pending 的 range 可以发布当前值。
+先读 [State 实例](./state.ts)。`createState` 返回普通类实例。接受 Source 的入口直接接收实例，接受 accessor 的入口使用实例的稳定读取函数 `.accessor`。写入登记更新，读取时 State 实例固定本次范围。只有当前范围可以发布完成值。同步读取得到已完成的前缀，切片等待本次范围的最终结果。
 
-- [state-range.ts](./state-range.ts) 独占固定步骤、游标、outcome、previous、返回 State 的捕获范围与原生 getter；接口 read／readPrefix／readSource／finished，共享同一进度，不暴露推进字段。对宿主只有 progress 回调，owner／previous／begin 是构造输入。
-- [state-origin.ts](./state-origin.ts) 独占 initializer、map、dirty／local、Reaction、结果缓存、直属输入与返回来源及 owner 清理。prepare／override／follow／dispose 交出稳定 OriginSeed，另有只读 dirty／seed／disposed／readsSource 查询；输入端口是 invalidate、本地 resume 和失效 accessor，不取得 Core 大对象。collectState 只在同一原生 observer 域登记直属节点。
-- [state-node.ts](./state-node.ts) 只提供品牌、识别与 capture／watch 窄协议；[state-source.ts](./state-source.ts) 只接声明实体查询。
-- [state.ts](./state.ts) 装配公开 State；[read.ts](./read.ts) 放 val 与外部 slice，分别委托 `_read`／`_slice`，then 是 State 方法。
+- [state-range.ts](./state-range.ts) 按序执行本次范围的步骤。同步推进到第一个异步阻塞就停，严格读取继续等到本次范围完成。声明查询沿用已执行步骤的结果。State 实例记录哪个范围已接入展示。
+- [state-input-tracker.ts](./state-input-tracker.ts) 管理初始化来源、映射与订阅。在同一原生追踪域中登记实际读到的 State 实例。State 通过 `prepareInputUpdate` 取得来源更新，通过 `hasUnconsumedUpdate` 判断是否还有待消费的工作。
+- 来源更新时，输入追踪器收到失效通知。读取返回的 State 时，Range 只取得本次结果的读取函数。Props 用 [readDirectDeclaration](./state-source.ts) 取得当前生效的直接声明，以区分显式清空和暂时为空的状态来源。
+- [read.ts](./read.ts) 放 val 与外部 slice，分别委托 `_read`／`_slice`，then 是 State 方法。
 
 完成传播沿原生 getter；旧 settled／notify／waited／seedPending 协调字段已退出，不把本地完成恢复广播成新的来源输入，也不在范围完成后通过 Promise adapter 回等可变 current/display。当前值桥接与公开 delivery Memo 仍在，未宣称全 native-only。
 
@@ -84,7 +84,7 @@ queue signal 必须让消费者感知登记失效与有效完成。`a=createStat
 
 有效 pending 的结果仍属于当前节点时，原生 async value 接收成功结果后须让响应式消费者感知状态变化，即使 queue 为空或有未被读取接管的晚到函数。发布不等于执行这些函数。已被绝对覆盖的旧请求不更新 current，也不能作为当前有效值通知。此责任不要求克隆数组、版本字段或第二套触发器。
 
-State.subscribe 是 State 的核心通知能力：set 成立时同步推送尚未坍缩的读取函数，让订阅方决定是否读取。接到回调不等于 read；只保存 getter 而不调用它，不运行初始函数或 updater。通知载荷是 State 的读取入口，例如 `() => val(source)`；多个订阅方调用它时共同经过队列消费，共享同一更新项的一次执行与结果。不能将原始 initializer 或 updater 交给各订阅者分别执行。getter 只在实际调用时 read 并接管当时范围，不是通知时的 slice，不要求每次通知的 getter 具有相同身份。更新函数仍只归 queue 拥有，不能作为订阅载荷让通知设施代为执行。显式订阅通知、Solid UI 的 queue signal 与原生依赖收集是三个职责：前者交出读取能力，queue signal 使 UI 读取者失效，原生机制负责实际 read 的依赖收集与清理。它们不因名字相近而合成另一套依赖图。本轮目标是在 State 核心直接持有纯订阅对象并实现该合同，优先复用 FNKit EventEmitter 与 Subscription，不保存第二份业务值；纯订阅接入已实现，FNKit 无需为本次接入修改。
+State.subscribe 是 State 的核心通知能力：set 成立时同步推送尚未坍缩的读取函数，让订阅方决定是否读取。接到回调不等于 read；只保存 getter 而不调用它，不运行初始函数或 updater。通知载荷是 State 的读取入口，例如 `() => val(input)`；多个订阅方调用它时共同经过队列消费，共享同一更新项的一次执行与结果。不能将原始 initializer 或 updater 交给各订阅者分别执行。getter 只在实际调用时 read 并接管当时范围，不是通知时的 slice，不要求每次通知的 getter 具有相同身份。更新函数仍只归 queue 拥有，不能作为订阅载荷让通知设施代为执行。显式订阅通知、Solid UI 的 queue signal 与原生依赖收集是三个职责：前者交出读取能力，queue signal 使 UI 读取者失效，原生机制负责实际 read 的依赖收集与清理。它们不因名字相近而合成另一套依赖图。本轮目标是在 State 核心直接持有纯订阅对象并实现该合同，优先复用 FNKit EventEmitter 与 Subscription，不保存第二份业务值；纯订阅接入已实现，FNKit 无需为本次接入修改。
 
 固定初值的 equals、有效值去重、插件 History 与 Effect 的实际动作继续按其原业务目的验收，不能把每次订阅 getter 通知当作完成值已经改变。
 
@@ -92,25 +92,25 @@ FNKit createSubscribable 的 result 求值和 thenable 同化不能直接承载�
 
 # 来源与完成值
 
-- `state(source)` 表达取得、跟随来源与展示计算；返回完整 State，按只读方式使用是约定，不额外限制写入。转换具有幂等性：`const node = state(source)` 之后，`state(node) === node`，插件也随原节点保留。需要调用方主动建立并控制根节点时使用 `createState`。
-- `state(source, { defaultValue })` 创建带默认值的独立节点，来源完成为 `null` 或 `undefined` 时选用默认值；`false`、`0` 和空字符串保留。来源与默认值的后续变化持续传入，写入该节点只改变自身。函数默认值在选中且实际读取时执行，未变化时复用结果。异步来源按来源协议完成后判断是否回退。空 options 与省略 options 一样保留已有 State 的身份。
-- `withDefault(source, defaultValue)` 表达给来源补默认值，接受普通值和 State 等来源，内部只转交 `state(source, { defaultValue })`。默认判断、异步处理和持续跟随由 state 保持唯一实现。
+- `state(input)` 表达取得、跟随来源与展示计算；返回完整 State，按只读方式使用是约定，不额外限制写入。转换具有幂等性：`const node = state(input)` 之后，`state(node) === node`，插件也随原节点保留。需要调用方主动建立并控制根节点时使用 `createState`。
+- `state(input, { defaultValue })` 创建带默认值的独立节点，来源完成为 `null` 或 `undefined` 时选用默认值；`false`、`0` 和空字符串保留。来源与默认值的后续变化持续传入，写入该节点只改变自身。函数默认值在选中且实际读取时执行，未变化时复用结果。异步来源按来源协议完成后判断是否回退。空 options 与省略 options 一样保留已有 State 的身份。
+- `withDefault(input, defaultValue)` 表达给来源补默认值，接受普通值和 State 等来源，内部只转交 `state(input, { defaultValue })`。默认判断、异步处理和持续跟随由 state 保持唯一实现。
 - `state(fn)` 登记计算来源，按需求值并跟随函数内的真实依赖。交付函数数据使用 `state(() => handler)`，实际完成值为 handler，不再执行它。`val(handler)` 仍直接保留普通函数值。
 - State 保留当前原始 Source。拥有 State 的内部设施可通过 [state-source.ts](./state-source.ts) 读取该来源。例如，受控 Props 可以区分显式声明的 `undefined` 和当前读得 `undefined` 的 State。此 accessor 仅供内部使用。
-- `state(source, mapper)` 接收普通来源或已有 State，返回独立的映射节点；对象第二参数支持 `{ map, defaultValue }`。mapper 在 `untrack` 中执行，隐式读取只取当时值，mapper 返回的 State 或 Promise 继续沿同一读取链跟随。
+- `state(input, mapper)` 接收普通来源或已有 State，返回独立的映射节点；对象第二参数支持 `{ map, defaultValue }`。mapper 在 `untrack` 中执行，隐式读取只取当时值，mapper 返回的 State 或 Promise 继续沿同一读取链跟随。
 - `state(base, mapper)` 通过 `createState(base, { map: mapper })` 创建节点。显式来源在创建时交接，mapper 按需且在 untrack 中运行，节点组装由 createState 内部完成。
 - 从 State 继续派生时，mapper 在实际读取时执行。映射保留 mapper 交回的结果或 Promise 身份，再递归读取完成值。若 mapper 返回 U，派生节点类型为 `State<Val<U>>`，后继 mapper 接收完成值。Promise 兑现为 State 后继续跟随该视图的变化。完成值相等时沿用已有发布结果，消费者动作仍可去重。
-- `val(source, defaultValue)` 递归取得完成值，只在结果为 `null` 或 `undefined` 时选用默认值。省略默认值则保留原值。函数默认值仅在选中时执行，其结果沿同一协议读取。
+- `val(input, defaultValue)` 递归取得完成值，只在结果为 `null` 或 `undefined` 时选用默认值。省略默认值则保留原值。函数默认值仅在选中时执行，其结果沿同一协议读取。
 
 ## State 的内部切片入口
 
-State 自身是原生 async 的 thenable，完整切片由 State 内部 `_slice()` 唯一负责。外部 `slice(s)` 与 `val(s)` 同处 `src/foundation/createState/read.ts`：slice 只委托 `s._slice()`，对应 val 委托 `s._read()` 的入口关系；then 是 State 自身的方法，也委托同一 `_slice()`，不复制接管范围、推进、等待或结算机制。`_slice()` 固定调用时的读取范围并返回标准 Promise，保持现有切片语义。一般 Source 的外部 slice 支持留待后续，本轮只覆盖 State。旧 `async/slice.ts` 与生产 `async/index.ts` 已退出，不保留独立工具实现或兼容再导出；Promise 输入桥接现位于根目录 `promise-like.ts`。read.ts 的 slice、State._slice 与 State 方法 then 已完成装配；入口已接通；正式阅读结构已落盘，可从 Core 主线接手阅读；当前仍有2项真实失败和1项 raw 窄边界 TODO，性能方向已停止。
+State 自身是原生 async 的 thenable，完整切片由 State 内部 `_slice()` 唯一负责。外部 `slice(s)` 与 `val(s)` 同处 `src/foundation/createState/read.ts`：slice 只委托 `s._slice()`，对应 val 委托 `s._read()` 的入口关系；then 是 State 自身的方法，也委托同一 `_slice()`，不复制接管范围、推进、等待或结算机制。`_slice()` 固定调用时的读取范围并返回标准 Promise，保持现有切片语义。一般 Source 的外部 slice 支持留待后续，本轮只覆盖 State。旧 `async/slice.ts` 与生产 `async/index.ts` 已退出，不保留独立工具实现或兼容再导出；Promise 输入桥接现位于根目录 `promise-like.ts`。read.ts 的 slice、State._slice 与 State 方法 then 已完成装配；入口已接通；正式阅读结构已落盘，可从 State 实例的读写方法接手阅读；当前仍有2项真实失败和1项 raw 窄边界 TODO，性能方向已停止。
 
 ## Promise 协议与生命周期
 
 State<T> 的 T 表达完成值，then 委托内部 `_slice()`。直接 then 在实际调用时读取；await 与 Promise.resolve 按 JavaScript thenable 调度调用 then，不承诺在 Promise.resolve 的调用行已读取。标准 Promise 结算后保持结果，不要求不同 slice 具有相同 Promise 身份。
 
-普通对象和数组不遍历属性，`{ source: node }` 保留节点身份。等待方退出不取消已经交出的标准 Promise；State 的来源仍遵循创建 owner 的生命周期。显式 mapper 的 untrack、来源持续跟随、默认值顺序和原始来源身份查询保留其原合同，不以旧内部工作对象组织绑定未来实现。
+普通对象和数组不遍历属性，`{ node }` 保留节点身份。等待方退出不取消已经交出的标准 Promise；State 的来源仍遵循创建 owner 的生命周期。显式 mapper 的 untrack、来源持续跟随、默认值顺序和原始来源身份查询保留其原合同，不以旧内部工作对象组织绑定未来实现。
 
 ## 原生追踪作用域
 
@@ -134,4 +134,4 @@ raw 闭包首次实际读取建立原生追踪，随后失效无人读只登记 
 
 `val(pendingState, 0)` 在首次未就绪时同样抛 NotReady，完成 null／undefined 才选默认值。派生计算读取未就绪来源时传播原生等待，不把 undefined 代入算术形成 NaN。State<T> 的 T 继续表达完成值，slice 返回 Promise<T>；不因等待给同步读取增加 undefined。
 
-当前 Core／Origin／Range／node 已按数据所有权拆分，旧整份 StateWork 组织不再使用。业务 updater 至多执行一次、错误缓存与 tracked Source 的原生异步恢复分别由测试证明。生产完成状况以实施详情和验证证据为准。
+当前 State／输入追踪器／Range 已按数据所有权拆分，旧整份 StateWork 组织不再使用。业务 updater 至多执行一次、错误缓存与 tracked Source 的原生异步恢复分别由测试证明。生产完成状况以实施详情和验证证据为准。

@@ -1,9 +1,22 @@
+/**
+ * 手动交付异步请求的 State 示例。
+ *
+ * 展示同一读取链在等待、完成和失败时的界面。
+ *
+ * 两个按钮控制请求结局，便于观察 Loading 与 Errored 的分工。
+ */
 import { createState, val, Loading, Errored } from '@/foundation'
 
-/** 由界面控制请求完成和失败，展示同一异步读取链。 */
+/**
+ * 渲染可手动完成或拒绝的请求，并展示响应式读取结果。
+ */
 export function AsyncStateExample() {
+  /** 由两个按钮结算的请求，以及对应的完成与拒绝入口。 */
   const request = Promise.withResolvers<string>()
+
+  /** 从请求读取的消息状态，由页面的等待和错误边界消费。 */
   const message = createState(request.promise)
+
   return (
     <section aria-label="异步状态">
       <h2>异步状态</h2>

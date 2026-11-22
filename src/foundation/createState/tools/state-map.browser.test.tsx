@@ -22,8 +22,8 @@ test.each(['直接计算', '原生计算'] as const)(
     host = document.body.appendChild(document.createElement('main'))
     const request = Promise.withResolvers<string>()
     function Content() {
-      const source = state(() => request.promise, value => value)
-      const read = () => val(source)
+      const requestResult = state(() => request.promise, value => value)
+      const read = () => val(requestResult)
       const result = createState(kind === '原生计算' ? createMemo(read) : read)
       return <span data-result>{val(result)}</span>
     }
@@ -57,8 +57,8 @@ test('计算来源的 getter 切换 State 后只跟随新来源，支持 Promise
   host = document.body.appendChild(document.createElement('main'))
   const first = createState('初值')
   const second = createState('新来源')
-  const selected = createState({ source: first })
-  const props = { get value() { return val(selected).source } }
+  const selected = createState({ field: first })
+  const props = { get value() { return val(selected).field } }
   const request = Promise.withResolvers<string>()
   dispose = render(() => {
     const result = state(() => props.value, value => value + '映射')
@@ -68,7 +68,7 @@ test('计算来源的 getter 切换 State 后只跟随新来源，支持 Promise
   request.resolve('请求')
   await expect.poll(() => host.querySelector('[data-async]')?.textContent).toBe('请求异步映射')
   expect(host.querySelector('[data-result]')?.textContent).toBe('初值映射')
-  selected.set({ source: second })
+  selected.set({ field: second })
   flush()
   expect(host.querySelector('[data-result]')?.textContent).toBe('新来源映射')
   first.set('旧来源变化')
@@ -84,7 +84,7 @@ test('声明代理的身份探测不发出警告，mapper 只领取实际消费�
   let remaining!: { title?: unknown; unused?: string }
   function Probe() {
     const props = createPropsDeclaration({ title, unused: '保留字段' }).markUsedOnRead()
-    const selected = state(props, source => source.title)
+    const selected = state(props, fields => fields.title)
     remaining = createPropsDeclaration<{ title?: unknown; unused?: string }>({ shadowProps: props }).markUsedOnRead()
     return <span>{val(selected)}</span>
   }
@@ -124,7 +124,7 @@ for (const controlled of [false, true]) {
     host = document.body.appendChild(document.createElement('main'))
     const current = createState<ButtonSize | undefined>('small')
     const other = createState<ButtonSize | undefined>('small')
-    const selected = createState({ source: current })
+    const selected = createState({ size: current })
     const request = Promise.withResolvers<ButtonSize>()
     const Fixture: KitComponent<{
       props: MappingFixtureProps
@@ -152,7 +152,7 @@ for (const controlled of [false, true]) {
               <Fixture size="small" ref={receive} />
               <Fixture size={current} ref={receive} />
               <Fixture size={val(current)} ref={receive} />
-              <Fixture size={val(selected).source} ref={receive} />
+              <Fixture size={val(selected).size} ref={receive} />
               <Fixture size={request.promise} ref={receive} />
             </Loading>
           </Errored>
@@ -178,7 +178,7 @@ for (const controlled of [false, true]) {
         'large',
         'large',
       ])
-      selected.set({ source: other })
+      selected.set({ size: other })
       flush()
       expect(buttons[3].dataset.size).toBe('small')
       other.set('large')

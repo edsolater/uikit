@@ -41,7 +41,7 @@ test.each(['source', 'tracked-value', 'untracked-value'] as const)(
     expect(val(props.class)).toEqual(['补充', '干预'])
     controlled.states.class.set(undefined)
     flush()
-    expect(val(props.class)).toBeUndefined()
+    expect(val(props.class)).toBe('补充')
     upstream.set('恢复')
     flush()
     expect(val(props.class)).toEqual(['补充', '恢复'])
@@ -362,7 +362,7 @@ test('首次从短命作用域读取的字段仍由输入控制原作用域释�
 })
 
 test.each([undefined, 'source', 'tracked-value', 'untracked-value'] as const)(
-  '跨层累加保留 literal undefined 截断与之前的正值，模式=%s',
+  '跨层 class 合并跳过空声明并保留各层类名，模式=%s',
   mode =>
     createRoot(dispose => {
       for (const directValue of [undefined, '保留']) {
@@ -387,14 +387,15 @@ test.each([undefined, 'source', 'tracked-value', 'untracked-value'] as const)(
             {
               get class() {
                 lowerReads++
-                return '不应恢复'
+                return '补充'
               },
             },
             upper,
           ],
         })
-        expect(val(lower.class)).toBe(directValue)
-        expect(lowerReads).toBe(0)
+        const classes = [val(lower.class)].flat().filter(name => name !== undefined)
+        expect(classes).toEqual(directValue ? ['补充', directValue] : ['补充'])
+        expect(lowerReads).toBe(1)
       }
       dispose()
     }),
@@ -426,7 +427,7 @@ test.each([undefined, 'source', 'tracked-value', 'untracked-value'] as const)(
     }),
 )
 
-test('跨层截断跟随 Controller 修改及上游恢复，Marker 借读不抢占字段', () => {
+test('各层 class 独立响应 Controller 修改及上游恢复，Marker 借读不抢占字段', () => {
   const { upstream, controlled, upper, lower, dispose } = createRoot(
     dispose => {
       const upstream = createState<string | undefined>('直接')
@@ -452,13 +453,13 @@ test('跨层截断跟随 Controller 修改及上游恢复，Marker 借读不抢�
   expect(val(lower.class)).toEqual(['外部', '内部', '直接'])
   controlled.states.shadowProps.set({ class: undefined })
   flush()
-  expect(val(lower.class)).toBe('直接')
+  expect(val(lower.class)).toEqual(['外部', '直接'])
   controlled.states.class.set(undefined)
   flush()
-  expect(val(lower.class)).toBeUndefined()
+  expect([val(lower.class)].flat().filter(name => name !== undefined)).toEqual(['外部'])
   upstream.set('恢复')
   flush()
-  expect(val(lower.class)).toBe('恢复')
+  expect(val(lower.class)).toEqual(['外部', '恢复'])
   expect(upper.class).toBeUndefined()
   dispose()
 })

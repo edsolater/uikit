@@ -41,7 +41,7 @@ export function createFormFieldId<Props extends Pick<PivProps, 'id'>>(
     const value = 'id' in props ? val(props.id) : val(fallback)
     return value == null ? undefined : String(value)
   })
-  untrack(() => val(id))
+  untrack(id.accessor)
   return id
 }
 

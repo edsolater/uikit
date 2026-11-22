@@ -163,13 +163,13 @@ test('对象内部的 Promise 保持原引用，不扩大为整份对象的等�
 })
 
 test('追踪计算中注册 then 使用独立读取，不订阅注册位置的上游', async () => {
-  const source = createState(2)
+  const count = createState(2)
   let registrations = 0
   let pending!: PromiseLike<number>
   const scope = createRoot(dispose => {
     const registered = createMemo(() => {
       registrations++
-      pending = source.then(value => value * 2)
+      pending = count.then(value => value * 2)
       return '已登记'
     })
     return { registered, dispose }
@@ -178,11 +178,11 @@ test('追踪计算中注册 then 使用独立读取，不订阅注册位置的�
     expect(scope.registered()).toBe('已登记')
     expect(await pending).toBe(4)
     expect(registrations).toBe(1)
-    source.set(3)
+    count.set(3)
     flush()
     expect(scope.registered()).toBe('已登记')
     expect(registrations).toBe(1)
-    expect(await source).toBe(3)
+    expect(await count).toBe(3)
   } finally {
     scope.dispose()
   }

@@ -55,10 +55,10 @@ test('字段映射直接返回 Source，类型和运行值都展开为完成值'
   const { selected, first, second, mapped, dispose } = createRoot(dispose => {
     const first = createState<string | undefined>('第一份')
     const second = createState<string | undefined>('第二份')
-    const selected = createState({ source: first })
+    const selected = createState({ size: first })
     const props: { size?: Source<string | undefined> } = {
       get size() {
-        return val(selected).source
+        return val(selected).size
       },
     }
     const mapped = state(state(props), s => s.size)
@@ -67,7 +67,7 @@ test('字段映射直接返回 Source，类型和运行值都展开为完成值'
   })
   try {
     expect(val(mapped)).toBe('第一份')
-    selected.set({ source: second })
+    selected.set({ size: second })
     flush()
     expect(val(mapped)).toBe('第一份')
     first.set('第一份已更新')
@@ -81,9 +81,9 @@ test('字段映射直接返回 Source，类型和运行值都展开为完成值'
 test('mapper 创建的新 Promise 只随上游变化生产一次，普通函数保持数据', async () => {
   let calls = 0
   const handler = vi.fn(() => '业务函数')
-  const source = createState(2)
+  const count = createState(2)
   const { mapped, functionValue, dispose } = createRoot(dispose => ({
-    mapped: state(source, value => {
+    mapped: state(count, value => {
       calls++
       return Promise.resolve(value * 2)
     }),
@@ -95,7 +95,7 @@ test('mapper 创建的新 Promise 只随上游变化生产一次，普通函数�
   try {
     expect(await slice(mapped)).toBe(4)
     expect(calls).toBe(1)
-    source.set(3)
+    count.set(3)
     flush()
     expect(await slice(mapped)).toBe(6)
     expect(calls).toBe(2)
@@ -113,13 +113,13 @@ test.each(['普通来源', 'State'])(
     const values: string[] = []
     const inner = createState('初值')
     const scope = createRoot(dispose => {
-      const input = { value: Promise.resolve({ source: inner }) }
+      const input = { value: Promise.resolve({ label: inner }) }
       const mapper = (props: typeof input) => {
         calls++
         return props.value
       }
       const completed = kind === 'State' ? state(state(input), mapper) : state(input, mapper)
-      const mapped = state(completed, result => result.source)
+      const mapped = state(completed, result => result.label)
       const next = state(mapped, value => {
         expectTypeOf(value).toEqualTypeOf<string>()
         return `${value}。`
@@ -158,12 +158,12 @@ test('映射返回的 State 更新时可以撤销下游的本地覆盖', () => {
   try {
     scope.localState.set(9)
     flush()
-    expect(scope.localState()).toBe(9)
+    expect(val(scope.localState)).toBe(9)
     expect(val(scope.fromState)).toBe(2)
-    expect(scope.localState()).toBe(9)
+    expect(val(scope.localState)).toBe(9)
     scope.inner.set(3)
     flush()
-    expect(scope.localState()).toBe(3)
+    expect(val(scope.localState)).toBe(3)
   } finally {
     scope.dispose()
   }
@@ -232,15 +232,15 @@ test('映射切换到同值 State 时后继仍计算，消费者动作按结果�
 })
 
 test('显式派生链随写入失效，读取时按链计算并缓存对象', () => {
-  const { source, next, firstMapper, secondMapper, dispose } = createRoot(dispose => {
-    const source = createState(3)
+  const { count, next, firstMapper, secondMapper, dispose } = createRoot(dispose => {
+    const count = createState(3)
     const firstMapper = vi.fn((value: number) => value % 2)
     const secondMapper = vi.fn((value: number) => ({ value }))
-    const next = state(state(source, firstMapper), secondMapper)
-    return { source, next, firstMapper, secondMapper, dispose }
+    const next = state(state(count, firstMapper), secondMapper)
+    return { count, next, firstMapper, secondMapper, dispose }
   })
   try {
-    source.set(5)
+    count.set(5)
     flush()
     expect(firstMapper).not.toHaveBeenCalled()
     expect(secondMapper).not.toHaveBeenCalled()
@@ -251,7 +251,7 @@ test('显式派生链随写入失效，读取时按链计算并缓存对象', ()
     expect(firstMapper).toHaveBeenCalledTimes(1)
     expect(secondMapper).toHaveBeenCalledTimes(1)
 
-    source.set(7)
+    count.set(7)
     flush()
     expect(firstMapper).toHaveBeenCalledTimes(1)
     expect(secondMapper).toHaveBeenCalledTimes(1)
@@ -267,12 +267,12 @@ test('显式派生链随写入失效，读取时按链计算并缓存对象', ()
 })
 
 test('先声明派生再登记更新，首读包含更新且空提交后复用结果', () => {
-  const { source, view, dispose } = createRoot(dispose => {
-    const source = createState(() => ({ n: 3 }))
-    return { source, view: state(source, s => ({ n: s.n * 2 })), dispose }
+  const { counter, view, dispose } = createRoot(dispose => {
+    const counter = createState(() => ({ n: 3 }))
+    return { counter, view: state(counter, s => ({ n: s.n * 2 })), dispose }
   })
   try {
-    source.set(s => ({ n: s.n + 1 }))
+    counter.set(s => ({ n: s.n + 1 }))
     const first = val(view)
     expect(first).toEqual({ n: 8 })
     flush()

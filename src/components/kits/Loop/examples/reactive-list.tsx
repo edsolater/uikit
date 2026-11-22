@@ -32,7 +32,7 @@ export function ReactiveListExample() {
           清空队列
         </Button>
       </Flow>
-      <Loop each={() => val(items)} fallback={<Text>暂无检查项</Text>}>
+      <Loop each={items.accessor} fallback={<Text>暂无检查项</Text>}>
         {item => <Text p>{item}</Text>}
       </Loop>
     </Flow>

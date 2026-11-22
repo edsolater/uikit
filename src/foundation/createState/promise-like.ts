@@ -2,20 +2,23 @@
 import { hasProperty, isFunction } from '@edsolater/fnkit'
 import { createSignal, runWithOwner, untrack, type Accessor } from 'solid-js'
 
-/** 对象公开可调用的 then 时，按 PromiseLike 协议处理。 */
+/**
+ * 判断输入是否公开可调用的 then，供异步读取选择 PromiseLike 协议。
+ */
 export function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
   return untrack(() => hasProperty(value, 'then', isFunction))
 }
 
-// 裸 Promise 没有自己的响应式读取端。按身份复用，避免重复读取重新进入等待。
-// 读取端不归首个消费者所有，消费者卸载后其他读取仍能取得同一完成结果。
+/** 每个 PromiseLike 对应的 Solid 读取端，独立于首个消费者的作用域。 */
 const promiseReads = new WeakMap<PromiseLike<unknown>, Accessor<unknown>>()
 
 /**
  * 按来源身份复用原生异步读取，交付完成值并保留原生等待与错误。
  */
 export function readPromise(promise: PromiseLike<unknown>): unknown {
+  /** 此 Promise 已有的共享读取端，首次消费时建立。 */
   let read = promiseReads.get(promise)
+
   if (!read) {
     read = runWithOwner(
       null,
@@ -23,5 +26,6 @@ export function readPromise(promise: PromiseLike<unknown>): unknown {
     )
     promiseReads.set(promise, read)
   }
+
   return read()
 }

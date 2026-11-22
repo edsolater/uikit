@@ -50,20 +50,20 @@ test('state 按来源身份复用默认 State', async () => {
 
 test('state 的函数参数等价于 options.map', () => {
   let initializationCount = 0
-  const source = createState(() => {
+  const count = createState(() => {
     initializationCount += 1
     return 2
   })
   const map = (value: number) => value * 2
-  const fromFunction = state(source, map)
-  const fromOptions = state(source, { map })
+  const fromFunction = state(count, map)
+  const fromOptions = state(count, { map })
 
   expectTypeOf(fromFunction).toEqualTypeOf<State<number>>()
   expectTypeOf(fromOptions).toEqualTypeOf<State<number>>()
   expect(fromFunction._read()).toBe(4)
   expect(fromOptions._read()).toBe(4)
 
-  source.set(3)
+  count.set(3)
   flush()
 
   expect(fromFunction._read()).toBe(6)
@@ -72,12 +72,12 @@ test('state 的函数参数等价于 options.map', () => {
 })
 
 test('映射视图复用当前结果，切换分支后跟随新来源，并随所属作用域释放', () => {
-  const source = createState(true)
+  const enabledState = createState(true)
   const first = createState(2)
   const second = createState(5)
   let mappingCount = 0
   const { view, dispose } = createRoot(dispose => {
-    const selected = state(source, enabled => {
+    const selected = state(enabledState, enabled => {
       mappingCount += 1
       return enabled ? first : second
     })
@@ -93,7 +93,7 @@ test('映射视图复用当前结果，切换分支后跟随新来源，并随�
   first.set(3)
   flush()
   expect(val(view)).toBe(6)
-  source.set(false)
+  enabledState.set(false)
   flush()
   expect(val(view)).toBe(10)
   const switchedCount = mappingCount
@@ -107,7 +107,7 @@ test('映射视图复用当前结果，切换分支后跟随新来源，并随�
 
   dispose()
   const disposedCount = mappingCount
-  source.set(true)
+  enabledState.set(true)
   flush()
   second.set(9)
   flush()
@@ -224,13 +224,13 @@ test('普通值转换提供可写节点，保留原值身份', () => {
 })
 
 test('函数来源缓存计算并跟随依赖，函数结果保持数据，作用域释放停止计算', () => {
-  const source = createState(1)
+  const count = createState(1)
   const handler = () => 7
   let computations = 0
   const scope = createRoot(dispose => ({
     view: state(() => {
       computations++
-      return val(source) * 2
+      return val(count) * 2
     }),
     handler: state(() => handler),
     dispose,
@@ -242,12 +242,12 @@ test('函数来源缓存计算并跟随依赖，函数结果保持数据，作�
     expect(scope.view._read()).toBe(2)
     expect(computations).toBe(1)
     expect(scope.handler._read()).toBe(handler)
-    source.set(3)
+    count.set(3)
     flush()
     expect(scope.view._read()).toBe(6)
     expect(computations).toBe(2)
     scope.dispose()
-    source.set(4)
+    count.set(4)
     flush()
     expect(computations).toBe(2)
   } finally {

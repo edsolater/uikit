@@ -47,7 +47,7 @@ const loopComponent: KitComponent<{
       },
     )
 
-    const mapped = mapArray(innerState, props.children, {
+    const mapped = mapArray(innerState.accessor, props.children, {
       fallback: () => props.fallback,
     })
 

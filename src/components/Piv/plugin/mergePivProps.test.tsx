@@ -8,7 +8,7 @@ import { mergePivProps } from './mergePivProps'
 import { createInactivePlugin } from '@/components/plugins/tools/createInactivePlugin'
 
 describe('配置插件消费', () => {
-  test('合并保留单来源身份与前导、后续 undefined 的不同位置', () => {
+  test('合并 class 时空来源保留其他层的类名与单个来源的身份', () => {
     const { missing, value, merged, trailing, literal, dispose } = createRoot(
       dispose => {
         const missing = createState<string | undefined>(undefined)
@@ -37,7 +37,7 @@ describe('配置插件消费', () => {
       flush()
       expect(merged.class).toBe(value)
       expect(trailing.class).toEqual(['low', undefined])
-      expect(literal.class).toBeUndefined()
+      expect(literal.class).toBe('low')
     } finally {
       dispose()
     }

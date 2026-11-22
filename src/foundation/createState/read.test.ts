@@ -81,18 +81,18 @@ test('默认值先按 result 递归求值，代理仍按 Source 读取', async (
 
 test('val 在 UIKit 读取边界递归解除内部包装', () => {
   const value = createState(1)
-  const nestedSource = createState(value)
+  const nestedState = createState(value)
   const observedValues: number[] = []
   const { read, dispose } = createRoot(dispose => ({
     read: createMemo(() => {
-      const currentValue = val(nestedSource)
+      const currentValue = val(nestedState)
       observedValues.push(currentValue)
       return currentValue
     }),
     dispose,
   }))
 
-  expectTypeOf(val(nestedSource)).toEqualTypeOf<number>()
+  expectTypeOf(val(nestedState)).toEqualTypeOf<number>()
   expect(read()).toBe(1)
   expect(observedValues).toEqual([1])
 
@@ -105,12 +105,12 @@ test('val 在 UIKit 读取边界递归解除内部包装', () => {
 })
 
 test('val 在 PromiseLike 完成前保留原生 pending', () => {
-  const source = Promise.resolve(8)
+  const numberPromise = Promise.resolve(8)
 
   expectTypeOf(val(1)).toEqualTypeOf<1>()
   expectTypeOf(val(createState(1))).toEqualTypeOf<number>()
-  expectTypeOf(() => val(source)).returns.toEqualTypeOf<number>()
-  expect(() => val(source)).toThrow(NotReadyError)
+  expectTypeOf(() => val(numberPromise)).returns.toEqualTypeOf<number>()
+  expect(() => val(numberPromise)).toThrow(NotReadyError)
 })
 
 test('PromiseLike 完成后更新 State 并重新运行响应式消费', async () => {
@@ -172,14 +172,14 @@ test('val 的默认值不截获 PromiseLike 失败', async () => {
   expect(() => val(deferred.promise, 0)).toThrow('读取失败')
 })
 test('异步容器交接 State 来源后，读取继续跟随其更新', async () => {
-  const deferred = createDeferred<{ source: Source<number> }>()
+  const deferred = createDeferred<{ count: Source<number> }>()
   const promiseResultProxy = toPromiseResultProxy(
     deferred.promise.then(value => ({ value })),
   ).value
-  const sourceFromProxy: Source<{ source: Source<number> } | undefined> =
+  const typedProxy: Source<{ count: Source<number> } | undefined> =
     promiseResultProxy
-  const projected = state(promiseResultProxy, value => value.source)
-  const source = createState(2)
+  const projected = state(promiseResultProxy, value => value.count)
+  const count = createState(2)
   const observedValues: number[] = []
   const { read, dispose } = createRoot(dispose => ({
     read: createMemo(() => {
@@ -190,20 +190,20 @@ test('异步容器交接 State 来源后，读取继续跟随其更新', async (
     dispose,
   }))
 
-  expect(sourceFromProxy).toBe(promiseResultProxy)
+  expect(typedProxy).toBe(promiseResultProxy)
   expectTypeOf(() => val(projected, 0)).returns.toEqualTypeOf<number>()
   expect(observedValues).toEqual([])
   expect(read).toThrow(NotReadyError)
   expect(observedValues).toEqual([])
 
-  deferred.resolve({ source })
+  deferred.resolve({ count })
   await promiseResultProxy
   await until(() => read() === 2)
 
   expect(read()).toBe(2)
   expect(observedValues).toEqual([2])
 
-  source.set(4)
+  count.set(4)
   flush()
 
   expect(read()).toBe(4)
@@ -270,14 +270,14 @@ test('显式默认值反复消费完成 Promise，不重新退回等待值', asy
 })
 
 test('默认函数只为空值执行，来源非空后停止订阅默认来源', () => {
-  const source = createState<number | null>(null)
+  const optionalCount = createState<number | null>(null)
   const fallback = createState(0)
   const observed: number[] = []
   let calls = 0
   const stop = createRoot(dispose => {
     createEffect(
       () =>
-        val(source, () => {
+        val(optionalCount, () => {
           calls++
           return val(fallback)
         }),
@@ -294,7 +294,7 @@ test('默认函数只为空值执行，来源非空后停止订阅默认来源',
     fallback.set(2)
     flush()
     expect(observed).toEqual([0, 2])
-    source.set(7)
+    optionalCount.set(7)
     flush()
     const completedCalls = calls
     fallback.set(3)
@@ -334,12 +334,12 @@ test('完成空值选中的异步默认来源仍由原生计算等待', async ()
 })
 
 test('完成空值使用默认函数时，默认函数自己的错误不被重新捕获执行', async () => {
-  const source = Promise.resolve(undefined)
-  await resolve(() => val(source))
+  const emptyResult = Promise.resolve(undefined)
+  await resolve(() => val(emptyResult))
   const error = new Error('默认计算失败')
   let calls = 0
   expect(() =>
-    val(source, () => {
+    val(emptyResult, () => {
       calls++
       throw error
     }),

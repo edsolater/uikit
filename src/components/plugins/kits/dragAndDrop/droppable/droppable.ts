@@ -78,7 +78,7 @@ export function droppablePluginCore({
       const unregister = registerInternalDropTarget({
         target,
         id,
-        enabled,
+        enabled: enabled.accessor,
         accepts(drag, event) {
           return acceptsDrop(createInternalDropContext(drag, event, target))
         },
@@ -100,7 +100,7 @@ export function droppablePluginCore({
     },
     on: createExternalDropListeners({
       dropEffect: options.dropEffect,
-      enabled,
+      enabled: enabled.accessor,
       accepts: acceptsDrop,
       onDrop,
       showHover,

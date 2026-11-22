@@ -131,44 +131,43 @@ Solid RC15 的 createReaction 提供追踪回调与一次失效通知，但一�
 
 ## 正式阅读结构与领域交接
 
-本轮要让读者从 Core 直接看见“写入 → 接管 → 续接 → 当前值／切片”，把复杂度放回拥有对应事实的对象，并能依靠窄接口理解其结果。目的不是降低 Core 行数、合并 getter 或追求速度；不以机械搬文件、共享整个 Core 或把旧 queue／consumption 换名达成表面拆分。已经验证的原生等待与接线算法保留，本轮不探索另一套 async 方案。
+本轮要让读者从 State 实例 直接看见“写入 → 接管 → 续接 → 当前值／切片”，把复杂度放回拥有对应事实的对象，并能依靠窄接口理解其结果。目的不是降低 Core 行数、合并 getter 或追求速度；不以机械搬文件、共享整个 Core 或把旧 queue／consumption 换名达成表面拆分。已经验证的原生等待与接线算法保留，本轮不探索另一套 async 方案。
 
 ```mermaid
 flowchart TB
-    A[State API 与 read.ts] --> C[Core 写入 接管 续接 交付]
-    C -->|prepare| O[state-origin 来源]
-    O -->|稳定 OriginSeed| C
+    A[val 与 slice] --> C[State 实例 写入 接管 续接 交付]
+    C -->|准备来源更新| O[state-input-tracker 输入依赖]
+    O -->|本次来源更新| C
     O -->|invalidate resume 与失效 accessor| C
     C -->|固定步骤与起点| R[state-range 范围]
     R -->|完成值 前缀 声明来源| C
-    O --> N[state-node 品牌与窄协议]
-    R --> N
+    O -->|订阅来源失效| S[上游 State 实例]
+    R -->|读取本次结果| S
     C -->|声明实体| D[state-source 接线]
 ```
 
 | 唯一载体 | 数据所有权与对外责任 |
 | --- | --- |
-| `state-core.ts` | current、pending、queue、declared，以及当前展示和 getter 通知。主线只组合写入、范围接管、有效完成发布与同步／切片交付；以 pending===range 判定 progress 的当前发布资格，旧 range 仍完成但不回写。保持 current/native 桥和已证原生接法，不再拥有来源计算的整套私有状态或范围游标。 |
-| `state-range.ts` | 固定步骤、游标、outcome、previous、返回 State 首次选中的固定 range，以及 range 自己的原生 getter。read／readPrefix／readSource 共用同一推进进度和成功事实，不各做一条执行链；业务 updater 结果或错误只保存一次；还拥有 finished／failure，通过 progress(range,value,source) 交出成功结果，Core 仅当前 range 才 commit／follow。 |
-| `state-origin.ts` | initializer、State 来源、map、sourceResult、dirty、local、inputs、returned、Reaction 与创建 owner 的清理。接口为 prepare(hasCurrent)、override(source)、follow(source)、dispose()，另有只读 dirty／seed／disposed／readsSource；来源准备交付稳定 `OriginSeed { updates, begin? }`。同一未完成消费保留 seed 身份，新来源登记才生成新 seed；begin 的成功消费事实归 origin。Core 仅按 prepare 的结果接管，不通过多次查询重建临时来源工作，也不传整个 Core 对象。实际来源变更用 invalidate、本地完成用 resume，另接失效 accessor，保持原生追踪域与直属 State 边清理。 |
-| `state-node.ts` | State 品牌、识别与窄 `{ capture, watch }` 内部协议。origin／range 经此识别并捕获来源范围，不通过 runtime import 完整 State／Core 形成环。 |
-| 既有 `state-source.ts` | 只为声明实体查询接线，不接管来源计算状态或严格等待算法。 |
-| `state.ts` 与 `read.ts` | State 装配 `_read`／`_slice`／then／subscribe；外部 val 与 slice 同处 read.ts，分别委托，不增加平行切片机制。 |
+| `state.ts` | current、pending、queue、declared，以及当前展示和 getter 通知。主线只组合写入、范围接管、有效完成发布与同步／切片交付；以 pending===range 判定 progress 的当前发布资格，旧 range 仍完成但不回写。保持 current/native 桥和已证原生接法，不再拥有来源计算的整套私有状态或范围游标。 |
+| `state-range.ts` | 记录本次读取的步骤、执行进度和各步结果。同步推进、严格读取、声明查询共用同一进度。步骤返回 State 时，Range 保存本次结果的读取函数。 |
+| `state-input-tracker.ts` | 追踪初始化来源与首次读取涉及的 State，管理映射及 owner 清理。来源失效时登记更新，Core 读取时取得同一份待消费更新。 |
+| `state-source.ts` | 提供声明实体查询和 Foundation 内部的来源接线。State 实例判断由定义类的 `state.ts` 提供。 |
+| `read.ts` | val 与 slice 分别委托实例的 `_read` 和 `_slice`。 |
 | `promise-like.ts` 与 FNKit EventEmitter／Subscription | 继续承担已证 Promise 输入桥接和纯订阅监听，不扩大成第二份 State 值存储。 |
 
 ```text
-write(input)：函数入 queue；绝对来源 origin.override，清 pending／queue，普通值 commit；通知 getter
-capture()：seed=origin.prepare(hasCurrent)，仅新 seed 建范围并记 consumedSeed
-           切下新增 queue 接在 pending 后；pending.readPrefix 推进可完成前缀
+write(input)：函数入 queue；绝对来源 inputTracker.override，清 pending／queue，普通值 commit；通知 getter
+Core 取本次范围：接管新的来源更新，将尚未读过的队列接在当前范围之后
+同步读：范围推进到完成或首次阻塞，Core 负责将等待中的范围接入展示
 read()：同 Source 追踪域先登记直属依赖并读严格范围；其他场景交当前完成值／原生 display
-slice()：selected=capture()；原生 resolve 只继续 selected.read 或已完成 current
+slice()：调用时选定范围，等待其最终结果；没有待办时交付当前值
 ```
 
-Origin 缓存的 NotReady 由 begin 进入 Range 的真实原生 getter，不在构建阶段裸重抛；恢复在 compute 阶段通知，不能推迟到 Effect 动作阶段。runtime 依赖方向为 state.ts → core → origin／range → node，允许 type-only 反向，不允许共享大 Core 或 current／queue 跨界。Range 和 Origin 尽量独立，不让 Range 为业务项操纵 Origin 的全局收集状态；原生 observer 域根修负责 untrack 边界。
+输入追踪器缓存的 NotReady 经 readInitializerResult 进入 Range 的原生 getter。State 实例就是依赖节点。输入追踪器收集实际读到的实例，Range 读取返回实例在本次消费时选中的结果。
 
-OriginSeed 是来源准备的稳定输出，不是 Core 私有字段的引用集合。range 拥有自己的未完成进度，Core 拥有当前节点的发布资格，origin 拥有来源身份与追踪生命周期；任何跨界请求都须能说清需要哪个结果，不能用上下文大包或 manager 复制所有权。
+同一来源更新沿用同一份 InputUpdate。Range 持有未完成的执行进度，Core 决定当前节点的发布资格，输入追踪器持有来源身份与订阅生命周期。
 
-旧 Core 内范围的游标／outcome／previous 迁入 range，旧 initializer／inputs／returned／Reaction 状态迁入 origin，原 runtime 品牌与内部捕获依赖由 node 接管。清理结束时这些事实各有唯一拥有者，Core 不再逐字段操作 origin／range 内部状态，也不保留旧分支作兼容。拆分后的代码和注释必须共同说明黑盒输入、输出与必要限制，不能每次理解一个步骤都要求读者绕回大 Core。
+旧 Core 内范围的游标／outcome／previous 迁入 range，旧 initializer／inputs／returned／Reaction 状态迁入输入追踪器。清理结束时这些事实各有唯一拥有者，Core 不再逐字段操作输入追踪器和 Range 的内部状态，也不保留旧分支作兼容。拆分后的代码和注释必须共同说明黑盒输入、输出与必要限制，不能每次理解一个步骤都要求读者绕回大 Core。
 
 ## 删除没有实际消费的 State 选项
 
@@ -179,8 +178,8 @@ OriginSeed 是来源准备的稳定输出，不是 Core 私有字段的引用集
 ## 实施顺序、验证与停止
 
 1. L1 先准备测试与变更注释，独立核对选项消费证据和新结构边界；删除 State.unobserved／loadingValue 的公开承诺与对应验证，不移动原生插件合同。按用户的最新边际裁决清理仅想象未来的复杂组合，真实核心测试继续约束实现。
-2. 保留现有 native 接线，先分离 node 品牌／窄协议消除 runtime 环，再让 range 闭合固定进度，origin 闭合来源与 owner；Core 使用稳定 OriginSeed 接管范围。每个阶段以实际依赖和生命周期核对，不按搬走的行数验收。
-3. Core 收口到写入、prepare、范围接管与续接、有效发布、当前值／切片及 getter 通知。删除被新拥有者接管的字段和重复接口，检查 read／readPrefix／readSource 共享结果，不允许 Core 继续以字段操作穿透黑盒。
+2. 保留原生等待链路。Range 持有固定进度，输入追踪器收集直属 State 实例并随 owner 清理订阅。Core 按需接管来源更新。
+3. Core 负责写入、范围接管、有效发布以及当前值和切片的交付。同步推进、严格读取与声明查询共享步骤结果。
 4. 运行核心行为与真实浏览器验证，再完成整体单测、浏览器、类型及差异检查；独立检查数据所有权、最小接口、注释与实际依赖是否一致。当前停止性能方向，不以旧性能采样或新跑分为本轮交付目标；后续只有用户重新授权才恢复性能工作。
 
 验收必须同时覆盖以下结果与反例：
@@ -222,7 +221,7 @@ OriginSeed 是来源准备的稳定输出，不是 Core 私有字段的引用集
 
 已存在的 Promise 可由原生 async 设施观察，读前兑现与读取时的可见性沿用原生调度，不另造“必须先读才允许监听”的规则或新 Promise 包装。此前未读 Promise 的二择一问题退出；当前没有需要用户重新选择的行为分叉。具体接入须以原生行为和真实 UI 证据验证。
 
-正式 Core／Origin／Range／node 已落盘，读 Core 可直接沿写入、接管、续接到当前值与切片；范围进度、来源生命周期和节点协议各有拥有者。原生接线沿用已证明算法，current/native 及公开 delivery Memo 保留，不宣称全 native-only。settled／notify／waited／seedPending 已退出。
+正式 State／输入追踪器／Range 已落盘，读 State 类可直接沿写入、接管、续接到当前值与切片；范围进度、来源生命周期和节点协议各有拥有者。原生接线沿用已证明算法，current/native 及公开 delivery Memo 保留，不宣称全 native-only。settled／notify／waited／seedPending 已退出。
 
 新结构检查为整体771通过、2失败、1TODO，浏览器455通过，类型与差异检查退出0。State范围174通过、2失败、1TODO。两项失败分别是异步自动动作 `[2,4,4]`（mapper未重跑）和 History.prev 实际5、预期2；它们未解决，断言未改绿，影响应随代码交接。raw窄边界另为已接受的TODO，不计通过。旧776／455功能证据仅属前阶段。
 

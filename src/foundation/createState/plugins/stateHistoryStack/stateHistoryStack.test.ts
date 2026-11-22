@@ -4,6 +4,7 @@ import { createMemo, createRoot, flush } from 'solid-js'
 import { expect, expectTypeOf, test, vi } from 'vitest'
 import {
   createState,
+  val,
   defineStatePlugin,
   isState,
   slice,
@@ -98,14 +99,14 @@ test('历史在原 State 上同步读取，各实例独立，两次提交之间�
     expect(first.prev).toBeUndefined()
     expect(first.set(5)).toBe(first)
     flush()
-    expect(first()).toBe(5)
+    expect(val(first)).toBe(5)
     expect(first.prev).toBe(2)
     first.set(7)
     flush()
     first.set(9)
     second.set('b')
     flush()
-    expect(first()).toBe(9)
+    expect(val(first)).toBe(9)
     expect(first.prev).toBe(7)
     expect(first.changes()).toEqual([[2, 5], [5, 7], [7, 9]])
     expect(second.prev).toBe('a')
@@ -122,7 +123,7 @@ test('上游批次和相等判断共同决定历史，单独读取 prev 也能�
       plugin: [stateHistoryStack],
     })
     const prev = createMemo(() => state.prev)
-    const frame = createMemo<[number, number | undefined]>(() => [state(), state.prev])
+    const frame = createMemo<[number, number | undefined]>(() => [val(state), state.prev])
     return { upstream, state, prev, frame, dispose }
   })
   const { upstream, state, prev, frame, dispose } = scope
@@ -172,7 +173,7 @@ test('尚未完成的 Promise 不入栈，初次完成无上一个值，释放�
   }
   upstream.set(9)
   flush()
-  expect(upstream()).toBe(9)
+  expect(val(upstream)).toBe(9)
   expect(state.prev).toBe(2)
 })
 
@@ -218,7 +219,7 @@ test('插件执行由宿主绑定配置，定义时的 State 值类型须由插�
         // @ts-expect-error 通用插件无法假定 State 接受字符串。
         state.set('错误类型')
       }
-      return { current: () => state() }
+      return { current: state.accessor }
     },
   })
   expect(createState('原值', { plugin: [unrestricted] }).current()).toBe('原值')
@@ -227,7 +228,7 @@ test('插件执行由宿主绑定配置，定义时的 State 值类型须由插�
     defaults: { prefix: 'a' },
     controller: () => ({}),
     exec({ state }: StatePluginContext<number>, config = { prefix: '?' }) {
-      expectTypeOf(state()).toEqualTypeOf<number>()
+      expectTypeOf(val(state)).toEqualTypeOf<number>()
       return { prefix: config.prefix }
     },
   })

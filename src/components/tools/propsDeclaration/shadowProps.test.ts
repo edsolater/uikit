@@ -205,7 +205,7 @@ describe('逐层声明消费', () => {
       dispose()
     }))
 
-  test('累加字段被显式 undefined 截断时不读取或认领低优先级来源', () =>
+  test('本层 class 为空时继续读取并认领上游类名', () =>
     createRoot(dispose => {
       let reads = 0
       const parent = createPropsDeclaration(
@@ -225,9 +225,9 @@ describe('逐层声明消费', () => {
           accumulate: pivPropAccumulation,
         },
       ).markUsedOnRead()
-      expect(child.class).toBeUndefined()
-      expect(reads).toBe(0)
-      expect(parent.class).toBe('上游')
+      expect(child.class).toBe('上游')
+      expect(reads).toBe(1)
+      expect(parent.class).toBeUndefined()
       dispose()
     }))
 

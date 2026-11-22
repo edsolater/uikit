@@ -64,21 +64,21 @@ describe('clickable', () => {
 
     first.dispatchEvent(new PointerEvent('pointerenter'))
     first.dispatchEvent(new PointerEvent('pointerdown'))
-    await expect.poll(firstController.hovered).toBe(true)
+    await expect.poll(firstController.hovered.accessor).toBe(true)
     expect(val(firstController.pressed)).toBe(true)
     expect(val(secondController.hovered)).toBe(false)
     expect(val(secondController.pressed)).toBe(false)
     expect(second.hasAttribute('data-pressed')).toBe(false)
 
     first.dispatchEvent(new PointerEvent('pointerup'))
-    await expect.poll(firstController.pressed).toBe(false)
+    await expect.poll(firstController.pressed.accessor).toBe(false)
 
     expect(await firstController.focus().result).toBe(true)
     expect(document.activeElement).toBe(first)
-    await expect.poll(firstController.focused).toBe(true)
+    await expect.poll(firstController.focused.accessor).toBe(true)
     expect(await firstController.blur().result).toBe(true)
     expect(document.activeElement).not.toBe(first)
-    await expect.poll(firstController.focused).toBe(false)
+    await expect.poll(firstController.focused.accessor).toBe(false)
 
     const onClick = vi.fn()
     first.addEventListener('click', onClick)
@@ -146,7 +146,7 @@ test('能力结果直接使用，控制独立节点，卸载后清理声明事�
   const firstElement = host.querySelector<HTMLElement>('[data-testid="first"]')!
   expect(firstElement.tabIndex).toBe(7)
   firstElement.dispatchEvent(new PointerEvent('pointerenter'))
-  await expect.poll(first.hovered).toBe(true)
+  await expect.poll(first.hovered.accessor).toBe(true)
   expect(val(second.hovered)).toBe(false)
   firstElement.dispatchEvent(
     new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }),
@@ -185,7 +185,7 @@ test('条件隐藏时元素方法等待首次接入', async () => {
   const element = host.querySelector<HTMLElement>('.Card')!
   expect(await pending.result).toBe(true)
   expect(document.activeElement).toBe(element)
-  await expect.poll(controller.focused).toBe(true)
+  await expect.poll(controller.focused.accessor).toBe(true)
   expect(await controller.click().result).toBe(true)
   expect(onClick).toHaveBeenCalledOnce()
 })

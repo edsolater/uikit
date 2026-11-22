@@ -192,11 +192,11 @@ test('成功的相对前缀更新完成值，后续异步步骤不跳过或重�
 
 test('自动消费者只交付每次成功结果一次，旁读不重复派发业务动作', async () => {
   const request = Promise.withResolvers<number>()
-  const source = createState(1)
+  const mapperInput = createState(1)
   const mapper = vi.fn((value: number) => value * 2)
   const action = vi.fn()
   const scope = createRoot(dispose => {
-    const node = state(source, mapper)
+    const node = state(mapperInput, mapper)
     createEffect(node, action)
     return { node, dispose }
   })
@@ -207,7 +207,7 @@ test('自动消费者只交付每次成功结果一次，旁读不重复派发�
     expect(val(scope.node)).toBe(2)
     expect(await slice(scope.node)).toBe(2)
     expect(action).toHaveBeenCalledTimes(1)
-    source.set(request.promise)
+    mapperInput.set(request.promise)
     flush()
     expect(mapper).toHaveBeenCalledTimes(1)
     expect(action).toHaveBeenCalledTimes(1)

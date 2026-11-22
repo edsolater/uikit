@@ -48,31 +48,52 @@ export type Val<S> =
  *
  * // good: 继续传递动态来源
  * Button({ visible })
- *
  */
+export function val<S extends Primitive>(input: S): S
 
-export function val<S extends Primitive>(source: S): S
-export function val<V>(source: State<V>): Val<State<V>>
-export function val<R>(source: PromiseLike<R>): Val<PromiseLike<R>>
+/**
+ * 读取 State 的当前完成值，并在响应式计算中跟踪依赖。
+ */
+export function val<V>(input: State<V>): Val<State<V>>
+
+/**
+ * 读取 PromiseLike 的完成值，未就绪和失败由 Solid 传播。
+ */
+export function val<R>(input: PromiseLike<R>): Val<PromiseLike<R>>
+
 /**
  * 这是常用 Source<V> 正向契约的便捷重载，不代表 Source 可以被可靠反推。
  * 极少数完全不透明的泛型 S 可能无法得到完美推断，但不应因此把复杂度扩散到所有业务类型。
  */
-export function val<V>(source: Source<V>): Awaited<V>
-export function val<S>(source: S): Val<S>
+export function val<V>(input: Source<V>): Awaited<V>
+
+/**
+ * 按完整输入类型推断最终值，递归解除 State 和 PromiseLike 包装。
+ */
+export function val<S>(input: S): Val<S>
+
+/**
+ * 读取完成值，仅在它为 null 或 undefined 时读取默认值。
+ */
 export function val<S, const DefaultValue>(
-  source: S,
+  input: S,
   defaultValue: DefaultValue,
 ): Exclude<Val<S>, null | undefined> | Val<ResultValue<DefaultValue>>
-export function val(source: any, defaultValue?: any) {
+
+/**
+ * 沿来源逐层读取，最后决定是否使用调用方提供的默认值。
+ */
+export function val(input: any, defaultValue?: any) {
+  // input 在每一轮代表尚待解包的来源，循环结束时才是完成值。
   while (true) {
-    if (isState(source)) source = source._read()
-    else if (isPromiseLike(source)) source = readPromise(source)
+    if (isState(input)) input = input._read()
+    else if (isPromiseLike(input)) input = readPromise(input)
     else break
   }
-  return !isExist(source) && arguments.length > 1
+
+  return !isExist(input) && arguments.length > 1
     ? val(result(defaultValue))
-    : source
+    : input
 }
 
 /**

@@ -21,18 +21,18 @@ describe('clickable controller', () => {
 
     await controller.hover().result
     await controller.press().result
-    await expect.poll(controller.hovered).toBe(true)
+    await expect.poll(controller.hovered.accessor).toBe(true)
     expect(val(controller.pressed)).toBe(true)
 
     await controller.unhover().result
     await controller.release().result
-    await expect.poll(controller.hovered).toBe(false)
+    await expect.poll(controller.hovered.accessor).toBe(false)
     expect(val(controller.pressed)).toBe(false)
 
     await controller.toggleHover().result
-    await expect.poll(controller.hovered).toBe(true)
+    await expect.poll(controller.hovered.accessor).toBe(true)
     await controller.resetHover().result
-    await expect.poll(controller.hovered).toBe(false)
+    await expect.poll(controller.hovered.accessor).toBe(false)
   })
 
   test('options 初始化状态，多个 Controller 保持独立', () => {

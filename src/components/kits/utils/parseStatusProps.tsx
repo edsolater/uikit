@@ -127,7 +127,7 @@ export function createStatusPropsParser<
       const active = candidates.filter(name => val(statusSources[name]) === true)
       return active.length ? active.join(' ') : undefined
     })
-    untrack(() => val(statusAttribute))
+    untrack(statusAttribute.accessor)
 
     const effectResult: ShadowProps<any>[] = []
 

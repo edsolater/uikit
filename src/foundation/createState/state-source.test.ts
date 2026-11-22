@@ -3,7 +3,7 @@ import { createRoot, flush } from 'solid-js'
 import { expect, test } from 'vitest'
 import { createState } from './state'
 import { val } from './read'
-import { readStateSource } from './state-source'
+import { readDirectDeclaration } from './state-source'
 
 test('内部来源保留惰性State、函数数据、Promise和显式undefined', async () => {
   let reads = 0
@@ -19,7 +19,7 @@ test('内部来源保留惰性State、函数数据、Promise和显式undefined',
   try {
     state.set(lazy)
     flush()
-    expect(readStateSource(state)).toBe(lazy)
+    expect(readDirectDeclaration(state)).toBe(lazy)
     expect(reads).toBe(0)
     expect(val(state)).toBe('惰性值')
     const callback = () => {
@@ -28,23 +28,23 @@ test('内部来源保留惰性State、函数数据、Promise和显式undefined',
     }
     state.set(() => callback)
     flush()
-    expect(readStateSource(state)).toBe(callback)
+    expect(readDirectDeclaration(state)).toBe(callback)
     expect(val(state)).toBe(callback)
     expect(calls).toBe(0)
     const pending = Promise.resolve('完成')
     state.set(pending)
     flush()
-    expect(readStateSource(state)).toBe(pending)
+    expect(readDirectDeclaration(state)).toBe(pending)
     state.set(undefined)
     flush()
-    expect(readStateSource(state)).toBeUndefined()
+    expect(readDirectDeclaration(state)).toBeUndefined()
     expect(val(state)).toBeUndefined()
   } finally {
     dispose()
   }
 })
 
-test('原来源更新撤销临时写入后，内部仍取得原Source实体而非其当前undefined', () => {
+test('上游更新撤销临时写入后，直接声明仍是上游 State', () => {
   const scope = createRoot(dispose => {
     const original = createState<string | undefined>('初值')
     return { original, state: createState(() => original), dispose }
@@ -55,7 +55,7 @@ test('原来源更新撤销临时写入后，内部仍取得原Source实体而�
     expect(val(scope.state)).toBe('干预')
     scope.original.set(undefined)
     flush()
-    expect(readStateSource(scope.state)).toBe(scope.original)
+    expect(readDirectDeclaration(scope.state)).toBe(scope.original)
     expect(val(scope.state)).toBeUndefined()
   } finally {
     scope.dispose()

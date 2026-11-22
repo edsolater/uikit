@@ -225,7 +225,7 @@ test('Help消费自己的名称并显式重供，动态补充名称保持更新'
   expect(button.getAttribute('aria-label')).toBe('更新帮助')
 })
 
-test('累加字段的原始undefined、Source当前undefined和Controller清空保留各自语义', () => {
+test('class 直接传空值、来源当前为空或 Controller 清空时都保留补充类', () => {
   const shadow = createState('补充类')
   const direct = createState<string | undefined>(undefined)
   const controlledDirect = createState<string | undefined>('直接类')
@@ -254,7 +254,7 @@ test('累加字段的原始undefined、Source当前undefined和Controller清空�
     host,
   )
   const [raw, source, controlled] = host.querySelectorAll('article')
-  expect(raw.classList.contains('补充类')).toBe(false)
+  expect(raw.classList.contains('补充类')).toBe(true)
   expect(source.classList.contains('补充类')).toBe(true)
   expect(controlled.classList.contains('补充类')).toBe(true)
   controller.props.class.set('新直接类')
@@ -263,12 +263,13 @@ test('累加字段的原始undefined、Source当前undefined和Controller清空�
   expect(controlled.classList.contains('补充类')).toBe(true)
   controller.props.class.set(undefined)
   flush()
-  expect(controlled.classList.contains('补充类')).toBe(false)
+  expect(controlled.classList.contains('新直接类')).toBe(false)
+  expect(controlled.classList.contains('补充类')).toBe(true)
   shadow.set('新补充类')
   flush()
-  expect(raw.classList.contains('新补充类')).toBe(false)
+  expect(raw.classList.contains('新补充类')).toBe(true)
   expect(source.classList.contains('新补充类')).toBe(true)
-  expect(controlled.classList.contains('新补充类')).toBe(false)
+  expect(controlled.classList.contains('新补充类')).toBe(true)
   controlledDirect.set('上游恢复')
   flush()
   expect(controlled.classList.contains('上游恢复')).toBe(true)
@@ -333,11 +334,11 @@ test('核心取得的受控累加Source保持身份与动态值，包含直接�
   }
 })
 
-test('本地先清空再取得Source不会认领被截断的上游', () => {
+test('本地清空 class 后读取仍能取得上游类名', () => {
   let reads = 0
   const value = createState(() => {
     reads++
-    return '隐藏来源'
+    return '上游类名'
   })
   const upstream = createPropsDeclaration({ class: value }).markUsedOnRead()
   const host = document.body.appendChild(document.createElement('main'))
@@ -355,12 +356,12 @@ test('本地先清空再取得Source不会认领被截断的上游', () => {
   )
   controller.props.class.set(undefined)
   flush()
-  expect(val(controller.capture())).toBeUndefined()
+  expect(val(controller.capture())).toBe('上游类名')
   const remaining = createPropsDeclaration({
     shadowProps: upstream,
   }).markUsedOnRead()
-  expect('class' in remaining).toBe(true)
-  expect(reads).toBe(0)
+  expect('class' in remaining).toBe(false)
+  expect(reads).toBe(1)
 })
 
 test('Controller写入惰性Source后只取得核心Source不求值，后续仍跟随更新', () => {

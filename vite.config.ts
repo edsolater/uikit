@@ -4,7 +4,7 @@ import { libInjectCss } from 'vite-plugin-lib-inject-css'
 import solid from '@solidjs/vite-plugin'
 import { cpSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { sourceAlias } from './vite.shared'
+import { compileBindThis, sourceAlias } from './vite.shared'
 
 // 排除打包的第三方库
 const externalDependencies = ['solid-js', '@solidjs/web', '@edsolater/fnkit']
@@ -39,7 +39,7 @@ export default defineConfig({
       ignored: ['**/agents/run/**'],
     },
   },
-  plugins: [solid(), libInjectCss(), copyCss()],
+  plugins: [compileBindThis, solid(), libInjectCss(), copyCss()],
   build: {
     target: 'esnext',
     emptyOutDir: true,

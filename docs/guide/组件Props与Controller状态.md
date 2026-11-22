@@ -132,9 +132,9 @@ kit 负责同一个 Controller 的组装、登记、ref 换接和透明 Componen
 
 输入视图保留当前声明的存在性。显式 undefined 仍是已声明输入，不调用默认工厂；指令写入不改上游对象，首次写入未提供的字段才扩展本层输出形状。普通字段的 State 同时供核心与 Controller 使用，不用 Effect 复制一份值。
 
-累加字段跨层转交时，保留字段的读取方式和显式 undefined 截断低优先级声明的结果。即使受控字段以稳定 Source 提供，下层也沿用原声明的截断结果。Source 当前读到 undefined 时，低优先级声明仍可参与合并。
+class 的每一层独立贡献类名，本层没有类名时仍使用补充层的类名。其他累加字段跨层转交时，保留字段的读取方式和显式 undefined 截断低优先级声明的结果。即使受控字段以稳定 Source 提供，下层也沿用原声明的截断结果。Source 当前读到 undefined 时，低优先级声明仍可参与合并。
 
-class、style、id、htmlProps、on、domRef、label 等节点累加字段按来源层处理：Controller 只干预本层直接声明，核心与 Marker 取得该直接贡献和补充来源经原规则合并的结果。未干预时保留原始 Source 形态；直接 undefined 和 Controller 显式清空会截断补充来源，原 Source 的当前 undefined 仍沿节点字段契约处理。默认来源和本层干预不是本层外部输入声明；它们被上层显式交付后，会成为下一层的输入。
+class、style、id、htmlProps、on、domRef、label 等节点累加字段按来源层处理：Controller 只干预本层直接声明，核心与 Marker 取得该直接贡献和补充来源经原规则合并的结果。未干预时保留原始 Source 形态；对 class 以外的这些字段，直接 undefined 和 Controller 显式清空会截断补充来源，原 Source 的当前 undefined 仍沿节点字段契约处理。默认来源和本层干预不是本层外部输入声明；它们被上层显式交付后，会成为下一层的输入。
 
 Kit 的输入入口是 `prepareComponentProps(rawProps, options)`：返回的 `props` 交给组件核心，`controllerProps` 在初始受控时提供可写状态，`markerProps` 的惰性字段供 Marker 读取结构信息。补充输入展开、样式归一、Variant 缺省分组与候选省略、按读记录字段使用权，统一由该入口负责。核心渲染不再拼装声明解析器和控制视图。
 

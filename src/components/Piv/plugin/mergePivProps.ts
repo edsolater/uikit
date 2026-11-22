@@ -39,17 +39,15 @@ function readPivPropSources(
 ): PropSelection {
   const participating: unknown[] = []
   for (let index = 0; index < sources.length; index++) {
-    // 本地指令只替换直接声明；未写入时保留原始 Source 与 undefined 截断。
+    // Controller 写入只替换当前层的直接声明。
     const source = index === 0 && direct?.has(key) ? direct : sources[index]
     if (!source.has(key)) continue
     const contribution = source.readContribution?.(key)
     const raw = contribution ? contribution.value : source.read(key)
-    const stopsLower = contribution
-      ? contribution.stopsLower
-      : raw === undefined
-    // 已处理来源的 undefined 可能只是完成值；截断事实由该层的原声明决定。
     if (raw !== undefined) participating.push(raw)
-    if (stopsLower) return { values: participating, stopsLower: true }
+    // 每一层独立贡献 class。本层为空时，后续层的类名仍然参与合并。
+    if (key !== 'class' && (contribution?.stopsLower ?? raw === undefined))
+      return { values: participating, stopsLower: true }
   }
   return { values: participating, stopsLower: false }
 }

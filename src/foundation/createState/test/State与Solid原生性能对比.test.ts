@@ -59,7 +59,7 @@ function numericCreate(api, count) {
     const nodes = Array.from({ length: count }, (_, n) => api.createState(n))
     const ms = performance.now() - start
     assert.equal(nodes.length, count)
-    assert.equal(nodes[count - 1](), count - 1)
+    assert.equal(nodes[count - 1].accessor(), count - 1)
     return { ms }
   })
 }
@@ -72,20 +72,20 @@ function hotRead(api, count, object, useVal) {
     const nodes = Array.from({ length: 64 }, (_, n) =>
       api.createState(object ? { n } : n),
     )
-    const first = nodes.map(node => node())
+    const first = nodes.map(node => node.accessor())
     api.flush()
     let sum = 0
     const start = performance.now()
     if (useVal) {
       for (let i = 0; i < count; i++) sum += api.val(nodes[i & 63]).n
     } else if (object) {
-      for (let i = 0; i < count; i++) sum += nodes[i & 63]().n
+      for (let i = 0; i < count; i++) sum += nodes[i & 63].accessor().n
     } else {
-      for (let i = 0; i < count; i++) sum += nodes[i & 63]()
+      for (let i = 0; i < count; i++) sum += nodes[i & 63].accessor()
     }
     const ms = performance.now() - start
     assert.equal(sum, (count / 64) * 2016)
-    for (let i = 0; i < 64; i++) assert.equal(nodes[i](), first[i])
+    for (let i = 0; i < 64; i++) assert.equal(nodes[i].accessor(), first[i])
     return { ms }
   })
 }
@@ -96,7 +96,7 @@ function hotRead(api, count, object, useVal) {
 function writes(api, count, relative) {
   return scoped(api, () => {
     const node = api.createState({ n: 0 })
-    node()
+    node.accessor()
     let calls = 0,
       sum = 0
     const update = value => (++calls, { n: value.n + 1 })
@@ -106,7 +106,7 @@ function writes(api, count, relative) {
       for (let i = 1; i <= count; i++) {
         node.set(relative ? update : { n: i })
         api.flush()
-        sum += node().n
+        sum += node.accessor().n
       }
       return performance.now() - start
     })
@@ -126,9 +126,9 @@ function declareRead(api, count) {
       sum = 0
     const start = performance.now()
     const leaves = Array.from({ length: count }, (_, n) => {
-      const source = api.createState(() => (++initial, { n }))
+      const root = api.createState(() => (++initial, { n }))
       const first = api.mapState(
-        source,
+        root,
         value => (++mapped, { n: value.n + 1 }),
       )
       return api.mapState(first, value => (++mapped, { n: value.n + 1 }))
@@ -156,7 +156,7 @@ function unread(api, count) {
     const nodes = Array.from({ length: count }, (_, n) =>
       api.createState({ n }),
     )
-    for (const node of nodes) node()
+    for (const node of nodes) node.accessor()
     api.flush()
     const setupMs = performance.now() - setupStart
     const update = value => (++calls, { n: expensive(value.n) })
@@ -174,26 +174,26 @@ function unread(api, count) {
 /**
  * 消费原始来源后本地覆盖，再由真实上游变化恢复，验证发布顺序与求值次数。
  */
-function sourceRecovery(api, count) {
+function measureOverrideRecovery(api, count) {
   return scoped(api, () => {
     const input = api.createState({ n: 0 })
     let computed = 0,
       mapped = 0,
       sum = 0
-    const source = api.createState(
+    const intermediate = api.createState(
       () => (++computed, { n: api.val(input).n + 1 }),
     )
-    const leaf = api.mapState(source, value => (++mapped, { n: value.n + 1 }))
+    const leaf = api.mapState(intermediate, value => (++mapped, { n: value.n + 1 }))
     api.val(leaf)
     api.flush()
     const ms = runWithOwner(null, () => {
       const start = performance.now()
       for (let i = 1; i <= count; i++) {
-        source.set({ n: -1 })
+        intermediate.set({ n: -1 })
         api.flush()
         input.set({ n: i })
         api.flush()
-        sum += api.val(leaf).n + source().n
+        sum += api.val(leaf).n + intermediate.accessor().n
       }
       return performance.now() - start
     })
@@ -222,7 +222,7 @@ const cases = {
   '函数 set-flush-read': { size: 2048, run: (api, n) => writes(api, n, true) },
   '声明并首读两层派生': { size: 256, run: declareRead },
   '未消费复杂更新的 set-flush': { size: 512, run: unread },
-  '来源失效读取与本地覆盖恢复': { size: 512, run: sourceRecovery },
+  '来源失效读取与本地覆盖恢复': { size: 512, run: measureOverrideRecovery },
 }
 
 /**
@@ -251,12 +251,14 @@ const variants = {
     native: false,
   },
   native: {
-    createState(source) {
-      const [read, set] = createSignal(source)
-      return Object.assign(read, { set })
+    createState(initialValue) {
+      const [read, set] = createSignal(initialValue)
+      return { accessor: read, set }
     },
-    val: source => source(),
-    mapState: (base, map) => createMemo(() => map(base())),
+    val: node => node.accessor(),
+    mapState: (base, map) => ({
+      accessor: createMemo(() => map(base.accessor())),
+    }),
     createRoot,
     flush,
     native: true,

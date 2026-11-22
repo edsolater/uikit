@@ -94,7 +94,7 @@ val(node) // 7
 
 queue signal 同时承接待办失效与有效异步完成的响应式发布。已有 `a=createState(1)`、`b=createState(() => val(a)*2)` 首读 b 为2，a.set(n=>n+1) 只排队仍须使 b 失效，下次读 b 才消费得4。有效 pending 完成后交由原生 async value 更新并发布，即使 queue 已空或留有尚未被新读取接管的函数；通知不能直接执行这些晚到函数。旧已覆盖请求不更新 current，也不作为当前有效值通知。这不规定克隆数组、版本字段或额外触发器。
 
-State.subscribe 是 State 的核心通知能力：set 成立时同步推送尚未坍缩的读取函数，让订阅方决定是否读取。接到回调不等于 read；只保存 getter 而不调用它，不运行初始函数或 updater。通知载荷是 State 的读取入口，例如 `() => val(source)`；多个订阅方调用它时共同经过队列消费，共享同一更新项的一次执行与结果。不能将原始 initializer 或 updater 交给各订阅者分别执行。getter 只在实际调用时 read 并接管当时范围，不是通知时的 slice，不要求每次通知的 getter 具有相同身份。更新函数仍只归 queue 拥有，不能作为订阅载荷让通知设施代为执行。显式订阅通知、Solid UI 的 queue signal 与原生依赖收集是三个职责：前者交出读取能力，queue signal 使 UI 读取者失效，原生机制负责实际 read 的依赖收集与清理。它们不因名字相近而合成另一套依赖图。本轮目标是在 State 核心直接持有纯订阅对象并实现该合同，优先复用 FNKit EventEmitter 与 Subscription，不保存第二份业务值；纯订阅接入已实现，FNKit 无需为本次接入修改。
+State.subscribe 是 State 的核心通知能力：set 成立时同步推送尚未坍缩的读取函数，让订阅方决定是否读取。接到回调不等于 read；只保存 getter 而不调用它，不运行初始函数或 updater。通知载荷是 State 的读取入口，例如 `() => val(input)`；多个订阅方调用它时共同经过队列消费，共享同一更新项的一次执行与结果。不能将原始 initializer 或 updater 交给各订阅者分别执行。getter 只在实际调用时 read 并接管当时范围，不是通知时的 slice，不要求每次通知的 getter 具有相同身份。更新函数仍只归 queue 拥有，不能作为订阅载荷让通知设施代为执行。显式订阅通知、Solid UI 的 queue signal 与原生依赖收集是三个职责：前者交出读取能力，queue signal 使 UI 读取者失效，原生机制负责实际 read 的依赖收集与清理。它们不因名字相近而合成另一套依赖图。本轮目标是在 State 核心直接持有纯订阅对象并实现该合同，优先复用 FNKit EventEmitter 与 Subscription，不保存第二份业务值；纯订阅接入已实现，FNKit 无需为本次接入修改。
 
 FNKit createSubscribable 会 result 求值普通函数并同化 thenable，不能直接将 getter 或 State 当作其 setter 载荷；要保留 getter 作为数据和 queue 的执行权，不能盲目合并。Solid RC15 createReaction 支持追踪与一次失效通知、需要重新追踪，但不保证 tracking 回调在变化时不重跑；直接用 createEffect 自动运行初始计算也不满足惰性。具体契约差异见唯一 Plan，本轮优先复用 FNKit 的 EventEmitter 与 Subscription 管理订阅，可在核对实际契约后修改 FNKit。
 
@@ -108,11 +108,11 @@ raw Solid 闭包建立追踪后失效，无人读取就不再执行来源。若�
 
 val 和节点调用通过原生 async value 读取；已有完成值时同步交付 current，首次 pending 无值时抛原生 NotReady，由 Loading 接管。完成 undefined、null、false、0 和空字符串都保留。slice 等待本次范围完整完成，已有 current 不代表请求已经完成。真实业务错误须传播并使切片拒绝，已有完成值或首次等待都不能成为吞错理由。
 
-这里仅改变 State 的同步 current 读取合同，裸 Promise 的 val 协议不由此改写。then 委托内部 `_slice()`，await 与 Promise.resolve 的读取时机是 JavaScript 真正调用 then 时。普通对象与数组不深度展开，通过 `{ source: node }` 保留节点身份。
+这里仅改变 State 的同步 current 读取合同，裸 Promise 的 val 协议不由此改写。then 委托内部 `_slice()`，await 与 Promise.resolve 的读取时机是 JavaScript 真正调用 then 时。普通对象与数组不深度展开，通过 `{ node }` 保留节点身份。
 
 ## 同一 State 的两种读取交付
 
-State 自身是原生 async 的 thenable，完整切片由 State 内部 `_slice()` 唯一负责。外部 `slice(s)` 与 `val(s)` 同处 `src/foundation/createState/read.ts`：slice 只委托 `s._slice()`，对应 val 委托 `s._read()` 的入口关系；then 是 State 自身的方法，也委托同一 `_slice()`，不复制接管范围、推进、等待或结算机制。`_slice()` 固定调用时的读取范围并返回标准 Promise，保持现有切片语义。一般 Source 的外部 slice 支持留待后续，本轮只覆盖 State。旧 `async/slice.ts` 与生产 `async/index.ts` 已退出，不保留独立工具实现或兼容再导出；Promise 输入桥接现位于根目录 `promise-like.ts`。read.ts 的 slice、State._slice 与 State 方法 then 已完成装配；入口已接通；正式阅读结构已落盘，可从 Core 主线接手阅读；当前仍有2项真实失败和1项 raw 窄边界 TODO，性能方向已停止。
+State 自身是原生 async 的 thenable，完整切片由 State 内部 `_slice()` 唯一负责。外部 `slice(s)` 与 `val(s)` 同处 `src/foundation/createState/read.ts`：slice 只委托 `s._slice()`，对应 val 委托 `s._read()` 的入口关系；then 是 State 自身的方法，也委托同一 `_slice()`，不复制接管范围、推进、等待或结算机制。`_slice()` 固定调用时的读取范围并返回标准 Promise，保持现有切片语义。一般 Source 的外部 slice 支持留待后续，本轮只覆盖 State。旧 `async/slice.ts` 与生产 `async/index.ts` 已退出，不保留独立工具实现或兼容再导出；Promise 输入桥接现位于根目录 `promise-like.ts`。read.ts 的 slice、State._slice 与 State 方法 then 已完成装配；入口已接通；正式阅读结构已落盘，可从 State 实例的读写方法接手阅读；当前仍有2项真实失败和1项 raw 窄边界 TODO，性能方向已停止。
 
 State 的异步与 thenable 是自身能力，根目录 promise-like.ts 保留 Promise 输入桥接，旧 async 的生产 slice/index 入口已退出。旧外部切片推进职责已收回 `_slice()`，外层仅保留委托，不代表给同步 State 外挂一套 Promise 协议。
 
@@ -124,9 +124,9 @@ State 仍负责业务 updater 的一次执行、读取接管范围与绝对覆�
 
 ## 从正式主线阅读实现
 
-从 [Core](../createState/state-core.ts) 的 write → capture → progress → read／slice 顺读。固定步骤与一次求值在 [Range](../createState/state-range.ts)，来源追踪与 owner 在 [Origin](../createState/state-origin.ts)，品牌与 capture／watch 协议在 [node](../createState/state-node.ts)。Core 不再持有范围游标或 Origin 的整套来源状态。
+从 [State 实例](../createState/state.ts) 的写入和读取入口看起。写入登记待办，读取固定本次范围。[Range](../createState/state-range.ts) 按序推进已选步骤，[输入追踪器](../createState/state-input-tracker.ts) 登记读到的 State 实例，并在 owner 退出时清理订阅。
 
-Origin 用稳定 seed 交接未完成消费；完成沿 range 的原生 getter 传播，只有当前范围 progress 能发布 current。单个业务项共享 outcome，不让多个读端各跑一次。完成通知不当成新来源输入，不再使用 settled／notify／waited／seedPending 补齐协议。真实接口与限制以 [SPEC](../createState/SPEC.md#接手阅读的入口) 为准。
+State 记住已接管的来源更新，以便下次读取沿用同一范围。范围内的每个步骤共享执行结果。旧切片仍可等待自己的结果，只有当前范围能回写 State 的完成值。详见 [State 契约](../createState/SPEC.md#接手阅读的入口)。
 
 当前仍有两项真实失败：原生异步动作可能 `[2,4,4]`，History.prev 可能把当前5记成上一值而非2；mapper 未重跑。这些问题未解决，不宣称核心所有通知都正确。raw 窄边界另保留1项TODO。State.unobserved／loadingValue 已撤，插件原生 Signal 配置保留。用户选择先交清楚可读的结构，停止性能方向，不为测试全绿再加入完整性协调层。
 

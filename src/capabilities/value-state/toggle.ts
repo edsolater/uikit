@@ -48,13 +48,13 @@ export type Toggle = State<boolean>
  * 创建一个 boolean 二态开关状态。
  *
  * 返回：
- * - 第一个值：accessor，用于读取当前 boolean
+ * - 第一个值：State，可用 val 读取当前 boolean
  * - 第二个值：control，用于操作这个 boolean
  *
  * @example
  * const [visible, visibleToggle] = createToggle(false)
  *
- * visible()
+ * val(visible)
  * visibleToggle.turnOn()
  * visibleToggle.turnOff()
  * visibleToggle.toggle()

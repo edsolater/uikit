@@ -14,7 +14,7 @@ import { createState, state, withDefault, slice, val, createEffect, flush } from
 import { snapshot } from '@/capabilities/snapshots'
 ```
 
-来源需要继续传递时保留 Source，在最终消费处读取。读取发生在响应式计算中时，会建立该计算对来源的依赖；保存 `val(source)` 得到的值，不会让这个变量自动跟随来源变化。
+来源需要继续传递时保留 Source，在最终消费处读取。读取发生在响应式计算中时，会建立该计算对来源的依赖；保存 `val(input)` 得到的值，不会让这个变量自动跟随来源变化。
 
 `createState` 默认按需计算。实际读取才执行计算，依赖未变化时重复读取复用同一个结果。`state` 将来源、映射与默认值统一接入同一条节点计算链。两个入口返回完整 State。createState 表达主动创建受控根节点，state 表达取得、跟随或展示计算；state 按只读方式使用属于约定，不依赖额外类型或禁止 set。
 
@@ -22,26 +22,27 @@ import { snapshot } from '@/capabilities/snapshots'
 
 以下示例使用 `const count = createState(1)`。
 
-可写的 `State<T>` 可以作为 accessor 调用，完成值类型继续为 T，首次 pending 由原生 NotReady 表达；slice 仍返回完成值类型的 `Promise<T>`。本轮按此合同重组生产实现。参数需要 accessor 时可以直接传 `count`，接收方调用它时读取最新值。State 同时具有 then 协议，原生异步 signal 的计算直接返回 count 时会读取完成值。需要在原生 signal 的完成值中保存 State 实例，用 `{ source: count }` 保存身份，替换时同样交付含新节点的对象。
+`createState(1)` 返回一个 State 实例。接受 Source 的入口直接传 `count`，同步取值用 `val(count)`。需要零参数读取函数时传 `count.accessor`。取得该属性不会执行待办，接收方调用函数时才读取当前值并参与依赖追踪。首次异步等待由原生 NotReady 表达，`slice(count)` 返回本次切片的 Promise。State 同时具有 then 协议，原生异步 signal 的计算直接返回 count 时会读取完成值。需要在原生 signal 的完成值中保存 State 实例，用 `{ count }` 保存身份，替换时同样交付含新节点的对象。
 
 | API                           | 用法                                 | 契约行为                                                                                          |
 | ----------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------- |
-| `state(source)` | `const node = state(props.label)` | 取得来源节点。再次调用 `state(node)` 返回同一节点；函数第一参数表示按需计算。 |
-| `withDefault(source, fallback)` | `withDefault(props.label, '帮助说明')` | 表达补默认值。内部直接使用 state 的 defaultValue 配置，保留来源更新。 |
-| `state(source, { defaultValue })` | `state(props.label, { defaultValue: '帮助说明' })` | 创建带默认值的独立节点，完成值为 null／undefined 时回退；来源更新持续传入，写入不回写来源。函数默认值只在选中时执行。 |
+| `state(input)` | `const node = state(props.label)` | 取得来源节点。再次调用 `state(node)` 返回同一节点；函数第一参数表示按需计算。 |
+| `withDefault(input, fallback)` | `withDefault(props.label, '帮助说明')` | 表达补默认值。内部直接使用 state 的 defaultValue 配置，保留来源更新。 |
+| `state(input, { defaultValue })` | `state(props.label, { defaultValue: '帮助说明' })` | 创建带默认值的独立节点，完成值为 null／undefined 时回退；来源更新持续传入，写入不回写来源。函数默认值只在选中时执行。 |
 | `createState(value)`          | `createState(1)`                     | 创建 `State<number>`                                                                              |
 | `createState<T>()`            | `createState<number>()`              | 初始值为 `undefined`，返回 `State<number \| undefined>`                                           |
 | `createState(() => value)`    | `createState(() => expensiveInit())` | 初次读取时执行 tracked 初始函数，依赖变化只登记重算，无人读取不执行                      |
 | `state.set(value)`            | `count.set(3)`                       | 立即写 current，清旧 pending 与 queue，返回 State；set 成立时推送未求值 getter                                           |
 | `state.set(previous => next)` | `count.set(n => n + 1)`              | 登记相对更新，消费时按顺序执行回调并传入上一步的完成值                                           |
-| `val(source)`                 | `val(count)`                         | State 推进本次读取并交付完成前缀，首次 pending 无值抛原生 NotReady |
-| `val(source, fallback)`       | `val(count, 0)`                      | 最终结果为 `null` 或 `undefined` 时使用 fallback；fallback 可以是函数                             |
+| `val(input)`                 | `val(count)`                         | State 推进本次读取并交付完成前缀，首次 pending 无值抛原生 NotReady |
+| `val(input, fallback)`       | `val(count, 0)`                      | 最终结果为 `null` 或 `undefined` 时使用 fallback；fallback 可以是函数                             |
+| `count.accessor` | `const read = count.accessor` | 同一实例提供稳定的读取函数，调用 `read()` 时读取最新值。 |
 | `state._slice()` | `count._slice()` | State 内部完整切片入口；外部 slice 和 then 已仅委托它，入口已实现；已知失败见本篇限制。 |
-| `state._read()`                | `count._read()`                       | 内部读取接口，业务通过节点自身或 `val()` 读取完成值                                  |
+| `state._read()`                | `count._read()`                       | 内部读取接口，业务通过 `val(count)` 读取完成值                                  |
 
 ## 订阅读取能力
 
-State.subscribe 是 State 的核心通知能力：set 成立时同步推送尚未坍缩的读取函数，让订阅方决定是否读取。接到回调不等于 read；只保存 getter 而不调用它，不运行初始函数或 updater。通知载荷是 State 的读取入口，例如 `() => val(source)`；多个订阅方调用它时共同经过队列消费，共享同一更新项的一次执行与结果。不能将原始 initializer 或 updater 交给各订阅者分别执行。getter 只在实际调用时 read 并接管当时范围，不是通知时的 slice，不要求每次通知的 getter 具有相同身份。更新函数仍只归 queue 拥有，不能作为订阅载荷让通知设施代为执行。显式订阅通知、Solid UI 的 queue signal 与原生依赖收集是三个职责：前者交出读取能力，queue signal 使 UI 读取者失效，原生机制负责实际 read 的依赖收集与清理。它们不因名字相近而合成另一套依赖图。本轮目标是在 State 核心直接持有纯订阅对象并实现该合同，优先复用 FNKit EventEmitter 与 Subscription，不保存第二份业务值；纯订阅接入已实现，FNKit 无需为本次接入修改。
+State.subscribe 是 State 的核心通知能力：set 成立时同步推送尚未坍缩的读取函数，让订阅方决定是否读取。接到回调不等于 read；只保存 getter 而不调用它，不运行初始函数或 updater。通知载荷是 State 的读取入口，例如 `() => val(input)`；多个订阅方调用它时共同经过队列消费，共享同一更新项的一次执行与结果。不能将原始 initializer 或 updater 交给各订阅者分别执行。getter 只在实际调用时 read 并接管当时范围，不是通知时的 slice，不要求每次通知的 getter 具有相同身份。更新函数仍只归 queue 拥有，不能作为订阅载荷让通知设施代为执行。显式订阅通知、Solid UI 的 queue signal 与原生依赖收集是三个职责：前者交出读取能力，queue signal 使 UI 读取者失效，原生机制负责实际 read 的依赖收集与清理。它们不因名字相近而合成另一套依赖图。本轮目标是在 State 核心直接持有纯订阅对象并实现该合同，优先复用 FNKit EventEmitter 与 Subscription，不保存第二份业务值；纯订阅接入已实现，FNKit 无需为本次接入修改。
 
 例如订阅回调只把收到的 getter 保存到变量，再执行 `node.set(n => n + 1)`，通知已经发生但 updater 调用数仍为0；业务随后调用保存的 getter，才消费这项更新。是否注册即推送不在这里套用 FNKit 默认值，不能用它替换 State 的 set 通知合同。
 
@@ -122,14 +123,14 @@ controlledHandler.set(() => anotherOnClick)
 
 | API | 用法 | 行为 |
 | --- | --- | --- |
-| `state(source)` | `state(count)` | 原样返回已有 State，其他来源转换为 State。 |
-| `state(source, mapper)` | `state(count, n => n * 2)` | 建立独立映射节点。mapper 在 untrack 中执行。 |
-| `state(source, { map })` | `state(count, { map: n => n * 2 })` | 函数第二参数的 options 写法。 |
-| `state(source, { map, defaultValue })` | `state(count, { map: format, defaultValue: '/' })` | 先取得映射完成值，再对 null／undefined 应用默认值。 |
+| `state(input)` | `state(count)` | 原样返回已有 State，其他来源转换为 State。 |
+| `state(input, mapper)` | `state(count, n => n * 2)` | 建立独立映射节点。mapper 在 untrack 中执行。 |
+| `state(input, { map })` | `state(count, { map: n => n * 2 })` | 函数第二参数的 options 写法。 |
+| `state(input, { map, defaultValue })` | `state(count, { map: format, defaultValue: '/' })` | 先取得映射完成值，再对 null／undefined 应用默认值。 |
 | mapper 返回 State | `state(selected, id => states[id])` | 继续跟随返回节点的当前值。 |
 | `snapshot(tree)` | `snapshot({ count, values: [count] })` | 递归读取树中的 State，取得当前快照。 |
 
-业务只想给来源补上默认值时，优先用 `withDefault(source, fallback)` 表达该意图。需要同时转换、映射或配置节点时使用 state。两个入口共用同一份默认值处理。
+业务只想给来源补上默认值时，优先用 `withDefault(input, fallback)` 表达该意图。需要同时转换、映射或配置节点时使用 state。两个入口共用同一份默认值处理。
 
 `state(fn)` 接入计算来源。需要交付函数数据时使用 `state(() => handler)`，返回的 handler 保持为数据。多来源的只读计算同样使用 state 的函数形式。
 
@@ -152,7 +153,7 @@ const total = state(() => val(price) * val(quantity))
 
 # 同步当前值与完整异步结果
 
-State 的 current 表示已完成值，并与原生读端共同交付，不设未完成的 undefined 占位。普通值初始化或普通值 set 直接写 current，普通 set 同时清除旧 pending 和 queue。Promise set 保留 current、覆盖 pending、清 queue；函数 set 追加 untracked updater。初始函数由 Origin 的原生追踪承载，实际读取才运行，原生机制追踪其实际依赖；依赖变化只登记重算。Promise 初始化按需接入初始异步来源，不表示创建时已执行或发布。
+State 的 current 表示已完成值，并与原生读端共同交付，不设未完成的 undefined 占位。普通值初始化或普通值 set 直接写 current，普通 set 同时清除旧 pending 和 queue。Promise set 保留 current、覆盖 pending、清 queue；函数 set 追加 untracked updater。初始函数由输入追踪器的原生追踪承载，实际读取才运行，原生机制追踪其实际依赖；依赖变化只登记重算。Promise 初始化按需接入初始异步来源，不表示创建时已执行或发布。
 
 ```mermaid
 flowchart LR
@@ -175,7 +176,7 @@ await selected // 3
 val(node) // 7，旧请求不能回写
 ```
 
-slice 统一返回标准 Promise，已有 current 不能使它提前完成。普通值或 Promise 的绝对覆盖使旧请求对当前节点失效，不取消已返回 Promise。真实错误保持传播，slice 以原始原因拒绝，不能用完成前缀吞掉真实错误。裸 val(Promise) 的等待和错误协议保持；`val(createState(request.promise), 0)` 首次 pending 时传播原生 NotReady，完成 null／undefined 后才返回0。`state(source, { defaultValue })` 同样对完成值判断默认值。
+slice 统一返回标准 Promise，已有 current 不能使它提前完成。普通值或 Promise 的绝对覆盖使旧请求对当前节点失效，不取消已返回 Promise。真实错误保持传播，slice 以原始原因拒绝，不能用完成前缀吞掉真实错误。裸 val(Promise) 的等待和错误协议保持；`val(createState(request.promise), 0)` 首次 pending 时传播原生 NotReady，完成 null／undefined 后才返回0。`state(input, { defaultValue })` 同样对完成值判断默认值。
 
 ## 读取范围与成功步骤共享
 
@@ -230,7 +231,7 @@ mapper、默认值、equals、owner 和原始来源身份继续保留；StateOpt
 
 ## State 内部切片与外部 slice
 
-State 自身是原生 async 的 thenable，完整切片由 State 内部 `_slice()` 唯一负责。外部 `slice(s)` 与 `val(s)` 同处 `src/foundation/createState/read.ts`：slice 只委托 `s._slice()`，对应 val 委托 `s._read()` 的入口关系；then 是 State 自身的方法，也委托同一 `_slice()`，不复制接管范围、推进、等待或结算机制。`_slice()` 固定调用时的读取范围并返回标准 Promise，保持现有切片语义。一般 Source 的外部 slice 支持留待后续，本轮只覆盖 State。旧 `async/slice.ts` 与生产 `async/index.ts` 已退出，不保留独立工具实现或兼容再导出；Promise 输入桥接现位于根目录 `promise-like.ts`。read.ts 的 slice、State._slice 与 State 方法 then 已完成装配；入口已接通；正式阅读结构已落盘，可从 Core 主线接手阅读；当前仍有2项真实失败和1项 raw 窄边界 TODO，性能方向已停止。
+State 自身是原生 async 的 thenable，完整切片由 State 内部 `_slice()` 唯一负责。外部 `slice(s)` 与 `val(s)` 同处 `src/foundation/createState/read.ts`：slice 只委托 `s._slice()`，对应 val 委托 `s._read()` 的入口关系；then 是 State 自身的方法，也委托同一 `_slice()`，不复制接管范围、推进、等待或结算机制。`_slice()` 固定调用时的读取范围并返回标准 Promise，保持现有切片语义。一般 Source 的外部 slice 支持留待后续，本轮只覆盖 State。旧 `async/slice.ts` 与生产 `async/index.ts` 已退出，不保留独立工具实现或兼容再导出；Promise 输入桥接现位于根目录 `promise-like.ts`。read.ts 的 slice、State._slice 与 State 方法 then 已完成装配；入口已接通；正式阅读结构已落盘，可从 State 实例的读写方法接手阅读；当前仍有2项真实失败和1项 raw 窄边界 TODO，性能方向已停止。
 
 ### then 调用与标准 JavaScript 时序
 
@@ -255,18 +256,18 @@ await count // 新的 then 调用读取 2
 
 ```ts
 const count = createState(1)
-const packet = Promise.resolve({ source: count })
-const followed = state(packet, record => record.source)
+const packet = Promise.resolve({ count })
+const followed = state(packet, record => record.count)
 await followed // 1
 
 count.set(2)
 flush()
 await followed // 2
 const delivered = await packet
-delivered.source === count // true
+delivered.count === count // true
 ```
 
-原生 Solid 2 的 createSignal 计算直接返回 State 时也会按 thenable 协议取得完成值。需要保存节点实例时交付 `{ source: count }`，再从对象字段取得该实例。
+原生 Solid 2 的 createSignal 计算直接返回 State 时也会按 thenable 协议取得完成值。需要保存节点实例时交付 `{ count }`，再从对象字段取得该实例。
 
 ```ts
 const request = Promise.resolve(3)
@@ -308,14 +309,13 @@ Effect 使用优先级：单来源 → 多来源数组 → 计算函数。不要
 
 StateOptions 只接受 name、equals、ownedWrite；不再承诺 State.unobserved／loadingValue。raw 闭包的窄互操作 TODO 仍保留。整体新检查771通过、2失败、1TODO，浏览器455通过，类型与差异退出0；旧776／455记录不能代替本版结果。性能方向已停止。
 
-阅读从 [Core 主线](../createState/state-core.ts) 开始，再按需要进入 [Range 固定进度](../createState/state-range.ts)、[Origin 来源生命周期](../createState/state-origin.ts) 与 [node 窄协议](../createState/state-node.ts)。完整职责和失败影响见 [SPEC](../createState/SPEC.md#接手阅读的入口)。
+阅读从 [State 实例](../createState/state.ts) 开始，再按需要进入 [Range 固定进度](../createState/state-range.ts)和 [输入追踪器](../createState/state-input-tracker.ts)。完整职责和失败影响见 [SPEC](../createState/SPEC.md#接手阅读的入口)。
 
 # 辅助与内部能力
 
 | API                            | 入口与用法                                                   | 当前状态                                      |
 | ------------------------------ | ------------------------------------------------------------ | --------------------------------------------- |
 | `isState(value)`               | 包根／Foundation                                             | 判断可写 State                                |
-| `stateBrand` | 包根／Foundation                                             | 身份标记，业务通常不需要操作                  |
 | `createMemo`                   | `@/foundation/reactivity`：`createMemo(() => computation())` | 内部导出，供基础设施使用 |
 | `createRenderEffect`           | Foundation 内部入口，参数形式与 createEffect 相同            | DOM 提交使用，未由包根公开                    |
 

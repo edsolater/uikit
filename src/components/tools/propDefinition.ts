@@ -13,7 +13,7 @@ import {
 } from '@/foundation'
 import { getOwner, runWithOwner, untrack } from '@/foundation/reactivity'
 import { cacheFn, getOrInsert } from '@edsolater/fnkit'
-import { readStateSource } from '@/foundation/createState/state-source'
+import { readDirectDeclaration } from '@/foundation/createState/state-source'
 import type {
   PropsDeclaration,
   PropSource} from './propsDeclaration/shadowProps'
@@ -192,9 +192,9 @@ export function createPropsController<
      */
     has: key => val(writtenKeys).includes(key as string | symbol),
     /**
-     * 取得原始来源，供合并区分 literal undefined 与 Source 的当前空值。
+     * 返回当前层的直接声明，由各字段的合并规则决定如何处理空值。
      */
-    read: key => readStateSource(getState(key as string | symbol)),
+    read: key => readDirectDeclaration(getState(key as string | symbol)),
   }
   /**
    * 读取可控字段的完成值，only-through-prop 字段保留原声明。
@@ -297,7 +297,7 @@ export function createPropsController<
       get() {
         const state = getState(key)
         // 原生惰性计算先取得初值，再接受首次指令；不求值其它字段。
-        untrack(state)
+        untrack(state.accessor)
         return state
       },
     })

@@ -2,11 +2,11 @@
 import { playwright } from '@vitest/browser-playwright'
 import solid from '@solidjs/vite-plugin'
 import { defineConfig } from 'vitest/config'
-import { sourceAlias } from './vite.shared'
+import { compileBindThis, sourceAlias } from './vite.shared'
 
 export default defineConfig({
   resolve: { alias: sourceAlias },
-  plugins: [solid()],
+  plugins: [compileBindThis, solid()],
   test: {
     include: ['src/**/*.browser.test.{ts,tsx}'],
     browser: {

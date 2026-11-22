@@ -12,30 +12,30 @@ test('state 将来源转成可写节点，并保留已有节点的身份和类�
   expect(state(existing, {})).toBe(existing)
   expectTypeOf(state(existing)).toEqualTypeOf<typeof existing>()
   const count = state(2)
-  expect(count()).toBe(2)
+  expect(val(count)).toBe(2)
   count.set(3)
   flush()
-  expect(count()).toBe(3)
+  expect(val(count)).toBe(3)
   const format = (n: number) => String(n)
-  expect(state(() => format)()).toBe(format)
+  expect(val(state(() => format))).toBe(format)
 })
 
 test('函数来源按需计算对象并缓存，上游更新后才产生新结果', () => {
   const scope = createRoot(dispose => {
-    const source = createState(2)
+    const count = createState(2)
     let calls = 0
     const node = state(() => {
       calls++
-      return { count: val(source) }
+      return { count: val(count) }
     })
     const mapped = state(
-      () => val(source),
+      () => val(count),
       value => {
         expectTypeOf(value).toEqualTypeOf<number>()
         return value * 2
       },
     )
-    return { source, node, mapped, calls: () => calls, dispose }
+    return { count, node, mapped, calls: () => calls, dispose }
   })
   try {
     expect(scope.calls()).toBe(0)
@@ -45,7 +45,7 @@ test('函数来源按需计算对象并缓存，上游更新后才产生新结�
     expect(val(scope.node)).toBe(first)
     expect(scope.calls()).toBe(1)
     expect(val(scope.mapped)).toBe(4)
-    scope.source.set(3)
+    scope.count.set(3)
     flush()
     expect(scope.calls()).toBe(1)
     const second = val(scope.node)
@@ -61,16 +61,16 @@ test('函数来源按需计算对象并缓存，上游更新后才产生新结�
 
 test('默认值节点可以独立写入，函数默认值仅在选中时计算并跟随依赖', () => {
   const scope = createRoot(dispose => {
-    const source = createState<number | undefined>(1)
+    const count = createState<number | undefined>(1)
     const fallback = createState(4)
     let calls = 0
-    const node = state(source, {
+    const node = state(count, {
       defaultValue: () => {
         calls++
         return val(fallback)
       },
     })
-    return { source, fallback, node, calls: () => calls, dispose }
+    return { count, fallback, node, calls: () => calls, dispose }
   })
   try {
     expect(val(scope.node)).toBe(1)
@@ -78,8 +78,8 @@ test('默认值节点可以独立写入，函数默认值仅在选中时计算�
     scope.node.set(9)
     flush()
     expect(val(scope.node)).toBe(9)
-    expect(val(scope.source)).toBe(1)
-    scope.source.set(undefined)
+    expect(val(scope.count)).toBe(1)
+    scope.count.set(undefined)
     flush()
     expect(val(scope.node)).toBe(4)
     expect(scope.calls()).toBe(1)
@@ -94,24 +94,24 @@ test('默认值节点可以独立写入，函数默认值仅在选中时计算�
 })
 
 test('来源为空时回默认值，更新后继续跟随且不吞 false、0 或空字符串', () => {
-  const { source, view, dispose } = createRoot(dispose => {
-    const source = createState<string | number | boolean | null | undefined>(
+  const { fieldValue, view, dispose } = createRoot(dispose => {
+    const fieldValue = createState<string | number | boolean | null | undefined>(
       undefined,
     )
-    const view = state(source, { defaultValue: '默认' })
-    return { source, view, dispose }
+    const view = state(fieldValue, { defaultValue: '默认' })
+    return { fieldValue, view, dispose }
   })
   expect(val(view)).toBe('默认')
-  expect(val(source)).toBeUndefined()
+  expect(val(fieldValue)).toBeUndefined()
   for (const value of [false, 0, '', '内容']) {
-    source.set(value)
+    fieldValue.set(value)
     flush()
     expect(val(view)).toBe(value)
   }
-  source.set(null)
+  fieldValue.set(null)
   flush()
   expect(val(view)).toBe('默认')
-  source.set(undefined)
+  fieldValue.set(undefined)
   flush()
   expect(val(view)).toBe('默认')
   dispose()
@@ -131,9 +131,9 @@ test('等待 Promise 完成后才对最终值应用默认，包括完成为 Stat
 
 test('从完整 Source 读取内容类型，默认字面量保持窄类型', () => {
   createRoot(dispose => {
-    const source = createState<'sm' | 'md' | 'lg' | undefined>(undefined)
+    const optionalGap = createState<'sm' | 'md' | 'lg' | undefined>(undefined)
     const options: { gap?: Source<'sm' | 'md' | 'lg' | undefined> } = {
-      gap: source,
+      gap: optionalGap,
     }
     const gap = state(options.gap, { defaultValue: 'md' })
     expectTypeOf(gap).toEqualTypeOf<State<'sm' | 'md' | 'lg'>>()

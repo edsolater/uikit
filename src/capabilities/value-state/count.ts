@@ -78,13 +78,13 @@ function toInteger(value: number): number {
  * 创建一个整数计数器。
  *
  * 返回：
- * - 第一个值：accessor，用于读取当前 count
+ * - 第一个值：State，可用 val 读取当前 count
  * - 第二个值：counter，用于操作这个 count
  *
  * @example
  * const [count, counter] = createCounter(0)
  *
- * count()
+ * val(count)
  * counter.increase()
  * counter.decrease()
  * counter.set(10)

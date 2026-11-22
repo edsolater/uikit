@@ -109,28 +109,28 @@ for (const kind of ['默认函数', 'mapper 返回节点'] as const) {
   test(`${kind}的来源归创建作用域，首个消费者退出后继续更新`, () => {
     let computes = 0
     const scope = createRoot(dispose => {
-      const source = state(1)
+      const count = state(1)
       const read = () => {
         computes++
-        return val(source)
+        return val(count)
       }
       const node =
         kind === '默认函数'
           ? state(undefined, { defaultValue: read })
           : state(true, () => state(read))
-      return { source, node, dispose }
+      return { count, node, dispose }
     })
     try {
       createRoot(dispose => {
         expect(val(scope.node)).toBe(1)
         dispose()
       })
-      scope.source.set(2)
+      scope.count.set(2)
       flush()
       expect(val(scope.node)).toBe(2)
       expect(computes).toBe(2)
       scope.dispose()
-      scope.source.set(3)
+      scope.count.set(3)
       flush()
       expect(val(scope.node)).toBe(2)
       expect(computes).toBe(2)

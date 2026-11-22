@@ -174,7 +174,7 @@ function parseVariantGroup(
       candidate => val(propRecord[candidate] as Source<boolean | undefined>) === true,
     )
   })
-  untrack(() => val(selected))
+  untrack(selected.accessor)
   return selected
 }
 

@@ -1,6 +1,6 @@
 /** 用真实浏览器验证 Source、列结构和共享轨道。 */
 import { afterEach, beforeEach, expect, test } from 'vitest'
-import { createState, render, type JSX } from '@/foundation'
+import { createState, render, val, type JSX } from '@/foundation'
 import { cssRoot } from '@/style-system'
 import { componentBoundaries } from '../../tools/ComponentIdentityMarker/ComponentIdentityMarker'
 import { Database } from './Database'
@@ -116,7 +116,7 @@ test('说明跨列且宽度由列决定，表头和记录随列定义增减', as
   expect(captionRect.bottom).toBeLessThanOrEqual(left.top)
   expect(table()?.getAttribute('aria-describedby')).toBe(description()?.id)
 
-  const initialColumns = columns()
+  const initialColumns = val(columns)
   columns.set([...initialColumns, { title: '补充', render: () => '丙' }])
   await expect.poll(() => headings().length).toBe(3)
   expect([...host.querySelectorAll('[role="cell"]')].map(cell => cell.textContent))
