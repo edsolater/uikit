@@ -1,6 +1,22 @@
 # State 默认惰性设计
 
-State 的惰性针对用户计算：创建、登记函数更新和依赖失效都不执行计算，实际读取才接管并推进当时的待办。同步消费者取得 current，异步消费者等待自己这次读取的完整结果。本文描述已确认的目标合同；生产重组已按[唯一现役 Plan](../../../docs/plans/261122_State等待完成值并兼容Promise协议.md)完成正式阅读结构，保留两项真实失败与 raw 窄边界 TODO；性能方向已停止。
+## compute 与 sideEffect 的执行边界
+
+构造阶段选中的 compute 立即执行一次并收集依赖，提供构造取值结果。
+这些依赖以后只安排 sideEffect，compute 本身不重算。
+
+sideEffect 函数在首次读取时执行，并收集自身依赖。
+已经读取过的 State 收到任一有效依赖的变化时，只登记下一次 sideEffect；
+下次读取才执行，重复读取没有新待办时复用结果。
+每次 sideEffect 接收 compute 的同一份完成值，当前值保存上一次 sideEffect 的结果，两者职责独立。
+compute 的依赖固定保留，sideEffect 的动态分支依赖随实际执行更新。
+
+普通 sideEffect 值（包括 undefined）在构造时同步覆盖构造结果。
+四个 option 的类型、优先级、具体时序和实现差异由
+[State SPEC](../createState/SPEC.md#compute-与-sideeffect) 统一定义。
+
+
+State 的惰性针对 sideEffect 与函数更新：登记待办和依赖失效不执行这些函数，实际读取才推进。构造阶段选中的 compute 按前述规则立即执行一次。同步消费者取得 current，异步消费者等待自己这次读取的完整结果。本文描述已确认的目标合同；compute 与 sideEffect 的时序已接通，剩余映射差异由 [State SPEC](../createState/SPEC.md#实现状态) 列出。
 
 ## 当前值与待办各自负责什么
 
@@ -21,11 +37,11 @@ flowchart LR
     R --> S[slice 固定请求的 Promise]
 ```
 
-普通值初始化或普通值 set 直接写 current；普通 set 清除旧 pending 和 queue。Promise set 覆盖 pending，清除旧 queue，保留 current。函数 set 追加 untracked updater，不执行、不清前项。初始化函数由原生 tracked 来源承载，实际读取时才运行，不要求与 updater 共享物理容器；Promise 初始化也是按需接入的初始异步来源，不能推断创建时已运行或已发布值。
+普通值初始化或普通值 set 直接写 current；普通 set 清除旧 pending 和 queue。Promise set 覆盖 pending，清除旧 queue，保留 current。函数 set 追加 untracked updater，不执行、不清前项。sideEffect 函数由 tracked 来源承载，实际读取时才运行，不要求与 updater 共享物理容器；Promise 初始化也是按需接入的初始异步来源，不能推断创建时已运行或已发布值。
 
 相对 updater 取得前一步真正完成的结果。函数返回 Promise 时该步骤进入等待，之后的函数只能等它完成。需要表达“先 +1、再等待 Promise、再 +1”时，用 `set(() => promise)`；直接 `set(promise)` 是覆盖，不保留前面的待办。
 
-业务 set updater 应是纯函数，这是调用方与 State 的君子协定，不增加纯净性检测。每次登记的 updater 只执行0次或1次：未被读取接管就被覆盖可丢弃为0次；执行后的返回值、Promise 或原始业务错误由该项共享，不因等待恢复或多个 slice 重跑。相同函数 set 两次是两项，可各执行一次。tracked 初始 Source 计算另循原生语义：首次读取才执行，依赖失效无人读不算；遇原生 NotReady 挂起后，依赖就绪允许原生重新求值。不能把业务 updater 包进这种自动计算而借机重跑，也不以改任务编号伪装业务 body 重试。测试计数观察这些行为，不检测纯净性。
+业务 set updater 应是纯函数，这是调用方与 State 的君子协定，不增加纯净性检测。每次登记的 updater 只执行0次或1次：未被读取接管就被覆盖可丢弃为0次；执行后的返回值、Promise 或原始业务错误由该项共享，不因等待恢复或多个 slice 重跑。相同函数 set 两次是两项，可各执行一次。tracked sideEffect 计算另循原生语义：首次读取才执行，依赖失效无人读不算；遇原生 NotReady 挂起后，依赖就绪允许原生重新求值。不能把业务 updater 包进这种自动计算而借机重跑，也不以改任务编号伪装业务 body 重试。测试计数观察这些行为，不检测纯净性。
 
 ## 为什么读取要有自己的范围
 
@@ -88,13 +104,13 @@ val(node) // 7
 
 ## 原生追踪只在实际执行发生
 
-初始函数的内部读取在首次实际执行时交由原生机制追踪，依赖变化只登记重算，无人读取不运行函数。分支依赖以实际访问为准，不预读未执行分支。普通 set updater 在 untracked 范围执行，其内部读取不会建立持续依赖。显式 mapper 保持已有 untrack 契约，返回来源的持续跟随与 mapper 的隐式读取是不同责任。
+sideEffect 函数的内部读取在首次实际执行时追踪，依赖变化只登记重算，无人读取不运行函数。分支依赖以实际访问为准，不预读未执行分支。普通 set updater 在 untracked 范围执行，其内部读取不会建立持续依赖。显式 mapper 保持已有 untrack 契约，返回来源的持续跟随与 mapper 的隐式读取是不同责任。
 
 原生 untrack／runWithOwner 限定追踪范围时，State 自建 collecting 必须遵守同一边界。否则元数据读取也会成为错误的持续依赖，使本地覆盖被无关更新撤销。应修正收集范围，不为某个字段加特殊判断。
 
 queue signal 同时承接待办失效与有效异步完成的响应式发布。已有 `a=createState(1)`、`b=createState(() => val(a)*2)` 首读 b 为2，a.set(n=>n+1) 只排队仍须使 b 失效，下次读 b 才消费得4。有效 pending 完成后交由原生 async value 更新并发布，即使 queue 已空或留有尚未被新读取接管的函数；通知不能直接执行这些晚到函数。旧已覆盖请求不更新 current，也不作为当前有效值通知。这不规定克隆数组、版本字段或额外触发器。
 
-State.subscribe 是 State 的核心通知能力：set 成立时同步推送尚未坍缩的读取函数，让订阅方决定是否读取。接到回调不等于 read；只保存 getter 而不调用它，不运行初始函数或 updater。通知载荷是 State 的读取入口，例如 `() => val(input)`；多个订阅方调用它时共同经过队列消费，共享同一更新项的一次执行与结果。不能将原始 initializer 或 updater 交给各订阅者分别执行。getter 只在实际调用时 read 并接管当时范围，不是通知时的 slice，不要求每次通知的 getter 具有相同身份。更新函数仍只归 queue 拥有，不能作为订阅载荷让通知设施代为执行。显式订阅通知、Solid UI 的 queue signal 与原生依赖收集是三个职责：前者交出读取能力，queue signal 使 UI 读取者失效，原生机制负责实际 read 的依赖收集与清理。它们不因名字相近而合成另一套依赖图。本轮目标是在 State 核心直接持有纯订阅对象并实现该合同，优先复用 FNKit EventEmitter 与 Subscription，不保存第二份业务值；纯订阅接入已实现，FNKit 无需为本次接入修改。
+State.subscribe 是 State 的核心通知能力：set 成立时同步推送尚未坍缩的读取函数，让订阅方决定是否读取。接到回调不等于 read；只保存 getter 而不调用它，不运行 sideEffect 函数或 updater。通知载荷是 State 的读取入口，例如 `() => val(input)`；多个订阅方调用它时共同经过队列消费，共享同一更新项的一次执行与结果。不能将原始 initializer 或 updater 交给各订阅者分别执行。getter 只在实际调用时 read 并接管当时范围，不是通知时的 slice，不要求每次通知的 getter 具有相同身份。更新函数仍只归 queue 拥有，不能作为订阅载荷让通知设施代为执行。显式订阅通知、Solid UI 的 queue signal 与原生依赖收集是三个职责：前者交出读取能力，queue signal 使 UI 读取者失效，原生机制负责实际 read 的依赖收集与清理。它们不因名字相近而合成另一套依赖图。本轮目标是在 State 核心直接持有纯订阅对象并实现该合同，优先复用 FNKit EventEmitter 与 Subscription，不保存第二份业务值；纯订阅接入已实现，FNKit 无需为本次接入修改。
 
 FNKit createSubscribable 会 result 求值普通函数并同化 thenable，不能直接将 getter 或 State 当作其 setter 载荷；要保留 getter 作为数据和 queue 的执行权，不能盲目合并。Solid RC15 createReaction 支持追踪与一次失效通知、需要重新追踪，但不保证 tracking 回调在变化时不重跑；直接用 createEffect 自动运行初始计算也不满足惰性。具体契约差异见唯一 Plan，本轮优先复用 FNKit 的 EventEmitter 与 Subscription 管理订阅，可在核对实际契约后修改 FNKit。
 
@@ -112,23 +128,23 @@ val 和节点调用通过原生 async value 读取；已有完成值时同步交
 
 ## 同一 State 的两种读取交付
 
-State 自身是原生 async 的 thenable，完整切片由 State 内部 `_slice()` 唯一负责。外部 `slice(s)` 与 `val(s)` 同处 `src/foundation/createState/read.ts`：slice 只委托 `s._slice()`，对应 val 委托 `s._read()` 的入口关系；then 是 State 自身的方法，也委托同一 `_slice()`，不复制接管范围、推进、等待或结算机制。`_slice()` 固定调用时的读取范围并返回标准 Promise，保持现有切片语义。一般 Source 的外部 slice 支持留待后续，本轮只覆盖 State。旧 `async/slice.ts` 与生产 `async/index.ts` 已退出，不保留独立工具实现或兼容再导出；Promise 输入桥接现位于根目录 `promise-like.ts`。read.ts 的 slice、State._slice 与 State 方法 then 已完成装配；入口已接通；正式阅读结构已落盘，可从 State 实例的读写方法接手阅读；当前仍有2项真实失败和1项 raw 窄边界 TODO，性能方向已停止。
+State 自身是原生 async 的 thenable，完整切片由 State 内部 `_slice()` 唯一负责。外部 `slice(s)` 与 `val(s)` 同处 `src/foundation/createState/read.ts`：slice 只委托 `s._slice()`，对应 val 委托 `s._read()` 的入口关系；then 是 State 自身的方法，也委托同一 `_slice()`，不复制接管范围、推进、等待或结算机制。`_slice()` 固定调用时的读取范围并返回标准 Promise，保持现有切片语义。一般 Source 的外部 slice 支持留待后续，本轮只覆盖 State。旧 `async/slice.ts` 与生产 `async/index.ts` 已退出，不保留独立工具实现或兼容再导出；Promise 输入桥接现位于根目录 `promise-like.ts`。read.ts 的 slice、State._slice 与 then 已完成装配。compute 依赖收集与 sideEffect 首次读取执行已接通；最新验收和既有映射差异见 [State SPEC](../createState/SPEC.md#实现状态)。
 
 State 的异步与 thenable 是自身能力，根目录 promise-like.ts 保留 Promise 输入桥接，旧 async 的生产 slice/index 入口已退出。旧外部切片推进职责已收回 `_slice()`，外层仅保留委托，不代表给同步 State 外挂一套 Promise 协议。
 
 ## 为什么交给原生 async value
 
-current 不是普通值加错误捕获的备用缓存。原生 async 读取端负责区分未完成、完成 undefined 与真实错误，把首次等待交给 Loading，并在依赖就绪后恢复 tracked 初始计算。已经存在的 Promise 沿原生设施观察与调度，不人为延后到首读才监听，也不新增异步包装制造不同时间语义。
+current 不是普通值加错误捕获的备用缓存。原生 async 读取端负责区分未完成、完成 undefined 与真实错误，把首次等待交给 Loading，并在依赖就绪后恢复等待中的 tracked sideEffect。已经存在的 Promise 沿原生设施观察与调度，不人为延后到首读才监听，也不新增异步包装制造不同时间语义。
 
 State 仍负责业务 updater 的一次执行、读取接管范围与绝对覆盖资格；原生恢复不允许重跑业务 updater。初始 tracked 计算被 NotReady 中断后可按原生规则重新求值，成功缓存重复读取仍复用。正式阅读结构已交接，已知两项失败保留，性能已停，本轮已授权实际重组与必要 FNKit 修改，业务调用方不补偿。
 
 ## 从正式主线阅读实现
 
-从 [State 实例](../createState/state.ts) 的写入和读取入口看起。写入登记待办，读取固定本次范围。[Range](../createState/state-range.ts) 按序推进已选步骤，State 实例记录实际读到的依赖，并在所属作用域退出时清理订阅。
+从 [State 实例](../createState/core.ts) 的写入和读取入口看起。写入登记待办，读取固定本次范围。[Steps](../createState/state-steps.ts) 按序推进已选步骤，State 实例记录实际读到的依赖，并在所属作用域退出时清理订阅。
 
 State 记住已接管的来源更新，以便下次读取沿用同一范围。范围内的每个步骤共享执行结果。旧切片仍可等待自己的结果，只有当前范围能回写 State 的完成值。详见 [State 契约](../createState/SPEC.md#接手阅读的入口)。
 
-当前仍有两项真实失败：原生异步动作可能 `[2,4,4]`，History.prev 可能把当前5记成上一值而非2；mapper 未重跑。这些问题未解决，不宣称核心所有通知都正确。raw 窄边界另保留1项TODO。State.unobserved／loadingValue 已撤，插件原生 Signal 配置保留。用户选择先交清楚可读的结构，停止性能方向，不为测试全绿再加入完整性协调层。
+最新验证基线、已知边界和新增契约的实现差异见 [State SPEC](../createState/SPEC.md#实现状态)。
 
 ## 原生等待与完成 undefined
 

@@ -22,7 +22,7 @@ filter.prev // '全部'
 ## 记录什么
 
 - 直接写入、上游变化和 Promise 完成都经过同一条取值路径。初值建立起点，后续每次生效时把上一值压栈。相等判断拦下的更新、尚未完成的 Promise 和批次中未生效的中间值都不会入栈。显式 `loadingValue` 若成为已显示的初值，也参与记录。
-- 每个 State 各自保存历史。使用 `compute` 的 State 在安装插件时开始监听实际提交，首次读取之前不会消费副作用。例如 `createState(10, { compute: 3, plugin: [stateHistoryStack] })` 构造时得到 `3`，读取后当前值为 `10`，`prev` 为 `3`。
+- 每个 State 各自保存历史。使用 `compute` 的 State 在安装插件时开始监听实际提交，首次读取之前不会消费副作用。例如 `createState(10, { compute: 3, plugin: [stateHistoryStack] })` 构造时取得 `3` 后同步覆盖为 `10`，插件从对外发布的 `10` 开始记录，`prev` 为 `undefined`。
 - 其他 State 的历史仍从安装时开始观察当前值。所属响应式作用域结束后停止追踪。
 - 历史栈留在内存中，生效的变化越多，保留的记录越多。当前只通过 `prev` 访问最近一项。
 

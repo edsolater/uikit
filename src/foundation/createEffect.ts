@@ -15,7 +15,7 @@ import {
 } from 'solid-js'
 import { isArray, isFunction } from '@edsolater/fnkit'
 import { val, type Val } from './createState/read'
-import { isState } from './createState/state'
+import { isState } from './createState/core'
 import { isPromiseLike } from './createState/promise-like'
 
 

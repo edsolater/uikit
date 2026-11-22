@@ -2,9 +2,9 @@ import { NotReadyError, createEffect, createMemo, createRoot, createSignal, flus
 import { expect, expectTypeOf, test, vi } from 'vitest'
 import { slice, val } from '../read'
 import type { Source } from '../source'
-import type { State } from '../state'
+import type { State } from '../core'
 import { createState } from './createState'
-import { isState } from '../state'
+import { isState } from '../core'
 import { state } from './state'
 
 test('state 将来源转成可写节点，并保留已有节点的身份和类型', () => {
@@ -464,7 +464,7 @@ test('默认 Promise 交给异步读取，默认函数返回的函数保留为�
   expect(handler).not.toHaveBeenCalled()
 })
 
-test('mapper 内隐式读取不建立依赖，默认 State 与函数只在选中时消费', () => {
+test('mapper 作为 sideEffect 跟踪读取，默认 State 与函数只在选中时消费', () => {
   const scope = createRoot(dispose => {
     const base = createState<number | undefined>(1)
     const offset = createState(10)
@@ -488,8 +488,8 @@ test('mapper 内隐式读取不建立依赖，默认 State 与函数只在选中
     expect(scope.defaultValue).not.toHaveBeenCalled()
     scope.offset.set(20)
     flush()
-    expect(val(scope.node)).toBe(11)
-    expect(scope.mapper).toHaveBeenCalledTimes(1)
+    expect(val(scope.node)).toBe(21)
+    expect(scope.mapper).toHaveBeenCalledTimes(2)
     scope.base.set(undefined)
     flush()
     expect(val(scope.node)).toEqual({ label: '缺省' })
@@ -499,7 +499,7 @@ test('mapper 内隐式读取不建立依赖，默认 State 与函数只在选中
     scope.fallback.set('更新缺省')
     flush()
     expect(val(scope.node)).toEqual({ label: '更新缺省' })
-    expect(scope.mapper).toHaveBeenCalledTimes(2)
+    expect(scope.mapper).toHaveBeenCalledTimes(3)
     const directDefault = state(undefined, { defaultValue: scope.fallback })
     expect(val(directDefault)).toBe('更新缺省')
     scope.fallback.set('再次更新')
@@ -510,7 +510,7 @@ test('mapper 内隐式读取不建立依赖，默认 State 与函数只在选中
   }
 })
 
-test('映射与默认配置节点首读前仍接受显式上游覆盖', () => {
+test('转换首读前被本地覆盖，不执行尚未读取的转换来发现上游', () => {
   const scope = createRoot(dispose => {
     const base = createState(1)
     const mapper = vi.fn((value: number) => value * 2)
@@ -523,8 +523,8 @@ test('映射与默认配置节点首读前仍接受显式上游覆盖', () => {
     scope.base.set(3)
     flush()
     expect(scope.mapper).not.toHaveBeenCalled()
-    expect(val(scope.node)).toBe(6)
-    expect(scope.mapper).toHaveBeenCalledTimes(1)
+    expect(val(scope.node)).toBe(9)
+    expect(scope.mapper).not.toHaveBeenCalled()
   } finally {
     scope.dispose()
   }
@@ -580,7 +580,7 @@ test('派生以 State 为起点，结果可以继续作为 State 派生', () => 
 
 })
 
-test('首次读取前上游更新撤销派生节点的本地覆盖，计算仍等到读取', () => {
+test('工具和增强配置均保留首次读取前的本地覆盖，不提前计算转换', () => {
   const scope = createRoot(dispose => {
     const base = createState(1)
     const mapper = vi.fn((n: number) => n * 2)
@@ -595,12 +595,12 @@ test('首次读取前上游更新撤销派生节点的本地覆盖，计算仍�
     scope.base.set(3)
     flush()
     expect(scope.mapper).not.toHaveBeenCalled()
-    expect(val(scope.mapped)).toBe(6)
-    expect(val(scope.direct)).toBe(6)
-    expect(scope.mapper).toHaveBeenCalledTimes(2)
-    expect(val(scope.mapped)).toBe(6)
-    expect(val(scope.direct)).toBe(6)
-    expect(scope.mapper).toHaveBeenCalledTimes(2)
+    expect(val(scope.mapped)).toBe(9)
+    expect(val(scope.direct)).toBe(9)
+    expect(scope.mapper).not.toHaveBeenCalled()
+    expect(val(scope.mapped)).toBe(9)
+    expect(val(scope.direct)).toBe(9)
+    expect(scope.mapper).not.toHaveBeenCalled()
   } finally {
     scope.dispose()
   }
@@ -624,10 +624,13 @@ test('字段映射直接返回 Source，类型和运行值都展开为完成值'
     expect(val(mapped)).toBe('第一份')
     selected.set({ size: second })
     flush()
-    expect(val(mapped)).toBe('第一份')
+    expect(val(mapped)).toBe('第二份')
     first.set('第一份已更新')
     flush()
-    expect(val(mapped)).toBe('第一份已更新')
+    expect(val(mapped)).toBe('第二份')
+    second.set('第二份已更新')
+    flush()
+    expect(val(mapped)).toBe('第二份已更新')
   } finally {
     dispose()
   }
@@ -724,7 +727,7 @@ test('映射返回的 State 更新时可以撤销下游的本地覆盖', () => {
   }
 })
 
-test('派生只跟踪显式来源，mapper 内部读取只取当时的值', () => {
+test('转换中的原生 signal 读取同样建立依赖，更新仍等到读取才计算', () => {
   const scope = createRoot(dispose => {
     const base = createState(1)
     const [offset, setOffset] = createSignal(0)
@@ -738,16 +741,17 @@ test('派生只跟踪显式来源，mapper 内部读取只取当时的值', () =
     flush()
     scope.setOffset(2)
     flush()
-    expect(val(scope.mapped)).toBe(1)
-    expect(val(scope.local)).toBe(9)
     expect(scope.mapper).toHaveBeenCalledTimes(1)
+    expect(val(scope.mapped)).toBe(3)
+    expect(val(scope.local)).toBe(3)
+    expect(scope.mapper).toHaveBeenCalledTimes(2)
 
     scope.base.set(4)
     flush()
-    expect(scope.mapper).toHaveBeenCalledTimes(1)
+    expect(scope.mapper).toHaveBeenCalledTimes(2)
     expect(val(scope.local)).toBe(6)
     expect(val(scope.mapped)).toBe(6)
-    expect(scope.mapper).toHaveBeenCalledTimes(2)
+    expect(scope.mapper).toHaveBeenCalledTimes(3)
   } finally {
     scope.dispose()
   }

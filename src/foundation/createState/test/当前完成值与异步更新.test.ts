@@ -2,7 +2,7 @@
 import { NotReadyError, createRoot, flush, until } from 'solid-js'
 import { expect, expectTypeOf, test, vi } from 'vitest'
 import { createState } from '../tools/createState'
-import type { State } from '../state'
+import type { State } from '../core'
 import { state } from '../tools/state'
 import { val } from '../read'
 import { slice } from '../read'

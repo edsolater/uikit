@@ -1,30 +1,22 @@
 /**
- * Source 领域。
+ * 可传递的值来源类型。
  *
- * 本文件定义可以继续传递给组件、hook 与能力 options 的值来源协议。
- * 它只描述合法输入形态，不负责读取 Source，也不执行向 State 的转换。
+ * 为组件、hook 与 options 约束输入。
+ *
+ * 消费来源时通过 val 读取。
  */
 import type { MayArray } from '@edsolater/fnkit'
-import type { State } from './state'
+import type { State } from './core'
 
 /**
- * 可以被组件 props、hook 参数或能力 options 继续传递的值来源。
- *
- * `Source<V>` 表示一个当前值为 V，或能够稳定转换成 `State<V>` 的对象。
- * PromiseLike 的等待与失败由 Solid 传播，不要求把 undefined 加入完成值类型。
- *
- * 需要继续向下传递时保留 Source；只有在最终消费点才通过 val() 读取当前值。
- *
- * Source 是从内容值到可接受输入的正向约束，不是携带内容类型身份的容器，因此不可逆。
- * 不要通过 `S extends Source<infer V>` 提取内容值：裸值分支会让 State 等包装器既能被解释为
- * Source 包装，也能被解释为内容值本身。需要从实际输入推断读取结果时，应先推断完整的 S，再使用 `Val<S>`。
+ * 可继续传递的值、State 或 Promise 来源，消费时用 val 读取。
+ * V 表示完成值，异步等待不要求额外加入 undefined。
+ * 从实际输入推断结果时使用 Val<S>，避免用 Source<infer V> 反推。
  */
 export type Source<V> = V | State<V> | PromiseLike<V | State<V>>
 
 /**
- * 一个完整的 Source：它承载单个值或值列表，并允许列表中的每一项独立保持为 Source。
- *
- * MayArraySource 自身已经包含最外层 Source，业务类型不应再次写成
- * `Source<MayArraySource<V>>`，否则会重复表达同一层包装关系。
+ * 接受单个来源或来源列表，每项都可保持动态。
+ * 已包含最外层 Source，无需再包一层。
  */
 export type MayArraySource<V> = Source<MayArray<Source<V> | undefined>>

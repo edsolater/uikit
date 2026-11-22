@@ -3,7 +3,7 @@
  *
  * 保留输入的响应式更新，供需要字符串状态的调用点使用。
  */
-import type { State } from '../state'
+import type { State } from '../core'
 import { state } from './state'
 
 /**
@@ -18,7 +18,7 @@ export function toStateString(node: State<boolean>): State<'true' | 'false'>
 export function toStateString<T>(node: State<T>): State<string>
 
 /**
- * 创建映射后的字符串 State，直接使用 String 定义转换规则。
+ * 将完成值转成字符串，保留后续更新。
  */
 export function toStateString<T>(node: State<T>): State<string> {
   return state(node, String)

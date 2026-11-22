@@ -2,5 +2,8 @@ semi: false
 singleQuote: true
 quoteProps: consistent
 
+# 80 太短了，利于精读，但不利于扫读。读一会就要跳行
+printWidth: 120
+
 # 在 IDE 里，颜色标出参数的角色，箭头标出边界，`source =>` 已经足够清楚。
 arrowParens: avoid

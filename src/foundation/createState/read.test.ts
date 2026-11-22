@@ -16,7 +16,7 @@ import { expect, expectTypeOf, test } from 'vitest'
 import { val, type Val } from './read'
 import type { Source } from './source'
 import { createState } from './tools/createState'
-import type { State } from './state'
+import type { State } from './core'
 import { state } from './tools/state'
 
 interface Deferred<V> {

@@ -1,22 +1,22 @@
-/** PromiseLike 识别与原生异步读取。等待、失败和完成状态由 Solid 管理。 */
+/** 让 State 读取 PromiseLike 的完成值，等待和错误交给 Solid 处理。 */
 import { hasProperty, isFunction } from '@edsolater/fnkit'
 import { createSignal, runWithOwner, untrack, type Accessor } from 'solid-js'
 
 /**
- * 判断输入是否公开可调用的 then，供异步读取选择 PromiseLike 协议。
+ * 判断是否可按 PromiseLike 读取。
  */
 export function isPromiseLike(value: unknown): value is PromiseLike<unknown> {
   return untrack(() => hasProperty(value, 'then', isFunction))
 }
 
-/** 每个 PromiseLike 对应的 Solid 读取端，独立于首个消费者的作用域。 */
+/** 复用同一 PromiseLike 的读取结果，不受首个消费者卸载影响。 */
 const promiseReads = new WeakMap<PromiseLike<unknown>, Accessor<unknown>>()
 
 /**
- * 按来源身份复用原生异步读取，交付完成值并保留原生等待与错误。
+ * 读取 PromiseLike 的完成值，复用已有结果；未就绪时等待，失败时抛出原始错误。
  */
 export function readPromise(promise: PromiseLike<unknown>): unknown {
-  /** 此 Promise 已有的共享读取端，首次消费时建立。 */
+  /** 供本次消费复用的读端。 */
   let read = promiseReads.get(promise)
 
   if (!read) {

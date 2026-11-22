@@ -17,19 +17,19 @@ import { state } from './tools'
 import { createEffect } from '../createEffect'
 import { val } from './read'
 import { createState } from './tools/createState'
-import { isState } from './state'
-import type { State } from './state'
+import { isState } from './core'
+import type { State } from './core'
 import { stateHistoryStack } from './plugins/stateHistoryStack'
 import type { Source } from './source'
 
-test('构造计算只取得一次初值，第一次读取用给定值覆盖并记录前值', () => {
+test('构造计算执行一次，普通值在返回实例前覆盖构造结果', () => {
   /** 构造计算读取的上游状态。 */
   const count = createState(3)
 
   /** 构造计算的执行次数。 */
   let computeCalls = 0
 
-  /** 构造先得到 3，第一次读取再消费给定的 10。 */
+  /** 构造先得到 3，普通值 10 随即成为实例对外可读的值。 */
   const local = createState(10, {
     compute: () => {
       computeCalls++
@@ -41,13 +41,29 @@ test('构造计算只取得一次初值，第一次读取用给定值覆盖并�
   expect(computeCalls).toBe(1)
   expect(val(local)).toBe(10)
   flush()
-  expect(local.prev).toBe(3)
+  expect(local.prev).toBeUndefined()
 
   count.set(4)
   flush()
   expect(val(local)).toBe(10)
-  expect(local.prev).toBe(3)
+  expect(local.prev).toBeUndefined()
   expect(computeCalls).toBe(1)
+})
+
+test('显式 undefined 在构造时覆盖 compute 的结果，后续读取保持 undefined', async () => {
+  /** 构造计算仍然必须执行一次。 */
+  let calls = 0
+  /** undefined 是明确的最终输入，并非缺少读取来源。 */
+  const node = createState(undefined, {
+    compute: () => {
+      calls++
+      return 3
+    },
+  })
+  expect(calls).toBe(1)
+  expect(val(node)).toBeUndefined()
+  expect(await slice(node)).toBeUndefined()
+  expect(calls).toBe(1)
 })
 
 test('构造计算按顺序读取 State 元组，后续写入不重新计算', () => {
@@ -58,7 +74,7 @@ test('构造计算按顺序读取 State 元组，后续写入不重新计算', (
   const label = createState('初始')
 
   /** 只取得构造阶段快照的 State。 */
-  const local = createState(undefined, { compute: [count, label] })
+  const local = createState(value => value, { compute: [count, label] })
 
   expectTypeOf(local).toEqualTypeOf<State<[number, string]>>()
   count.set(10)
@@ -135,7 +151,7 @@ test('覆盖前取得的切片继续等待旧构造结果，完成后不改变�
   const request = Promise.withResolvers<number>()
 
   /** 只消费构造结果的独立 State。 */
-  const local = createState(undefined, { compute: request.promise })
+  const local = createState(value => value, { compute: request.promise })
 
   /** 写入前选中的构造切片。 */
   const beforeWrite = slice(local)
@@ -183,7 +199,7 @@ test('读取保留已完成值，切片等待本次副作用返回的 Promise', 
   expect(effectCalls).toBe(2)
 })
 
-test('有构造结果时首次读跳过函数，之后的异步副作用接收已经交付的值', async () => {
+test('首次读取启动异步副作用，等待期间保留构造完成值', async () => {
   /** 构造时提供初始结果的 State。 */
   const count = createState(3)
 
@@ -193,7 +209,7 @@ test('有构造结果时首次读跳过函数，之后的异步副作用接收�
   /** 副作用实际收到的已完成值。 */
   const effectInputs: number[] = []
 
-  /** 构造结果先可读，随后只消费一次副作用。 */
+  /** 首次读取启动副作用，未完成时仍交付构造值。 */
   const local = createState(value => {
     expectTypeOf(value).toEqualTypeOf<number>()
     effectInputs.push(value)
@@ -201,7 +217,7 @@ test('有构造结果时首次读跳过函数，之后的异步副作用接收�
   }, { compute: count })
 
   expect(val(local)).toBe(3)
-  expect(effectInputs).toEqual([])
+  expect(effectInputs).toEqual([3])
   expect(val(local)).toBe(3)
   expect(effectInputs).toEqual([3])
 
@@ -423,7 +439,7 @@ test.each([
 )
 
 test.each([
-  { name: '默认等值', options: {}, next: 1, expected: 9 },
+  { name: '默认等值', options: { equals: undefined }, next: 1, expected: 9 },
   {
     name: '自定义等值',
     options: { equals: (a: number, b: number) => a % 10 === b % 10 },

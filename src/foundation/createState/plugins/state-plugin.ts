@@ -1,5 +1,10 @@
+/**
+ * State 插件的定义与安装。
+ *
+ * 配置插件并为 State 安装附加能力。
+ */
 import { createSignal, untrack } from 'solid-js'
-import type { State } from '../state'
+import type { State } from '../core'
 
 /** 每个插件用当前 State 安装独立能力。 */
 export interface StatePluginContext<T> {
@@ -89,9 +94,8 @@ type DefinedStatePlugin<Config, Exec extends StatePluginExec, Controller> = {
 }
 
 /**
- * 用默认配置创建可直接安装的插件。withConfig 合并当前配置并创建新插件和 controller；
- * 宿主调用 exec 时，才会为该 State 创建附加成员。
- * 未指定 State 值类型时，exec 必须适用于各类 State；只接受某种值的插件应声明对应的 StatePluginContext。
+ * 定义可配置的 State 插件，exec 为每个实例提供附加成员。
+ * withConfig 创建独立配置；专用值类型由 StatePluginContext 声明。
  */
 export function defineStatePlugin<
   Config extends object,
@@ -184,17 +188,17 @@ export type InstalledPluginMembers<Value, Plugins extends StatePlugin<Value>[]> 
     ? StatePluginMembers<Value, First> & InstalledPluginMembers<Value, Rest>
     : unknown
 
-/** 注册完成值的变更监听，接收宿主实际提交的前后两项。 */
-type ObserveCommits<T> = (listener: (previous: T, current: T) => void) => void
+/** 注册完成值的变更监听，接收变化前后的值。 */
+type ObserveValueChanges<T> = (listener: (previous: T, current: T) => void) => void
 
 /**
  * 把插件生成的成员安装到原 State，保留成员的访问器等属性描述符。
- * 显式提供提交监听时，历史直接接收提交结果，安装插件不会读取待办值。
+ * 显式提供值变化监听时，历史直接接收变化结果，安装插件不会读取待办值。
  */
 export function installStatePlugins<T>(
   state: State<T>,
   plugins: StatePlugin<T>[],
-  observeCommits?: ObserveCommits<T>,
+  observeValueChanges?: ObserveValueChanges<T>,
 ): void {
   /** 本次安装共用的宿主上下文，插件通过它读取宿主和累积生效值。 */
   const context: StatePluginContext<T> = {
@@ -206,8 +210,8 @@ export function installStatePlugins<T>(
     /**
      * 读取该宿主的生效值并累积插件结果。
      */
-    trackChanges: observeCommits
-      ? (initial, reduce) => trackStateCommits(observeCommits, initial, reduce)
+    trackChanges: observeValueChanges
+      ? (initial, reduce) => accumulateValueChanges(observeValueChanges, initial, reduce)
       : (initial, reduce) => trackStateChanges(state.accessor, initial, reduce),
   }
 
@@ -218,34 +222,34 @@ export function installStatePlugins<T>(
 }
 
 /**
- * 累积宿主实际提交的前后值。读取累积结果时跟踪提交变化。
+ * 累积宿主变化前后的值。读取结果时跟踪值变化。
  */
-function trackStateCommits<T, R>(
-  observeCommits: ObserveCommits<T>,
+function accumulateValueChanges<T, R>(
+  observeValueChanges: ObserveValueChanges<T>,
   initial: R,
   reduce: (previous: T, current: T, result: R) => R,
 ): () => R {
-  /** 每次提交归约后的最新结果，供同步读取。 */
+  /** 每次值变化归约后的结果，供同步读取。 */
   let result = initial
 
-  /** 提交的响应式通知，读取端与结果保存在同一插件实例中。 */
-  const [trackCommit, notifyCommit] = createSignal(0, {
+  /** 值变化的响应式通知，读取端与结果保存在同一插件实例中。 */
+  const [readValueChanges, notifyValueChange] = createSignal(0, {
     equals: false,
     ownedWrite: true,
   })
 
-  observeCommits((previous, current) => {
+  observeValueChanges((previous, current) => {
     result = untrack(() => reduce(previous, current, result))
-    notifyCommit(0)
+    notifyValueChange(0)
   })
   return () => {
-    trackCommit()
+    readValueChanges()
     return result
   }
 }
 
 /**
- * 用已通过 State 相等判断的值计算插件结果，和当前 State 一起由 Solid 提交。
+ * 用已通过 State 相等判断的值计算插件结果，和当前 State 一起由 Solid 更新。
  * 每次计算返回完整快照，读取中断或仍在等待时保留上次结果。
  */
 function trackStateChanges<T, R>(
