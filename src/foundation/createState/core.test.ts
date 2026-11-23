@@ -369,7 +369,7 @@ test('首次读取前已被覆盖的初始化函数不为探查依赖而执行',
   expect(calls).toBe(0)
 })
 
-test('未激活的上游不传递更新，本地覆盖保留且不执行派生', () => {
+test('已知依赖在未读取时也传递更新，消费时才执行派生', () => {
   let mapped = 0
   const scope = createRoot(dispose => {
     const input = createState(1)
@@ -385,14 +385,40 @@ test('未激活的上游不传递更新，本地覆盖保留且不执行派生',
     scope.input.set(3)
     flush()
     expect(mapped).toBe(0)
-    expect(val(scope.local)).toBe(9)
-    expect(mapped).toBe(0)
+    expect(val(scope.local)).toBe(1)
+    expect(mapped).toBe(1)
   } finally {
     scope.dispose()
   }
 })
 
-test('构造已收集的依赖在激活后才登记待办，compute 不重跑', () => {
+test('下游和上游共享同一次更新的结果，不重复计算', async () => {
+  /** 上游待办产生的对象，用引用验证共享结果。 */
+  const result = { count: 2 }
+
+  /** 同一项业务更新只成功执行一次。 */
+  const update = vi.fn(() => result)
+
+  /** 两个下游都尚未读取的共享来源。 */
+  const input = createState({ count: 1 })
+
+  /** 第一个实际消费的下游。 */
+  const left = createState(input)
+
+  /** 之后消费同一份产物的下游。 */
+  const right = createState(input)
+
+  input.set(update)
+  flush()
+  expect(update).not.toHaveBeenCalled()
+  expect(val(left)).toBe(result)
+  expect(val(right)).toBe(result)
+  expect(val(input)).toBe(result)
+  expect(await slice(right)).toBe(result)
+  expect(update).toHaveBeenCalledTimes(1)
+})
+
+test('构造已收集的依赖直接登记待办，读取时执行 sideEffect 且 compute 不重跑', () => {
   /** 固定依赖来源。 */
   const input = createState(1)
 
@@ -402,24 +428,25 @@ test('构造已收集的依赖在激活后才登记待办，compute 不重跑', 
   /** 读取阶段使用固定构造结果。 */
   const sideEffect = vi.fn((s: number) => s * 2)
 
-  /** 尚未激活的节点。 */
+  /** 尚未消费读取阶段工作的节点。 */
   const node = createState(compute, sideEffect)
   expect(compute).toHaveBeenCalledTimes(1)
   node.set(9)
   input.set(3)
   flush()
-  expect(val(node)).toBe(9)
-  expect(sideEffect).not.toHaveBeenCalled()
-  expect(compute).toHaveBeenCalledTimes(1)
-  input.set(4)
-  flush()
   expect(sideEffect).not.toHaveBeenCalled()
   expect(val(node)).toBe(2)
   expect(sideEffect).toHaveBeenCalledTimes(1)
   expect(compute).toHaveBeenCalledTimes(1)
+  input.set(4)
+  flush()
+  expect(sideEffect).toHaveBeenCalledTimes(1)
+  expect(val(node)).toBe(2)
+  expect(sideEffect).toHaveBeenCalledTimes(2)
+  expect(compute).toHaveBeenCalledTimes(1)
 })
 
-test('构造计算消费另一个 State 后，该节点也开始响应依赖', () => {
+test('构造计算间接消费 State，后续依赖变化仍只在读取时计算', () => {
   /** 被构造计算读取的固定依赖。 */
   const input = createState(1)
 
@@ -1519,7 +1546,7 @@ test('异步映射的作用域释放后停止跟随来源与迟到结果', async
   expect(actions).toEqual([])
 })
 
-test('未激活的下游保留本地待办，首次读取不追补上游更新', () => {
+test('已知上游更新覆盖下游旧待办，读取时共享上游产物并消费后缀', () => {
   const calls: string[] = []
   let received: { n: number } | undefined
   const { upper, lower, dispose } = createRoot(dispose => {
@@ -1550,13 +1577,13 @@ test('未激活的下游保留本地待办，首次读取不追补上游更新',
     expect(calls).toEqual([])
 
     const result = val(lower)
-    expect(result).toEqual({ n: 209 })
+    expect(result).toEqual({ n: 14 })
     const original = val(upper)
     expect(original).toEqual({ n: 4 })
-    expect(received).toEqual({ n: 199 })
+    expect(received).toBe(original)
     expect(val(lower)).toBe(result)
     expect(val(upper)).toBe(original)
-    expect(calls).toEqual(['下游旧更新', '下游加十', '上游加一', '上游翻倍'])
+    expect(calls).toEqual(['上游加一', '上游翻倍', '下游加十'])
   } finally {
     dispose()
   }

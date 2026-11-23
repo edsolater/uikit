@@ -249,6 +249,7 @@ test('已有完成值的片段仍等待捕获待办，后续写入不进入旧�
   expect(val(node)).toBe(7)
   expect(await node).toBe(7)
 })
+/** val 在派生函数内仍读取同步完成值，slice 等待整份产物。 */
 test.each([true, false])(
   '首次映射可用上游当前完成值，片段仍等待新结果，提前声明 %s',
   async declareFirst => {

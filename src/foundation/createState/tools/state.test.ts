@@ -789,7 +789,7 @@ test('转换中的原生 signal 读取同样建立依赖，更新仍等到读取
     flush()
     expect(scope.mapper).toHaveBeenCalledTimes(1)
     expect(val(scope.mapped)).toBe(3)
-    expect(val(scope.local)).toBe(9)
+    expect(val(scope.local)).toBe(3)
     expect(scope.mapper).toHaveBeenCalledTimes(2)
 
     scope.base.set(4)

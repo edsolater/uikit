@@ -1,4 +1,10 @@
-/** 管理 State 的完成值、惰性更新和切片等待；待办公约见 {@link TodoStep}。 */
+/**
+ * State 实例的值与待办管理器。
+ *
+ * 保存接受值，协调写入、同步读取和完整切片。
+ *
+ * 让同步读取与异步切片共用同一份状态，后续写入不改动已有切片。
+ */
 import { EventEmitter, isFunction } from '@edsolater/fnkit'
 import {
   createSignal,
@@ -17,8 +23,8 @@ import {
 } from 'solid-js'
 import { isPromiseLike } from './promise-like'
 import type { Source } from './source'
-import { createTodoStepsManager, type TodoStepsManager, type TodoStep } from './state-steps'
-import { createAutoTrackRunner, collectStateDependency } from './auto-track-runner'
+import { createTodoStepsManager, type TodoStepsManager, type TodoStep, type StateProduct, type CompletedResult } from './state-steps'
+import { createAutoTrackRunner, collectStateDependency, readTrackedStateResult } from './auto-track-runner'
 
 /**
  * 判断是否为 State。
@@ -35,7 +41,7 @@ const unsettled = Symbol('state-unsettled')
 
 /** 实例的构造取值、读取来源和完成通知。 */
 type StateConstructorOptions = StateSolidjsOptions<any> & {
-  /** 供读取时消费的值或函数。 */
+  /** 普通值直接持有；函数与 State 输入等待读取。 */
   sideEffect: unknown
 
   /** 函数构造时执行一次；State 输入在每次读取工作中选定。 */
@@ -46,11 +52,17 @@ type StateConstructorOptions = StateSolidjsOptions<any> & {
 }
 
 /**
- * 保存当前值与待办；变化只登记，读取推进同步值，切片等待完整工作。
+ * 持有接受值与待办，函数更新按需执行，切片续接已选工作。
  */
 export class StateCore<T = any> implements PromiseLike<T> {
-  /** 当前已经完成的值。 */
-  #current: unknown = unsettled
+  /** Solid 原生调试、相等判断与写入作用域配置。 */
+  #stateSolidjsOptions: StateSolidjsOptions<any>
+
+  /** 创建时的 Solid 作用域。 */
+  #owner = getOwner()
+
+  /** 当前持有的成功步骤产物，完成的 undefined 也保存在 value 中。 */
+  #current: CompletedResult | typeof unsettled = unsettled
 
   /** 本次读取接管的这一批待办的执行管理器。 */
   #todoStepsManager: TodoStepsManager | undefined
@@ -67,17 +79,13 @@ export class StateCore<T = any> implements PromiseLike<T> {
   /** compute 与 sideEffect 的执行及依赖追踪器。 */
   #autoTrackRunner: ReturnType<typeof createAutoTrackRunner> | undefined
 
-  /** 相等判断、写入作用域与完成通知。 */
-  #stateSolidjsOptions: StateSolidjsOptions<any> & Pick<StateConstructorOptions, 'onValueChange'>
-
-  /** 创建时的 Solid 作用域。 */
-  #owner = getOwner()
-
   /**
-   * 函数 compute 构造时只计算一次；State 输入与 sideEffect 等实际读取。
+   * 函数 compute 构造时执行一次；普通 sideEffect 值直接覆盖，函数与 State 等待读取。
    */
   constructor(options: StateConstructorOptions) {
-    this.#stateSolidjsOptions = options
+    this.#stateSolidjsOptions = { name: options.name, equals: options.equals, ownedWrite: options.ownedWrite }
+    this.#onValueChange = options.onValueChange
+
     /** 首次读取的待办，与原生通知端共享列表。 */
     const initialTodoSteps = this.#todoSteps
     ;[this.#getTodoSteps, this.#setTodoSteps] = createSignal(initialTodoSteps, {
@@ -103,21 +111,21 @@ export class StateCore<T = any> implements PromiseLike<T> {
           value => {
             if (this.#current !== unsettled) return
             if (this.#todoStepsManager === initializationManager) this.#todoStepsManager = undefined
-            this.#storeCompletedResult(value)
+            this.#acceptCompletedResult({ value })
             this.#notifyReactiveConsumers()
           },
           () => {
             if (this.#current === unsettled) this.#notifyReactiveConsumers()
           },
         )
-      } else this.#current = computed
+      } else this.#current = { value: computed }
     }
     if (needsSideEffectExecution)
       initialTodoSteps.push(this.#autoTrackRunner!.createSideEffectTodoStep())
     else if (isPromiseLike(options.sideEffect))
       this.#todoStepsManager = this.#createTodoStepsManager([{ run: () => options.sideEffect }])
     else {
-      this.#current = options.sideEffect
+      this.#current = { value: options.sideEffect }
       this.#todoStepsManager = undefined
     }
     if (this.#owner) onCleanup(() => this.#subscriber.removeAllListeners())
@@ -154,10 +162,10 @@ export class StateCore<T = any> implements PromiseLike<T> {
       /** 当前完成值的相等规则。 */
       const equals = this.#stateSolidjsOptions.equals ?? isEqual
 
-      if (!hasPendingUpdates && this.#current !== unsettled && equals && equals(this.#current, dispatch)) return this
+      if (!hasPendingUpdates && this.#current !== unsettled && equals && equals(this.#current.value, dispatch)) return this
       this.#setTodoSteps(todoSteps => {
         this.#todoStepsManager = undefined
-        this.#storeCompletedResult(dispatch)
+        this.#acceptCompletedResult({ value: dispatch })
         todoSteps.length = 0
         return todoSteps
       })
@@ -168,19 +176,12 @@ export class StateCore<T = any> implements PromiseLike<T> {
   }
 
   /**
-   * 供 val 读取；业务观察者只依赖完成值，来源读取则接续本次完整输入。
+   * 供 val 读取同步完成值；读波内部也遵守同一读取语义。
    */
   _read = (): T => {
-    this.#autoTrackRunner?.activate()
-    if (collectStateDependency(this)) {
-      this.#todoStepsManager = untrack(() => this.#createTodoStepsManager(this.#todoSteps, this.#todoStepsManager))
-
-      /** 当前来源选定的上游工作。 */
-      const manager = this.#todoStepsManager
-      if (!manager) return this.#current as T
-      untrack(() => manager.advanceUntilPending())
-      return (manager.finished ? this.#current : manager.read()) as T
-    }
+    /** 当前读波已经选定的输入，不重新查询节点内容。 */
+    const tracked = readTrackedStateResult(this)
+    if (tracked) return tracked.value as T
     if (!getObserver()) return this.#readAvailableValue() as T
     this.#solidAccessor ??= runWithOwner(
       this.#owner,
@@ -206,31 +207,41 @@ export class StateCore<T = any> implements PromiseLike<T> {
 
     /** 本次选定的工作。 */
     const manager = this.#todoStepsManager
-    manager?.advanceUntilPending()
-    return this.#current !== unsettled ? this.#current : manager?.read()
+    if (manager) runWithOwner(null, () => untrack(() => manager.advanceUntilPending()))
+    return this.#current !== unsettled ? this.#current.value : manager?.read().value
   }
 
   /**
-   * 返回本次读取选中的一批待办及其异步结果的固定读端，供下游切片与 compute 等待；未选中时返回 undefined。
-   * 内部使用，取得读端不推进计算；一般业务通过 val／slice 读取。
+   * 接管当前待办并取得同步与完整读端，不执行业务计算。
+   */
+  _getReadProduct(): StateProduct {
+    this.#todoStepsManager = this.#createTodoStepsManager(this.#todoSteps, this.#todoStepsManager)
+    if (this.#todoStepsManager) return this.#todoStepsManager
+
+    /** 已无待办时的当前完成值。 */
+    const result = this.#current as CompletedResult
+    return { readCurrent: () => result, read: () => result, finished: true }
+  }
+
+  /**
+   * 取得本次完整产物的值读端，供构造计算等待；只选引用，不求值。
    */
   _getCompletionReader() {
     collectStateDependency(this)
     this.#todoStepsManager = this.#createTodoStepsManager(this.#todoSteps, this.#todoStepsManager)
-    return this.#todoStepsManager?.read
+
+    /** 本次已选中的同一份产物。 */
+    const product = this.#todoStepsManager
+    return product ? () => product.read().value : undefined
   }
 
   /**
    * 返回本次完整工作的 Promise，后续写入不改变这次选择。
    */
   _slice(): Promise<T> {
-    this.#autoTrackRunner?.activate()
-    /** 本次固定的完整读端。 */
-    const read = runWithOwner(null, () => {
-      this.#todoStepsManager = this.#createTodoStepsManager(this.#todoSteps, this.#todoStepsManager)
-      return this.#todoStepsManager?.read ?? (() => this.#current as T)
-    })
-    return runWithOwner(null, () => resolve(read as Accessor<T>))
+    /** 已选定的完整产物，后续写入不改选。 */
+    const product = runWithOwner(null, () => this._getReadProduct())
+    return runWithOwner(null, () => resolve(() => product.read().value as T))
   }
 
   /**
@@ -306,28 +317,42 @@ export class StateCore<T = any> implements PromiseLike<T> {
   }
 
   /**
-   * 将当前值与完成通知交给 TodoStepsManager，返回接管后的执行管理器，由调用处保存。
+   * 接管待办并接续旧工作，仅将仍属本 State 的结果交给接受规则。
    */
   #createTodoStepsManager(queuedTodoSteps: TodoStep[], previousManager?: TodoStepsManager) {
     return createTodoStepsManager(queuedTodoSteps, this.#current === unsettled ? undefined : this.#current, {
       owner: this.#owner,
       previousManager,
-      progress: (manager, value) => {
-        if (this.#todoStepsManager === manager) this.#storeCompletedResult(value)
+      completed: manager => {
+        if (this.#todoStepsManager === manager) {
+          this.#todoStepsManager = undefined
+          this.#notifyReactiveConsumers()
+        }
       },
+      acceptResult: (manager, result) => this.#todoStepsManager === manager ? this.#acceptCompletedResult(result) : result,
     })
   }
 
+  /** 接受值变化时的通知，不属于 Solid 原生配置。 */
+  #onValueChange: StateConstructorOptions['onValueChange']
+
   /**
-   * 保存变化后的完成值，交付此前值与新值。
+   * 按相等规则接受完成值，返回本 State 接受的产物。
    */
-  #storeCompletedResult(value: unknown) {
-    /** 完成值的相等规则。 */
+  #acceptCompletedResult(result: CompletedResult): CompletedResult {
+    if (this.#current === result) return result
+
+    /** 完成值的相等规则，不改变本次步骤的新归属。 */
     const equals = this.#stateSolidjsOptions.equals ?? isEqual
-    if (this.#current !== unsettled && equals && equals(this.#current, value)) return
-    /** 本次替换前的完成值。 */
+
+    /** 替换前已经接受的成功产物。 */
     const previous = this.#current
-    this.#current = value
-    if (previous !== unsettled) this.#stateSolidjsOptions.onValueChange?.(previous, value)
+    if (previous !== unsettled && equals && equals(previous.value, result.value)) {
+      this.#current = { value: previous.value }
+      return this.#current
+    }
+    this.#current = result
+    if (previous !== unsettled) this.#onValueChange?.(previous.value, result.value)
+    return result
   }
 }

@@ -219,7 +219,7 @@ test('直接 State 输入的产物不被后续写入改选', async () => {
 })
 
 test.each(['直接切片', '预读当前值'] as const)(
-  '%s 后尚未返回的原生来源恢复读取当前输入',
+  '%s 后已读取的 State 产物继续完成，后续覆盖只替换当前输入',
   async mode => {
     const request = Promise.withResolvers<number>()
     const input = createState(request.promise)
@@ -230,8 +230,8 @@ test.each(['直接切片', '预读当前值'] as const)(
     input.set(7)
     flush()
     request.resolve(3)
-    expect(await first).toBe(7)
-    expect(await second).toBe(7)
+    expect(await first).toBe(3)
+    expect(await second).toBe(3)
     expect(val(node)).toBe(7)
   },
 )
@@ -433,7 +433,7 @@ test('旧片段的 mapper 返回来源时，不接管当前节点的观察', asy
   expect(val(node)).toBe(21)
 })
 
-test('尚未成功返回的原生函数挂起后按当前分支恢复', async () => {
+test('闭包已读取的分支产物继续完成，当前节点跟随新分支', async () => {
   const request = Promise.withResolvers<number>()
   const selected = createState(true)
   const first = createState(request.promise)
@@ -444,7 +444,7 @@ test('尚未成功返回的原生函数挂起后按当前分支恢复', async ()
   flush()
   expect(val(node)).toBe(20)
   request.resolve(3)
-  expect(await part).toBe(20)
+  expect(await part).toBe(3)
   expect(val(node)).toBe(20)
   first.set(11)
   flush()

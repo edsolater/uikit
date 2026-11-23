@@ -7,7 +7,6 @@
  */
 import {
   createSignal,
-  getObserver,
   isDisposed,
   NotReadyError,
   runWithOwner,
@@ -27,29 +26,22 @@ import { isPromiseLike, readPromise } from './promise-like'
  * 每次登记最多执行一次；未读就被覆盖时可以不执行。
  * 追踪 Step 由 readOutcome 续接原生 NotReady，等待期间可重试，成功后复用结果。
  * 返回的 Promise 或 State 未完成时，后续步骤等待它完成。
- *
- * TodoStepsManager 只管理本次读取接管的这一批 TodoStep，保存进度、异步等待与结果。
- * 接管列表及绝对覆盖、相对衔接由 {@link createTodoStepsManager} 负责，不执行业务函数。
- * 坍缩形成当时步骤的完整产物，包含未完成的 Promise 与后续步骤。
- * val 读取同步完成部分，slice 等待完整产物；后续 set 不改变已交出的产物。
- *
- * @example
- * const manager = createTodoStepsManager(
- *   [{ run: previous => previous + 1 }, { run: previous => previous * 2 }],
- *   1,
- *   { owner: null, progress() {} },
- * )
- * manager?.read() // (1 + 1) * 2 = 4
- * manager?.read() // 4，复用结果，不重复调用 run
  */
 export type TodoStep = {
-  /** 让依赖更新优先于旧结果的失效通知。 */
-  dependency?: true
+  /** 读取阶段输入更新的步骤，优先于旧返回 State 的跟随待办。 */
+  isSideEffect?: true
 
   /** 替换此前的工作。 */
   absolute?: true
 
-  /** 续接原生等待，成功后复用步骤结果。 */
+  /**
+   * 读取本步同步完成的部分，与完整读取共享结果。
+   */
+  readCurrent?: () => NonNullable<TodoStep['outcome']>
+
+  /**
+   * 续接原生等待，成功后复用步骤结果。
+   */
   readOutcome?: () => NonNullable<TodoStep['outcome']>
 
   /**
@@ -62,30 +54,54 @@ export type TodoStep = {
     | {
         /** 函数返回的原始值，可能仍需等待。 */
         value: unknown
+
+        /** 原始 State 返回值所选的产物。 */
+        product?: StateProduct
+
+        /** Promise 已解析的同一份完成结果。 */
+        completed?: CompletedResult
       }
     | {
         /** 供后续读取原样抛出的错误。 */
         error: unknown
       }
+}
 
-  /** 读取返回 State 的本次结果，等待期间保持同一读端。 */
-  readCompletion?: Accessor<unknown>
+/** 一个成功步骤交付的完成值，引用代表这次产物。 */
+export type CompletedResult = {
+  /** 此次计算已经完成的值。 */
+  value: unknown
+}
+
+/** 一次读取选定的同步前缀与完整产物。 */
+export type StateProduct = {
+  /**
+   * 读取已完成部分，尚无完成值时传播 NotReady。
+   */
+  readCurrent: Accessor<CompletedResult>
+
+  /**
+   * 等待本次全部步骤完成。
+   */
+  read: Accessor<CompletedResult>
+
+  /** 是否已经完成本次全部步骤。 */
+  readonly finished: boolean
 }
 
 /**
- * 管理同一批 TodoStep 的执行对象，保存进度、异步等待与结果；公约见 {@link TodoStep}。
+ * 管理本次读取接管的步骤，保存同步前缀与完整产物；步骤公约见 {@link TodoStep}。
  */
-export type TodoStepsManager = {
-  /** 取得完整结果，未就绪时交给 Solid 等待。 */
-  read: Accessor<unknown>
+export type TodoStepsManager = StateProduct & {
+  /**
+   * 取得实际末步结果，供后续相对步骤续接，不受发布相等规则改写。
+   */
+  readExecutionResult: Accessor<CompletedResult>
 
   /**
    * 执行当前可完成的步骤，遇到异步等待即停。
    */
   advanceUntilPending(): void
-
-  /** 是否已完成全部步骤。 */
-  readonly finished: boolean
 }
 
 /**
@@ -99,18 +115,32 @@ type TodoStepsManagerOptions = {
   previousManager?: TodoStepsManager
 
   /**
-   * 报告每步的完成值及原始返回值。
+   * 全部步骤完成后释放宿主持有的工作引用。
    */
-  progress(manager: TodoStepsManager, value: unknown, stepResult: unknown): void
+  completed?(manager: TodoStepsManager): void
+
+  /**
+   * 交付成功步骤，返回宿主按相等规则接受的产物。
+   */
+  acceptResult(manager: TodoStepsManager, result: CompletedResult): CompletedResult
 }
 
 /**
  * 接管并清空 TodoStep 列表；绝对更新另起工作，相对更新接续当前工作；不执行业务。
  * 返回创建后的执行记录；登记列表为空时返回当前工作。
+ *
+ * @example
+ * const manager = createTodoStepsManager(
+ *   [{ run: previous => previous + 1 }, { run: previous => previous * 2 }],
+ *   { value: 1 },
+ *   { owner: null, acceptResult(_manager, result) { return result } },
+ * )
+ * manager?.read().value // (1 + 1) * 2 = 4
+ * manager?.read().value // 4，复用同一步骤的完成产物
  */
 export function createTodoStepsManager(
   queuedTodoSteps: TodoStep[],
-  start: unknown,
+  start: CompletedResult | undefined,
   options: TodoStepsManagerOptions,
 ): TodoStepsManager | undefined {
   if (!queuedTodoSteps.length) return options.previousManager
@@ -124,8 +154,11 @@ export function createTodoStepsManager(
   /** 定位下一个待完成步骤。 */
   let cursor = 0
 
-  /** 供下一步更新使用的完成值。 */
-  let value = start
+  /** 本 State 按相等规则接受的同步前缀。 */
+  let acceptedResult = start
+
+  /** 实际前步的成功产物，供发布和后续相对函数使用。 */
+  let lastStepResult: CompletedResult | undefined
 
   /** 是否已取得执行起点。 */
   let started = false
@@ -142,11 +175,57 @@ export function createTodoStepsManager(
     | undefined
 
   /**
+   * 同一输入只发布一次，保留宿主接受的当前值与最新步骤归属。
+   */
+  function acceptStepResult(input: CompletedResult) {
+    if (input === lastStepResult) return
+    lastStepResult = input
+    acceptedResult = options.acceptResult(manager, input)
+  }
+
+  /**
+   * 解开本次步骤的结果，State 两种读端共享已选产物。
+   */
+  function readStepResult(outcome: NonNullable<TodoStep['outcome']>, phase: 'current' | 'complete'): CompletedResult {
+    if ('error' in outcome) throw outcome.error
+    if (isState(outcome.value)) {
+      outcome.product ??= outcome.value._getReadProduct()
+      return phase === 'current' ? outcome.product.readCurrent() : outcome.product.read()
+    }
+    if (isPromiseLike(outcome.value)) {
+      /** 同一请求解析后的成功产物。 */
+      const value = readPromise(outcome.value)
+      return outcome.completed ??= { value }
+    }
+    return outcome
+  }
+
+  /**
+   * 保存单步原始结果或错误；追踪读取的 NotReady 留待续接。
+   */
+  function readStepOutcome(step: TodoStep, previous: CompletedResult | undefined): NonNullable<TodoStep['outcome']> {
+    if (step.outcome) return step.outcome
+    try {
+      step.outcome = step.readOutcome
+        ? step.readOutcome()
+        : {
+            value: untrack(() =>
+              runWithOwner(options.owner && !isDisposed(options.owner) ? options.owner : null, () => step.run(previous?.value)),
+            ),
+          }
+    } catch (error) {
+      if (step.readOutcome && error instanceof NotReadyError) throw error
+      step.outcome = { error }
+    }
+    return step.outcome
+  }
+
+  /**
    * 按序执行待办并返回最后的完成值。
    */
-  function advance(): unknown {
+  function advance(): CompletedResult {
     if (!started) {
-      value = previousManager ? previousManager.read() : start
+      acceptedResult = previousManager ? previousManager.readExecutionResult() : start
       previousManager = undefined
       start = undefined
       started = true
@@ -155,62 +234,67 @@ export function createTodoStepsManager(
       /** 当前待处理的步骤。 */
       const step = todoSteps[cursor]
 
-      if (!step.outcome) {
+      if (step.readCurrent && !step.outcome) {
         try {
-          step.outcome = step.readOutcome
-            ? step.readOutcome()
-            : {
-                value: untrack(() =>
-                  runWithOwner(options.owner && !isDisposed(options.owner) ? options.owner : null, () =>
-                    step.run(value),
-                  ),
-                ),
-              }
+          acceptStepResult(readStepResult(step.readCurrent(), 'current'))
         } catch (error) {
-          /** 是否仍在续接原生异步读取。 */
-          const isWaitingForNativeRead = step.readOutcome && error instanceof NotReadyError
-
-          if (isWaitingForNativeRead) throw error
-          step.outcome = { error }
+          if (!(error instanceof NotReadyError)) throw error
         }
       }
-      if ('error' in step.outcome) {
-        failure = step.outcome
+
+      /** 本步至多一次成功求值的原始结果。 */
+      const outcome = readStepOutcome(step, lastStepResult ?? acceptedResult)
+      if ('error' in outcome) {
+        failure = outcome
         throw failure.error
       }
 
-      /** 供读取或等待的步骤结果。 */
-      const stepResult = step.outcome.value
-
       try {
-        if (isState(stepResult)) {
-          step.readCompletion ??= stepResult._getCompletionReader()
-          value = step.readCompletion ? step.readCompletion() : stepResult._read()
-        } else if (isPromiseLike(stepResult)) {
-          /** 等待完成的 Promise。 */
-          const pending = stepResult
-          value = getObserver() ? readPromise(pending) : runWithOwner(null, () => readPromise(pending))
-        } else value = stepResult
+        acceptStepResult(readStepResult(outcome, 'complete'))
       } catch (error) {
         if (!(error instanceof NotReadyError)) failure = { error }
         throw error
       }
       cursor++
-      options.progress(manager, value, stepResult)
     }
     if (!finished) {
       finished = true
       todoSteps.length = 0
       cursor = 0
+      options.completed?.(manager)
     }
-    return value
+    return acceptedResult!
   }
 
-  /** 供 Solid 按需读取完整结果。 */
-  const read = runWithOwner(null, () => createSignal(() => advance(), { lazy: true })[0])
+  /** 首次真实读取才建立的原生完成读端。 */
+  let completeRead: Accessor<CompletedResult> | undefined
+
+  /**
+   * 读取完整产物；登记和传播引用不创建原生计算。
+   */
+  function read() {
+    completeRead ??= runWithOwner(options.owner, () => createSignal(() => advance())[0])
+    return completeRead()
+  }
 
   /** 供宿主读取结果和完成状态。 */
   const manager: TodoStepsManager = {
+    /**
+     * 等到实际末步完成，保持相对更新的真实输入。
+     */
+    readExecutionResult() {
+      read()
+      return (lastStepResult ?? acceptedResult)!
+    },
+
+    /**
+     * 取得同步前缀，不让 pending 抹掉已有完成值。
+     */
+    readCurrent() {
+      manager.advanceUntilPending()
+      return acceptedResult ?? read()
+    },
+
     /** 按需读取完整结果。 */
     read,
 
@@ -226,7 +310,7 @@ export function createTodoStepsManager(
      */
     advanceUntilPending() {
       try {
-        advance()
+        read()
       } catch (error) {
         if (failure) throw failure.error
         if (!(error instanceof NotReadyError)) throw error
