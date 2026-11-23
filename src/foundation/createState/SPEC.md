@@ -196,8 +196,8 @@ StateSolidjsOptions 提供 name、equals、ownedWrite。State.unobserved 与 Sta
 插件直接使用的原生 Signal.loadingValue 不受影响。
 
 已有完成值时，val 继续交付可完成前缀，slice 等待本次选定的全部工作。
-当前 `isPending(node.accessor)` 不报告这种保留前缀的后续等待，项目生产代码没有消费此入口；
-对应浏览器测试保留原断言并失败。首次无完成值仍抛原生 NotReady，由 Loading 接管。
+`isPending(node.accessor)` 随请求进入等待和完成，即使界面显示的值始终相同。
+首次读取尚无完成值时抛出原生 NotReady，由 Loading 接管。
 原生闭包失效后尚未读取便绝对覆盖的互操作边界，仍保留一项 TODO。
 
 运行验证证据见以下日志，未支持的行为仍按已知边界记录。

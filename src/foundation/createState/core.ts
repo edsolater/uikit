@@ -11,7 +11,6 @@ import {
   getObserver,
   getOwner,
   isEqual,
-  latest,
   onCleanup,
   NotReadyError,
   resolve,
@@ -173,17 +172,31 @@ export class StateCore<T = any> implements PromiseLike<T> {
     /** 当前读波已经选定的输入，不重新查询节点内容。 */
     const tracked = readTrackedStateResult(this)
     if (tracked) return tracked.value as T
-    if (!getObserver()) return this.#readAvailableValue() as T
-    this.#solidAccessor ??= runWithOwner(
-      this.#owner,
-      () =>
-        createSignal(() => this.#readAvailableValue(), {
-          name: this.#stateSolidjsOptions.name,
-          equals: this.#stateSolidjsOptions.equals,
-          lazy: true,
-        })[0],
-    )
-    return latest(this.#solidAccessor) as T
+    if (!this.#solidAccessor && !getObserver()) return this.#readAvailableValue() as T
+    this.#solidAccessor ??= runWithOwner(this.#owner, () => {
+      /** 界面显示的最新同步值。 */
+      const [readCurrentValue] = createSignal(() => this.#readAvailableValue(), {
+        name: this.#stateSolidjsOptions.name,
+        equals: this.#stateSolidjsOptions.equals,
+        lazy: true,
+      })
+      /** 向 Solid 报告同一批待办的等待和完成，即使显示值相同。 */
+      const [readCompletion] = createSignal(() => {
+        this.#getTodoSteps()
+        const current = readCurrentValue()
+        return this.#todoStepsManager ? this.#todoStepsManager.read().value : current
+      }, { lazy: true })
+      return () => {
+        const current = readCurrentValue()
+        try {
+          readCompletion()
+        } catch (error) {
+          if (!(error instanceof NotReadyError)) throw error
+        }
+        return current
+      }
+    })
+    return this.#solidAccessor() as T
   }
 
   /** 完成值的原生响应式读端。 */

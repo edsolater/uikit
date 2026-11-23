@@ -76,6 +76,22 @@ test('已有显示遇到新请求时保持当前值，请求完成后更新界�
   expect(await node).toBe('新值')
 })
 
+test('等待状态随请求变化，即使界面始终显示同一个值', async () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  const node = createState(1)
+  const request = Promise.withResolvers<number>()
+  dispose = render(() => (
+    <section>{isPending(node.accessor) ? '等待' : '就绪'}：{val(node)}</section>
+  ), host)
+  expect(host.textContent).toBe('就绪：1')
+  node.set(request.promise)
+  flush()
+  expect(host.textContent).toBe('等待：1')
+  request.resolve(1)
+  await slice(node)
+  await expect.poll(() => host.textContent).toBe('就绪：1')
+})
+
 test('JSX 与手动读取共享已完成映射，不重复执行业务函数', async () => {
   const host = document.body.appendChild(document.createElement('main'))
   const count = createState(2)

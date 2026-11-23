@@ -1671,7 +1671,7 @@ test('原生信号更新只登记函数待办，读时才计算并复用成功�
   }
 })
 
-test.todo('原生闭包失效尚未消费时再绝对覆盖，后续原生更新仍能重新接管', () => {
+test('本地值覆盖未读待办后，下次读取仍跟随原生信号的新变化', () => {
   let calls = 0
   const scope = createRoot(dispose => {
     const [input, setInput] = createSignal(1)
