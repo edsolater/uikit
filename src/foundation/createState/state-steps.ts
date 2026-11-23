@@ -30,7 +30,8 @@ import { isPromiseLike, readPromise } from './promise-like'
  *
  * TodoStepsManager 只管理本次读取接管的这一批 TodoStep，保存进度、异步等待与结果。
  * 接管列表及绝对覆盖、相对衔接由 {@link createTodoStepsManager} 负责，不执行业务函数。
- * 后续登记不进入已有管理器；已有 slice 继续原工作，后来的 set 不改变它选定的列表。
+ * 坍缩形成当时步骤的完整产物，包含未完成的 Promise 与后续步骤。
+ * val 读取同步完成部分，slice 等待完整产物；后续 set 不改变已交出的产物。
  *
  * @example
  * const manager = createTodoStepsManager(

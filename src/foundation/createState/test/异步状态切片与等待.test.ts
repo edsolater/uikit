@@ -199,6 +199,25 @@ test('pending 根节点片段固定原 Promise，后续写入留在当前节点'
   expect(val(node)).toBe(7)
 })
 
+test('直接 State 输入的产物不被后续写入改选', async () => {
+  /** 尚未完成的上游请求。 */
+  const request = Promise.withResolvers<number>()
+
+  /** 直接传入的上游节点。 */
+  const input = createState(request.promise)
+
+  /** 跟随上游的独立节点。 */
+  const node = createState(input)
+
+  /** 已经交出的上游当次产物。 */
+  const first = slice(node)
+  input.set(7)
+  flush()
+  request.resolve(3)
+  expect(await first).toBe(3)
+  expect(val(node)).toBe(7)
+})
+
 test.each(['直接切片', '预读当前值'] as const)(
   '%s 后尚未返回的原生来源恢复读取当前输入',
   async mode => {
@@ -231,6 +250,84 @@ test('显式 mapper 的并行片段固定原上游队列', async () => {
   expect(await second).toBe(6)
   expect(val(node)).toBe(14)
   expect(mapper).toHaveBeenCalledTimes(2)
+})
+
+test.each([
+  { pendingFirst: false, useTool: false },
+  { pendingFirst: true, useTool: false },
+  { pendingFirst: false, useTool: true },
+  { pendingFirst: true, useTool: true },
+])('数组输入选定当次产物，等待项在首位$pendingFirst，使用state工具$useTool', async ({ pendingFirst, useTool }) => {
+  /** 同步输入在切片时已有的值。 */
+  const current = createState(1)
+
+  /** 同一批输入中尚未完成的请求。 */
+  const request = Promise.withResolvers<number>()
+
+  /** 由请求提供的异步输入。 */
+  const pending = createState(request.promise)
+
+  /** 两种顺序都必须在首次消费时选定全部输入。 */
+  const inputs = pendingFirst ? [pending, current] as const : [current, pending] as const
+
+  /** 输入完成后只执行一次的组合计算。 */
+  const sideEffect = vi.fn(([a, b]: readonly [number, number]) => a + b)
+
+  /** 组合输入的当前节点。 */
+  const node = useTool ? state(inputs, sideEffect) : createState(inputs, sideEffect)
+
+  /** 已交出的当次完整产物。 */
+  const first = slice(node)
+  current.set(7)
+  flush()
+  expect(sideEffect).not.toHaveBeenCalled()
+  request.resolve(3)
+  expect(await first).toBe(4)
+  expect(val(node)).toBe(10)
+  expect(sideEffect).toHaveBeenCalledTimes(2)
+})
+
+test('State 数组读取不覆盖函数 compute 的一次构造结果', async () => {
+  /** 构造时先交付的完成值。 */
+  const compute = vi.fn(() => 1)
+
+  /** 数组中仍在等待的输入。 */
+  const request = Promise.withResolvers<number>()
+
+  /** 读取阶段等待数组，不重跑构造计算。 */
+  const node = createState(compute, [createState(request.promise)] as const)
+  expect(compute).toHaveBeenCalledTimes(1)
+  expect(val(node)).toBe(1)
+
+  /** 数组所选的完整产物。 */
+  const first = slice(node)
+  request.resolve(3)
+  expect(await first).toEqual([3])
+  expect(val(node)).toEqual([3])
+  expect(compute).toHaveBeenCalledTimes(1)
+})
+
+test('异步输入完成后返回 State，后续跟随不重跑转换', async () => {
+  /** 尚未完成的明确输入。 */
+  const request = Promise.withResolvers<number>()
+
+  /** 转换返回的节点。 */
+  const returned = createState(10)
+
+  /** 只在输入完成后执行的转换。 */
+  const sideEffect = vi.fn(() => returned)
+
+  /** 持续跟随输入及其返回值的节点。 */
+  const node = state(createState(request.promise), sideEffect)
+
+  /** 当前完整产物，不等待之后的返回值更新。 */
+  const first = slice(node)
+  request.resolve(3)
+  expect(await first).toBe(10)
+  returned.set(11)
+  flush()
+  expect(val(node)).toBe(11)
+  expect(sideEffect).toHaveBeenCalledTimes(1)
 })
 
 test('原生来源等待完成后生成对象，并行片段共享成功结果', async () => {

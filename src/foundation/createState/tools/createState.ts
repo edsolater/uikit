@@ -5,7 +5,7 @@
  * 后续按需计算、写入与切片由 State 实例承担。
  */
 import { installStatePlugins, type InstalledPluginMembers, type StatePlugin } from '../plugins/state-plugin'
-import { val, type Val } from '../read'
+import type { Val } from '../read'
 import type { Source } from '../source'
 import { StateCore, isState, type StateSolidjsOptions } from '../core'
 import { isFunction, isObjectLiteral } from '@edsolater/fnkit'
@@ -281,35 +281,33 @@ export function createState(first?: unknown, second?: unknown, third?: CreateSta
   let computed: unknown
 
   /** compute 参数先在追踪语境取得，用户函数自身不登记额外依赖。 */
-  const shouldBindComputedValue = isFunction(sideEffect) && (liveCompute || initialize)
+  const shouldBindComputedValue = isFunction(sideEffect) && initialize
 
   /** 智能参数识别的结果交给既有 Core 对象配置入口。 */
   const coreOptions = {
     name,
     equals,
     ownedWrite,
-    ...(initialize
-      ? {
-          compute: () => {
-            computed = initialize()
-            return computed
-          },
-        }
-      : {}),
+    ...(liveCompute
+      ? { compute: liveCompute }
+      : initialize
+        ? {
+            compute: () => {
+              computed = initialize()
+              return computed
+            },
+          }
+        : {}),
     sideEffect: shouldBindComputedValue
       ? () => {
-          /** 本次完整输入或固定构造结果；异步等待保留原生追踪。 */
+          /** 固定构造结果；异步等待沿用同一请求。 */
           let computeValue = computed
 
-          if (isState(liveCompute)) computeValue = val(liveCompute)
-          else if (liveCompute) computeValue = liveCompute.map(node => val(node))
-          else if (isPromiseLike(computed)) computeValue = readPromise(computed)
+          if (isPromiseLike(computed)) computeValue = readPromise(computed)
 
           return untrackStateReads(() => sideEffect(computeValue))
         }
-      : Array.isArray(sideEffect) && sideEffect.every(isState)
-        ? () => sideEffect.map(node => val(node))
-        : sideEffect,
+      : sideEffect,
   }
 
   if (!plugin?.length) return createStateProxy(new StateCore(coreOptions))

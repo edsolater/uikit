@@ -38,8 +38,8 @@ type StateConstructorOptions = StateSolidjsOptions<any> & {
   /** 供读取时消费的值或函数。 */
   sideEffect: unknown
 
-  /** 提供构造结果，构造时只调用一次。 */
-  compute?: Accessor<unknown>
+  /** 函数构造时执行一次；State 输入在每次读取工作中选定。 */
+  compute?: Accessor<unknown> | StateCore | readonly StateCore[]
 
   /** 当内部已解析的持有值替换时调用。 */
   onValueChange?: (previous: any, current: any) => void
@@ -74,7 +74,7 @@ export class StateCore<T = any> implements PromiseLike<T> {
   #owner = getOwner()
 
   /**
-   * 构造值只计算一次；来源工作先登记，等实际读取再执行。
+   * 函数 compute 构造时只计算一次；State 输入与 sideEffect 等实际读取。
    */
   constructor(options: StateConstructorOptions) {
     this.#stateSolidjsOptions = options
@@ -85,10 +85,14 @@ export class StateCore<T = any> implements PromiseLike<T> {
       ownedWrite: options.ownedWrite,
     })
 
-    /** 是否有需要按来源规则准备的输入。 */
-    const needTrack = isState(options.sideEffect) || isFunction(options.sideEffect) || options.compute
-    if (needTrack) this.#autoTrackRunner = this.#createAutoTrackRunner(options.sideEffect, options.compute)
-    if (options.compute) {
+    /** 读取时消费的 State、State 数组或函数。 */
+    const needsSideEffectExecution =
+      isState(options.sideEffect) ||
+      isFunction(options.sideEffect) ||
+      (Array.isArray(options.sideEffect) && options.sideEffect.every(isState))
+    if (needsSideEffectExecution || options.compute)
+      this.#autoTrackRunner = this.#createAutoTrackRunner(options.sideEffect, options.compute)
+    if (isFunction(options.compute)) {
       /** 一次构造结果，可能尚在等待。 */
       const computed = this.#autoTrackRunner!.computeResult
       if (isPromiseLike(computed)) {
@@ -108,7 +112,7 @@ export class StateCore<T = any> implements PromiseLike<T> {
         )
       } else this.#current = computed
     }
-    if (isState(options.sideEffect) || isFunction(options.sideEffect))
+    if (needsSideEffectExecution)
       initialTodoSteps.push(this.#autoTrackRunner!.createSideEffectTodoStep())
     else if (isPromiseLike(options.sideEffect))
       this.#todoStepsManager = this.#createTodoStepsManager([{ run: () => options.sideEffect }])
@@ -273,7 +277,7 @@ export class StateCore<T = any> implements PromiseLike<T> {
   /**
    * 创建 compute 与 sideEffect 的执行及依赖追踪器，接入队列和完成通知。
    */
-  #createAutoTrackRunner(sideEffect: unknown, compute?: Accessor<unknown>) {
+  #createAutoTrackRunner(sideEffect: unknown, compute?: StateConstructorOptions['compute']) {
     return createAutoTrackRunner({
       sideEffect,
       compute,

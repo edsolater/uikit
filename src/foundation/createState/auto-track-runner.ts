@@ -5,7 +5,7 @@
  *
  * 来源与返回 State 各自登记后续待办，原生观察交给 Solid。
  */
-import { type Subscription } from '@edsolater/fnkit'
+import { isFunction, type Subscription } from '@edsolater/fnkit'
 import {
   createEffect,
   createRoot,
@@ -59,8 +59,8 @@ type AutoTrackRunnerOptions = {
   /** 供实际读取时消费的来源。 */
   sideEffect: unknown
 
-  /** 构造时只执行一次的计算。 */
-  compute?: Accessor<unknown>
+  /** 一次构造计算，或每次工作选定的 State 输入。 */
+  compute?: Accessor<unknown> | StateCore | readonly StateCore[]
 
   /** 来源执行所属的 Solid 作用域。 */
   owner: Owner | null
@@ -112,6 +112,19 @@ function disposeCompletedTracking(tracking?: Tracking) {
 }
 
 /**
+ * 选定 State 当时的完整产物；同步值也保留本次结果。
+ */
+function selectInputReader(input: StateCore): Accessor<unknown> {
+  /** 已接管步骤的固定完成读端。 */
+  const read = input._getCompletionReader()
+  if (read) return read
+
+  /** 没有待办时已经完成的当下值。 */
+  const value = input._read()
+  return () => value
+}
+
+/**
  * 执行业务并收集本次直属 State，结束后恢复外层收集。
  */
 function runWithTracking<T>(run: () => T, states: Set<StateCore>): T {
@@ -138,9 +151,24 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
   /** 当前成功返回 State 的读取。 */
   let returnedStateTracking: Tracking | undefined
 
+  /** 一次构造计算，或持续提供输入的 State。 */
+  const compute = options.compute
+
+  /** 持续 compute 优先，否则消费直接给定的读取输入。 */
+  const stateInput = isState(compute) || Array.isArray(compute) ? compute : options.sideEffect
+
+  /** 每次工作选定的 State 输入，单项和数组遵循同一规则。 */
+  const inputStates = isState(stateInput)
+    ? [stateInput]
+    : Array.isArray(stateInput) && stateInput.every(isState)
+      ? stateInput
+      : undefined
+
   /** 构造计算的同一份结果，Promise 不重新创建。 */
-  const computeResult = options.compute ? untrack(() => runWithTracking(options.compute!, fixedDependencies)) : undefined
-  if (isState(options.sideEffect)) fixedDependencies.add(options.sideEffect)
+  const computeResult = isFunction(compute)
+    ? untrack(() => runWithTracking(compute, fixedDependencies))
+    : undefined
+  if (inputStates) inputStates.forEach(state => fixedDependencies.add(state))
 
   /** 是否已经开始读取，激活后响应固定依赖。 */
   let activated = false
@@ -244,12 +272,32 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
    * 登记来源求值；返回 State 后继续跟随它，不重放来源函数。
    */
   function createSideEffectTodoStep(): TodoStep {
+    /** 本步消费的读取阶段输入。 */
+    const sideEffect = options.sideEffect
+
     /** 来源成功返回 State 后的独立读取。 */
     let returnedTodoStep: TodoStep | undefined
 
+    /** 本次来源选中的全部输入产物，后续恢复不改选。 */
+    let inputReaders: Accessor<unknown>[] | undefined
+
+    /**
+     * 读取本次输入产物，再调用 sideEffect，保留其原始返回值。
+     */
+    function readSideEffect() {
+      if (!inputStates) return isFunction(sideEffect) ? sideEffect() : sideEffect
+      inputReaders ??= inputStates.map(selectInputReader)
+
+      /** State 数组按原顺序组合完成值。 */
+      const input = Array.isArray(compute) || Array.isArray(sideEffect)
+        ? inputReaders.map(read => read())
+        : inputReaders[0]()
+      return isFunction(sideEffect) ? untrackStateReads(() => sideEffect(input)) : input
+    }
+
     /** 本次来源求值；消费时替换旧来源及其返回值观察。 */
     const todoStep = createTrackedTodoStep(
-      () => (typeof options.sideEffect === 'function' ? options.sideEffect() : options.sideEffect),
+      readSideEffect,
       tracking => {
         disposeCompletedTracking(sideEffectTracking)
         sideEffectTracking = tracking
