@@ -189,6 +189,7 @@ _getCompletionReader 读端保留原生等待与错误，供内部续接同一�
 
 来源和相对更新使用同一种步骤协议。通知只登记工作，读取时才推进；工具层的映射先转换成普通 sideEffect。
 尚无完成值以内部 `unsettled` Symbol 表示，完成为 `undefined` 是有效结果。
+current 直接保存完成值。CompletedResult 是供步骤和依赖复用判断使用的稳定产物记录，按需建立，不承担未就绪判断。
 
 ## 选项与已知边界
 
@@ -353,6 +354,20 @@ State<T> 的 T 表达完成值，State.then 选定并立即消费切片。直接
 
 业务代码创建状态节点统一使用 `createState`，不直接使用 Solid 的 `createSignal`。Foundation 内部可以使用 `createSignal` 实现响应式能力。
 业务用 `val(upstream)` 读取上游 State。切换分支后，下游只跟随当前分支实际读取的 State。组件基础设施读取的响应式 Props 仍可携带 Solid 原生依赖。
+
+第三方已经提供 accessor／setter 时，通过胶水工具接入 State。
+
+```ts
+const count = createStateFromSignal(readCount, setCount)
+val(count) // 读取第三方当前值。
+count.set(n => n + 1) // 在 State 中计算，再把完成值交给第三方 setter。
+const status = createStateFromAccessor(readStatus)
+val(status) // 跟随只读来源。
+```
+
+`collapse()` 手动推进当前待办，返回当前同步完成值。val 读取时自动坍缩；重复坍缩复用已完成的步骤，遇到异步等待时保留当前完成值。首次尚无完成值时传播原生 NotReady。
+`createStateFromSignal` 使用 State 的 set 登记写入，随即调用 collapse，将当前完成值交给第三方 setter。相对函数由 State 执行一次，第三方接收计算结果。等待中的步骤仍按 State 的同步前缀语义处理。
+`createStateFromSignal` 的 accessor 与 setter 均为必填。`createStateFromAccessor` 显式传入空 setter 复用同一实现；仍返回普通 State，本地 set 不写回第三方，后续来源变化会覆盖本地值。两者均在消费时读取来源，第三方继续持有原始数据。
 
 ## 原生异步接入边界
 

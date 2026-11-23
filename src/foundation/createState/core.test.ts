@@ -23,6 +23,36 @@ import type { State } from './index'
 import { stateHistoryStack } from './plugins/stateHistoryStack'
 import type { Source } from './source'
 
+test('set 保持惰性，手动 collapse 与读取共享一次计算', () => {
+  /** 持有待办但尚未消费的节点。 */
+  const node = createState(1)
+
+  /** 检查本次更新仅计算一次。 */
+  const increment = vi.fn((n: number) => n + 1)
+  node.set(increment)
+  expect(increment).not.toHaveBeenCalled()
+  expect(node.collapse()).toBe(2)
+  expect(node.collapse()).toBe(2)
+  expect(val(node)).toBe(2)
+  expect(increment).toHaveBeenCalledTimes(1)
+})
+
+test('手动 collapse 停在异步阻挡处，slice 继续等待完整结果', async () => {
+  /** 阻挡后续更新的请求。 */
+  const request = Promise.withResolvers<number>()
+
+  /** 同步前缀与异步后缀属于同一节点。 */
+  const node = createState(1)
+  node.set(n => n + 1).set(() => request.promise).set(n => n + 1)
+  expect(node.collapse()).toBe(2)
+  expect(val(node)).toBe(2)
+  /** 保留当前整份工作。 */
+  const complete = slice(node)
+  request.resolve(10)
+  expect(await complete).toBe(11)
+  expect(node.collapse()).toBe(11)
+})
+
 test('构造计算执行一次，普通值在返回实例前覆盖构造结果', () => {
   /** 构造计算读取的上游状态。 */
   const count = createState(3)

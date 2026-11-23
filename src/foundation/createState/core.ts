@@ -70,8 +70,11 @@ export class StateCore<T = any> implements PromiseLike<T> {
   /** 创建时的 Solid 作用域。 */
   #owner = getOwner()
 
-  /** 当前持有的成功步骤产物，完成的 undefined 也保存在 value 中。 */
-  #current: CompletedResult | typeof unsettled = unsettled
+  /** 当前完成值；unsettled 表示尚无完成值，undefined 是有效值。 */
+  #current: T | typeof unsettled = unsettled
+
+  /** 供读取波共享的完成产物身份，避免同一步骤被下游重复计算。 */
+  #completedResult: CompletedResult | undefined
 
   /** 本次读取接管的这一批待办的执行管理器。 */
   #todoStepsManager: TodoStepsManager | undefined
@@ -111,14 +114,14 @@ export class StateCore<T = any> implements PromiseLike<T> {
       const computed = this.#autoTrackRunner!.computeResult
       if (isPromiseLike(computed))
         this.#todoStepsManager = this.#createTodoStepsManager([{ outcome: { value: computed } }])
-      else this.#current = { value: computed }
+      else this.#current = computed as T
     }
     if (needsSideEffectExecution)
       this.#todoSteps.push(this.#autoTrackRunner!.createSideEffectTodoStep())
     else if (isPromiseLike(options.sideEffect))
       this.#todoStepsManager = this.#createTodoStepsManager([{ outcome: { value: options.sideEffect } }], this.#todoStepsManager)
     else {
-      this.#current = { value: options.sideEffect }
+      this.#current = options.sideEffect as T
       this.#todoStepsManager = undefined
     }
     if (this.#owner) onCleanup(() => this.#subscriber?.removeAllListeners())
@@ -156,7 +159,7 @@ export class StateCore<T = any> implements PromiseLike<T> {
       /** 未接管的步骤或尚未完成的当次工作。 */
       const hasPendingUpdates = this.#todoSteps.length > 0 || this.#todoStepsManager?.finished === false
 
-      if (!hasPendingUpdates && this.#current !== unsettled && this.#valuesEqual(this.#current.value, dispatch)) return this
+      if (!hasPendingUpdates && this.#current !== unsettled && this.#valuesEqual(this.#current, dispatch)) return this
       this.#setTodoSteps(todoSteps => {
         this.#autoTrackRunner?.releaseSideEffectStep()
         this.#todoStepsManager = undefined
@@ -177,7 +180,7 @@ export class StateCore<T = any> implements PromiseLike<T> {
     /** 当前读波已经选定的输入，不重新查询节点内容。 */
     const tracked = readTrackedStateResult(this)
     if (tracked) return tracked.value as T
-    if (!this.#solidAccessor && !getObserver()) return this.#readCurrentResult().value as T
+    if (!this.#solidAccessor && !getObserver()) return this.collapse()
     this.#solidAccessor ??= runWithOwner(this.#owner, () =>
       createSignal<CompletedResult>(() => this.#observeCurrentResult(), {
         name: this.#valueOptions.name,
@@ -187,38 +190,39 @@ export class StateCore<T = any> implements PromiseLike<T> {
     )
     // 读端负责订阅；val 始终交付 State 此刻已接受的值。
     this.#solidAccessor()
-    return (this.#current as CompletedResult).value as T
+    return this.#current as T
   }
 
   /** 观察已完成的前缀，等待标记随本次待办替换或读端销毁而释放。 */
   #observeCurrentResult(): CompletedResult {
     latest(this.#getTodoSteps)
-    const current = this.#readCurrentResult()
+    this.collapse()
     if (this.#todoStepsManager) {
       /** 当前观察持有队列标记的期限。 */
       const observation = Promise.withResolvers<void>()
       onCleanup(observation.resolve)
       runWithOwner(null, () => markQueuePending(this.#getTodoSteps, observation.promise))
     }
-    return current
+    return this.#getCompletedResult()
   }
 
   /** 供 Solid 观察当前完成值。 */
   #solidAccessor: Accessor<CompletedResult> | undefined
 
   /**
-   * 消费本次同步前缀；尚无完成值时交付原生等待或错误。
+   * 执行当前能完成的待办并返回同步值；异步阻挡后续步骤，未就绪时传播原生等待。
+   * 可手动推进计算，val 读取时自动调用；重复调用复用已完成的步骤。
    */
-  #readCurrentResult(): CompletedResult {
+  collapse(): T {
     /** 本次选定的工作。 */
     const manager = this.#takeQueuedTodoSteps()
-    if (!manager) return this.#current as CompletedResult
+    if (!manager) return this.#current as T
     try {
       runWithOwner(null, () => untrack(manager.readCurrent))
     } catch (error) {
       if (!(error instanceof NotReadyError)) throw error
     }
-    return this.#current !== unsettled ? this.#current : manager.read()
+    return (this.#current !== unsettled ? this.#current : manager.read().value) as T
   }
 
   /** 接管新待办；队列为空时沿用正在执行的工作。 */
@@ -237,7 +241,7 @@ export class StateCore<T = any> implements PromiseLike<T> {
     if (manager) return manager
 
     /** 已无待办时的当前完成值。 */
-    const result = this.#current as CompletedResult
+    const result = this.#getCompletedResult()
     /** 两种读取都交付这个已完成的结果。 */
     const read = () => result
     return { readCurrent: read, read, finished: true }
@@ -264,7 +268,7 @@ export class StateCore<T = any> implements PromiseLike<T> {
     )
 
     /** 固定当前值，沿用异步交付时机。 */
-    const result = this.#current as CompletedResult
+    const result = this.#getCompletedResult()
     return Promise.resolve().then(() => result.value as T)
   }
 
@@ -351,17 +355,13 @@ export class StateCore<T = any> implements PromiseLike<T> {
    * 接管待办并接续旧工作，仅将仍属本 State 的结果交给接受规则。
    */
   #createTodoStepsManager(todoSteps: TodoStep[], previousManager?: TodoStepsManager, onComplete?: () => void) {
-    return createTodoStepsManager(todoSteps, this.#current === unsettled ? undefined : this.#current, {
+    return createTodoStepsManager(todoSteps, this.#current === unsettled ? undefined : this.#getCompletedResult(), {
       owner: this.#owner,
       previousManager,
       completed: manager => this.#completeWork(manager, onComplete),
-      acceptResult: (manager, result) => this.#acceptWorkResult(manager, result),
+      /** 旧切片独立交付，仅当前工作可以改写本节点的值。 */
+      acceptResult: (manager, result) => includesTodoStepsManager(this.#todoStepsManager, manager) ? this.#acceptCompletedResult(result) : result,
     })
-  }
-
-  /** 分离旧切片的交付与当前节点的发布。 */
-  #acceptWorkResult(manager: TodoStepsManager, result: CompletedResult) {
-    return includesTodoStepsManager(this.#todoStepsManager, manager) ? this.#acceptCompletedResult(result) : result
   }
 
   /** 发布仍属于本节点的完成进度，保留排在它之后的步骤。 */
@@ -370,6 +370,11 @@ export class StateCore<T = any> implements PromiseLike<T> {
     onComplete?.()
     if (this.#todoStepsManager === manager) this.#todoStepsManager = undefined
     this.#notifyReactiveConsumers()
+  }
+
+  /** 为当前值复用同一完成产物，供依赖核对本次计算身份。 */
+  #getCompletedResult(): CompletedResult {
+    return this.#completedResult ??= { value: this.#current }
   }
 
   /** 按 State 的配置判定两次完成值是否相等。 */
@@ -382,16 +387,16 @@ export class StateCore<T = any> implements PromiseLike<T> {
    * 按相等规则接受完成值，返回本 State 接受的产物。
    */
   #acceptCompletedResult(result: CompletedResult): CompletedResult {
-    if (this.#current === result) return result
+    if (this.#completedResult === result) return result
 
     /** 替换前已经接受的成功产物。 */
     const previous = this.#current
-    if (previous !== unsettled && this.#valuesEqual(previous.value, result.value)) {
-      this.#current = { value: previous.value }
-      return this.#current
+    if (previous !== unsettled && this.#valuesEqual(previous, result.value)) {
+      return this.#completedResult = { value: previous }
     }
-    this.#current = result
-    if (previous !== unsettled) this.#valueOptions.onValueChange?.(previous.value, result.value)
+    this.#current = result.value as T
+    this.#completedResult = result
+    if (previous !== unsettled) this.#valueOptions.onValueChange?.(previous, result.value)
     return result
   }
 }
