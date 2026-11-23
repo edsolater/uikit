@@ -7,11 +7,12 @@
 import { installStatePlugins, type InstalledPluginMembers, type StatePlugin } from '../plugins/state-plugin'
 import { val, type Val } from '../read'
 import type { Source } from '../source'
-import { State, getCompletionReader, isState, type StateSolidjsOptions } from '../core'
+import { StateCore, isState, type StateSolidjsOptions } from '../core'
 import { isFunction, isObjectLiteral } from '@edsolater/fnkit'
 import { NotReadyError, resolve } from 'solid-js'
 import { isPromiseLike, readPromise } from '../promise-like'
 import { untrackStateReads } from '../auto-track-runner'
+import { createStateProxy, type State } from '../state-proxy'
 
 /**
  * 取得一次构造结果，支持值、函数、State 和 State 数组。
@@ -25,7 +26,7 @@ function computeOnce(input: unknown): unknown {
   function read(input: unknown): unknown {
     if (!isState(input)) return isPromiseLike(input) ? Promise.resolve(input) : input
     /** 本次构造选定的读端，异步恢复继续等它完成。 */
-    const selected = input[getCompletionReader]() ?? input.accessor
+    const selected = input._getCompletionReader() ?? input.accessor
     try {
       return selected()
     } catch (error) {
@@ -57,22 +58,22 @@ type InitializationOptions = {
 }
 
 /** 构造别名必须实际提供至少一个字段，空对象仍是 sideEffect 数据。 */
-type InitializationTrace = {
+type RequiredInitializationOption = {
   [K in keyof InitializationOptions]-?: Record<K, unknown>
 }[keyof InitializationOptions]
 
 /** 按原下标取得 State 数组的完成类型，额外对象字段不进入值列表。 */
-type StateTupleValues<T extends readonly State[], Values extends unknown[] = []> = number extends T['length']
+type StateTupleValues<T extends readonly StateCore[], Values extends unknown[] = []> = number extends T['length']
   ? Array<Val<T[number]>>
   : Values['length'] extends T['length']
     ? Values
     : StateTupleValues<T, [...Values, Val<T[Values['length']]>]>
 
 /** 直接 State 数组保留位置，其余直接来源使用普通完成值类型。 */
-type DirectSourceValue<T> = T extends readonly State[] ? StateTupleValues<T> : Val<T>
+type DirectSourceValue<T> = T extends readonly StateCore[] ? StateTupleValues<T> : Val<T>
 
 /** 等待来源可先交付构造值；普通直接值在构造阶段已经覆盖它。 */
-type PositionalValue<C, S> = S extends State | PromiseLike<unknown> | readonly State[]
+type PositionalValue<C, S> = S extends StateCore | PromiseLike<unknown> | readonly StateCore[]
   ? ComputeValue<C> | DirectSourceValue<S>
   : Val<S>
 
@@ -88,7 +89,7 @@ type InitializationValue<O> = O extends { compute: infer C }
         : never
 
 /** 可以作为第三项配置或带选项第二项的公开字段。 */
-type EnhancedOptions<T = any, Plugins extends StatePlugin<T>[] = StatePlugin<T>[]> = StateSolidjsOptions<T> &
+type CreateStateOptions<T = any, Plugins extends StatePlugin<T>[] = StatePlugin<T>[]> = StateSolidjsOptions<T> &
   InitializationOptions & {
     /** 安装到同一实例的插件。 */
     plugin?: Plugins
@@ -98,7 +99,7 @@ type EnhancedOptions<T = any, Plugins extends StatePlugin<T>[] = StatePlugin<T>[
 const optionKeys = ['name', 'equals', 'ownedWrite', 'plugin', 'default', 'initialValue', 'onInit', 'compute'] as const
 
 /** 两项调用中的 options 必须具有可识别字段，类型与运行时采用同一边界。 */
-type OptionsWithTrace<O> = O &
+type RecognizableOptions<O> = O &
   {
     [K in keyof O & (typeof optionKeys)[number]]: Record<K, unknown>
   }[keyof O & (typeof optionKeys)[number]]
@@ -106,7 +107,7 @@ type OptionsWithTrace<O> = O &
 /**
  * 第二项只有带公开选项字段的普通对象才表示 options；异步来源仍保留值语义。
  */
-function isStateEnhancedOptions(value: unknown): value is EnhancedOptions {
+function isCreateStateOptions(value: unknown): value is CreateStateOptions {
   return isObjectLiteral(value) && !isPromiseLike(value) && optionKeys.some(key => key in value)
 }
 
@@ -120,7 +121,7 @@ function readInitialValue(input: unknown): unknown {
 /**
  * 选择选项中最具体的构造角色，字段值为 undefined 时仍按该字段处理。
  */
-function selectInitializer(options: EnhancedOptions | undefined, compute: unknown): (() => unknown) | undefined {
+function selectInitializer(options: CreateStateOptions | undefined, compute: unknown): (() => unknown) | undefined {
   if (!options) return undefined
   if ('compute' in options) return () => computeOnce(compute)
   if ('onInit' in options) return () => readInitialValue(options.onInit!())
@@ -135,12 +136,12 @@ type StateInput<T> = Source<T> | (() => Source<T>)
 /** compute 参数的完成值，显式 State 元组按原顺序读取。 */
 export type ComputeValue<C> = C extends () => infer Result
   ? Val<Result>
-  : C extends readonly State[]
+  : C extends readonly StateCore[]
     ? StateTupleValues<C>
     : Val<C>
 
 /** 活输入只交付读取结果，其余 compute 可先交付构造完成值。 */
-type StateValue<C, T> = C extends State | readonly State[] ? Val<T> : ComputeValue<C> | Val<T>
+type StateValue<C, T> = C extends StateCore | readonly StateCore[] ? Val<T> : ComputeValue<C> | Val<T>
 
 /** 选项中的 compute 与位置参数采用同一完成值约定。 */
 type InitializedStateValue<O, T> = O extends { compute: infer C }
@@ -150,7 +151,7 @@ type InitializedStateValue<O, T> = O extends { compute: infer C }
 /**
  * 直接传入 State 数组时，读取各节点的完成值，类型保留元组位置。
  */
-export function createState<const T extends readonly State[]>(sideEffect: T): State<DirectSourceValue<T>>
+export function createState<const T extends readonly StateCore[]>(sideEffect: T): State<DirectSourceValue<T>>
 
 /**
  * 创建可读写的 State，接受值、Promise、State 或计算函数。
@@ -184,7 +185,7 @@ export function createState<T, const Plugins extends StatePlugin<NoInfer<Val<T>>
     /** 安装到新实例上的插件，返回类型保留这些插件提供的成员。 */
     plugin: Plugins
   },
-): State<Val<T>> & InstalledPluginMembers<Val<T>, Plugins>
+): State<Val<T>, InstalledPluginMembers<Val<T>, Plugins>>
 
 /**
  * 从单项来源创建可写 State，函数来源保留原有的完成值推导。
@@ -196,7 +197,7 @@ export function createState<T>(initialInput: StateInput<T>): State<Val<T>>
  */
 export function createState<T>(
   initialInput: StateInput<T>,
-  options: OptionsWithTrace<
+  options: RecognizableOptions<
     StateSolidjsOptions<Val<T>> & {
       /** 这个重载返回基础 State，插件成员由插件重载推导。 */
       plugin?: never
@@ -208,26 +209,28 @@ export function createState<T>(
  * 从选中的构造角色取得参数；显式 State 输入持续更新，其余参数固定。
  */
 export function createState<
-  const O extends InitializationOptions & InitializationTrace,
+  const O extends InitializationOptions & RequiredInitializationOption,
   T,
   const Plugins extends StatePlugin<NoInfer<InitializedStateValue<O, T>>>[] = [],
 >(
   sideEffect: (computed: InitializationValue<O>) => T,
-  options: O & EnhancedOptions<InitializedStateValue<O, T>, Plugins>,
-): State<InitializedStateValue<O, T>> & InstalledPluginMembers<InitializedStateValue<O, T>, Plugins>
+  options: O & CreateStateOptions<InitializedStateValue<O, T>, Plugins>,
+): State<InitializedStateValue<O, T>, InstalledPluginMembers<InitializedStateValue<O, T>, Plugins>>
 
 /**
  * 读取阶段直接给定值时，构造别名仍按优先级完成初始化。
  */
 export function createState<
   T,
-  const O extends InitializationOptions & InitializationTrace,
+  const O extends InitializationOptions & RequiredInitializationOption,
   const Plugins extends StatePlugin<NoInfer<PositionalValue<InitializationValue<O>, T>>>[] = [],
 >(
   sideEffect: T,
-  options: O & EnhancedOptions<PositionalValue<InitializationValue<O>, T>, Plugins>,
-): State<PositionalValue<InitializationValue<O>, T>> &
+  options: O & CreateStateOptions<PositionalValue<InitializationValue<O>, T>, Plugins>,
+): State<
+  PositionalValue<InitializationValue<O>, T>,
   InstalledPluginMembers<PositionalValue<InitializationValue<O>, T>, Plugins>
+>
 
 /**
  * 两项明确来源或三项调用时，第一项是 compute，第二项是 sideEffect。
@@ -236,8 +239,8 @@ export function createState<
 export function createState<const C, T, const Plugins extends StatePlugin<NoInfer<StateValue<C, T>>>[] = []>(
   compute: C,
   sideEffect: (computed: ComputeValue<C>) => T,
-  options?: EnhancedOptions<StateValue<C, T>, Plugins>,
-): State<StateValue<C, T>> & InstalledPluginMembers<StateValue<C, T>, Plugins>
+  options?: CreateStateOptions<StateValue<C, T>, Plugins>,
+): State<StateValue<C, T>, InstalledPluginMembers<StateValue<C, T>, Plugins>>
 
 /**
  * 第二项普通值作为 sideEffect 保留身份，位置明确的 compute 优先于选项别名。
@@ -245,20 +248,20 @@ export function createState<const C, T, const Plugins extends StatePlugin<NoInfe
 export function createState<const C, T, const Plugins extends StatePlugin<NoInfer<PositionalValue<C, T>>>[] = []>(
   compute: C,
   sideEffect: T,
-  options?: EnhancedOptions<PositionalValue<C, T>, Plugins>,
-): State<PositionalValue<C, T>> & InstalledPluginMembers<PositionalValue<C, T>, Plugins>
+  options?: CreateStateOptions<PositionalValue<C, T>, Plugins>,
+): State<PositionalValue<C, T>, InstalledPluginMembers<PositionalValue<C, T>, Plugins>>
 
 /**
  * 根据初始输入构建实例，并在返回前安装选定的插件。
  */
-export function createState(first?: unknown, second?: unknown, third?: EnhancedOptions): State<any> {
+export function createState(first?: unknown, second?: unknown, third?: CreateStateOptions): StateCore<any> {
   /** 两项调用靠公开选项字段识别；三项调用的位置本身已经明确。 */
-  const hasPositionalCompute = arguments.length >= 3 || (arguments.length === 2 && !isStateEnhancedOptions(second))
+  const hasPositionalCompute = arguments.length >= 3 || (arguments.length === 2 && !isCreateStateOptions(second))
   /** 原始读取输入，随后只为固定参数和 State 数组建立必要的表达转换。 */
   const sideEffect = hasPositionalCompute ? second : first
   /** 创建选项独立于 compute 和 sideEffect。 */
   const options = (arguments.length >= 3 ? third : hasPositionalCompute ? undefined : second) as
-    EnhancedOptions | undefined
+    CreateStateOptions | undefined
   /** 构造角色不继续下传成 Core 的原生配置。 */
   const { plugin, name, equals, ownedWrite } = options ?? {}
   /** 显式 compute 的原始输入，选项 getter 只读取一次。 */
@@ -309,18 +312,18 @@ export function createState(first?: unknown, second?: unknown, third?: EnhancedO
         : sideEffect,
   }
 
-  if (!plugin?.length) return new State(coreOptions)
+  if (!plugin?.length) return createStateProxy(new StateCore(coreOptions))
 
   /** 当前实例的完成值监听，供插件累积变化前后的值。 */
   const listeners: Array<(previous: any, current: any) => void> = []
 
   /** 插件与调用方共享的状态实例。 */
-  const node = new State({
+  const node = createStateProxy(new StateCore({
     ...coreOptions,
     onValueChange: (previous, current) => {
       for (const listener of listeners) listener(previous, current)
     },
-  })
+  }))
 
   installStatePlugins(node, plugin, listener => {
     listeners.push(listener)

@@ -14,6 +14,25 @@ import { createState, state, withDefault, slice, val, createEffect, flush } from
 import { snapshot } from '@/capabilities/snapshots'
 ```
 
+## 直接使用字段节点
+
+```tsx
+import { Text } from '@/components'
+
+const data = createState(() => ({ label: '帮助说明', items: [1, 2] }))
+const label = data.label // 这里只取得 State，不执行对象来源。
+label === data.label // true，同一字段是同一节点。
+val(label) // '帮助说明'，实际读取才计算。
+
+const Content = () => <Text>{data.label}</Text>
+
+data.set({ label: '更新说明', items: [3] })
+val(label) // '更新说明'，父值替换后继续跟随。
+val(data.items.length) // 1
+```
+
+字段本身仍是 State，可直接交给 JSX 或其他接受 State 的入口；显式读取用 val，等待完整异步结果用 slice。真实 State 成员和插件成员优先于同名值字段。字段 set 只改字段节点、不回写父对象；未知 Symbol 与对象字段枚举不纳入字段节点能力。
+
 来源需要继续传递时保留 Source，在最终消费处读取。读取发生在响应式计算中时，会建立该计算对来源的依赖；保存 `val(input)` 得到的值，不会让这个变量自动跟随来源变化。
 
 `createState` 的 sideEffect 函数按需计算。实际读取才执行该函数，依赖未变化时重复读取复用同一个结果。`state` 将来源、映射与默认值统一接入同一条节点计算链。两个入口返回完整 State。createState 表达主动创建受控根节点，state 表达取得、跟随或展示计算；state 按只读方式使用属于约定，不依赖额外类型或禁止 set。

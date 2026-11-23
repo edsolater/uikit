@@ -2,7 +2,7 @@
 import { createRoot, flush } from 'solid-js'
 import { expect, expectTypeOf, test } from 'vitest'
 import { createState } from './createState'
-import type { State } from '../core'
+import type { State } from '../index'
 import { val } from '../read'
 import { withDefault } from './with-default'
 

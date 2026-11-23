@@ -3,7 +3,7 @@
  *
  * 保留输入的响应式更新，供需要字符串状态的调用点使用。
  */
-import type { State } from '../core'
+import type { State } from '../state-proxy'
 import { state } from './state'
 
 /**

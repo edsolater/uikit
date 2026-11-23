@@ -20,17 +20,11 @@ import type { Source } from './source'
 import { createTodoStepsManager, type TodoStepsManager, type TodoStep } from './state-steps'
 import { createAutoTrackRunner, collectStateDependency } from './auto-track-runner'
 
-/** State 内部读端协议：固定本次读取选中的一批待办及其异步结果。 */
-export const getCompletionReader = Symbol('getCompletionReader')
-
-/** 已接受的本地写入或来源待办登记通知，不消费值。 */
-export const onTodoStepsChanged = Symbol('onTodoStepsChanged')
-
 /**
  * 判断是否为 State。
  */
-export function isState(value: unknown): value is State {
-  return value instanceof State
+export function isState(value: unknown): value is StateCore {
+  return value instanceof StateCore
 }
 
 /** 配置调试名称、相等判断和写入作用域。 */
@@ -54,7 +48,7 @@ type StateConstructorOptions = StateSolidjsOptions<any> & {
 /**
  * 保存当前值与待办；变化只登记，读取推进同步值，切片等待完整工作。
  */
-export class State<T = any> implements PromiseLike<T> {
+export class StateCore<T = any> implements PromiseLike<T> {
   /** 当前已经完成的值。 */
   #current: unknown = unsettled
 
@@ -129,37 +123,41 @@ export class State<T = any> implements PromiseLike<T> {
    * 登记本地更新并同步通知依赖；绝对值覆盖旧工作，函数只入队。
    */
   set(dispatch: Source<T> | ((previous: T) => Source<T>)): this {
-    /** 当前完成值的相等规则。 */
-    const equals = this.#stateSolidjsOptions.equals ?? isEqual
-
-    /** 没有未完成工作时，同值直接写入可被拒绝。 */
-    const canSkipUnchangedDispatch =
-      !isFunction(dispatch) &&
-      !isState(dispatch) &&
-      !isPromiseLike(dispatch) &&
-      this.#current !== unsettled &&
-      !this.#todoSteps.length &&
-      (!this.#todoStepsManager || this.#todoStepsManager.finished) &&
-      equals &&
-      equals(this.#current, dispatch)
-    if (canSkipUnchangedDispatch) return this
-    this.#setTodoSteps(todoSteps => {
-      if (isFunction(dispatch)) todoSteps.push({ run: dispatch as TodoStep['run'] })
-      else {
-        if (isState(dispatch)) {
-          this.#autoTrackRunner ??= this.#createAutoTrackRunner(undefined)
-          this.#todoStepsManager = this.#createTodoStepsManager([
-            this.#autoTrackRunner.createReturnedStateTodoStep(dispatch),
-          ])
-        } else
-          this.#todoStepsManager = isPromiseLike(dispatch)
-            ? this.#createTodoStepsManager([{ run: () => dispatch }])
-            : undefined
-        if (!this.#todoStepsManager) this.#storeCompletedResult(dispatch)
+    if (isFunction(dispatch)) {
+      this.#setTodoSteps(todoSteps => {
+        todoSteps.push({ run: dispatch as TodoStep['run'] })
+        return todoSteps
+      })
+    } else if (isState(dispatch)) {
+      this.#setTodoSteps(todoSteps => {
+        this.#autoTrackRunner ??= this.#createAutoTrackRunner(undefined)
+        this.#todoStepsManager = this.#createTodoStepsManager([
+          this.#autoTrackRunner.createReturnedStateTodoStep(dispatch),
+        ])
         todoSteps.length = 0
-      }
-      return todoSteps
-    })
+        return todoSteps
+      })
+    } else if (isPromiseLike(dispatch)) {
+      this.#setTodoSteps(todoSteps => {
+        this.#todoStepsManager = this.#createTodoStepsManager([{ run: () => dispatch }])
+        todoSteps.length = 0
+        return todoSteps
+      })
+    } else {
+      /** 未接管的步骤或尚未完成的当次工作。 */
+      const hasPendingUpdates = this.#todoSteps.length > 0 || this.#todoStepsManager?.finished === false
+
+      /** 当前完成值的相等规则。 */
+      const equals = this.#stateSolidjsOptions.equals ?? isEqual
+
+      if (!hasPendingUpdates && this.#current !== unsettled && equals && equals(this.#current, dispatch)) return this
+      this.#setTodoSteps(todoSteps => {
+        this.#todoStepsManager = undefined
+        this.#storeCompletedResult(dispatch)
+        todoSteps.length = 0
+        return todoSteps
+      })
+    }
     this.#subscriber.emit('todoStepsChanged', [])
     this.#subscriber.emit('localDispatch', [this.accessor])
     return this
@@ -179,7 +177,7 @@ export class State<T = any> implements PromiseLike<T> {
       return (manager.finished ? this.#current : manager.read()) as T
     }
     if (!getObserver()) return this.#readAvailableValue() as T
-    this.#native ??= runWithOwner(
+    this.#solidAccessor ??= runWithOwner(
       this.#owner,
       () =>
         createSignal(() => this.#readAvailableValue(), {
@@ -188,11 +186,11 @@ export class State<T = any> implements PromiseLike<T> {
           lazy: true,
         })[0],
     )
-    return latest(this.#native) as T
+    return latest(this.#solidAccessor) as T
   }
 
   /** 完成值的原生响应式读端。 */
-  #native: Accessor<unknown> | undefined
+  #solidAccessor: Accessor<unknown> | undefined
 
   /**
    * 消费本次同步前缀；尚无完成值时交付原生等待或错误。
@@ -209,9 +207,9 @@ export class State<T = any> implements PromiseLike<T> {
 
   /**
    * 返回本次读取选中的一批待办及其异步结果的固定读端，供下游切片与 compute 等待；未选中时返回 undefined。
-   * 取得读端不推进计算；_read 交付当前值，_slice 将完整等待包装为 Promise。
+   * 内部使用，取得读端不推进计算；一般业务通过 val／slice 读取。
    */
-  [getCompletionReader]() {
+  _getCompletionReader() {
     collectStateDependency(this)
     this.#todoStepsManager = this.#createTodoStepsManager(this.#todoSteps, this.#todoStepsManager)
     return this.#todoStepsManager?.read
@@ -264,8 +262,9 @@ export class State<T = any> implements PromiseLike<T> {
 
   /**
    * 供内部依赖同步监听本地写入或来源登记，返回可取消的订阅。
+   * 一般业务通过 subscribe 监听本地写入。
    */
-  [onTodoStepsChanged](callback: () => void) {
+  _onTodoStepsChanged(callback: () => void) {
     return this.#subscriber.on('todoStepsChanged', callback)
   }
 

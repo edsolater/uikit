@@ -4,7 +4,7 @@
  * 配置插件并为 State 安装附加能力。
  */
 import { createSignal, untrack } from 'solid-js'
-import type { State } from '../core'
+import type { State } from '../state-proxy'
 
 /** 每个插件用当前 State 安装独立能力。 */
 export interface StatePluginContext<T> {

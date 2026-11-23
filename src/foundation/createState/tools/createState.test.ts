@@ -1,9 +1,13 @@
 /** 验证 createState 的参数识别与构造取值契约。 */
 import { expect, expectTypeOf, test, vi } from 'vitest'
 import { NotReadyError, createRoot, createSignal, flush } from 'solid-js'
-import type { State } from '../core'
+import type { State } from '../index'
 import { createState } from './createState'
 import { slice, val } from '../read'
+import { state } from './state'
+import { isState } from '../core'
+import { defineStatePlugin } from '../plugins/state-plugin'
+import type { StatePluginContext } from '../plugins/state-plugin'
 
 test('一项输入和带选项的两项输入都表达 sideEffect', () => {
   /** 普通值输入。 */
@@ -446,5 +450,133 @@ test.each(['State', 'State 数组'] as const)('直接 compute %s 持续交付最
     }
   } finally {
     scope.dispose()
+  }
+})
+
+
+test('字段节点按需读取并复用身份，父替换后嵌套和数组字段持续更新', () => {
+  /** 首读才执行的对象来源。 */
+  const initialize = vi.fn(() => ({ field: { count: 1 }, items: ['甲', '乙'] }))
+
+  /** 字段节点和父节点共用测试作用域。 */
+  const scope = createRoot(dispose => {
+    /** 声明时不消费对象来源。 */
+    const data = createState(initialize)
+
+    return { data, dispose }
+  })
+  try {
+    /** 取字段节点不能提前读取父节点。 */
+    const field = scope.data.field
+
+    expect(field).toBe(scope.data.field)
+    expect(isState(field)).toBe(true)
+    expectTypeOf(field).toMatchTypeOf<State<{ count: number }>>()
+    expect(initialize).not.toHaveBeenCalled()
+
+    /** 同一次字段计算交付的对象。 */
+    const first = val(field)
+
+    expect(first).toEqual({ count: 1 })
+    expect(val(field)).toBe(first)
+    expect(initialize).toHaveBeenCalledTimes(1)
+
+    /** 显式公开类型保留字段节点能力。 */
+    const typed: State<ReturnType<typeof initialize>> = scope.data
+
+    expectTypeOf(typed.field).toMatchTypeOf<State<{ count: number }>>()
+    expect(val(typed.field.count)).toBe(1)
+    expect(val(field.count)).toBe(1)
+    expect(val(scope.data.items[0])).toBe('甲')
+    expect(val(scope.data.items.length)).toBe(2)
+    scope.data.set({ field: { count: 2 }, items: ['丙'] })
+    expect(scope.data.field).toBe(field)
+    expect(val(field.count)).toBe(2)
+    expect(val(scope.data.items[0])).toBe('丙')
+    expect(val(scope.data.items.length)).toBe(1)
+    field.count.set(9)
+    expect(val(field.count)).toBe(9)
+    expect(val(scope.data).field.count).toBe(2)
+  } finally {
+    scope.dispose()
+  }
+})
+
+test('未就绪对象可先取得字段节点，字段切片等待当前输入', async () => {
+  /** 首次尚未完成的对象。 */
+  const request = Promise.withResolvers<{ field: number | Promise<number> }>()
+
+  /** 仅取得节点不会触发 NotReady。 */
+  const data = createState(request.promise)
+
+  /** 固定身份的字段节点。 */
+  const field = data.field
+
+  expectTypeOf(field).toMatchTypeOf<State<number>>()
+  expect(isState(field)).toBe(true)
+  expect(() => val(field)).toThrow(NotReadyError)
+
+  /** 字段等待父节点的同一次请求。 */
+  const selected = slice(field)
+
+  request.resolve({ field: 2 })
+  expect(await selected).toBe(2)
+  expect(await field).toBe(2)
+  data.set({ field: 3 })
+  expect(val(field)).toBe(3)
+
+  /** 字段自身也可以是尚未完成的异步值。 */
+  const fieldRequest = Promise.withResolvers<number>()
+
+  data.set({ field: fieldRequest.promise })
+
+  /** 字段切片等待该字段的值，不要求父节点自身是 Promise。 */
+  const fieldSelected = slice(field)
+
+  fieldRequest.resolve(4)
+  expect(await fieldSelected).toBe(4)
+})
+
+test('公开节点保持 State 协议与稳定方法，实例及插件成员优先于值字段', async () => {
+  /** 插件接收的宿主应与调用方拿到的节点一致。 */
+  let installed: unknown
+
+  /** 与业务对象同名的插件成员。 */
+  const plugin = defineStatePlugin({
+    defaults: {},
+    controller: () => ({}),
+    exec: ({ state: node }: StatePluginContext<{ field: number; set: string; label: string }>) => {
+      expectTypeOf(node.field).toMatchTypeOf<State<number>>()
+      installed = node
+      return { label: '插件成员' }
+    },
+  })
+
+  /** 实例 set 和插件 label 均不能被业务字段遮蔽。 */
+  const data = createState({ field: 1, set: '业务字段', label: '业务标签' }, { plugin: [plugin] })
+
+  expect(installed).toBe(data)
+  expect(data.label).toBe('插件成员')
+  expect(typeof data.set).toBe('function')
+  expect(data.set).toBe(data.set)
+  expect(data.accessor).toBe(data._read)
+  expect(isState(data)).toBe(true)
+  expect(state(data)).toBe(data)
+  expect(Reflect.get(data, Symbol.iterator)).toBeUndefined()
+
+  /** 公开订阅仍只接收本地写入的惰性读端。 */
+  const readers: Array<() => unknown> = []
+
+  /** 正常实例调用保留接收者与链式返回。 */
+  const subscription = data.subscribe(read => readers.push(read))
+
+  try {
+    expect(data.set({ field: 2, set: '另一个字段', label: '另一个标签' })).toBe(data)
+    expect(readers).toHaveLength(1)
+    expect(readers[0]()).toEqual({ field: 2, set: '另一个字段', label: '另一个标签' })
+    expect(data.accessor()).toEqual(val(data))
+    expect(await data).toEqual(val(data))
+  } finally {
+    subscription.unsubscribe()
   }
 })

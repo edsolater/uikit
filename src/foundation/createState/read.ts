@@ -14,11 +14,11 @@ import {
 import { isPromiseLike, readPromise } from './promise-like'
 import type { Source } from './source'
 import { isState } from './core'
-import type { State } from './core'
+import type { StateCore } from './core'
 
 /** 来源的完成值类型。 */
 export type Val<S> =
-  S extends State<infer InnerS>
+  S extends StateCore<infer InnerS>
     ? Val<InnerS>
     : S extends PromiseLike<infer InnerS>
       ? Val<Awaited<InnerS>>
@@ -40,7 +40,7 @@ export function val<S extends Primitive>(input: S): S
 /**
  * 读取 State 当前值，参与响应式追踪。
  */
-export function val<V>(input: State<V>): Val<State<V>>
+export function val<V>(input: StateCore<V>): Val<StateCore<V>>
 
 /**
  * 读取 PromiseLike 的完成值，未就绪和失败由 Solid 传播。
@@ -87,6 +87,6 @@ export function val(input: any, defaultValue?: any) {
 /**
  * 等待 State 本次切片的完整结果。
  */
-export function slice<T>(node: State<T>): Promise<T> {
+export function slice<T>(node: StateCore<T>): Promise<T> {
   return node._slice()
 }

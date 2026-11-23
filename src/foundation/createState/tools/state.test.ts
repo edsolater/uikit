@@ -2,7 +2,7 @@ import { NotReadyError, createEffect, createMemo, createRoot, createSignal, flus
 import { expect, expectTypeOf, test, vi } from 'vitest'
 import { slice, val } from '../read'
 import type { Source } from '../source'
-import type { State } from '../core'
+import type { State } from '../index'
 import { createState } from './createState'
 import { isState } from '../core'
 import { state } from './state'

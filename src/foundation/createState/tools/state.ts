@@ -10,10 +10,11 @@ import { untrack } from 'solid-js'
 import { val, type Val } from '../read'
 import { createState, type ComputeValue } from './createState'
 import { isState } from '../core'
-import type { State } from '../core'
+import type { StateCore } from '../core'
+import type { State } from '../state-proxy'
 
 /** 来源转换后的值类型，函数返回的函数仍作为数据。 */
-type StateValue<S> = S extends State ? Val<S> : S extends (...args: never[]) => infer Value ? Val<Value> : Val<S>
+type StateValue<S> = S extends StateCore ? Val<S> : S extends (...args: never[]) => infer Value ? Val<Value> : Val<S>
 
 /** 补默认值后的完成值类型。 */
 type Defaulted<S, D> = Exclude<Val<S>, null | undefined> | Val<ResultValue<D>>
@@ -21,7 +22,7 @@ type Defaulted<S, D> = Exclude<Val<S>, null | undefined> | Val<ResultValue<D>>
 /**
  * 复用已有 State，保留身份与插件。
  */
-export function state<S extends State>(input: S): S
+export function state<S extends StateCore>(input: S): S
 
 /**
  * 将来源转为 State，函数按需计算并跟随依赖。
@@ -43,7 +44,7 @@ export function state<S, const D>(input: S, options: { defaultValue: D }): State
 /**
  * 无转换配置时复用已有 State。
  */
-export function state<S extends State>(input: S, options: { defaultValue?: never }): S
+export function state<S extends StateCore>(input: S, options: { defaultValue?: never }): S
 
 /**
  * 将来源转为 State。
@@ -53,9 +54,9 @@ export function state<S>(input: S, options: { defaultValue?: never }): State<Sta
 /**
  * 将来源转为 State，按需执行第二项函数或补默认值。
  */
-export function state(input: unknown, sideEffectOrOptions?: { defaultValue?: unknown } | ((value: any) => unknown)): State {
+export function state(input: unknown, sideEffectOrOptions?: { defaultValue?: unknown } | ((value: any) => unknown)): StateCore {
   /** 来源对应的 State。 */
-  const node = untrack(() => isState(input)) ? (input as State) : createState(input)
+  const node = untrack(() => isState(input)) ? (input as StateCore) : createState(input)
 
   if (isFunction(sideEffectOrOptions)) return createState(node, sideEffectOrOptions)
 

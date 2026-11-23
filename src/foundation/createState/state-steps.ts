@@ -15,7 +15,7 @@ import {
   type Accessor,
   type Owner,
 } from 'solid-js'
-import { getCompletionReader, isState } from './core'
+import { isState } from './core'
 import { isPromiseLike, readPromise } from './promise-like'
 
 /**
@@ -183,7 +183,7 @@ export function createTodoStepsManager(
 
       try {
         if (isState(stepResult)) {
-          step.readCompletion ??= stepResult[getCompletionReader]()
+          step.readCompletion ??= stepResult._getCompletionReader()
           value = step.readCompletion ? step.readCompletion() : stepResult._read()
         } else if (isPromiseLike(stepResult)) {
           /** 等待完成的 Promise。 */

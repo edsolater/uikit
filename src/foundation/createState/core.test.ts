@@ -18,7 +18,7 @@ import { createEffect } from '../createEffect'
 import { val } from './read'
 import { createState } from './tools/createState'
 import { isState } from './core'
-import type { State } from './core'
+import type { State } from './index'
 import { stateHistoryStack } from './plugins/stateHistoryStack'
 import type { Source } from './source'
 
@@ -1124,6 +1124,72 @@ test('PromiseLike 与嵌套 Promise 泛型读取原生展开后的结果', async
   }
 })
 
+test('同值普通写入只在空闲时跳过，仍能撤销待办和等待中的更新', async () => {
+  /** 原生观察者实际读取节点的次数。 */
+  let reads = 0
+
+  /** 尚未读取的相对更新次数。 */
+  let updates = 0
+
+  /** 公开订阅接收的读取函数。 */
+  const readers: Array<() => number> = []
+
+  /** 观察完成值，验证真正空闲时不产生多余响应。 */
+  const scope = createRoot(dispose => {
+    /** 已有稳定完成值的节点。 */
+    const node = createState(1)
+
+    createRenderEffect(() => {
+      reads++
+      return val(node)
+    }, () => {})
+    return { node, dispose }
+  })
+
+  /** 本地写入是否被接受由公开订阅观察。 */
+  const subscription = scope.node.subscribe(read => readers.push(read))
+
+  try {
+    flush()
+
+    /** 空闲观察已完成的读取次数。 */
+    const idleReads = reads
+
+    scope.node.set(1)
+    flush()
+    expect(readers).toHaveLength(0)
+    expect(reads).toBe(idleReads)
+    scope.node.set(value => {
+      updates++
+      return value + 1
+    })
+    scope.node.set(1)
+    flush()
+    expect(updates).toBe(0)
+    expect(val(scope.node)).toBe(1)
+    expect(readers).toHaveLength(2)
+
+    /** 即将被同值覆盖的异步写入。 */
+    const request = Promise.withResolvers<number>()
+
+    scope.node.set(request.promise)
+
+    /** 覆盖不取消已经交出的异步切片。 */
+    const selected = slice(scope.node)
+
+    scope.node.set(1)
+    expect(readers).toHaveLength(4)
+    expect(val(scope.node)).toBe(1)
+    request.resolve(7)
+    expect(await selected).toBe(7)
+    flush()
+    expect(val(scope.node)).toBe(1)
+  } finally {
+    subscription.unsubscribe()
+    scope.dispose()
+  }
+})
+
 test('禁用等值判断时，同值写入仍通知 Effect', () => {
   const values: number[] = []
   const { state, dispose } = createRoot(dispose => {
@@ -1133,12 +1199,20 @@ test('禁用等值判断时，同值写入仍通知 Effect', () => {
     })
     return { state, dispose }
   })
+  /** 同值写入仍是成立的本地通知。 */
+  let notifications = 0
+
+  /** 显式订阅与原有 Effect 同时观察这次写入。 */
+  const subscription = state.subscribe(() => { notifications++ })
+
   try {
     flush()
     state.set(1)
     flush()
     expect(values).toEqual([1, 1])
+    expect(notifications).toBe(1)
   } finally {
+    subscription.unsubscribe()
     dispose()
   }
 })

@@ -2,6 +2,19 @@
 
 State 通过原生 async value 向业务交付完成值，并通过标准 Promise 交付一次读取的完整结果。本文定义 State 的公开行为；状态与阶段边界见[唯一现役 Plan](../../../docs/plans/261122_State等待完成值并兼容Promise协议.md)。用法见 [State API 契约与示例](../doc/State%20API契约与示例.md)，因果说明见 [State 默认惰性设计](../doc/State默认惰性设计.md)。
 
+## 主要用法
+
+```tsx
+import { Text } from '@/components'
+
+const data = createState({ label: '帮助说明' })
+const label = data.label // State<string>，取得节点不消费来源。
+const Content = () => <Text>{data.label}</Text>
+val(label) // '帮助说明'
+```
+
+同一字段节点身份稳定，父值替换后继续跟随。公开 State 包含值字段的节点类型；StateCore 是内部读写实现。字段入口只负责对外表达，不改变 Core 的队列、求值和通知算法。
+
 ## compute 与 sideEffect
 
 本节是已确认的行为契约。实现差异列在本节末尾，示例同时表达后续验收预期。
@@ -135,6 +148,12 @@ Promise 完成后才替换当前值，已经交出的切片保留所选请求。
 
 autoTrackRunner 管理直接的 State 依赖通知：函数 compute 记录固定构造依赖，直接 State／State 数组记录持续输入；无 compute 时记录 sideEffect 的动态依赖；返回 State 的结果跟随独立保留。变化同步登记工作，实际读取才计算。原生 signal 与 NotReady 恢复继续交给 Solid；没有 checkpoint、dispatch 身份比较或递归准备通路。具体方案见[现役 Plan](../../../docs/plans/261122_State等待完成值并兼容Promise协议.md)。
 
+## 对象字段节点
+
+createState 的返回边界提供字段节点，Core 保持值、待办与通知职责。`data.field` 是持续跟随父值的 State；取得字段节点不读取父值、不运行业务，同一字段保留节点身份。嵌套字段和数组索引、length 使用同一规则，实际 val／slice 才消费来源。
+
+State 真实成员及插件成员优先于值字段；未知 Symbol 不创建字段节点。字段节点本地 set 只覆盖自身，不写回父对象。本轮不提供字段枚举或父对象字段写回机制。
+
 ## 接手阅读的入口
 
 [createState()](./tools/createState.ts) 构建新的 [State 实例](./core.ts)。[isState()](./core.ts) 识别实例，[state()](./tools/state.ts) 取得来源对应的实例。构建入口区分函数 compute 的一次构造结果与直接 State／State 数组的持续输入，实例负责写入与读取。接受 Source 的入口直接接收实例，接受 accessor 的入口使用实例的稳定读取函数 `.accessor`。写入登记更新，读取时 State 实例固定本次范围。只有当前范围可以发布完成值。同步读取得到已完成的前缀，切片等待本次范围的最终结果。
@@ -150,9 +169,9 @@ dispatch 是 set 接收的原始值或更新函数；需要登记工作时，内
 
 Core 的 #todoSteps 是待接管列表，#getTodoSteps／#setTodoSteps 是原生 Signal 的读写端，三者共用同一数组。单一 createTodoStepsManager 入口负责取走登记列表、创建当次工作以及 absolute 覆盖／relative 续接；空列表复用当前工作，接管本身不执行业务。Core 只提供已有值、当前工作和登记列表，并明确保存返回的 TodoStepsManager；它不判断如何拼接执行序列。具体内部字段与状态约定集中在 TodoStepsManager 的声明注释，SPEC 保留上述职责边界。
 
-Core 控制完成值、待接管列表及通知。autoTrackRunner 接受 Core 提供的执行与登记端口，TodoStepsManager 只推进 Core 选定的工作。两个内部 Symbol 协议由 [Core](./core.ts) 定义：onTodoStepsChanged 服务于来源执行器的待办失效监听；getCompletionReader 为执行器和 manager 提供已选工作的同步完成读端。
+Core 控制完成值、待接管列表及通知。autoTrackRunner 接受 Core 提供的执行与登记端口，TodoStepsManager 只推进 Core 选定的工作。内部方法由 [Core](./core.ts) 定义：_onTodoStepsChanged 服务于来源执行器的待办失效监听；_getCompletionReader 为执行器和 manager 提供已选工作的同步完成读端。下划线表达内部用途，普通业务优先使用 val、slice、subscribe；有明确目的时可以调用内部方法，不另设访问阻拦。
 
-getCompletionReader 读端会保留原生等待与错误，供上游、下游同步续接同一工作。它不是 `_read` 的当前完成前缀，也不是 `_slice` 交给业务的 Promise；调用方需要完整工作且仍以原生同步读协议接续时使用它。
+_getCompletionReader 读端会保留原生等待与错误，供上游、下游同步续接同一工作。它不是 `_read` 的当前完成前缀，也不是 `_slice` 交给业务的 Promise；调用方需要完整工作且仍以原生同步读协议接续时使用它。
 
 内部 State 通知直接传播待办变化，不先读取上游值。来源函数只有在实际消费时执行并更新动态依赖；成功返回 State 后由结果读取继续跟随，异步返回也一样。函数 compute 构造只执行一次；直接 State／State 数组在读取时取最新值。两者依赖变化只安排 sideEffect。通知与计算分开，才能在同步写入顺序成立的同时保持未读不算。
 
@@ -272,6 +291,8 @@ set 是普通实例方法，使用 `count.set(value)` 调用；作为回调时�
 State.subscribe 是 State 的核心通知能力：set 成立时同步推送尚未坍缩的读取函数，让订阅方决定是否读取。接到回调不等于 read；只保存 getter 而不调用它，不运行 sideEffect 函数或 updater。通知载荷是 State 的读取入口，例如 `() => val(input)`；多个订阅方调用它时共同经过队列消费，共享同一更新项的一次执行与结果。不能将原始 sideEffect 或 updater 交给各订阅者分别执行。getter 只在实际调用时 read 并接管当时范围，不是通知时的 slice，不要求每次通知的 getter 具有相同身份。更新函数仍只归 queue 拥有，不能作为订阅载荷让通知设施代为执行。显式订阅通知、Solid UI 的 queue signal 与原生依赖收集是三个职责：前者交出读取能力，queue signal 使 UI 读取者失效，autoTrackRunner 记录实际读取的 State 并管理其依赖通知，原生 signal 的追踪与等待仍交给 Solid。它们不因名字相近而合成另一套依赖图。本轮目标是在 State 核心直接持有纯订阅对象并实现该合同，优先复用 FNKit EventEmitter 与 Subscription，不保存第二份业务值；纯订阅接入已实现，FNKit 无需为本次接入修改。
 
 固定初值的 equals、有效值去重、插件 History 与 Effect 的实际动作继续按其原业务目的验收，不能把每次订阅 getter 通知当作完成值已经改变。
+
+空闲时，普通值同值写入可被 equals 跳过，不派发通知；有待办或未完成工作时，同值普通写入仍覆盖这些工作。已交出的旧 slice 继续完成，不回写覆盖后的节点。equals: false 时，同值写入仍成立并通知。
 
 FNKit createSubscribable 的 result 求值和 thenable 同化不能直接承载普通 getter 或 State；State 要保存 getter 数据、保留 queue 对更新函数的唯一执行权，具体适配须验证而非原样合并。原生 createReaction 的一次通知后须重新追踪，不代表 tracking 回调绝不会在变化时重跑；createEffect 直接运行用户计算会自动重算。具体接法均须验证不造成逻辑更新项重试。契约查证与实施边界见唯一 Plan。
 
