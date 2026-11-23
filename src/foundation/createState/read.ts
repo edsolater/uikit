@@ -7,6 +7,7 @@
  */
 import {
   isExist,
+  isObjectLike,
   result,
   type ResultValue,
   type Primitive,
@@ -70,7 +71,7 @@ export function val<S, const DefaultValue>(
  */
 export function val(input: any, defaultValue?: any) {
   // input 在每一轮代表尚待解包的来源，循环结束时才是完成值。
-  while (true) {
+  while (isObjectLike(input)) {
     if (isState(input)) input = input._read()
     else if (isPromiseLike(input)) input = readPromise(input)
     else break

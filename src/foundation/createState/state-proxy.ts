@@ -20,6 +20,13 @@ type PropertyStates<T, PluginMembers> = T extends object ? {
 /** 可直接取得属性 State 的公开状态；属性节点的 set 不回写父对象。 */
 export type State<T, PluginMembers = unknown> = StateCore<T> & PluginMembers & PropertyStates<T, PluginMembers>
 
+/** 需要以原实例为接收者的 Core 方法，getter 和插件成员沿用自身语义。 */
+const coreMethods = new Set(
+  Object.values(Object.getOwnPropertyDescriptors(StateCore.prototype))
+    .map(descriptor => descriptor.value)
+    .filter(isFunction),
+)
+
 /**
  * 让 data.label 直接返回持续跟随父值的 State，可直接传给组件。
  * createState 在返回实例时接入本能力；取得属性节点不求值，val、slice 或组件消费时才计算。
@@ -46,19 +53,12 @@ export function createStateProxy<T>(instance: StateCore<T>): State<T> {
      * 保留实例和插件成员，其余普通属性交付可持续读取的 State 节点。
      */
     get(instance, property, receiver) {
-      /** 实例与插件成员优先，Core 普通方法适配原实例接收者。 */
+      if (Object.hasOwn(instance, property)) return Reflect.get(instance, property, receiver)
+
       if (hasProperty(instance, property)) {
-        /** 自有箭头及插件成员使用公开接收者；Core 原型成员使用原实例。 */
-        const isOwnMember = Object.hasOwn(instance, property)
-
-        /** 当前访问的实例或插件成员。 */
-        const member = Reflect.get(instance, property, isOwnMember ? receiver : instance)
-
-        /** 只有 Core 的普通方法需要私有字段接收者，getter 返回的函数保持原样。 */
-        const isCoreMethod = !isOwnMember &&
-          Object.getOwnPropertyDescriptor(StateCore.prototype, property)?.value === member
-
-        if (!isCoreMethod || !isFunction(member)) return member
+        /** 继承的成员，Core getter 通过原实例读取私有状态。 */
+        const member = Reflect.get(instance, property)
+        if (!coreMethods.has(member)) return member
         boundCoreMethods ??= new Map()
         if (!boundCoreMethods.has(property)) {
           boundCoreMethods.set(property, (...args) => {

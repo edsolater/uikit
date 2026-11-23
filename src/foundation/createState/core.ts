@@ -128,7 +128,7 @@ export class StateCore<T = any> implements PromiseLike<T> {
       this.#current = { value: options.sideEffect }
       this.#todoStepsManager = undefined
     }
-    if (this.#owner) onCleanup(() => this.#subscriber.removeAllListeners())
+    if (this.#owner) onCleanup(() => this.#subscriber?.removeAllListeners())
   }
 
   /**
@@ -170,8 +170,8 @@ export class StateCore<T = any> implements PromiseLike<T> {
         return todoSteps
       })
     }
-    this.#subscriber.emit('todoStepsChanged', [])
-    this.#subscriber.emit('localDispatch', [this.accessor])
+    this.#subscriber?.emit('todoStepsChanged', [])
+    this.#subscriber?.emit('localDispatch', [this.accessor])
     return this
   }
 
@@ -203,7 +203,8 @@ export class StateCore<T = any> implements PromiseLike<T> {
    */
   #readAvailableValue(): unknown {
     this.#getTodoSteps()
-    this.#todoStepsManager = untrack(() => this.#createTodoStepsManager(this.#todoSteps, this.#todoStepsManager))
+    if (this.#todoSteps.length)
+      this.#todoStepsManager = untrack(() => this.#createTodoStepsManager(this.#todoSteps, this.#todoStepsManager))
 
     /** 本次选定的工作。 */
     const manager = this.#todoStepsManager
@@ -260,29 +261,36 @@ export class StateCore<T = any> implements PromiseLike<T> {
    * 监听成立的本地写入，回调拿到惰性读端；订阅可取消。
    */
   subscribe(callback: (read: Accessor<T>) => void) {
-    return this.#subscriber.on('localDispatch', callback)
+    return this.#getSubscriber().on('localDispatch', callback)
   }
 
   /**
-   * State 的同步通知器，两个事件独立于 Solid 原生通知。
+   * 首次订阅时创建的同步通知器，两个事件独立于 Solid 原生通知。
    * 本地 set：Solid 写端 → todoStepsChanged → localDispatch。
    * 来源登记：Solid 写端 → todoStepsChanged。
    * 异步恢复：#notifyReactiveConsumers；读取消费不发布同步事件。
    */
-  #subscriber = new EventEmitter<{
+  #subscriber: EventEmitter<{
     /** 成立的本地 set 及其惰性读端，不仅限于完成值变化。 */
     localDispatch: [read: Accessor<T>]
 
     /** 本地写入或来源登记，通知内部依赖登记下一步；读取消费不触发。 */
     todoStepsChanged: []
-  }>();
+  }> | undefined
+
+  /**
+   * 为首次公开订阅或内部依赖订阅创建通知器。
+   */
+  #getSubscriber() {
+    return this.#subscriber ??= new EventEmitter()
+  }
 
   /**
    * 供内部依赖同步监听本地写入或来源登记，返回可取消的订阅。
    * 一般业务通过 subscribe 监听本地写入。
    */
   _onTodoStepsChanged(callback: () => void) {
-    return this.#subscriber.on('todoStepsChanged', callback)
+    return this.#getSubscriber().on('todoStepsChanged', callback)
   }
 
   /**
@@ -306,7 +314,7 @@ export class StateCore<T = any> implements PromiseLike<T> {
   #replaceQueuedTodoSteps(todoSteps: TodoStep[]) {
     this.#todoSteps.splice(0, Infinity, ...todoSteps)
     this.#notifyReactiveConsumers()
-    this.#subscriber.emit('todoStepsChanged', [])
+    this.#subscriber?.emit('todoStepsChanged', [])
   }
 
   /**
