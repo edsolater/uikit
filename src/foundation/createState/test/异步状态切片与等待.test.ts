@@ -115,7 +115,7 @@ test('片段等待原请求，后续写入留给当前 State 和之后的片段'
   const request = Promise.withResolvers<number>()
   const input = createState(1)
   const node = state(() => (val(input) === 1 ? request.promise : 7))
-  const waiting = slice(node)
+  const waiting = slice(node).then(value => value)
   input.set(2)
   flush()
   expect(val(node)).toBe(7)
@@ -218,7 +218,7 @@ test('直接 State 输入的产物不被后续写入改选', async () => {
   expect(val(node)).toBe(7)
 })
 
-test.each(['直接切片', '预读当前值'] as const)(
+test.each(['消费切片', '预读当前值'] as const)(
   '%s 后已读取的 State 产物继续完成，后续覆盖只替换当前输入',
   async mode => {
     const request = Promise.withResolvers<number>()
@@ -227,10 +227,11 @@ test.each(['直接切片', '预读当前值'] as const)(
     if (mode === '预读当前值') expect(() => val(node)).toThrow(NotReadyError)
     const first = slice(node)
     const second = slice(node)
+    const reading = mode === '消费切片' ? first.then(value => value) : first
     input.set(7)
     flush()
     request.resolve(3)
-    expect(await first).toBe(3)
+    expect(await reading).toBe(3)
     expect(await second).toBe(3)
     expect(val(node)).toBe(7)
   },
@@ -391,16 +392,19 @@ test.each(['下次 val', '第二次 slice'] as const)(
   },
 )
 
-test('Promise 直接写入保留完成值，替换旧请求和未接管待办', async () => {
+test('新 Promise 等待时可读旧前缀，先完成后跳过受旧请求阻挡的待办', async () => {
   const oldRequest = Promise.withResolvers<number>()
   const replacement = Promise.withResolvers<number>()
   const node = createState(1)
+  const startOld = vi.fn(() => oldRequest.promise)
   const oldSuffix = vi.fn((value: number) => value + 1)
   const abandoned = vi.fn((value: number) => value + 100)
-  node.set(() => oldRequest.promise).set(oldSuffix)
+  node.set(startOld).set(oldSuffix)
   const first = slice(node)
   node.set(abandoned).set(replacement.promise)
+  expect(startOld).not.toHaveBeenCalled()
   expect(val(node)).toBe(1)
+  expect(startOld).toHaveBeenCalledTimes(1)
   const second = slice(node)
   replacement.resolve(20)
   oldRequest.resolve(10)
@@ -439,7 +443,7 @@ test('闭包已读取的分支产物继续完成，当前节点跟随新分支',
   const first = createState(request.promise)
   const second = createState(20)
   const node = state(() => (val(selected) ? val(first) : val(second)))
-  const part = slice(node)
+  const part = slice(node).then(value => value)
   selected.set(false)
   flush()
   expect(val(node)).toBe(20)
@@ -503,11 +507,12 @@ test('函数返回 State 的并行片段固定同一工作，不改选后来切�
   try {
     const first = slice(scope.node)
     const second = slice(scope.node)
+    const reading = first.then(value => value)
     scope.choose.set(false)
     flush()
     expect(val(scope.node)).toBe(7)
     request.resolve(3)
-    expect(await first).toBe(3)
+    expect(await reading).toBe(3)
     expect(await second).toBe(3)
     expect(val(scope.node)).toBe(7)
     scope.first.set(4)
@@ -581,18 +586,22 @@ test('原生分支更新不提前生产 Promise，两个静态片段各自等待
   })
   try {
     const first = slice(scope.node)
+    expect(calls).toBe(0)
+    const firstRead = first.then(value => value)
     expect(calls).toBe(1)
     scope.setChoose(false)
     flush()
     expect(calls).toBe(1)
     const second = slice(scope.node)
+    expect(calls).toBe(1)
+    const secondRead = second.then(value => value)
     expect(calls).toBe(2)
     secondRequest.resolve(7)
-    expect(await second).toBe(7)
+    expect(await secondRead).toBe(7)
     expect(val(scope.node)).toBe(7)
     expect(calls).toBe(2)
     firstRequest.resolve(3)
-    expect(await first).toBe(3)
+    expect(await firstRead).toBe(3)
     expect(val(scope.node)).toBe(7)
     expect(await slice(scope.node)).toBe(7)
     expect(calls).toBe(2)

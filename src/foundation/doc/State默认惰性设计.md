@@ -32,12 +32,13 @@ flowchart LR
       R -->|成功步骤| C
     end
     C --> V[val 同步消费者]
-    R --> S[slice 固定请求的 Promise]
+    Q -->|slice 固定当时的范围| S[切片]
+    S -->|首次消费| R
 ```
 
-普通值初始化或普通值 set 直接写 current；普通 set 清除旧 pending 和 queue。Promise set 覆盖 pending，清除旧 queue，保留 current。函数 set 追加 untracked updater，不执行、不清前项。sideEffect 函数由 tracked 来源承载，实际读取时才运行，不要求与 updater 共享物理容器；Promise 初始化也是按需接入的初始异步来源，不能推断创建时已运行或已发布值。
+普通值初始化或普通值 set 直接写 current；普通 set 清除旧 pending 和 queue。直接写入 Promise 后，等待期间仍可消费旧步骤的同步前缀。请求成功时独立替换此前内容，后加函数等待读取时接续新值。函数 set 追加 untracked updater，不执行、不清前项。sideEffect 函数由 tracked 来源承载，实际读取时才运行，不要求与 updater 共享物理容器；Promise 初始化也是按需接入的初始异步来源，不能推断创建时已运行或已发布值。
 
-相对 updater 取得前一步真正完成的结果。函数返回 Promise 时该步骤进入等待，之后的函数只能等它完成。需要表达“先 +1、再等待 Promise、再 +1”时，用 `set(() => promise)`；直接 `set(promise)` 是覆盖，不保留前面的待办。
+相对 updater 取得前一步真正完成的结果。函数返回 Promise 时该步骤进入等待，之后的函数只能等它完成。需要表达“先 +1、再等待 Promise、再 +1”时，用 `set(() => promise)`；直接 `set(promise)` 提供独立的新值：若请求先成功，可以跳过此前无人读取的 +1。
 
 业务 set updater 应是纯函数，这是调用方与 State 的君子协定，不增加纯净性检测。每次登记的 updater 只执行0次或1次：未被读取接管就被覆盖可丢弃为0次；执行后的返回值、Promise 或原始业务错误由该项共享，不因等待恢复或多个 slice 重跑。相同函数 set 两次是两项，可各执行一次。tracked sideEffect 计算另循原生语义：首次读取才执行，依赖失效无人读不算；遇原生 NotReady 挂起后，依赖就绪允许原生重新求值。不能把业务 updater 包进这种自动计算而借机重跑，也不以改任务编号伪装业务 body 重试。测试计数观察这些行为，不检测纯净性。
 
@@ -62,7 +63,7 @@ val(node) // 111，这次读取才执行新函数
 laterCalls // 1
 ```
 
-若追加 +100 后、resolve 前已有第二次 `slice(node)`，第二次读取就接管了新增函数。两个请求共享前项，分别交付 11 和 111；成功前缀和 +100 均只执行一次。第一次切片的范围不会随第二次读取扩大。用户所说的编号表达读取归属和截止，不强制任何内部计数器或字段。
+若追加 +100 后取得第二个切片，其范围包含 +100。仅保存或传递该切片，+100 的调用次数仍为 0。分别等待两份切片得到 11 和 111，共享前项只成功执行一次。
 
 ## 派生切片继续所选 Promise 链
 
@@ -84,7 +85,7 @@ await first // 20
 
 ## 覆盖不取消已经交出的请求
 
-普通值和 Promise set 是对当前节点的绝对覆盖，旧请求退出当前槽位；已返回的 Promise 仍完成自己的结果，不能回写新节点。
+普通值立即覆盖当前节点，Promise 在成功时交付独立的新值。后写的绝对值优先，旧请求不能改写它。旧切片仍保有选定的工作，消费后交付原结果。
 
 ```ts
 const request = Promise.withResolvers<number>()
@@ -96,9 +97,9 @@ await first // 3
 val(node) // 7
 ```
 
-绝对覆盖只撤销旧 pending、queue 对当前节点的资格；已经被旧 slice 接管的范围仍完整完成，包括尚未执行的尾部函数。例如旧请求接管 Promise10 后的 +1，再 set(7)，旧 slice 仍应得到11，当前节点仍为7。不能把“覆盖可丢弃0次”扩展为取消已交出请求的尾项。
+若旧切片还包含等待 10 之后的 +1，`await first` 交付 11。`set(7)` 后无人消费旧切片时，+1 可以始终不执行。已经运行的外部 Promise 仍可独立完成。
 
-成功函数、成功回调和结果对象由各次读取共享，不能为切片重新执行。标准 Promise 结算后保持结果；新 slice 取得新读取范围，不要求不同 slice 返回同一 Promise 实例。
+多个消费者等待同一切片，共享同一次执行及其结果。再次调用 `slice(node)` 会选定当时的范围。
 
 ## 原生追踪只在实际执行发生
 
@@ -128,7 +129,7 @@ val 和 accessor 读取交付当前完成值；已有完成值时同步交付 cu
 
 ## 同一 State 的两种读取交付
 
-State 自身是原生 async 的 thenable，完整切片由 State 内部 `_slice()` 唯一负责。外部 `slice(s)` 与 `val(s)` 同处 `src/foundation/createState/read.ts`：slice 只委托 `s._slice()`，对应 val 委托 `s._read()` 的入口关系；then 是 State 自身的方法，也委托同一 `_slice()`，不复制接管范围、推进、等待或结算机制。`_slice()` 固定调用时的读取范围并返回标准 Promise，保持现有切片语义。一般 Source 的外部 slice 支持留待后续，本轮只覆盖 State。旧 `async/slice.ts` 与生产 `async/index.ts` 已退出，不保留独立工具实现或兼容再导出；Promise 输入桥接现位于根目录 `promise-like.ts`。read.ts 的 slice、State._slice 与 then 已完成装配。compute 依赖收集与 sideEffect 首次读取执行已接通；最新验收和既有映射差异见 [State SPEC](../createState/SPEC.md#依赖通知职责)。
+`slice(node)` 固定当时已有的值、步骤及已知来源，后续写入不改变它的范围。`await`、`then`、`catch` 或 `finally` 首次消费时才推进尚未执行的步骤。多次等待共享结果。`node.then(...)` 会在调用时同时选定和消费切片。[State 切片契约](../createState/SPEC.md#state-的内部切片入口)
 
 State 的异步与 thenable 是自身能力，根目录 promise-like.ts 保留 Promise 输入桥接，旧 async 的生产 slice/index 入口已退出。旧外部切片推进职责已收回 `_slice()`，外层仅保留委托，不代表给同步 State 外挂一套 Promise 协议。
 

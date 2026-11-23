@@ -7,6 +7,7 @@ import { state } from '../tools/state'
 import { val } from '../read'
 import { slice } from '../read'
 import { createEffect } from '../../createEffect'
+import { stateHistoryStack } from '../plugins/stateHistoryStack'
 
 async function expectPending(promise: PromiseLike<unknown>) {
   const settled = vi.fn()
@@ -14,6 +15,88 @@ async function expectPending(promise: PromiseLike<unknown>) {
   await new Promise(resolve => setTimeout(resolve, 0))
   expect(settled).not.toHaveBeenCalled()
 }
+
+test('切片只固定待办，首次消费才执行，并发与重复消费共享同一结果', async () => {
+  /** 稍后才由旧切片启动的请求。 */
+  const request = Promise.withResolvers<{ count: number }>()
+  const start = vi.fn(() => request.promise)
+  const finish = vi.fn((value: { count: number }) => ({ count: value.count + 1 }))
+  const node = createState({ count: 1 })
+  node.set(start)
+  node.set(finish)
+  const first = slice(node)
+  node.set({ count: 7 })
+  flush()
+  await Promise.resolve()
+  expect(start).not.toHaveBeenCalled()
+  expect(finish).not.toHaveBeenCalled()
+
+  const left = first.then(value => value)
+  const right = Promise.resolve(first)
+  request.resolve({ count: 10 })
+  const result = await left
+  expect(result).toEqual({ count: 11 })
+  expect(await right).toBe(result)
+  expect(await first).toBe(result)
+  expect(start).toHaveBeenCalledTimes(1)
+  expect(finish).toHaveBeenCalledTimes(1)
+  expect(val(node)).toEqual({ count: 7 })
+})
+
+test('切片跨已知依赖固定上游工作，传播和切片都不执行转换', async () => {
+  const input = createState(1)
+  const update = vi.fn((n: number) => n + 1)
+  const double = vi.fn((n: number) => n * 2)
+  const local = createState(state(input, double))
+  input.set(update)
+  const first = slice(local)
+  input.set(7)
+  flush()
+  await Promise.resolve()
+  expect(update).not.toHaveBeenCalled()
+  expect(double).not.toHaveBeenCalled()
+
+  expect(await first).toBe(4)
+  expect(update).toHaveBeenCalledTimes(1)
+  expect(double).toHaveBeenCalledTimes(1)
+  expect(val(local)).toBe(14)
+})
+
+test.each(['catch', 'finally'] as const)('切片的 %s 可以作为首次消费并保留原始错误', async method => {
+  const error = new Error('切片读取失败')
+  const fail = vi.fn(() => { throw error })
+  const first = slice(createState(fail))
+  await Promise.resolve()
+  expect(fail).not.toHaveBeenCalled()
+
+  const handler = vi.fn()
+  if (method === 'catch') {
+    await first.catch(handler)
+    expect(handler).toHaveBeenCalledWith(error)
+  } else {
+    await expect(first.finally(handler)).rejects.toBe(error)
+    expect(handler).toHaveBeenCalledOnce()
+  }
+  await expect(first).rejects.toBe(error)
+  expect(fail).toHaveBeenCalledTimes(1)
+})
+
+test('set 直接指定的 State 在切片时固定旧工作，当前节点继续跟随', async () => {
+  const source = createState(1)
+  const add = vi.fn((n: number) => n + 1)
+  const local = createState(0)
+  source.set(add)
+  local.set(source)
+  const old = slice(local)
+  source.set(7)
+  flush()
+  expect(add).not.toHaveBeenCalled()
+  expect(await old).toBe(2)
+  expect(val(local)).toBe(7)
+  source.set(8)
+  expect(val(local)).toBe(8)
+  expect(add).toHaveBeenCalledTimes(1)
+})
 
 for (const initial of [1, undefined, null, false, 0, '', { count: 1 }]) {
   test(`已知完成值 ${String(initial)} 在新请求等待期间保持身份`, async () => {
@@ -140,22 +223,66 @@ test('来源与 mapper 未读不执行，重复读取成功对象不重算', asy
   }
 })
 
-test.each(['普通值', 'Promise'] as const)(
-  '%s直接赋值覆盖未读相对更新，不执行已退出的待办',
-  async kind => {
-    const update = vi.fn((value: { count: number }) => ({
-      count: value.count + 1,
-    }))
-    const node = createState({ count: 1 })
-    const replacement = { count: 9 }
-    node.set(update)
-    node.set(kind === '普通值' ? replacement : Promise.resolve(replacement))
-    flush()
-    expect(await slice(node)).toBe(replacement)
-    expect(val(node)).toBe(replacement)
-    expect(update).not.toHaveBeenCalled()
-  },
-)
+test('普通值直接赋值覆盖未读相对更新，不执行已退出的待办', async () => {
+  const update = vi.fn((value: { count: number }) => ({
+    count: value.count + 1,
+  }))
+  const node = createState({ count: 1 })
+  const replacement = { count: 9 }
+  node.set(update)
+  node.set(replacement)
+  flush()
+  expect(await slice(node)).toBe(replacement)
+  expect(val(node)).toBe(replacement)
+  expect(update).not.toHaveBeenCalled()
+})
+
+test('直接写入的 Promise 等待期间可消费旧待办，完成后只在下次读取执行后来追加的函数', async () => {
+  const request = Promise.withResolvers<number>()
+  const prefix = vi.fn((n: number) => n + 1)
+  const suffix = vi.fn((n: number) => n * 2)
+  const node = createState(1)
+  node.set(prefix)
+  node.set(request.promise)
+  expect(prefix).not.toHaveBeenCalled()
+  expect(val(node)).toBe(2)
+  expect(val(node)).toBe(2)
+  const selected = slice(node)
+  node.set(suffix)
+  request.resolve(10)
+  expect(await selected).toBe(10)
+  expect(suffix).not.toHaveBeenCalled()
+  expect(val(node)).toBe(20)
+  expect(val(node)).toBe(20)
+  expect(prefix).toHaveBeenCalledTimes(1)
+  expect(suffix).toHaveBeenCalledTimes(1)
+})
+
+test('直接写入的 Promise 先完成即替换当前值，旧切片保留原待办', async () => {
+  const request = Promise.withResolvers<number>()
+  const prefix = vi.fn((n: number) => n + 1)
+  const suffix = vi.fn((n: number) => n * 2)
+  const node = createState(1, { plugin: [stateHistoryStack] })
+  node.set(prefix)
+  const old = slice(node)
+  node.set(request.promise)
+  node.set(suffix)
+  request.resolve(10)
+  await request.promise
+  flush()
+  // 历史记录可观察完成值已替换，无需提前读取节点。
+  expect(node.prev).toBe(1)
+  expect(prefix).not.toHaveBeenCalled()
+  expect(suffix).not.toHaveBeenCalled()
+  expect(val(node)).toBe(20)
+  expect(node.prev).toBe(10)
+  expect(prefix).not.toHaveBeenCalled()
+  expect(await old).toBe(2)
+  expect(await old).toBe(2)
+  expect(val(node)).toBe(20)
+  expect(prefix).toHaveBeenCalledTimes(1)
+  expect(suffix).toHaveBeenCalledTimes(1)
+})
 
 test('成功的相对前缀更新完成值，后续异步步骤不跳过或重放', async () => {
   const request = Promise.withResolvers<{ count: number }>()

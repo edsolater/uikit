@@ -724,9 +724,11 @@ test('相对更新返回等待中的视图时，重试从未完成的步骤继�
       return value + 1
     })
     const settled = slice(scope.state)
+    expect(steps).toEqual([])
+    const reading = settled.then(value => value)
     expect(steps).toEqual([1, 2])
     request.resolve(10)
-    expect(await settled).toBe(11)
+    expect(await reading).toBe(11)
     expect(steps).toEqual([1, 2, 10])
   } finally {
     scope.dispose()
@@ -1072,12 +1074,14 @@ test('直接写入可取代已启动的异步更新及其后续待办', async ()
     })
     state.set(value => value + 1)
     const settled = slice(state)
+    expect(starts).toBe(0)
+    const reading = settled.then(value => value)
     expect(starts).toBe(1)
     state.set(20)
     flush()
     expect(val(state)).toBe(20)
     update.resolve(5)
-    await settled
+    expect(await reading).toBe(6)
     await update.promise
     flush()
     expect(val(state)).toBe(20)

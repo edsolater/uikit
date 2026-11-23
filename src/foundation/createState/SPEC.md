@@ -74,8 +74,7 @@ compute 提供 sideEffect 的输入并确定其依赖。函数 compute 构造时
 
 存在 compute 时，只追踪 compute，sideEffect 的额外 State 或原生 signal 读取不成为依赖；它仍在读取时取得这些来源的当下值。没有 compute 时，sideEffect 首次读取才执行并追踪，动态分支随实际执行更新，退出的分支解除订阅。显式 compute: undefined 仍表示有 compute，构造别名按工厂现有规则归一。返回 State 的结果跟随独立保留，不重放已成功的来源函数。依赖通知只登记待办，不调用 sideEffect。
 
-`val`、`slice` 和界面自动消费都属于读取。自动消费者真正读取时可以执行待办；
-只订阅、收到依赖通知或调用 `flush()` 不构成业务值读取。
+`val(node)` 和界面读取会推进待办。`slice(node)` 只固定当时选中的工作。第一次 `await` 这个切片，或调用它的 `then`、`catch`、`finally`，才请求完整结果。传递切片、传播依赖变化和 `flush()` 都不会因此执行待办。
 
 实际读取才激活业务计算；是否曾单独读取 State，不是依赖传播的开关。直接传入的 State／State 数组在构造时已经明确，可以接收并传递待办变化；函数 compute 在唯一一次构造执行中收集到的依赖同样如此。函数 sideEffect 的闭包依赖只能在实际执行后得知，不能为了建立连接而提前执行它。未消费函数已被本地覆盖时，也不为探查依赖而恢复它。
 
@@ -163,7 +162,7 @@ Promise 完成后才替换当前值，已经交出的切片保留所选请求。
 
 ## 对象字段节点
 
-createState 的返回边界提供字段节点，Core 保持值、待办与通知职责。`data.field` 是持续跟随父值的 State；取得字段节点不读取父值、不运行业务，同一字段保留节点身份。嵌套字段和数组索引、length 使用同一规则，实际 val／slice 才消费来源。
+createState 的返回边界提供字段节点，Core 保持值、待办与通知职责。`data.field` 是持续跟随父值的 State；取得字段节点不读取父值、不运行业务，同一字段保留节点身份。嵌套字段和数组索引、length 使用同一规则，调用 `val` 或消费切片时才计算字段值。
 
 State 真实成员及插件成员优先于值字段；未知 Symbol 不创建字段节点。字段节点本地 set 只覆盖自身，不写回父对象。本轮不提供字段枚举或父对象字段写回机制。
 
@@ -176,13 +175,13 @@ State 真实成员及插件成员优先于值字段；未知 Symbol 不创建字
 - 读取返回的 State 时，TodoStepsManager 只取得本次结果的读取函数。组件通过 `val` 读取状态值，由组件层决定属性如何合并。
 - [read.ts](./read.ts) 放 val 与外部 slice，分别委托 `_read`／`_slice`，then 是 State 方法。
 
-构建入口统一 compute 的调用形式并安装插件。Core 持有完成值、待接管登记列表和当前 TodoStepsManager，并显式保存接管结果；autoTrackRunner 管理来源依赖和失效登记；TodoStepsManager 负责接管与执行规则。
+构建入口统一 compute 的调用形式并安装插件。Core 持有完成值、待办列表和当前工作。autoTrackRunner 管理来源依赖和失效登记。TodoStepsManager 执行一次读取消费的步骤。
 
 dispatch 是 set 接收的原始值或更新函数；需要登记工作时，内部将它包装为 TodoStep 单步记录。同步值可以直接覆盖当前值，不要求所有 dispatch 都排队。todoSteps 数组保存尚未被读取接管的单步记录，不按“是否执行”分类。TodoStepsManager 表示一次读取已经接管的工作，包含执行进度、结果以及可能仍在等待的步骤；已接管不等于已执行完。TodoStepsManager 只管理此次接管的一批工作，后续登记不进入旧 manager 或其已交出的 slice。创建 manager 不执行业务计算。
 
-Core 的 #todoSteps 是待接管列表，#getTodoSteps／#setTodoSteps 是原生 Signal 的读写端，三者共用同一数组。单一 createTodoStepsManager 入口负责取走登记列表、创建当次工作以及 absolute 覆盖／relative 续接；空列表复用当前工作，接管本身不执行业务。Core 只提供已有值、当前工作和登记列表，并明确保存返回的 TodoStepsManager；它不判断如何拼接执行序列。具体内部字段与状态约定集中在 TodoStepsManager 的声明注释，SPEC 保留上述职责边界。
+Core 的 `#todoSteps` 与原生 Signal 共用待办数组。有新待办时，Core 一次取走这些步骤，交给 TodoStepsManager。列表为空时沿用已有工作。管理器从绝对更新重新开始，从相对更新接续前次工作。取走步骤时不执行业务计算。
 
-Core 控制完成值、待接管列表及通知。autoTrackRunner 接受 Core 提供的执行与登记端口，TodoStepsManager 只推进 Core 选定的工作。内部方法由 [Core](./core.ts) 定义：_onTodoStepsChanged 服务于来源执行器的待办失效监听；_getCompletionReader 为执行器和 manager 提供已选工作的同步完成读端。下划线表达内部用途，普通业务优先使用 val、slice、subscribe；有明确目的时可以调用内部方法，不另设访问阻拦。
+构造计算通过 `_getCompletionReader` 登记依赖并取得本次选定的读端。来源执行器通过 `_onTodoStepsChanged` 监听新待办。业务通过 val、slice 和 subscribe 读取或订阅 State。[Core 实现](./core.ts)
 
 _getCompletionReader 读端保留原生等待与错误，供内部续接同一份完整工作。它不改变 val 的含义：即使在派生函数内，val 也交付同步完成部分；完整等待由本次产物续接，不能通过强迫 val 等待来代替。
 
@@ -238,7 +237,7 @@ Promise 写入同样即时属于新的输入。调用 `slice` 不要求先 flush
 State 需要分别承担完成值交付、未完成请求续接和未读更新登记。current、pending、queue 是当前实现中承载这些责任的名称，不规定三个物理容器或数量。queue signal 使读取者感知待办变化；实际读取固定当时范围并推进。首次等待交给原生 NotReady，不用 undefined 占位。
 
 - 普通值初始化或普通值 set 直接写 current；普通 set 清除旧 pending 与 queue。
-- Promise set 保留 current，以新 Promise 覆盖 pending，清除旧 queue。Promise 初始化按需登记初始异步来源，不据此断言创建时计算或发布。
+- `set(promise)` 登记一次独立赋值。等待期间，`val` 可以推进请求之前的步骤，取得此刻能完成的前缀。请求成功后用其结果替换此前内容，即使此前步骤从未被读过，也可直接跳过它们。请求之后追加的函数保留，消费时以请求结果为起点。后来直接写入的值优先，旧请求仍可交付给已选中它的切片。
 - sideEffect 函数创建时不执行。无 compute 时才在实际读取中追踪自身依赖；有 compute 时不追踪额外读取，仍保留等待恢复和返回 State 的独立跟随。依赖变化只登记待办，无人读取不重算。
 - 直接 State 输入和函数 compute 已收集的依赖在构造时接入变更通知；未单独读取也能传递待办。sideEffect 函数执行前，其闭包中的依赖尚未建立；首次读取前的本地覆盖不触发探查。
 - 函数 set 只追加 untracked updater；它内部的响应式读取不建立持续依赖。
@@ -265,7 +264,7 @@ flowchart LR
 
 val 和 accessor 读取交付当前完成值：存在完成值时返回同步前缀；首次 pending 尚无完成值时抛原生 NotReady，由 Loading 接管。真正完成 undefined 正常返回 undefined，null、false、0、空字符串同样保留。真实异常仍传播，slice 以原始原因拒绝，不添加 read 模式或 StateView。
 
-坍缩接管当时的 TodoStep 串，形成包含 Promise 与后续步骤的完整产物。val 取得其中同步完成的部分，slice 取得完整产物的 Promise；已有 current 不能使尚未完成的产物提前结算。pending 恢复只继续已接管范围，其后追加但没有新 read 接管的函数不执行。第二次 read 可以接管后加函数，并等待共享前项后继续自己的范围；旧 slice 的结果范围保持固定。编号只描述归属与截止，不约束内部字段。
+`slice(node)` 固定当前步骤及已知上游工作的引用。第一次消费才执行其中尚未求值的函数，遇到 Promise 就等它完成，再继续切片内的后续步骤。已在运行的外部 Promise 照常推进。并发和重复消费同一切片共享成功值或错误。`val(node)` 同步推进当前工作，返回已经完成的前缀。
 
 ### 读取波与共享产物
 
@@ -279,13 +278,13 @@ val 在任何调用位置都消费同步完成部分。若 base 已完成为5、
 
 State 当前内容、下游和已交出的 Promise 按实际使用持有产物。当前内容替换或完成后可以解除自身引用，不能清空仍被旧 slice 使用的结果。没有使用者持有时由垃圾回收释放；不规定 WeakSet、WeakMap、全局注册表或特定容器。
 
-例如 1 → +1 → 函数返回 Promise10 → +1，第一次 val 得 current2，first slice 等待11。随后追加 +100 且不再读取，Promise 完成后 first 为11，+100调用为0；下一次 val 才执行并得到111。若追加后、完成前已有 second slice，则 first11、second111，成功前缀与 +100 均只算一次。直接 set(Promise) 是覆盖，不能替代例中函数返回 Promise。
+例如 1 → +1 → 函数返回 Promise10 → +1，第一次 val 得 current2，first slice 等待11。随后追加 +100 且不再读取，Promise 完成后 first 为11，+100调用为0；下一次 val 才执行并得到111。若追加后、完成前已取得第二个切片，等待两个切片分别得到 11 和 111。仅保存第二个切片时，+100 仍可留到真正消费它时执行。直接 `set(promise)` 的结果独立于旧步骤。若请求先成功，旧的 +1 可以跳过。
 
-普通值或 Promise 的绝对覆盖只替换 State 当前内容，不改变此前坍缩已经交出的完整产物，也不取消其 Promise。旧请求继续完成，但不能回写当前值：先 slice 待完成3、再 set(7)，旧 slice 最终3，当前仍7。函数追加没有绝对覆盖语义。
+普通值立即替换 State 的当前内容；直接写入的 Promise 在成功时替换。两者都保留旧切片持有的工作。旧请求继续完成，但不能回写当前值：先 slice 待完成3、再 set(7)，旧 slice 最终3，当前仍7。函数追加没有绝对覆盖语义。
 
-`state(input, s => s * 2)` 和实际执行中读取 input 的函数都遵守同一产物规则。若 input 原请求等待3，先切片，再 input.set(7)，旧转换切片得到6，当前节点读取为14；转换分别成功执行一次。`state(() => val(input))` 的旧切片相应得到3，当前节点为7，不因原生函数恢复而改选输入。
+`state(input, s => s * 2)` 和实际执行中读取 input 的函数都遵守同一产物规则。若 input 原请求等待3，先切片，再 input.set(7)，旧转换切片得到6，当前节点读取为14；转换分别成功执行一次。`state(() => val(input))` 在已读过 input 并建立依赖时同样保留旧产物。从未执行的闭包直到消费才发现它读取的 State。
 
-绝对覆盖替换当前内容；此前坍缩交出的产物继续完成，包括尚未执行的尾部函数。例如旧请求接管 Promise10 后的 +1，再 set(7)，旧 slice 仍应得到11，当前节点仍为7。不能把“覆盖可丢弃0次”扩展为取消已交出请求的尾项。
+绝对覆盖替换当前内容；旧切片仍保有原来的尾部函数，消费该切片时会接着推进。例如旧请求接管 Promise10 后的 +1，再 set(7)，旧 slice 仍应得到11，当前节点仍为7。不能把“覆盖可丢弃0次”扩展为取消已交出请求的尾项。
 
 ## 连通的未完成 Promise 链
 
@@ -337,11 +336,11 @@ FNKit createSubscribable 的 result 求值和 thenable 同化不能直接承载�
 
 ## State 的内部切片入口
 
-State 自身是原生 async 的 thenable，完整切片由 State 内部 `_slice()` 唯一负责。外部 `slice(s)` 与 `val(s)` 同处 `src/foundation/createState/read.ts`：slice 只委托 `s._slice()`，对应 val 委托 `s._read()` 的入口关系；then 是 State 自身的方法，也委托同一 `_slice()`，不复制接管范围、推进、等待或结算机制。`_slice()` 固定调用时的读取范围并返回标准 Promise，保持现有切片语义。一般 Source 的外部 slice 支持留待后续，本轮只覆盖 State。旧 `async/slice.ts` 与生产 `async/index.ts` 已退出，不保留独立工具实现或兼容再导出；Promise 输入桥接现位于根目录 `promise-like.ts`。read.ts 的 slice、State._slice 与 State 方法 then 已完成装配；入口已接通；正式阅读结构已落盘，可从 State 实例的读写方法接手阅读；当前验收结果与已知差异统一见“实现状态”和“选项与已知边界”。
+外部 `slice(node)` 调用 `node._slice()` 选定当前工作。只保存、传递切片时不启动求值。消费切片时共享同一次完整读取；`node.then(...)` 在该方法被调用时选定并消费当次切片。业务同步读取仍使用 `val(node)`。
 
 ## Promise 协议与生命周期
 
-State<T> 的 T 表达完成值，then 委托内部 `_slice()`。直接 then 在实际调用时读取；await 与 Promise.resolve 按 JavaScript thenable 调度调用 then，不承诺在 Promise.resolve 的调用行已读取。标准 Promise 结算后保持结果，不要求不同 slice 具有相同 Promise 身份。
+State<T> 的 T 表达完成值，State.then 选定并立即消费切片。直接 then 在实际调用时读取；await 与 Promise.resolve 按 JavaScript thenable 调度调用 then，不承诺在 Promise.resolve 的调用行已读取。标准 Promise 结算后保持结果，不要求不同 slice 具有相同 Promise 身份。
 
 普通对象和数组不遍历属性，`{ node }` 保留节点身份。等待方退出不取消已经交出的标准 Promise；State 的来源仍遵循创建 owner 的生命周期。来源持续跟随、默认值顺序沿用各自合同；输入依赖按角色收集：显式 compute 时用户 sideEffect 体不追踪，返回 State 的结果仍独立跟随，不以旧内部工作对象组织绑定未来实现。
 

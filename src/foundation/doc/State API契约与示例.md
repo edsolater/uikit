@@ -83,7 +83,7 @@ compute 的一次性依赖收集与 sideEffect 首次读取执行已接通，已
 | `val(input)`                 | `val(count)`                         | State 推进本次读取并交付完成前缀，首次 pending 无值抛原生 NotReady |
 | `val(input, fallback)`       | `val(count, 0)`                      | 最终结果为 `null` 或 `undefined` 时使用 fallback；fallback 可以是函数                             |
 | `count.accessor` | `const read = count.accessor` | 同一实例提供稳定的读取函数，调用 `read()` 时读取最新值。 |
-| `state._slice()` | `count._slice()` | State 内部完整切片入口；外部 slice 和 then 已仅委托它，入口已实现；已知失败见本篇限制。 |
+| `slice(node)` | `const first = slice(count)` | 固定当前工作。`await first` 或调用其 `then`、`catch`、`finally` 才消费。 |
 | `state._read()`                | `count._read()`                       | 内部读取接口，业务通过 `val(count)` 读取完成值                                  |
 
 ## 订阅读取能力
@@ -201,13 +201,14 @@ const total = state(() => val(price) * val(quantity))
 
 # 同步当前值与完整异步结果
 
-State 的 current 表示已完成值，并与原生读端共同交付，不设未完成的 undefined 占位。普通值初始化或普通值 set 直接写 current，普通 set 同时清除旧 pending 和 queue。Promise set 保留 current、覆盖 pending、清 queue；函数 set 追加 untracked updater。读取阶段的函数在实际读取时运行，autoTrackRunner 记录实际读取的 State 并同步登记失效，原生 signal 由 Solid 追踪；两者变化都不直接运行业务。Promise 初始化按需接入初始异步来源，不表示创建时已执行或发布。
+State 的 current 表示已完成值，并与原生读端共同交付，不设未完成的 undefined 占位。普通值初始化或普通值 set 直接写 current，普通 set 同时清除旧 pending 和 queue。直接写入 Promise 时，等待期间 `val` 仍可取得此前步骤的同步前缀。请求成功时交付独立的新值，此前未读步骤可以跳过。请求之后追加的函数留到读取时使用这个新值。读取阶段的函数在实际读取时运行，autoTrackRunner 记录实际读取的 State 并同步登记失效，原生 signal 由 Solid 追踪；两者变化都不直接运行业务。Promise 初始化按需接入初始异步来源，不表示创建时已执行或发布。
 
 ```mermaid
 flowchart LR
     N[State current pending queue] --> R[read 接管当时待办]
     R --> V[val 同步 current]
-    R --> S[slice 完整范围 Promise]
+    N -->|slice 固定当时的工作| S[切片]
+    S -->|首次消费| W[完整结果]
     Q[queue signal 变化] -->|使真实消费者失效| R
 ```
 
@@ -216,17 +217,27 @@ read 读取 queue signal 参与响应式。有效 pending 完成后交由原生 
 ```ts
 const request = Promise.withResolvers<number>()
 const node = createState(request.promise)
-const selected = slice(node)
-// 此时独立读取 val(node) 会抛 NotReady；不放在本例执行序列中。 // 等本次完整请求
+const selected = slice(node) // 固定此请求，稍后可消费
 node.set(7)
 request.resolve(3)
 await selected // 3
 val(node) // 7，旧请求不能回写
 ```
 
-slice 统一返回标准 Promise，已有 current 不能使它提前完成。普通值或 Promise 的绝对覆盖使旧请求对当前节点失效，不取消已返回 Promise。真实错误保持传播，slice 以原始原因拒绝，不能用完成前缀吞掉真实错误。裸 val(Promise) 的等待和错误协议保持；`val(createState(request.promise), 0)` 首次 pending 时传播原生 NotReady，完成 null／undefined 后才返回0。`state(input, { defaultValue })` 同样对完成值判断默认值。
+切片可直接 await。消费时等待选中的全部步骤，即使 State 已有同步完成值，也要等已选请求交付。后来写入的普通值优先，旧切片仍可等待并交付原结果。真实错误保持传播，slice 以原始原因拒绝，不能用完成前缀吞掉真实错误。裸 val(Promise) 的等待和错误协议保持；`val(createState(request.promise), 0)` 首次 pending 时传播原生 NotReady，完成 null／undefined 后才返回0。`state(input, { defaultValue })` 同样对完成值判断默认值。
 
 ## 读取范围与成功步骤共享
+
+```ts
+const count = createState(1)
+let calls = 0
+count.set(n => { calls++; return n + 1 })
+const first = slice(count) // 固定 1 和这次 +1，calls 仍为 0
+count.set(7)
+val(count)                 // 7，calls 仍为 0
+await first                // 2，calls 变为 1
+await first                // 2，calls 仍为 1
+```
 
 ```ts
 const request = Promise.withResolvers<number>()
@@ -245,11 +256,11 @@ val(node) // 111，这次读取才接管新增函数
 laterCalls // 1
 ```
 
-若追加 +100 后、Promise 完成前已有 `const second = slice(node)`，第二次读取已接管新增函数，first 最终11、second 最终111，+100只算一次。每次 read 的范围固定，早切片不混新项；编号仅表达归属，不是必须的内部字段。
+若追加 +100 后、Promise 完成前已有 `const second = slice(node)`，second 已包含新增函数。等待 first 得到 11，等待 second 得到 111，+100 只算一次。每次 read 的范围固定，早切片不混新项；编号仅表达归属，不是必须的内部字段。
 
-成功前缀、成功回调和结果对象共享，后续 val 与 slice 不重算已完成步骤。后继 updater 使用 pending 真正完成的值，不能先用旧 current 运算。示例用函数返回 Promise 保留前项顺序；直接 set(request.promise) 会清旧 queue，属于绝对覆盖。
+成功前缀、成功回调和结果对象共享，后续 val 与 slice 不重算已完成步骤。后继 updater 使用 pending 真正完成的值，不能先用旧 current 运算。示例用函数返回 Promise，必须依次消费其前项。若直接调用 `set(request.promise)`，请求结果可以独立替换此前内容。
 
-绝对覆盖只撤销旧 pending、queue 对当前节点的资格；已经被旧 slice 接管的范围仍完整完成，包括尚未执行的尾部函数。例如旧请求接管 Promise10 后的 +1，再 set(7)，旧 slice 仍应得到11，当前节点仍为7。不能把“覆盖可丢弃0次”扩展为取消已交出请求的尾项。
+绝对覆盖后，旧切片仍可被消费。例如旧切片保留了 Promise10 和其后的 +1，此时调用 `set(7)`，等待旧切片仍得到 11，当前值仍是 7。
 
 ## 派生来源的完整切片
 
@@ -279,7 +290,7 @@ await first // 20
 
 ## State 内部切片与外部 slice
 
-State 自身是原生 async 的 thenable，完整切片由 State 内部 `_slice()` 唯一负责。外部 `slice(s)` 与 `val(s)` 同处 `src/foundation/createState/read.ts`：slice 只委托 `s._slice()`，对应 val 委托 `s._read()` 的入口关系；then 是 State 自身的方法，也委托同一 `_slice()`，不复制接管范围、推进、等待或结算机制。`_slice()` 固定调用时的读取范围并返回标准 Promise，保持现有切片语义。一般 Source 的外部 slice 支持留待后续，本轮只覆盖 State。旧 `async/slice.ts` 与生产 `async/index.ts` 已退出，不保留独立工具实现或兼容再导出；Promise 输入桥接现位于根目录 `promise-like.ts`。read.ts 的 slice、State._slice 与 State 方法 then 已完成装配；入口已接通；正式阅读结构已落盘，可从 State 实例的读写方法接手阅读；当前已知边界与验证结果见 [State SPEC](../createState/SPEC.md#选项与已知边界)。
+`slice(node)` 固定当时已有的值、步骤及已知来源，后续写入不改变它的范围。`await`、`then`、`catch` 或 `finally` 首次消费时才推进尚未执行的步骤。多次等待共享结果。`node.then(...)` 会在调用时同时选定和消费切片。[State 切片契约](../createState/SPEC.md#state-的内部切片入口)
 
 ### then 调用与标准 JavaScript 时序
 
@@ -296,7 +307,7 @@ await settled // 仍为 1
 await count // 新的 then 调用读取 2
 ```
 
-已经结算的 Promise 保持该次结果。新的 slice 或 then 调用选择新的当前来源。切片等待独立于等待方的短期作用域，等待方退出不会取消已开始的标准 Promise；来源节点继续遵循自身的生命周期。
+已经结算的 Promise 保持该次结果。再次调用 `slice(node)` 或 `node.then(...)` 会选定新的当前来源。调用旧切片的 `then` 继续消费原先选定的范围。切片等待独立于等待方的短期作用域，等待方退出不会取消已开始的标准 Promise；来源节点继续遵循自身的生命周期。
 
 ### 对象字段保留来源身份
 
@@ -331,8 +342,8 @@ result.promise === request // true
 ```mermaid
 flowchart LR
     S[State 当前节点] -->|val 或 accessor 读取| V[当前值的同步读取]
-    S -->|slice 或 then 实际调用| Q[本次读取接管的范围]
-    Q --> W[Promise 完成值]
+    S -->|slice| Q[切片固定的范围]
+    Q -->|首次 await 或 then| W[Promise 完成值]
     N[后续写入的当前值与待办] --> V
     O[含 Promise 或 State 字段的对象] -->|保留属性引用| W
 ```
