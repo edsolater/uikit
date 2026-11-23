@@ -122,9 +122,6 @@ type ExecutionRecord = {
   /** 实际消费的成功步骤产物，引用不按值去重。 */
   consumedResultsByState: Map<StateCore, CompletedResult>
 
-  /** 原生输入已变化，本次成功结果不再供新工作复用。 */
-  isNativeInvalidated: boolean
-
   /** 本次 State 读取实际抛出的等待，区分原生输入的等待。 */
   stateWaitingError?: NotReadyError
 
@@ -136,30 +133,6 @@ type ExecutionRecord = {
 
   /** 本次原生等待与追踪的清理入口。 */
   dispose?: () => void
-}
-
-/** 追踪步骤的业务求值、已选输入与观察归属，不执行业务。 */
-type TrackedStepOptions = {
-  /**
-   * 执行本步读取阶段的业务逻辑。
-   */
-  run(): unknown
-
-  /** State 对应的本波输入产物，完成后释放引用。 */
-  productsByState: Map<StateCore, StateProduct>
-
-  /** 可供同步前缀复用的上一次成功执行。 */
-  previousExecution?: ExecutionRecord
-
-  /**
-   * 接入本次实际求值，返回依赖变化时登记下一步的函数。
-   */
-  replaceCurrentExecution(execution: ExecutionRecord): (cause: 'state' | 'native') => void
-
-  /**
-   * 判断这次观察是否仍由当前 State 持有。
-   */
-  isCurrentExecution(execution: ExecutionRecord): boolean
 }
 
 /**
@@ -249,19 +222,19 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
   /**
    * 替换本次实际读取的订阅，已退出的动态分支不再触发。
    */
-  function replaceSubscriptions(execution: ExecutionRecord, invalidate: (cause: 'state' | 'native') => void) {
+  function replaceSubscriptions(execution: ExecutionRecord, invalidate: () => void) {
     execution.subscriptions.forEach(subscription => subscription.unsubscribe())
     execution.subscriptions.length = 0
     for (const state of execution.dependencies) {
       if (!fixedDependencies.has(state))
-        execution.subscriptions.push(state._onTodoStepsChanged(() => invalidate('state')))
+        execution.subscriptions.push(state._onTodoStepsChanged(invalidate))
     }
   }
 
   /**
    * 执行一次业务计算，并按实际读取替换动态依赖。
    */
-  function evaluateWithDependencies(execution: ExecutionRecord, run: () => unknown, invalidate: (cause: 'state' | 'native') => void): NonNullable<TodoStep['outcome']> {
+  function evaluateWithDependencies(execution: ExecutionRecord, invalidate: () => void): NonNullable<TodoStep['outcome']> {
     execution.dependencies.clear()
     execution.consumedResultsByState.clear()
     execution.stateWaitingError = undefined
@@ -269,7 +242,7 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
     /** 此次真正求值形成的结果。 */
     let outcome: NonNullable<TodoStep['outcome']>
     try {
-      outcome = { value: runWithReadWave(run, execution.dependencies, execution.productsByState, execution) }
+      outcome = { value: runWithReadWave(readSideEffect, execution.dependencies, execution.productsByState, execution) }
     } catch (error) {
       outcome = { error }
     }
@@ -281,7 +254,7 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
    * 读取本波输入的同步前缀，按产物引用判断能否复用执行与观察。
    */
   function readInputsAndCheckReuse(execution: ExecutionRecord | undefined, productsByState: Map<StateCore, StateProduct>): execution is ExecutionRecord {
-    if (!execution?.outcome || execution.isNativeInvalidated || 'error' in execution.outcome || !execution.consumedResultsByState.size) return false
+    if (!execution?.outcome || 'error' in execution.outcome || !execution.consumedResultsByState.size) return false
     /** 逐项核对实际消费过的 State 与成功产物。 */
     for (const [state, consumed] of execution.consumedResultsByState) {
       /** 本波选择的输入产物。 */
@@ -295,12 +268,12 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
   /**
    * 解析本次同步结果；成功后的原生重算只报告失效。
    */
-  function resolveStateEffect(execution: ExecutionRecord, run: () => unknown, invalidate: (cause: 'state' | 'native') => void): boolean {
+  function resolveStateEffect(execution: ExecutionRecord, invalidate: () => void): boolean {
     if (execution.outcome && !isWaitingForRead(execution)) return false
 
     /** 是否续接上次被 NotReady 阻挡的读取。 */
     const isResuming = Boolean(execution.outcome)
-    execution.outcome = evaluateWithDependencies(execution, run, invalidate)
+    execution.outcome = evaluateWithDependencies(execution, invalidate)
     if ('error' in execution.outcome && execution.outcome.error instanceof NotReadyError && execution.stateWaitingError !== execution.outcome.error)
       throw execution.outcome.error
     if (isResuming) options.notify()
@@ -310,13 +283,11 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
   /**
    * 同步前缀共享成功执行；输入真正完成后才建立下一次求值与观察。
    */
-  function createTrackedTodoStep({
-    run,
-    productsByState,
-    previousExecution,
-    replaceCurrentExecution,
-    isCurrentExecution,
-  }: TrackedStepOptions) {
+  function createSideEffectReaders(
+    productsByState: Map<StateCore, StateProduct>,
+    previousExecution: ExecutionRecord | undefined,
+    isCurrentStep: () => boolean,
+  ) {
     /** 本波同步前缀的执行，可能与上一波共享。 */
     let prefixExecution: ExecutionRecord | undefined
 
@@ -334,18 +305,28 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
      */
     function execute(): ExecutionRecord {
       /** 一次实际执行的结果、观察与消费记录。 */
-      const execution: ExecutionRecord = { dependencies: new Set(), productsByState, consumedResultsByState: new Map(), subscriptions: [], isNativeInvalidated: false }
+      const execution: ExecutionRecord = { dependencies: new Set(), productsByState, consumedResultsByState: new Map(), subscriptions: [] }
 
-      /** 当前执行失效时登记后续工作。 */
-      const invalidate = replaceCurrentExecution(execution)
+      if (isCurrentStep()) {
+        disposeCompletedExecution(currentSideEffectExecution)
+        currentSideEffectExecution = execution
+        returnedStateSubscription?.unsubscribe()
+      }
+
+      /** 只有当前来源的变化可以为节点登记新待办。 */
+      function invalidate() {
+        if (currentSideEffectExecution === execution)
+          options.registerTodoStep(createSideEffectTodoStep(execution))
+      }
       runWithOwner(options.owner, () => createRoot(dispose => {
         execution.dispose = dispose
         onCleanup(() => execution.subscriptions.forEach(subscription => subscription.unsubscribe()))
-        createEffect(() => resolveStateEffect(execution, run, invalidate), {
+        createEffect(() => resolveStateEffect(execution, invalidate), {
           effect: didEvaluate => {
             if (!didEvaluate) {
-              execution.isNativeInvalidated = true
-              invalidate('native')
+              // Props 等 Solid 依赖已变，先前读取的 State 产物已不足以复用本次结果。
+              execution.consumedResultsByState.clear()
+              invalidate()
             }
           },
           error: error => {
@@ -386,8 +367,8 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
       fullOutcome = readExecutionOutcome(execution)
       previousExecution = undefined
       productsByState.clear()
-      if (prefixExecution && prefixExecution !== execution && !isCurrentExecution(prefixExecution)) prefixExecution.dispose?.()
-      if (!isCurrentExecution(execution)) execution.dispose?.()
+      if (prefixExecution && prefixExecution !== execution && prefixExecution !== currentSideEffectExecution) prefixExecution.dispose?.()
+      if (execution !== currentSideEffectExecution) execution.dispose?.()
       return fullOutcome
     }
 
@@ -419,7 +400,7 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
       return readFullOutcome()
     }
 
-    return { absolute: true as const, run, readCurrent, readOutcome }
+    return { readCurrent, readOutcome }
   }
 
   /** 取得显式输入在本次读波中的值。 */
@@ -449,28 +430,12 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
     /** 已知输入在登记时传递产物引用，未知输入在实际读取时补入。 */
     const productsByState = new Map<StateCore, StateProduct>()
     if (inputStates) inputStates.forEach(state => productsByState.set(state, state._getReadProduct()))
-    previousExecution?.consumedResultsByState.forEach((_, state) => {
+    previousExecution?.dependencies.forEach(state => {
       if (!productsByState.has(state)) productsByState.set(state, state._getReadProduct())
     })
 
     /** 本次来源求值；消费时替换旧来源及其返回值观察。 */
-    const todoStep = createTrackedTodoStep({
-      run: readSideEffect,
-      productsByState,
-      previousExecution,
-      replaceCurrentExecution: execution => {
-        if (currentSideEffectStep === step) {
-          disposeCompletedExecution(currentSideEffectExecution)
-          currentSideEffectExecution = execution
-          returnedStateSubscription?.unsubscribe()
-        }
-        return cause => {
-          if (currentSideEffectExecution === execution)
-            options.registerTodoStep(createSideEffectTodoStep(cause === 'state' ? execution : undefined))
-        }
-      },
-      isCurrentExecution: execution => currentSideEffectExecution === execution,
-    })
+    const sideEffectReaders = createSideEffectReaders(productsByState, previousExecution, () => currentSideEffectStep === step)
 
     /**
      * 同一返回节点复用读取步骤，新的返回节点替换当前跟随。
@@ -486,13 +451,14 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
 
     /** 本波来源步骤，在登记后取得当前工作身份。 */
     const step: TodoStep = {
-      ...todoStep,
+      absolute: true,
+      run: readSideEffect,
       /**
        * 读取同步前缀，返回 State 时接续其同步产物。
        */
       readCurrent() {
         /** 本步已经成功的同步结果。 */
-        const result = todoStep.readCurrent()
+        const result = sideEffectReaders.readCurrent()
         return getOrCreateReturnedStateStep(result)?.readCurrent!() ?? result
       },
 
@@ -501,7 +467,7 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
        */
       readOutcome() {
         /** 同一产物的完整结果。 */
-        const result = todoStep.readOutcome()
+        const result = sideEffectReaders.readOutcome()
         return getOrCreateReturnedStateStep(result)?.readOutcome!() ?? result
       },
     }

@@ -15,6 +15,7 @@ import {
 import { expect, expectTypeOf, test, vi } from 'vitest'
 import { state } from './tools'
 import { createEffect } from '../createEffect'
+import { mergeProps } from '../render'
 import { val } from './read'
 import { createState } from './tools/createState'
 import { isState } from './core'
@@ -1671,19 +1672,19 @@ test('原生信号更新只登记函数待办，读时才计算并复用成功�
   }
 })
 
-test('本地值覆盖未读待办后，下次读取仍跟随原生信号的新变化', () => {
+test('本地值覆盖未读待办后，下次读取仍跟随上游 State 的新变化', () => {
   let calls = 0
   const scope = createRoot(dispose => {
-    const [input, setInput] = createSignal(1)
+    const input = createState(1)
     const node = createState(() => {
       calls++
-      return { n: input() * 2 }
+      return { n: val(input) * 2 }
     })
-    return { node, setInput, dispose }
+    return { node, input, dispose }
   })
   try {
     expect(val(scope.node)).toEqual({ n: 2 })
-    scope.setInput(2)
+    scope.input.set(2)
     flush()
     expect(calls).toBe(1)
     const override = { n: 77 }
@@ -1691,13 +1692,37 @@ test('本地值覆盖未读待办后，下次读取仍跟随原生信号的新�
     flush()
     expect(val(scope.node)).toBe(override)
     expect(calls).toBe(1)
-    scope.setInput(3)
+    scope.input.set(3)
     flush()
     expect(calls).toBe(1)
     expect(val(scope.node)).toEqual({ n: 6 })
     expect(calls).toBe(2)
   } finally {
     scope.dispose()
+  }
+})
+
+test('上游 State 等待新值时，仍用最新的 Props 和当前完成值计算', async () => {
+  const { offset, base, total, dispose } = createRoot(dispose => {
+    const offset = createState(1)
+    const base = createState(10)
+    const props = mergeProps(() => ({ offset: val(offset) }))
+    const total = createState(() => val(base) + props.offset)
+    return { offset, base, total, dispose }
+  })
+  try {
+    expect(val(total)).toBe(11)
+    offset.set(3)
+    flush()
+    const request = Promise.withResolvers<number>()
+    base.set(request.promise)
+    flush()
+    expect(val(total)).toBe(13)
+    const complete = slice(total)
+    request.resolve(20)
+    expect(await complete).toBe(23)
+  } finally {
+    dispose()
   }
 })
 

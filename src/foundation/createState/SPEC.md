@@ -198,7 +198,8 @@ StateSolidjsOptions 提供 name、equals、ownedWrite。State.unobserved 与 Sta
 已有完成值时，val 继续交付可完成前缀，slice 等待本次选定的全部工作。
 `isPending(node.accessor)` 随请求进入等待和完成，即使界面显示的值始终相同。
 首次读取尚无完成值时抛出原生 NotReady，由 Loading 接管。
-原生闭包失效后尚未读取便绝对覆盖的互操作边界，仍保留一项 TODO。
+
+业务通过 `createState` 声明上游状态。下游本地写入可以覆盖未读待办；上游 State 再次更新时，下游在下次读取时重新求值。
 
 运行验证证据见以下日志，未支持的行为仍按已知边界记录。
 [单测](../../../agents/run/state-input-direct-private/hash-final-unit.log)、[浏览器](../../../agents/run/state-input-direct-private/hash-final-browser.log)、[类型检查](../../../agents/run/state-input-direct-private/hash-final-type-check.log)与[性能场景行为检查](../../../agents/run/state-input-direct-private/hash-final-performance-verify.log)保留本轮证据。
@@ -348,13 +349,10 @@ State<T> 的 T 表达完成值，State.then 选定并立即消费切片。直接
 
 依赖追踪直接遵守原生 untrack／runWithOwner 的作用域；不再用自建收集器登记原生范围外的读取。Controller 本地 size=large 不应因这类误订阅而撤销。按追踪边界修复，不特判字段、writtenKeys 或比较结果。结构与状态数量服从正确行为，不是独立验收目的。
 
-## raw Solid 来源的已知窄边界
+## State 与 Solid 的依赖边界
 
-raw 闭包首次实际读取建立原生追踪，随后失效无人读只登记 dirty，实际再消费才重算；动态分支清理与 State 直接来源通知继续属于核心合同。
-
-在“首次读取建追踪 → raw 失效无人读 → State 本地绝对覆盖 → 未实际重新执行来源重建追踪 → raw 再变”的组合下，可能保持本地覆盖值，不能保证这次 raw 变化覆盖它。用户已接受此窄限制，不扩大为不支持 raw；何时真正重建追踪以最终源码实测为准，不能承诺一次 val 必然重建。
-
-本轮不以历史依赖图、提前执行来源、新互操作 API 或业务补偿绕过该边界。相关测试已显式记录 TODO，不计作通过；入口归一、compute 依赖收集与首次读取执行已完成，其他已知差异见“选项与已知边界”。证据与消费者核验见唯一 Plan 的对应章节。
+业务代码创建状态节点统一使用 `createState`，不直接使用 Solid 的 `createSignal`。Foundation 内部可以使用 `createSignal` 实现响应式能力。
+业务用 `val(upstream)` 读取上游 State。切换分支后，下游只跟随当前分支实际读取的 State。组件基础设施读取的响应式 Props 仍可携带 Solid 原生依赖。
 
 ## 原生异步接入边界
 

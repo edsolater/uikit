@@ -8,6 +8,9 @@
 import { EventEmitter, isFunction, LazyPromise } from '@edsolater/fnkit'
 import {
   createSignal,
+  action,
+  affects,
+  latest,
   getObserver,
   getOwner,
   isEqual,
@@ -39,6 +42,12 @@ export type StateSolidjsOptions<T> = Pick<MemoOptions<T>, 'name' | 'equals'> & P
 /** 标记尚无完成值，区别于已完成的 undefined。 */
 const unsettled = Symbol('state-unsettled')
 
+/** 本次观察结束前，向 Solid 标记队列仍有未完成的工作。 */
+const markQueuePending = action(function* (queue: Accessor<unknown>, observation: Promise<void>) {
+  affects(queue)
+  yield observation
+})
+
 /** 实例的构造取值、读取来源和完成通知。 */
 type StateConstructorOptions = StateSolidjsOptions<any> & {
   /** 普通值直接持有；函数与 State 输入等待读取。 */
@@ -55,8 +64,8 @@ type StateConstructorOptions = StateSolidjsOptions<any> & {
  * 持有接受值与待办，函数更新按需执行，切片续接已选工作。
  */
 export class StateCore<T = any> implements PromiseLike<T> {
-  /** Solid 原生调试、相等判断与写入作用域配置。 */
-  #stateSolidjsOptions: StateSolidjsOptions<any>
+  /** 完成值的调试名称、相等规则与变更回调。 */
+  #valueOptions: Pick<StateConstructorOptions, 'name' | 'equals' | 'onValueChange'>
 
   /** 创建时的 Solid 作用域。 */
   #owner = getOwner()
@@ -83,8 +92,7 @@ export class StateCore<T = any> implements PromiseLike<T> {
    * 函数 compute 构造时执行一次；普通 sideEffect 值直接覆盖，函数与 State 等待读取。
    */
   constructor(options: StateConstructorOptions) {
-    this.#stateSolidjsOptions = { name: options.name, equals: options.equals, ownedWrite: options.ownedWrite }
-    this.#onValueChange = options.onValueChange
+    this.#valueOptions = { name: options.name, equals: options.equals, onValueChange: options.onValueChange }
 
     ;[this.#getTodoSteps, this.#setTodoSteps] = createSignal(this.#todoSteps, {
       equals: false,
@@ -148,10 +156,7 @@ export class StateCore<T = any> implements PromiseLike<T> {
       /** 未接管的步骤或尚未完成的当次工作。 */
       const hasPendingUpdates = this.#todoSteps.length > 0 || this.#todoStepsManager?.finished === false
 
-      /** 当前完成值的相等规则。 */
-      const equals = this.#stateSolidjsOptions.equals ?? isEqual
-
-      if (!hasPendingUpdates && this.#current !== unsettled && equals && equals(this.#current.value, dispatch)) return this
+      if (!hasPendingUpdates && this.#current !== unsettled && this.#valuesEqual(this.#current.value, dispatch)) return this
       this.#setTodoSteps(todoSteps => {
         this.#autoTrackRunner?.releaseSideEffectStep()
         this.#todoStepsManager = undefined
@@ -172,52 +177,48 @@ export class StateCore<T = any> implements PromiseLike<T> {
     /** 当前读波已经选定的输入，不重新查询节点内容。 */
     const tracked = readTrackedStateResult(this)
     if (tracked) return tracked.value as T
-    if (!this.#solidAccessor && !getObserver()) return this.#readAvailableValue() as T
-    this.#solidAccessor ??= runWithOwner(this.#owner, () => {
-      /** 界面显示的最新同步值。 */
-      const [readCurrentValue] = createSignal(() => this.#readAvailableValue(), {
-        name: this.#stateSolidjsOptions.name,
-        equals: this.#stateSolidjsOptions.equals,
+    if (!this.#solidAccessor && !getObserver()) return this.#readCurrentResult().value as T
+    this.#solidAccessor ??= runWithOwner(this.#owner, () =>
+      createSignal<CompletedResult>(() => this.#observeCurrentResult(), {
+        name: this.#valueOptions.name,
+        equals: (previous, next) => previous === next || Boolean(previous && this.#valuesEqual(previous.value, next.value)),
         lazy: true,
-      })
-      /** 向 Solid 报告同一批待办的等待和完成，即使显示值相同。 */
-      const [readCompletion] = createSignal(() => {
-        this.#getTodoSteps()
-        const current = readCurrentValue()
-        return this.#todoStepsManager ? this.#todoStepsManager.read().value : current
-      }, { lazy: true })
-      return () => {
-        const current = readCurrentValue()
-        try {
-          readCompletion()
-        } catch (error) {
-          if (!(error instanceof NotReadyError)) throw error
-        }
-        return current
-      }
-    })
-    return this.#solidAccessor() as T
+      })[0],
+    )
+    // 读端负责订阅；val 始终交付 State 此刻已接受的值。
+    this.#solidAccessor()
+    return (this.#current as CompletedResult).value as T
   }
 
-  /** 完成值的原生响应式读端。 */
-  #solidAccessor: Accessor<unknown> | undefined
+  /** 观察已完成的前缀，等待标记随本次待办替换或读端销毁而释放。 */
+  #observeCurrentResult(): CompletedResult {
+    latest(this.#getTodoSteps)
+    const current = this.#readCurrentResult()
+    if (this.#todoStepsManager) {
+      /** 当前观察持有队列标记的期限。 */
+      const observation = Promise.withResolvers<void>()
+      onCleanup(observation.resolve)
+      runWithOwner(null, () => markQueuePending(this.#getTodoSteps, observation.promise))
+    }
+    return current
+  }
+
+  /** 供 Solid 观察当前完成值。 */
+  #solidAccessor: Accessor<CompletedResult> | undefined
 
   /**
    * 消费本次同步前缀；尚无完成值时交付原生等待或错误。
    */
-  #readAvailableValue(): unknown {
-    this.#getTodoSteps()
-
+  #readCurrentResult(): CompletedResult {
     /** 本次选定的工作。 */
     const manager = this.#takeQueuedTodoSteps()
-    if (manager) {
-      try {
-        runWithOwner(null, () => untrack(manager.readCurrent))
-      } catch (error) {
-        if (!(error instanceof NotReadyError)) throw error
-      }
+    if (!manager) return this.#current as CompletedResult
+    try {
+      runWithOwner(null, () => untrack(manager.readCurrent))
+    } catch (error) {
+      if (!(error instanceof NotReadyError)) throw error
     }
-    return this.#current !== unsettled ? this.#current.value : manager?.read().value
+    return this.#current !== unsettled ? this.#current : manager.read()
   }
 
   /** 接管新待办；队列为空时沿用正在执行的工作。 */
@@ -371,8 +372,11 @@ export class StateCore<T = any> implements PromiseLike<T> {
     this.#notifyReactiveConsumers()
   }
 
-  /** 接受值变化时的通知，不属于 Solid 原生配置。 */
-  #onValueChange: StateConstructorOptions['onValueChange']
+  /** 按 State 的配置判定两次完成值是否相等。 */
+  #valuesEqual(previous: unknown, next: unknown) {
+    const equals = this.#valueOptions.equals ?? isEqual
+    return equals && equals(previous, next)
+  }
 
   /**
    * 按相等规则接受完成值，返回本 State 接受的产物。
@@ -380,17 +384,14 @@ export class StateCore<T = any> implements PromiseLike<T> {
   #acceptCompletedResult(result: CompletedResult): CompletedResult {
     if (this.#current === result) return result
 
-    /** 完成值的相等规则，不改变本次步骤的新归属。 */
-    const equals = this.#stateSolidjsOptions.equals ?? isEqual
-
     /** 替换前已经接受的成功产物。 */
     const previous = this.#current
-    if (previous !== unsettled && equals && equals(previous.value, result.value)) {
+    if (previous !== unsettled && this.#valuesEqual(previous.value, result.value)) {
       this.#current = { value: previous.value }
       return this.#current
     }
     this.#current = result
-    if (previous !== unsettled) this.#onValueChange?.(previous.value, result.value)
+    if (previous !== unsettled) this.#valueOptions.onValueChange?.(previous.value, result.value)
     return result
   }
 }
