@@ -12,7 +12,7 @@ import {
   untrack,
   until,
 } from 'solid-js'
-import { expect, expectTypeOf, test } from 'vitest'
+import { expect, expectTypeOf, test, vi } from 'vitest'
 import { state } from './tools'
 import { createEffect } from '../createEffect'
 import { val } from './read'
@@ -369,7 +369,7 @@ test('首次读取前已被覆盖的初始化函数不为探查依赖而执行',
   expect(calls).toBe(0)
 })
 
-test('显式上游在下游首次读取前就能撤销本地覆盖，派生仍等到读取才执行', () => {
+test('未激活的上游不传递更新，本地覆盖保留且不执行派生', () => {
   let mapped = 0
   const scope = createRoot(dispose => {
     const input = createState(1)
@@ -385,11 +385,63 @@ test('显式上游在下游首次读取前就能撤销本地覆盖，派生仍�
     scope.input.set(3)
     flush()
     expect(mapped).toBe(0)
-    expect(val(scope.local)).toBe(1)
-    expect(mapped).toBe(1)
+    expect(val(scope.local)).toBe(9)
+    expect(mapped).toBe(0)
   } finally {
     scope.dispose()
   }
+})
+
+test('构造已收集的依赖在激活后才登记待办，compute 不重跑', () => {
+  /** 固定依赖来源。 */
+  const input = createState(1)
+
+  /** 构造计算只执行一次。 */
+  const compute = vi.fn(() => val(input))
+
+  /** 读取阶段使用固定构造结果。 */
+  const sideEffect = vi.fn((s: number) => s * 2)
+
+  /** 尚未激活的节点。 */
+  const node = createState(compute, sideEffect)
+  expect(compute).toHaveBeenCalledTimes(1)
+  node.set(9)
+  input.set(3)
+  flush()
+  expect(val(node)).toBe(9)
+  expect(sideEffect).not.toHaveBeenCalled()
+  expect(compute).toHaveBeenCalledTimes(1)
+  input.set(4)
+  flush()
+  expect(sideEffect).not.toHaveBeenCalled()
+  expect(val(node)).toBe(2)
+  expect(sideEffect).toHaveBeenCalledTimes(1)
+  expect(compute).toHaveBeenCalledTimes(1)
+})
+
+test('构造计算消费另一个 State 后，该节点也开始响应依赖', () => {
+  /** 被构造计算读取的固定依赖。 */
+  const input = createState(1)
+
+  /** 只执行一次的构造计算。 */
+  const compute = vi.fn(() => val(input))
+
+  /** 等到实际消费才执行的读取计算。 */
+  const sideEffect = vi.fn((s: number) => s * 2)
+
+  /** 由另一个节点间接消费的节点。 */
+  const node = createState(compute, sideEffect)
+
+  /** 构造时取得 node 的一次结果。 */
+  const snapshot = createState(s => s, { compute: () => node })
+  expect(val(snapshot)).toBe(2)
+  expect(sideEffect).toHaveBeenCalledTimes(1)
+  input.set(3)
+  flush()
+  expect(sideEffect).toHaveBeenCalledTimes(1)
+  expect(val(node)).toBe(2)
+  expect(sideEffect).toHaveBeenCalledTimes(2)
+  expect(compute).toHaveBeenCalledTimes(1)
 })
 
 test.each([
@@ -1467,7 +1519,7 @@ test('异步映射的作用域释放后停止跟随来源与迟到结果', async
   expect(actions).toEqual([])
 })
 
-test('首次读下游时先消费上游队列，只保留上游提交后的下游后缀', () => {
+test('未激活的下游保留本地待办，首次读取不追补上游更新', () => {
   const calls: string[] = []
   let received: { n: number } | undefined
   const { upper, lower, dispose } = createRoot(dispose => {
@@ -1498,13 +1550,13 @@ test('首次读下游时先消费上游队列，只保留上游提交后的下�
     expect(calls).toEqual([])
 
     const result = val(lower)
-    expect(result).toEqual({ n: 14 })
+    expect(result).toEqual({ n: 209 })
     const original = val(upper)
     expect(original).toEqual({ n: 4 })
-    expect(received).toBe(original)
+    expect(received).toEqual({ n: 199 })
     expect(val(lower)).toBe(result)
     expect(val(upper)).toBe(original)
-    expect(calls).toEqual(['上游加一', '上游翻倍', '下游加十'])
+    expect(calls).toEqual(['下游旧更新', '下游加十', '上游加一', '上游翻倍'])
   } finally {
     dispose()
   }

@@ -167,6 +167,7 @@ export class StateCore<T = any> implements PromiseLike<T> {
    * 供 val 读取；业务观察者只依赖完成值，来源读取则接续本次完整输入。
    */
   _read = (): T => {
+    this.#autoTrackRunner?.activate()
     if (collectStateDependency(this)) {
       this.#todoStepsManager = untrack(() => this.#createTodoStepsManager(this.#todoSteps, this.#todoStepsManager))
 
@@ -219,6 +220,7 @@ export class StateCore<T = any> implements PromiseLike<T> {
    * 返回本次完整工作的 Promise，后续写入不改变这次选择。
    */
   _slice(): Promise<T> {
+    this.#autoTrackRunner?.activate()
     /** 本次固定的完整读端。 */
     const read = runWithOwner(null, () => {
       this.#todoStepsManager = this.#createTodoStepsManager(this.#todoSteps, this.#todoStepsManager)

@@ -77,6 +77,18 @@ compute 提供 sideEffect 的输入并确定其依赖。函数 compute 构造时
 `val`、`slice` 和界面自动消费都属于读取。自动消费者真正读取时可以执行待办；
 只订阅、收到依赖通知或调用 `flush()` 不构成业务值读取。
 
+State 在首次实际读取时激活，包括读取本地覆盖值。激活前不订阅固定依赖，也不传递依赖变化；compute 仍在构造时只执行一次并保存依赖。激活只接入订阅，不重新执行 compute。取得内部完成读端本身不激活，执行读端才激活。首次待办已被本地绝对写入覆盖时，不为激活而恢复它。
+
+```ts
+const input = createState(1)
+const parent = state(input, s => s % 2)
+const local = createState(parent)
+local.set(9)
+input.set(3)
+flush()
+val(local) // 9；parent 未激活，不传递这次更新。
+```
+
 ### 执行顺序的验收示例
 
 ```ts
@@ -146,7 +158,7 @@ Promise 完成后才替换当前值，已经交出的切片保留所选请求。
 
 ### 依赖通知职责
 
-autoTrackRunner 管理直接的 State 依赖通知：函数 compute 记录固定构造依赖，直接 State／State 数组记录持续输入；无 compute 时记录 sideEffect 的动态依赖；返回 State 的结果跟随独立保留。变化同步登记工作，实际读取才计算。原生 signal 与 NotReady 恢复继续交给 Solid；没有 checkpoint、dispatch 身份比较或递归准备通路。具体方案见[现役 Plan](../../../docs/plans/261122_State等待完成值并兼容Promise协议.md)。
+autoTrackRunner 激活时接入固定依赖，通用执行只管理单次求值与等待；来源待办和返回 State 待办各自决定当前执行的替换及后续登记。变化同步登记工作，实际读取才计算。原生 signal 与 NotReady 恢复继续交给 Solid；没有 checkpoint、dispatch 身份比较或递归准备通路。具体方案见[现役 Plan](../../../docs/plans/261122_State等待完成值并兼容Promise协议.md)。
 
 ## 对象字段节点
 
@@ -227,7 +239,7 @@ State 需要分别承担完成值交付、未完成请求续接和未读更新�
 - 普通值初始化或普通值 set 直接写 current；普通 set 清除旧 pending 与 queue。
 - Promise set 保留 current，以新 Promise 覆盖 pending，清除旧 queue。Promise 初始化按需登记初始异步来源，不据此断言创建时计算或发布。
 - sideEffect 函数创建时不执行。无 compute 时才在实际读取中追踪自身依赖；有 compute 时不追踪额外读取，仍保留等待恢复和返回 State 的独立跟随。依赖变化只登记待办，无人读取不重算。
-- 直接传入的 State 在创建时就是已知依赖。sideEffect 函数执行前，其闭包中的依赖尚未建立。首次读取前若已写入覆盖值，读取覆盖值也不会执行未消费的 sideEffect 函数来探查依赖。
+- 直接传入的 State 在创建时已知，订阅在激活时建立。sideEffect 函数执行前，其闭包中的依赖尚未建立。首次读取前若已写入覆盖值，读取覆盖值也不会执行未消费的 sideEffect 函数来探查依赖。
 - 函数 set 只追加 untracked updater；它内部的响应式读取不建立持续依赖。
 - 成功步骤交出实际结果，后继 updater 使用前项完成值；遇 pending 停止，不能拿旧 current 跳过前项。成功函数、成功回调与结果对象不重复计算。
 

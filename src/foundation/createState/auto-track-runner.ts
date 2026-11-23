@@ -1,9 +1,9 @@
 /**
- * State 的自动依赖追踪执行器。
+ * State 的惰性追踪执行器。
  *
- * compute 提供固定依赖；没有 compute 时，在首次读取 sideEffect 时追踪其依赖。
+ * 激活接入固定依赖，通用执行保存求值结果并恢复等待。
  *
- * 原生观察只负责直接 signal 与 NotReady 恢复，不介入 State 之间的通知。
+ * 来源与返回 State 各自登记后续待办，原生观察交给 Solid。
  */
 import { type Subscription } from '@edsolater/fnkit'
 import {
@@ -84,9 +84,6 @@ type AutoTrackRunnerOptions = {
 
 /** 本次执行的依赖追踪与结果，等待恢复时沿用同一份。 */
 type Tracking = {
-  /** 返回值阶段读取的 State。 */
-  state?: StateCore
-
   /** 本次实际读取的依赖。 */
   dependencies: Set<StateCore>
 
@@ -98,9 +95,20 @@ type Tracking = {
 
   /** 本次原生等待与追踪的清理入口。 */
   dispose?: () => void
+}
 
-  /** 成功来源返回 State 后的独立读取步骤。 */
-  returnedTodoStep?: TodoStep
+/**
+ * 判断本次读取是否正在等待原生异步结果。
+ */
+function isWaitingForRead(tracking?: Tracking): boolean {
+  return Boolean(tracking?.outcome && 'error' in tracking.outcome && tracking.outcome.error instanceof NotReadyError)
+}
+
+/**
+ * 释放已结束的观察；未完成的读取留给已有切片。
+ */
+function disposeCompletedTracking(tracking?: Tracking) {
+  if (tracking?.outcome && !isWaitingForRead(tracking)) tracking.dispose?.()
 }
 
 /**
@@ -134,14 +142,24 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
   const computeResult = options.compute ? untrack(() => runWithTracking(options.compute!, fixedDependencies)) : undefined
   if (isState(options.sideEffect)) fixedDependencies.add(options.sideEffect)
 
-  /** 固定依赖变化只登记来源工作。 */
-  const fixedSubscriptions = [...fixedDependencies].map(state =>
-    state._onTodoStepsChanged(() => options.registerTodoStep(createSideEffectTodoStep())),
-  )
-  if (options.owner)
-    runWithOwner(options.owner, () =>
-      onCleanup(() => fixedSubscriptions.forEach(subscription => subscription.unsubscribe())),
+  /** 是否已经开始读取，激活后响应固定依赖。 */
+  let activated = false
+
+  /**
+   * 首次读取时接入固定依赖，不恢复已覆盖的待办。
+   */
+  function activate() {
+    if (activated) return
+    activated = true
+    /** 固定依赖变化只登记来源工作。 */
+    const subscriptions = [...fixedDependencies].map(state =>
+      state._onTodoStepsChanged(() => options.registerTodoStep(createSideEffectTodoStep())),
     )
+    if (options.owner)
+      runWithOwner(options.owner, () =>
+        onCleanup(() => subscriptions.forEach(subscription => subscription.unsubscribe())),
+      )
+  }
 
   /**
    * 替换本次实际读取的订阅，已退出的动态分支不再触发。
@@ -154,22 +172,10 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
   }
 
   /**
-   * 根据失效的工作角色登记下一步，不重放已成功的业务函数。
+   * 解析本次读取结果；成功后只报告失效，不重复求值。
    */
-  function registerNextTodoStep(tracking: Tracking, isSideEffect: boolean) {
-    if (isSideEffect && sideEffectTracking === tracking) options.registerTodoStep(createSideEffectTodoStep())
-    else if (!isSideEffect && returnedStateTracking === tracking && !options.getQueuedTodoSteps()[0]?.dependency)
-      options.registerTodoStep(createReturnedStateTodoStep(tracking.state!))
-  }
-
-  /**
-   * 首次或原生等待恢复时求值，成功后的原生重算只报告失效。
-   */
-  function runPendingWork(tracking: Tracking, run: () => unknown, isSideEffect: boolean): boolean {
-    /** 本次是否仍需首次求值或续接原生等待。 */
-    const needsEvaluation =
-      !tracking.outcome || ('error' in tracking.outcome && tracking.outcome.error instanceof NotReadyError)
-    if (!needsEvaluation) return false
+  function resolveStateEffect(tracking: Tracking, run: () => unknown, invalidate: () => void): boolean {
+    if (tracking.outcome && !isWaitingForRead(tracking)) return false
 
     /** 是否续接上次被 NotReady 阻挡的读取。 */
     const resuming = Boolean(tracking.outcome)
@@ -180,46 +186,34 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
       tracking.outcome = { error }
       if (error instanceof NotReadyError) throw error
     } finally {
-      replaceSubscriptions(tracking, () => registerNextTodoStep(tracking, isSideEffect))
+      replaceSubscriptions(tracking, invalidate)
     }
     if (resuming) options.notify()
     return true
   }
 
   /**
-   * 为实际读取创建原生执行步骤；成功结果复用，旧等待保留给旧切片。
+   * 创建一次惰性追踪；首次消费时替换当前执行，使用返回的回调登记失效。
    */
-  function createTrackedTodoStep(run: () => unknown, tracking: Tracking, isSideEffect: boolean): TodoStep {
+  function createTrackedTodoStep(run: () => unknown, replaceCurrentExecution: (tracking: Tracking) => () => void) {
+    /** 本次执行独占的依赖与结果。 */
+    const tracking: Tracking = { dependencies: new Set(), subscriptions: [] }
+
     /**
      * 实际消费时建立原生观察，作用域同时拥有依赖订阅。
      */
     function startNativeObservation() {
-      if (isSideEffect) {
-        if (
-          sideEffectTracking?.outcome &&
-          !('error' in sideEffectTracking.outcome && sideEffectTracking.outcome.error instanceof NotReadyError)
-        )
-          sideEffectTracking.dispose?.()
-        sideEffectTracking = tracking
-        if (
-          returnedStateTracking?.outcome &&
-          !('error' in returnedStateTracking.outcome && returnedStateTracking.outcome.error instanceof NotReadyError)
-        )
-          returnedStateTracking.dispose?.()
-        returnedStateTracking = undefined
-      } else {
-        if (returnedStateTracking?.outcome) returnedStateTracking.dispose?.()
-        returnedStateTracking = tracking
-      }
+      /** 当前记录失效时登记后续工作，不重新求值。 */
+      const invalidate = replaceCurrentExecution(tracking)
       runWithOwner(options.owner, () =>
         createRoot(dispose => {
           tracking.dispose = dispose
           onCleanup(() => tracking.subscriptions.forEach(subscription => subscription.unsubscribe()))
           createEffect(
-            () => runPendingWork(tracking, run, isSideEffect),
+            () => resolveStateEffect(tracking, run, invalidate),
             {
               effect: didEvaluate => {
-                if (!didEvaluate) registerNextTodoStep(tracking, isSideEffect)
+                if (!didEvaluate) invalidate()
               },
               error: error => {
                 tracking.outcome = { error }
@@ -232,18 +226,49 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
       )
     }
     return {
-      absolute: true,
+      absolute: true as const,
       run,
       readOutcome() {
+        activate()
         if (!tracking.dispose) startNativeObservation()
-        if (tracking.outcome && 'error' in tracking.outcome && tracking.outcome.error instanceof NotReadyError)
-          options.observeTodoSteps()
+        if (isWaitingForRead(tracking)) options.observeTodoSteps()
         /** 本次求值的结果或等待。 */
         const result = tracking.outcome!
         if ('error' in result) throw result.error
-        if (isSideEffect && isState(result.value)) {
-          tracking.returnedTodoStep ??= createReturnedStateTodoStep(result.value)
-          return tracking.returnedTodoStep.readOutcome!()
+        return result
+      },
+    }
+  }
+
+  /**
+   * 登记来源求值；返回 State 后继续跟随它，不重放来源函数。
+   */
+  function createSideEffectTodoStep(): TodoStep {
+    /** 来源成功返回 State 后的独立读取。 */
+    let returnedTodoStep: TodoStep | undefined
+
+    /** 本次来源求值；消费时替换旧来源及其返回值观察。 */
+    const todoStep = createTrackedTodoStep(
+      () => (typeof options.sideEffect === 'function' ? options.sideEffect() : options.sideEffect),
+      tracking => {
+        disposeCompletedTracking(sideEffectTracking)
+        sideEffectTracking = tracking
+        disposeCompletedTracking(returnedStateTracking)
+        returnedStateTracking = undefined
+        return () => {
+          if (sideEffectTracking === tracking) options.registerTodoStep(createSideEffectTodoStep())
+        }
+      },
+    )
+    return {
+      ...todoStep,
+      dependency: true,
+      readOutcome() {
+        /** 来源函数的同一份结果。 */
+        const result = todoStep.readOutcome()
+        if (isState(result.value)) {
+          returnedTodoStep ??= createReturnedStateTodoStep(result.value)
+          return returnedTodoStep.readOutcome!()
         }
         return result
       },
@@ -251,30 +276,18 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
   }
 
   /**
-   * 登记来源的下一步求值，不立即执行。
-   */
-  function createSideEffectTodoStep(): TodoStep {
-    /** 本次来源独占的依赖与结果。 */
-    const tracking: Tracking = { dependencies: new Set(), subscriptions: [] }
-
-    /** 优先覆盖旧返回值工作的来源步骤。 */
-    const todoStep = createTrackedTodoStep(
-      () => (typeof options.sideEffect === 'function' ? options.sideEffect() : options.sideEffect),
-      tracking,
-      true,
-    )
-    todoStep.dependency = true
-    return todoStep
-  }
-
-  /**
-   * 跟随成功返回的 State，不重新执行来源函数。
+   * 跟随已返回的 State；来源待办优先，旧返回值不接管新来源。
    */
   function createReturnedStateTodoStep(state: StateCore): TodoStep {
-    /** 本次返回值读取的依赖与结果。 */
-    const tracking: Tracking = { dependencies: new Set(), subscriptions: [], state }
-    return createTrackedTodoStep(() => state._read(), tracking, false)
+    return createTrackedTodoStep(() => state._read(), tracking => {
+      if (returnedStateTracking?.outcome) returnedStateTracking.dispose?.()
+      returnedStateTracking = tracking
+      return () => {
+        if (returnedStateTracking === tracking && !options.getQueuedTodoSteps()[0]?.dependency)
+          options.registerTodoStep(createReturnedStateTodoStep(state))
+      }
+    })
   }
 
-  return { computeResult, createSideEffectTodoStep, createReturnedStateTodoStep }
+  return { computeResult, activate, createSideEffectTodoStep, createReturnedStateTodoStep }
 }
