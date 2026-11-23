@@ -27,12 +27,12 @@ createState 支持一项 sideEffect、sideEffect 加 options，以及 compute �
 三项参数的最后一项直接作为 options。完整判定见 [参数识别契约](../createState/SPEC.md#createstate-的参数识别)。
 
 sideEffect 可以是值、State、State 数组、Promise 或函数。
-普通值在构造时同步写入，函数在首次读取时执行并跟踪自己的依赖。
+普通值在构造时同步写入，函数在首次读取时执行。存在 compute 时只追踪 compute，sideEffect 的额外 State／原生 signal 读取不订阅；没有 compute 时才追踪 sideEffect，动态分支按实际读取清理。
 
 构造取值的四个 option key 按 `default`、`initialValue`、`onInit`、`compute` 递增选择。
 前两项表达值，onInit 表达函数，compute 接受值、函数或 State 并解值、收集依赖。
-compute 只执行一次，依赖变化用于安排已经读取过的 sideEffect，重算留到读取。
-sideEffect 每次接收 compute 解出的同一份完成值，异步 compute 完成前不会传入未完成的参数。
+函数 compute 在构造时只执行一次，依赖变化只安排读取时的 sideEffect；直接 State 或 State 数组作为 compute 时，实际读取才取得它们的最新完成值。
+sideEffect 接收 compute 解出的完成值：函数 compute 的结果固定，直接 State／State 数组持续交付最新值；异步输入完成前不传入未完成参数。显式 compute: undefined 仍算有 compute；返回 State 的独立跟随不受此追踪选择影响。
 
 ```ts
 const count = createState(3)
@@ -70,6 +70,8 @@ compute 的一次性依赖收集与 sideEffect 首次读取执行已接通，已
 ## 订阅读取能力
 
 set 是普通实例方法；直接调用 `count.set(value)`，作为回调时写 `value => count.set(value)`。
+
+subscribe 只接收本地 set 成立时的读端。上游变化、内部待办登记或 Promise 完成不会额外调用它；需要跟随完成值的副作用使用 createEffect。内部待办通知与原生响应式进展由 Core 分别管理，职责见 [State SPEC](../createState/SPEC.md#显式订阅与响应式发布)。
 
 State.subscribe 是 State 的核心通知能力：set 成立时同步推送尚未坍缩的读取函数，让订阅方决定是否读取。接到回调不等于 read；只保存 getter 而不调用它，不运行 sideEffect 函数或 updater。通知载荷是 State 的读取入口，例如 `() => val(input)`；多个订阅方调用它时共同经过队列消费，共享同一更新项的一次执行与结果。不能将原始 initializer 或 updater 交给各订阅者分别执行。getter 只在实际调用时 read 并接管当时范围，不是通知时的 slice，不要求每次通知的 getter 具有相同身份。更新函数仍只归 queue 拥有，不能作为订阅载荷让通知设施代为执行。显式订阅通知、Solid UI 的 queue signal 与原生依赖收集是三个职责：前者交出读取能力，queue signal 使 UI 读取者失效，原生机制负责实际 read 的依赖收集与清理。它们不因名字相近而合成另一套依赖图。本轮目标是在 State 核心直接持有纯订阅对象并实现该合同，优先复用 FNKit EventEmitter 与 Subscription，不保存第二份业务值；纯订阅接入已实现，FNKit 无需为本次接入修改。
 
@@ -153,24 +155,22 @@ controlledHandler.set(() => anotherOnClick)
 | API | 用法 | 行为 |
 | --- | --- | --- |
 | `state(input)` | `state(count)` | 原样返回已有 State，其他来源转换为 State。 |
-| `state(input, mapper)` | `state(count, n => n * 2)` | 建立独立映射节点。mapper 在 untrack 中执行。 |
-| `state(input, { map })` | `state(count, { map: n => n * 2 })` | 函数第二参数的 options 写法。 |
-| `state(input, { map, defaultValue })` | `state(count, { map: format, defaultValue: '/' })` | 先取得映射完成值，再对 null／undefined 应用默认值。 |
-| mapper 返回 State | `state(selected, id => states[id])` | 继续跟随返回节点的当前值。 |
+| `state(compute, sideEffect)` | `state(count, n => n * 2)` | 先将来源转换为 State，再交给 createState 的 compute／sideEffect；来源保持惰性和缓存。 |
+| 计算返回 State | `state(() => states[val(selected)])` | 继续跟随返回节点的当前值。 |
 | `snapshot(tree)` | `snapshot({ count, values: [count] })` | 递归读取树中的 State，取得当前快照。 |
 
-业务只想给来源补上默认值时，优先用 `withDefault(input, fallback)` 表达该意图。需要同时转换、映射或配置节点时使用 state。两个入口共用同一份默认值处理。
+业务只想给来源补上默认值时，优先用 `withDefault(input, fallback)` 表达该意图。持续转换使用 state 的函数来源；defaultValue 配置继续保留。两个入口共用同一份默认值处理。
 
 `state(fn)` 接入计算来源。需要交付函数数据时使用 `state(() => handler)`，返回的 handler 保持为数据。多来源的只读计算同样使用 state 的函数形式。
 
 ```ts
 const count = createState(1)
-const doubled = state(count, n => n * 2)
-const label = state(doubled, n => String(n))
+const doubled = state(count, value => value * 2)
+const label = state(doubled, value => String(value))
 createEffect(label, value => console.log(value))
 ```
 
-从 State 派生时，依赖在声明时关联，mapper 等到读取才执行。依赖没有变化时，重复读取复用同一份结果。上游接受写入后会使派生失效，完成值的相等判断仍可为消费者动作去重。派生 State 属于创建时的响应式作用域。
+从 State 派生时，在计算函数实际执行时读取并追踪依赖。依赖没有变化时，重复读取复用同一份结果。上游接受写入后会使派生失效，完成值的相等判断仍可为消费者动作去重。派生 State 属于创建时的响应式作用域。
 
 多个来源共同决定一个需要复用的结果时，在同一个计算函数里读取它们。价格或数量更新后，下次读取总价会重新计算。
 
@@ -182,7 +182,7 @@ const total = state(() => val(price) * val(quantity))
 
 # 同步当前值与完整异步结果
 
-State 的 current 表示已完成值，并与原生读端共同交付，不设未完成的 undefined 占位。普通值初始化或普通值 set 直接写 current，普通 set 同时清除旧 pending 和 queue。Promise set 保留 current、覆盖 pending、清 queue；函数 set 追加 untracked updater。读取阶段的函数在实际读取时运行，State 实例记录它实际读取的依赖；依赖变化只登记重算。Promise 初始化按需接入初始异步来源，不表示创建时已执行或发布。
+State 的 current 表示已完成值，并与原生读端共同交付，不设未完成的 undefined 占位。普通值初始化或普通值 set 直接写 current，普通 set 同时清除旧 pending 和 queue。Promise set 保留 current、覆盖 pending、清 queue；函数 set 追加 untracked updater。读取阶段的函数在实际读取时运行，autoTrackRunner 记录实际读取的 State 并同步登记失效，原生 signal 由 Solid 追踪；两者变化都不直接运行业务。Promise 初始化按需接入初始异步来源，不表示创建时已执行或发布。
 
 ```mermaid
 flowchart LR
@@ -256,7 +256,7 @@ await first // 20
 
 `a=createState(promise); b=createState(() => val(a)*2); val(b)` 首次读取未就绪来源时传播原生 NotReady，交由 Loading；完成 undefined 才正常返回 undefined。完成值类型保持 T，不以 pending 推导 NaN 或要求业务处理额外 undefined。
 
-mapper、默认值、equals和 owner继续保留；StateSolidjsOptions 现只提供 name、equals、ownedWrite，State.loadingValue／unobserved 已撤销，插件原生 Signal 的同名能力不受影响。需要完整结果时业务显式使用 slice；读取链真实错误保留。
+普通计算函数、默认值、equals和 owner继续保留；StateSolidjsOptions 现只提供 name、equals、ownedWrite，State.loadingValue／unobserved 已撤销，插件原生 Signal 的同名能力不受影响。需要完整结果时业务显式使用 slice；读取链真实错误保留。
 
 ## State 内部切片与外部 slice
 
@@ -281,12 +281,13 @@ await count // 新的 then 调用读取 2
 
 ### 对象字段保留来源身份
 
-通过 Promise 传递节点身份时，用对象字段显式表达，再由 state 的 mapper 取回该节点。Promise 交付稳定对象，state 继续跟随 mapper 返回的来源。
+通过 Promise 传递节点身份时，用对象字段显式表达，再由普通计算函数取回该节点。Promise 交付稳定对象，state 继续跟随返回的来源。
 
 ```ts
 const count = createState(1)
 const packet = Promise.resolve({ count })
-const followed = state(packet, record => record.count)
+const source = state(packet)
+const followed = state(() => val(source).count)
 await followed // 1
 
 count.set(2)
@@ -310,7 +311,7 @@ result.promise === request // true
 
 ```mermaid
 flowchart LR
-    S[State 当前节点] -->|val 或节点调用| V[当前值的同步读取]
+    S[State 当前节点] -->|val 或 accessor 读取| V[当前值的同步读取]
     S -->|slice 或 then 实际调用| Q[本次读取接管的范围]
     Q --> W[Promise 完成值]
     N[后续写入的当前值与待办] --> V
@@ -337,7 +338,7 @@ Effect 使用优先级：单来源 → 多来源数组 → 计算函数。不要
 当前异步等待的已知限制与验证结果由 [State SPEC](../createState/SPEC.md#选项与已知边界) 维护。
 StateSolidjsOptions 提供 name、equals、ownedWrite。
 
-阅读从 [State 实例](../createState/core.ts) 开始，再按需要进入 [Steps 执行进度](../createState/state-steps.ts)。完整职责和失败影响见 [SPEC](../createState/SPEC.md#接手阅读的入口)。
+阅读从 [State 实例](../createState/core.ts) 开始，再按需要进入 [TodoStepsManager 执行进度](../createState/state-steps.ts)。完整职责和失败影响见 [SPEC](../createState/SPEC.md#接手阅读的入口)。
 
 # 辅助与内部能力
 

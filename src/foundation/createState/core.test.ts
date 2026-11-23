@@ -66,20 +66,20 @@ test('显式 undefined 在构造时覆盖 compute 的结果，后续读取保持
   expect(calls).toBe(1)
 })
 
-test('构造计算按顺序读取 State 元组，后续写入不重新计算', () => {
+test('直接 State 元组在读取时交付各来源的最新值', () => {
   /** 元组中的数值状态。 */
   const count = createState(3)
 
   /** 元组中的文本状态。 */
   const label = createState('初始')
 
-  /** 只取得构造阶段快照的 State。 */
+  /** 按需读取直接来源的 State。 */
   const local = createState(value => value, { compute: [count, label] })
 
   expectTypeOf(local).toEqualTypeOf<State<[number, string]>>()
   count.set(10)
   flush()
-  expect(val(local)).toEqual([3, '初始'])
+  expect(val(local)).toEqual([10, '初始'])
 })
 
 test('构造阶段发起的异步计算不能覆盖先完成的读取写入', async () => {
@@ -214,7 +214,7 @@ test('首次读取启动异步副作用，等待期间保留构造完成值', as
     expectTypeOf(value).toEqualTypeOf<number>()
     effectInputs.push(value)
     return request.promise
-  }, { compute: count })
+  }, { compute: () => val(count) })
 
   expect(val(local)).toBe(3)
   expect(effectInputs).toEqual([3])
@@ -239,7 +239,7 @@ test('覆盖前切到的副作用继续完成，后续读取使用覆盖后的�
   const request = Promise.withResolvers<number>()
 
   /** 先取构造值、再于读取时发起副作用的状态。 */
-  const local = createState(() => request.promise, { compute: count })
+  const local = createState(() => request.promise, { compute: () => val(count) })
 
   expect(val(local)).toBe(3)
   /** 覆盖前固定的副作用工作。 */
@@ -540,24 +540,58 @@ test('同一更新函数登记两项待办分别执行一次，重复读取复�
   expect(calls).toBe(2)
 })
 
-test('订阅只接收读取函数，不调用它就不消费相对更新', () => {
-  const node = createState(1)
+test('订阅只接收本地 set 的惰性读端，上游变化和异步完成不额外派发', async () => {
+  /** 建立真实的上游依赖，检查通知范围。 */
+  const scope = createRoot(dispose => {
+    /** 只负责触发内部待办变化的来源。 */
+    const upstream = createState(1)
+
+    /** 被公开订阅的节点。 */
+    const node = createState(() => val(upstream))
+
+    return { upstream, node, dispose }
+  })
+  val(scope.node)
+
+  /** 公开订阅收到的读取函数。 */
   const readers: (() => number | undefined)[] = []
+
+  /** 相对更新执行次数。 */
   let calls = 0
-  const subscription = node.subscribe((read: () => number | undefined) => {
+
+  /** 订阅不主动调用读端。 */
+  const subscription = scope.node.subscribe((read: () => number | undefined) => {
     readers.push(read)
   })
   try {
     readers.length = 0
-    node.set(value => {
+    scope.upstream.set(2)
+    flush()
+    expect(readers).toHaveLength(0)
+    scope.node.set(value => {
       calls++
       return value + 1
     })
     expect(readers.length).toBeGreaterThan(0)
     expect(readers.every(read => typeof read === 'function')).toBe(true)
     expect(calls).toBe(0)
+
+    /** 本地异步写入仍只派发本次 set。 */
+    const request = Promise.withResolvers<number>()
+
+    scope.node.set(request.promise)
+    expect(readers).toHaveLength(2)
+
+    /** 原生异步完成继续交付结果，不新增本地写入通知。 */
+    const selected = slice(scope.node)
+
+    request.resolve(7)
+    expect(await selected).toBe(7)
+    flush()
+    expect(readers).toHaveLength(2)
   } finally {
     subscription.unsubscribe()
+    scope.dispose()
   }
 })
 
@@ -627,7 +661,9 @@ test('State及Source泛型直接作为来源，选项与相对更新使用内容
   const scope = createRoot(dispose => {
     const outside = createState(2)
     const inside = createState<number>(
-      state(outside, value => value * 2),
+      state(outside, value => {
+        return value * 2
+      }),
       {
         equals(previous, next) {
           expectTypeOf(previous).toEqualTypeOf<number>()
@@ -691,11 +727,11 @@ test('Promise对象携带State来源，映射接回后持续跟随其更新', as
   const deferred = Promise.withResolvers<{ count: State<number> }>()
   const scope = createRoot(dispose => {
     const outside = createState(3)
+    /** 异步来源只接入一次，再由读取函数选取字段。 */
+    const input = state(deferred.promise)
     return {
       outside,
-      inside: createState(state(deferred.promise), {
-        map: result => result.count,
-      }),
+      inside: createState(() => val(input).count),
       dispose,
     }
   })
@@ -1129,7 +1165,9 @@ test('相同派生值不重复触发消费者动作，作用域退出后停止�
   const number = createState(1)
   const actions: number[] = []
   const dispose = createRoot(dispose => {
-    const parity = state(number, value => value % 2)
+    const parity = state(number, value => {
+      return value % 2
+    })
     createEffect(parity, value => {
       actions.push(value)
     })
@@ -1203,8 +1241,13 @@ test('异步映射直接读取完成值，后续映射只接收完成结果', as
   const deferred = Promise.withResolvers<number>()
   const scope = createRoot(dispose => {
     const mapperInput = createState(1)
-    const mapped = state(mapperInput, () => deferred.promise)
-    return { mapped, chained: state(mapped, value => value * 2), dispose }
+    const mapped = state(() => {
+      val(mapperInput)
+      return deferred.promise
+    })
+    return { mapped, chained: state(mapped, value => {
+      return value * 2
+    }), dispose }
   })
   try {
     const readMapped = () => val(scope.mapped)
@@ -1234,7 +1277,10 @@ test('映射函数值保持身份，返回 State 随换源退订旧来源', () =
       first,
       second,
       selected,
-      functionValue: state(first, () => fn),
+      functionValue: state(() => {
+        val(first)
+        return fn
+      }),
       dispose,
     }
   })
@@ -1267,7 +1313,7 @@ test('映射 thenable 的嵌套 Promise 直接读取为完成值', async () => {
     },
   }
   const scope = createRoot(dispose => ({
-    view: state(createState(0), () => thenable),
+    view: state(() => thenable),
     dispose,
   }))
   try {
@@ -1290,13 +1336,9 @@ test.each(['完成', '拒绝'])(
     const error = new Error('当前映射失败')
     const scope = createRoot(dispose => {
       const selectedIndex = createState(0)
-      const view = state(selectedIndex, index =>
-        index === 0
-          ? stale.promise
-          : index === 1
-            ? current.promise
-            : failure.promise,
-      )
+      const view = state(selectedIndex, index => {
+        return index === 0 ? stale.promise : index === 1 ? current.promise : failure.promise
+      })
       return { selectedIndex, view, dispose }
     })
     const read = () => val(scope.view)
@@ -1330,7 +1372,8 @@ test('异步映射的作用域释放后停止跟随来源与迟到结果', async
   const actions: number[] = []
   let runs = 0
   const dispose = createRoot(dispose => {
-    const view = state(version, () => {
+    const view = state(() => {
+      val(version)
       runs += 1
       return deferred.promise
     })

@@ -245,7 +245,7 @@ const variants = {
   uikit: {
     createState,
     val,
-    mapState: (base, map) => createState(base, { map }),
+    mapState: (base, map) => createState(() => map(val(base))),
     createRoot,
     flush,
     native: false,

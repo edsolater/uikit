@@ -49,12 +49,20 @@ test('消费视图映射字段时不产生身份探测警告或认领其他业�
       size,
       unused: '保留字段',
     }).markUsedOnRead()
-    const selected = state(props, s => s.size)
+    const selected = state(() => {
+      /** 本次消费的来源完成值。 */
+      const s = val(props)
+      return s.size
+    })
     remaining = createPropsDeclaration<{
       size?: Source<ButtonSize | undefined>
       unused?: string
     }>({ shadowProps: props }).markUsedOnRead()
-    const content = state(remaining, s => s.unused)
+    const content = state(() => {
+      /** 本次消费的来源完成值。 */
+      const s = val(remaining)
+      return s.unused
+    })
     return <Button size={selected}>{content}</Button>
   }
   try {
@@ -102,10 +110,7 @@ for (const controlled of [false, true]) {
     }> = kit(
       { name: 'MappingFieldFixture', propDefinition: stateFixtureDefinition },
       props => {
-        const size = state(
-          () => props.size,
-          value => value,
-        )
+        const size = state(() => props.size)
         return (
           <Button shadowProps={props} size={size}>
             字段派生

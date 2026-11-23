@@ -178,7 +178,11 @@ test('异步容器交接 State 来源后，读取继续跟随其更新', async (
   ).value
   const typedProxy: Source<{ count: Source<number> } | undefined> =
     promiseResultProxy
-  const projected = state(promiseResultProxy, value => value.count)
+  const projected = state(() => {
+    /** 本次消费的来源完成值。 */
+    const value = val(promiseResultProxy)
+    return value.count
+  })
   const count = createState(2)
   const observedValues: number[] = []
   const { read, dispose } = createRoot(dispose => ({

@@ -14,7 +14,9 @@ export function mapVariantProps<Candidate extends string>(
   source: Source<Candidate | undefined>,
   mapping: Record<string, string | undefined>,
 ) {
-  return state(source, value =>
+  /** 本次转换持有的选值来源。 */
+  const base = state(source)
+  return state(base, value =>
     Object.hasOwn(mapping, String(value)) ? mapping[String(value)] : value,
   )
 }

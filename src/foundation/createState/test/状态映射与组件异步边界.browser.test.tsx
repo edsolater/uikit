@@ -22,7 +22,7 @@ test.each(['直接计算', '原生计算'] as const)(
     host = document.body.appendChild(document.createElement('main'))
     const request = Promise.withResolvers<string>()
     function Content() {
-      const requestResult = state(() => request.promise, value => value)
+      const requestResult = state(() => request.promise)
       const read = () => val(requestResult)
       const result = createState(kind === '原生计算' ? createMemo(read) : read)
       return <span data-result>{val(result)}</span>
@@ -43,7 +43,8 @@ test('Promise 映射在 Loading 中等待完成并只运行一次 mapper', async
   const request = Promise.withResolvers<string>()
   const mapper = vi.fn((value: string) => value + '完成')
   dispose = render(() => {
-    const result = state(request.promise, mapper)
+    const source = state(request.promise)
+    const result = state(() => mapper(val(source)))
     return <Errored fallback={<p>失败</p>}><Loading fallback={<p>等待</p>}><span data-result>{val(result)}</span></Loading></Errored>
   }, host)
   expect(host.textContent).toBe('等待')
@@ -61,8 +62,10 @@ test('计算来源的 getter 切换 State 后只跟随新来源，支持 Promise
   const props = { get value() { return val(selected).field } }
   const request = Promise.withResolvers<string>()
   dispose = render(() => {
-    const result = state(() => props.value, value => value + '映射')
-    const asynchronous = state(() => request.promise, value => value + '异步映射')
+    const source = state(() => props.value)
+    const result = state(() => val(source) + '映射')
+    const asynchronousSource = state(() => request.promise)
+    const asynchronous = state(() => val(asynchronousSource) + '异步映射')
     return <Errored fallback={<p>失败</p>}><Loading fallback={<p>等待</p>}><span data-result>{val(result)}</span><span data-async>{val(asynchronous)}</span></Loading></Errored>
   }, host)
   request.resolve('请求')
@@ -84,7 +87,11 @@ test('声明代理的身份探测不发出警告，mapper 只领取实际消费�
   let remaining!: { title?: unknown; unused?: string }
   function Probe() {
     const props = createPropsDeclaration({ title, unused: '保留字段' }).markUsedOnRead()
-    const selected = state(props, fields => fields.title)
+    const selected = state(() => {
+      /** 本次消费的来源完成值。 */
+      const fields = val(props)
+      return fields.title
+    })
     remaining = createPropsDeclaration<{ title?: unknown; unused?: string }>({ shadowProps: props }).markUsedOnRead()
     return <span>{val(selected)}</span>
   }
@@ -132,10 +139,7 @@ for (const controlled of [false, true]) {
     }> = kit(
       { name: 'MappingFieldFixture', propDefinition: stateFixtureDefinition },
       props => {
-        const size = state(
-          () => props.size,
-          value => value,
-        )
+        const size = state(() => props.size)
         return (
           <Button shadowProps={props} size={size}>
             字段派生

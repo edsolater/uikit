@@ -319,7 +319,9 @@ test('旧片段的 mapper 返回来源时，不接管当前节点的观察', asy
   const input = createState(request.promise)
   const first = createState(10)
   const second = createState(20)
-  const node = state(input, value => (value === 3 ? first : second))
+  const node = state(input, value => {
+    return value === 3 ? first : second
+  })
   const part = slice(node)
   input.set(7)
   flush()

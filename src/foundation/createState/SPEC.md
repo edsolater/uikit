@@ -20,7 +20,7 @@ createState(compute, sideEffect, options)
 三项参数时，第三项按 options 解析。位置明确的 compute 优先于 options 中的构造别名，未选中的项不执行。两项参数时检查第二项：
 State、PromiseLike、State 数组和函数按 sideEffect 来源处理；
 普通对象字面量具有任意一个允许的 option key 时按 options 解析，否则作为 sideEffect 值。
-公开 key 包括 name、equals、ownedWrite、map、plugin 及四个构造取值 key；Core 内部 onValueChange 不参与工厂判定。
+公开 key 包括 name、equals、ownedWrite、plugin 及四个构造取值 key；Core 内部 onValueChange 不参与工厂判定。
 key 按存在性判断，`{ name: undefined }` 仍是 options，`{}` 本身不构成 options。
 
 例如 `createState(3, { count: 10 })` 的第二项是对象数据；
@@ -28,7 +28,7 @@ key 按存在性判断，`{ name: undefined }` 仍是 options，`{}` 本身不�
 `createState(3, value => value + 1, {})` 的第三项因位置明确而是 options。
 
 工厂把识别结果整理为 compute、sideEffect 与 options 三个角色，再组装 Core 的对象入参。
-Core 不承担参数个数或 options 痕迹的判断。本轮实现范围仅限工厂。
+Core 不承担参数个数或 options 痕迹的判断。参数识别仅由工厂负责。
 
 ### 构造取值的 option
 
@@ -45,25 +45,21 @@ Core 不承担参数个数或 options 痕迹的判断。本轮实现范围仅限
 | `compute` | 值、函数、State 或 State 数组，解出其中的值；函数在构造阶段调用 |
 
 State 也是值的一种。选中项统一承担构造取值的职责，并收集实际读取的直接依赖。
-`compute` 是最具体的构造取值表达，运行时只执行一次。
+`compute` 是最具体的输入表达。函数 compute 构造时执行一次；直接 State 或 State 数组是持续输入，声明时不消费，读取时取得最新完成值。
 
 ### 两者的独立职责
 
 | 阶段 | compute | sideEffect |
 | --- | --- | --- |
-| 构造 | 执行一次，取得构造结果并收集依赖 | 普通值同步写入；函数登记待办 |
-| 首次读取 | 复用构造结果 | 执行函数待办，接收 compute 的完成值，并收集自身依赖 |
+| 构造 | 函数执行一次并收集固定依赖；直接 State／State 数组保留为未消费输入 | 普通值同步写入；函数登记待办 |
+| 首次读取 | 函数复用构造结果；直接 State／State 数组取得最新完成值 | 执行函数待办；有 compute 时不追踪自身读取，无 compute 时收集自身依赖 |
 | 读取前依赖变化 | 构造计算不重跑 | 尚未消费的首次待办留给首次读取 |
 | 已读取后依赖变化 | 已收集依赖用于安排 sideEffect | 登记下一次待办，实际读取时再执行 |
 | 没有新待办时重复读取 | 复用结果 | 复用上次完成结果，函数不重跑 |
 
-compute 的职责有两项：提供构造时的取值结果，以及发现以后触发 sideEffect 的依赖。
-它的依赖变化只触发 sideEffect 待办，compute 本身不再执行。
-sideEffect 函数每次接收同一份 compute 完成值；compute 返回 Promise 时，需等其完成后再传入。
+compute 提供 sideEffect 的输入并确定其依赖。函数 compute 构造时执行一次，后续沿用该完成值；直接 State／State 数组在消费时取得最新完成值。依赖变化只登记 sideEffect 待办，不立刻执行。输入未就绪时，sideEffect 等待其完成，不接收占位值。
 
-sideEffect 在每次实际执行时也收集依赖。构造阶段收集的依赖保持有效；
-sideEffect 的分支依赖按每次实际执行更新，退出的分支解除订阅。
-两者共同用于安排后续读取。依赖通知本身不调用 sideEffect。
+存在 compute 时，只追踪 compute，sideEffect 的额外 State 或原生 signal 读取不成为依赖；它仍在读取时取得这些来源的当下值。没有 compute 时，sideEffect 首次读取才执行并追踪，动态分支随实际执行更新，退出的分支解除订阅。显式 compute: undefined 仍表示有 compute，构造别名按工厂现有规则归一。返回 State 的结果跟随独立保留，不重放已成功的来源函数。依赖通知只登记待办，不调用 sideEffect。
 
 `val`、`slice` 和界面自动消费都属于读取。自动消费者真正读取时可以执行待办；
 只订阅、收到依赖通知或调用 `flush()` 不构成业务值读取。
@@ -104,7 +100,7 @@ val(b) // 2，sideEffect 仍接收构造时 compute 的完成值 1，sideEffectC
 这里上游的 `100` 仅用于触发后续 sideEffect。它不会让 compute 再求值，
 也不会自动成为新的当前值。
 
-sideEffect 自身读取的来源同样可以触发更新：
+有 compute 时，sideEffect 额外读取不会自行触发更新：
 
 ```ts
 const input = createState(1)
@@ -112,10 +108,13 @@ const offset = createState(10)
 const node = createState(previous => previous + val(offset), {
   compute: () => val(input),
 })
-val(node) // 11，同时建立对 offset 的读取依赖。
+val(node) // 11，只跟踪 compute 读取的 input。
 offset.set(20)
 flush()
-val(node) // 21，sideEffect 仍接收 compute 的 1；构造时对 input 的依赖仍然有效。
+val(node) // 11，额外读取的 offset 不触发重新执行。
+input.set(2)
+flush()
+val(node) // 21，input 触发 sideEffect，仍用构造结果 1 加当前 offset。
 ```
 
 ### 当前值与异步结果
@@ -132,25 +131,31 @@ val(node) // undefined，构造时的 3 已被明确的 undefined 同步覆盖�
 有完成值且新请求等待时，val 交付当前完成值，slice 等待当次选定的完整工作。
 Promise 完成后才替换当前值，已经交出的切片保留所选请求。
 
-### 实现状态
+### 依赖通知职责
 
-工厂的参数识别、四个 option key 的选择与来源解析已实现。
-compute 构造时只执行一次并收集依赖；首次读取执行 sideEffect，随后依赖变化只安排待办。
-compute 的固定依赖在 sideEffect 切换分支后仍有效。入口 23 项行为测试通过。
-
-全量单测仍有 5 项既有映射差异，见下文“工具层映射”。这些断言保持可见，不计作通过。
+autoTrackRunner 管理直接的 State 依赖通知：函数 compute 记录固定构造依赖，直接 State／State 数组记录持续输入；无 compute 时记录 sideEffect 的动态依赖；返回 State 的结果跟随独立保留。变化同步登记工作，实际读取才计算。原生 signal 与 NotReady 恢复继续交给 Solid；没有 checkpoint、dispatch 身份比较或递归准备通路。具体方案见[现役 Plan](../../../docs/plans/261122_State等待完成值并兼容Promise协议.md)。
 
 ## 接手阅读的入口
 
-[createState()](./tools/createState.ts) 构建新的 [State 实例](./core.ts)。[isState()](./core.ts) 识别实例，[state()](./tools/state.ts) 取得来源对应的实例。构建入口统一 compute 的输入形式，实例在构造时调用一次，随后负责写入与读取。接受 Source 的入口直接接收实例，接受 accessor 的入口使用实例的稳定读取函数 `.accessor`。写入登记更新，读取时 State 实例固定本次范围。只有当前范围可以发布完成值。同步读取得到已完成的前缀，切片等待本次范围的最终结果。
+[createState()](./tools/createState.ts) 构建新的 [State 实例](./core.ts)。[isState()](./core.ts) 识别实例，[state()](./tools/state.ts) 取得来源对应的实例。构建入口区分函数 compute 的一次构造结果与直接 State／State 数组的持续输入，实例负责写入与读取。接受 Source 的入口直接接收实例，接受 accessor 的入口使用实例的稳定读取函数 `.accessor`。写入登记更新，读取时 State 实例固定本次范围。只有当前范围可以发布完成值。同步读取得到已完成的前缀，切片等待本次范围的最终结果。
 
-- Step／Steps 内部公约集中在 [state-steps.ts 的 TodoDispatchStep 定义](./state-steps.ts)；该文件负责按序执行本次读取选中的步骤。
-- State 实例用 `#dependencies: State[]` 保存直接依赖的 State。读取函数实际执行时记录依赖，依赖变化只登记下一次读取的工作。
-- 读取返回的 State 时，Steps 只取得本次结果的读取函数。组件通过 `val` 读取状态值，由组件层决定属性如何合并。
+- 单项工作与接管公约见 [state-steps.ts 的 TodoStep、TodoStepsManager 定义](./state-steps.ts)。该领域负责接管登记列表、续接规则与当次工作的执行。
+- State 依赖在真实读取后记录，变化只通知下游登记工作。compute 与 sideEffect 只追踪其中一种来源，返回 State 的结果依赖独立管理；原生异步与 signal 仍由 Solid 接入。
+- 读取返回的 State 时，TodoStepsManager 只取得本次结果的读取函数。组件通过 `val` 读取状态值，由组件层决定属性如何合并。
 - [read.ts](./read.ts) 放 val 与外部 slice，分别委托 `_read`／`_slice`，then 是 State 方法。
 
-构建入口统一 compute 的调用形式并安装插件。Core 持有完成值、待办、读取范围和依赖订阅。
-Steps 执行步骤，保存每一步的结果，并在同一执行作用域内登记依赖、处理原生等待。
+构建入口统一 compute 的调用形式并安装插件。Core 持有完成值、待接管登记列表和当前 TodoStepsManager，并显式保存接管结果；autoTrackRunner 管理来源依赖和失效登记；TodoStepsManager 负责接管与执行规则。
+
+dispatch 是 set 接收的原始值或更新函数；需要登记工作时，内部将它包装为 TodoStep 单步记录。同步值可以直接覆盖当前值，不要求所有 dispatch 都排队。todoSteps 数组保存尚未被读取接管的单步记录，不按“是否执行”分类。TodoStepsManager 表示一次读取已经接管的工作，包含执行进度、结果以及可能仍在等待的步骤；已接管不等于已执行完。TodoStepsManager 只管理此次接管的一批工作，后续登记不进入旧 manager 或其已交出的 slice。创建 manager 不执行业务计算。
+
+Core 的 #todoSteps 是待接管列表，#getTodoSteps／#setTodoSteps 是原生 Signal 的读写端，三者共用同一数组。单一 createTodoStepsManager 入口负责取走登记列表、创建当次工作以及 absolute 覆盖／relative 续接；空列表复用当前工作，接管本身不执行业务。Core 只提供已有值、当前工作和登记列表，并明确保存返回的 TodoStepsManager；它不判断如何拼接执行序列。具体内部字段与状态约定集中在 TodoStepsManager 的声明注释，SPEC 保留上述职责边界。
+
+Core 控制完成值、待接管列表及通知。autoTrackRunner 接受 Core 提供的执行与登记端口，TodoStepsManager 只推进 Core 选定的工作。两个内部 Symbol 协议由 [Core](./core.ts) 定义：onTodoStepsChanged 服务于来源执行器的待办失效监听；getCompletionReader 为执行器和 manager 提供已选工作的同步完成读端。
+
+getCompletionReader 读端会保留原生等待与错误，供上游、下游同步续接同一工作。它不是 `_read` 的当前完成前缀，也不是 `_slice` 交给业务的 Promise；调用方需要完整工作且仍以原生同步读协议接续时使用它。
+
+内部 State 通知直接传播待办变化，不先读取上游值。来源函数只有在实际消费时执行并更新动态依赖；成功返回 State 后由结果读取继续跟随，异步返回也一样。函数 compute 构造只执行一次；直接 State／State 数组在读取时取最新值。两者依赖变化只安排 sideEffect。通知与计算分开，才能在同步写入顺序成立的同时保持未读不算。
+
 来源和相对更新使用同一种步骤协议。通知只登记工作，读取时才推进；工具层的映射先转换成普通 sideEffect。
 尚无完成值以内部 `unsettled` Symbol 表示，完成为 `undefined` 是有效结果。
 
@@ -164,10 +169,37 @@ StateSolidjsOptions 提供 name、equals、ownedWrite。State.unobserved 与 Sta
 对应浏览器测试保留原断言并失败。首次无完成值仍抛原生 NotReady，由 Loading 接管。
 原生闭包失效后尚未读取便绝对覆盖的互操作边界，仍保留一项 TODO。
 
-本轮全量单测 799 项通过、5 项既有映射差异失败、1 项 TODO；类型检查通过。
-入口 23 项行为测试通过。本轮浏览器测试 454 项通过、1 项既有 isPending 失败，见[浏览器记录](../../../agents/run/state-rebuild/compute-dependencies-final-browser.log)。
-[单测记录](../../../agents/run/state-rebuild/compute-dependencies-unit.log)与
-[类型检查记录](../../../agents/run/state-rebuild/compute-dependencies-type-check.log)保留本轮证据。
+运行验证证据见以下日志，未支持的行为仍按已知边界记录。
+[单测](../../../agents/run/state-input-direct-private/hash-final-unit.log)、[浏览器](../../../agents/run/state-input-direct-private/hash-final-browser.log)、[类型检查](../../../agents/run/state-input-direct-private/hash-final-type-check.log)与[性能场景行为检查](../../../agents/run/state-input-direct-private/hash-final-performance-verify.log)保留本轮证据。
+
+## 核心合同与边际限制
+
+核心目的是提供可预测的惰性状态与原生异步接入，以下行为共同约束实现：
+
+- 未读取就不执行业务，set 与 flush 不例外，已经建立依赖的链也不例外。
+- 每项 updater 执行0次或1次；成功结果共享，重复读取和空 flush 复用同一对象。
+- 写入按同步先后关系生效，上游更新不能在延迟传播时倒置本地后写的覆盖。
+- val 交付同步完成前缀，slice 接管调用时完整工作及尚未 flush 的上游 Promise；旧切片保持所选范围。
+- 函数 compute 构造一次，其依赖只安排 sideEffect；直接 State／State 数组按需读取最新输入。sideEffect 读取时才执行。
+- 动态分支退出旧来源；返回 State 的跟随包括异步恢复，不重跑已成功的来源函数。
+- 保留实际项目使用的 NotReady／Loading、错误、显式通知与工厂、选项、插件和公开 API。
+
+对象引用、执行次数和同步先后等是上述核心的验收表现，不要求特定私有结构。无实际消费证据的恶意循环等假想组合属于边际，只记录限制。新增同步回归不是边际，不能以简化之名删去其合同。
+
+## 同步写入与已消费工作的复用
+
+上游先更新、本地后覆盖，读取按实际写入顺序选中本地覆盖，不因延迟传播反过来替换它。读取已经消费的工作，随后没有新写入时，flush 不会重新执行业务或生成另一个结果对象。
+
+```ts
+const input = createState(1)
+const local = state(input)
+val(local)
+input.set(2)
+local.set(9)
+val(local) // 9
+```
+
+Promise 写入同样即时属于新的输入。调用 `slice` 不要求先 flush；上游 set(Promise10) 后直接 slice 下游，切片必须等待并得到20。内部直接依赖通知服务于这些行为，不要求业务补齐调度或感知实现结构。
 
 ## 存值、等待与后续函数
 
@@ -175,7 +207,7 @@ State 需要分别承担完成值交付、未完成请求续接和未读更新�
 
 - 普通值初始化或普通值 set 直接写 current；普通 set 清除旧 pending 与 queue。
 - Promise set 保留 current，以新 Promise 覆盖 pending，清除旧 queue。Promise 初始化按需登记初始异步来源，不据此断言创建时计算或发布。
-- sideEffect 函数属于 tracked 来源，创建时不执行；不要求与业务 updater 存放在同一个容器。实际读取运行时由原生机制追踪依赖，依赖变化只登记待办，无人读取不重算。
+- sideEffect 函数创建时不执行。无 compute 时才在实际读取中追踪自身依赖；有 compute 时不追踪额外读取，仍保留等待恢复和返回 State 的独立跟随。依赖变化只登记待办，无人读取不重算。
 - 直接传入的 State 在创建时就是已知依赖。sideEffect 函数执行前，其闭包中的依赖尚未建立。首次读取前若已写入覆盖值，读取覆盖值也不会执行未消费的 sideEffect 函数来探查依赖。
 - 函数 set 只追加 untracked updater；它内部的响应式读取不建立持续依赖。
 - 成功步骤交出实际结果，后继 updater 使用前项完成值；遇 pending 停止，不能拿旧 current 跳过前项。成功函数、成功回调与结果对象不重复计算。
@@ -199,7 +231,7 @@ flowchart LR
 
 ## 同步读取与完整请求
 
-val 和节点调用通过原生 async value 读取：存在完成值时交付同步前缀；首次 pending 尚无完成值时抛原生 NotReady，由 Loading 接管。真正完成 undefined 正常返回 undefined，null、false、0、空字符串同样保留。真实异常仍传播，slice 以原始原因拒绝，不添加 read 模式或 StateView。
+val 和 accessor 读取交付当前完成值：存在完成值时返回同步前缀；首次 pending 尚无完成值时抛原生 NotReady，由 Loading 接管。真正完成 undefined 正常返回 undefined，null、false、0、空字符串同样保留。真实异常仍传播，slice 以原始原因拒绝，不添加 read 模式或 StateView。
 
 slice 在调用时接管完整待办范围，统一返回标准 Promise，等该范围全部完成才交付；current 已存在不能使它提前结算。pending 恢复只继续已接管范围，其后追加但没有新 read 接管的函数不执行。第二次 read 可以接管后加函数，并等待共享前项后继续自己的范围；旧 slice 的结果范围保持固定。编号只描述归属与截止，不约束内部字段。
 
@@ -235,7 +267,9 @@ queue signal 必须让消费者感知登记失效与有效完成。`a=createStat
 
 set 是普通实例方法，使用 `count.set(value)` 调用；作为回调时用 `value => count.set(value)`，不直接传递 `count.set`。
 
-State.subscribe 是 State 的核心通知能力：set 成立时同步推送尚未坍缩的读取函数，让订阅方决定是否读取。接到回调不等于 read；只保存 getter 而不调用它，不运行 sideEffect 函数或 updater。通知载荷是 State 的读取入口，例如 `() => val(input)`；多个订阅方调用它时共同经过队列消费，共享同一更新项的一次执行与结果。不能将原始 sideEffect 或 updater 交给各订阅者分别执行。getter 只在实际调用时 read 并接管当时范围，不是通知时的 slice，不要求每次通知的 getter 具有相同身份。更新函数仍只归 queue 拥有，不能作为订阅载荷让通知设施代为执行。显式订阅通知、Solid UI 的 queue signal 与原生依赖收集是三个职责：前者交出读取能力，queue signal 使 UI 读取者失效，原生机制负责实际 read 的依赖收集与清理。它们不因名字相近而合成另一套依赖图。本轮目标是在 State 核心直接持有纯订阅对象并实现该合同，优先复用 FNKit EventEmitter 与 Subscription，不保存第二份业务值；纯订阅接入已实现，FNKit 无需为本次接入修改。
+通知按服务对象分开：localDispatch 只由成立的本地 set 派发公开惰性读端；todoStepsChanged 表达待办登记变化，供内部依赖方安排工作，不表示完成值变化。Solid 的通知端负责响应式失效和有效异步进展。上游登记或 Promise 完成不会额外派发公开 subscribe，三条路径的触发顺序保持各自合同。
+
+State.subscribe 是 State 的核心通知能力：set 成立时同步推送尚未坍缩的读取函数，让订阅方决定是否读取。接到回调不等于 read；只保存 getter 而不调用它，不运行 sideEffect 函数或 updater。通知载荷是 State 的读取入口，例如 `() => val(input)`；多个订阅方调用它时共同经过队列消费，共享同一更新项的一次执行与结果。不能将原始 sideEffect 或 updater 交给各订阅者分别执行。getter 只在实际调用时 read 并接管当时范围，不是通知时的 slice，不要求每次通知的 getter 具有相同身份。更新函数仍只归 queue 拥有，不能作为订阅载荷让通知设施代为执行。显式订阅通知、Solid UI 的 queue signal 与原生依赖收集是三个职责：前者交出读取能力，queue signal 使 UI 读取者失效，autoTrackRunner 记录实际读取的 State 并管理其依赖通知，原生 signal 的追踪与等待仍交给 Solid。它们不因名字相近而合成另一套依赖图。本轮目标是在 State 核心直接持有纯订阅对象并实现该合同，优先复用 FNKit EventEmitter 与 Subscription，不保存第二份业务值；纯订阅接入已实现，FNKit 无需为本次接入修改。
 
 固定初值的 equals、有效值去重、插件 History 与 Effect 的实际动作继续按其原业务目的验收，不能把每次订阅 getter 通知当作完成值已经改变。
 
@@ -247,9 +281,9 @@ FNKit createSubscribable 的 result 求值和 thenable 同化不能直接承载�
 - `state(input, { defaultValue })` 创建带默认值的独立节点，来源完成为 `null` 或 `undefined` 时选用默认值；`false`、`0` 和空字符串保留。来源与默认值的后续变化持续传入，写入该节点只改变自身。函数默认值在选中且实际读取时执行，未变化时复用结果。异步来源按来源协议完成后判断是否回退。空 options 与省略 options 一样保留已有 State 的身份。
 - `withDefault(input, defaultValue)` 表达给来源补默认值，接受普通值和 State 等来源，内部只转交 `state(input, { defaultValue })`。默认判断、异步处理和持续跟随由 state 保持唯一实现。
 - `state(fn)` 登记计算来源，按需求值并跟随函数内的真实依赖。交付函数数据使用 `state(() => handler)`，实际完成值为 handler，不再执行它。`val(handler)` 仍直接保留普通函数值。
-- State 保留当前原始 Source。拥有 State 的内部设施可通过 [state-source.ts](./state-source.ts) 读取该来源。例如，受控 Props 可以区分显式声明的 `undefined` 和当前读得 `undefined` 的 State。此 accessor 仅供内部使用。
-- `state(input, mapper)` 接收普通来源或已有 State，返回独立的映射节点；对象第二参数支持 `{ map, defaultValue }`。map 是工具层的增强配置，转换为普通 sideEffect 执行；其中读取的 State 和原生响应值都参与依赖追踪，mapper 返回的 State 或 Promise 继续沿同一读取链跟随。
-- `state(base, mapper)` 通过 `createState(base, { map: mapper })` 创建节点。工具层复用来源节点，将 `() => mapper(val(base))` 交给 State；Core 不接收 map，不保存映射配置，也不另设映射执行步骤。转换函数按需执行，依赖随实际读取建立。
+- State 之间通过 [auto-track-runner.ts](./auto-track-runner.ts) 的内部完成读端接续本次工作，供下游切片等待上游所选结果。State 依赖变化只登记工作，不在通知时消费业务。
+- 持续转换写成 `state(() => transform(val(base)))`。函数按实际读取追踪来源，返回 State 或 Promise 时沿同一读取链跟随。
+- state(input, sideEffect) 先复用或创建一次来源 State，再委托 createState(node, sideEffect)。函数来源保持惰性缓存；这与 createState(functionCompute, sideEffect) 的构造一次不同。不提供 options.map；defaultValue 配置与 withDefault 仍保留。函数或异步来源需要独立缓存时，先建立一次 `base = state(input)`，再在计算函数中消费它。
 - 从 State 继续派生时，mapper 在实际读取时执行。映射保留 mapper 交回的结果或 Promise 身份，再递归读取完成值。若 mapper 返回 U，派生节点类型为 `State<Val<U>>`，后继 mapper 接收完成值。Promise 兑现为 State 后继续跟随该视图的变化。完成值相等时沿用已有发布结果，消费者动作仍可去重。
 - `val(input, defaultValue)` 递归取得完成值，只在结果为 `null` 或 `undefined` 时选用默认值。省略默认值则保留原值。函数默认值仅在选中时执行，其结果沿同一协议读取。
 
@@ -261,11 +295,11 @@ State 自身是原生 async 的 thenable，完整切片由 State 内部 `_slice(
 
 State<T> 的 T 表达完成值，then 委托内部 `_slice()`。直接 then 在实际调用时读取；await 与 Promise.resolve 按 JavaScript thenable 调度调用 then，不承诺在 Promise.resolve 的调用行已读取。标准 Promise 结算后保持结果，不要求不同 slice 具有相同 Promise 身份。
 
-普通对象和数组不遍历属性，`{ node }` 保留节点身份。等待方退出不取消已经交出的标准 Promise；State 的来源仍遵循创建 owner 的生命周期。来源持续跟随、默认值顺序沿用各自合同；mapper 作为 sideEffect 参与追踪，不再保留旧的 untrack 规则，不以旧内部工作对象组织绑定未来实现。
+普通对象和数组不遍历属性，`{ node }` 保留节点身份。等待方退出不取消已经交出的标准 Promise；State 的来源仍遵循创建 owner 的生命周期。来源持续跟随、默认值顺序沿用各自合同；输入依赖按角色收集：显式 compute 时用户 sideEffect 体不追踪，返回 State 的结果仍独立跟随，不以旧内部工作对象组织绑定未来实现。
 
 ## 原生追踪作用域
 
-State 内部 collecting 必须与原生 untrack／runWithOwner 的追踪作用域一致；原生不追踪的元数据读取不能被自建收集器登记为依赖。Controller 本地 size=large 不应因这类误订阅而撤销。按追踪边界修复，不特判字段、writtenKeys 或比较结果。结构与状态数量服从正确行为，不是独立验收目的。
+依赖追踪直接遵守原生 untrack／runWithOwner 的作用域；不再用自建收集器登记原生范围外的读取。Controller 本地 size=large 不应因这类误订阅而撤销。按追踪边界修复，不特判字段、writtenKeys 或比较结果。结构与状态数量服从正确行为，不是独立验收目的。
 
 ## raw Solid 来源的已知窄边界
 
@@ -279,18 +313,18 @@ raw 闭包首次实际读取建立原生追踪，随后失效无人读只登记 
 
 已经存在的 Promise 由原生 async 设施观察，完成可见性与通知沿用原生调度；不人为规定首次 read 前不得观察，也不为此另建 Promise 或制造待用户选择的时间规则。原生读取端须真实接入 NotReady、Loading 与错误，不能以普通 JavaScript current 加 catch／fallback 仿造原生完成状态。queue signal 负责待办失效，不代替原生 async value。
 
-本轮 State 生产重组已落盘，接口已接通，完整行为仍待验证；原型结果不能代替全量证据。没有第二 read API 或 StateView，业务组件不承担补偿。原生初始来源与更新项的边界、首读 Loading、成功前缀与严格切片均须由行为和浏览器证据证明。
+State 通过 val、slice 与 then 交付当前值和完整工作，业务组件不承担内部追踪补偿。原生初始来源、相对更新项和异步切片分别遵守各自的执行与等待合同。
 
 ## 原生等待与完成值类型
 
 `val(pendingState, 0)` 在首次未就绪时同样抛 NotReady，完成 null／undefined 才选默认值。派生计算读取未就绪来源时传播原生等待，不把 undefined 代入算术形成 NaN。State<T> 的 T 继续表达完成值，slice 返回 Promise<T>；不因等待给同步读取增加 undefined。
 
-依赖、订阅和待办由 State 实例持有，Steps 管理一次读取选中的工作。业务 updater 至多执行一次、错误缓存与 tracked Source 的原生异步恢复分别由测试证明。生产完成状况以实施详情和验证证据为准。
+Core 持有完成值与待办，autoTrackRunner 管理来源依赖通知，TodoStepsManager 管理一次读取选中的工作。业务 updater 至多执行一次、错误缓存与 tracked Source 的原生异步恢复分别由测试证明。生产完成状况以实施详情和验证证据为准。
 
 
 ## map 的工具层边界与当前差异
 
-`createState` 工具的 EnhancedOptions 可以接受 map；State 实例的构造配置只理解 sideEffect、compute 和原生配置。map 在工具层转换为读取来源后进行转换的普通 sideEffect，不成为 Core 的特殊能力。转换里的响应式读取与其他 sideEffect 一样建立依赖，返回 State 时继续跟随返回节点。
+createState 与 state 使用统一的 compute／sideEffect 表达转换，不提供 map 选项或独立映射机制。返回 State 或 Promise 继续沿原有读取协议跟随。state 的 defaultValue 与 withDefault 保留。业务数据里的 map 属性仍是普通数据；createState 仅含 map 的第二项对象按普通值解析，不添加旧 API 拒绝或兼容逻辑。
 
 转换函数未执行前，函数内的来源尚未被发现；首读前的本地覆盖不会为了发现依赖而提前执行转换。字段 getter 在转换期间读取其他 State 时，则按真实读取建立依赖，后续可以切换来源。
 

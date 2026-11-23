@@ -1,6 +1,6 @@
 /** 验证 createState 的参数识别与构造取值契约。 */
 import { expect, expectTypeOf, test, vi } from 'vitest'
-import { NotReadyError, createRoot, flush } from 'solid-js'
+import { NotReadyError, createRoot, createSignal, flush } from 'solid-js'
 import type { State } from '../core'
 import { createState } from './createState'
 import { slice, val } from '../read'
@@ -35,13 +35,23 @@ test('三项输入的末项明确是选项，空对象也成立', () => {
   expect(val(node)).toBe(5)
 })
 
-test('普通对象没有允许的选项字段时是 sideEffect 值', () => {
-  /** 对象数据应保留原身份。 */
-  const payload = { count: 10 }
-  /** 第二项对象表达值。 */
+test('map 不再是 createState 选项，第二项仅含 map 时作为对象数据', () => {
+  /** 不应被对象数据消费的函数。 */
+  const mapper = vi.fn((value: number) => value + 1)
+
+  /** map 没有选项身份，整个对象保留原引用。 */
+  const payload = { map: mapper }
+
+  /** 第二项对象仍采用普通值输入规则。 */
   const node = createState(3, payload)
-  expectTypeOf(node).toEqualTypeOf<State<{ count: number }>>()
+
+  expectTypeOf(node).toEqualTypeOf<State<typeof payload>>()
   expect(val(node)).toBe(payload)
+  expect(mapper).not.toHaveBeenCalled()
+  if (false) {
+    // @ts-expect-error 第三项是 options，已不提供 map 选项。
+    createState(1, (value: number) => value, { map: mapper })
+  }
 })
 
 test('合法选项字段按存在性识别，值为 undefined 也属于选项', () => {
@@ -169,32 +179,69 @@ test('值语义的 sideEffect 完成类型不包含构造选项对象', () => {
   expect(val(node)).toBe('side')
 })
 
-test('sideEffect 自身依赖变化时每次接收固定的 compute 完成值', () => {
-  /** 让订阅随测试作用域一并释放。 */
+test.each(['State', '原生 signal'] as const)('有 compute 时 sideEffect 额外读取的 %s 不成为依赖', kind => {
+  /** 构造依赖与额外读取位于同一测试作用域。 */
   const scope = createRoot(dispose => {
-    /** 由 sideEffect 自身读取的动态来源。 */
-    const offset = createState(0)
-    /** 每次执行真实收到的参数。 */
-    const args: number[] = []
-    /** compute 固定为 3，offset 仅触发并参与 sideEffect。 */
-    const node = createState(3, (value: number) => {
-      args.push(value)
-      return value + val(offset)
-    })
-    return { offset, node, args, dispose }
+    /** 唯一声明的构造依赖。 */
+    const input = createState(1)
+
+    /** sideEffect 中额外读取的 State。 */
+    const offset = createState(10)
+
+    /** sideEffect 中额外读取的原生来源。 */
+    const [nativeOffset, setNativeOffset] = createSignal(10)
+
+    /** 两种来源使用相同的业务读法。 */
+    const readOffset = kind === 'State' ? () => val(offset) : nativeOffset
+
+    /** 构造计算只能执行一次。 */
+    const compute = vi.fn(() => val(input))
+
+    /** 读取时仍取得额外来源的当下值，但不订阅它。 */
+    const action = vi.fn((value: number) => ({ count: value + readOffset() }))
+
+    /** 由 compute 固定依赖安排后续工作。 */
+    const node = createState(compute, action)
+
+    /**
+     * 更改当前参数选择的额外来源。
+     */
+    function updateOffset(value: number) {
+      if (kind === 'State') offset.set(value)
+      else setNativeOffset(value)
+    }
+
+    return { input, compute, action, node, updateOffset, dispose }
   })
   try {
-    /** 初始消费不约束 Core 的首次读取阶段。 */
-    val(scope.node)
-    expect(val(scope.node)).toBe(3)
-    scope.offset.set(10)
+    expect(scope.compute).toHaveBeenCalledTimes(1)
+    expect(scope.action).not.toHaveBeenCalled()
+    scope.input.set(2)
     flush()
-    expect(val(scope.node)).toBe(13)
-    scope.offset.set(20)
+    expect(scope.action).not.toHaveBeenCalled()
+
+    /** 首次读取的缓存对象。 */
+    const first = val(scope.node)
+
+    expect(first).toEqual({ count: 11 })
+    expect(scope.action).toHaveBeenCalledExactlyOnceWith(1)
+    scope.updateOffset(20)
     flush()
-    expect(val(scope.node)).toBe(23)
-    expect(val(scope.node)).toBe(23)
-    expect(scope.args).toEqual([3, 3, 3])
+    expect(val(scope.node)).toBe(first)
+    expect(scope.action).toHaveBeenCalledTimes(1)
+    scope.input.set(3)
+    flush()
+    expect(scope.action).toHaveBeenCalledTimes(1)
+
+    /** 声明的依赖变化后才重新执行，参数仍是构造结果。 */
+    const second = val(scope.node)
+
+    expect(second).toEqual({ count: 21 })
+    expect(second).not.toBe(first)
+    expect(val(scope.node)).toBe(second)
+    expect(scope.action).toHaveBeenCalledTimes(2)
+    expect(scope.action).toHaveBeenNthCalledWith(2, 1)
+    expect(scope.compute).toHaveBeenCalledTimes(1)
   } finally {
     scope.dispose()
   }
@@ -253,93 +300,75 @@ test('compute 构造一次，首次读取执行 sideEffect 并缓存同一结果
   }
 })
 
-test('compute 依赖在 sideEffect 收集自身依赖后持续触发读取待办', () => {
-  /** 测试结束后释放各来源。 */
+test('显式 compute 为 undefined 时仍不追踪 sideEffect 的额外读取', () => {
+  /** 显式 undefined 构造输入与省略 compute 不同。 */
   const scope = createRoot(dispose => {
-    /** compute 的固定依赖。 */
-    const input = createState(1)
-    /** sideEffect 的独立依赖。 */
+    /** 只在 sideEffect 中读取的来源。 */
     const offset = createState(10)
-    /** compute 构造后不应再次执行。 */
-    const compute = vi.fn(() => val(input))
-    /** 每次读取产生可比较身份的新对象。 */
-    const action = vi.fn((value: number) => ({ count: value + val(offset) }))
-    /** 两类依赖共同安排读取。 */
-    const node = createState(compute, action)
-    return { input, offset, compute, action, node, dispose }
+
+    /** 接收固定的 undefined，返回可比对身份的对象。 */
+    const action = vi.fn((value: undefined) => ({ value, count: val(offset) }))
+
+    /** compute 字段存在，所以 sideEffect 不收集依赖。 */
+    const node = createState(action, { compute: undefined })
+
+    return { offset, action, node, dispose }
   })
   try {
-    /** 初始消费后单独检验依赖持续性。 */
-    val(scope.node)
-    /** 当前已完成的对象。 */
+    /** 首读的完成对象。 */
     const first = val(scope.node)
-    expect(first).toEqual({ count: 11 })
-    scope.input.set(100)
-    flush()
-    expect(scope.action).toHaveBeenCalledTimes(1)
-    /** compute 的变化只触发 sideEffect，仍使用固定参数 1。 */
-    const second = val(scope.node)
-    expect(second).toEqual({ count: 11 })
-    expect(second).not.toBe(first)
-    expect(scope.compute).toHaveBeenCalledTimes(1)
-    expect(scope.action).toHaveBeenCalledTimes(2)
+
+    expect(first).toEqual({ value: undefined, count: 10 })
+    expect(scope.action).toHaveBeenCalledExactlyOnceWith(undefined)
     scope.offset.set(20)
     flush()
-    expect(scope.action).toHaveBeenCalledTimes(2)
-    expect(val(scope.node)).toEqual({ count: 21 })
-    expect(scope.action).toHaveBeenCalledTimes(3)
-    scope.input.set(200)
-    flush()
-    expect(scope.action).toHaveBeenCalledTimes(3)
-    expect(val(scope.node)).toEqual({ count: 21 })
-    expect(scope.action).toHaveBeenCalledTimes(4)
-    expect(scope.compute).toHaveBeenCalledTimes(1)
+    expect(val(scope.node)).toBe(first)
+    expect(scope.action).toHaveBeenCalledTimes(1)
   } finally {
     scope.dispose()
   }
 })
 
-test('sideEffect 切换分支后退出旧依赖，compute 的固定依赖保持有效', () => {
-  /** 分支订阅由作用域持有。 */
+test('没有 compute 时 sideEffect 首读追踪依赖，切换分支后退出旧来源', () => {
+  /** 动态来源由读取时的分支决定。 */
   const scope = createRoot(dispose => {
-    /** 构造计算的来源。 */
-    const input = createState(1)
-    /** 决定读取哪个分支。 */
+    /** 决定实际读取的分支。 */
     const choose = createState(true)
-    /** 旧分支来源。 */
+
+    /** 初始分支来源。 */
     const left = createState(10)
-    /** 新分支来源。 */
+
+    /** 后续分支来源。 */
     const right = createState(20)
-    /** 构造只读取一次 input。 */
-    const compute = vi.fn(() => val(input))
-    /** 动态分支按本次执行收集。 */
-    const action = vi.fn((value: number) => ({ count: value + val(val(choose) ? left : right) }))
-    /** 待验证的节点。 */
-    const node = createState(compute, action)
-    return { input, choose, left, right, compute, action, node, dispose }
+
+    /** 没有 compute，业务读取负责建立动态依赖。 */
+    const action = vi.fn(() => ({ count: val(val(choose) ? left : right) }))
+
+    /** 不归一出空 compute 的单来源写法。 */
+    const node = createState(action)
+
+    return { choose, left, right, action, node, dispose }
   })
   try {
-    val(scope.node)
-    expect(val(scope.node)).toEqual({ count: 11 })
+    expect(scope.action).not.toHaveBeenCalled()
+    expect(val(scope.node)).toEqual({ count: 10 })
     scope.choose.set(false)
     flush()
     expect(scope.action).toHaveBeenCalledTimes(1)
-    /** 分支切换后的结果。 */
+
+    /** 新分支的缓存对象。 */
     const second = val(scope.node)
-    expect(second).toEqual({ count: 21 })
+
+    expect(second).toEqual({ count: 20 })
     scope.left.set(30)
     flush()
     expect(val(scope.node)).toBe(second)
     expect(scope.action).toHaveBeenCalledTimes(2)
     scope.right.set(40)
     flush()
-    expect(val(scope.node)).toEqual({ count: 41 })
-    scope.input.set(100)
-    flush()
+    expect(scope.action).toHaveBeenCalledTimes(2)
+    expect(val(scope.node)).toEqual({ count: 40 })
     expect(scope.action).toHaveBeenCalledTimes(3)
-    expect(val(scope.node)).toEqual({ count: 41 })
-    expect(scope.action).toHaveBeenCalledTimes(4)
-    expect(scope.compute).toHaveBeenCalledTimes(1)
   } finally {
     scope.dispose()
   }
@@ -381,7 +410,7 @@ test('异步 compute 只调用一次，完成后与依赖更新都沿用同一�
   expect(compute).toHaveBeenCalledTimes(1)
 })
 
-test.each(['State', 'State 数组'] as const)('直接 compute %s 收集依赖，后续只触发 sideEffect', kind => {
+test.each(['State', 'State 数组'] as const)('直接 compute %s 持续交付最新值，sideEffect 仍按需执行', kind => {
   /** 测试中的订阅在结束后释放。 */
   const scope = createRoot(dispose => {
     /** 直接作为构造输入的来源。 */
@@ -392,7 +421,7 @@ test.each(['State', 'State 数组'] as const)('直接 compute %s 收集依赖，
     const input = kind === 'State' ? first : [first, second]
     /** 每次交付新对象以验证实际执行次数。 */
     const action = vi.fn((value: unknown) => ({ value }))
-    /** 构造结果在后续执行中保持固定。 */
+    /** 直接来源在每次消费时交付最新完成值。 */
     const node = createState(input, action)
     return { first, second, action, node, dispose }
   })
@@ -404,15 +433,15 @@ test.each(['State', 'State 数组'] as const)('直接 compute %s 收集依赖，
     scope.first.set(100)
     flush()
     expect(scope.action).toHaveBeenCalledTimes(1)
-    /** 来源变化触发执行，但不会重新取得 compute 的值。 */
+    /** 来源变化只登记，读取才取得最新值并执行。 */
     const next = val(scope.node)
-    expect(next).toEqual(first)
+    expect(next).toEqual({ value: kind === 'State' ? 100 : [100, 2] })
     expect(next).not.toBe(first)
     expect(scope.action).toHaveBeenCalledTimes(2)
     if (kind === 'State 数组') {
       scope.second.set(200)
       flush()
-      expect(val(scope.node)).toEqual({ value: [1, 2] })
+      expect(val(scope.node)).toEqual({ value: [100, 200] })
       expect(scope.action).toHaveBeenCalledTimes(3)
     }
   } finally {

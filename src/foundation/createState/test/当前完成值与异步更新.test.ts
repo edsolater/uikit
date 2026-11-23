@@ -101,11 +101,13 @@ test('来源与 mapper 未读不执行，重复读取成功对象不重算', asy
     const mapper = vi.fn((value: { count: number }) => ({
       count: value.count * 2,
     }))
+    /** 原函数来源只构建一次，映射消费同一节点。 */
+    const source = state(initialize)
     return {
       input,
       initialize,
       mapper,
-      node: state(state(initialize), mapper),
+      node: state(source, mapper),
       dispose,
     }
   })
@@ -253,10 +255,10 @@ test.each([true, false])(
     const request = Promise.withResolvers<number>()
     const base = createState(5)
     const mapper = vi.fn((value: number) => ({ count: value * 2 }))
-    const before = declareFirst ? state(base, mapper) : undefined
+    const before = declareFirst ? state(() => mapper(val(base))) : undefined
     base.set(request.promise)
     flush()
-    const mapped = before ?? state(base, mapper)
+    const mapped = before ?? state(() => mapper(val(base)))
     expect(mapper).not.toHaveBeenCalled()
     const first = val(mapped)
     expect(first).toEqual({ count: 10 })
@@ -292,4 +294,62 @@ test('显式来源的完成值属于各自节点，上游尚无值不抹除本�
   expect(await current).toBe(3)
   expect(val(child)).toBe(3)
   expect(val(root)).toBe(3)
+})
+
+
+test('已消费的多层链在更新后仍保持惰性，读取一次后继续复用结果', () => {
+  /** 第一项相对更新。 */
+  const addOne = vi.fn((value: number) => value + 1)
+
+  /** 第二项相对更新。 */
+  const addTwo = vi.fn((value: number) => value + 2)
+
+  /** 中间层的业务计算。 */
+  const multiply = vi.fn((value: number) => value * 2)
+
+  /** 最下游用对象结果标记重复读取是否重算。 */
+  const wrap = vi.fn((value: number) => ({ value }))
+
+  /** 已经通过首次读取建立依赖的三层链。 */
+  const scope = createRoot(dispose => {
+    /** 接收相对更新的根节点。 */
+    const input = createState(1)
+
+    /** 中间计算节点。 */
+    const doubled = createState(() => multiply(val(input)))
+
+    /** 实际消费入口。 */
+    const third = createState(() => wrap(val(doubled)))
+
+    return { input, doubled, third, dispose }
+  })
+
+  try {
+    expect(val(scope.third)).toEqual({ value: 2 })
+    expect(multiply).toHaveBeenCalledTimes(1)
+    expect(wrap).toHaveBeenCalledTimes(1)
+    scope.input.set(addOne)
+    scope.input.set(addTwo)
+    flush()
+    expect(addOne).not.toHaveBeenCalled()
+    expect(addTwo).not.toHaveBeenCalled()
+    expect(multiply).toHaveBeenCalledTimes(1)
+    expect(wrap).toHaveBeenCalledTimes(1)
+
+    /** 这次消费完成后保存的同一对象。 */
+    const selected = val(scope.third)
+
+    expect(selected).toEqual({ value: 8 })
+    expect(addOne).toHaveBeenCalledExactlyOnceWith(1)
+    expect(addTwo).toHaveBeenCalledExactlyOnceWith(2)
+    expect(multiply).toHaveBeenCalledTimes(2)
+    expect(wrap).toHaveBeenCalledTimes(2)
+    expect(val(scope.third)).toBe(selected)
+    expect(val(scope.doubled)).toBe(8)
+    expect(val(scope.input)).toBe(4)
+    expect(multiply).toHaveBeenCalledTimes(2)
+    expect(wrap).toHaveBeenCalledTimes(2)
+  } finally {
+    scope.dispose()
+  }
 })

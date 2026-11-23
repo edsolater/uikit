@@ -29,13 +29,12 @@ test('函数来源按需计算对象并缓存，上游更新后才产生新结�
       calls++
       return { count: val(count) }
     })
-    const mapped = state(
-      () => val(count),
-      value => {
-        expectTypeOf(value).toEqualTypeOf<number>()
-        return value * 2
-      },
-    )
+    const mapped = state(() => {
+      /** 本次读取的计数值。 */
+      const value = val(count)
+      expectTypeOf(value).toEqualTypeOf<number>()
+      return value * 2
+    })
     return { count, node, mapped, calls: () => calls, dispose }
   })
   try {
@@ -176,27 +175,56 @@ test('state 按来源身份复用默认 State', async () => {
   expect(view._read()).toBe(8)
 })
 
-test('state 的函数参数等价于 options.map', () => {
-  let initializationCount = 0
-  const count = createState(() => {
-    initializationCount += 1
-    return 2
-  })
-  const map = (value: number) => value * 2
-  const fromFunction = state(count, map)
-  const fromOptions = state(count, { map })
+test('state 接受 compute 与 sideEffect，普通 map 数据属性不执行', async () => {
+  /** 对象中的业务数据保持原引用。 */
+  const data = { map: (value: number) => value * 2 }
 
-  expectTypeOf(fromFunction).toEqualTypeOf<State<number>>()
-  expectTypeOf(fromOptions).toEqualTypeOf<State<number>>()
-  expect(fromFunction._read()).toBe(4)
-  expect(fromOptions._read()).toBe(4)
+  expect(val(state(data))).toBe(data)
+  /** 来源函数直到读取才执行。 */
+  const initialize = vi.fn(() => 0)
 
-  count.set(3)
+  /** 两段表达只建立一次来源节点。 */
+  const count = state(initialize)
+
+  /** 返回对象用于检查重复读取的身份。 */
+  const action = vi.fn((value: number) => ({ count: value * 2 }))
+
+  /** 第一项是持续输入，第二项是按需计算。 */
+  const node = state(count, action)
+
+  expectTypeOf(node).toEqualTypeOf<State<{ count: number }>>()
+  expect(initialize).not.toHaveBeenCalled()
+  expect(action).not.toHaveBeenCalled()
+
+  /** 首次计算的对象结果。 */
+  const first = val(node)
+
+  expect(first).toEqual({ count: 0 })
+  expect(val(node)).toBe(first)
+  expect(initialize).toHaveBeenCalledTimes(1)
+  expect(action).toHaveBeenCalledExactlyOnceWith(0)
+  count.set(2)
   flush()
+  expect(action).toHaveBeenCalledTimes(1)
+  expect(val(node)).toEqual({ count: 4 })
+  expect(action).toHaveBeenNthCalledWith(2, 2)
 
-  expect(fromFunction._read()).toBe(6)
-  expect(fromOptions._read()).toBe(6)
-  expect(initializationCount).toBe(1)
+  /** 尚未完成的新输入不泄漏为派生节点的当前值。 */
+  const request = Promise.withResolvers<number>()
+
+  count.set(request.promise)
+  expect(val(node)).toEqual({ count: 4 })
+
+  /** 无须额外 flush，切片等待同一输入工作。 */
+  const selected = slice(node)
+
+  request.resolve(10)
+  expect(await selected).toEqual({ count: 20 })
+  expect(action).toHaveBeenCalledTimes(3)
+  if (false) {
+    // @ts-expect-error state 配置不再提供 map。
+    state(createState(1), { map: data.map })
+  }
 })
 
 test('映射视图复用当前结果，切换分支后跟随新来源，并随所属作用域释放', () => {
@@ -209,7 +237,9 @@ test('映射视图复用当前结果，切换分支后跟随新来源，并随�
       mappingCount += 1
       return enabled ? first : second
     })
-    const view = state(selected, value => value * 2)
+    const view = state(selected, value => {
+      return value * 2
+    })
     return { view, dispose }
   })
 
@@ -242,11 +272,11 @@ test('映射视图复用当前结果，切换分支后跟随新来源，并随�
   expect(mappingCount).toBe(disposedCount)
 })
 
-test('state 在 PromiseLike 转换后应用 options.map', async () => {
+test('异步来源完成后执行转换', async () => {
   const deferred = createDeferred<number>()
-  const view = state(deferred.promise, {
-    map: value => `value:${value}`,
-  })
+  /** 异步来源只接入一次。 */
+  const source = state(deferred.promise)
+  const view = state(() => `value:${val(source)}`)
   const observedValues: (string | undefined)[] = []
   const { read, dispose } = createRoot(dispose => ({
     read: createMemo(() => {
@@ -269,23 +299,27 @@ test('state 在 PromiseLike 转换后应用 options.map', async () => {
   dispose()
 })
 
-test('转换入口的映射选项与函数简写均输出异步完成类型', async () => {
-  const scope = createRoot(dispose => ({
-    option: state(createState(2), {
-      map: value => Promise.resolve(value + 1),
-    }),
-    shorthand: state(createState(2), value => Promise.resolve(value * 2)),
-    dispose,
-  }))
+test('普通计算返回的 Promise 保留异步完成类型', async () => {
+  const scope = createRoot(dispose => {
+    /** 两个独立来源保持原来的生命周期。 */
+    const first = createState(2)
+    /** 第二条计算链的来源。 */
+    const second = createState(2)
+    return {
+      first: state(() => Promise.resolve(val(first) + 1)),
+      second: state(() => Promise.resolve(val(second) * 2)),
+      dispose,
+    }
+  })
   try {
-    expectTypeOf(scope.option).toEqualTypeOf<State<number>>()
-    expectTypeOf(scope.shorthand).toEqualTypeOf<State<number>>()
+    expectTypeOf(scope.first).toEqualTypeOf<State<number>>()
+    expectTypeOf(scope.second).toEqualTypeOf<State<number>>()
     await Promise.all([
-      resolve(scope.option._read),
-      resolve(scope.shorthand._read),
+      resolve(scope.first._read),
+      resolve(scope.second._read),
     ])
-    expect(scope.option._read()).toBe(3)
-    expect(scope.shorthand._read()).toBe(4)
+    expect(scope.first._read()).toBe(3)
+    expect(scope.second._read()).toBe(4)
   } finally {
     scope.dispose()
   }
@@ -348,7 +382,9 @@ test('普通值转换提供可写节点，保留原值身份', () => {
   expect(view._read()).toBe(value)
   expect(isState(view)).toBe(true)
   expect('set' in view).toBe(true)
-  expect(state(view, value => value.count * 2)._read()).toBe(4)
+  expect(state(view, value => {
+    return value.count * 2
+  })._read()).toBe(4)
 })
 
 test('函数来源缓存计算并跟随依赖，函数结果保持数据，作用域释放停止计算', () => {
@@ -390,20 +426,23 @@ test('函数来源展开 Promise 与嵌套 thenable，映射接收完成类型�
       deliver(request.promise)
     },
   }
-  const scope = createRoot(dispose => ({
-    view: state(() => Promise.resolve(thenable)),
-    mapped: state(() => request.promise, {
-      map(value) {
+  const scope = createRoot(dispose => {
+    /** 函数来源各自只创建一次，等待完成后读取其结果。 */
+    const first = state(() => request.promise)
+    /** 第二条转换链保持独立来源。 */
+    const second = state(() => request.promise)
+    return {
+      view: state(() => Promise.resolve(thenable)),
+      mapped: state(() => {
+        /** 已完成的异步值。 */
+        const value = val(first)
         expectTypeOf(value).toEqualTypeOf<number>()
         return value * 2
-      },
-    }),
-    shorthand: state(
-      () => request.promise,
-      value => value + 1,
-    ),
-    dispose,
-  }))
+      }),
+      shorthand: state(() => val(second) + 1),
+      dispose,
+    }
+  })
   try {
     expectTypeOf(scope.view).toEqualTypeOf<State<number>>()
     expect(scope.view._read).toThrow(NotReadyError)
@@ -435,7 +474,7 @@ test('异步映射完成后才选默认值，同一轮等待不重放 mapper', a
   const request = Promise.withResolvers<undefined>()
   const mapper = vi.fn(() => request.promise)
   const node = createRoot(() =>
-    state(createState(1), { map: mapper, defaultValue: '缺省' }),
+    state(() => mapper(), { defaultValue: '缺省' }),
   )
   expectTypeOf(node).toEqualTypeOf<State<'缺省'>>()
   expect(mapper).not.toHaveBeenCalled()
@@ -479,7 +518,7 @@ test('mapper 作为 sideEffect 跟踪读取，默认 State 与函数只在选中
       fallback,
       mapper,
       defaultValue,
-      node: state(base, { map: mapper, defaultValue }),
+      node: state(() => mapper(val(base)), { defaultValue }),
       dispose,
     }
   })
@@ -514,7 +553,7 @@ test('转换首读前被本地覆盖，不执行尚未读取的转换来发现�
   const scope = createRoot(dispose => {
     const base = createState(1)
     const mapper = vi.fn((value: number) => value * 2)
-    const node = state(base, { map: mapper, defaultValue: 0 })
+    const node = state(() => mapper(val(base)), { defaultValue: 0 })
     return { base, mapper, node, dispose }
   })
   try {
@@ -542,7 +581,7 @@ for (const kind of ['默认函数', 'mapper 返回节点'] as const) {
       const node =
         kind === '默认函数'
           ? state(undefined, { defaultValue: read })
-          : state(true, () => state(read))
+          : state(() => state(read))
       return { count, node, dispose }
     })
     try {
@@ -567,9 +606,13 @@ for (const kind of ['默认函数', 'mapper 返回节点'] as const) {
 
 test('派生以 State 为起点，结果可以继续作为 State 派生', () => {
   const base = state(3)
-  const doubled = state(base, n => n * 2)
+  const doubled = state(base, n => {
+    return n * 2
+  })
   expectTypeOf(doubled).toEqualTypeOf<State<number>>()
-  expect(val(state(doubled, n => n + 1))).toBe(7)
+  expect(val(state(doubled, n => {
+    return n + 1
+  }))).toBe(7)
   doubled.set(10)
   flush()
   expect(val(doubled)).toBe(10)
@@ -580,12 +623,12 @@ test('派生以 State 为起点，结果可以继续作为 State 派生', () => 
 
 })
 
-test('工具和增强配置均保留首次读取前的本地覆盖，不提前计算转换', () => {
+test('工具和普通 sideEffect 均保留首次读取前的本地覆盖，不提前计算转换', () => {
   const scope = createRoot(dispose => {
     const base = createState(1)
     const mapper = vi.fn((n: number) => n * 2)
-    const mapped = state(base, mapper)
-    const direct = createState(base, { map: mapper })
+    const mapped = state(() => mapper(val(base)))
+    const direct = createState(() => mapper(val(base)))
     return { base, mapper, mapped, direct, dispose }
   })
   try {
@@ -616,7 +659,7 @@ test('字段映射直接返回 Source，类型和运行值都展开为完成值'
         return val(selected).size
       },
     }
-    const mapped = state(state(props), s => s.size)
+    const mapped = state(() => props.size)
     expectTypeOf(mapped).toEqualTypeOf<State<string | undefined>>()
     return { selected, first, second, mapped, dispose }
   })
@@ -645,7 +688,7 @@ test('mapper 创建的新 Promise 只随上游变化生产一次，普通函数�
       calls++
       return Promise.resolve(value * 2)
     }),
-    functionValue: state(state({ handler }), props => props.handler),
+    functionValue: state(() => handler),
     dispose,
   }))
   expectTypeOf(mapped).toEqualTypeOf<State<number>>()
@@ -676,8 +719,11 @@ test.each(['普通来源', 'State'])(
         calls++
         return props.value
       }
-      const completed = kind === 'State' ? state(state(input), mapper) : state(input, mapper)
-      const mapped = state(completed, result => result.label)
+      const source = kind === 'State' ? state(input) : input
+      const completed = state(() => mapper(val(source)))
+      const mapped = state(completed, result => {
+        return result.label
+      })
       const next = state(mapped, value => {
         expectTypeOf(value).toEqualTypeOf<string>()
         return `${value}。`
@@ -705,7 +751,7 @@ test.each(['普通来源', 'State'])(
 test('映射返回的 State 更新时可以撤销下游的本地覆盖', () => {
   const scope = createRoot(dispose => {
     const inner = createState(2)
-    const fromState = state(createState(1), () => inner)
+    const fromState = state(() => inner)
     return {
       inner,
       fromState,
@@ -732,7 +778,7 @@ test('转换中的原生 signal 读取同样建立依赖，更新仍等到读取
     const base = createState(1)
     const [offset, setOffset] = createSignal(0)
     const mapper = vi.fn((n: number) => n + offset())
-    const mapped = state(base, mapper)
+    const mapped = state(() => mapper(val(base)))
     return { base, setOffset, mapper, mapped, local: createState(mapped), dispose }
   })
   try {
@@ -764,7 +810,9 @@ test('映射切换到同值 State 时后继仍计算，消费者动作按结果�
   const first = createState('相同值')
   const second = createState('相同值')
   const scope = createRoot(dispose => {
-    const mapped = state(selected, enabled => (enabled ? first : second))
+    const mapped = state(selected, enabled => {
+      return enabled ? first : second
+    })
     const next = state(mapped, value => {
       nextCalls++
       return `${value}。`
@@ -795,7 +843,8 @@ test('显式派生链随写入失效，读取时按链计算并缓存对象', ()
     const count = createState(3)
     const firstMapper = vi.fn((value: number) => value % 2)
     const secondMapper = vi.fn((value: number) => ({ value }))
-    const next = state(state(count, firstMapper), secondMapper)
+    const first = state(count, firstMapper)
+    const next = state(first, secondMapper)
     return { count, next, firstMapper, secondMapper, dispose }
   })
   try {
@@ -828,7 +877,11 @@ test('显式派生链随写入失效，读取时按链计算并缓存对象', ()
 test('先声明派生再登记更新，首读包含更新且空提交后复用结果', () => {
   const { counter, view, dispose } = createRoot(dispose => {
     const counter = createState(() => ({ n: 3 }))
-    return { counter, view: state(counter, s => ({ n: s.n * 2 })), dispose }
+    return { counter, view: state(counter, s => {
+      return {
+        n: s.n * 2
+      }
+    }), dispose }
   })
   try {
     counter.set(s => ({ n: s.n + 1 }))
@@ -847,7 +900,7 @@ test('等待中的派生作用域释放后，异步完成不再提交动作', as
   const observed = vi.fn()
   let calls = 0
   const dispose = createRoot(dispose => {
-    const mapped = state(state({}), () => {
+    const mapped = state(() => {
       calls++
       return request.promise
     })
@@ -872,7 +925,9 @@ test.each(['显式上游映射', '函数来源'] as const)('%s 同轮切换来�
     const first = createState(1)
     const second = createState(2)
     const node = kind === '显式上游映射'
-      ? state(choose, enabled => enabled ? first : second)
+      ? state(choose, enabled => {
+        return enabled ? first : second
+      })
       : state(() => val(choose) ? first : second)
     return { choose, first, second, node, dispose }
   })
