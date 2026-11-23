@@ -25,12 +25,6 @@ type Defaulted<S, D> = Exclude<Val<S>, null | undefined> | Val<ResultValue<D>>
 export function state<S extends StateCore>(input: S): S
 
 /**
- * 将来源转为 State，函数按需计算并跟随依赖。
- * 函数值用 state(() => handler) 交付。
- */
-export function state<S>(input: S): State<StateValue<S>>
-
-/**
  * 从来源的本次完成值按需计算，后续更新继续使用同一来源节点。
  * 用户函数不额外登记依赖；函数来源自身保持惰性。
  */
@@ -40,6 +34,17 @@ export function state<S, T>(input: S, sideEffect: (value: ComputeValue<S>) => T)
  * 补全 null／undefined，函数默认值按需执行。
  */
 export function state<S, const D>(input: S, options: { defaultValue: D }): State<Defaulted<StateValue<S>, D>>
+
+/**
+ * 将来源转为 State，函数按需计算并跟随依赖。
+ * 函数值用 state(() => handler) 交付。
+ */
+export function state<V>(input: () => V, options?: { defaultValue?: never }): State<Val<V>>
+
+/**
+ * 根据实际来源解析完成值，支持普通值与函数混合的输入。
+ */
+export function state<S>(input: S): State<StateValue<S>>
 
 /**
  * 无转换配置时复用已有 State。

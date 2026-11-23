@@ -6,14 +6,13 @@
  * 消费来源时通过 val 读取。
  */
 import type { MayArray } from '@edsolater/fnkit'
-import type { StateCore } from './core'
 
 /**
  * 可继续传递的值、State 或 Promise 来源，消费时用 val 读取。
- * V 表示完成值，异步等待不要求额外加入 undefined。
+ * V 是完成值。State 通过 then 交付 V，异步来源也可以交付一个 State。
  * 从实际输入推断结果时使用 Val<S>，避免用 Source<infer V> 反推。
  */
-export type Source<V> = V | StateCore<V> | PromiseLike<V | StateCore<V>>
+export type Source<V> = V | PromiseLike<V | PromiseLike<V>>
 
 /**
  * 接受单个来源或来源列表，每项都可保持动态。

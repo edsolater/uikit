@@ -4,6 +4,7 @@
  */
 import type { MayArray } from '@edsolater/fnkit'
 import { expectTypeOf, test } from 'vitest'
+import type { State } from './index'
 import type { MayArraySource, Source } from './source'
 
 test('Source 接受普通值', () => {
@@ -15,6 +16,13 @@ test('Source 接受普通值', () => {
 test('PromiseLike 直接成为完成值的 Source', () => {
   expectTypeOf<Promise<number>>().toExtend<Source<number>>()
   expectTypeOf<Promise<number>>().toExtend<Source<number | undefined>>()
+})
+
+test('完成值较窄的来源可传给接受较宽类型的读取方', () => {
+  expectTypeOf<Source<string>>().toExtend<Source<string | number>>()
+  expectTypeOf<State<string>>().toExtend<Source<string | number>>()
+  expectTypeOf<PromiseLike<State<string>>>().toExtend<Source<string | number>>()
+  expectTypeOf<Source<string | number>>().not.toExtend<Source<string>>()
 })
 
 test('MayArraySource 自身包含外层 Source', () => {

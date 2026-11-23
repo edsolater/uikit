@@ -80,6 +80,12 @@ test('State 与 State 数组优先按来源处理，即使附带选项同名字�
   expect(val(multiple)).toEqual([2, 3])
 })
 
+test('构造来源的值可以写入，State 元组保留各位置的类型', () => {
+  /** 一个数字和一个字符串按构造顺序交付，随后由异步布尔值覆盖。 */
+  const node = createState([createState(1), createState('文字')], Promise.resolve(true))
+  expectTypeOf(node).toEqualTypeOf<State<[number, string] | boolean>>()
+})
+
 test('Promise 第二项作为 sideEffect，切片交付其完成值', async () => {
   /** Promise 输入的实际数据。 */
   const payload = { name: '内容' }

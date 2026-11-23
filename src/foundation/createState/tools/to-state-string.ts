@@ -20,6 +20,6 @@ export function toStateString<T>(node: State<T>): State<string>
 /**
  * 将完成值转成字符串，保留后续更新。
  */
-export function toStateString<T>(node: State<T>): State<string> {
+export function toStateString<T>(node: State<T>): State<string> | State<'true' | 'false'> {
   return state(node, String)
 }

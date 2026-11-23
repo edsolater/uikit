@@ -21,6 +21,19 @@ test('state 将来源转成可写节点，并保留已有节点的身份和类�
   expect(val(state(() => format))).toBe(format)
 })
 
+test('函数来源按一次调用的结果推断可写值', () => {
+  expectTypeOf(state(() => 3)).toEqualTypeOf<State<number>>()
+  expectTypeOf(state<() => number>(() => 3)).toEqualTypeOf<State<number>>()
+  expectTypeOf(state(() => 3 as const)).toEqualTypeOf<State<3>>()
+  expectTypeOf(state(() => null, { defaultValue: undefined })).toEqualTypeOf<State<undefined>>()
+
+  /** 调用者可能收到直接值或 getter。 */
+  function fromSource(input: number | (() => string)) {
+    return state(input)
+  }
+  expectTypeOf(fromSource).returns.toEqualTypeOf<State<number | string>>()
+})
+
 test('函数来源按需计算对象并缓存，上游更新后才产生新结果', () => {
   const scope = createRoot(dispose => {
     const count = createState(2)

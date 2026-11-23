@@ -61,6 +61,9 @@ type StateTupleValues<T extends readonly StateCore[], Values extends unknown[] =
     ? Values
     : StateTupleValues<T, [...Values, Val<T[Values['length']]>]>
 
+/** 为直接传入的 State 列表保留下标，其余 compute 按可写值推断。 */
+type PositionalCompute<C> = C | (C & readonly [StateCore?, ...StateCore[]])
+
 /** 直接 State 数组保留位置，其余直接来源使用普通完成值类型。 */
 type DirectSourceValue<T> = T extends readonly StateCore[] ? StateTupleValues<T> : Val<T>
 
@@ -230,8 +233,8 @@ export function createState<const C, T, const Plugins extends StatePlugin<NoInfe
 /**
  * 第二项普通值作为 sideEffect 保留身份，位置明确的 compute 优先于选项别名。
  */
-export function createState<const C, T, const Plugins extends StatePlugin<NoInfer<PositionalValue<C, T>>>[] = []>(
-  compute: C,
+export function createState<C, T, const Plugins extends StatePlugin<NoInfer<PositionalValue<C, T>>>[] = []>(
+  compute: PositionalCompute<C>,
   sideEffect: T,
   options?: CreateStateOptions<PositionalValue<C, T>, Plugins>,
 ): State<PositionalValue<C, T>, InstalledPluginMembers<PositionalValue<C, T>, Plugins>>
