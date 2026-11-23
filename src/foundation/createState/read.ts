@@ -86,7 +86,7 @@ export function val(input: any, defaultValue?: any) {
 }
 
 /**
- * 等待 State 本次切片的完整结果。
+ * 固定 State 当下的工作，首次 then 或 await 时才消费。
  */
 export function slice<T>(node: StateCore<T>): Promise<T> {
   return node._slice()

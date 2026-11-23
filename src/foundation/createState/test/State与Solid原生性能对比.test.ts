@@ -17,11 +17,12 @@ import {
   createMemo,
   createRoot,
   flush,
+  resolve as resolveSolidValue,
   runWithOwner,
   DEV,
 } from 'solid-js'
 import { createState } from '../tools/createState'
-import { val } from '../read'
+import { slice, val } from '../read'
 
 const root = fileURLToPath(new URL('../../../../', import.meta.url))
 const rounds = 5
@@ -204,6 +205,18 @@ function measureOverrideRecovery(api, count) {
   })
 }
 
+/** 测量已完成值的连续切片，每次等到 Promise 交付结果。 */
+async function sliceCompletedValue(api, count) {
+  /** 整批读取共享一个已经持有数值的节点。 */
+  const node = api.createState(7)
+  let sum = 0
+  const start = performance.now()
+  for (let i = 0; i < count; i++) sum += await api.slice(node)
+  const ms = performance.now() - start
+  assert.equal(sum, count * 7)
+  return { ms }
+}
+
 const cases = {
   '普通数值创建': { size: 4096, run: numericCreate },
   '普通数值热读取': {
@@ -223,6 +236,7 @@ const cases = {
   '声明并首读两层派生': { size: 256, run: declareRead },
   '未消费复杂更新的 set-flush': { size: 512, run: unread },
   '来源失效读取与本地覆盖恢复': { size: 512, run: measureOverrideRecovery },
+  '已完成值的 slice': { size: 4096, run: sliceCompletedValue },
 }
 
 /**
@@ -245,6 +259,7 @@ const variants = {
   uikit: {
     createState,
     val,
+    slice,
     mapState: (base, map) => createState(() => map(val(base))),
     createRoot,
     flush,
@@ -256,6 +271,7 @@ const variants = {
       return { accessor: read, set }
     },
     val: node => node.accessor(),
+    slice: node => resolveSolidValue(node.accessor),
     mapState: (base, map) => ({
       accessor: createMemo(() => map(base.accessor())),
     }),
@@ -282,11 +298,11 @@ const results: unknown[] = []
 /**
  * 批量执行同一场景；准备耗时只在未读更新场景单独报告，不与 set+flush 混合。
  */
-function batch(spec, api, count) {
+async function batch(spec, api, count) {
   let ms = 0,
     setupMs = 0
   for (let i = 0; i < count; i++) {
-    const result = spec.run(api, spec.size)
+    const result = await spec.run(api, spec.size)
     ms += result.ms
     setupMs += result.setupMs ?? 0
   }
@@ -302,31 +318,28 @@ for (const [name, spec] of Object.entries(cases))
         undefined,
         '性能配置必须使用双方共享的 Solid 生产运行时',
       )
-      const verification = Object.fromEntries(
-        keys.map(key => [key, spec.run(variants[key], spec.size)]),
-      )
+      const verification: Record<string, unknown> = {}
+      for (const key of keys)
+        verification[key] = await spec.run(variants[key], spec.size)
       if (verificationOnly) {
         results.push({ name, verification })
         return
       }
-      for (const key of keys)
-        for (let i = 0; i < 3; i++) spec.run(variants[key], spec.size)
-      const probes = keys.map(
-        key =>
-          summarize(
-            Array.from(
-              { length: 3 },
-              () => spec.run(variants[key], spec.size).ms,
-            ),
-          ).medianMs,
-      )
+      const probes: number[] = []
+      for (const key of keys) {
+        await batch(spec, variants[key], 3)
+        const samples: number[] = []
+        for (let i = 0; i < 3; i++)
+          samples.push((await batch(spec, variants[key], 1)).ms)
+        probes.push(summarize(samples).medianMs)
+      }
       let batches = Math.max(
         1,
         Math.ceil(calibrationTargetMs / Math.min(...probes)),
       )
-      const calibration = keys.map(
-        key => batch(spec, variants[key], batches).ms,
-      )
+      const calibration: number[] = []
+      for (const key of keys)
+        calibration.push((await batch(spec, variants[key], batches)).ms)
       batches = Math.max(
         1,
         Math.ceil((batches * calibrationTargetMs) / Math.min(...calibration)),
@@ -337,7 +350,7 @@ for (const [name, spec] of Object.entries(cases))
         for (let offset = 0; offset < keys.length; offset++) {
           const key = keys[(round + offset) % keys.length]
           global.gc!()
-          const result = batch(spec, variants[key], batches)
+          const result = await batch(spec, variants[key], batches)
           samples[key].push(result.ms)
           setup[key].push(result.setupMs)
           await new Promise(resolve => setImmediate(resolve))

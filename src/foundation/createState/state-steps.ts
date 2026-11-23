@@ -28,9 +28,6 @@ import { isPromiseLike, readPromise } from './promise-like'
  * 返回的 Promise 或 State 未完成时，后续步骤等待它完成。
  */
 export type TodoStep = {
-  /** 读取阶段输入更新的步骤，优先于旧返回 State 的跟随待办。 */
-  isSideEffect?: true
-
   /** 替换此前的工作。 */
   absolute?: true
 
@@ -43,11 +40,6 @@ export type TodoStep = {
    * 续接原生等待，成功后复用步骤结果。
    */
   readOutcome?: () => NonNullable<TodoStep['outcome']>
-
-  /**
-   * 根据前一步完成值执行本次更新。
-   */
-  run(previous: any): unknown
 
   /** 供重复读取复用的结果或原始错误。 */
   outcome?:
@@ -65,7 +57,16 @@ export type TodoStep = {
         /** 供后续读取原样抛出的错误。 */
         error: unknown
       }
-}
+} & (
+  | {
+      /** 读取时按前值计算。 */
+      run(previous: any): unknown
+    }
+  | {
+      /** 直接写入的值，由本步持有请求及其完成结果。 */
+      outcome: { value: unknown; completed?: CompletedResult }
+    }
+)
 
 /** 一个成功步骤交付的完成值，引用代表这次产物。 */
 export type CompletedResult = {
@@ -78,7 +79,7 @@ export type StateProduct = {
   /**
    * 读取已完成部分，尚无完成值时传播 NotReady。
    */
-  readCurrent: Accessor<CompletedResult>
+  readCurrent: (prefixOnly?: true) => CompletedResult
 
   /**
    * 等待本次全部步骤完成。
@@ -93,15 +94,14 @@ export type StateProduct = {
  * 管理本次读取接管的步骤，保存同步前缀与完整产物；步骤公约见 {@link TodoStep}。
  */
 export type TodoStepsManager = StateProduct & {
+  /** 本次工作仍可消费的前一段历史。 */
+  readonly previous?: TodoStepsManager
+
   /**
    * 取得实际末步结果，供后续相对步骤续接，不受发布相等规则改写。
    */
-  readExecutionResult: Accessor<CompletedResult>
+  readExecutionResult: (prefixOnly?: true) => CompletedResult
 
-  /**
-   * 执行当前可完成的步骤，遇到异步等待即停。
-   */
-  advanceUntilPending(): void
 }
 
 /**
@@ -125,9 +125,14 @@ type TodoStepsManagerOptions = {
   acceptResult(manager: TodoStepsManager, result: CompletedResult): CompletedResult
 }
 
+/** 判断本批步骤是否仍依赖指定的前缀。 */
+export function includesTodoStepsManager(current: TodoStepsManager | undefined, prefix: TodoStepsManager) {
+  while (current && current !== prefix) current = current.previous
+  return current === prefix
+}
+
 /**
- * 接管并清空 TodoStep 列表；绝对更新另起工作，相对更新接续当前工作；不执行业务。
- * 返回创建后的执行记录；登记列表为空时返回当前工作。
+ * 接管本次选定的非空步骤列表。绝对更新另起工作，相对更新接续前次工作。
  *
  * @example
  * const manager = createTodoStepsManager(
@@ -135,21 +140,25 @@ type TodoStepsManagerOptions = {
  *   { value: 1 },
  *   { owner: null, acceptResult(_manager, result) { return result } },
  * )
- * manager?.read().value // (1 + 1) * 2 = 4
- * manager?.read().value // 4，复用同一步骤的完成产物
+ * manager.read().value // (1 + 1) * 2 = 4
+ * manager.read().value // 4，复用同一步骤的完成产物
  */
 export function createTodoStepsManager(
-  queuedTodoSteps: TodoStep[],
+  todoSteps: TodoStep[],
   start: CompletedResult | undefined,
-  options: TodoStepsManagerOptions,
-): TodoStepsManager | undefined {
-  if (!queuedTodoSteps.length) return options.previousManager
+  { owner, previousManager, acceptResult, completed }: TodoStepsManagerOptions,
+): TodoStepsManager {
+  /** 决定本批步骤如何接续前值的首步。 */
+  const firstStep = todoSteps[0]
 
-  /** 本次读取接管的登记，与后续新登记分离。 */
-  const todoSteps = queuedTodoSteps.splice(0)
+  /** 直接写入的请求完成时可放下旧前缀。 */
+  const replacesPrefix = !('run' in firstStep)
 
-  /** 提供起始值的前置工作。 */
-  let previousManager = todoSteps[0].absolute ? undefined : options.previousManager
+  /** 相对更新按前值求值，自身不收集依赖。 */
+  const startsWithRelativeUpdate = !replacesPrefix && !firstStep.absolute
+
+  /** 提供起始值或请求等待期间的同步前缀。 */
+  if (firstStep.absolute) previousManager = undefined
 
   /** 定位下一个待完成步骤。 */
   let cursor = 0
@@ -180,7 +189,7 @@ export function createTodoStepsManager(
   function acceptStepResult(input: CompletedResult) {
     if (input === lastStepResult) return
     lastStepResult = input
-    acceptedResult = options.acceptResult(manager, input)
+    acceptedResult = acceptResult(manager, input)
   }
 
   /**
@@ -188,6 +197,7 @@ export function createTodoStepsManager(
    */
   function readStepResult(outcome: NonNullable<TodoStep['outcome']>, phase: 'current' | 'complete'): CompletedResult {
     if ('error' in outcome) throw outcome.error
+    if (outcome.completed) return outcome.completed
     if (isState(outcome.value)) {
       outcome.product ??= outcome.value._getReadProduct()
       return phase === 'current' ? outcome.product.readCurrent() : outcome.product.read()
@@ -204,13 +214,14 @@ export function createTodoStepsManager(
    * 保存单步原始结果或错误；追踪读取的 NotReady 留待续接。
    */
   function readStepOutcome(step: TodoStep, previous: CompletedResult | undefined): NonNullable<TodoStep['outcome']> {
+    if (!('run' in step)) return step.outcome
     if (step.outcome) return step.outcome
     try {
       step.outcome = step.readOutcome
         ? step.readOutcome()
         : {
             value: untrack(() =>
-              runWithOwner(options.owner && !isDisposed(options.owner) ? options.owner : null, () => step.run(previous?.value)),
+              runWithOwner(owner && !isDisposed(owner) ? owner : null, () => step.run(previous?.value)),
             ),
           }
     } catch (error) {
@@ -223,10 +234,12 @@ export function createTodoStepsManager(
   /**
    * 按序执行待办并返回最后的完成值。
    */
-  function advance(): CompletedResult {
+  function advance(prefixOnly?: true): CompletedResult {
     if (!started) {
-      acceptedResult = previousManager ? previousManager.readExecutionResult() : start
-      previousManager = undefined
+      if (previousManager && !replacesPrefix) {
+        acceptedResult = previousManager.readExecutionResult(prefixOnly)
+        previousManager = undefined
+      }
       start = undefined
       started = true
     }
@@ -255,44 +268,63 @@ export function createTodoStepsManager(
         if (!(error instanceof NotReadyError)) failure = { error }
         throw error
       }
+      if (replacesPrefix) previousManager = undefined
       cursor++
     }
     if (!finished) {
       finished = true
       todoSteps.length = 0
       cursor = 0
-      options.completed?.(manager)
+      completed?.(manager)
     }
     return acceptedResult!
   }
 
-  /** 首次真实读取才建立的原生完成读端。 */
+  /** 供依赖追踪或异步恢复复用的 Solid 读端。 */
   let completeRead: Accessor<CompletedResult> | undefined
 
   /**
-   * 读取完整产物；登记和传播引用不创建原生计算。
+   * 读取这批步骤的完整结果。相对更新直接求值，遇到等待再由 Solid 续读。
    */
   function read() {
-    completeRead ??= runWithOwner(options.owner, () => createSignal(() => advance())[0])
+    if (completeRead) return completeRead()
+    if (startsWithRelativeUpdate) {
+      try {
+        return untrack(advance)
+      } catch (error) {
+        if (!(error instanceof NotReadyError)) throw error
+      }
+    }
+    completeRead = runWithOwner(owner, () => createSignal(() => advance())[0])
     return completeRead()
   }
 
   /** 供宿主读取结果和完成状态。 */
   const manager: TodoStepsManager = {
+    get previous() { return previousManager },
     /**
      * 等到实际末步完成，保持相对更新的真实输入。
      */
-    readExecutionResult() {
-      read()
+    readExecutionResult(prefixOnly) {
+      if (prefixOnly) advance(true)
+      else read()
       return (lastStepResult ?? acceptedResult)!
     },
 
     /**
      * 取得同步前缀，不让 pending 抹掉已有完成值。
      */
-    readCurrent() {
-      manager.advanceUntilPending()
-      return acceptedResult ?? read()
+    readCurrent(prefixOnly) {
+      try {
+        // 旧历史只提供此刻的前缀，不启动一个会在覆盖后继续执行的观察。
+        return prefixOnly ? advance(true) : read()
+      } catch (error) {
+        if (failure) throw failure.error
+        if (!(error instanceof NotReadyError)) throw error
+        if (previousManager) return previousManager.readCurrent(replacesPrefix ? true : prefixOnly)
+        if (acceptedResult) return acceptedResult
+        throw error
+      }
     },
 
     /** 按需读取完整结果。 */
@@ -305,17 +337,12 @@ export function createTodoStepsManager(
       return finished
     },
 
-    /**
-     * 执行至完成或首次异步等待，业务错误原样抛出。
-     */
-    advanceUntilPending() {
-      try {
-        read()
-      } catch (error) {
-        if (failure) throw failure.error
-        if (!(error instanceof NotReadyError)) throw error
-      }
-    },
   }
+  // 原生请求已启动。它可自行完成这一步，后续相对步骤仍等待读取。
+  if (replacesPrefix && firstStep.outcome.value instanceof Promise)
+    firstStep.outcome.value.then(value => {
+      firstStep.outcome = { value }
+      advance()
+    }, () => { /* 读取时交付原始错误。 */ })
   return manager
 }

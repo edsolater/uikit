@@ -5,7 +5,7 @@
  *
  * 让同步读取与异步切片共用同一份状态，后续写入不改动已有切片。
  */
-import { EventEmitter, isFunction } from '@edsolater/fnkit'
+import { EventEmitter, isFunction, LazyPromise } from '@edsolater/fnkit'
 import {
   createSignal,
   getObserver,
@@ -13,6 +13,7 @@ import {
   isEqual,
   latest,
   onCleanup,
+  NotReadyError,
   resolve,
   runWithOwner,
   untrack,
@@ -23,7 +24,7 @@ import {
 } from 'solid-js'
 import { isPromiseLike } from './promise-like'
 import type { Source } from './source'
-import { createTodoStepsManager, type TodoStepsManager, type TodoStep, type StateProduct, type CompletedResult } from './state-steps'
+import { createTodoStepsManager, includesTodoStepsManager, type TodoStepsManager, type TodoStep, type StateProduct, type CompletedResult } from './state-steps'
 import { createAutoTrackRunner, collectStateDependency, readTrackedStateResult } from './auto-track-runner'
 
 /**
@@ -86,9 +87,7 @@ export class StateCore<T = any> implements PromiseLike<T> {
     this.#stateSolidjsOptions = { name: options.name, equals: options.equals, ownedWrite: options.ownedWrite }
     this.#onValueChange = options.onValueChange
 
-    /** 首次读取的待办，与原生通知端共享列表。 */
-    const initialTodoSteps = this.#todoSteps
-    ;[this.#getTodoSteps, this.#setTodoSteps] = createSignal(initialTodoSteps, {
+    ;[this.#getTodoSteps, this.#setTodoSteps] = createSignal(this.#todoSteps, {
       equals: false,
       ownedWrite: options.ownedWrite,
     })
@@ -103,27 +102,14 @@ export class StateCore<T = any> implements PromiseLike<T> {
     if (isFunction(options.compute)) {
       /** 一次构造结果，可能尚在等待。 */
       const computed = this.#autoTrackRunner!.computeResult
-      if (isPromiseLike(computed)) {
-        /** 只等待构造结果的选定工作。 */
-        const initializationManager = this.#createTodoStepsManager([{ run: () => computed }])
-        this.#todoStepsManager = initializationManager
-        computed.then(
-          value => {
-            if (this.#current !== unsettled) return
-            if (this.#todoStepsManager === initializationManager) this.#todoStepsManager = undefined
-            this.#acceptCompletedResult({ value })
-            this.#notifyReactiveConsumers()
-          },
-          () => {
-            if (this.#current === unsettled) this.#notifyReactiveConsumers()
-          },
-        )
-      } else this.#current = { value: computed }
+      if (isPromiseLike(computed))
+        this.#todoStepsManager = this.#createTodoStepsManager([{ outcome: { value: computed } }])
+      else this.#current = { value: computed }
     }
     if (needsSideEffectExecution)
-      initialTodoSteps.push(this.#autoTrackRunner!.createSideEffectTodoStep())
+      this.#todoSteps.push(this.#autoTrackRunner!.createSideEffectTodoStep())
     else if (isPromiseLike(options.sideEffect))
-      this.#todoStepsManager = this.#createTodoStepsManager([{ run: () => options.sideEffect }])
+      this.#todoStepsManager = this.#createTodoStepsManager([{ outcome: { value: options.sideEffect } }], this.#todoStepsManager)
     else {
       this.#current = { value: options.sideEffect }
       this.#todoStepsManager = undefined
@@ -132,17 +118,18 @@ export class StateCore<T = any> implements PromiseLike<T> {
   }
 
   /**
-   * 登记本地更新并同步通知依赖；绝对值覆盖旧工作，函数只入队。
+   * 登记本地写入并通知依赖。函数追加待办，直接值在可用时覆盖旧前缀。
    */
   set(dispatch: Source<T> | ((previous: T) => Source<T>)): this {
     if (isFunction(dispatch)) {
       this.#setTodoSteps(todoSteps => {
-        todoSteps.push({ run: dispatch as TodoStep['run'] })
+        todoSteps.push({ run: dispatch as (previous: T) => Source<T> })
         return todoSteps
       })
     } else if (isState(dispatch)) {
       this.#setTodoSteps(todoSteps => {
         this.#autoTrackRunner ??= this.#createAutoTrackRunner(undefined)
+        this.#autoTrackRunner.releaseSideEffectStep()
         this.#todoStepsManager = this.#createTodoStepsManager([
           this.#autoTrackRunner.createReturnedStateTodoStep(dispatch),
         ])
@@ -151,8 +138,11 @@ export class StateCore<T = any> implements PromiseLike<T> {
       })
     } else if (isPromiseLike(dispatch)) {
       this.#setTodoSteps(todoSteps => {
-        this.#todoStepsManager = this.#createTodoStepsManager([{ run: () => dispatch }])
-        todoSteps.length = 0
+        this.#todoStepsManager = this.#createTodoStepsManager(
+          [{ outcome: { value: dispatch } }],
+          this.#takeQueuedTodoSteps(),
+          () => this.#autoTrackRunner?.releaseSideEffectStep(),
+        )
         return todoSteps
       })
     } else {
@@ -164,6 +154,7 @@ export class StateCore<T = any> implements PromiseLike<T> {
 
       if (!hasPendingUpdates && this.#current !== unsettled && equals && equals(this.#current.value, dispatch)) return this
       this.#setTodoSteps(todoSteps => {
+        this.#autoTrackRunner?.releaseSideEffectStep()
         this.#todoStepsManager = undefined
         this.#acceptCompletedResult({ value: dispatch })
         todoSteps.length = 0
@@ -203,25 +194,39 @@ export class StateCore<T = any> implements PromiseLike<T> {
    */
   #readAvailableValue(): unknown {
     this.#getTodoSteps()
-    if (this.#todoSteps.length)
-      this.#todoStepsManager = untrack(() => this.#createTodoStepsManager(this.#todoSteps, this.#todoStepsManager))
 
     /** 本次选定的工作。 */
-    const manager = this.#todoStepsManager
-    if (manager) runWithOwner(null, () => untrack(() => manager.advanceUntilPending()))
+    const manager = this.#takeQueuedTodoSteps()
+    if (manager) {
+      try {
+        runWithOwner(null, () => untrack(manager.readCurrent))
+      } catch (error) {
+        if (!(error instanceof NotReadyError)) throw error
+      }
+    }
     return this.#current !== unsettled ? this.#current.value : manager?.read().value
+  }
+
+  /** 接管新待办；队列为空时沿用正在执行的工作。 */
+  #takeQueuedTodoSteps() {
+    if (this.#todoSteps.length)
+      this.#todoStepsManager = this.#createTodoStepsManager(this.#todoSteps.splice(0), this.#todoStepsManager)
+    return this.#todoStepsManager
   }
 
   /**
    * 接管当前待办并取得同步与完整读端，不执行业务计算。
    */
   _getReadProduct(): StateProduct {
-    this.#todoStepsManager = this.#createTodoStepsManager(this.#todoSteps, this.#todoStepsManager)
-    if (this.#todoStepsManager) return this.#todoStepsManager
+    /** 同步读取与完整读取共享的待办。 */
+    const manager = this.#takeQueuedTodoSteps()
+    if (manager) return manager
 
     /** 已无待办时的当前完成值。 */
     const result = this.#current as CompletedResult
-    return { readCurrent: () => result, read: () => result, finished: true }
+    /** 两种读取都交付这个已完成的结果。 */
+    const read = () => result
+    return { readCurrent: read, read, finished: true }
   }
 
   /**
@@ -229,20 +234,24 @@ export class StateCore<T = any> implements PromiseLike<T> {
    */
   _getCompletionReader() {
     collectStateDependency(this)
-    this.#todoStepsManager = this.#createTodoStepsManager(this.#todoSteps, this.#todoStepsManager)
-
-    /** 本次已选中的同一份产物。 */
-    const product = this.#todoStepsManager
-    return product ? () => product.read().value : undefined
+    /** 构造计算固定的产物，等待期间不会改选。 */
+    const product = this._getReadProduct()
+    return () => product.read().value
   }
 
   /**
-   * 返回本次完整工作的 Promise，后续写入不改变这次选择。
+   * 固定当下的步骤。首次消费切片时才执行，所有消费者共享结果。
    */
   _slice(): Promise<T> {
-    /** 已选定的完整产物，后续写入不改选。 */
-    const product = runWithOwner(null, () => this._getReadProduct())
-    return runWithOwner(null, () => resolve(() => product.read().value as T))
+    /** 切片持有选中的工作，等待期间的写入不会改选。 */
+    const manager = this.#takeQueuedTodoSteps()
+    if (manager) return new LazyPromise<T>(deliver =>
+      deliver(runWithOwner(null, () => resolve(() => manager.read().value as T))),
+    )
+
+    /** 固定当前值，沿用异步交付时机。 */
+    const result = this.#current as CompletedResult
+    return Promise.resolve().then(() => result.value as T)
   }
 
   /**
@@ -301,9 +310,8 @@ export class StateCore<T = any> implements PromiseLike<T> {
       sideEffect,
       compute,
       owner: this.#owner,
-      getQueuedTodoSteps: () => this.#todoSteps,
       observeTodoSteps: this.#getTodoSteps,
-      registerTodoStep: todoStep => this.#replaceQueuedTodoSteps([todoStep]),
+      registerTodoStep: todoStep => this.#replaceWithTodoStep(todoStep),
       notify: () => this.#notifyReactiveConsumers(),
     })
   }
@@ -311,8 +319,9 @@ export class StateCore<T = any> implements PromiseLike<T> {
   /**
    * 登记来源待办；这里只替换列表，不执行业务。
    */
-  #replaceQueuedTodoSteps(todoSteps: TodoStep[]) {
-    this.#todoSteps.splice(0, Infinity, ...todoSteps)
+  #replaceWithTodoStep(todoStep: TodoStep) {
+    this.#todoSteps.length = 0
+    this.#todoSteps.push(todoStep)
     this.#notifyReactiveConsumers()
     this.#subscriber?.emit('todoStepsChanged', [])
   }
@@ -327,18 +336,26 @@ export class StateCore<T = any> implements PromiseLike<T> {
   /**
    * 接管待办并接续旧工作，仅将仍属本 State 的结果交给接受规则。
    */
-  #createTodoStepsManager(queuedTodoSteps: TodoStep[], previousManager?: TodoStepsManager) {
-    return createTodoStepsManager(queuedTodoSteps, this.#current === unsettled ? undefined : this.#current, {
+  #createTodoStepsManager(todoSteps: TodoStep[], previousManager?: TodoStepsManager, onComplete?: () => void) {
+    return createTodoStepsManager(todoSteps, this.#current === unsettled ? undefined : this.#current, {
       owner: this.#owner,
       previousManager,
-      completed: manager => {
-        if (this.#todoStepsManager === manager) {
-          this.#todoStepsManager = undefined
-          this.#notifyReactiveConsumers()
-        }
-      },
-      acceptResult: (manager, result) => this.#todoStepsManager === manager ? this.#acceptCompletedResult(result) : result,
+      completed: manager => this.#completeWork(manager, onComplete),
+      acceptResult: (manager, result) => this.#acceptWorkResult(manager, result),
     })
+  }
+
+  /** 分离旧切片的交付与当前节点的发布。 */
+  #acceptWorkResult(manager: TodoStepsManager, result: CompletedResult) {
+    return includesTodoStepsManager(this.#todoStepsManager, manager) ? this.#acceptCompletedResult(result) : result
+  }
+
+  /** 发布仍属于本节点的完成进度，保留排在它之后的步骤。 */
+  #completeWork(manager: TodoStepsManager, onComplete?: () => void) {
+    if (!includesTodoStepsManager(this.#todoStepsManager, manager)) return
+    onComplete?.()
+    if (this.#todoStepsManager === manager) this.#todoStepsManager = undefined
+    this.#notifyReactiveConsumers()
   }
 
   /** 接受值变化时的通知，不属于 Solid 原生配置。 */

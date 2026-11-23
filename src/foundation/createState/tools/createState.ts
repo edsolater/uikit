@@ -14,34 +14,26 @@ import { isPromiseLike, readPromise } from '../promise-like'
 import { untrackStateReads } from '../auto-track-runner'
 import { createStateProxy, type State } from '../state-proxy'
 
-/**
- * 取得一次构造结果，支持值、函数、State 和 State 数组。
- * 同步结果直接返回，异步结果返回 Promise；函数返回的数组作为数据保留。
- */
-function computeOnce(input: unknown): unknown {
-  /**
-   * 取得单项构造结果；State 尚未完成时返回等待它的 Promise。
-   * 后续写入不改变已经选定的结果。
-   */
-  function read(input: unknown): unknown {
-    if (!isState(input)) return isPromiseLike(input) ? Promise.resolve(input) : input
-    /** 本次构造选定的读端，异步恢复继续等它完成。 */
-    const selected = input._getCompletionReader() ?? input.accessor
-    try {
-      return selected()
-    } catch (error) {
-      if (!(error instanceof NotReadyError)) throw error
-      return resolve(selected)
-    }
+/** 取得单项构造值。State 等待本次选定的结果，函数数据原样保留。 */
+function readInitialValue(input: unknown): unknown {
+  if (!isState(input)) return isPromiseLike(input) ? Promise.resolve(input) : input
+  /** 同步读取与异步续接共用的读端。 */
+  const selected = input._getCompletionReader()
+  try {
+    return selected()
+  } catch (error) {
+    if (!(error instanceof NotReadyError)) throw error
+    return resolve(selected)
   }
-  if (isFunction(input)) return read(input())
+}
 
-  /** 直接传入的 State 数组需要逐项取得构造结果。 */
-  const isStateArray = Array.isArray(input) && input.every(isState)
+/** 执行一次构造计算；直接传入的 State 数组按下标取值。 */
+function computeOnce(input: unknown): unknown {
+  if (isFunction(input)) return readInitialValue(input())
+  if (!Array.isArray(input) || !input.every(isState)) return readInitialValue(input)
 
-  if (!isStateArray) return read(input)
   /** 按原顺序取得的构造结果。 */
-  const values = input.map(read)
+  const values = input.map(readInitialValue)
   return values.some(isPromiseLike) ? Promise.all(values) : values
 }
 
@@ -109,13 +101,6 @@ type RecognizableOptions<O> = O &
  */
 function isCreateStateOptions(value: unknown): value is CreateStateOptions {
   return isObjectLiteral(value) && !isPromiseLike(value) && optionKeys.some(key => key in value)
-}
-
-/**
- * 将值别名接到构造读端，函数数据不会被执行，Promise 与 State 仍取得完成值。
- */
-function readInitialValue(input: unknown): unknown {
-  return computeOnce(() => input)
 }
 
 /**

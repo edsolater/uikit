@@ -97,9 +97,6 @@ type AutoTrackRunnerOptions = {
   /** 来源执行所属的 Solid 作用域。 */
   owner: Owner | null
 
-  /** 取得尚未被读取接管的 TodoStep 列表，不接入原生观察。 */
-  getQueuedTodoSteps: Accessor<TodoStep[]>
-
   /** 等待本次原生读取取得进展。 */
   observeTodoSteps: Accessor<TodoStep[]>
 
@@ -213,14 +210,17 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
   /** 当前来源的实际执行。 */
   let currentSideEffectExecution: ExecutionRecord | undefined
 
-  /** 当前成功返回 State 的读取。 */
-  let currentReturnedStateExecution: ExecutionRecord | undefined
+  /** 当前跟随的返回 State 换源时解除这份订阅。 */
+  let returnedStateSubscription: Subscription | undefined
 
   /** 一次构造计算，或持续提供输入的 State。 */
   const compute = options.compute
 
+  /** 读取时交付的值或执行的函数。 */
+  const sideEffect = options.sideEffect
+
   /** 持续 compute 优先，否则消费直接给定的读取输入。 */
-  const stateInput = isState(compute) || Array.isArray(compute) ? compute : options.sideEffect
+  const stateInput = isState(compute) || Array.isArray(compute) ? compute : sideEffect
 
   /** 每次工作选定的 State 输入，单项和数组遵循同一规则。 */
   const inputStates = isState(stateInput)
@@ -235,23 +235,27 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
     : undefined
   if (inputStates) inputStates.forEach(state => fixedDependencies.add(state))
 
-  /** 已知依赖只传递待办引用，不消费业务值。 */
-  const fixedSubscriptions = [...fixedDependencies].map(state =>
-    state._onTodoStepsChanged(() => options.registerTodoStep(createSideEffectTodoStep(currentSideEffectExecution))),
-  )
-  if (options.owner)
-    runWithOwner(options.owner, () =>
-      onCleanup(() => fixedSubscriptions.forEach(subscription => subscription.unsubscribe())),
+  if (fixedDependencies.size) {
+    /** 固定来源的订阅随创建作用域释放。 */
+    const fixedSubscriptions = Array.from(fixedDependencies, state =>
+      state._onTodoStepsChanged(() => options.registerTodoStep(createSideEffectTodoStep(currentSideEffectExecution))),
     )
+    if (options.owner)
+      runWithOwner(options.owner, () =>
+        onCleanup(() => fixedSubscriptions.forEach(subscription => subscription.unsubscribe())),
+      )
+  }
 
   /**
    * 替换本次实际读取的订阅，已退出的动态分支不再触发。
    */
   function replaceSubscriptions(execution: ExecutionRecord, invalidate: (cause: 'state' | 'native') => void) {
     execution.subscriptions.forEach(subscription => subscription.unsubscribe())
-    execution.subscriptions = [...execution.dependencies]
-      .filter(state => !fixedDependencies.has(state))
-      .map(state => state._onTodoStepsChanged(() => invalidate('state')))
+    execution.subscriptions.length = 0
+    for (const state of execution.dependencies) {
+      if (!fixedDependencies.has(state))
+        execution.subscriptions.push(state._onTodoStepsChanged(() => invalidate('state')))
+    }
   }
 
   /**
@@ -397,7 +401,7 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
       } catch (error) {
         if (!(error instanceof NotReadyError) || prefixExecution?.stateWaitingError !== error) throw error
       }
-      if (!readFullOutcome && [...productsByState.values()].every(product => product.finished)) return completeStep(prefixExecution!)
+      if (!readFullOutcome && productsByState.values().every(product => product.finished)) return completeStep(prefixExecution!)
       readFullOutcome ??= runWithOwner(null, () => createSignal(() => {
         if (fullOutcome) return fullOutcome
         /** 等待本波选定的每份输入产物。 */
@@ -418,13 +422,24 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
     return { absolute: true as const, run, readCurrent, readOutcome }
   }
 
+  /** 取得显式输入在本次读波中的值。 */
+  function readInputValue(state: StateCore) {
+    return readTrackedStateResult(state)!.value
+  }
+
+  /** 按声明形状读取参数；显式输入负责追踪，转换函数只消费值。 */
+  function readSideEffect() {
+    if (!inputStates) return isFunction(sideEffect) ? sideEffect() : sideEffect
+
+    /** 单项直接传值，元组按声明顺序传值。 */
+    const input = Array.isArray(stateInput) ? inputStates.map(readInputValue) : readInputValue(inputStates[0])
+    return isFunction(sideEffect) ? untrackStateReads(() => sideEffect(input)) : input
+  }
+
   /**
    * 登记来源求值；返回 State 后继续跟随它，不重放来源函数。
    */
   function createSideEffectTodoStep(previousExecution?: ExecutionRecord): TodoStep {
-    /** 本步消费的读取阶段输入。 */
-    const sideEffect = options.sideEffect
-
     /** 最近一次返回的 State 及其独立读取。 */
     let returnedState: StateCore | undefined
 
@@ -438,20 +453,6 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
       if (!productsByState.has(state)) productsByState.set(state, state._getReadProduct())
     })
 
-    /**
-     * 消费本波输入的当前值，再执行不额外追踪的 sideEffect。
-     */
-    function readSideEffect() {
-      if (!inputStates) return isFunction(sideEffect) ? sideEffect() : sideEffect
-
-      /** 同一读波中的输入值。 */
-      const values = inputStates.map(state => readTrackedStateResult(state)!.value)
-
-      /** 数组保持原顺序，单项直接传值。 */
-      const input = Array.isArray(compute) || Array.isArray(sideEffect) ? values : values[0]
-      return isFunction(sideEffect) ? untrackStateReads(() => sideEffect(input)) : input
-    }
-
     /** 本次来源求值；消费时替换旧来源及其返回值观察。 */
     const todoStep = createTrackedTodoStep({
       run: readSideEffect,
@@ -461,8 +462,7 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
         if (currentSideEffectStep === step) {
           disposeCompletedExecution(currentSideEffectExecution)
           currentSideEffectExecution = execution
-          disposeCompletedExecution(currentReturnedStateExecution)
-          currentReturnedStateExecution = undefined
+          returnedStateSubscription?.unsubscribe()
         }
         return cause => {
           if (currentSideEffectExecution === execution)
@@ -479,7 +479,7 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
       if ('error' in result || !isState(result.value)) return undefined
       if (returnedState !== result.value) {
         returnedState = result.value
-        returnedTodoStep = createReturnedStateTodoStep(result.value, () => currentSideEffectStep === step)
+        returnedTodoStep = createReturnedStateTodoStep(result.value, currentSideEffectStep === step)
       }
       return returnedTodoStep
     }
@@ -487,8 +487,6 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
     /** 本波来源步骤，在登记后取得当前工作身份。 */
     const step: TodoStep = {
       ...todoStep,
-      isSideEffect: true,
-
       /**
        * 读取同步前缀，返回 State 时接续其同步产物。
        */
@@ -512,25 +510,33 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
   }
 
   /**
-   * 跟随已返回的 State；来源待办优先，旧返回值不接管新来源。
+   * 固定已知 State 的产物。只有当前来源跟随更新，旧切片只消费已选产物。
    */
-  function createReturnedStateTodoStep(state: StateCore, canReplaceCurrentExecution: () => boolean = () => true): TodoStep {
-    return createTrackedTodoStep({
-      run: () => state._read(),
-      productsByState: new Map(),
-      replaceCurrentExecution: execution => {
-        if (canReplaceCurrentExecution()) {
-          disposeCompletedExecution(currentReturnedStateExecution)
-          currentReturnedStateExecution = execution
-        }
-        return () => {
-          if (currentReturnedStateExecution === execution && !options.getQueuedTodoSteps()[0]?.isSideEffect)
-            options.registerTodoStep(createReturnedStateTodoStep(state))
-        }
-      },
-      isCurrentExecution: execution => currentReturnedStateExecution === execution,
-    })
+  function createReturnedStateTodoStep(state: StateCore, follow = true): TodoStep {
+    /** 本次登记选定的上游工作，读取阶段与完整切片共享。 */
+    const outcome = { value: state, product: state._getReadProduct() }
+
+    if (follow) {
+      /** 建立跟随时的 sideEffect 步骤；后登记的步骤可切换返回值。 */
+      const sideEffectStepAtSubscription = currentSideEffectStep
+      if (!returnedStateSubscription && options.owner)
+        runWithOwner(options.owner, () => onCleanup(() => returnedStateSubscription?.unsubscribe()))
+      returnedStateSubscription?.unsubscribe()
+      returnedStateSubscription = state._onTodoStepsChanged(() => {
+        if (!currentSideEffectStep || currentSideEffectStep === sideEffectStepAtSubscription)
+          options.registerTodoStep(createReturnedStateTodoStep(state, false))
+      })
+    }
+
+    /** 交给管理器按同步或完整读取方式消费。 */
+    const read = () => outcome
+    return { absolute: true, run: () => state, readCurrent: read, readOutcome: read }
   }
 
-  return { computeResult, createSideEffectTodoStep, createReturnedStateTodoStep }
+  /** 本地覆盖后，旧切片仍能求值，只有新登记的来源步骤可以接管订阅。 */
+  function releaseSideEffectStep() {
+    currentSideEffectStep = undefined
+  }
+
+  return { computeResult, createSideEffectTodoStep, createReturnedStateTodoStep, releaseSideEffectStep }
 }
