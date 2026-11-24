@@ -3,14 +3,14 @@
  *
  * 即时判断直接读取来源，响应式判断在结果被消费时计算。
  */
-import { sourced, state, val, type Source, type State } from '@/foundation'
-import { isFunction } from '@edsolater/fnkit'
+import { check, state, val, type Source } from '@/foundation'
+import { is as isExpectedValue, isFunction } from '@edsolater/fnkit'
 
 type MatcherPredicate<Value> = (value: Value) => Source<boolean>
 
 export interface MatcherOperator<Value> {
   /**
-   * 创建一个响应式匹配 State。
+   * 创建持续跟随来源的匹配 Source。
    *
    * 用于判断 source 当前值是否等于 targetValue，
    * 或满足 predicate。
@@ -24,7 +24,7 @@ export interface MatcherOperator<Value> {
    * - value.items.length === 0
    *
    * 注意：
-   * - 返回 State<boolean>，通过 val() 读取
+   * - 返回 Source<boolean>，通过 val() 读取
    * - 不会立即返回 boolean
    * - 立即判断请用 is()
    * - 传入普通值时，按 Object.is 进行等值匹配
@@ -32,16 +32,16 @@ export interface MatcherOperator<Value> {
    */
   match: (
     targetValueOrPredicate: Value | MatcherPredicate<Value>,
-  ) => State<boolean>
+  ) => Source<boolean>
 
   /**
-   * 创建一个响应式不匹配 State。
+   * 创建持续跟随来源的不匹配 Source。
    *
    * 等价于响应式版本的 !val(match(targetValueOrPredicate))。
    */
   notMatch: (
     targetValueOrPredicate: Value | MatcherPredicate<Value>,
-  ) => State<boolean>
+  ) => Source<boolean>
 
   /**
    * 立即判断 source 当前值是否等于 targetValue。
@@ -87,10 +87,9 @@ export function createMatcher<Value>(
 
   const match = (targetValueOrPredicate: Value | MatcherPredicate<Value>) => {
     if (isPredicate(targetValueOrPredicate)) {
-      const predicate = sourced(targetValueOrPredicate)
-      return predicate(source)
+      return check(source, targetValueOrPredicate)
     }
-    return state(() => Object.is(val(source), targetValueOrPredicate))
+    return check(source, isExpectedValue(targetValueOrPredicate))
   }
 
   const notMatch = (
@@ -115,6 +114,6 @@ export function createMatcher<Value>(
 export function createMatch<Value>(
   source: Source<Value>,
   matchFunction: (value: Value) => boolean,
-): State<boolean> {
-  return createMatcher(source).match(matchFunction)
+): Source<boolean> {
+  return check(source, matchFunction)
 }

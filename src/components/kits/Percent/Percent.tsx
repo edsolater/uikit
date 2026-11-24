@@ -5,7 +5,7 @@
  *
  * 将比值语义与数字格式分别交给负责的组件。
  */
-import { sourced, Show, val } from '@/foundation'
+import { makeSourceable, Show, val } from '@/foundation'
 import { isFinite } from '@edsolater/fnkit'
 import { Numeric } from '../Numeric/Numeric'
 import { Text } from '../Text/Text'
@@ -54,5 +54,5 @@ function rawCalculatePercentage(
     : undefined
 }
 
-/** 接受分子与分母 Source，返回持续跟随两者的百分数 State。 */
-const calculatePercentage = sourced(rawCalculatePercentage)
+/** 接受分子与分母 Source，返回持续跟随两者的百分数 Source。 */
+const calculatePercentage = makeSourceable(rawCalculatePercentage)

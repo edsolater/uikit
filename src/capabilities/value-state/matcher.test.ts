@@ -6,10 +6,10 @@ import { createRoot, flush } from 'solid-js'
  *
  * 避免从原生 accessor 切换到 State 时丢失动态匹配能力。
  */
-import { createState, val, type State } from "@/foundation"
+import { createState, val, type Source, type State } from "@/foundation"
 import { expect, expectTypeOf, test } from 'vitest'
 import { createIdent } from './ident'
-import { createMatcher } from './matcher'
+import { createMatch, createMatcher } from './matcher'
 
 test('匹配与反向匹配通过 State 跟随值和响应式条件变化', () => {
   const {
@@ -18,6 +18,7 @@ test('匹配与反向匹配通过 State 跟随值和响应式条件变化', () =
     equalsOne,
     differsFromOne,
     matchesCondition,
+    matchesPositive,
     dispose,
   } = createRoot(dispose => {
     const source = createState(1)
@@ -26,6 +27,7 @@ test('匹配与反向匹配通过 State 跟随值和响应式条件变化', () =
     const equalsOne = matcher.match(1)
     const differsFromOne = matcher.notMatch(1)
     const matchesCondition = matcher.match(value => value > 0 && val(enabled))
+    const matchesPositive = createMatch(source, value => value > 0)
 
     return {
       source,
@@ -33,14 +35,18 @@ test('匹配与反向匹配通过 State 跟随值和响应式条件变化', () =
       equalsOne,
       differsFromOne,
       matchesCondition,
+      matchesPositive,
       dispose,
     }
   })
   try {
-    expectTypeOf(equalsOne).toEqualTypeOf<State<boolean>>()
+    expectTypeOf(equalsOne).toEqualTypeOf<Source<boolean>>()
+    expectTypeOf(differsFromOne).toEqualTypeOf<Source<boolean>>()
+    expectTypeOf(matchesPositive).toEqualTypeOf<Source<boolean>>()
     expect(val(equalsOne)).toBe(true)
     expect(val(differsFromOne)).toBe(false)
     expect(val(matchesCondition)).toBe(true)
+    expect(val(matchesPositive)).toBe(true)
 
     enabled.set(false)
     flush()
@@ -55,6 +61,7 @@ test('匹配与反向匹配通过 State 跟随值和响应式条件变化', () =
     source.set(0)
     flush()
     expect(val(matchesCondition)).toBe(false)
+    expect(val(matchesPositive)).toBe(false)
   } finally {
     dispose()
   }
@@ -69,7 +76,7 @@ test('谓词返回的条件 State 持续更新，切换分支后跟随新条件'
     return { source, positive, negative, matched, dispose }
   })
   try {
-    expectTypeOf(scope.matched).toEqualTypeOf<State<boolean>>()
+    expectTypeOf(scope.matched).toEqualTypeOf<Source<boolean>>()
     expect(val(scope.matched)).toBe(true)
     scope.positive.set(false)
     expect(val(scope.matched)).toBe(false)

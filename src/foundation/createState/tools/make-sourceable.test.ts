@@ -2,19 +2,19 @@
 import { createRoot, flush, resolve } from 'solid-js'
 import { expect, expectTypeOf, test, vi } from 'vitest'
 import { createState } from './createState'
-import { sourced } from './sourced'
+import { makeSourceable } from './make-sourceable'
 import { val } from '../read'
-import type { State } from '../state-proxy'
+import type { Source } from '../source'
 
 test('普通值与 State 混合传入，消费前不计算，消费后缓存并跟随更新', () => {
   const compute = vi.fn((left: number, right: number) => left + right)
-  const add = sourced(compute)
+  const add = makeSourceable(compute)
   const scope = createRoot(dispose => {
     const left = createState(2)
     return { left, result: add(left, 3), plain: add(4, 5), dispose }
   })
   try {
-    expectTypeOf(scope.result).toEqualTypeOf<State<number>>()
+    expectTypeOf(scope.result).toEqualTypeOf<Source<number>>()
     expect(compute).not.toHaveBeenCalled()
     expect(val(scope.result)).toBe(5)
     expect(val(scope.result)).toBe(5)
@@ -30,8 +30,8 @@ test('普通值与 State 混合传入，消费前不计算，消费后缓存并�
 })
 
 test('可选与剩余参数保持原调用位置，空值不被参数下标替换', () => {
-  const optional = sourced((first: number, second?: string) => [first, second] as const)
-  const sum = sourced((first: number, ...rest: number[]) => first + rest.reduce((total, value) => total + value, 0))
+  const optional = makeSourceable((first: number, second?: string) => [first, second] as const)
+  const sum = makeSourceable((first: number, ...rest: number[]) => first + rest.reduce((total, value) => total + value, 0))
   const scope = createRoot(dispose => ({
     absent: optional(1),
     explicit: optional(1, undefined),
@@ -40,7 +40,7 @@ test('可选与剩余参数保持原调用位置，空值不被参数下标替�
     dispose,
   }))
   try {
-    expectTypeOf(scope.present).toEqualTypeOf<State<readonly [number, string | undefined]>>()
+    expectTypeOf(scope.present).toEqualTypeOf<Source<readonly [number, string | undefined]>>()
     expect(val(scope.absent)).toEqual([1, undefined])
     expect(val(scope.explicit)).toEqual([1, undefined])
     expect(val(scope.present)).toEqual([1, '说明'])
@@ -58,7 +58,7 @@ test('可选与剩余参数保持原调用位置，空值不被参数下标替�
 })
 
 test('函数参数作为数据传给原算法，不在参数解包时执行', () => {
-  const receive = sourced((callback: () => number) => ({ callback }))
+  const receive = makeSourceable((callback: () => number) => ({ callback }))
   const callback = vi.fn(() => 4)
   const scope = createRoot(dispose => ({ result: receive(callback), dispose }))
   try {
@@ -73,7 +73,7 @@ test('Promise 参数等待完成，原函数返回的 State 继续跟随更新',
   const request = Promise.withResolvers<number>()
   const scope = createRoot(dispose => {
     const inner = createState(3)
-    const select = sourced((enabled: number) => enabled ? inner : 0)
+    const select = makeSourceable((enabled: number) => enabled ? inner : 0)
     return { inner, result: select(request.promise), dispose }
   })
   try {

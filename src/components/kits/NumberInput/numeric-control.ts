@@ -6,7 +6,7 @@
  * NumberInput 与 RangeInput 共用同一套原值保持算法。
  */
 import { isFinite, isObject } from '@edsolater/fnkit'
-import { sourced } from '@/foundation'
+import { makeSourceable } from '@/foundation'
 import type { NumberInputMode } from './NumberInput.prop'
 
 export type RangeValue = { lower: string; upper: string }
@@ -132,8 +132,8 @@ export function rawNumberInputSliderBounds(mode: NumberInputMode | undefined, bo
   }
 }
 
-/** 接受 Source 参数并返回验证范围 State，同步算法由 rawNumberInputBounds 负责。 */
-export const numberInputBounds = sourced(rawNumberInputBounds)
+/** 接受 Source 参数并返回验证范围 Source，同步算法由 rawNumberInputBounds 负责。 */
+export const numberInputBounds = makeSourceable(rawNumberInputBounds)
 
-/** 接受 Source 参数并返回背景范围 State，可直接跟随验证范围来源。 */
-export const numberInputSliderBounds = sourced(rawNumberInputSliderBounds)
+/** 接受 Source 参数并返回背景范围 Source，可直接跟随验证范围来源。 */
+export const numberInputSliderBounds = makeSourceable(rawNumberInputSliderBounds)

@@ -371,8 +371,8 @@ export const NumberInput: KitComponent<{
           is={scrub}
           htmlProps={{
             'type': 'number',
-            'attr:min': bounds.minimum,
-            'attr:max': bounds.maximum,
+            get 'attr:min'() { return val(bounds).minimum },
+            get 'attr:max'() { return val(bounds).maximum },
             get 'step'() {
               return val(props.mode)
                 ? 1

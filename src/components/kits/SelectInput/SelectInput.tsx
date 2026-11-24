@@ -5,7 +5,7 @@
  *
  * 让业务拥有数据来源，组件统一维护候选交互和原生选择语义。
  */
-import { sourced, createState, For, Show, val } from '@/foundation'
+import { makeSourceable, createState, For, Show, val } from '@/foundation'
 import { kit, type KitComponent } from '../../tools/kit'
 import {
   componentName,
@@ -203,5 +203,5 @@ function rawResolveOptionIndex(options: readonly SelectInputOption[], activeInde
   return options.length > 0 ? Math.min(activeIndex, options.length - 1) : undefined
 }
 
-/** 接受候选列表与活动位置 Source，返回当前有效索引 State。 */
-const resolveOptionIndex = sourced(rawResolveOptionIndex)
+/** 接受候选列表与活动位置 Source，返回当前有效索引 Source。 */
+const resolveOptionIndex = makeSourceable(rawResolveOptionIndex)
