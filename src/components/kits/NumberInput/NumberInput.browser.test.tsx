@@ -34,6 +34,36 @@ afterEach(() => {
   style.remove()
 })
 
+test.each([false, true])('范围来源贯穿验证与背景计算，启用 Controller：%s', enableController => {
+  const mode = createState<'natural' | 'positive'>('natural')
+  const minimum = createState(-5)
+  const maximum = createState(20)
+  const sliderMaximum = createState(10)
+  dispose = render(() => <NumberInput value="5" mode={mode} min={minimum} max={maximum}
+    sliderMax={sliderMaximum} ref={enableController ? () => {} : undefined} onInput={() => {}} />, host)
+  const input = host.querySelector('input')!
+  const surface = host.querySelector<HTMLElement>('[data-uikit-number-input]')!
+  const progress = () => parseFloat(surface.style.getPropertyValue('--number-input-progress'))
+  expect(input.min).toBe('0')
+  expect(input.max).toBe('20')
+  expect(progress()).toBeCloseTo(50)
+  maximum.set(8)
+  flush()
+  expect(input.max).toBe('8')
+  expect(progress()).toBeCloseTo(62.5)
+  sliderMaximum.set(6)
+  flush()
+  expect(progress()).toBeCloseTo(100 * 5 / 6)
+  mode.set('positive')
+  flush()
+  expect(input.min).toBe('1')
+  expect(progress()).toBeCloseTo(80)
+  minimum.set(3)
+  flush()
+  expect(input.min).toBe('3')
+  expect(progress()).toBeCloseTo(100 * 2 / 3)
+})
+
 test('格式化与校验函数作为来源数据替换，Controller 改写立即更新显示和有效性', () => {
   const format = vi.fn((text: string) => Number(text).toFixed(2))
   const accept = vi.fn((number: number) => number >= 2)

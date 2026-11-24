@@ -335,6 +335,7 @@ FNKit createSubscribable 的 result 求值和 thenable 同化不能直接承载�
 - `state(input)` 表达取得、跟随来源与展示计算；返回完整 State，按只读方式使用是约定，不额外限制写入。转换具有幂等性：`const node = state(input)` 之后，`state(node) === node`，插件也随原节点保留。需要调用方主动建立并控制根节点时使用 `createState`。
 - `state(input, { defaultValue })` 创建带默认值的独立节点，来源完成为 `null` 或 `undefined` 时选用默认值；`false`、`0` 和空字符串保留。来源与默认值的后续变化持续传入，写入该节点只改变自身。函数默认值在选中且实际读取时执行，未变化时复用结果。异步来源按来源协议完成后判断是否回退。空 options 与省略 options 一样保留已有 State 的身份。
 - `withDefault(input, defaultValue)` 表达给来源补默认值，接受普通值和 State 等来源，内部只转交 `state(input, { defaultValue })`。默认判断、异步处理和持续跟随由 state 保持唯一实现。
+- `rx(fn)` 按需为普通函数增加 Source 参数入口，不修改原函数。包装后的每个参数可传普通值、State 或 Promise，保留原参数的位置、可选性和剩余参数；每次调用返回独立的 `State<Val<返回值>>`。结果被消费时才逐项通过 `val` 读取参数，普通函数参数作为数据交给原函数，后续来源变化沿用 State 的计算与缓存规则。例如 `const rxBounds = rx(numberInputBounds)`，随后 `rxBounds(mode, minimum, maximum)` 可直接参与下一级计算；原 `numberInputBounds` 仍供普通同步调用。
 - `state(fn)` 登记计算来源，按需求值并跟随函数内的真实依赖。交付函数数据使用 `state(() => handler)`，实际完成值为 handler，不再执行它。`val(handler)` 仍直接保留普通函数值。
 - State 之间通过 [auto-track-runner.ts](./auto-track-runner.ts) 的内部完成读端接续本次工作，供下游切片等待上游所选结果。State 依赖变化只登记工作，不在通知时消费业务。
 - 持续转换写成 `state(() => transform(val(base)))`。函数按实际读取追踪来源，返回 State 或 Promise 时沿同一读取链跟随。

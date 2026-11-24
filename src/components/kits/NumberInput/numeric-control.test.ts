@@ -6,7 +6,37 @@
  * 不依赖市场数据或后台命令。
  */
 import { expect, test } from 'vitest'
+import { createRoot, createState, flush, val } from '@/foundation'
+import type { NumberInputMode } from './NumberInput.prop'
+import { numberInputBounds, rxNumberInputBounds, rxNumberInputSliderBounds } from './numeric-control'
 import { acceptsNumberText, numberInputPrecisionStep, numberInputStep, moveRangeHandle, normalizeNumberInput, sliderPosition, validRange } from './numeric-control'
+
+test('来源范围计算保留普通算法，并让模式与上下限的变化贯穿两级范围', () => {
+  const scope = createRoot(dispose => {
+    const mode = createState<NumberInputMode | undefined>('natural')
+    const maximum = createState(12)
+    const requested = createState(10)
+    const bounds = rxNumberInputBounds(mode, -5, maximum)
+    return { mode, maximum, requested, bounds, sliderBounds: rxNumberInputSliderBounds(mode, bounds, 2, requested), dispose }
+  })
+  try {
+    expect(numberInputBounds('natural', -5, 12)).toEqual({ minimum: 0, maximum: 12 })
+    expect(val(scope.bounds)).toEqual({ minimum: 0, maximum: 12 })
+    expect(val(scope.sliderBounds)).toEqual({ minimum: 2, maximum: 10 })
+    scope.maximum.set(6)
+    flush()
+    expect(val(scope.bounds)).toEqual({ minimum: 0, maximum: 6 })
+    expect(val(scope.sliderBounds)).toEqual({ minimum: 2, maximum: 6 })
+    scope.requested.set(4)
+    flush()
+    expect(val(scope.sliderBounds)).toEqual({ minimum: 2, maximum: 4 })
+    scope.mode.set('positive')
+    flush()
+    expect(val(scope.bounds)).toEqual({ minimum: 1, maximum: 6 })
+  } finally {
+    scope.dispose()
+  }
+})
 
 test('输入与提交按step十分之一精度归一，消除浮点尾巴并保留空和非数字编辑态', () => {
   expect(normalizeNumberInput('1.234', 1)).toBe('1.2')

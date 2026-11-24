@@ -6,6 +6,7 @@
  * NumberInput 与 RangeInput 共用同一套原值保持算法。
  */
 import { isFinite, isObject } from '@edsolater/fnkit'
+import { rx } from '@/foundation'
 import type { NumberInputMode } from './NumberInput.prop'
 
 export type RangeValue = { lower: string; upper: string }
@@ -130,3 +131,9 @@ export function numberInputSliderBounds(mode: NumberInputMode | undefined, bound
     maximum: Math.max(minimum ?? -Infinity, Math.min(maximum ?? Infinity, requestedMax)),
   }
 }
+
+/** 接受来源的验证范围计算，普通算法仍由 numberInputBounds 负责。 */
+export const rxNumberInputBounds = rx(numberInputBounds)
+
+/** 接受来源的背景范围计算，可直接跟随验证范围 State。 */
+export const rxNumberInputSliderBounds = rx(numberInputSliderBounds)
