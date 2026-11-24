@@ -33,6 +33,7 @@ export const Label: KitComponent<{
   (props, { name }) => {
     const fieldId = useFormFieldId()
     const targetId = withDefault(props.for, fieldId ?? undefined)
+    const hasTooltip = hasTooltipContent(props.tooltip)
     const helpLabel = describeHelp(props.children)
     return (
       <Piv as="span" shadowProps={props} class={name}>
@@ -42,7 +43,7 @@ export const Label: KitComponent<{
         >
           {props.children}
         </Piv>
-        <Show when={hasTooltipContent(props.tooltip)}>
+        <Show when={hasTooltip}>
           <Help
             tooltip={props.tooltip}
             trigger={props.tooltipTrigger}

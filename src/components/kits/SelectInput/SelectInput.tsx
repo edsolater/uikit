@@ -5,7 +5,7 @@
  *
  * 让业务拥有数据来源，组件统一维护候选交互和原生选择语义。
  */
-import { check, makeSourceable, createState, For, Show, val } from '@/foundation'
+import { check, makeSourceable, createState, For, Show, state, val } from '@/foundation'
 import { kit, type KitComponent } from '../../tools/kit'
 import {
   componentName,
@@ -69,6 +69,14 @@ export const SelectInput: KitComponent<{
         popoverController.showPopover()
       }
     }
+    const displayValue = state(() => val(isEditing) ? searchText : props.value)
+    const expanded = state(popoverController.isOpen, open => open ? 'true' : 'false')
+    const activeDescendant = state(() => {
+      if (!val(popoverController.isOpen)) return undefined
+      const index = val(currentOptionIndex)
+      return index === undefined ? undefined : `${optionsId}-${index}`
+    })
+    const visibleTags = state(props.tags, tags => (tags ?? []).slice(0, 3))
     /**
      * 提交所选项并关闭候选。
      */
@@ -98,16 +106,12 @@ export const SelectInput: KitComponent<{
               inputElement = element as HTMLInputElement
             }}
             htmlProps={{
-              'value': val(isEditing) ? val(searchText) : val(props.value),
+              'value': displayValue,
               'role': 'combobox',
               'aria-autocomplete': 'list',
               'aria-controls': optionsId,
-              'aria-expanded': val(popoverController.isOpen) ? 'true' : 'false',
-              'aria-activedescendant':
-                val(popoverController.isOpen) &&
-                val(currentOptionIndex) !== undefined
-                  ? `${optionsId}-${val(currentOptionIndex)}`
-                  : undefined,
+              'aria-expanded': expanded,
+              'aria-activedescendant': activeDescendant,
             }}
             on={{
               input: ({ element }) => {
@@ -152,7 +156,7 @@ export const SelectInput: KitComponent<{
             }}
           />
           <Show when={isNotEditing}>
-            <For each={(val(props.tags) ?? []).slice(0, 3)}>
+            <For each={visibleTags}>
               {tag => (
                 <Piv
                   as="span"

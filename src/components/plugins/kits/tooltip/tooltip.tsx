@@ -8,6 +8,7 @@
 import {
   AbortController,
   IdGenerator,
+  isBoolean,
   task,
   type AbortSignal,
   type Task,
@@ -17,8 +18,10 @@ import {
 import {
   createComponent,
   createEffect,
+  check,
   onCleanup,
   Show,
+  state,
   withDefault,
   val,
 } from '@/foundation'
@@ -58,16 +61,18 @@ export type TooltipController = {
 const tooltipIdGenerator = new IdGenerator('uikit-tooltip')
 
 /**
- * 判断提示是否有可读内容，保留数字0；空值和空字符串不产生提示。
+ * 返回提示是否有可读内容的 Source，保留数字0；空值和空字符串不产生提示。
+ * @example
+ * const hasContent = hasTooltipContent(props.tooltip)
+ * <Show when={hasContent}>补充说明</Show>
  */
 export function hasTooltipContent(source: TooltipOptions['content']) {
-  const content = val(source)
-  return (
+  return check(source, content => (
     content !== undefined &&
     content !== null &&
-    typeof content !== 'boolean' &&
+    !isBoolean(content) &&
     content !== ''
-  )
+  ))
 }
 
 /** 转交同一次显隐的结果和动作报告，保留底层异常。 */
@@ -104,6 +109,8 @@ export const tooltip = createInactivePlugin<TooltipOptions, TooltipController>({
     domProxy,
   }): TooltipController {
     const tooltipId = `uikit-tooltip-${tooltipIdGenerator.genID()}`
+    const content = state(() => options.content)
+    const hasContent = hasTooltipContent(content)
     const { plugins, controller } = createPopoverPlugins({
       trigger: { triggerAction: false },
       body: {
@@ -126,7 +133,7 @@ export const tooltip = createInactivePlugin<TooltipOptions, TooltipController>({
      */
     const open = task(context => {
       cancelClose()
-      if (!hasTooltipContent(options.content)) return context.reportSuccess(false)
+      if (!val(hasContent)) return context.reportSuccess(false)
       opening ??= new AbortController()
       return forwardPopoverAction(controller.showPopover(), context, opening.signal)
     })
@@ -159,7 +166,7 @@ export const tooltip = createInactivePlugin<TooltipOptions, TooltipController>({
     onCleanup(cancelClose)
     // 内容清空时读取原生关闭结果；移出 document 本身不一定派发 toggle。
     createEffect(
-      () => hasTooltipContent(options.content),
+      hasContent,
       present => {
         if (!present) dismiss()
       },
@@ -171,12 +178,10 @@ export const tooltip = createInactivePlugin<TooltipOptions, TooltipController>({
       class: 'Tooltip',
       htmlProps: { role: 'tooltip' },
       on: { pointerenter: enter, pointerleave: leave },
-      get children() {
-        return options.content
-      },
+      children: content,
     })
     const { insertAfter } = createPivStructure(domProxy)
-    insertAfter(<Show when={hasTooltipContent(options.content)}>{body}</Show>)
+    insertAfter(<Show when={hasContent}>{body}</Show>)
     addProps({
       is: plugins.trigger,
       htmlProps: { 'aria-describedby': tooltipId },

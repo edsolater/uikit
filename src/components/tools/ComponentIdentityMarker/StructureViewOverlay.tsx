@@ -7,6 +7,7 @@
  */
 import {
   createState,
+  state,
   createRenderEffect,
   onCleanup,
   onMount,
@@ -47,6 +48,10 @@ export function StructureViewOverlay(props: { control: HTMLButtonElement }) {
   })
   const animationFrame = useBrowserAnimationFrame()
   const displayValues = new Map<ComponentBoundary, boolean | undefined>()
+  const boundaries = state(measurement.frames, frames => frames.map(frame => frame.boundary))
+  const frameGroups = state(measurement.frames, frames =>
+    groupBoundaryFrames(readDisplayedFrames(frames, displayValues)),
+  )
   const hiddenElements = new Set<Element>()
   const hiddenText = new Highlight()
 
@@ -133,7 +138,7 @@ export function StructureViewOverlay(props: { control: HTMLButtonElement }) {
           canvas = element
         }}
       />
-      <For each={val(measurement).frames.map(frame => frame.boundary)}>
+      <For each={boundaries}>
         {boundary => {
           createRenderEffect(boundary.readDescriptionDisplay, display => {
             displayValues.set(boundary, display)
@@ -143,9 +148,7 @@ export function StructureViewOverlay(props: { control: HTMLButtonElement }) {
         }}
       </For>
       <For
-        each={groupBoundaryFrames(
-          readDisplayedFrames(val(measurement).frames, displayValues),
-        )}
+        each={frameGroups}
       >
         {group => (
           <Piv

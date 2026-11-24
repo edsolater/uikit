@@ -1,6 +1,6 @@
 /** Database 按声明列组织记录，同组表头和数据共享浏览器计算的轨道。 */
-import { IdGenerator } from '@edsolater/fnkit'
-import { For, Show, val, type JSX } from '@/foundation'
+import { IdGenerator, isBoolean } from '@edsolater/fnkit'
+import { check, For, Show, state, val, type JSX } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import { kit, type KitComponent } from '../../tools/kit'
 import { toJSX } from '../../tools/toJSX'
@@ -35,30 +35,30 @@ const databaseComponent: KitComponent<{
   },
   (props, { name }) => {
     /** 列宽共同组成的网格轨道。 */
-    const tracks = () => val(props.columns).map(column => {
+    const tracks = state(() => val(props.columns).map(column => {
       const width = val(column.$width) ?? val(val(props.$styleConfig)?.$defaultItemWidth) ?? 'auto'
       return `fit-content(${widths[width].toCSSString()})`
-    }).join(' ') || 'none'
+    }).join(' ') || 'none')
     const captionId = `uikit-database-caption-${captionIds.genID()}`
-    /** 判断当前说明是否有可呈现内容。 */
-    const hasCaption = () => {
-      /** 当前说明的完成值。 */
-      const content = val(props.caption)
-      return content != null && typeof content !== 'boolean' && content !== ''
-    }
+    /** 说明是否有可呈现内容，结果作为来源交给渲染与原生关联属性。 */
+    const hasCaption = check(props.caption, content =>
+      content != null && !isBoolean(content) && content !== '',
+    )
+    const captionDescription = state(hasCaption, visible => visible ? captionId : undefined)
+    const hasColumns = check(props.columns, columns => columns.length > 0)
 
     return (
-      <Show when={val(props.columns).length > 0}>
+      <Show when={hasColumns}>
         <Piv
           shadowProps={props}
           class={name}
-          style={{ '--database-columns': tracks() }}
+          style={{ '--database-columns': tracks }}
           htmlProps={{
             role: 'table',
-            'aria-describedby': () => (hasCaption() ? captionId : undefined),
+            'aria-describedby': captionDescription,
           }}
         >
-          <Show when={hasCaption()}>
+          <Show when={hasCaption}>
             <Piv
               id={captionId}
               class="Database-caption"

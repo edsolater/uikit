@@ -13,7 +13,7 @@ import {
   type LinkProps,
   type LinkController,
 } from './Link.prop'
-import { val } from '@/foundation'
+import { state } from '@/foundation'
 
 import './Link.style'
 
@@ -30,6 +30,7 @@ export const Link: KitComponent<{
     propDefinition: linkPropDefinition,
   },
   (props, { name }) => {
+    const currentPage = state(props.current, current => current ? 'page' : undefined)
     return (
       <Piv
         shadowProps={props}
@@ -37,7 +38,7 @@ export const Link: KitComponent<{
         class={name}
         htmlProps={{
           'href': props.href,
-          get 'aria-current'() { return val(props.current) ? 'page' : undefined },
+          'aria-current': currentPage,
           'target': props.newTab ? '_blank' : undefined,
           'rel': props.newTab ? 'noopener noreferrer' : undefined,
         }}

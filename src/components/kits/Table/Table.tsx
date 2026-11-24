@@ -49,14 +49,14 @@ const tableComponent: KitComponent<{
       getIntensity?: () => number | null | undefined,
     ) =>
       bindStyleConfig(tableCellStyleConfig, {
-        get $styleConfig() {
+        $styleConfig: state(() => {
           const config = val(props.$styleConfig)
           return {
             $width: val(config?.$columnWidths)?.[columnKey],
             $minWidth: val(config?.$columnMinWidths)?.[columnKey],
             $intensity: getIntensity?.(),
           }
-        },
+        }),
       })
 
     return (
@@ -88,6 +88,8 @@ const tableComponent: KitComponent<{
                   <For each={columnKeys}>
                     {columnKey => {
                       // 同一行列的内容持续读取当前渲染器，保留 key 与值的分发关联。
+                      const hasIntensity = state(() => !!props.cellIntensity?.[columnKey])
+                      const title = state(() => props.cellTitle?.[columnKey]?.(row, index()))
                       const cellContent = () => {
                         const renderCell = props.renderParts?.tableCell?.[
                           columnKey
@@ -110,11 +112,8 @@ const tableComponent: KitComponent<{
                             props.cellIntensity?.[columnKey]?.(row, index()),
                           )}
                           htmlProps={{
-                            'attr:title': () =>
-                              props.cellTitle?.[columnKey]?.(row, index()),
-                            get 'data-intensity'() {
-                              return !!props.cellIntensity?.[columnKey]
-                            },
+                            'attr:title': title,
+                            'data-intensity': hasIntensity,
                           }}
                         >
                           {cellContent()}

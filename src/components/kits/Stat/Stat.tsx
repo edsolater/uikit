@@ -29,6 +29,8 @@ export const Stat: KitComponent<{
     const content = createState<HTMLDivElement | undefined>(undefined, { ownedWrite: true })
     const tallest = createState(0)
     const remembered = createState(0)
+    const fitContentAttribute = state(props.fitContent, fit => fit ? '' : undefined)
+    const contentHeight = state(() => `${Math.max(val(tallest), val(remembered))}px`)
     let currentKey: string | undefined
     let currentWidthBucket: number | undefined
     let measured = false
@@ -88,9 +90,9 @@ export const Stat: KitComponent<{
         shadowProps={props}
         class={name}
         htmlProps={{
-          'data-fit-content': val(props.fitContent) ? '' : undefined,
+          'data-fit-content': fitContentAttribute,
         }}
-        style={{ '--stat-content-height': `${Math.max(val(tallest), val(remembered))}px` }}
+        style={{ '--stat-content-height': contentHeight }}
       >
         <Piv
           class="StatContent"

@@ -113,6 +113,29 @@ test('内容清空移除浮层并关闭状态，卸载释放附属结构和延�
   expect(host.querySelector('[role="tooltip"]')).toBeNull()
 })
 
+test('内容getter替换来源后继续跟随新来源并控制浮层显隐', async () => {
+  const first = createState<JSXElement>('旧说明')
+  const second = createState<JSXElement>('新说明')
+  const useSecond = createState(false)
+  let controller!: TooltipController
+  dispose = render(() => {
+    const capability = tooltip({ get content() { return val(useSecond) ? second : first } })
+    controller = capability.controller
+    return <Piv as="button" is={capability}>宿主</Piv>
+  }, host)
+  await userEvent.hover(host.querySelector('button')!)
+  await expect.poll(controller.isOpen.accessor).toBe(true)
+  useSecond.set(true)
+  await expect.poll(() => host.querySelector('[role="tooltip"]')?.textContent).toBe('新说明')
+  first.set(undefined)
+  await expect.poll(() => host.querySelector('[role="tooltip"]')?.textContent).toBe('新说明')
+  second.set(undefined)
+  await expect.poll(() => host.querySelector('[role="tooltip"]')).toBeNull()
+  await expect.poll(controller.isOpen.accessor).toBe(false)
+  second.set('恢复说明')
+  await expect.poll(() => host.querySelector('[role="tooltip"]')?.textContent).toBe('恢复说明')
+})
+
 test('零内容在边缘翻面，程序关闭保留焦点且新显示取消旧关闭计时', async () => {
   let controller!: TooltipController
   dispose = render(() => {

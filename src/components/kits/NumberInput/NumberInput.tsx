@@ -109,18 +109,23 @@ export const NumberInput: KitComponent<{
      * 持续读取滑块开关，省略或返回 undefined 时沿用默认开启。
      */
     const showSlider = withDefault(props.showSlider, true)
+    const minimum = state(bounds, range => range.minimum)
+    const maximum = state(bounds, range => range.maximum)
+    const inputStep = state(() => val(props.mode)
+      ? 1
+      : (val(props.inputStep) ?? Number((numberInputStep(val(props.step)) / 10).toPrecision(12))))
 
     /**
      * 输出背景填充比例；展示裁剪不回写输入值。
      */
-    const progress = () => {
+    const progress = state(() => {
       if (!val(showSlider)) return undefined
       const { minimum, maximum } = val(sliderBounds)
       const negative = val(isNegative)
       const position = sliderPosition(val(displayText), minimum, maximum, negative ? maximum : minimum)
       const ratio = maximum > minimum ? (negative ? maximum - position : position - minimum) / (maximum - minimum) : 0
       return `${ratio * 100}%`
-    }
+    })
 
     /**
      * 按实际原文重新验证，自定义规则与浏览器原生规则共同生效。
@@ -342,9 +347,7 @@ export const NumberInput: KitComponent<{
         class={name}
         label={undefined}
         style={{
-          get '--number-input-progress'() {
-            return progress()
-          },
+          '--number-input-progress': progress,
         }}
         htmlProps={{
           'data-uikit-number-input': '',
@@ -365,13 +368,9 @@ export const NumberInput: KitComponent<{
           is={scrub}
           htmlProps={{
             'type': 'number',
-            get 'attr:min'() { return val(bounds).minimum },
-            get 'attr:max'() { return val(bounds).maximum },
-            get 'step'() {
-              return val(props.mode)
-                ? 1
-                : (val(props.inputStep) ?? Number((numberInputStep(val(props.step)) / 10).toPrecision(12)))
-            },
+            'attr:min': minimum,
+            'attr:max': maximum,
+            'step': inputStep,
             'required': props.required,
             'disabled': props.disabled,
           }}
