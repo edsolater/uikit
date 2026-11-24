@@ -96,7 +96,7 @@ Piv 将字段匹配、原始参与者选择和完成值累加作为一份 `pivPr
 
 ### 输入控制与实例生命周期
 
-创建时没有组件 ref，核心直接消费输入；只有初始 ref 才启用输入控制 并进入 `.controllers`。输入控制按完整字段协议交付 Source、跟踪当前值、不跟踪当前值或原样透传四种视图。可干预字段共用一份 State，工厂与 State 归实例作用域，不用 Effect 复制值。替换 ref 交付同一个 Controller，移除 ref 不改变受控模式，卸载才退出集合。完整契约见[组件 Props 与 Controller 状态](docs/guide/组件Props与Controller状态.md)。
+创建时提供组件 ref 或直接传入函数式 children 会启用输入控制并进入 `.controllers`。函数式子内容与 ref 共用同一个 Controller。输入控制按完整字段协议交付 Source、跟踪当前值、不跟踪当前值或原样透传四种视图。可干预字段共用一份 State，工厂与 State 归实例作用域，不用 Effect 复制值。替换 ref 交付同一个 Controller，移除 ref 不改变受控模式，卸载才退出集合。完整契约见[组件 Props 与 Controller 状态](docs/guide/组件Props与Controller状态.md)。
 
 业务核心提供自身能力后，kit 组合通用 `.props`、登记并交付 Controller；没有业务成员时无需公开空对象。Button 状态解析器直接连接输入来源，Input 有效性能力沿原规则产生最终 invalid 状态。Button、Board、Card 通过 variantGroups 复用候选声明，由 kit 统一连接缺省分组与候选省略。
 

@@ -28,7 +28,7 @@ interface ComponentPropsOptions<
   propDefinition: Definition
   variantGroups?: readonly Pick<VariantPropsGroup, 'groupName' | 'candidates'>[]
   $styleConfig?: object
-  /** 由 Kit 创建时的 ref 决定，之后增删 ref 不切换本实例的模式。 */
+  /** 由 Kit 根据初始 ref 或函数式子内容决定，实例存活期间保持不变。 */
   enableController: boolean
 }
 

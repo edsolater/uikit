@@ -6,7 +6,7 @@
  * 测试模板与 Flow/Button 一样先声明公共输入及完整字段协议。
  */
 import { afterEach, expect, test, vi } from 'vitest'
-import { createState, flush, render, val, type Source } from '@/foundation'
+import { createContext, createState, flush, onCleanup, render, Show, useContext, val, type Source } from '@/foundation'
 import type { RefReceiver } from '@/capabilities/createRef'
 import { Piv } from '../Piv/Piv'
 import { flowGap } from '../kits/Flow/Flow.style'
@@ -54,6 +54,98 @@ afterEach(() => {
   dispose?.()
   dispose = undefined
   document.body.replaceChildren()
+})
+
+test('函数子内容无需ref即可取得完整实例并修改输入与业务状态', () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  let controller!: ButtonController
+  let calls = 0
+  dispose = render(() => (
+    <Button>{current => {
+      calls++
+      controller = current
+      return <span>执行操作</span>
+    }}</Button>
+  ), host)
+  expect(calls).toBe(1)
+  expect(controller).toBe(Button.controllers[0])
+  expect(typeof controller.setStatus).toBe('function')
+  const button = host.querySelector('button')!
+  controller.props.size.set('large')
+  controller.setStatus('loading', true)
+  flush()
+  expect(button.getAttribute('data-size')).toBe('large')
+  expect(button.getAttribute('aria-busy')).toBe('true')
+  expect(button.textContent).toBe('执行操作')
+  expect(calls).toBe(1)
+})
+
+test('函数子内容与ref和实例集合共享同一个Controller', () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  const receive = vi.fn<(controller: ButtonController) => void>()
+  let fromChildren!: ButtonController
+  dispose = render(() => (
+    <Button ref={receive}>{controller => {
+      fromChildren = controller
+      return '共享实例'
+    }}</Button>
+  ), host)
+  expect(receive).toHaveBeenCalledOnce()
+  expect(receive).toHaveBeenCalledWith(fromChildren)
+  expect(Button.controllers[0]).toBe(fromChildren)
+  const original = fromChildren
+  fromChildren.props.disabled.set(true)
+  flush()
+  expect(host.querySelector('button')!.disabled).toBe(true)
+  expect(receive).toHaveBeenCalledOnce()
+  expect(Button.controllers[0]).toBe(original)
+})
+
+test('未消费的普通JSX子内容保持惰性且不创建受控实例', () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  let reads = 0
+  const Unread: KitComponent<{ props: FixtureProps; controller: FixtureController }> = kit(
+    { name: 'UnreadChildren', propDefinition: fixtureDefinition },
+    () => <Piv>固定内容</Piv>,
+  )
+  const props = {
+    get children() {
+      reads++
+      return <span>尚未消费</span>
+    },
+  }
+  dispose = render(() => <Unread {...props} />, host)
+  expect(reads).toBe(0)
+  expect(host.textContent).toBe('固定内容')
+  expect(Unread.controllers.length).toBe(0)
+})
+
+test('函数子内容中的条件子树继承上下文并在移除和卸载时清理', () => {
+  const ReadingContext = createContext('缺省')
+  const visible = createState(true)
+  const cleanup = vi.fn()
+  function Child() {
+    const label = useContext(ReadingContext)
+    onCleanup(cleanup)
+    return <span>{label}</span>
+  }
+  const host = document.body.appendChild(document.createElement('main'))
+  dispose = render(() => (
+    <ReadingContext value="来源上下文">
+      <Button>{() => <Show when={visible}><Child /></Show>}</Button>
+    </ReadingContext>
+  ), host)
+  expect(host.textContent).toBe('来源上下文')
+  visible.set(false)
+  flush()
+  expect(host.textContent).toBe('')
+  expect(cleanup).toHaveBeenCalledTimes(1)
+  visible.set(true)
+  flush()
+  expect(host.textContent).toBe('来源上下文')
+  dispose()
+  dispose = undefined
+  expect(cleanup).toHaveBeenCalledTimes(2)
 })
 
 test('空配置保留对象及Source入口，空解释对象可显式提供并可清空配置', () => {

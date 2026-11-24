@@ -87,7 +87,9 @@ flowchart LR
 
 ## 创建时决定是否启用输入控制
 
-只有创建时提供有效组件 ref，才在上游 Props 和核心之间启用输入控制。未提供 ref、ref 为 undefined、只有 domRef 时，核心直接消费输入，不建立控制层字段 State，也不登记受控实例。之后添加 ref 不会补建控制层。
+创建时提供有效组件 ref，或直接传入函数式 children，都会在上游 Props 和核心之间启用输入控制。函数式 children 在子内容被消费时接收当前 Controller，并与 ref 共享同一个实例。JSX 中可直接写箭头函数或传入回调变量。Field、Loop 自有的函数子内容沿用各自的参数。
+
+两种启用条件都没有时，核心直接消费输入。domRef 只交付原生节点，之后添加 ref 也不会补建控制层。
 
 ```mermaid
 flowchart LR
@@ -107,9 +109,10 @@ flowchart LR
     H -->|可写输入 props| C
     K -->|已声明业务能力| C
   end
-  P -->|初始 ref 启用| H
-  P -->|无初始 ref| K
+  P -->|初始 ref 或函数式子内容启用| H
+  P -->|未启用| K
   C --> R
+  C -->|注入函数式子内容| D
   R -->|后续输入干预| H
 ```
 

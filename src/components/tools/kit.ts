@@ -5,8 +5,11 @@
  *
  * 共同接线由通用层承担，让组件函数集中表达自身业务。
  */
+import { isFunction } from '@edsolater/fnkit'
 import {
   createComponent,
+  mergeProps,
+  omitProps,
   useContext,
   createRenderEffect,
   onCleanup,
@@ -173,7 +176,7 @@ export interface KitComponentContext<
    */
   onCleanup: (cleanup: () => void) => void
   /**
-   * 在 render 返回前提供完整业务能力，由 kit 补上 props 后交给 ref。
+   * 在核心读取 children 前提供完整业务能力，由 kit 补上 props 后交给子内容回调与 ref。
    * 有业务能力的组件负责调用此方法；没有业务能力时无需交付空对象。
    */
   exposeController(controller: ControllerMembers & object): void
@@ -215,9 +218,25 @@ type KitProvidedInput<Props extends object> = Partial<
       }
   )
 
-/** 直接调用保留必填字段；显式补充入口按当前组件值域交付业务声明。 */
-export type KitInputProps<Props extends object> = (
-  KitDirectInput<Props> | KitProvidedInput<Props>
+/** 普通子内容可以由 Controller 生成；组件已有的函数输入协议保持原样。 */
+type KitChildrenInput<Children, Controller> =
+  [Extract<Children, (...args: never[]) => unknown>] extends [never]
+    ? Children | ((controller: Controller) => Children)
+    : Children
+
+type KitRefController<Props> = Props extends { ref?: RefReceiver<infer Controller> }
+  ? Controller
+  : never
+
+type WithKitChildren<Input, Controller> = {
+  [Key in keyof Input]: Key extends 'children'
+    ? KitChildrenInput<Input[Key], Controller>
+    : Input[Key]
+}
+
+/** 直接调用保留必填字段；函数式子内容取得当前实例的 Controller。 */
+export type KitInputProps<Props extends object, Controller = KitRefController<Props>> = (
+  WithKitChildren<KitDirectInput<Props> | KitProvidedInput<Props>, Controller>
 ) &
   PropsDeclarationInput<StyleConfigInputProps<Props> & object>
 
@@ -225,7 +244,7 @@ export type KitInputProps<Props extends object> = (
 export type KitComponent<Config extends KitComponentConfig> = {
   (
     props: Config['props'] extends object
-      ? KitInputProps<Config['props']>
+      ? KitInputProps<Config['props'], Config['controller']>
       : StyleConfigInputProps<Config['props']>,
   ): JSX.Element
   /** 当前存活的受控实例集合；提供 StyleTokens 时，同一入口还保留样式 Token 集合。 */
@@ -279,7 +298,11 @@ export type KitOptions<
  * options 固定身份、字段读取与样式解释；render 创建实例内容，并在返回前交付已声明的业务能力。
  * render 的输入契约不包含 ref，引用交付由 kit 负责。
  *
- * 只有创建时提供 ref 的实例才启用输入控制并进入 controllers。
+ * 创建时提供 ref 或直接传入函数式 children 的实例会启用输入控制并进入 controllers。
+ * 函数式 children 在子内容消费处取得当前 Controller，和 ref 共用同一实例。
+ * 请直接传入回调，例如 JSX 中的箭头函数或回调变量。普通 JSX 保持惰性，Field、Loop 等
+ * 将 children 声明为 only-through-prop 的组件沿用自己的函数参数。
+ * 组件若有专有 Controller 能力，需在读取 children 前调用 exposeController。
  * 之后替换 ref 会取得同一个 Controller；移除 ref 不退出受控模式，卸载才退出集合。
  * render 在实例创建时执行一次，动态输入由实际消费点读取，不通过重跑 render 更新。
  * 样式配置作为根声明交给内部真实元素；实例名称由 Piv 负责节点语义，kit 与 Marker 不增加容器 DOM。
@@ -297,6 +320,13 @@ export type KitOptions<
  *   { name: 'Flow', propDefinition: flowPropDefinition, $styleConfig: flowStyleConfig },
  *   (props, { name }) => <Piv shadowProps={props} class={name}>{props.children}</Piv>,
  * )
+ *
+ * @example
+ * <Button appearance="filled">
+ *   {({ loading }) => (
+ *     <Show when={loading} fallback="提交">提交中</Show>
+ *   )}
+ * </Button>
  */
 export function kit<
   Props extends ComponentIdentityMarkerDisplayProps & Pick<PivProps, 'label'>,
@@ -334,23 +364,40 @@ export function kit<
 
   /**
    * 接收上游输入，创建带身份说明与根声明的实例内容。
-   * 初始 ref 决定是否接入可写输入及实例集合，此决定在实例存活期间保持不变。
+   * 初始 ref 与直接提供的子内容回调决定是否接入可写输入及实例集合。
    */
   const Component = (sourceInput: object) => {
     // 入口接受公共补充声明；归一后以定义处的 Props 契约进入核心。
     const rawProps = sourceInput as Props & KitControllerProps<Controller>
+    // JSX 子树通常由 getter 创建。只检查直接提供的函数，避免提前创建普通子内容。
+    const directChildren = Reflect.get(options.propDefinition, 'children') === 'only-through-prop'
+      ? undefined
+      : Object.getOwnPropertyDescriptor(rawProps, 'children')?.value
+    const renderChildren = isFunction(directChildren) ? directChildren : undefined
+    function bindChildren(renderChild: (controller: Controller) => unknown) {
+      return mergeProps(omitProps(rawProps, 'children' as keyof typeof rawProps), {
+        get children() { return renderChild(getController()) },
+      }) as typeof rawProps
+    }
     const {
       props: renderProps,
       controllerProps,
       markerProps,
-    } = prepareComponentProps<Props, Definition>(rawProps, {
+    } = prepareComponentProps<Props, Definition>(renderChildren ? bindChildren(renderChildren) : rawProps, {
       ...options,
-      enableController: Boolean(untrack(() => rawProps.ref)),
+      enableController: Boolean(renderChildren || untrack(() => rawProps.ref)),
     })
     // 准备同根组合与本实例能力，资源仍绑定当前组件作用域。
     const inheritedDeclarations = useContext(ElementDeclarationsContext)
     const owner = getOwner()
     let exposedMembers: Omit<Controller, 'props'> | undefined
+    let controller: Controller | undefined
+    function getController(): Controller {
+      return (controller ??= Object.defineProperty(exposedMembers ?? {}, 'props', {
+        value: controllerProps,
+        enumerable: true,
+      }) as Controller)
+    }
     const context: KitComponentContext<Omit<Controller, 'props'>> = {
       name: options.name,
       /**
@@ -358,7 +405,7 @@ export function kit<
        */
       onCleanup: cleanup => runWithOwner(owner, () => onCleanup(cleanup)),
       /**
-       * 接收核心提供的业务能力，供本次 render 完成后组合 Controller。
+       * 接收核心提供的业务能力，供首次交付 Controller 时组合。
        */
       exposeController: controller => {
         exposedMembers = controller
@@ -413,19 +460,12 @@ export function kit<
       // 定义端静态约束保证读取结果符合组件 Props；泛型函数体不保留这份条件类型证明。
       const content = render(renderProps as Omit<Props, 'ref'>, context)
       if (controllerProps) {
-        const controller = Object.defineProperty(
-          exposedMembers ?? {},
-          'props',
-          {
-            value: controllerProps,
-            enumerable: true,
-          },
-        ) as Controller
-        onCleanup(registry.register(controller))
+        const instance = getController()
+        onCleanup(registry.register(instance))
         // 只跟踪接收器的替换，不重跑核心或重建 Controller。
         createRenderEffect(
           () => rawProps.ref as RefReceiver<Controller> | undefined,
-          receive => receive?.(controller),
+          receive => receive?.(instance),
         )
       }
       return content
