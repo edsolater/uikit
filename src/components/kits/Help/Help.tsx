@@ -37,11 +37,7 @@ export const Help: KitComponent<{
         shadowProps={props}
         as="button"
         class={name}
-        is={tooltip({
-          get content() {
-            return props.tooltip
-          },
-        })}
+        is={tooltip({ content: props.tooltip })}
         label={label}
         htmlProps={{ type: 'button' }}
       >

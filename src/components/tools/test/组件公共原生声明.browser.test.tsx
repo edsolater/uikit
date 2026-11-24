@@ -19,6 +19,40 @@ import {
 } from '@/components'
 import type { FormFieldController } from '../../kits/FormField/FormField.prop'
 
+test('Select 跟随值来源，候选对象替换后仍选中非首项', () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  const value = createState('second')
+  const options = createState([
+    { value: 'first', label: '一' },
+    { value: 'second', label: '二' },
+  ])
+  const dispose = render(() => <Select value={value} options={options} />, host)
+  try {
+    const select = host.querySelector('select')!
+    const originalOption = select.options[1]
+    expect([select.value, select.options[1].selected]).toEqual(['second', true])
+    value.set('first')
+    flush()
+    expect([select.options[0].selected, select.options[1].selected]).toEqual([true, false])
+    value.set('second')
+    flush()
+    options.set([
+      { value: 'third', label: '三' },
+      { value: 'second', label: '更新的二' },
+    ])
+    flush()
+    expect(host.querySelector('select')).toBe(select)
+    expect(select.options[1]).not.toBe(originalOption)
+    expect([select.value, select.options[1].selected, select.options[1].text]).toEqual(['second', true, '更新的二'])
+    value.set('third')
+    flush()
+    expect([select.options[0].selected, select.options[1].selected]).toEqual([true, false])
+  } finally {
+    dispose()
+    host.remove()
+  }
+})
+
 test('公共声明落在各自真实根，来源更新沿用原节点，字段 id 不重复', () => {
   const host = document.body.appendChild(document.createElement('main'))
   const className = createState('initial-control')

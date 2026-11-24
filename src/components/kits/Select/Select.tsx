@@ -12,7 +12,7 @@ import {
   type SelectProps,
   type SelectController,
 } from './Select.prop'
-import { For, val } from '@/foundation'
+import { check, For, val } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import './Select.style'
 import { createFormFieldId, useFormFieldId } from '../FormField/FormField'
@@ -50,17 +50,14 @@ export const Select: KitComponent<{
         }}
       >
         <For each={val(props.options)}>
-          {option => (
-            <Piv
-              as="option"
-              htmlProps={{
-                value: option.value,
-                get selected() { return val(props.value) === option.value },
-              }}
-            >
-              {option.label}
-            </Piv>
-          )}
+          {option => {
+            const selected = check(props.value, option.value)
+            return (
+              <Piv as="option" htmlProps={{ value: option.value, selected }}>
+                {option.label}
+              </Piv>
+            )
+          }}
         </For>
       </Piv>
     )

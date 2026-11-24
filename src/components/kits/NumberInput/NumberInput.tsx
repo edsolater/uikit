@@ -5,7 +5,7 @@
  *
  * 让调用方直接持有业务值，浏览器持有原生编辑串和表单有效性。
  */
-import { createEffect, createState, state, val, withDefault, type Val } from '@/foundation'
+import { check, createEffect, createState, state, val, withDefault, type Val } from '@/foundation'
 import { isFinite } from '@edsolater/fnkit'
 import { Piv } from '../../Piv/Piv'
 import { kit, type KitComponent } from '../../tools/kit'
@@ -84,6 +84,8 @@ export const NumberInput: KitComponent<{
     const bounds = numberInputBounds(props.mode, props.min, props.max)
     /** 背景展示和调值共同使用的范围。 */
     const sliderBounds = numberInputSliderBounds(props.mode, bounds, props.sliderMin, props.sliderMax)
+    /** 背景方向与模式标记共用同一个负数模式判断来源。 */
+    const isNegative = check(props.mode, 'negative')
 
     /**
      * 启用词法验证时保留原文，其余值按交互步长归一精度。
@@ -114,7 +116,7 @@ export const NumberInput: KitComponent<{
     const progress = () => {
       if (!val(showSlider)) return undefined
       const { minimum, maximum } = val(sliderBounds)
-      const negative = val(props.mode) === 'negative'
+      const negative = val(isNegative)
       const position = sliderPosition(val(displayText), minimum, maximum, negative ? maximum : minimum)
       const ratio = maximum > minimum ? (negative ? maximum - position : position - minimum) / (maximum - minimum) : 0
       return `${ratio * 100}%`
@@ -346,18 +348,10 @@ export const NumberInput: KitComponent<{
         }}
         htmlProps={{
           'data-uikit-number-input': '',
-          get 'data-number-size'() {
-            return props.size
-          },
-          get 'data-number-slider'() {
-            return val(showSlider)
-          },
-          get 'data-number-negative'() {
-            return val(props.mode) === 'negative'
-          },
-          get 'data-number-disabled'() {
-            return props.disabled
-          },
+          'data-number-size': props.size,
+          'data-number-slider': showSlider,
+          'data-number-negative': isNegative,
+          'data-number-disabled': props.disabled,
         }}
         on={{
           wheel: { passive: false, callback: ({ event, element }) => handleWheel(event, element as HTMLElement) },
@@ -378,12 +372,8 @@ export const NumberInput: KitComponent<{
                 ? 1
                 : (val(props.inputStep) ?? Number((numberInputStep(val(props.step)) / 10).toPrecision(12)))
             },
-            get 'required'() {
-              return props.required
-            },
-            get 'disabled'() {
-              return props.disabled
-            },
+            'required': props.required,
+            'disabled': props.disabled,
           }}
           domRef={[
             (element: HTMLInputElement) => {

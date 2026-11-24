@@ -35,18 +35,26 @@ afterEach(() => {
 })
 
 test.each([false, true])('范围来源贯穿验证与背景计算，启用 Controller：%s', enableController => {
-  const mode = createState<'natural' | 'positive'>('natural')
+  const mode = createState<NumberInputMode>('natural')
   const minimum = createState(-5)
   const maximum = createState(20)
   const sliderMaximum = createState(10)
-  dispose = render(() => <NumberInput value="5" mode={mode} min={minimum} max={maximum}
-    sliderMax={sliderMaximum} ref={enableController ? () => {} : undefined} onInput={() => {}} />, host)
+  const value = createState('5')
+  const disabled = createState(false)
+  const required = createState(false)
+  const size = createState<'standard' | 'compact'>('standard')
+  dispose = render(() => <NumberInput value={value} mode={mode} min={minimum} max={maximum}
+    sliderMax={sliderMaximum} disabled={disabled} required={required} size={size}
+    ref={enableController ? () => {} : undefined} onInput={() => {}} />, host)
   const input = host.querySelector('input')!
   const surface = host.querySelector<HTMLElement>('[data-uikit-number-input]')!
   const progress = () => parseFloat(surface.style.getPropertyValue('--number-input-progress'))
   expect(input.min).toBe('0')
   expect(input.max).toBe('20')
   expect(progress()).toBeCloseTo(50)
+  expect(surface.hasAttribute('data-number-negative')).toBe(false)
+  expect(surface.getAttribute('data-number-size')).toBe('standard')
+  expect([input.disabled, input.required]).toEqual([false, false])
   maximum.set(8)
   flush()
   expect(input.max).toBe('8')
@@ -62,6 +70,20 @@ test.each([false, true])('范围来源贯穿验证与背景计算，启用 Contr
   flush()
   expect(input.min).toBe('3')
   expect(progress()).toBeCloseTo(100 * 2 / 3)
+  mode.set('negative')
+  minimum.set(-40)
+  maximum.set(-1)
+  sliderMaximum.set(-1)
+  value.set('-5')
+  disabled.set(true)
+  required.set(true)
+  size.set('compact')
+  flush()
+  expect(surface.getAttribute('data-number-negative')).toBe('true')
+  expect(surface.getAttribute('data-number-disabled')).toBe('true')
+  expect(surface.getAttribute('data-number-size')).toBe('compact')
+  expect([input.disabled, input.required]).toEqual([true, true])
+  expect(progress()).toBeCloseTo(100 * 4 / 39)
 })
 
 test('格式化与校验函数作为来源数据替换，Controller 改写立即更新显示和有效性', () => {
