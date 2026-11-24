@@ -7,7 +7,7 @@
  */
 import { hasProperty, isFunction } from '@edsolater/fnkit'
 import { StateCore } from './core'
-import type { Val } from './read'
+import { val, type Val } from './read'
 import { createState } from './tools/createState'
 
 /** 对象、数组的属性 State；字符串等原始值不提供属性联动，实例和插件成员优先。 */
@@ -17,7 +17,7 @@ type PropertyStates<T, PluginMembers> = T extends object ? {
     : never]-?: State<Val<T[K]>>
 } : unknown
 
-/** 可直接取得属性 State 的公开状态；属性节点的 set 不回写父对象。 */
+/** 可直接读写对象属性的 State；属性节点的 set 转交父节点。 */
 export type State<T, PluginMembers = unknown> = StateCore<T> & PluginMembers & PropertyStates<T, PluginMembers>
 
 /** 需要以原实例为接收者的 Core 方法，getter 和插件成员沿用自身语义。 */
@@ -32,6 +32,7 @@ const coreMethods = new Set(
  * 对象字段、数组索引与 length 均返回 State；字符串长度使用 val(text).length。
  * createState 返回时接入本能力；取得属性节点或切片不求值，读取或消费切片时才计算。
  * 重复访问复用同一节点；实例和插件已有的成员保持原用途。
+ * 属性 set 通过父节点登记更新，复制本层对象或数组，保留既有值和切片。
  *
  * @example
  * const data = createState(() => ({ label: '待处理' }))
@@ -40,6 +41,8 @@ const coreMethods = new Set(
  * <Text>{label}</Text> // 组件实际读取时才计算，可随父值更新。
  * data.set({ label: '已完成' })
  * val(label) // '已完成'，此前取得的节点继续跟随。
+ * label.set('待核对')
+ * val(data).label // '待核对'，属性写入经过父节点。
  * @example
  * const items = createState([{ label: '待处理' }])
  * items[0].label // State<string>，跟随当前索引对应的对象。
@@ -83,7 +86,21 @@ export function createStateProxy<T>(instance: StateCore<T>): State<T> {
 
       /** 仅为实际访问过的属性建立节点，读取节点时才消费父值。 */
       propertyStates ??= new Map()
-      if (!propertyStates.has(property)) propertyStates.set(property, createState(instance, (value: any) => value[property]))
+      if (!propertyStates.has(property)) {
+        /** 读取跟随父值，写入交给父节点的属性 State。 */
+        const node = createState(instance, (value: any) => value[property])
+        /** 将属性更新合入父值，保持相对更新惰性及链式返回。 */
+        node.set = dispatch => {
+          proxy.set((previous: any) => {
+            /** 新的父值，旧对象与既有切片保持原样。 */
+            const next = Array.isArray(previous) ? previous.slice() : { ...previous }
+            next[property] = isFunction(dispatch) ? dispatch(val(previous[property])) : dispatch
+            return next
+          })
+          return node
+        }
+        propertyStates.set(property, node)
+      }
       return propertyStates.get(property)
     },
   })

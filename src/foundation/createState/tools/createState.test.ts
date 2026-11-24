@@ -27,6 +27,74 @@ test('数组索引与长度返回稳定 State，条目属性跟随父数组替�
   expect(`${item.label}/${length}`).toBe('丙/1')
 })
 
+test('属性写入转交父节点，重复访问共用写入且相对函数保持惰性', () => {
+  /** 验证写入不会提前执行父来源。 */
+  const initialize = vi.fn(() => ({ count: 1, label: '保留' }))
+  /** 待写入的父对象。 */
+  const data = createState(initialize)
+  /** 重复取得同一个属性节点。 */
+  const first = data.count
+  /** 只应在读取时执行一次的更新。 */
+  const increment = vi.fn((n: number) => n + 1)
+  expect(first.set(increment)).toBe(first)
+  expect(data.count).toBe(first)
+  expect(initialize).not.toHaveBeenCalled()
+  expect(increment).not.toHaveBeenCalled()
+  expect(val(data)).toEqual({ count: 2, label: '保留' })
+  expect(val(data.count)).toBe(2)
+  expect(initialize).toHaveBeenCalledTimes(1)
+  expect(increment).toHaveBeenCalledTimes(1)
+  data.count.set(9)
+  expect(val(first)).toBe(9)
+  expect(val(data).count).toBe(9)
+})
+
+test('嵌套属性写入保留相邻字段及旧对象，既有切片独立交付', async () => {
+  /** 写入时不应被修改的原对象。 */
+  const original = { field: { count: 1 }, sibling: { label: '保留' } }
+  /** 接受嵌套写入的父对象。 */
+  const data = createState(original)
+  /** 写入前已经交出的父值切片。 */
+  const before = slice(data)
+  data.field.count.set(9)
+  expect(val(data).field.count).toBe(9)
+  expect(val(data).sibling).toBe(original.sibling)
+  expect(original.field.count).toBe(1)
+  expect(await before).toBe(original)
+  expect(val(data.field.count)).toBe(9)
+})
+
+test('数组索引和长度写入转交数组，后续父替换继续传入既有节点', () => {
+  /** 初始数组保留原内容。 */
+  const original = ['甲', '乙']
+  /** 支持索引与长度更新的父节点。 */
+  const items = createState(original)
+  /** 持续跟随索引零的节点。 */
+  const first = items[0]
+  items[0].set('丙')
+  expect(val(items)).toEqual(['丙', '乙'])
+  expect(original).toEqual(['甲', '乙'])
+  items.length.set(1)
+  expect(val(items)).toEqual(['丙'])
+  expect(val(items.length)).toBe(1)
+  items.set(['丁', '戊'])
+  expect(val(first)).toBe('丁')
+  expect(val(items.length)).toBe(2)
+})
+
+test('属性写入接受 Promise，切片等待该属性完成', async () => {
+  /** 通过属性 set 提交的请求。 */
+  const request = Promise.withResolvers<number>()
+  /** 持有异步属性的父对象。 */
+  const data = createState({ count: 1 })
+  data.count.set(request.promise)
+  /** 写入后选定的属性切片。 */
+  const selected = slice(data.count)
+  request.resolve(7)
+  expect(await selected).toBe(7)
+  expect(val(data.count)).toBe(7)
+})
+
 test('字符串长度从原始值读取，不提供长度 State', () => {
   /** 字符串本身通过 val 消费。 */
   const text = createState('正文')
@@ -527,7 +595,7 @@ test('字段节点按需读取并复用身份，父替换后嵌套和数组字�
     expect(val(scope.data.items.length)).toBe(1)
     field.count.set(9)
     expect(val(field.count)).toBe(9)
-    expect(val(scope.data).field.count).toBe(2)
+    expect(val(scope.data).field.count).toBe(9)
   } finally {
     scope.dispose()
   }
