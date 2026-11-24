@@ -217,12 +217,14 @@ export class StateCore<T = any> implements PromiseLike<T> {
     /** 本次选定的工作。 */
     const manager = this.#takeQueuedTodoSteps()
     if (!manager) return this.#current as T
+    // 首次等待由当前观察者接管，完成后可继续读取。
+    if (this.#current === unsettled) return manager.readCurrent().value as T
     try {
       runWithOwner(null, () => untrack(manager.readCurrent))
     } catch (error) {
       if (!(error instanceof NotReadyError)) throw error
     }
-    return (this.#current !== unsettled ? this.#current : manager.read().value) as T
+    return this.#current as T
   }
 
   /** 接管新待办；队列为空时沿用正在执行的工作。 */
