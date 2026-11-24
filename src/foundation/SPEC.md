@@ -24,11 +24,116 @@
 
 当前接入 Solid 2。组件迁移的验收范围为 Button，其余组件与工具的已知差异见 [Solid 2 迁移计划](../../docs/plans/2026-10-20-Solid2迁移.md)。
 
-`createEffect` 优先直接接收单个 Source，多个独立来源使用 tuple，无法自然表达时才使用 compute 函数。计算阶段读取依赖并产出数据，动作阶段的额外读取不增加依赖，动作返回的清理由 Solid 在下次动作前及卸载时执行。内部 DOM 监听同样采用原生两阶段；Piv 的 style 与 HTML 字段由原生 mapArray 按 key 保留作用域，换源时由同一监听清理后提交，字段退出时释放。
+`onMount` 对接原生 `onSettled`，动作中的读取不建立依赖，返回的清理由 Solid 管理。响应式计算应在构建阶段登记，不在挂载动作内创建，也不保存和恢复构建阶段的 owner。响应式动作登记的清理统一作为动作执行：原生运行时仍拥有清理的时机、顺序和次数，Foundation 只在执行回调时使用原生无 owner 上下文，避免清理旁读订阅触发销毁的计算，并允许公布资源已释放的状态。普通计算中的 State 写入限制不变；DOM ref 在构建阶段同步登记仍使用局部许可，保留 ref 先于 children/mount 的顺序。
 
-内部 `createRenderEffect` 使用相同三入口与优先级，共用一处来源归一化；默认首次动作同步完成，原有第三个原生选项参数继续透传。Piv 节点策略从当前声明图选择原始参与者，再求值累加；Kit 受控来源按字段缓存稳定惰性 Source。真实节点消费者在自己的持续计算中读取结果，不另复制一份值。
+## 响应式副作用
 
-`onMount` 对接原生 `onSettled`，动作中的读取不建立依赖，返回的清理由 Solid 管理。响应式计算应在构建阶段登记，不在挂载动作内创建，也不保存和恢复构建阶段的 owner。三种入口登记的清理统一作为动作执行：原生运行时仍拥有清理的时机、顺序和次数，Foundation 只在执行回调时使用原生无 owner 上下文，避免清理旁读订阅触发销毁的计算，并允许公布资源已释放的状态。普通计算中的 State 写入限制不变；DOM ref 在构建阶段同步登记仍使用局部许可，保留 ref 先于 children/mount 的顺序。
+`createEffect(source, action)` 负责跟随来源执行动作。Agent 使用或改写前先看本节示例：单个来源直接传 State，多个独立来源传 tuple，确有派生计算或条件消费时才使用计算函数。示例在组件构建阶段或其他已有响应式作用域内登记，作用域退出时停止跟随并清理资源。
+
+以下示例从 `@/foundation` 导入 `createEffect`、`createRenderEffect`、`createState`、`sourced` 与 `val`。
+
+### 单个来源直接传 State
+
+已有 `const count = createState(1)`，以前的重复包装：
+
+```ts
+createEffect(() => val(count), value => {
+  document.title = `数量：${value}`
+})
+```
+
+简化后，Effect 自己读取来源，动作直接接收完成值：
+
+```ts
+createEffect(count, value => {
+  document.title = `数量：${value}`
+})
+```
+
+调用 `sourced` 生成的包装函数会返回 State，这个 State 同样直接传给 Effect。普通计算函数只需预包装一次，完整写法见 [sourced 示例](./createState/SPEC.md#sourced)：
+
+```ts
+function rawCalculateTotal(unitPrice: number, quantity: number) {
+  return unitPrice * quantity
+}
+
+const calculateTotal = sourced(rawCalculateTotal)
+const unitPrice = createState(12)
+const total = calculateTotal(unitPrice, 2)
+
+createEffect(total, value => {
+  document.title = `合计：${value}`
+})
+```
+
+### 多个独立来源直接传 tuple
+
+已有 `unitPrice`、`quantity` 两个 State，以前需要构造对象并手动解包：
+
+```ts
+createEffect(
+  () => ({ price: val(unitPrice), quantity: val(quantity) }),
+  ({ price, quantity }) => {
+    document.title = `单价：${price}，数量：${quantity}`
+  },
+)
+```
+
+来源 tuple 保留位置和类型，调用处直接列出要跟随的来源：
+
+```ts
+createEffect([unitPrice, quantity], ([price, quantity]) => {
+  document.title = `单价：${price}，数量：${quantity}`
+})
+```
+
+tuple 中直接放 Source，不为已有 State 再包 getter 或调用 `val`。一个 State 的完成值本身是数组时，仍直接传该 State；动作接收完整数组，而不是把数组内容当作多个来源。
+
+### 需要条件消费时保留计算函数
+
+```ts
+const enabled = createState(false)
+const details = createState(Promise.resolve('详情'))
+
+createEffect(
+  () => val(enabled) ? val(details) : undefined,
+  text => {
+    document.title = text ?? '详情未开启'
+  },
+)
+```
+
+这里 `enabled` 为 false 时不消费 `details`。改成来源 tuple 会无条件读取两项，改变等待和依赖范围，因此保留这个条件计算。
+
+来源读取发生在计算阶段，DOM 写入、监听和计时等副作用放在动作阶段。动作中的额外响应式读取不增加依赖；需要持续跟随的输入应列入来源或在计算阶段读取。
+
+动作返回清理函数时，Solid 在下次动作执行前及所属作用域退出时执行它：
+
+```ts
+const query = createState('搜索词')
+createEffect(query, text => {
+  const timer = setTimeout(() => {
+    document.title = `搜索：${text}`
+  }, 150)
+  return () => clearTimeout(timer)
+})
+```
+
+### 渲染阶段的副作用
+
+`createRenderEffect` 使用相同的单 Source、来源 tuple、计算函数入口及优先级，共用来源归一化。来源已就绪时，默认首次动作同步执行；需要控制原生调度时，第三个 `EffectOptions` 参数原样透传，例如：
+
+```ts
+createRenderEffect(count, value => {
+  document.title = `数量：${value}`
+}) // 默认首次动作在调用返回前完成。
+
+createRenderEffect(count, value => {
+  document.title = `排队提交的数量：${value}`
+}, { schedule: true }) // 使用原生选项控制首次排队。
+```
+
+内部 DOM 监听同样采用计算与动作两个阶段。Piv 的 style 与 HTML 字段由原生 mapArray 按 key 保留作用域，换源时由同一监听清理后提交，字段退出时释放。Piv 节点策略从当前声明图选择原始参与者，再求值累加；Kit 受控来源按字段缓存稳定惰性 Source，消费者不另复制一份值。
 
 ## Context
 

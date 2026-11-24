@@ -335,13 +335,80 @@ FNKit createSubscribable 的 result 求值和 thenable 同化不能直接承载�
 - `state(input)` 表达取得、跟随来源与展示计算；返回完整 State，按只读方式使用是约定，不额外限制写入。转换具有幂等性：`const node = state(input)` 之后，`state(node) === node`，插件也随原节点保留。需要调用方主动建立并控制根节点时使用 `createState`。
 - `state(input, { defaultValue })` 创建带默认值的独立节点，来源完成为 `null` 或 `undefined` 时选用默认值；`false`、`0` 和空字符串保留。来源与默认值的后续变化持续传入，写入该节点只改变自身。函数默认值在选中且实际读取时执行，未变化时复用结果。异步来源按来源协议完成后判断是否回退。空 options 与省略 options 一样保留已有 State 的身份。
 - `withDefault(input, defaultValue)` 表达给来源补默认值，接受普通值和 State 等来源，内部只转交 `state(input, { defaultValue })`。默认判断、异步处理和持续跟随由 state 保持唯一实现。
-- `rx(fn)` 按需为普通函数增加 Source 参数入口，不修改原函数。包装后的每个参数可传普通值、State 或 Promise，保留原参数的位置、可选性和剩余参数；每次调用返回独立的 `State<Val<返回值>>`。结果被消费时才逐项通过 `val` 读取参数，普通函数参数作为数据交给原函数，后续来源变化沿用 State 的计算与缓存规则。例如 `const rxBounds = rx(numberInputBounds)`，随后 `rxBounds(mode, minimum, maximum)` 可直接参与下一级计算；原 `numberInputBounds` 仍供普通同步调用。
+- `sourced(fn)` 为普通函数提供接受 Source 参数、返回计算 State 的入口，原函数保持不变。优先预包装为具名函数，调用处直接表达业务关系，见 [sourced 用法与简化示例](#sourced)。
 - `state(fn)` 登记计算来源，按需求值并跟随函数内的真实依赖。交付函数数据使用 `state(() => handler)`，实际完成值为 handler，不再执行它。`val(handler)` 仍直接保留普通函数值。
 - State 之间通过 [auto-track-runner.ts](./auto-track-runner.ts) 的内部完成读端接续本次工作，供下游切片等待上游所选结果。State 依赖变化只登记工作，不在通知时消费业务。
-- 持续转换写成 `state(() => transform(val(base)))`。函数按实际读取追踪来源，返回 State 或 Promise 时沿同一读取链跟随。
+- 由已有普通计算函数派生时，优先通过 [sourced](#sourced) 预包装后直接传来源。需要按条件选择来源等独立计算时仍用 `state(() => …)`，按实际读取追踪依赖；返回 State 或 Promise 时沿同一读取链跟随。
 - state(input, sideEffect) 先复用或创建一次来源 State，再委托 createState(node, sideEffect)。函数来源保持惰性缓存；这与 createState(functionCompute, sideEffect) 的构造一次不同。不提供 options.map；defaultValue 配置与 withDefault 仍保留。函数或异步来源需要独立缓存时，先建立一次 `base = state(input)`，再在计算函数中消费它。
 - 从 State 继续派生时，mapper 在实际读取时执行。映射保留 mapper 交回的结果或 Promise 身份，再递归读取完成值。若 mapper 返回 U，派生节点类型为 `State<Val<U>>`，后继 mapper 接收完成值。Promise 兑现为 State 后继续跟随该视图的变化。完成值相等时沿用已有发布结果，消费者动作仍可去重。
 - `val(input, defaultValue)` 递归取得完成值，只在结果为 `null` 或 `undefined` 时选用默认值。省略默认值则保留原值。函数默认值仅在选中时执行，其结果沿同一协议读取。
+
+## sourced
+
+`sourced(fn)` 返回一个接受 Source 参数的包装函数，调用这个包装函数才创建持续跟随来源的 State。实际预包装的业务入口使用自然业务名，对应同步实现用 `raw` 前缀区分，保留普通值参数、算法和普通返回值。`sourced` 不修改传入的函数对象。Agent 使用或改写相关代码前先读本节，优先采用具名预包装，让调用处直接呈现业务关系。
+
+### 保留普通函数，预包装 Source 参数入口
+
+```ts
+import { createState, sourced, state, val } from '@/foundation'
+
+function rawCalculateTotal(unitPrice: number, quantity: number) {
+  return unitPrice * quantity
+}
+
+// 自然业务名接受 Source 并返回 State，raw 名称保留同步普通值计算。
+const calculateTotal = sourced(rawCalculateTotal)
+const unitPrice = createState(12)
+const quantity = createState(2)
+```
+
+以前需要调用方包装计算、逐项解包：
+
+```ts
+const total = state(() => rawCalculateTotal(val(unitPrice), val(quantity)))
+```
+
+使用预包装函数后，调用处直接传来源：
+
+```ts
+const total = calculateTotal(unitPrice, quantity)
+const fixedQuantityTotal = calculateTotal(unitPrice, 3) // State 与普通值可混合。
+
+val(total) // 24
+unitPrice.set(16)
+val(total) // 32，读取时才重新计算。
+val(fixedQuantityTotal) // 48
+rawCalculateTotal(16, 2) // 32，普通调用仍返回 number。
+```
+
+临时使用也可以写 `sourced(rawCalculateTotal)(unitPrice, quantity)`；正式代码优先使用 `calculateTotal` 这类具名版本。结果仍是 State，可以直接参与下一层业务计算或交给 [Effect](../SPEC.md#响应式副作用)：
+
+```ts
+function rawApplyDiscount(total: number, rate: number) {
+  return total * rate
+}
+
+const applyDiscount = sourced(rawApplyDiscount)
+const payable = applyDiscount(total, 0.9)
+val(payable) // 28.8；unitPrice 或 quantity 更新后，两级计算继续联动。
+```
+
+### 来源与计算边界
+
+每个参数接受对应类型的普通值、State 或 Promise，保留原参数的位置、可选性和剩余参数；每次调用返回独立的 `State<Val<原函数返回值>>`。普通函数类型的参数作为数据传给原函数，不会被 `sourced` 自动调用。
+
+包装和调用都不立即执行业务函数。结果第一次被消费时才解包参数并计算；依赖未变时重复读取复用结果，依赖变化后在下次消费时重新计算。异步等待与结果 State 的跟随沿用现有 State 契约。
+
+`sourced` 会先解包所有实参，再调用原函数。如果某个来源只有在条件成立时才能消费，应保留条件计算，避免把未选中的异步来源也提前读入：
+
+```ts
+const enabled = createState(false)
+const details = createState(Promise.resolve('详情'))
+const visibleDetails = state(() => val(enabled) ? val(details) : undefined)
+// enabled 为 false 时不读取 details。
+```
+
+业务函数需要来源时直接传 State；先保存 `val(source)` 得到的是当时的完成值，该普通变量不会自动跟随原来源。
 
 ## State 的内部切片入口
 

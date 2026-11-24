@@ -5,7 +5,8 @@
  *
  * 将比值语义与数字格式分别交给负责的组件。
  */
-import { state, Show, val } from '@/foundation'
+import { sourced, Show, val } from '@/foundation'
+import { isFinite } from '@edsolater/fnkit'
 import { Numeric } from '../Numeric/Numeric'
 import { Text } from '../Text/Text'
 import { Piv } from '../../Piv/Piv'
@@ -28,19 +29,7 @@ export const Percent: KitComponent<{
 }> = kit(
   { name: componentName, propDefinition: percentPropDefinition },
   (props, { name }) => {
-    const percentage = state(() => {
-      const numerator = val(props.numerator)
-      const denominator = val(props.denominator)
-      if (
-        numerator == null ||
-        denominator == null ||
-        !Number.isFinite(numerator) ||
-        !Number.isFinite(denominator) ||
-        denominator === 0
-      )
-        return undefined
-      return (numerator / denominator) * 100
-    })
+    const percentage = calculatePercentage(props.numerator, props.denominator)
     return (
       <Piv as="span" shadowProps={props} class={name}>
         <Show when={val(percentage) !== undefined} fallback={<Text>/</Text>}>
@@ -54,3 +43,16 @@ export const Percent: KitComponent<{
     )
   },
 )
+
+/** 同步返回普通百分数或缺值；要求有限分子与非零有限分母。 */
+function rawCalculatePercentage(
+  numerator: number | null | undefined,
+  denominator: number | null | undefined,
+) {
+  return isFinite(numerator) && isFinite(denominator) && denominator !== 0
+    ? (numerator / denominator) * 100
+    : undefined
+}
+
+/** 接受分子与分母 Source，返回持续跟随两者的百分数 State。 */
+const calculatePercentage = sourced(rawCalculatePercentage)

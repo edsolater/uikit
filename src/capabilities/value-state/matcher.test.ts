@@ -60,6 +60,29 @@ test('匹配与反向匹配通过 State 跟随值和响应式条件变化', () =
   }
 })
 
+test('谓词返回的条件 State 持续更新，切换分支后跟随新条件', () => {
+  const scope = createRoot(dispose => {
+    const source = createState(1)
+    const positive = createState(true)
+    const negative = createState(false)
+    const matched = createMatcher(source).match(value => value > 0 ? positive : negative)
+    return { source, positive, negative, matched, dispose }
+  })
+  try {
+    expectTypeOf(scope.matched).toEqualTypeOf<State<boolean>>()
+    expect(val(scope.matched)).toBe(true)
+    scope.positive.set(false)
+    expect(val(scope.matched)).toBe(false)
+    scope.source.set(-1)
+    scope.positive.set(true)
+    expect(val(scope.matched)).toBe(false)
+    scope.negative.set(true)
+    expect(val(scope.matched)).toBe(true)
+  } finally {
+    scope.dispose()
+  }
+})
+
 test('标识循环的首尾匹配通过 State 跟随同一个标识状态', () => {
   const { ident, operator, first, last, dispose } = createRoot(dispose => {
     const [ident, operator] = createIdent<'first' | 'last'>('first', {

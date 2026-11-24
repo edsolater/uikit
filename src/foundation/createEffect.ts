@@ -27,6 +27,8 @@ type EffectValues<Sources extends unknown[]> = {
 /**
  * 先读取来源并跟踪依赖，再执行不收集依赖的动作；动作返回的 cleanup 由 Solid 管理。
  * 优先传入单个来源，确需多个来源时传入 tuple，计算函数用于前两者不能自然表达的情况。
+ * Agent 使用或改写前先看 [Effect 推荐写法与简化示例](./SPEC.md#响应式副作用)，
+ * 优先直接传 State 或来源 tuple，避免重复的函数包装与 val 解包。
  */
 export function createEffect<T>(
   compute: () => T | PromiseLike<T>,
@@ -46,7 +48,10 @@ export function createEffect(source: unknown, action: EffectAction<any>): void {
   )
 }
 
-/** 使用相同来源契约，默认首次同步提交，并透传原有原生选项。 */
+/**
+ * 使用相同来源契约，来源已就绪时默认首次同步提交，并透传原有原生选项。
+ * Agent 先看 [Render Effect 用法](./SPEC.md#渲染阶段的副作用)，优先使用直接来源的简洁写法。
+ */
 export function createRenderEffect<T>(
   compute: () => T | PromiseLike<T>,
   action: EffectAction<Awaited<T>>,

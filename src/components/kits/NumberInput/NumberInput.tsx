@@ -22,8 +22,8 @@ import {
   normalizeNumberInput,
   numberInputPrecisionStep,
   numberInputStep,
-  rxNumberInputBounds,
-  rxNumberInputSliderBounds,
+  numberInputBounds,
+  numberInputSliderBounds,
   sliderPosition,
 } from './numeric-control'
 import './NumberInput.style'
@@ -81,9 +81,9 @@ export const NumberInput: KitComponent<{
     let skipBlurCommit = false
 
     /** 手动输入时使用的实际验证范围。 */
-    const bounds = rxNumberInputBounds(props.mode, props.min, props.max)
+    const bounds = numberInputBounds(props.mode, props.min, props.max)
     /** 背景展示和调值共同使用的范围。 */
-    const sliderBounds = rxNumberInputSliderBounds(props.mode, bounds, props.sliderMin, props.sliderMax)
+    const sliderBounds = numberInputSliderBounds(props.mode, bounds, props.sliderMin, props.sliderMax)
 
     /**
      * 启用词法验证时保留原文，其余值按交互步长归一精度。

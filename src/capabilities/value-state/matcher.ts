@@ -3,7 +3,7 @@
  *
  * 即时判断直接读取来源，响应式判断在结果被消费时计算。
  */
-import { state, val, type Source, type State } from '@/foundation'
+import { sourced, state, val, type Source, type State } from '@/foundation'
 import { isFunction } from '@edsolater/fnkit'
 
 type MatcherPredicate<Value> = (value: Value) => Source<boolean>
@@ -87,7 +87,8 @@ export function createMatcher<Value>(
 
   const match = (targetValueOrPredicate: Value | MatcherPredicate<Value>) => {
     if (isPredicate(targetValueOrPredicate)) {
-      return state(() => val(targetValueOrPredicate(val(source))))
+      const predicate = sourced(targetValueOrPredicate)
+      return predicate(source)
     }
     return state(() => Object.is(val(source), targetValueOrPredicate))
   }

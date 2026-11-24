@@ -6,7 +6,7 @@
  * NumberInput 与 RangeInput 共用同一套原值保持算法。
  */
 import { isFinite, isObject } from '@edsolater/fnkit'
-import { rx } from '@/foundation'
+import { sourced } from '@/foundation'
 import type { NumberInputMode } from './NumberInput.prop'
 
 export type RangeValue = { lower: string; upper: string }
@@ -106,9 +106,9 @@ export function acceptsNumberText(text: string, pattern?: RegExp, acceptValue?: 
 type NumberBounds = { minimum: number | undefined; maximum: number | undefined }
 
 /**
- * 整数模式把手输端点收束到整数与符号边界。
+ * 同步计算普通范围对象；整数模式把手输端点收束到整数与符号边界。
  */
-export function numberInputBounds(mode: NumberInputMode | undefined, minimum: number | undefined, maximum: number | undefined): NumberBounds {
+export function rawNumberInputBounds(mode: NumberInputMode | undefined, minimum: number | undefined, maximum: number | undefined): NumberBounds {
   if (!mode) return { minimum, maximum }
   const integerMinimum = minimum === undefined ? undefined : Math.ceil(minimum)
   const integerMaximum = maximum === undefined ? undefined : Math.floor(maximum)
@@ -119,9 +119,9 @@ export function numberInputBounds(mode: NumberInputMode | undefined, minimum: nu
 }
 
 /**
- * 取得背景调值的有限范围。整数模式同时遵守实际验证边界。
+ * 同步返回背景调值的普通范围对象；整数模式同时遵守实际验证边界。
  */
-export function numberInputSliderBounds(mode: NumberInputMode | undefined, bounds: NumberBounds, sliderMin: number | undefined, sliderMax: number | undefined) {
+export function rawNumberInputSliderBounds(mode: NumberInputMode | undefined, bounds: NumberBounds, sliderMin: number | undefined, sliderMax: number | undefined) {
   const { minimum, maximum } = bounds
   if (!mode) return { minimum: sliderMin ?? minimum ?? 0, maximum: sliderMax ?? maximum ?? 100 }
   const requestedMin = Math.ceil(sliderMin ?? minimum ?? (mode === 'negative' ? -100 : 0))
@@ -132,8 +132,8 @@ export function numberInputSliderBounds(mode: NumberInputMode | undefined, bound
   }
 }
 
-/** 接受来源的验证范围计算，普通算法仍由 numberInputBounds 负责。 */
-export const rxNumberInputBounds = rx(numberInputBounds)
+/** 接受 Source 参数并返回验证范围 State，同步算法由 rawNumberInputBounds 负责。 */
+export const numberInputBounds = sourced(rawNumberInputBounds)
 
-/** 接受来源的背景范围计算，可直接跟随验证范围 State。 */
-export const rxNumberInputSliderBounds = rx(numberInputSliderBounds)
+/** 接受 Source 参数并返回背景范围 State，可直接跟随验证范围来源。 */
+export const numberInputSliderBounds = sourced(rawNumberInputSliderBounds)
