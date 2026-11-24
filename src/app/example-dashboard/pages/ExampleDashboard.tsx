@@ -37,6 +37,7 @@ import { AppearanceAndSizeExample } from '@/components/kits/Card/examples/appear
 import { ContentBoundaryExample } from '@/components/kits/Article/examples/content-boundary'
 import { MarkdownExamples } from '@/components/kits/Markdown/examples/showcase'
 import { BasicUsageExample } from '@/components/kits/Input/examples/basic-usage'
+import { EditingAndScrubbingExample } from '@/components/kits/NumberInput/examples/editing-and-scrubbing'
 import { PairedRolesExample } from '@/components/plugins/kits/Popover/examples/paired-roles'
 import { StructurePluginsExample } from '@/components/Piv/examples/structure-plugins'
 import { PointerDraggingExample } from '@/components/plugins/kits/dragAndDrop/draggable/examples/pointer-dragging'
@@ -127,6 +128,15 @@ export const exampleEntries: ExampleEntry[] = [
     summary: '单行输入值与校验状态。',
     thumbnail: new URL('../thumbnails/input.webp', import.meta.url).href,
     content: BasicUsageExample,
+  },
+  {
+    id: 'number-input',
+    level: 0.5,
+    title: 'NumberInput',
+    category: exampleCategories.component,
+    summary: '编辑数字、拖动背景调值并验证提交。',
+    thumbnail: new URL('../thumbnails/number-input.webp', import.meta.url).href,
+    content: EditingAndScrubbingExample,
   },
   {
     id: 'popover',

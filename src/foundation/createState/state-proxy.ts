@@ -5,7 +5,7 @@
  *
  * 业务可以直接传递 data.label，省去单独编写取属性的计算函数。
  */
-import { hasProperty, isFunction } from '@edsolater/fnkit'
+import { hasProperty, isFunction, isString } from '@edsolater/fnkit'
 import { StateCore } from './core'
 import { val, type Val } from './read'
 import { createState } from './tools/createState'
@@ -82,7 +82,7 @@ export function createStateProxy<T>(instance: StateCore<T>): State<T> {
       }
 
       /** 未声明的 Symbol 不代表数据属性。 */
-      if (typeof property !== 'string') return undefined
+      if (!isString(property)) return undefined
 
       /** 仅为实际访问过的属性建立节点，读取节点时才消费父值。 */
       propertyStates ??= new Map()

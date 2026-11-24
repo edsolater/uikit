@@ -86,6 +86,20 @@ export {
 } from './kits/Button/Button.prop'
 export { Input } from './kits/Input/Input'
 export type { InputProps, InputController } from './kits/Input/Input.prop'
+export { NumberInput } from './kits/NumberInput/NumberInput'
+export type { NumberInputProps, NumberInputController, NumberInputMode } from './kits/NumberInput/NumberInput.prop'
+export type { NumberInputStep } from './kits/NumberInput/numeric-control'
+export {
+  numberInputWidth,
+  numberInputMinHeight,
+  numberInputPaddingInline,
+  numberInputRadius,
+  numberInputBackground,
+  numberInputBorderColor,
+  numberInputFillColor,
+  numberInputContentColor,
+  numberInputCaretColor,
+} from './kits/NumberInput/NumberInput.style'
 export { InputRange } from './kits/InputRange/InputRange'
 export type {
   InputRangeProps,
@@ -188,6 +202,7 @@ export * from './plugins/tools/createInactivePlugin'
 export * from './plugins/tools/createInactivePlugins'
 export { taskDOMReady } from './plugins/tools/taskDOMReady'
 export * from './plugins/kits/clickable/clickable'
+export * from './plugins/kits/dragGesture/dragGesture'
 export * from './plugins/kits/dragAndDrop/draggable/draggable'
 export * from './plugins/kits/dragAndDrop/droppable/droppable'
 export * from './plugins/kits/dragAndDrop/droppable/dropContext'

@@ -6,6 +6,7 @@
  * 让组件只声明快捷映射，不重复实现冲突和覆盖规则。
  */
 import { val } from '@/foundation'
+import { isCallable } from '@edsolater/fnkit'
 import type { StyleConfigHandler } from './styleConfig'
 
 /** 聚合字段的来源信息；来源 0 为直接属性，来源 1 为显式配置。 */
@@ -77,7 +78,7 @@ export function interpretStyleConfig(
       order: keys.indexOf(field),
     }
     const value = val(config[field])
-    if (typeof declaration === 'function') {
+    if (isCallable(declaration)) {
       if (value !== undefined || origin.source === 1)
         offer(field, value, origin, true)
     } else if (value === true) {
@@ -87,7 +88,7 @@ export function interpretStyleConfig(
     }
   }
   for (const [field, declaration] of Object.entries(definition)) {
-    if (typeof declaration !== 'function') continue
+    if (!isCallable(declaration)) continue
     const candidate = selected.get(field)
     if (candidate?.value !== undefined) declaration(candidate.value as never)
   }

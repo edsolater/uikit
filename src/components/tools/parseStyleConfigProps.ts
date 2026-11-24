@@ -6,6 +6,7 @@
  * 让组件核心与输入控制只消费一份配置，不承担调用语法转换。
  */
 import { val, type Val } from '@/foundation'
+import { isString } from '@edsolater/fnkit'
 import {
   styleConfigOrigins,
   type StyleConfigFieldOrigin,
@@ -32,7 +33,7 @@ export function parseStyleConfigProps<Props extends object>(
    * 判断属性是否属于仅在调用入口使用的样式别名。
    */
   const isStyleKey = (key: PropertyKey): key is `$${string}` =>
-    typeof key === 'string' && key.startsWith('$') && key !== '$styleConfig'
+    isString(key) && key.startsWith('$') && key !== '$styleConfig'
   /**
    * 取得当前待聚合的属性名，保留动态展开输入的字段形状。
    */
