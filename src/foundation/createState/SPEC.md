@@ -166,6 +166,10 @@ createState 的返回边界提供字段节点，Core 保持值、待办与通知
 
 State 真实成员及插件成员优先于值字段；未知 Symbol 不创建字段节点。字段节点本地 set 只覆盖自身，不写回父对象。本轮不提供字段枚举或父对象字段写回机制。
 
+属性联动仅提供给对象和数组。`items[0]` 是索引对应的 State，`items.length` 是长度 State；对象条目可继续使用 `items[0].label`。这些节点在读取时收集依赖，父数组通过 set 替换后，既有节点继续跟随对应索引和长度。直接修改原数组不会触发 State 写入通知。
+
+字符串等原始值不提供属性联动。字符串长度使用 `val(text).length`，不使用 `text.length`，也不为 JavaScript 临时包装对象建立 State。字段值即使是字符串或数字，字段本身仍是 State，例如 `data.label` 可直接传给组件或参与字符串转换。
+
 ## 接手阅读的入口
 
 [createState()](./tools/createState.ts) 构建新的 [State 实例](./core.ts)。[isState()](./core.ts) 识别实例，[state()](./tools/state.ts) 取得来源对应的实例。构建入口区分函数 compute 的一次构造结果与直接 State／State 数组的持续输入，实例负责写入与读取。接受 Source 的入口直接接收实例，接受 accessor 的入口使用实例的稳定读取函数 `.accessor`。写入登记更新，读取时 State 实例固定本次范围。只有当前范围可以发布完成值。同步读取得到已完成的前缀，切片等待本次范围的最终结果。

@@ -9,6 +9,31 @@ import { isState } from '../core'
 import { defineStatePlugin } from '../plugins/state-plugin'
 import type { StatePluginContext } from '../plugins/state-plugin'
 
+test('数组索引与长度返回稳定 State，条目属性跟随父数组替换', () => {
+  /** 可通过索引继续读取对象字段的数组。 */
+  const items = createState([{ label: '甲' }, { label: '乙' }])
+  /** 后续持续跟随数组位置的条目。 */
+  const item = items[0]
+  /** 后续持续跟随数组长度的节点。 */
+  const length = items.length
+  expect(isState(item)).toBe(true)
+  expect(isState(length)).toBe(true)
+  expect(item).toBe(items[0])
+  expect(length).toBe(items.length)
+  expectTypeOf(item).toMatchTypeOf<State<{ label: string }>>()
+  expectTypeOf(length).toMatchTypeOf<State<number>>()
+  expect(`${item.label}/${length}`).toBe('甲/2')
+  items.set([{ label: '丙' }])
+  expect(`${item.label}/${length}`).toBe('丙/1')
+})
+
+test('字符串长度从原始值读取，不提供长度 State', () => {
+  /** 字符串本身通过 val 消费。 */
+  const text = createState('正文')
+  expect(val(text).length).toBe(2)
+  expectTypeOf<'length' extends keyof typeof text ? true : false>().toEqualTypeOf<false>()
+})
+
 test('一项输入和带选项的两项输入都表达 sideEffect', () => {
   /** 普通值输入。 */
   const direct = createState(7)

@@ -13,7 +13,7 @@ import {
   ComponentIdentityMarkerStructureViewTrigger,
   Text,
 } from '../../..'
-import { state, createState, val } from '@/foundation'
+import { createState, val } from '@/foundation'
 
 /**
  * 显示可操作的计数卡片；查看模式关闭后继续保留当前计数。
@@ -28,7 +28,7 @@ export function StructureViewExample() {
       <Text p>点击右下角开关检查组件边界，再关闭查看以继续操作。</Text>
       <Card label="记录本次操作次数">
         <Flow>
-          <Text>{state(count, value => `已操作 ${value} 次`)}</Text>
+          <Text>{`已操作 ${count} 次`}</Text>
           <Button
             onClick={() => {
               count.set(val(count) + 1)

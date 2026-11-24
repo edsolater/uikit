@@ -20,7 +20,8 @@ type StateValue<S> = S extends StateCore ? Val<S> : S extends (...args: never[])
 type Defaulted<S, D> = Exclude<Val<S>, null | undefined> | Val<ResultValue<D>>
 
 /**
- * 复用已有 State，保留身份与插件。
+ * 复用已有 State，保留身份、插件与属性代理。
+ * 对象可用 data.label，数组可用 items[0] 和 items.length；字符串长度用 val(text).length。
  */
 export function state<S extends StateCore>(input: S): S
 

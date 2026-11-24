@@ -34,20 +34,21 @@ const databaseComponent: KitComponent<{
     propDefinition: databasePropDefinition,
   },
   (props, { name }) => {
-    const columns = () => val(props.columns)
-    const tracks = () => columns().map(column => {
+    /** 列宽共同组成的网格轨道。 */
+    const tracks = () => val(props.columns).map(column => {
       const width = val(column.$width) ?? val(val(props.$styleConfig)?.$defaultItemWidth) ?? 'auto'
       return `fit-content(${widths[width].toCSSString()})`
     }).join(' ') || 'none'
     const captionId = `uikit-database-caption-${captionIds.genID()}`
-    const caption = () => val(props.caption)
+    /** 判断当前说明是否有可呈现内容。 */
     const hasCaption = () => {
-      const content = caption()
+      /** 当前说明的完成值。 */
+      const content = val(props.caption)
       return content != null && typeof content !== 'boolean' && content !== ''
     }
 
     return (
-      <Show when={columns().length > 0}>
+      <Show when={val(props.columns).length > 0}>
         <Piv
           shadowProps={props}
           class={name}
@@ -66,11 +67,11 @@ const databaseComponent: KitComponent<{
                 role: 'caption' as JSX.HTMLAttributes<HTMLDivElement>['role'],
               }}
             >
-              {toJSX(caption())}
+              {toJSX(val(props.caption))}
             </Piv>
           </Show>
           <Piv class="Database-row" htmlProps={{ role: 'row' }}>
-            <For each={columns()}>
+            <For each={val(props.columns)}>
               {column => (
                 <Piv class="Database-header" htmlProps={{ role: 'columnheader' }}>
                   {toJSX(val(column.title))}
@@ -81,7 +82,7 @@ const databaseComponent: KitComponent<{
           <For each={val(props.data)}>
             {(row, index) => (
               <Piv class="Database-row" htmlProps={{ role: 'row' }}>
-                <For each={columns()}>
+                <For each={val(props.columns)}>
                   {column => (
                     <Piv class="Database-cell" htmlProps={{ role: 'cell' }}>
                       {toJSX(column.render(row, index()))}

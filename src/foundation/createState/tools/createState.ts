@@ -145,6 +145,7 @@ export function createState<const T extends readonly StateCore[]>(sideEffect: T)
  * 创建可读写的 State，接受值、Promise、State 或计算函数。
  * 函数按需执行，重复读取复用结果；异步等待期间保留已有完成值。
  * 写入不回写上游，plugin 的成员安装到同一实例。
+ * 对象字段、数组索引和数组 length 可直接取得 State；字符串属性先用 val 读取。
  * @example
  * function Component() {
  *   const count = createState(0) // count 是一个 State<number>

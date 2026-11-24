@@ -5,7 +5,6 @@
  *
  * 选项标题与字段状态属于组件，业务选择规则留给调用方。
  */
-import { state } from '@/foundation'
 import { kit, type KitComponent } from '../../tools/kit'
 import {
   componentName,
@@ -32,7 +31,7 @@ export const Checkbox: KitComponent<{
   },
   (props, { name }) => {
     const id = createFormFieldId(props, crypto.randomUUID())
-    const label = state(props.label)
+    const label = props.label
     return (
       <Piv shadowProps={props} class={name}>
         <Piv

@@ -193,6 +193,14 @@ export class StateCore<T = any> implements PromiseLike<T> {
     return this.#current as T
   }
 
+  /** 自动转换时读取当前值；字符串空值显示 --，数值转换沿用 Number。 */
+  [Symbol.toPrimitive](hint: string): string | number {
+    /** 参与依赖追踪的当前值。 */
+    const value = this._read()
+    if (hint === 'number') return Number(value)
+    return value == null ? '--' : String(value)
+  }
+
   /** 观察已完成的前缀，等待标记随本次待办替换或读端销毁而释放。 */
   #observeCurrentResult(): CompletedResult {
     latest(this.#getTodoSteps)

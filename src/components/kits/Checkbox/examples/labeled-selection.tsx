@@ -6,7 +6,7 @@
  * 让使用者验证选项的点击范围和状态反馈。
  */
 import { Checkbox, Flow, Text } from '@/components'
-import { state, createState } from '@/foundation'
+import { createState, val } from '@/foundation'
 /**
  * 切换确认选项并显示确认状态。
  */
@@ -23,7 +23,7 @@ export function LabeledSelectionExample() {
         }}
       />
       <Text>
-        {state(checked, value => (value ? '核对已确认' : '等待确认核对结果'))}
+        {val(checked) ? '核对已确认' : '等待确认核对结果'}
       </Text>
     </Flow>
   )

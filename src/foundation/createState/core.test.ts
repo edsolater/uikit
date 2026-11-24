@@ -23,6 +23,55 @@ import type { State } from './index'
 import { stateHistoryStack } from './plugins/stateHistoryStack'
 import type { Source } from './source'
 
+test('字符串转换将空值显示为双横杠，保留其他值与同步读取语义', () => {
+  /** 字符串显示与原始值的对照。 */
+  const cases = [
+    [undefined, '--'], [null, '--'], [0, '0'], [false, 'false'],
+    ['', ''], ['正文', '正文'], [12, '12'], [NaN, 'NaN'],
+    [{ unused: 3 }, '[object Object]'], [[1, 2], '1,2'],
+  ] as const
+
+  for (const [value, text] of cases) {
+    /** 接受本次输入的节点。 */
+    const node = createState(value)
+    expect(`${node}`).toBe(text)
+    expect(String(node)).toBe(text)
+    expect(val(node)).toBe(value)
+  }
+  expect(String(val(createState(undefined)))).toBe('undefined')
+  expect(String(val(createState(null)))).toBe('null')
+  expect(Number(createState(null))).toBe(0)
+  expect(Number(createState(undefined))).toBeNaN()
+})
+
+test('属性 State 的字符串转换按需计算一次，并跟随父值更新', () => {
+  /** 检查来源按需执行及重复读取复用。 */
+  const compute = vi.fn(() => ({ unused: 3 }))
+  /** 提供属性节点的父 State。 */
+  const remaining = createState(compute)
+  expect(compute).not.toHaveBeenCalled()
+  expect(`剩余 ${remaining.unused} 项`).toBe('剩余 3 项')
+  expect(`剩余 ${remaining.unused} 项`).toBe('剩余 3 项')
+  expect(compute).toHaveBeenCalledTimes(1)
+  remaining.set({ unused: 5 })
+  expect(`剩余 ${remaining.unused} 项`).toBe('剩余 5 项')
+})
+
+test('自动字符串转换在响应式消费中跟随更新', () => {
+  createRoot(dispose => {
+    /** 接受更新的空值或数字。 */
+    const count = createState<number | undefined>(undefined)
+    /** 收集每次自动转换的显示结果。 */
+    const displayed: string[] = []
+    createRenderEffect(() => `剩余 ${count} 项`, text => { displayed.push(text) })
+    flush()
+    runWithOwner(null, () => count.set(2))
+    flush()
+    expect(displayed).toEqual(['剩余 -- 项', '剩余 2 项'])
+    dispose()
+  })
+})
+
 test('set 保持惰性，手动 collapse 与读取共享一次计算', () => {
   /** 持有待办但尚未消费的节点。 */
   const node = createState(1)

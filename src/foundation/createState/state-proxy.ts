@@ -10,7 +10,7 @@ import { StateCore } from './core'
 import type { Val } from './read'
 import { createState } from './tools/createState'
 
-/** 普通属性对应的 State 类型；实例和插件占用的名称不参与转换。 */
+/** 对象、数组的属性 State；字符串等原始值不提供属性联动，实例和插件成员优先。 */
 type PropertyStates<T, PluginMembers> = T extends object ? {
   [K in keyof T as K extends string | number
     ? K extends keyof StateCore | keyof Object | keyof PluginMembers ? never : K
@@ -29,7 +29,8 @@ const coreMethods = new Set(
 
 /**
  * 让 data.label 直接返回持续跟随父值的 State，可直接传给组件。
- * createState 在返回实例时接入本能力；取得属性节点不求值，val、slice 或组件消费时才计算。
+ * 对象字段、数组索引与 length 均返回 State；字符串长度使用 val(text).length。
+ * createState 返回时接入本能力；取得属性节点或切片不求值，读取或消费切片时才计算。
  * 重复访问复用同一节点；实例和插件已有的成员保持原用途。
  *
  * @example
@@ -39,6 +40,12 @@ const coreMethods = new Set(
  * <Text>{label}</Text> // 组件实际读取时才计算，可随父值更新。
  * data.set({ label: '已完成' })
  * val(label) // '已完成'，此前取得的节点继续跟随。
+ * @example
+ * const items = createState([{ label: '待处理' }])
+ * items[0].label // State<string>，跟随当前索引对应的对象。
+ * items.length // State<number>，跟随数组长度。
+ * const text = createState('正文')
+ * val(text).length // 2；字符串 State 不提供 text.length。
  */
 export function createStateProxy<T>(instance: StateCore<T>): State<T> {
   /** 属性名对应的已创建 State 节点。 */

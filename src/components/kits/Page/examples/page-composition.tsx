@@ -6,7 +6,7 @@
  * 让使用者观察页面阅读范围及独立组件的组织关系。
  */
 import { Button, Card, Flow, Heading, Page, Text, Checkbox } from '../../..'
-import { state, createState } from '@/foundation'
+import { createState, val } from '@/foundation'
 /**
  * 组合页面标题、正文和刷新动作，显示已刷新次数。
  */
@@ -15,7 +15,7 @@ export function PageCompositionExample() {
   const showTitle = createState(true)
   return (
     <Page
-      title={state(showTitle, show => (show ? '项目概览' : undefined))}
+      title={val(showTitle) ? '项目概览' : undefined}
       subtitle="查看当前工作的目标与进展。"
       actions={
         <Button
@@ -33,7 +33,7 @@ export function PageCompositionExample() {
           checked={showTitle}
           onChange={value => showTitle.set(value)}
         />
-        <Text>{state(count, value => '已刷新 ' + value + ' 次')}</Text>
+        <Text>{`已刷新 ${count} 次`}</Text>
         <Card>
           <Flow $col>
             <Heading level={2}>当前目标</Heading>

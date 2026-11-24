@@ -5,7 +5,7 @@
  *
  * 当前以内容之外的浮动按钮呈现，并保持清晰，随时能够关闭查看。
  */
-import { state, createState, val, Show } from '@/foundation'
+import { createState, val, Show } from '@/foundation'
 import { Button } from '../../kits/Button/Button'
 import { StructureViewControl } from './ComponentIdentityMarker'
 import { StructureViewOverlay } from './StructureViewOverlay'
@@ -17,9 +17,6 @@ import './ComponentIdentityMarkerStructureViewTrigger.style'
 export function ComponentIdentityMarkerStructureViewTrigger() {
   let control!: HTMLButtonElement
   const enabled = createState(false)
-  const pressed = state(enabled, current =>
-    current ? ('true' as const) : ('false' as const),
-  )
   return (
     <StructureViewControl value={true}>
       <Button
@@ -29,7 +26,7 @@ export function ComponentIdentityMarkerStructureViewTrigger() {
         domRef={element => {
           control = element
         }}
-        htmlProps={{ 'aria-pressed': pressed }}
+        htmlProps={{ 'aria-pressed': val(enabled) ? 'true' : 'false' }}
         onClick={() => {
           enabled.set(current => !current)
         }}
