@@ -14,6 +14,55 @@
 
 `createRoot` 从渲染入口公开，沿用原生根作用域契约；脱离组件生命周期管理资源时，调用方负责调用其 dispose。`flush` 留在响应式动作入口，测试或宿主需要观察已提交结果时可显式调用，不以此替代业务动作的正常调度。`createComponent` 同样从渲染入口公开，保留组件求值与作用域行为；不建立另一套组件或状态协议。
 
+## 来源渲染
+
+`For` 和 `Show` 从 [flow.ts](./flow.ts) 接收 Source，在渲染边界通过 `val` 读取完成值后交给原生 Solid。组件间继续传来源，不需要先读取成值。它们不额外创建 State，不拥有另一套分支、列表、调度或清理设施。
+
+### 列表来源直接交给 For
+
+```tsx
+import { createState, For } from '@/foundation'
+
+function TaskList() {
+  const items = createState(['核对输入', '完成提交'])
+  // 原来：<For each={val(items)}>{item => <span>{item}</span>}</For>
+  return <For each={items}>{(item, index) => <span>{index()}：{item}</span>}</For>
+}
+```
+
+`each` 接受普通数组及其 Source，也保留 `undefined`、`null`、`false` 空列表输入与 `fallback`。条目作用域、节点身份、索引更新和移除清理全部沿用原生 For：
+
+- 缺省或 `keyed={true}`：回调接收原始条目与索引 accessor。
+- `keyed={false}`：回调接收条目 accessor 与固定索引。
+- `keyed={item => item.id}`：回调接收条目 accessor 与索引 accessor。
+
+### 条件来源直接交给 Show
+
+```tsx
+import { check, createState, Show } from '@/foundation'
+
+function MessagePreview() {
+  const message = createState<string | undefined>('提示正文')
+  const enabled = check(message, text => text !== undefined)
+  return <>
+    {/* 原来：<Show when={val(enabled)}>已开启</Show> */}
+    <Show when={enabled} fallback={<span>未开启</span>}>已开启</Show>
+
+    {/* 缺省模式接收完成值 accessor，truthy 值变更时保留当前子项。 */}
+    <Show when={message}>{text => <span>{text()}</span>}</Show>
+
+    {/* keyed 模式接收完成值，值的身份变更时重新建立子项。 */}
+    <Show when={message} keyed>{text => <span>{text}</span>}</Show>
+  </>
+}
+```
+
+Source 容器不参与真假判断；原生 Show 按 `when` 完成值的 JavaScript 真假选择分支，例如 false、0、空字符串和缺值均选择 fallback。`when`、`each` 自身为 getter 时，每次计算都读取当前来源，因此属性替换为另一个 Source 后继续跟随新来源。未选中的分支不会因为适配层而提前读取。
+
+未就绪 State 或 Promise 输入沿用 [Loading](./createState/SPEC.md#原生异步接入边界) 的原生等待边界，失败沿用 Errored；完成后继续跟随仍然存活的 State 来源。直接 Promise 保持标准 Promise 的完成值语义，包装不会改变 thenable 同化规则。
+
+这两个入口只消费最外层列表或条件来源。有运算、字符串格式化或条件短路时，仍在相应计算边界读取完成值，不能把 Source 对象直接用于 JavaScript 的 `&&`、`!` 或算术运算。
+
 ## 框架导入边界
 
 本目录是 UIKit 与 Solid 运行时之间的唯一接入层。`src/foundation/` 之外的逻辑与业务代码（含示例）不得直接 import 或 export `solid-js`、`@solidjs/web` 及其任何子路径，类型导入同样收口到本目录。上层依据 UIKit 契约取得状态、渲染、生命周期与上下文能力，Foundation 负责与框架真实语义对接。

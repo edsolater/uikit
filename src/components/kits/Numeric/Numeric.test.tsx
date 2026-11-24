@@ -8,7 +8,7 @@ import { Numeric } from './Numeric'
 
 test('固定有效位并响应位数及原值变化', () => {
   const value = createState<number | undefined>(14),
-    digits = createState(3)
+    digits = createState<number | undefined>(3)
   const host = document.createElement('div')
   const dispose = render(
     () => <Numeric value={value} significantDigits={digits} />,
@@ -22,6 +22,9 @@ test('固定有效位并响应位数及原值变化', () => {
     value.set(0.0123456)
     flush()
     expect(host.textContent).toBe('0.01235')
+    digits.set(undefined)
+    flush()
+    expect(host.textContent).toBe('0.0123')
     value.set(undefined)
     flush()
     expect(host.textContent).toBe('/')

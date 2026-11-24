@@ -9,6 +9,7 @@ export * from './createState'
 export * from './createEffect'
 export { createContext, useContext, type Context } from 'solid-js'
 export * from './render'
+export { For, Show } from './flow'
 export type { JSX } from '@solidjs/web'
 export type { Element as JSXElement, Accessor, Component } from 'solid-js'
 export { flush } from 'solid-js'
@@ -23,8 +24,6 @@ export {
 } from 'solid-js'
 
 export {
-  For,
-  Show,
   Loading,
   Errored,
   children,

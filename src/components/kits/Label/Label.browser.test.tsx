@@ -7,6 +7,8 @@ import { Piv } from '@/components/Piv/Piv'
 import { cssRoot } from '@/style-system'
 import { Label } from './Label'
 import type { LabelController } from './Label.prop'
+import { FormField } from '../FormField/FormField'
+import { Input } from '../Input/Input'
 
 let dispose: (() => void) | undefined
 let host: HTMLElement
@@ -22,6 +24,25 @@ afterEach(() => {
   dispose?.()
   host.remove()
   style.remove()
+})
+
+test('显式关联来源缺省时跟随字段身份，恢复缺省后继续跟随', () => {
+  const fieldId = createState('field-first')
+  const explicit = createState<string | undefined>(undefined)
+  dispose = render(
+    () => <FormField id={fieldId}><Label for={explicit}>字段</Label><Input /></FormField>,
+    host,
+  )
+  const label = host.querySelector('label')!
+  expect(label.htmlFor).toBe('field-first')
+  explicit.set('explicit')
+  flush()
+  expect(label.htmlFor).toBe('explicit')
+  explicit.set(undefined)
+  fieldId.set('field-second')
+  flush()
+  expect(label.htmlFor).toBe('field-second')
+  expect(host.querySelector('input')!.id).toBe('field-second')
 })
 
 test('组件ref可改变字段关联并添加和移除缺省提示，集合随实例清理', async () => {

@@ -6,7 +6,8 @@
  * 让数值表达保持一致，同时保留上游数据。
  */
 import { Text } from '../Text/Text'
-import { val } from '@/foundation'
+import { makeSourceable } from '@/foundation'
+import { isFinite } from '@edsolater/fnkit'
 import { kit, type KitComponent } from '../../tools/kit'
 
 import { tabularNum } from '../../plugins/kits/tabular-num/tabular-num'
@@ -26,18 +27,23 @@ export const Numeric: KitComponent<{
 }> = kit(
   { name: componentName, propDefinition: numericPropDefinition },
   (props, { name }) => {
+    const formatted = formatNumber(props.value, props.significantDigits)
     return (
       <Text shadowProps={props} class={name} is={tabularNum()}>
-        {formatNumber(val(props.value), val(props.significantDigits) ?? 3)}
+        {formatted}
       </Text>
     )
   },
 )
 
-function formatNumber(value: number | null | undefined, digits: number) {
-  if (value == null || !Number.isFinite(value)) return '/'
+/** 同步格式化普通数字，未指定有效位数时使用三位。 */
+function rawFormatNumber(value: number | null | undefined, digits = 3) {
+  if (!isFinite(value)) return '/'
   return new Intl.NumberFormat('zh-CN', {
     minimumSignificantDigits: digits,
     maximumSignificantDigits: digits,
   }).format(value)
 }
+
+/** 原值和有效位数均保持来源，格式化结果由 Text 消费。 */
+const formatNumber = makeSourceable(rawFormatNumber)

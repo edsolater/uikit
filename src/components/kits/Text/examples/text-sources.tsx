@@ -6,7 +6,7 @@
  * 让使用者比较文字语义并观察来源更新。
  */
 import { Button, Flow, Heading, Text, type TextController } from '../../..'
-import { createState, val } from '@/foundation'
+import { createState } from '@/foundation'
 import { createRef } from '@/capabilities/createRef'
 
 /**
@@ -32,7 +32,7 @@ export function TextSourcesExample() {
       </Flow>
       <Button
         onClick={() => {
-          count.set(val(count) + 1)
+          count.set(previous => previous + 1)
         }}
       >
         读完一章

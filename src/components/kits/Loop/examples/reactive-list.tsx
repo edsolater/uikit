@@ -6,7 +6,7 @@
  * 让使用者直接观察 Loop 对重复内容的维护。
  */
 import { Button, Loop, Flow, Heading, Text } from '../../..'
-import { createState, val } from '@/foundation'
+import { createState } from '@/foundation'
 
 /**
  * 显示审核队列，可追加条目或清空队列观察空状态。
@@ -19,7 +19,7 @@ export function ReactiveListExample() {
       <Flow>
         <Button
           onClick={() => {
-            items.set([...val(items), `新增检查 ${val(items).length + 1}`])
+            items.set(previous => [...previous, `新增检查 ${previous.length + 1}`])
           }}
         >
           添加检查

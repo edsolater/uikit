@@ -13,7 +13,7 @@ import {
   ComponentIdentityMarkerStructureViewTrigger,
   Text,
 } from '../../..'
-import { createState, val } from '@/foundation'
+import { createState } from '@/foundation'
 
 /**
  * 显示可操作的计数卡片；查看模式关闭后继续保留当前计数。
@@ -31,7 +31,7 @@ export function StructureViewExample() {
           <Text>{`已操作 ${count} 次`}</Text>
           <Button
             onClick={() => {
-              count.set(val(count) + 1)
+              count.set(previous => previous + 1)
             }}
           >
             增加一次

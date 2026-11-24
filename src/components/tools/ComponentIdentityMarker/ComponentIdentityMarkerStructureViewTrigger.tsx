@@ -33,7 +33,7 @@ export function ComponentIdentityMarkerStructureViewTrigger() {
       >
         {val(enabled) ? '关闭组件定位框' : '打开组件定位框'}
       </Button>
-      <Show when={val(enabled)}>
+      <Show when={enabled}>
         <StructureViewOverlay control={control} />
       </Show>
     </StructureViewControl>

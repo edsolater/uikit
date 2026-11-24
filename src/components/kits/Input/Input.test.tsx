@@ -16,6 +16,27 @@ afterEach(() => {
 })
 
 describe('Input', () => {
+  test.each([false, true])('类型来源持续更新并在缺省时回到文字输入，启用控制器：%s', withController => {
+    const type = createState<'text' | 'color' | undefined>(undefined)
+    const host = document.body.appendChild(document.createElement('div'))
+    let controller: InputController | undefined
+    dispose = render(
+      () => withController
+        ? <Input type={type} ref={current => { controller = current }} />
+        : <Input type={type} />,
+      host,
+    )
+    const input = host.querySelector('input')!
+    expect(Boolean(controller)).toBe(withController)
+    expect(input.type).toBe('text')
+    type.set('color')
+    flush()
+    expect(input.type).toBe('color')
+    type.set(undefined)
+    flush()
+    expect(input.type).toBe('text')
+  })
+
   test('组件顶层读取最终有效性，props干预输入并继续跟随上游', () => {
     const invalid = createState(false)
     const host = document.body.appendChild(document.createElement('div'))

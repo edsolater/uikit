@@ -37,10 +37,10 @@ export const Page: KitComponent<{
       <Piv as="main" shadowProps={props} class={name}>
         <Show when={val(props.title) || val(props.subtitle) || props.actions}>
           <Flow $col>
-            <Show when={val(props.title)}>
+            <Show when={props.title}>
               <Heading level={1}>{props.title}</Heading>
             </Show>
-            <Show when={val(props.subtitle)}>
+            <Show when={props.subtitle}>
               <Text p>{props.subtitle}</Text>
             </Show>
             <Flow>{props.actions}</Flow>

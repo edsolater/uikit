@@ -71,7 +71,7 @@ const databaseComponent: KitComponent<{
             </Piv>
           </Show>
           <Piv class="Database-row" htmlProps={{ role: 'row' }}>
-            <For each={val(props.columns)}>
+            <For each={props.columns}>
               {column => (
                 <Piv class="Database-header" htmlProps={{ role: 'columnheader' }}>
                   {toJSX(val(column.title))}
@@ -79,10 +79,10 @@ const databaseComponent: KitComponent<{
               )}
             </For>
           </Piv>
-          <For each={val(props.data)}>
+          <For each={props.data}>
             {(row, index) => (
               <Piv class="Database-row" htmlProps={{ role: 'row' }}>
-                <For each={val(props.columns)}>
+                <For each={props.columns}>
                   {column => (
                     <Piv class="Database-cell" htmlProps={{ role: 'cell' }}>
                       {toJSX(column.render(row, index()))}

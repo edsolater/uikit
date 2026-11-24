@@ -64,7 +64,7 @@ const tableComponent: KitComponent<{
         <Piv as="table">
           <Piv as="thead">
             <Piv as="tr">
-              <For each={val(columnKeys)}>
+              <For each={columnKeys}>
                 {columnKey => {
                   // 列结构保持稳定，渲染器替换在内容消费时读取。
                   const headContent = () => {
@@ -82,10 +82,10 @@ const tableComponent: KitComponent<{
             </Piv>
           </Piv>
           <Piv as="tbody">
-            <For each={val(props.data)}>
+            <For each={props.data}>
               {(row, index) => (
                 <Piv as="tr">
-                  <For each={val(columnKeys)}>
+                  <For each={columnKeys}>
                     {columnKey => {
                       // 同一行列的内容持续读取当前渲染器，保留 key 与值的分发关联。
                       const cellContent = () => {

@@ -5,7 +5,7 @@
  *
  * 让业务拥有数据来源，组件统一维护候选交互和原生选择语义。
  */
-import { makeSourceable, createState, For, Show, val } from '@/foundation'
+import { check, makeSourceable, createState, For, Show, val } from '@/foundation'
 import { kit, type KitComponent } from '../../tools/kit'
 import {
   componentName,
@@ -40,6 +40,7 @@ export const SelectInput: KitComponent<{
     const searchText = createState(''),
       isEditing = createState(false),
       activeOptionIndex = createState(0)
+    const isNotEditing = check(isEditing, false)
     // 查询结果变化后，所有交互与无障碍声明共用当前仍存在的活动项。
     const currentOptionIndex = resolveOptionIndex(props.options, activeOptionIndex)
     let inputElement: HTMLInputElement
@@ -150,7 +151,7 @@ export const SelectInput: KitComponent<{
               },
             }}
           />
-          <Show when={!val(isEditing)}>
+          <Show when={isNotEditing}>
             <For each={(val(props.tags) ?? []).slice(0, 3)}>
               {tag => (
                 <Piv
@@ -170,10 +171,10 @@ export const SelectInput: KitComponent<{
           id={optionsId}
           htmlProps={{ role: 'listbox' }}
         >
-          <Show when={val(props.message)}>
+          <Show when={props.message}>
             {message => <Piv class="SelectInput-message">{message()}</Piv>}
           </Show>
-          <For each={val(props.options)}>
+          <For each={props.options}>
             {(option, index) => (
               <Piv
                 as="button"

@@ -6,7 +6,7 @@
  * 让字段标题和其他界面都能组合相同的帮助组件。
  */
 import { Piv } from '../../Piv/Piv'
-import { withDefault, val } from '@/foundation'
+import { withDefault } from '@/foundation'
 
 import { tooltip } from '../../plugins/kits/tooltip/tooltip'
 import { kit, type KitComponent } from '../../tools/kit'
@@ -32,6 +32,7 @@ export const Help: KitComponent<{
   },
   (props, { name }) => {
     const label = withDefault(props.label, '帮助说明')
+    const trigger = withDefault(props.trigger, '?')
     return (
       <Piv
         shadowProps={props}
@@ -41,7 +42,7 @@ export const Help: KitComponent<{
         label={label}
         htmlProps={{ type: 'button' }}
       >
-        {val(props.trigger) ?? '?'}
+        {trigger}
       </Piv>
     )
   },
