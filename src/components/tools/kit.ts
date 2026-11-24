@@ -11,6 +11,7 @@ import {
   createRenderEffect,
   onCleanup,
   type JSX,
+  type JSXElement,
   type Source,
   type Val,
 } from '@/foundation'
@@ -77,14 +78,15 @@ type KitPropsDefaults = {
   domTag: 'div'
 }
 
-/** 组件公共输入；可按名称独立选择样式契约、控制器和原生标签。 */
-export type KitProps<Config extends KitPropsConfig = {}> = PivProps<
+/** 组件公共输入；可独立选择样式契约、控制器和原生标签。Kit 的通用子内容沿用 JSX 契约。 */
+export type KitProps<Config extends KitPropsConfig = {}> = Omit<PivProps<
   'domTag' extends keyof Config
     ? NonNullable<Config['domTag']> extends never
       ? KitPropsDefaults['domTag']
       : NonNullable<Config['domTag']>
     : KitPropsDefaults['domTag']
-> &
+>, 'children'> &
+  { children?: Source<JSXElement> } &
   ComponentIdentityMarkerDisplayProps &
   KitStyleConfigProps<
     '$styleConfig' extends keyof Config

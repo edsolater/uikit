@@ -9,7 +9,7 @@ import { state, For, val } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import { kit, type KitComponent } from '../../tools/kit'
 
-import { toJSX, type JSXable } from '../../tools/toJSX'
+import type { JSXable } from '../../tools/toJSX'
 import { bindStyleConfig } from '../../tools/styleConfig'
 
 import {
@@ -70,7 +70,7 @@ const tableComponent: KitComponent<{
                   const headContent = () => {
                     const renderHead = props.renderParts?.tableHead?.[columnKey] as
                       ((key: PropertyKey) => JSXable) | undefined
-                    return toJSX(renderHead?.(columnKey) ?? columnKey)
+                    return renderHead?.(columnKey) ?? columnKey
                   }
                   return (
                     <Piv as="th" shadowProps={bindCellStyle(columnKey)}>
@@ -101,9 +101,8 @@ const tableComponent: KitComponent<{
                               index: number,
                             ) => JSXable)
                           | undefined
-                        const content = renderCell?.(row[columnKey], columnKey, row, index())
+                        return renderCell?.(row[columnKey], columnKey, row, index())
                           ?? (row[columnKey] as JSXable)
-                        return toJSX(content)
                       }
                       return (
                         <Piv

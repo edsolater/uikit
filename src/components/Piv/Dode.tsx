@@ -36,6 +36,7 @@ import {
 } from './on/event-declarations'
 import { consumeEventListeners } from './on/event-listeners'
 import { consumeDomRefs, type PivDomRef } from './domRef'
+import { normalizeJSXValue, type JSXable } from '../tools/toJSX'
 
 /** 底层 DOM 声明契约；Piv 组合该契约，不重复定义或解析字段。 */
 export type DodeDOMProps<Tag extends PivTag = 'div'> = {
@@ -59,8 +60,8 @@ export type DodeDOMProps<Tag extends PivTag = 'div'> = {
   on?: EventListeners
   /** 初始化字段后取得真实 DOM 的命令式入口。 */
   domRef?: PivDomRef<Tag>
-  /** 普通 JSX 或整体可替换的 Source。 */
-  children?: Source<JSXElement>
+  /** 普通 JSX、bigint、symbol 或整体可替换的 Source。 */
+  children?: Source<JSXElement | JSXable>
 }
 
 /**
@@ -173,7 +174,7 @@ function createDodeElement<Tag extends PivTag>(
             createComponent(ElementDeclarationsContext, {
               value: [],
               get children() {
-                return val(props.children)
+                return normalizeJSXValue(val(props.children))
               },
             }),
           )

@@ -215,7 +215,7 @@ export {
   type TooltipController,
 } from './plugins/kits/tooltip/tooltip'
 export * from './tools/defaultProps'
-export * from './tools/toJSX'
+export { toJSX, type JSXable } from './tools/toJSX'
 export * from './tools/type'
 
 export { Grid } from './kits/Grid/Grid'

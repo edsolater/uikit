@@ -29,6 +29,28 @@ import type { PivTag } from './domMap'
 import { mergePivProps } from './plugin/mergePivProps'
 
 describe('Piv 生命周期', () => {
+  test('直接渲染特殊子内容来源，更新为空时撤下内容', () => {
+    const host = document.createElement('div')
+    const node = document.createElement('span')
+    node.textContent = '原节点'
+    const content = createState<bigint | symbol | HTMLSpanElement[] | undefined>(12n)
+    const dispose = render(() => <Piv>{content}</Piv>, host)
+    try {
+      expect(host.textContent).toBe('12')
+      content.set(Symbol('说明'))
+      flush()
+      expect(host.textContent).toBe('Symbol(说明)')
+      content.set([node])
+      flush()
+      expect(host.firstElementChild?.firstChild).toBe(node)
+      content.set(undefined)
+      flush()
+      expect(host.firstElementChild?.childNodes).toHaveLength(0)
+    } finally {
+      dispose()
+    }
+  })
+
   test('shadowProps 的 as 按来源优先级确定，首次创建后标签保持固定', () => {
     const host = document.createElement('div')
     const tag = createState<'button' | 'a' | undefined>(undefined)

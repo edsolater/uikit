@@ -3,7 +3,6 @@ import { IdGenerator, isBoolean } from '@edsolater/fnkit'
 import { check, For, Show, state, val, type JSX } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import { kit, type KitComponent } from '../../tools/kit'
-import { toJSX } from '../../tools/toJSX'
 import {
   componentName,
   databasePropDefinition,
@@ -67,14 +66,14 @@ const databaseComponent: KitComponent<{
                 role: 'caption' as JSX.HTMLAttributes<HTMLDivElement>['role'],
               }}
             >
-              {toJSX(props.caption)}
+              {props.caption}
             </Piv>
           </Show>
           <Piv class="Database-row" htmlProps={{ role: 'row' }}>
             <For each={props.columns}>
               {column => (
                 <Piv class="Database-header" htmlProps={{ role: 'columnheader' }}>
-                  {toJSX(column.title)}
+                  {column.title}
                 </Piv>
               )}
             </For>
@@ -85,7 +84,7 @@ const databaseComponent: KitComponent<{
                 <For each={props.columns}>
                   {column => (
                     <Piv class="Database-cell" htmlProps={{ role: 'cell' }}>
-                      {toJSX(column.render(row, index()))}
+                      {column.render(row, index())}
                     </Piv>
                   )}
                 </For>

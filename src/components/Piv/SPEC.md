@@ -79,7 +79,7 @@ domRef 取得已提交初始字段的真实元素；mount 后可以观察已插�
 domRef 首次创建时调用，显隐不重复接入；声明被移除或所属存活作用域退出时执行回调返回的清理。
 `domProxy` 消费者在首次节点就绪后接入资源，按各自所属作用域清理；操作晚于清理的时序缺口见 [Task 与 result Plan](../../../../fnkit/docs/plans/261108_Task与Result执行.md)。
 
-当前 children 懒求值。
+children 在 Dode 插入 DOM 前惰性读取。Piv 可以直接传入 JSX、bigint、symbol 或其 Source。整体完成值为 bigint 或 symbol 时，Dode 将它转为文本。空值、数组及原有 JSX 交给渲染器处理。例如 `<Piv>{props.caption}</Piv>` 可直接接收说明来源。
 整体可替换的 children Source 保持响应式更新；children 字段退出时既释放计算，也撤下已经插入的子内容。
 input、textarea、img、iframe 沿现有模板不插入 children。
 
