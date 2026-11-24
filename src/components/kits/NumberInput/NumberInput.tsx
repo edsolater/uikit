@@ -103,7 +103,7 @@ export const NumberInput: KitComponent<{
       return { text: current && !replaced ? current.raw : source, replaced }
     })
     /** 拖动期间以预览覆盖编辑内容。 */
-    const displayText = state(() => val(preview) ?? val(editor).text)
+    const displayText = withDefault(preview, editor.text)
 
     /**
      * 持续读取滑块开关，省略或返回 undefined 时沿用默认开启。

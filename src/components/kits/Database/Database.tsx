@@ -67,14 +67,14 @@ const databaseComponent: KitComponent<{
                 role: 'caption' as JSX.HTMLAttributes<HTMLDivElement>['role'],
               }}
             >
-              {toJSX(val(props.caption))}
+              {toJSX(props.caption)}
             </Piv>
           </Show>
           <Piv class="Database-row" htmlProps={{ role: 'row' }}>
             <For each={props.columns}>
               {column => (
                 <Piv class="Database-header" htmlProps={{ role: 'columnheader' }}>
-                  {toJSX(val(column.title))}
+                  {toJSX(column.title)}
                 </Piv>
               )}
             </For>

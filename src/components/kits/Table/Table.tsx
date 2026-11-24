@@ -70,7 +70,7 @@ const tableComponent: KitComponent<{
                   const headContent = () => {
                     const renderHead = props.renderParts?.tableHead?.[columnKey] as
                       ((key: PropertyKey) => JSXable) | undefined
-                    return toJSX(val(renderHead?.(columnKey) ?? columnKey))
+                    return toJSX(renderHead?.(columnKey) ?? columnKey)
                   }
                   return (
                     <Piv as="th" shadowProps={bindCellStyle(columnKey)}>
@@ -101,7 +101,7 @@ const tableComponent: KitComponent<{
                           | undefined
                         const content = renderCell?.(row[columnKey], columnKey, row, index())
                           ?? (row[columnKey] as JSXable)
-                        return toJSX(val(content))
+                        return toJSX(content)
                       }
                       return (
                         <Piv

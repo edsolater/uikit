@@ -7,7 +7,7 @@
  */
 import { expect, test } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { render } from '@/foundation'
+import { createState, render } from '@/foundation'
 import { Details } from './Details'
 
 test('摘要保留原生键盘展开行为', async () => {
@@ -30,6 +30,25 @@ test('摘要保留原生键盘展开行为', async () => {
     closedDetails!.querySelector('summary')!.focus()
     await userEvent.keyboard('{Enter}')
     await expect.poll(() => closedDetails!.open).toBe(true)
+  } finally {
+    dispose()
+    host.remove()
+  }
+})
+
+test('展开来源更新并在缺值时恢复默认展开', async () => {
+  const open = createState<boolean | undefined>(false)
+  const host = document.body.appendChild(document.createElement('div'))
+  const dispose = render(() => <Details summary="详情" open={open}>内容</Details>, host)
+  try {
+    const details = host.querySelector('details')!
+    expect(details.open).toBe(false)
+    open.set(true)
+    await expect.poll(() => details.open).toBe(true)
+    open.set(false)
+    await expect.poll(() => details.open).toBe(false)
+    open.set(undefined)
+    await expect.poll(() => details.open).toBe(true)
   } finally {
     dispose()
     host.remove()
