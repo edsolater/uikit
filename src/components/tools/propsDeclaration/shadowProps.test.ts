@@ -8,6 +8,52 @@ import { createPropsController } from '../propDefinition'
 import { pivPropAccumulation } from '../../Piv/plugin/mergePivProps'
 
 describe('逐层声明消费', () => {
+  test('普通来源保持身份与惰性，缺省字段随声明新增、替换和删除更新', () => {
+    let reads = 0
+    const scope = createRoot(dispose => {
+      const supplied = createState<Record<string, unknown>>({})
+      const declaration = createPropsDeclaration({
+        get shadowProps() { return val(supplied) },
+      }, { needsSource: key => key === 'value' }).markUsedOnRead()
+      const source = Reflect.get(declaration, 'value')
+      return { supplied, declaration, source, dispose }
+    })
+    try {
+      expect(Reflect.get(scope.declaration, 'value')).toBe(scope.source)
+      expect(val(scope.source)).toBeUndefined()
+      scope.supplied.set({ get value() { reads++; return '初值' } })
+      flush()
+      expect(reads).toBe(0)
+      expect(val(scope.source)).toBe('初值')
+      scope.supplied.set({ value: '替换值' })
+      flush()
+      expect(Reflect.get(scope.declaration, 'value')).toBe(scope.source)
+      expect(val(scope.source)).toBe('替换值')
+      scope.supplied.set({})
+      flush()
+      expect(val(scope.source)).toBeUndefined()
+      expect('value' in scope.declaration).toBe(false)
+    } finally { scope.dispose() }
+  })
+
+  test('普通来源延迟求值仍遵守跨层认领，函数字段保持数据身份', () =>
+    createRoot(dispose => {
+      let calls = 0
+      const callback = () => ++calls
+      const parent = createPropsDeclaration({ value: callback }, {
+        needsSource: key => key === 'value',
+      }).markUsedOnRead()
+      const child = createPropsDeclaration({ shadowProps: parent }, {
+        needsSource: key => key === 'value',
+      }).markUsedOnRead()
+      const source = Reflect.get(child, 'value')
+      expect(Reflect.get(child, 'value')).toBe(source)
+      expect(parent.value).toBeUndefined()
+      expect(val(source)).toBe(callback)
+      expect(calls).toBe(0)
+      dispose()
+    }))
+
   test('输入声明查询区分本层Controller写入，上层交付后仍是下层输入', () => {
     const { props, directed, dispose } = createRoot(dispose => {
       const declaration = createPropsDeclaration<{ disabled?: boolean }>({})

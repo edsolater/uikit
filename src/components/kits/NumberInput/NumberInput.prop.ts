@@ -38,7 +38,7 @@ export type NumberInputProps = KitProps<{ controller: NumberInputController }> &
   /** 使用原始数字串进行额外验证的正则。 */
   pattern?: Source<RegExp | undefined>
   /** 结合数字与原始文本执行额外验证。 */
-  acceptValue?: (value: number, text: string) => boolean
+  acceptValue?: Source<((value: number, text: string) => boolean) | undefined>
   /** 默认显示背景进度且允许在输入框上拖动，显式 false 时关闭。 */
   showSlider?: Source<boolean | undefined>
   /** 空串是否欠缺必填内容。 */
@@ -50,14 +50,14 @@ export type NumberInputProps = KitProps<{ controller: NumberInputController }> &
   /** 接收真实数字输入节点。 */
   inputRef?: (input: HTMLInputElement) => void
   /** 仅改变未聚焦时显示的数字串。 */
-  formatValue?: (value: string) => string
+  formatValue?: Source<((value: string) => string) | undefined>
   /** 取得用户编辑值与当前有效性，由调用方决定是否写回来源。 */
   onInput: (value: string, valid: boolean) => void
   /** 取得通过校验并完成提交的数字串。 */
   onCommit?: (value: string) => void
 }
 
-/** 数字值保留 Source，派生消费者读取其余配置的当前值。 */
+/** 直接消费的值与校验、格式化配置保留来源，回调函数作为数据交给业务动作。 */
 const numberInputOwnPropDefinition = {
   size: 'source',
   value: 'source',
@@ -68,14 +68,14 @@ const numberInputOwnPropDefinition = {
   mode: 'tracked-value',
   step: 'tracked-value',
   inputStep: 'source',
-  pattern: 'tracked-value',
-  acceptValue: 'only-through-prop',
+  pattern: 'source',
+  acceptValue: 'source',
   showSlider: 'source',
   required: 'source',
   disabled: 'source',
   commitOnBlur: 'tracked-value',
   inputRef: 'only-through-prop',
-  formatValue: 'only-through-prop',
+  formatValue: 'source',
   onInput: 'only-through-prop',
   onCommit: 'only-through-prop',
 } as const
@@ -89,7 +89,7 @@ export const numberInputPropDefinition: NumberInputPropDefinition = {
   ...numberInputOwnPropDefinition,
 }
 
-/** 修改当前实例的输入声明，写入不回传调用者的 State。 */
+/** 修改当前实例的输入声明，写入不回传调用者的 State；校验与格式化函数可随配置替换。 */
 export type NumberInputController = KitController<{
   props: NumberInputProps
   propDefinition: NumberInputPropDefinition

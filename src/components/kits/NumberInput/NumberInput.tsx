@@ -5,14 +5,27 @@
  *
  * 让调用方直接持有业务值，浏览器持有原生编辑串和表单有效性。
  */
-import { createEffect, createState, state, val, withDefault } from '@/foundation'
+import { createEffect, createState, state, val, withDefault, type Val } from '@/foundation'
 import { isFinite } from '@edsolater/fnkit'
 import { Piv } from '../../Piv/Piv'
 import { kit, type KitComponent } from '../../tools/kit'
 import { dragGesture, type DragGestureSample } from '../../plugins/kits/dragGesture/dragGesture'
 import { createFormFieldId, useFormFieldId } from '../FormField/FormField'
-import { componentName, numberInputPropDefinition, type NumberInputController, type NumberInputProps } from './NumberInput.prop'
-import { acceptsNumberText, normalizeNumberInput, numberInputBounds, numberInputPrecisionStep, numberInputSliderBounds, numberInputStep, sliderPosition } from './numeric-control'
+import {
+  componentName,
+  numberInputPropDefinition,
+  type NumberInputController,
+  type NumberInputProps,
+} from './NumberInput.prop'
+import {
+  acceptsNumberText,
+  normalizeNumberInput,
+  numberInputBounds,
+  numberInputPrecisionStep,
+  numberInputSliderBounds,
+  numberInputStep,
+  sliderPosition,
+} from './numeric-control'
 import './NumberInput.style'
 
 /** 当前拖动段的数值和位移基准。 */
@@ -70,13 +83,15 @@ export const NumberInput: KitComponent<{
     /** 手动输入时使用的实际验证范围。 */
     const bounds = state(() => numberInputBounds(val(props.mode), val(props.min), val(props.max)))
     /** 背景展示和调值共同使用的范围。 */
-    const sliderBounds = state(() => numberInputSliderBounds(val(props.mode), val(bounds), val(props.sliderMin), val(props.sliderMax)))
+    const sliderBounds = state(() =>
+      numberInputSliderBounds(val(props.mode), val(bounds), val(props.sliderMin), val(props.sliderMax)),
+    )
 
     /**
      * 启用词法验证时保留原文，其余值按交互步长归一精度。
      */
     const normalize = (value: string) =>
-      val(props.mode) || val(props.pattern) || props.acceptValue
+      val(props.mode) || val(props.pattern) || val(props.acceptValue)
         ? value
         : normalizeNumberInput(value, numberInputPrecisionStep(val(props.step)))
 
@@ -93,7 +108,7 @@ export const NumberInput: KitComponent<{
     /**
      * 持续读取滑块开关，省略或返回 undefined 时沿用默认开启。
      */
-    const showSlider = withDefault(() => props.showSlider, true)
+    const showSlider = withDefault(props.showSlider, true)
 
     /**
      * 输出背景填充比例；展示裁剪不回写输入值。
@@ -110,32 +125,22 @@ export const NumberInput: KitComponent<{
     /**
      * 按实际原文重新验证，自定义规则与浏览器原生规则共同生效。
      */
-    const setValidity = (element: HTMLInputElement, text: string, pattern: RegExp | undefined, accept: NumberInputProps['acceptValue']) => {
-      element.setCustomValidity(
-        acceptsNumberText(text, pattern, accept) ? '' : '请输入符合要求的数值',
-      )
+    const setValidity = (
+      element: HTMLInputElement,
+      text: string,
+      pattern: RegExp | undefined,
+      accept: Val<NumberInputProps['acceptValue']>,
+    ) => {
+      element.setCustomValidity(acceptsNumberText(text, pattern, accept) ? '' : '请输入符合要求的数值')
     }
 
-    // 真实节点挂载后同步文本和验证；动态函数引用也在计算阶段消费。
+    // Effect 读取各来源，真实节点挂载后由动作同步文本和校验。
     createEffect(
-      () => {
-        const element = val(input)
-        if (!element) return undefined
-        return {
-          element,
-          text: val(displayText),
-          replaced: val(editor).replaced,
-          editing: val(focused),
-          format: props.formatValue,
-          pattern: val(props.pattern),
-          accept: props.acceptValue,
-        }
-      },
-      (update) => {
-        if (!update) return
-        const { element, text, replaced, editing, format, pattern, accept } = update
-        if (replaced) draft.set(undefined)
-        const visible = editing ? text : format?.(text) ?? text
+      [input, displayText, editor, focused, props.formatValue, props.pattern, props.acceptValue],
+      ([element, text, currentEditor, editing, format, pattern, accept]) => {
+        if (!element) return
+        if (currentEditor.replaced) draft.set(undefined)
+        const visible = editing ? text : (format?.(text) ?? text)
         if (element.value !== visible) element.value = visible
         setValidity(element, editing ? element.value : text, pattern, accept)
       },
@@ -153,7 +158,7 @@ export const NumberInput: KitComponent<{
      */
     const publish = (element: HTMLInputElement, text: string) => {
       rememberDraft(element.value, text)
-      setValidity(element, element.value, val(props.pattern), props.acceptValue)
+      setValidity(element, element.value, val(props.pattern), val(props.acceptValue))
       props.onInput(text, element.validity.valid)
     }
 
@@ -162,7 +167,7 @@ export const NumberInput: KitComponent<{
      */
     const commit = (element: HTMLInputElement, alreadyPublished = false) => {
       const original = element.value
-      setValidity(element, original, val(props.pattern), props.acceptValue)
+      setValidity(element, original, val(props.pattern), val(props.acceptValue))
       if (!element.reportValidity()) return
       const normalized = normalize(original)
       const text = Number(normalized) === element.valueAsNumber ? normalized : original
@@ -222,11 +227,21 @@ export const NumberInput: KitComponent<{
       if (drag.value === undefined) {
         const surface = element.getBoundingClientRect()
         const ratio = (event.clientX - surface.left) / surface.width
-        next = ratio <= 0 ? minimum : ratio >= 1 ? maximum : minimum + Math.round((ratio * (maximum - minimum)) / increment) * increment
+        next =
+          ratio <= 0
+            ? minimum
+            : ratio >= 1
+              ? maximum
+              : minimum + Math.round((ratio * (maximum - minimum)) / increment) * increment
       } else {
         next = drag.value + Math.round(distance / 8) * increment
       }
-      preview.set(normalizeNumberInput(String(Math.max(minimum, Math.min(maximum, next))), numberInputPrecisionStep(val(props.step))))
+      preview.set(
+        normalizeNumberInput(
+          String(Math.max(minimum, Math.min(maximum, next))),
+          numberInputPrecisionStep(val(props.step)),
+        ),
+      )
     }
 
     /**
@@ -245,7 +260,7 @@ export const NumberInput: KitComponent<{
         commit(element, true)
       } else if (text !== undefined) {
         element.value = val(displayText)
-        setValidity(element, element.value, val(props.pattern), props.acceptValue)
+        setValidity(element, element.value, val(props.pattern), val(props.acceptValue))
       }
       if (document.activeElement === element) moveCaretToEnd(element)
     }
@@ -275,7 +290,10 @@ export const NumberInput: KitComponent<{
       const value = element.valueAsNumber
       const base = isFinite(value) ? value : isFinite(minimum) ? minimum : 0
       const next = base + direction * numberInputStep(step, event, Boolean(val(props.mode)))
-      element.value = normalizeNumberInput(String(Math.max(minimum, Math.min(maximum, next))), numberInputPrecisionStep(step))
+      element.value = normalizeNumberInput(
+        String(Math.max(minimum, Math.min(maximum, next))),
+        numberInputPrecisionStep(step),
+      )
       publish(element, element.value)
     }
 
@@ -307,7 +325,9 @@ export const NumberInput: KitComponent<{
         if (event.target === element) {
           // 浏览器会在事件分发后执行原生 number 步进，暂时让它跳过当前输入。
           element.readOnly = true
-          setTimeout(() => { element.readOnly = drag !== undefined }, 0)
+          setTimeout(() => {
+            element.readOnly = drag !== undefined
+          }, 0)
         }
         return
       }
@@ -321,13 +341,25 @@ export const NumberInput: KitComponent<{
         shadowProps={props}
         class={name}
         label={undefined}
-        style={{ get '--number-input-progress'() { return progress() } }}
+        style={{
+          get '--number-input-progress'() {
+            return progress()
+          },
+        }}
         htmlProps={{
           'data-uikit-number-input': '',
-          get 'data-number-size'() { return props.size },
-          get 'data-number-slider'() { return val(showSlider) },
-          get 'data-number-negative'() { return val(props.mode) === 'negative' },
-          get 'data-number-disabled'() { return props.disabled },
+          get 'data-number-size'() {
+            return props.size
+          },
+          get 'data-number-slider'() {
+            return val(showSlider)
+          },
+          get 'data-number-negative'() {
+            return val(props.mode) === 'negative'
+          },
+          get 'data-number-disabled'() {
+            return props.disabled
+          },
         }}
         on={{
           wheel: { passive: false, callback: ({ event, element }) => handleWheel(event, element as HTMLElement) },
@@ -340,23 +372,31 @@ export const NumberInput: KitComponent<{
           id={id}
           is={scrub}
           htmlProps={{
-            type: 'number',
+            'type': 'number',
             'attr:min': bounds.minimum,
             'attr:max': bounds.maximum,
-            get step() {
-              return val(props.mode) ? 1 : val(props.inputStep) ?? Number((numberInputStep(val(props.step)) / 10).toPrecision(12))
+            get 'step'() {
+              return val(props.mode)
+                ? 1
+                : (val(props.inputStep) ?? Number((numberInputStep(val(props.step)) / 10).toPrecision(12)))
             },
-            get required() { return props.required },
-            get disabled() { return props.disabled },
+            get 'required'() {
+              return props.required
+            },
+            get 'disabled'() {
+              return props.disabled
+            },
           }}
           domRef={[
-            (element: HTMLInputElement) => { input.set(element) },
+            (element: HTMLInputElement) => {
+              input.set(element)
+            },
             props.inputRef,
           ]}
           on={{
             focus: ({ element }) => {
               focused.set(true)
-              if (props.formatValue) (element as HTMLInputElement).value = val(displayText)
+              if (val(props.formatValue)) (element as HTMLInputElement).value = val(displayText)
             },
             input: ({ element }) => {
               skipBlurCommit = false
@@ -370,7 +410,10 @@ export const NumberInput: KitComponent<{
               draft.set(undefined)
               focused.set(false)
             },
-            keydown: { passive: false, callback: ({ event, element }) => handleKey(event, element as HTMLInputElement) },
+            keydown: {
+              passive: false,
+              callback: ({ event, element }) => handleKey(event, element as HTMLInputElement),
+            },
           }}
         />
       </Piv>

@@ -1,5 +1,5 @@
 /** 在内容频繁变化时保持信息单元的阅读位置。 */
-import { createEffect, createState, val } from '@/foundation'
+import { createEffect, createState, state, val } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import { kit, type KitComponent } from '../../tools/kit'
 import {
@@ -33,17 +33,12 @@ export const Stat: KitComponent<{
     let currentWidthBucket: number | undefined
     let measured = false
 
+    /** 只有持久化位置需要等待内容就绪，无位置时不消费该异步来源。 */
+    const measurementReady = state(() => val(props.heightKey) ? props.ready : undefined)
+
     createEffect(
-      () => {
-        const heightKey = val(props.heightKey)
-        return {
-          element: val(content),
-          heightKey,
-          ready: heightKey ? val(props.ready) : undefined,
-          fitContent: heightKey ? val(props.fitContent) : undefined,
-        }
-      },
-      ({ element, heightKey, ready, fitContent }) => {
+      [content, props.heightKey, measurementReady, props.fitContent],
+      ([element, heightKey, ready, fitContent]) => {
         if (!element || fitContent) return
         if (heightKey !== currentKey) {
           currentKey = heightKey

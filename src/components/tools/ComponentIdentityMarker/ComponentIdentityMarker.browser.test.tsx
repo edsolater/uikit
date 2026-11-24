@@ -248,7 +248,7 @@ describe('组件结构查看', () => {
               <Table data={[{ 名称: '记录' }]} />
               <Button is={popoverTrigger}>补充</Button>
               <Card is={popoverBody}>浮层正文</Card>
-              <Loop each={() => ['一项']}>{item => <p>{item}</p>}</Loop>
+              <Loop each={['一项']}>{item => <p>{item}</p>}</Loop>
             </Article>
           </Card>
           <ComponentIdentityMarkerStructureViewTrigger />

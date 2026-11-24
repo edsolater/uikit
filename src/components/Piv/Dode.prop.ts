@@ -18,5 +18,6 @@ export const dodeDOMPropsDefinition = {
   htmlProps: 'source',
   on: 'tracked-value',
   domRef: 'tracked-value',
-  children: 'source',
+  // JSX 内容在实际渲染处读取，保留内部 Provider 对子组件创建的上下文。
+  children: 'tracked-value',
 } satisfies PropsDefinition<DodeDOMProps>

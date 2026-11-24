@@ -12,7 +12,7 @@ import {
   type KitController,
   type KitInputProps,
 } from '../../tools/kit'
-import type { Accessor, JSX } from '@/foundation'
+import type { Accessor, JSX, Source } from '@/foundation'
 import type { ControllerRegistry } from '../../tools/controllerRegistry'
 
 /** 组件统一身份，供创建声明和样式关联引用。 */
@@ -23,14 +23,14 @@ export type LoopProps<Item> = Omit<
   KitProps<{ controller: LoopController<Item> }>,
   'children'
 > & {
-  each: Accessor<Item[]>
+  each: Source<Item[]>
   fallback?: JSX.Element
   children: (item: Item, index: Accessor<number>) => JSX.Element
 }
 
 /** 组件自有输入的读取方式。 */
 const loopOwnPropDefinition = {
-  each: 'tracked-value',
+  each: 'source',
   children: 'only-through-prop',
   fallback: 'untracked-value',
 } as const

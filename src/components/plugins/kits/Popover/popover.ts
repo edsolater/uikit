@@ -377,7 +377,7 @@ function popoverBodyCore({
   // 首个完成的来源值只决定一次初始状态，不响应后续变化。
   let initialized = false
   createEffect(
-    () => val(options.defaultOpen),
+    options.defaultOpen,
     open => {
       if (initialized) return
       initialized = true

@@ -5,7 +5,7 @@ import { cssRoot } from '@/style-system'
 import { createIndexedDBStore } from '@/capabilities/IndexedDB/createIndexedDBStore'
 import { Stat } from './Stat'
 
-test('Stat 记住自然内容峰值，fitContent 随内容收放，重挂重新测量', async () => {
+test('Stat 无持久化位置时不等待 ready，记住高度峰值并随 fitContent 收放', async () => {
   const host = document.body.appendChild(document.createElement('div'))
   const style = document.head.appendChild(document.createElement('style'))
   style.id = 'css-root'
@@ -13,8 +13,10 @@ test('Stat 记住自然内容峰值，fitContent 随内容收放，重挂重新�
   host.style.cssText = 'width:300px;line-height:20px'
   const text = createState(''),
     fit = createState(false)
+  /** 无持久化位置时，未完成的就绪来源不应阻塞自然高度观察。 */
+  const ready = new Promise<boolean>(() => {})
   const mount = () =>
-    render(() => <Stat fitContent={fit}>{val(text)}</Stat>, host)
+    render(() => <Stat fitContent={fit} ready={ready}>{val(text)}</Stat>, host)
   let dispose = mount()
   const height = () => host.firstElementChild!.getBoundingClientRect().height
   const settle = () =>

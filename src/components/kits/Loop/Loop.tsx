@@ -8,7 +8,6 @@
 import { Piv } from '../../Piv/Piv'
 import { kit, type KitComponent } from '../../tools/kit'
 import { mapArray, createEffect, createState } from '@/foundation'
-import { createDomRef } from '@/capabilities'
 
 import {
   componentName,
@@ -31,19 +30,22 @@ const loopComponent: KitComponent<{
     propDefinition: loopPropDefinition,
   },
   (props, { name }) => {
-    const [loopContainer, setDomRef] = createDomRef<HTMLDivElement>()
+    /** 已挂载的列表容器，提供原生视图过渡入口。 */
+    const container = createState<HTMLDivElement | undefined>(undefined, { ownedWrite: true })
     const innerState = createState<unknown[]>([])
 
     createEffect(
-      () => ({
-        items: props.each(),
-        startViewTransition: loopContainer.startViewTransition,
-      }),
-      ({ items, startViewTransition }) => {
-        startViewTransition?.(() => {
+      [props.each, container],
+      ([items, element]) => {
+        if (!element) return
+        /** 本次列表提交对应的原生过渡，重跑或卸载时结束动画。 */
+        const transition = element.startViewTransition(() => {
           // 这里才会有 viewTransition 的动画，所以外部数据也要在这里提交。
           innerState.set(items)
         })
+        // 捕获失败或跳过只取消动画，列表提交仍由 updateCallbackDone 独立报告错误。
+        void transition.ready.catch(() => {})
+        return () => transition.skipTransition()
       },
     )
 
@@ -52,7 +54,10 @@ const loopComponent: KitComponent<{
     })
 
     return (
-      <Piv shadowProps={props} class={name} domRef={setDomRef}>
+      <Piv shadowProps={props} class={name} domRef={element => {
+        container.set(element)
+        return () => container.set(undefined)
+      }}>
         {mapped()}
       </Piv>
     )

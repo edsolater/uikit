@@ -80,10 +80,10 @@ function verifyGenericCalls() {
 
   const loop = (
     <Loop
-      each={() => [{ name: '项' }]}
+      each={[{ name: '项' }]}
       ref={controller => {
         expectTypeOf(controller.props.each).toEqualTypeOf<
-          State<() => { name: string }[]>
+          State<{ name: string }[]>
         >()
         // @ts-expect-error 列表内容工厂只由 Props 提供，不能通过实例 Controller 重放。
         controller.props.children.set(() => (_item: unknown) => null)
@@ -97,7 +97,7 @@ function verifyGenericCalls() {
     </Loop>
   )
   // @ts-expect-error 列表项必须符合明确指定的 number。
-  Loop<number>({ each: () => ['错误'], children: item => item })
+  Loop<number>({ each: ['错误'], children: item => item })
   const field = (
     <Field
       label="字段"
@@ -158,7 +158,7 @@ function verifyGenericCalls() {
   Article({ ref: (_controller: number) => {} })
 
   // @ts-expect-error 混合列表集合不承诺统一的项类型，each 只在精确实例 ref 中操作。
-  Loop.controllers.props.each.set(() => () => [{}])
+  Loop.controllers.props.each.set([{}])
   // @ts-expect-error 列表工厂在任何 Controller 中都不存在。
   Loop.controllers.props.children.set(() => (_item: unknown) => null)
   // @ts-expect-error 异构 Row 集合不能用宽类型改写精确实例的数据。

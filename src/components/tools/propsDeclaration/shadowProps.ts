@@ -5,7 +5,7 @@
  * 下层遵守本接口，不通过展开原始对象恢复已经消费的字段。
  */
 import { getOrInsert, isObjectLike, type MayArray } from '@edsolater/fnkit'
-import { state, type State } from '@/foundation'
+import { createState, state, type State } from '@/foundation'
 import {
   createMemo,
   getOwner,
@@ -59,7 +59,7 @@ export interface PropAccumulation {
 export interface PropsDeclarationOptions {
   /** 累加字段随实际读取认领来源；普通覆盖字段预先认领实际选中的来源。 */
   accumulate?: PropAccumulation
-  /** 核心按此字段协议领取累加来源，普通字段仍转交选中的原输入。 */
+  /** 核心按字段协议取得稳定的 State，完成值持续跟随当前声明来源。 */
   needsSource?: (key: PropertyKey) => boolean
 }
 
@@ -349,14 +349,17 @@ export function createPropsDeclaration<Props extends object>(
       {
         get: (_, key) => {
           scope.claim(key, owner)
-          // 核心接收累加字段的来源后仍可读取之后的合并值。
+          // 来源字段保持稳定身份，完成值在实际消费时才读取声明图。
           if (
             options.needsSource?.(key) &&
-            accumulates(key) &&
             available(key, owner)
           )
             return getOrInsert((fieldSources ??= new Map()), key, () =>
-              runWithOwner(componentOwner, () => createAccumulatedSource(key)),
+              runWithOwner(componentOwner, () =>
+                accumulates(key)
+                  ? createAccumulatedSource(key)
+                  : createState(() => scope.read(key, owner, true)),
+              ),
             )
           return scope.read(key, owner, true)
         },

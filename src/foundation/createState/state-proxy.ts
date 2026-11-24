@@ -6,6 +6,7 @@
  * 业务可以直接传递 data.label，省去单独编写取属性的计算函数。
  */
 import { hasProperty, isFunction, isString } from '@edsolater/fnkit'
+import { getOwner, runWithOwner } from 'solid-js'
 import { StateCore } from './core'
 import { val, type Val } from './read'
 import { createState } from './tools/createState'
@@ -51,6 +52,9 @@ const coreMethods = new Set(
  * val(text).length // 2；字符串 State 不提供 text.length。
  */
 export function createStateProxy<T>(instance: StateCore<T>): State<T> {
+  /** 缓存属性节点与父实例共享生命周期，不归首次读取它的子作用域。 */
+  const owner = getOwner()
+
   /** 属性名对应的已创建 State 节点。 */
   let propertyStates: Map<string, StateCore<any>> | undefined
 
@@ -88,7 +92,7 @@ export function createStateProxy<T>(instance: StateCore<T>): State<T> {
       propertyStates ??= new Map()
       if (!propertyStates.has(property)) {
         /** 读取跟随父值，写入交给父节点的属性 State。 */
-        const node = createState(instance, (value: any) => value[property])
+        const node = runWithOwner(owner, () => createState(instance, (value: any) => value[property]))
         /** 将属性更新合入父值，保持相对更新惰性及链式返回。 */
         node.set = dispatch => {
           proxy.set((previous: any) => {

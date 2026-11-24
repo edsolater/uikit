@@ -128,7 +128,7 @@ test('构建工厂只通过 Props 提供，普通状态更新不重放，已有 
           {createField}
         </Field>
         <Loop
-          each={() => val(items)}
+          each={items}
           fallback="原占位"
           ref={controller => {
             loop = controller

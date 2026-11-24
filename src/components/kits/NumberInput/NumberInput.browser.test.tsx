@@ -5,7 +5,7 @@
  *
  * 原生有效性、指针捕获和实际样式均由浏览器执行。
  */
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import { createState, flush, render, val } from '@/foundation'
 import { cssRoot } from '@/style-system'
@@ -32,6 +32,31 @@ afterEach(() => {
   dispose = undefined
   host.remove()
   style.remove()
+})
+
+test('格式化与校验函数作为来源数据替换，Controller 改写立即更新显示和有效性', () => {
+  const format = vi.fn((text: string) => Number(text).toFixed(2))
+  const accept = vi.fn((number: number) => number >= 2)
+  const formatSource = createState<(text: string) => string>(() => format)
+  const acceptSource = createState<(number: number) => boolean>(() => accept)
+  let controller!: NumberInputController
+  dispose = render(() => <NumberInput value="2" formatValue={formatSource} acceptValue={acceptSource}
+    ref={current => { controller = current }} onInput={() => {}} />, host)
+  const input = host.querySelector('input')!
+  expect(input.value).toBe('2.00')
+  expect(input.validity.valid).toBe(true)
+  expect(format.mock.calls.every(([text]) => text === '2')).toBe(true)
+  expect(accept.mock.calls.every(([number]) => number === 2)).toBe(true)
+  formatSource.set(() => text => Number(text).toFixed(3))
+  acceptSource.set(() => number => number > 2)
+  flush()
+  expect(input.value).toBe('2.000')
+  expect(input.validity.customError).toBe(true)
+  controller.props.formatValue.set(() => text => Number(text).toFixed(1))
+  controller.props.acceptValue.set(() => () => true)
+  flush()
+  expect(input.value).toBe('2.0')
+  expect(input.validity.valid).toBe(true)
 })
 
 test('Field 标题聚焦真实数字框，保留小数中间态并用原生有效性决定提交', async () => {

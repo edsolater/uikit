@@ -305,7 +305,7 @@ test('各组件保留统一children输入与控制字段，不按当前业务呈
 
 test('完整公共定义复用各拥有者事实，Flow空自有槽不改变读取模式', () => {
   expect(flowPropDefinition).toEqual(kitPropDefinition)
-  expect(kitPropDefinition.children).toBe('source')
+  expect(kitPropDefinition.children).toBe('tracked-value')
   expect(kitPropDefinition.as).toBe('untracked-value')
   expect(kitPropDefinition.ref).toBe('only-through-prop')
   expect(kitPropDefinition.label).toBe('source')
@@ -524,7 +524,7 @@ function verifyProvidedInputs() {
   })()
   Table<{ amount: number }>({ is: capability })
   Loop({
-    shadowProps: { each: () => [1, 2] },
+    shadowProps: { each: [1, 2] },
     children(item) {
       expectTypeOf(item).toEqualTypeOf<number>()
       return item
@@ -537,7 +537,7 @@ function verifyProvidedInputs() {
   // @ts-expect-error 来源不能改变data的记录值域。
   Table<{ amount: number }>({ shadowProps: { data: [{ amount: '错误' }] } })
   // @ts-expect-error children构建工厂仍须直接提供，不能因补充入口而省略。
-  Loop<number>({ shadowProps: { each: () => [1] } })
+  Loop<number>({ shadowProps: { each: [1] } })
   // @ts-expect-error 已选择button的根不能由补充输入改成a。
   Board<'button'>({ shadowProps: { as: 'a' } })
 }
