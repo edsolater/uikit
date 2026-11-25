@@ -103,7 +103,7 @@ export const clickable = createInactivePlugin<
         'data-pressed': pressed,
       },
       on: {
-        click: ({ event }) => options.onClick?.(event),
+        click: ({ event }) => { options.onClick?.(event) },
         pointerdown: pressControl.turnOn,
         pointerup: pressControl.turnOff,
         pointercancel: pressControl.turnOff,

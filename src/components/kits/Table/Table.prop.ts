@@ -25,6 +25,9 @@ export type TableCellValue<Row, ColumnKey> = ColumnKey extends keyof Row
   ? Row[ColumnKey]
   : undefined
 
+/** 单元格的受控行列身份。 */
+export type TableCellSelection<ColumnKey> = { rowIndex: number; columnKey: ColumnKey }
+
 /**
  * 表格数据、列选择与单元格表达；根节点声明沿用 Kit。
  * 公共 children 保留统一输入位置，当前行列内容仍由 data 与 renderParts 生成。
@@ -50,6 +53,15 @@ export type TableProps<
   cellIntensity?: Partial<
     Record<ColumnKey, (row: Row, index: number) => number | null>
   >
+
+  /** 可选择的列；未提供时保持普通单元格。 */
+  selectableColumns?: Source<ColumnKey[] | undefined>
+  /** 调用方持有的当前选择。 */
+  cellSelection?: Source<TableCellSelection<ColumnKey> | undefined>
+  /** 用户选择单元格时返回原始行及其身份。 */
+  onCellSelect?: (cell: TableCellSelection<ColumnKey> & { row: Row }) => void
+  /** 可选单元格的无障碍名称。 */
+  cellAriaLabel?: Partial<Record<ColumnKey, (row: Row, index: number) => string | undefined>>
 
   /** 纯内容渲染器集合，不改变 Table 对语义表格结构的控制权。 */
   renderParts?: {
@@ -77,6 +89,10 @@ const tableOwnPropDefinition = {
   renderParts: 'tracked-value',
   cellTitle: 'tracked-value',
   cellIntensity: 'tracked-value',
+  selectableColumns: 'source',
+  cellSelection: 'source',
+  onCellSelect: 'only-through-prop',
+  cellAriaLabel: 'tracked-value',
 } as const
 
 /** 完整字段协议，公共输入由 Kit 提供。 */
@@ -108,7 +124,7 @@ export interface TableComponent {
     controller: {
       props: Omit<
         TableController<Record<PropertyKey, unknown>, PropertyKey>['props'],
-        'data' | 'keys' | 'renderParts' | 'cellTitle' | 'cellIntensity'
+        'data' | 'keys' | 'renderParts' | 'cellTitle' | 'cellIntensity' | 'selectableColumns' | 'cellSelection' | 'onCellSelect' | 'cellAriaLabel'
       >
     }
   }>

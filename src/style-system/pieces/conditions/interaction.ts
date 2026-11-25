@@ -38,6 +38,10 @@ export const whenPopoverFlip = stateCondition(
   '@container anchored((fallback: flip-block) or (fallback: flip-inline))',
 )
 
+/** 查询具名 sticky 容器在指定边缘的真实吸附状态，供其后代或伪元素使用。 */
+export const whenStuck = (containerName: string, edge: 'top' | 'right' | 'bottom' | 'left') =>
+  stateCondition(`@container ${containerName} scroll-state(stuck: ${edge})`)
+
 /** 交互快捷名；focus 沿用既有的焦点提示含义。 */
 export const interactionStateConditions = {
   focus: whenFocusVisible,

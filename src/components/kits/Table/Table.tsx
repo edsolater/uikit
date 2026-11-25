@@ -11,6 +11,7 @@ import { kit, type KitComponent } from '../../tools/kit'
 
 import type { JSXable } from '../../tools/toJSX'
 import { bindStyleConfig } from '../../tools/styleConfig'
+import { clickable } from '../../plugins/kits/clickable/clickable'
 
 import {
   tablePropDefinition,
@@ -87,6 +88,12 @@ const tableComponent: KitComponent<{
                 <Piv as="tr">
                   <For each={columnKeys}>
                     {columnKey => {
+                      const canSelect = () => !!props.onCellSelect && !!val(props.selectableColumns)?.includes(columnKey)
+                      const cellClickable = clickable({ onClick: () => { props.onCellSelect?.({ row, rowIndex: index(), columnKey }) } })
+                      const selected = state(() => {
+                        const current = val(props.cellSelection)
+                        return current?.rowIndex === index() && current.columnKey === columnKey
+                      })
                       // 同一行列的内容持续读取当前渲染器，保留 key 与值的分发关联。
                       const hasIntensity = state(() => !!props.cellIntensity?.[columnKey])
                       const title = state(() => props.cellTitle?.[columnKey]?.(row, index()))
@@ -107,12 +114,15 @@ const tableComponent: KitComponent<{
                       return (
                         <Piv
                           as="td"
+                          is={canSelect() ? cellClickable : undefined}
                           shadowProps={bindCellStyle(columnKey, () =>
                             props.cellIntensity?.[columnKey]?.(row, index()),
                           )}
                           htmlProps={{
                             'attr:title': title,
                             'data-intensity': hasIntensity,
+                            'attr:aria-label': state(() => canSelect() ? props.cellAriaLabel?.[columnKey]?.(row, index()) : undefined),
+                            'attr:aria-current': state(() => canSelect() ? String(val(selected)) : undefined),
                           }}
                         >
                           {cellContent()}

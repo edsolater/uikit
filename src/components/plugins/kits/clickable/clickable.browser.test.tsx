@@ -17,6 +17,17 @@ afterEach(() => {
 })
 
 describe('clickable', () => {
+  test('普通点击通知的返回值不会成为事件清理函数', () => {
+    const host = document.body.appendChild(document.createElement('div'))
+    const results: number[] = []
+    dispose = render(() => <Piv is={clickable({ onClick: () => results.push(1) })} />, host)
+    const node = host.firstElementChild as HTMLElement
+    node.click()
+    node.click()
+    expect(results).toEqual([1, 1])
+    expect(() => dispose?.()).not.toThrow()
+    dispose = undefined
+  })
   test('真实 DOM 事件更新对应 Controller，且支持三种调用模式', async () => {
     let firstController!: ClickableController
     let secondController!: ClickableController

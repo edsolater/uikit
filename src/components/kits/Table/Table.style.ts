@@ -15,6 +15,7 @@ import {
   accentColorTheme as brandColor,
   lineColor,
   colorMix,
+  whenStuck,
 } from '@/style-system'
 import { joinTokens } from '@/style-system/pieces/token-factory/list'
 import type { Source } from '@/foundation'
@@ -63,13 +64,13 @@ export const tableStyleConfig = {
    * 让表头在表格纵向滚动时保持可见。
    */
   $stickyHeader: value => {
-    if (value) { tableHeaderPosition.set('sticky'); tableHeaderTop.set('0px') }
+    if (value) { tableHeaderPosition.set('sticky'); tableHeaderTop.set('0px'); tableCornerPosition.set('sticky') }
   },
   /**
    * 让第一列在表格横向滚动时保持可见并遮挡其后内容。
    */
   $stickyFirstColumn: value => {
-    if (value) { tableFirstPosition.set('sticky'); tableFirstLeft.set('0px'); tableFirstSurface.set(surfaceColor) }
+    if (value) { tableFirstPosition.set('sticky'); tableFirstLeft.set('0px'); tableFirstSurfaceOpacity.set(1); tableCornerPosition.set('sticky') }
   },
   /**
    * 设置表格自身滚动范围的最大高度。
@@ -97,10 +98,11 @@ const tableAddress = `.${componentName}`
 /** 滚动容器与固定区域的默认值，启用时由本实例覆盖。 */
 const tableMaxHeight = token('none', { name: 'table-max-height', address: tableAddress })
 const tableHeaderPosition = token('static', { name: 'table-header-position', address: tableAddress })
+const tableCornerPosition = token('static', { name: 'table-corner-position', address: tableAddress })
 const tableHeaderTop = token('auto', { name: 'table-header-top', address: tableAddress })
 const tableFirstPosition = token('static', { name: 'table-first-position', address: tableAddress })
 const tableFirstLeft = token('auto', { name: 'table-first-left', address: tableAddress })
-const tableFirstSurface = token('transparent', { name: 'table-first-surface', address: tableAddress })
+const tableFirstSurfaceOpacity = token(0, { name: 'table-first-surface-opacity', address: tableAddress })
 /** 原生表格布局决定的缺省列宽，内部节点按列覆盖。 */
 export const tableColumnWidth = token('auto', {
   name: 'table-column-width',
@@ -155,12 +157,16 @@ rules(`${tableAddress} > table > :is(thead,tbody) > tr > :is(th,td)`, {
   'vertical-align': 'top',
 })
 
+const firstCell = stateCondition('&:first-child')
+/** 首个表头同时参与两个方向的固定，其余表头只固定纵向。 */
+const headerPosition = token(tableHeaderPosition, { name: 'table-effective-header-position', state: [[firstCell, tableCornerPosition]] })
+const headerLeft = token('auto', { name: 'table-effective-header-left', state: [[firstCell, tableFirstLeft]] })
+const headerLayer = token(2, { name: 'table-header-layer', state: [[firstCell, 3]] })
+const headerContainerName = token('table-sticky-header', { name: 'table-header-container-name', state: [[firstCell, 'table-sticky-header table-sticky-first']] })
 rules(`${tableAddress} > table > thead > tr > th`, {
-  'background': colorMix([contentColor, 0.04], surfaceColor),
-  'white-space': 'nowrap',
-  'position': tableHeaderPosition,
-  'top': tableHeaderTop,
-  'z-index': 2,
+  'background': colorMix([contentColor, 0.04], surfaceColor), 'white-space': 'nowrap',
+  'position': headerPosition, 'top': tableHeaderTop, 'left': headerLeft, 'z-index': headerLayer,
+  'container-type': 'scroll-state', 'container-name': headerContainerName,
 })
 const intensity = stateCondition('&[data-intensity="true"]')
 const background = token('transparent', {
@@ -175,20 +181,28 @@ const color = token('inherit', {
   name: 'table-cell-color',
   state: [[intensity, contentColor]],
 })
-rules(`${tableAddress} > table > tbody > tr > td`, {
-  'background-color': background,
-  'font-weight': weight,
-  color,
-})
-
 /** 首列叠加原强度颜色与可选实底，固定时仍保留业务着色。 */
 const firstBackground = createJSSContent(
-  resolve => `linear-gradient(${resolve(background)}, ${resolve(background)}), linear-gradient(${resolve(tableFirstSurface)}, ${resolve(tableFirstSurface)})`,
-  [background, tableFirstSurface],
+  resolve => `linear-gradient(${resolve(background)}, ${resolve(background)}), linear-gradient(rgb(from ${resolve(surfaceColor)} r g b / ${resolve(tableFirstSurfaceOpacity)}), rgb(from ${resolve(surfaceColor)} r g b / ${resolve(tableFirstSurfaceOpacity)}))`,
+  [background, surfaceColor, tableFirstSurfaceOpacity],
 )
-rules(`${tableAddress} > table > tbody > tr > td:first-child`, {
-  'position': tableFirstPosition, 'left': tableFirstLeft, 'z-index': 1, 'background-image': firstBackground,
+const cellPosition = token('static', { name: 'table-effective-cell-position', state: [[firstCell, tableFirstPosition]] })
+const cellLeft = token('auto', { name: 'table-effective-cell-left', state: [[firstCell, tableFirstLeft]] })
+const cellLayer = token('auto', { name: 'table-cell-layer', state: [[firstCell, 1]] })
+const cellBackground = token(background, { name: 'table-effective-cell-background', state: [[firstCell, 'transparent']] })
+const cellBackgroundImage = token('none', { name: 'table-cell-background-image', state: [[firstCell, firstBackground]] })
+rules(`${tableAddress} > table > tbody > tr > td`, {
+  'background-color': cellBackground, 'background-image': cellBackgroundImage,
+  'font-weight': weight,
+  color,
+  'position': cellPosition, 'left': cellLeft, 'z-index': cellLayer,
+  'container-type': 'scroll-state', 'container-name': 'table-sticky-first',
 })
-rules(`${tableAddress} > table > thead > tr > th:first-child`, {
-  'position': 'sticky', 'left': tableFirstLeft, 'z-index': 3,
-})
+
+/** 伪元素查询所属 sticky 单元格，只有实际吸附时才绘制边缘阴影。 */
+const headerCell = `${tableAddress} > table > thead > tr > th`
+const firstColumn = `${tableAddress} > table > :is(thead,tbody) > tr > :is(th,td):first-child`
+const headerShadow = token('none', { name: 'table-header-shadow', state: [[whenStuck('table-sticky-header', 'top'), '0 3px 5px rgb(0 0 0 / 0.2)']] })
+const firstShadow = token('none', { name: 'table-first-shadow', state: [[whenStuck('table-sticky-first', 'left'), '3px 0 5px rgb(0 0 0 / 0.2)']] })
+rules([headerCell, '&::after'], { content: '""', position: 'absolute', left: '0', right: '0', bottom: '0', height: '1px', 'pointer-events': 'none', 'box-shadow': headerShadow })
+rules([firstColumn, '&::before'], { content: '""', position: 'absolute', top: '0', bottom: '0', right: '0', width: '1px', 'pointer-events': 'none', 'box-shadow': firstShadow })
