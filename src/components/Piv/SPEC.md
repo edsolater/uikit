@@ -19,6 +19,12 @@ PivProps 组合 Dode 的 DOM 属性契约与管理字段，不重复维护底层
 Piv 可以展开声明、组织 Plugin 来源，不承担 class token、CSS 字段、HTML 落点或事件描述符的解析。
 Dode 不解释 label、shadowProps 来源容器或 plugin；label 只在 PivProps 声明。
 
+### 底层响应式数据
+
+Piv、Dode 和底层绑定可以消费上层传入的 UIKit State，并在实际读取处跟踪更新。它们不得为内部临时数据创建 State，包括使用 `createState`、`state` 或其他会新建 State 的包装。
+
+内部数据需要主动写入并通知响应式消费者时，使用原生 Signal。只根据现有来源派生结果时，使用 Memo。无需通知消费者的临时数据使用普通变量。原生响应式能力统一通过 Foundation 接入。
+
 ## 声明与来源
 
 Piv 使用 `components/tools/propsDeclaration` 组织直接声明、shadowProps 与 is 中的已构建 Plugin，形成合并 Props 读取视图，
