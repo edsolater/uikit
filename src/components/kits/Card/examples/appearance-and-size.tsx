@@ -15,7 +15,7 @@ import './appearance-and-size.style'
  * 呈现正文与信息卡片，供比较各自的语义和默认外观。
  */
 export function AppearanceAndSizeExample() {
-  const cardClickable = clickable()
+  const { plugin: letCardClickable } = clickable()
   return (
     <Card class="example-card">
       <Article>
@@ -30,7 +30,7 @@ export function AppearanceAndSizeExample() {
           </p>
 
           <div class="card-example-grid">
-            <Card class="card-example-item" small is={cardClickable}>
+            <Card class="card-example-item" small is={letCardClickable}>
               <Flow $col>
                 <strong>紧凑</strong>
                 <span>紧凑信息单元</span>

@@ -461,15 +461,16 @@ function findFirstFocusableElement(body: HTMLElement): HTMLElement | undefined {
 }
 
 /**
- * 在组件内构建成对浮层能力；plugins 中的两端交给节点，controller 提供控制入口。
- * 配置分别作用于触发端和正文端；每次调用创建独立的一组。
- * @see ./SPEC.md
+ * 在组件内构建成对浮层能力，配置分别作用于触发端和正文端。
+ * 每次调用创建独立的一组，角色字段及 Controller 保持原协议。
+ * 组合快捷操作直接引用角色的原 Task，不包装转发。
+ * 详细行为见 [Popover](./SPEC.md)。
+ * 命名与结果解构见 [Plugin 命名习惯](../../../../../docs/guide/Plugin命名习惯.md)。
  * @example
- * const { plugins: popoverPlugins, controller: popoverController } = createPopoverPlugins()
- * const { trigger: popoverTrigger, body: popoverBody } = popoverPlugins
- * const { trigger: triggerController, body: bodyController } = popoverController
- * <><Button is={popoverTrigger}>打开</Button><Card is={popoverBody}>说明</Card></>
- * await popoverController.hidePopover().result // 与 bodyController.hidePopover 是同一个 Task
+ * const { plugins, controller: { hidePopover } } = createPopoverPlugins()
+ * const { trigger: { plugin: letPopoverTrigger }, body: { plugin: letPopoverBody } } = plugins
+ * <><Button is={letPopoverTrigger}>打开</Button><Card is={letPopoverBody}>说明</Card></>
+ * await hidePopover().result
  */
 export const createPopoverPlugins: (options?: PopoverOptions) => PopoverResult =
   createInactivePlugins(

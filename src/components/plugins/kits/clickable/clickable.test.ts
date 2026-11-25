@@ -36,21 +36,21 @@ describe('clickable controller', () => {
   })
 
   test('options 初始化状态，多个 Controller 保持独立', () => {
-    const first = build(() =>
+    const firstResult = build(() =>
       clickable({
         initialHovered: true,
         initialFocused: true,
         initialPressed: true,
       }),
     )
-    const second = build(() => clickable())
+    const secondResult = build(() => clickable())
 
-    expect(first.controller).not.toBe(second.controller)
-    expect(val(first.controller.hovered)).toBe(true)
-    expect(val(first.controller.focused)).toBe(true)
-    expect(val(first.controller.pressed)).toBe(true)
-    expect(val(second.controller.hovered)).toBe(false)
-    expect(val(second.controller.focused)).toBe(false)
-    expect(val(second.controller.pressed)).toBe(false)
+    expect(firstResult.controller).not.toBe(secondResult.controller)
+    expect(val(firstResult.controller.hovered)).toBe(true)
+    expect(val(firstResult.controller.focused)).toBe(true)
+    expect(val(firstResult.controller.pressed)).toBe(true)
+    expect(val(secondResult.controller.hovered)).toBe(false)
+    expect(val(secondResult.controller.focused)).toBe(false)
+    expect(val(secondResult.controller.pressed)).toBe(false)
   })
 })

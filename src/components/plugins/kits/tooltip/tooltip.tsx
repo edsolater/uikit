@@ -96,10 +96,12 @@ async function forwardPopoverAction(
 }
 
 /**
- * 沿Piv实例挂载附属浮层，保留宿主原有id与声明优先级。
- *
- * 附属结构与离开关闭计时归构建作用域；浮层内容仍由原Source持续更新。
- * @example <Text is={tooltip({ content: '补充说明' })}>正文</Text>
+ * 沿 Piv 实例挂载附属浮层，保留宿主原有 id 与声明优先级。
+ * 附属结构与离开关闭计时归构建作用域，浮层内容仍由原 Source 持续更新。
+ * 命名与结果解构见 [Plugin 命名习惯](../../../../../docs/guide/Plugin命名习惯.md)。
+ * @example
+ * const { plugin: letTooltip } = tooltip({ content: '补充说明' })
+ * <Text is={letTooltip}>正文</Text>
  */
 export const tooltip = createInactivePlugin<TooltipOptions, TooltipController>({
   name: 'tooltip',

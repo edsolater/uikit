@@ -42,8 +42,8 @@ const highlight = createInactivePlugin({
 
 function Example() {
   // 组件内调用：立即运行一次 pluginCore，得到完整能力结果。
-  const capability = highlight({ color: 'red' })
-  return <Card is={capability}>需要高亮的信息</Card>
+  const { plugin: letHighlight } = highlight({ color: 'red' })
+  return <Card is={letHighlight}>需要高亮的信息</Card>
 }
 ```
 
@@ -64,8 +64,7 @@ createInactivePlugin({ name, pluginCore })
 `is` 接受 Plugin 本身，或者 `plugin` 字段为有效 Plugin 的对象。能力结果 `{ plugin, controller }` 正好属于后一种形式：
 
 ```tsx
-<Card is={capability}>信息</Card>
-<Card is={capability.plugin}>信息</Card>
+<Card is={letHighlight}>信息</Card>
 
 // highlight 是 插件创建函数，必须先调用。
 <Card is={highlight({ color: 'red' })}>信息</Card>
@@ -73,6 +72,7 @@ createInactivePlugin({ name, pluginCore })
 ```
 
 以上展示等效输入形式，不表示同一份能力需要安装到多处。需要各节点拥有独立状态和控制入口时，分别调用插件创建函数。
+保存已配置的 Plugin 时使用 `let` 前缀；入口命名与结果解构见 [Plugin 命名习惯](../guide/Plugin命名习惯.md)。
 
 同一个节点需要多个能力时，使用数组：
 
@@ -92,7 +92,10 @@ const dragAndDrop = createInactivePlugins({
 
 function Transfer() {
   const {
-    plugins: { draggable, droppable },
+    plugins: {
+      draggable: { plugin: letDraggable },
+      droppable: { plugin: letDroppable },
+    },
   } = dragAndDrop({
     draggable: { payload: '一份材料' },
     droppable: { onDrop: context => 接收材料(context) },
@@ -100,8 +103,8 @@ function Transfer() {
 
   return (
     <>
-      <Card is={draggable}>拖动材料</Card>
-      <Card is={droppable}>接收材料</Card>
+      <Card is={letDraggable}>拖动材料</Card>
+      <Card is={letDroppable}>接收材料</Card>
     </>
   )
 }
@@ -116,9 +119,8 @@ function Transfer() {
 父 pluginCore 可以构建子能力，将子能力的声明交回同一条 `is` 解析链，并直接使用它的 Controller：
 
 ```ts
-const child = hoverable({})
-addProps({ is: child })
-const hovered = child.controller.hovered
+const { plugin: letHoverable, controller: { hovered } } = hoverable({})
+addProps({ is: letHoverable })
 ```
 
 `domProxy` 支持首次节点的异步取得，但不自动保证节点已接入文档或操作成功。Controller、资源清理及当前边界见[怎样使用 Plugin 的控制入口](外部获取plugin内部状态并使用.md)；后续能力仍按对应 TODO 推进，不作为当前已成立的保证。

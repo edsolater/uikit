@@ -27,10 +27,10 @@ describe('hoverable controller', () => {
   })
 
   test('options 生效且两次构建的状态互不关联', async () => {
-    const first = build(() => hoverable({ initialHovered: true }))
-    const second = build(() => hoverable())
-    const firstController: HoverableController = first.controller
-    const secondController: HoverableController = second.controller
+    const firstResult = build(() => hoverable({ initialHovered: true }))
+    const secondResult = build(() => hoverable())
+    const firstController: HoverableController = firstResult.controller
+    const secondController: HoverableController = secondResult.controller
 
     expect(firstController).not.toBe(secondController)
     expect(firstController.hovered).not.toBe(secondController.hovered)

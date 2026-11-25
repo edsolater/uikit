@@ -56,12 +56,12 @@ test('addProps 提交的 domRef 在节点接入前不调用', () => {
         return { ready: true }
       },
     })
-    const { plugin, controller } = createPlugin()
+    const { plugin: letDom, controller } = createPlugin()
     expect(controller.ready).toBe(true)
 
     expect(received).toEqual([])
     const host = document.createElement('div')
-    const unmount = render(() => createComponent(Piv, { is: plugin }), host)
+    const unmount = render(() => createComponent(Piv, { is: letDom }), host)
     const element = host.firstElementChild as HTMLElement
     expect(element.classList.contains('sample')).toBe(true)
     expect(received).toEqual([element])

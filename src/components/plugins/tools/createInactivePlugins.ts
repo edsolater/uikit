@@ -64,16 +64,19 @@ export type InactivePlugins<
 }
 
 /**
- * 逐项按对象键定义能力，返回可调用组合。
- *
- * 每次组合调用生成一份内部对象身份，本组各角色共享；该身份不返回给调用者，
- * 也不加入公开 Options。角色按单元构建流程各自准备状态与 Controller。
- * 组合调用返回 { plugins, controller }；plugins.role 可交给 is，controller.role 引用该端原 Controller。
- * 第二参数的 controller 回调可在角色汇集后追加组合快捷入口，不改变角色构建。
+ * 按角色组织单元算法，返回可在组件内调用的组合入口。
+ * 每次组合调用创建共享身份，并返回角色能力结果与完整 Controller 集合。
+ * 共享身份不返回给调用者，也不加入公开 Options；角色按单元流程构建。
+ * plugins.role 可交给 is，controller.role 引用该角色原 Controller。
+ * 第二参数的 controller 回调在角色汇集后追加组合快捷入口，不改变角色构建。
+ * 角色字段保持原名，具名保存各角色 Plugin 时使用 let 前缀。
+ * 命名与结果解构见 [Plugin 命名习惯](../../../../docs/guide/Plugin命名习惯.md)。
  * @example
- * const transfer = createInactivePlugins({ draggable: draggablePluginCore, droppable: droppablePluginCore })
- * const { plugins, controller } = transfer({ draggable: { payload: item } })
- * controller.draggable.disable()
+ * const dragAndDrop = createInactivePlugins({ draggable: draggablePluginCore, droppable: droppablePluginCore })
+ * const { plugins: { draggable: { plugin: letDraggable } } } = dragAndDrop({
+ *   draggable: { payload: item }, droppable: { onDrop: receive },
+ * })
+ * <Card is={letDraggable}>拖动材料</Card>
  */
 export function createInactivePlugins<
   const Definitions extends Record<string, AnyPluginCore>,

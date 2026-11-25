@@ -108,10 +108,9 @@ export function readPlugin(input: PluginInput): Plugin {
 
 /**
  * 用稳定名称和业务 pluginCore 定义能力。
- *
- * 定义阶段不运行 pluginCore；每次调用返回的创建函数构建一次结果，运行一次 pluginCore，
- * 返回完整 Controller 和保存本次声明的 Plugin。
- *
+ * 定义阶段不运行 pluginCore；每次配置调用运行一次 pluginCore，返回 Plugin 与完整 Controller。
+ * 配置调用在组件作用域内完成，节点挂载不会再次运行 pluginCore。
+ * 命名与结果解构见 [Plugin 命名习惯](../../../../docs/guide/Plugin命名习惯.md)。
  * @example
  * const highlight = createInactivePlugin({
  *   name: 'highlight',
@@ -120,8 +119,9 @@ export function readPlugin(input: PluginInput): Plugin {
  *     return {}
  *   },
  * })
- * // 在组件内创建实例；节点挂载不会再次执行 pluginCore。
- * const { plugin, controller } = highlight({ color: 'red' })
+ * // 在组件内配置并取得插件。
+ * const { plugin: letHighlight } = highlight({ color: 'red' })
+ * <Card is={letHighlight}>高亮信息</Card>
  */
 export function createInactivePlugin<
   Options extends object,

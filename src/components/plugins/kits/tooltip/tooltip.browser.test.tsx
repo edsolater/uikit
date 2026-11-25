@@ -35,20 +35,20 @@ test('非Label宿主保留id与自有描述，模板动态更新且实例互不�
   let first!: TooltipController
   let second!: TooltipController
   dispose = render(() => {
-    const one = tooltip({
+    const { plugin: letFirstTooltip, controller: firstTooltipController } = tooltip({
       content: <Piv as="strong">当前{val(value)}</Piv>,
     })
-    const two = tooltip({
+    const { plugin: letSecondTooltip, controller: secondTooltipController } = tooltip({
       content: '第二个宿主',
     })
-    first = one.controller
-    second = two.controller
+    first = firstTooltipController
+    second = secondTooltipController
     return (
       <>
         <Piv
           as="span"
           id="own-id"
-          is={one}
+          is={letFirstTooltip}
           htmlProps={{
             'tabIndex': 0,
             'aria-describedby': 'existing-description',
@@ -56,7 +56,7 @@ test('非Label宿主保留id与自有描述，模板动态更新且实例互不�
         >
           任意宿主
         </Piv>
-        <Piv as="span" id="another" is={two} htmlProps={{ tabIndex: 0 }}>
+        <Piv as="span" id="another" is={letSecondTooltip} htmlProps={{ tabIndex: 0 }}>
           另一个
         </Piv>
       </>
@@ -85,10 +85,10 @@ test('内容清空移除浮层并关闭状态，卸载释放附属结构和延�
   const content = createState<JSXElement>('初始说明')
   let controller!: TooltipController
   dispose = render(() => {
-    const capability = tooltip({ content })
-    controller = capability.controller
+    const { plugin: letTooltip, controller: tooltipController } = tooltip({ content })
+    controller = tooltipController
     return (
-      <Piv as="button" is={capability}>
+      <Piv as="button" is={letTooltip}>
         宿主
       </Piv>
     )
@@ -119,9 +119,9 @@ test('内容getter替换来源后继续跟随新来源并控制浮层显隐', as
   const useSecond = createState(false)
   let controller!: TooltipController
   dispose = render(() => {
-    const capability = tooltip({ get content() { return val(useSecond) ? second : first } })
-    controller = capability.controller
-    return <Piv as="button" is={capability}>宿主</Piv>
+    const { plugin: letTooltip, controller: tooltipController } = tooltip({ get content() { return val(useSecond) ? second : first } })
+    controller = tooltipController
+    return <Piv as="button" is={letTooltip}>宿主</Piv>
   }, host)
   await userEvent.hover(host.querySelector('button')!)
   await expect.poll(controller.isOpen.accessor).toBe(true)
@@ -139,12 +139,12 @@ test('内容getter替换来源后继续跟随新来源并控制浮层显隐', as
 test('零内容在边缘翻面，程序关闭保留焦点且新显示取消旧关闭计时', async () => {
   let controller!: TooltipController
   dispose = render(() => {
-    const capability = tooltip({ content: 0 })
-    controller = capability.controller
+    const { plugin: letTooltip, controller: tooltipController } = tooltip({ content: 0 })
+    controller = tooltipController
     return (
       <Piv
         as="button"
-        is={capability}
+        is={letTooltip}
         style={{ position: 'fixed', top: '8px', left: '200px' }}
       >
         零值说明
@@ -347,10 +347,10 @@ for (const stop of ['清空内容', '取消请求'] as const) {
     const content = createState('原提示')
     let controller!: TooltipController
     dispose = render(() => {
-      const capability = tooltip({ content })
-      controller = capability.controller
+      const { plugin: letTooltip, controller: tooltipController } = tooltip({ content })
+      controller = tooltipController
       return (
-        <Piv as="button" is={capability}>
+        <Piv as="button" is={letTooltip}>
           宿主
         </Piv>
       )
@@ -390,10 +390,10 @@ test('提示的显示关闭保留 Task 等待与取消，空内容不显示', as
   const content = createState<JSXElement>('说明')
   let controller!: TooltipController
   dispose = render(() => {
-    const capability = tooltip({ content })
-    controller = capability.controller
+    const { plugin: letTooltip, controller: tooltipController } = tooltip({ content })
+    controller = tooltipController
     return (
-      <Piv as="button" is={capability}>
+      <Piv as="button" is={letTooltip}>
         宿主
       </Piv>
     )

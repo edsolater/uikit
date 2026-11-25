@@ -29,10 +29,16 @@ export interface TableStyleConfig<ColumnKey extends PropertyKey = PropertyKey> {
   $columnWidths?: Partial<Record<ColumnKey, Source<string | undefined>>>
   /** 各列最小宽度，单位为 CSS px。 */
   $columnMinWidths?: Partial<Record<ColumnKey, Source<number | undefined>>>
+  /** 固定表头；在表格自己的纵向滚动范围内生效。 */
+  $stickyHeader?: boolean
+  /** 固定第一列；在表格自己的横向滚动范围内生效。 */
+  $stickyFirstColumn?: boolean
+  /** 限制表格滚动容器的高度。 */
+  $maxHeight?: string
 }
 
 /** 根作用域只解释整张表格的显示密度。 */
-type TableRootStyleConfig = Pick<TableStyleConfig, '$compact'>
+type TableRootStyleConfig = Pick<TableStyleConfig, '$compact' | '$stickyHeader' | '$stickyFirstColumn' | '$maxHeight'>
 
 /** 内部单元格绑定的标量来源，不是第二个组件 Props 入口。 */
 interface TableCellStyleConfig {
@@ -53,6 +59,22 @@ export const tableStyleConfig = {
       tableCellFontSize.set('13px')
     }
   },
+  /**
+   * 让表头在表格纵向滚动时保持可见。
+   */
+  $stickyHeader: value => {
+    if (value) { tableHeaderPosition.set('sticky'); tableHeaderTop.set('0px') }
+  },
+  /**
+   * 让第一列在表格横向滚动时保持可见并遮挡其后内容。
+   */
+  $stickyFirstColumn: value => {
+    if (value) { tableFirstPosition.set('sticky'); tableFirstLeft.set('0px'); tableFirstSurface.set(surfaceColor) }
+  },
+  /**
+   * 设置表格自身滚动范围的最大高度。
+   */
+  $maxHeight: value => tableMaxHeight.set(value),
 } satisfies StyleConfig<TableRootStyleConfig>
 
 /** 每个表头或单元格只收集自身列配置及强度来源。 */
@@ -72,6 +94,13 @@ export const tableCellStyleConfig = {
 } satisfies StyleConfig<TableCellStyleConfig>
 
 const tableAddress = `.${componentName}`
+/** 滚动容器与固定区域的默认值，启用时由本实例覆盖。 */
+const tableMaxHeight = token('none', { name: 'table-max-height', address: tableAddress })
+const tableHeaderPosition = token('static', { name: 'table-header-position', address: tableAddress })
+const tableHeaderTop = token('auto', { name: 'table-header-top', address: tableAddress })
+const tableFirstPosition = token('static', { name: 'table-first-position', address: tableAddress })
+const tableFirstLeft = token('auto', { name: 'table-first-left', address: tableAddress })
+const tableFirstSurface = token('transparent', { name: 'table-first-surface', address: tableAddress })
 /** 原生表格布局决定的缺省列宽，内部节点按列覆盖。 */
 export const tableColumnWidth = token('auto', {
   name: 'table-column-width',
@@ -107,7 +136,7 @@ const intensityColor = createJSSContent(
   [brandColor, tableCellIntensity],
 )
 
-rules(tableAddress, { 'overflow-x': 'auto' })
+rules(tableAddress, { 'overflow': 'auto', 'max-height': tableMaxHeight })
 rules(`${tableAddress} > table`, {
   'width': '100%',
   'border-collapse': 'collapse',
@@ -129,6 +158,9 @@ rules(`${tableAddress} > table > :is(thead,tbody) > tr > :is(th,td)`, {
 rules(`${tableAddress} > table > thead > tr > th`, {
   'background': colorMix([contentColor, 0.04], surfaceColor),
   'white-space': 'nowrap',
+  'position': tableHeaderPosition,
+  'top': tableHeaderTop,
+  'z-index': 2,
 })
 const intensity = stateCondition('&[data-intensity="true"]')
 const background = token('transparent', {
@@ -147,4 +179,16 @@ rules(`${tableAddress} > table > tbody > tr > td`, {
   'background-color': background,
   'font-weight': weight,
   color,
+})
+
+/** 首列叠加原强度颜色与可选实底，固定时仍保留业务着色。 */
+const firstBackground = createJSSContent(
+  resolve => `linear-gradient(${resolve(background)}, ${resolve(background)}), linear-gradient(${resolve(tableFirstSurface)}, ${resolve(tableFirstSurface)})`,
+  [background, tableFirstSurface],
+)
+rules(`${tableAddress} > table > tbody > tr > td:first-child`, {
+  'position': tableFirstPosition, 'left': tableFirstLeft, 'z-index': 1, 'background-image': firstBackground,
+})
+rules(`${tableAddress} > table > thead > tr > th:first-child`, {
+  'position': 'sticky', 'left': tableFirstLeft, 'z-index': 3,
 })

@@ -17,15 +17,18 @@ flowchart LR
 ```tsx
 function TransferExample() {
   const {
-    plugins: { draggable, droppable },
+    plugins: {
+      draggable: { plugin: letDraggable },
+      droppable: { plugin: letDroppable },
+    },
   } = dragAndDrop({
     draggable: { payload: item },
     droppable: { onDrop: receive },
   })
   return (
     <>
-      <Card is={draggable}>拖动材料</Card>
-      <Card is={droppable}>接收材料</Card>
+      <Card is={letDraggable}>拖动材料</Card>
+      <Card is={letDroppable}>接收材料</Card>
     </>
   )
 }
@@ -37,9 +40,9 @@ function TransferExample() {
 
 ```tsx
 function ControlledDraggableExample() {
-  const capability = draggable({ payload: item })
+  const { plugin: letDraggable, controller: { disable } } = draggable({ payload: item })
   return (
-    <Card is={capability} on={{ click: () => capability.controller.disable() }}>
+    <Card is={letDraggable} on={{ click: () => disable() }}>
       拖动材料
     </Card>
   )

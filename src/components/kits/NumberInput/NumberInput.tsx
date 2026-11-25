@@ -5,20 +5,12 @@
  *
  * 让调用方直接持有业务值，浏览器持有原生编辑串和表单有效性。
  */
-import {
-  check,
-  createEffect,
-  createState,
-  src,
-  state,
-  val,
-  withDefault,
-  type Val,
-} from '@/foundation'
+import { check, createEffect, createState, src, state, val, withDefault, type Val } from '@/foundation'
 import { isFinite } from '@edsolater/fnkit'
 import { Piv } from '../../Piv/Piv'
 import { kit, type KitComponent } from '../../tools/kit'
 import { dragGesture, type DragGestureSample } from '../../plugins/kits/dragGesture/dragGesture'
+import { typeable } from '../../plugins/kits/typeable/typeable'
 import { createFormFieldId, useFormFieldId } from '../FormField/FormField'
 import {
   componentName,
@@ -83,10 +75,23 @@ export const NumberInput: KitComponent<{
     const id = createFormFieldId(props, useFormFieldId())
     /** Piv 的名称声明保留在真实输入上。 */
     const label = props.label
-    /** 真实输入持有文字光标、编辑文本与原生校验状态。 */
-    const input = createState<HTMLInputElement | undefined>(undefined, { ownedWrite: true })
-    /** 格式化显示只在输入未聚焦时使用。 */
-    const focused = createState(false)
+    /** 输入能力持有原生节点与焦点，数字草稿和提交策略仍由本组件决定。 */
+    const { plugin: letTypeable, controller: { element: input, focused } } = typeable({
+      onFocus: ({ element }) => {
+        if (val(props.formatValue)) element.value = val(displayText)
+      },
+      onInput: (text, { element }) => {
+        skipBlurCommit = false
+        publish(element, text)
+      },
+      onBlur: ({ element }) => {
+        cancelScrub()
+        if (!skipBlurCommit && val(props.commitOnBlur) !== false) commit(element)
+        skipBlurCommit = false
+        draft.set(undefined)
+      },
+      onKeyDown: ({ event, element }) => handleKey(event, element),
+    })
     /** 实际编辑过的原文；调用方未回写时也独立保留到失焦。 */
     const draft = createState<NumberDraft>()
     /** 拖动终值发布前的数字串，空闲与未越过阈值均为 undefined。 */
@@ -111,9 +116,8 @@ export const NumberInput: KitComponent<{
      * 持续读取滑块开关，省略或返回 undefined 时沿用默认开启。
      */
     const showSlider = withDefault(props.showSlider, true)
-    const decimalInputStep = withDefault(
-      props.inputStep,
-      () => Number((numberInputStep(val(props.step)) / 10).toPrecision(12)),
+    const decimalInputStep = withDefault(props.inputStep, () =>
+      Number((numberInputStep(val(props.step)) / 10).toPrecision(12)),
     )
     const inputStep = state(props.mode, mode => (mode ? 1 : decimalInputStep))
 
@@ -135,12 +139,12 @@ export const NumberInput: KitComponent<{
     // Effect 读取各来源，真实节点挂载后由动作同步文本和校验。
     createEffect(
       [input, displayText, editor, focused, props.formatValue, props.pattern, props.acceptValue],
-      ([element, text, currentEditor, editing, format, pattern, accept]) => {
+      ([element, text, currentEditor, hasFocus, format, pattern, accept]) => {
         if (!element) return
         if (currentEditor.replaced) draft.set(undefined)
-        const visible = editing ? text : (format?.(text) ?? text)
+        const visible = hasFocus ? text : (format?.(text) ?? text)
         if (element.value !== visible) element.value = visible
-        setValidity(element, editing ? element.value : text, pattern, accept)
+        setValidity(element, hasFocus ? element.value : text, pattern, accept)
       },
     )
 
@@ -264,7 +268,7 @@ export const NumberInput: KitComponent<{
     }
 
     /** 将原生输入上的拖动手势交给数字预览与提交。 */
-    const scrub = dragGesture({
+    const { plugin: letDragGesture, controller: { cancel: cancelScrub } } = dragGesture({
       activationDistance: 4,
       canStart(event, target) {
         const element = target as HTMLInputElement
@@ -355,7 +359,7 @@ export const NumberInput: KitComponent<{
           class="NumberInput-editor"
           label={label}
           id={id}
-          is={scrub}
+          is={[letTypeable, letDragGesture]}
           htmlProps={{
             'type': 'number',
             'attr:min': bounds.minimum,
@@ -364,34 +368,7 @@ export const NumberInput: KitComponent<{
             'required': props.required,
             'disabled': props.disabled,
           }}
-          domRef={[
-            (element: HTMLInputElement) => {
-              input.set(element)
-            },
-            props.inputRef,
-          ]}
-          on={{
-            focus: ({ element }) => {
-              focused.set(true)
-              if (val(props.formatValue)) (element as HTMLInputElement).value = val(displayText)
-            },
-            input: ({ element }) => {
-              skipBlurCommit = false
-              const editor = element as HTMLInputElement
-              publish(editor, editor.value)
-            },
-            blur: ({ element }) => {
-              scrub.controller.cancel()
-              if (!skipBlurCommit && val(props.commitOnBlur) !== false) commit(element as HTMLInputElement)
-              skipBlurCommit = false
-              draft.set(undefined)
-              focused.set(false)
-            },
-            keydown: {
-              passive: false,
-              callback: ({ event, element }) => handleKey(event, element as HTMLInputElement),
-            },
-          }}
+          domRef={[props.inputRef]}
         />
       </Piv>
     )

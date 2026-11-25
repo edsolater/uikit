@@ -122,7 +122,13 @@ export function droppablePluginCore({
   }
 }
 
-/** 接收能力的单元定义；在组件内配置调用时构建一份能力结果。 */
+/**
+ * 在组件内配置材料接收能力，构建独立的状态与控制入口。
+ * 命名与结果解构见 [Plugin 命名习惯](../../../../../../docs/guide/Plugin命名习惯.md)。
+ * @example
+ * const { plugin: letDroppable } = droppable({ onDrop: receive })
+ * <Card is={letDroppable}>接收材料</Card>
+ */
 export const droppable = createInactivePlugin({
   name: 'droppable',
   pluginCore: droppablePluginCore,

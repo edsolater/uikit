@@ -98,7 +98,13 @@ export function draggablePluginCore({
   }
 }
 
-/** 拖动能力的单元定义；在组件内配置调用时构建一份能力结果。 */
+/**
+ * 在组件内配置页面内拖动能力，构建独立的状态与控制入口。
+ * 命名与结果解构见 [Plugin 命名习惯](../../../../../../docs/guide/Plugin命名习惯.md)。
+ * @example
+ * const { plugin: letDraggable } = draggable({ payload: item })
+ * <Card is={letDraggable}>拖动材料</Card>
+ */
 export const draggable = createInactivePlugin({
   name: 'draggable',
   pluginCore: draggablePluginCore,

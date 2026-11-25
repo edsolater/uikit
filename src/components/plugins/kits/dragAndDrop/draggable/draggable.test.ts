@@ -17,15 +17,15 @@ function build<T>(factory: () => T): T {
 
 describe('draggable controller', () => {
   test('提供启用状态且每次构建相互隔离', async () => {
-    const first = build(() => draggable({ payload: 'first' }))
-    const second = build(() => draggable({ payload: 'second', disabled: true }))
+    const firstResult = build(() => draggable({ payload: 'first' }))
+    const secondResult = build(() => draggable({ payload: 'second', disabled: true }))
 
-    expect(val(first.controller.enabled)).toBe(true)
-    expect(val(second.controller.enabled)).toBe(false)
-    first.controller.disable()
-    await expect.poll(first.controller.enabled.accessor).toBe(false)
-    expect(val(second.controller.enabled)).toBe(false)
-    second.controller.enable()
-    await expect.poll(second.controller.enabled.accessor).toBe(true)
+    expect(val(firstResult.controller.enabled)).toBe(true)
+    expect(val(secondResult.controller.enabled)).toBe(false)
+    firstResult.controller.disable()
+    await expect.poll(firstResult.controller.enabled.accessor).toBe(false)
+    expect(val(secondResult.controller.enabled)).toBe(false)
+    secondResult.controller.enable()
+    await expect.poll(secondResult.controller.enabled.accessor).toBe(true)
   })
 })

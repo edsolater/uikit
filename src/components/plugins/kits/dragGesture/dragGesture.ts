@@ -45,7 +45,11 @@ interface PointerGesture {
 }
 
 /**
- * 将超过阈值的主指针手势交给调用方。短按和原生指针动作继续由节点处理。
+ * 将超过阈值的主指针手势交给调用方，短按和原生指针动作继续由节点处理。
+ * 命名与结果解构见 [Plugin 命名习惯](../../../../../docs/guide/Plugin命名习惯.md)。
+ * @example
+ * const { plugin: letDragGesture } = dragGesture({ onMove: ({ deltaX }) => preview(deltaX) })
+ * <Piv is={letDragGesture}>感知拖动</Piv>
  */
 export const dragGesture = createInactivePlugin<DragGestureOptions, DragGestureController>({
   name: 'dragGesture',

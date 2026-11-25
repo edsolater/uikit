@@ -15,6 +15,7 @@ import {
 import { Piv } from '../../Piv/Piv'
 import { createFormFieldId, useFormFieldId } from '../FormField/FormField'
 import './TextArea.style'
+import { typeable } from '../../plugins/kits/typeable/typeable'
 
 /**
  * 带原生字段身份的多行编辑，保留受控值与表单校验。
@@ -36,6 +37,7 @@ export const TextArea: KitComponent<{
         shadowProps={props}
         class={name}
         id={id}
+        is={typeable<HTMLTextAreaElement>({ onInput: text => props.onInput?.(text) })}
         htmlProps={{
           name: props.name,
           value: props.value,
@@ -43,11 +45,6 @@ export const TextArea: KitComponent<{
           disabled: props.disabled,
           required: props.required,
           rows: props.rows ?? 3,
-        }}
-        on={{
-          input: ({ element }) => {
-            props.onInput?.((element as HTMLTextAreaElement).value)
-          },
         }}
       />
     )

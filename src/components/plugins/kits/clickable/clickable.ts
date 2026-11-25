@@ -10,6 +10,7 @@ import { task, type Task } from '@edsolater/fnkit'
 import { createInactivePlugin } from '../../tools/createInactivePlugin'
 import { taskDOMReady } from '../../tools/taskDOMReady'
 import { hoverable } from '../hoverable/hoverable'
+import { focusable } from '../focusable/focusable'
 
 /** 点击能力的配置。 */
 export interface ClickableOptions {
@@ -41,12 +42,13 @@ export interface ClickableController {
 }
 
 /**
- * 配置点击能力；悬停子能力在同一节点执行并提供同一份功能成员。
- *
+ * 配置点击能力；悬停与焦点子能力在同一节点执行并提供同一份功能成员。
  * DOM 任务等待节点首次挂载，每次调用返回独立 TaskResult。
+ * 命名与结果解构见 [Plugin 命名习惯](../../../../../docs/guide/Plugin命名习惯.md)。
  * @example
- * const { controller } = clickable()
- * const focused = await controller.focus().result
+ * const { plugin: letClickable, controller: { focus } } = clickable()
+ * <Card is={letClickable}>信息</Card>
+ * const didFocus = await focus().result
  */
 export const clickable = createInactivePlugin<
   ClickableOptions,
@@ -58,13 +60,14 @@ export const clickable = createInactivePlugin<
     addProps,
     domProxy,
   }): ClickableController {
-    const { plugin: hoverPlugin, controller: hoverControl } = hoverable({
+    const { plugin: letHoverable, controller: hoverControl } = hoverable({
       componentName: options.componentName,
       initialHovered: options.initialHovered,
     })
-    const [focused, focusControl] = createToggle(
-      options.initialFocused ?? false,
-    )
+    const { plugin: letFocusable, controller: focusControl } = focusable({
+      initialFocused: options.initialFocused,
+      includeChildren: true,
+    })
     const [pressed, pressControl] = createToggle(
       options.initialPressed ?? false,
     )
@@ -72,22 +75,14 @@ export const clickable = createInactivePlugin<
     const afterDomMount = taskDOMReady(domProxy)
     const members: ClickableController = {
       hovered: hoverControl.hovered,
-      focused,
+      focused: focusControl.focused,
       pressed,
       hover: task(hoverControl.hover),
       unhover: task(hoverControl.unhover),
       toggleHover: task(hoverControl.toggleHover),
       resetHover: task(hoverControl.resetHover),
-      focus: task(({ el }) => {
-        focusControl.turnOn()
-        el.focus()
-        return el.matches(':focus')
-      }, { plugin: [afterDomMount] }),
-      blur: task(({ el }) => {
-        focusControl.turnOff()
-        el.blur()
-        return !el.matches(':focus')
-      }, { plugin: [afterDomMount] }),
+      focus: focusControl.focus,
+      blur: focusControl.blur,
       press: task(pressControl.turnOn),
       release: task(pressControl.turnOff),
       click: task(({ el }) => {
@@ -96,7 +91,7 @@ export const clickable = createInactivePlugin<
         return true
       }, { plugin: [afterDomMount] }),
     }
-    addProps({ is: hoverPlugin })
+    addProps({ is: [letHoverable, letFocusable] })
     addProps({
       htmlProps: {
         'tabIndex': options.tabIndex ?? 0,
@@ -105,13 +100,10 @@ export const clickable = createInactivePlugin<
             ? `${options.componentName}:clickable`
             : 'clickable',
         },
-        'data-focused': focused,
         'data-pressed': pressed,
       },
       on: {
         click: ({ event }) => options.onClick?.(event),
-        focusin: focusControl.turnOn,
-        focusout: focusControl.turnOff,
         pointerdown: pressControl.turnOn,
         pointerup: pressControl.turnOff,
         pointercancel: pressControl.turnOff,

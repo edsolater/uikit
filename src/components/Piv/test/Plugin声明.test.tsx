@@ -25,8 +25,8 @@ test('draggable 随 is 动态接入与移除，节点身份保持', () => {
   const host = document.body.appendChild(document.createElement('div'))
   const enabled = createState(false)
   dispose = render(() => {
-    const capability = draggable({ payload: undefined })
-    return <Piv is={val(enabled) ? capability : []} />
+    const { plugin: letDraggable } = draggable({ payload: undefined })
+    return <Piv is={val(enabled) ? letDraggable : []} />
   }, host)
   const element = host.firstElementChild as HTMLElement
   expect(element.hasAttribute('data-plugin')).toBe(false)
@@ -46,8 +46,8 @@ test('droppable 随 is 动态登记与注销内部接收目标', () => {
   const host = document.body.appendChild(document.createElement('div'))
   const enabled = createState(false)
   dispose = render(() => {
-    const capability = droppable()
-    return <Piv is={val(enabled) ? capability : []} />
+    const { plugin: letDroppable } = droppable()
+    return <Piv is={val(enabled) ? letDroppable : []} />
   }, host)
   const element = host.firstElementChild as HTMLElement
   const dragSource = document.body.appendChild(document.createElement('div'))
@@ -153,8 +153,8 @@ test('两次构建的 Controller 状态独立，节点接入各自元素', () =>
 test('能力结果中的 controller 不进入节点属性合并', () => {
   const host = document.body.appendChild(document.createElement('div'))
   dispose = render(() => {
-    const capability = draggable({ payload: 'shared' })
-    return <Piv is={capability} />
+    const draggableResult = draggable({ payload: 'shared' })
+    return <Piv is={draggableResult} />
   }, host)
   const element = host.firstElementChild as HTMLElement
   expect(element.hasAttribute('controller')).toBe(false)

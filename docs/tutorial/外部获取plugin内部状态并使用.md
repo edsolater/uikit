@@ -4,17 +4,16 @@
 
 ```tsx
 function Example() {
-  const capability = clickable({ tabIndex: 0 })
-  const controller = capability.controller
+  const { plugin: letClickable, controller: { focused, focus } } = clickable({ tabIndex: 0 })
 
   return (
     <>
-      <Card is={capability}>信息</Card>
-      <Text>{val(controller.focused) ? '已聚焦' : '未聚焦'}</Text>
+      <Card is={letClickable}>信息</Card>
+      <Text>{val(focused) ? '已聚焦' : '未聚焦'}</Text>
       <Button
         on={{
           click() {
-            controller.focus()
+            focus()
           },
         }}
       >
@@ -28,7 +27,7 @@ function Example() {
 事件回调可以在块体内发起操作。需要判断操作是否成功时，读取本次结果。
 
 ```ts
-const focused = await controller.focus().result
+const didFocus = await focus().result
 ```
 
 ## Controller 完整，不等于节点已经就绪
@@ -54,14 +53,17 @@ Controller 的方法和状态在构建返回时已经存在，不使用 `Partial
 
 ```ts
 const {
-  plugins: { draggable, droppable },
+  plugins: {
+    draggable: { controller: { disable } },
+    droppable: { controller: { enable } },
+  },
 } = dragAndDrop({
   draggable: { payload: item },
   droppable: { onDrop: receive },
 })
 
-draggable.controller.disable()
-droppable.controller.enable()
+disable()
+enable()
 ```
 
 不需要控制时直接写 `is={clickable(options)}`。父 Plugin 也可以通过 `child.controller` 使用子能力，组件自身的 ref 继续只承担组件原有的控制协议。
@@ -72,10 +74,10 @@ droppable.controller.enable()
 
 ```tsx
 const { plugins: popoverPlugins, controller: popoverController } = createPopoverPlugins()
-const { trigger: popoverTrigger, body: popoverBody } = popoverPlugins
+const { trigger: { plugin: letPopoverTrigger }, body: { plugin: letPopoverBody } } = popoverPlugins
 const { trigger: triggerController, body: bodyController } = popoverController
 
-<><Button is={popoverTrigger}>打开</Button><Card is={popoverBody}>正文</Card></>
+<><Button is={letPopoverTrigger}>打开</Button><Card is={letPopoverBody}>正文</Card></>
 
 popoverController.showPopover === triggerController.showPopover // true
 popoverController.hidePopover === bodyController.hidePopover   // true

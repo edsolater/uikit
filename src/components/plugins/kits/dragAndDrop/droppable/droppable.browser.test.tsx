@@ -228,7 +228,7 @@ describe('droppable', () => {
           },
         },
       })
-      const ungroupedTarget = droppable({
+      const { plugin: letUngroupedDroppable } = droppable({
         onDrop: () => {
           receivedUngrouped++
         },
@@ -245,7 +245,7 @@ describe('droppable', () => {
               htmlProps={{ 'data-testid': 'group-b' }}
             />
             <Piv
-              is={ungroupedTarget}
+              is={letUngroupedDroppable}
               htmlProps={{ 'data-testid': 'ungrouped' }}
             />
           </div>
@@ -418,14 +418,14 @@ test('相同角色分别构建后，两个宿主的成员和启停状态独立',
   let first!: DroppableController
   let second!: DroppableController
   dispose = render(() => {
-    const firstCapability = droppable()
-    const secondCapability = droppable()
-    first = firstCapability.controller
-    second = secondCapability.controller
+    const { plugin: letFirstDroppable, controller: firstDroppableController } = droppable()
+    const { plugin: letSecondDroppable, controller: secondDroppableController } = droppable()
+    first = firstDroppableController
+    second = secondDroppableController
     return (
       <>
-        <Card is={firstCapability} />
-        <Card is={secondCapability} />
+        <Card is={letFirstDroppable} />
+        <Card is={letSecondDroppable} />
       </>
     )
   }, host)
@@ -440,9 +440,9 @@ test('拖动控制影响真实拖动并能取消正在进行的拖动', () => {
   const host = document.body.appendChild(document.createElement('div'))
   let members!: DraggableController
   dispose = render(() => {
-    const capability = draggable({ payload: '材料' })
-    members = capability.controller
-    return <Card is={capability} />
+    const { plugin: letDraggable, controller: draggableController } = draggable({ payload: '材料' })
+    members = draggableController
+    return <Card is={letDraggable} />
   }, host)
   const source = host.firstElementChild as HTMLElement
   expect(getComputedStyle(source).touchAction).toBe('none')

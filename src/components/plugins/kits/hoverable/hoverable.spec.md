@@ -8,12 +8,12 @@
 
 ```tsx
 function Example() {
-  const capability = hoverable()
+  const { plugin: letHoverable, controller: { hover } } = hoverable()
   return (
     <>
       <Piv is={hoverable({ initialHovered: true })} />
-      <Piv is={capability}>受控 hover</Piv>
-      <Button on={{ click: () => capability.controller.hover() }}>
+      <Piv is={letHoverable}>受控 hover</Piv>
+      <Button on={{ click: () => hover() }}>
         进入 hover
       </Button>
     </>

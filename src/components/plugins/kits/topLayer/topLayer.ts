@@ -183,7 +183,13 @@ function restoreInlineDeclarations(
   }
 }
 
-/** 插件构建时提供状态与控制入口，元素接入后建立提升事务。 */
+/**
+ * 插件构建时提供状态与控制入口，元素接入后建立提升事务。
+ * 命名与结果解构见 [Plugin 命名习惯](../../../../../docs/guide/Plugin命名习惯.md)。
+ * @example
+ * const { plugin: letTopLayer, controller: { leave } } = topLayer()
+ * <Piv is={letTopLayer} on={{ click: () => leave() }}>浮层内容</Piv>
+ */
 export const topLayer = createInactivePlugin({
   name: 'topLayer',
   /**

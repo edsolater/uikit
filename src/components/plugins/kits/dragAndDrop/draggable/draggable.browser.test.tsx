@@ -63,11 +63,11 @@ describe('draggable', () => {
     const host = document.body.appendChild(document.createElement('div'))
 
     dispose = render(() => {
-      const capability = draggable({ payload: 'weather' })
-      controller = capability.controller
+      const { plugin: letDraggable, controller: draggableController } = draggable({ payload: 'weather' })
+      controller = draggableController
       return (
         <Piv
-          is={capability}
+          is={letDraggable}
           style={{
             width: '160px',
             height: '80px',

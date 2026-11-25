@@ -23,19 +23,19 @@ describe('clickable', () => {
     const host = document.body.appendChild(document.createElement('div'))
 
     dispose = render(() => {
-      const first = clickable()
-      const second = clickable()
-      firstController = first.controller
-      secondController = second.controller
+      const firstResult = clickable()
+      const secondResult = clickable()
+      firstController = firstResult.controller
+      secondController = secondResult.controller
 
       return (
         <>
           <Piv
-            is={first}
+            is={firstResult}
             htmlProps={{ 'data-testid': 'first', 'role': 'button' }}
           />
           <Piv
-            is={second}
+            is={secondResult}
             htmlProps={{ 'data-testid': 'second', 'role': 'button' }}
           />
           <Piv is={clickable()} htmlProps={{ 'data-testid': 'direct' }} />
@@ -127,17 +127,17 @@ test('能力结果直接使用，控制独立节点，卸载后清理声明事�
   let second!: ClickableController
   const onClick = vi.fn()
   dispose = render(() => {
-    const firstCapability = clickable({ tabIndex: 2, onClick })
-    const secondCapability = clickable()
-    first = firstCapability.controller
-    second = secondCapability.controller
+    const firstCapabilityResult = clickable({ tabIndex: 2, onClick })
+    const secondCapabilityResult = clickable()
+    first = firstCapabilityResult.controller
+    second = secondCapabilityResult.controller
     return (
       <>
         <Card
-          is={firstCapability}
+          is={firstCapabilityResult}
           htmlProps={{ 'data-testid': 'first', 'tabIndex': 7 }}
         />
-        <Card is={secondCapability} htmlProps={{ 'data-testid': 'second' }} />
+        <Card is={secondCapabilityResult} htmlProps={{ 'data-testid': 'second' }} />
         <Card is={clickable()} htmlProps={{ 'data-testid': 'raw' }} />
       </>
     )
@@ -171,9 +171,9 @@ test('条件隐藏时元素方法等待首次接入', async () => {
   const onClick = vi.fn()
   let controller!: ClickableController
   dispose = render(() => {
-    const capability = clickable({ onClick })
-    controller = capability.controller
-    return <Card if={visible} is={capability} />
+    const { plugin: letClickable, controller: clickableController } = clickable({ onClick })
+    controller = clickableController
+    return <Card if={visible} is={letClickable} />
   }, host)
   expect(controller.focus).toBeDefined()
   const pending = controller.focus()
@@ -194,11 +194,11 @@ test.each([0, 3])('恢复任务前后释放 Clickable 时，节点仍挂载也�
   const host = document.body.appendChild(document.createElement('div'))
   let released = false
   const onClick = vi.fn(() => released)
-  const { capability, release } = createRoot(release => ({
+  const { capability: { plugin: letClickable, controller }, release } = createRoot(release => ({
     capability: clickable({ onClick }),
     release,
   }))
-  dispose = render(() => <Piv as="button" is={capability} />, host)
+  dispose = render(() => <Piv as="button" is={letClickable} />, host)
   const idle = Promise.withResolvers<IdleRequestCallback>()
   const requestIdle = vi
     .spyOn(window, 'requestIdleCallback')
@@ -208,7 +208,7 @@ test.each([0, 3])('恢复任务前后释放 Clickable 时，节点仍挂载也�
     })
 
   try {
-    const pending = capability.controller.click()
+    const pending = controller.click()
     const resume = await idle.promise
     if (turns) {
       resume({ didTimeout: false, timeRemaining: () => 10 })

@@ -8,12 +8,12 @@
 
 ```tsx
 function Example() {
-  const capability = clickable({ tabIndex: 0 })
+  const { plugin: letClickable, controller: { focus } } = clickable({ tabIndex: 0 })
   return (
     <>
       <Piv is={clickable()} />
-      <Card is={capability}>信息</Card>
-      <Button on={{ click: () => capability.controller.focus() }}>聚焦</Button>
+      <Card is={letClickable}>信息</Card>
+      <Button on={{ click: () => focus() }}>聚焦</Button>
     </>
   )
 }
@@ -29,7 +29,7 @@ function Example() {
 - DOM 操作等待首次挂载。同一 Controller 始终指向首次接入的节点。作用域先释放时，操作值为 `false`。
 - `focus()`、`blur()` 在节点挂载后更新 `focused`，并执行对应的原生焦点操作。
 - `hover()`、`unhover()`、`toggleHover()`、`resetHover()`、`press()`、`release()` 改变状态，返回 `TaskResult<void>`。
-- clickable 内部构建自己的 hoverable 并通过 `is` 提交其声明；不同 clickable 不共享 hover 状态。
+- clickable 内部组合 hoverable 与 [focusable](../focusable/focusable.spec.md)，通过 `is` 提交声明并直接复用各自的状态与焦点任务；不同 clickable 不共享交互状态。焦点使用 `focusin`／`focusout`，保留后代获得与离开焦点时的通知。
 
 ## 验证
 

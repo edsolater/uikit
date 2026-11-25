@@ -6,11 +6,11 @@ Top Layer 把原始 DOM 提升到浏览器 Top Layer，同时维持提升前的�
 
 ```tsx
 function Example() {
-  const capability = topLayer()
+  const { plugin: letTopLayer, controller: { leave } } = topLayer()
   return (
     <>
       <Piv is={topLayer()}>始终位于 Top Layer</Piv>
-      <Piv is={capability} on={{ click: () => capability.controller.leave() }}>
+      <Piv is={letTopLayer} on={{ click: () => leave() }}>
         由 Controller 控制
       </Piv>
     </>

@@ -6,14 +6,19 @@
 
 ```tsx
 function Example() {
-  const { plugins: dragAndDropPlugins } = dragAndDrop({
+  const {
+    plugins: {
+      draggable: { plugin: letDraggable },
+      droppable: { plugin: letDroppable },
+    },
+  } = dragAndDrop({
     draggable: { payload: item },
     droppable: { onDrop: receive },
   })
   return (
     <>
-      <Piv is={dragAndDropPlugins.draggable}>拖动材料</Piv>
-      <Piv is={dragAndDropPlugins.droppable}>接收材料</Piv>
+      <Piv is={letDraggable}>拖动材料</Piv>
+      <Piv is={letDroppable}>接收材料</Piv>
       <Piv is={droppable({ onDrop: receive })}>独立接收</Piv>
     </>
   )

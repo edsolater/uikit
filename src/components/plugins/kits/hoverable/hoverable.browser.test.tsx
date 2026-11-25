@@ -21,15 +21,15 @@ describe('hoverable', () => {
     const host = document.body.appendChild(document.createElement('div'))
 
     dispose = render(() => {
-      const first = hoverable()
-      const second = hoverable()
-      firstController = first.controller
-      secondController = second.controller
+      const firstResult = hoverable()
+      const secondResult = hoverable()
+      firstController = firstResult.controller
+      secondController = secondResult.controller
 
       return (
         <>
-          <Piv is={first} htmlProps={{ 'data-testid': 'first' }} />
-          <Piv is={second} htmlProps={{ 'data-testid': 'second' }} />
+          <Piv is={firstResult} htmlProps={{ 'data-testid': 'first' }} />
+          <Piv is={secondResult} htmlProps={{ 'data-testid': 'second' }} />
           <Piv is={hoverable()} htmlProps={{ 'data-testid': 'direct' }} />
           <Piv
             is={hoverable({ initialHovered: true })}
