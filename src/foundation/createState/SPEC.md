@@ -470,7 +470,13 @@ val(payable) // 28.8；unitPrice 或 quantity 更新后，两级计算继续联�
 
 每个参数接受对应类型的普通值、State 或 Promise，保留原参数的位置、可选性和剩余参数；每次调用返回独立的 `Source<Val<原函数返回值>>`。普通函数类型的参数作为数据传给原函数，不会被 `makeSourceable` 自动调用。
 
-当前内部复用 State 承接计算；公开结果只承诺 Source，不承诺 `.set`、`.accessor` 或属性节点等 State 专有接口。消费者通过 `val(result)` 读取完成值，或继续把结果作为 Source 交给其他入口。
+结果可整体作为 Source 传递。完成值确定为对象或数组时，也可以直接取得字段或索引的 Source。取得字段不会计算父结果，字段完成值按原有规则在消费时计算或等待。公开结果不承诺 `.set`、`.accessor` 等 State 专有接口。
+
+```ts
+const describePrice = makeSourceable((price: number) => ({ text: `${price} 元` }))
+const description = describePrice(unitPrice)
+const text = description.text // Source<string>，可直接交给下游。
+```
 
 包装和调用都不立即执行业务函数。结果第一次被消费时才解包参数并计算；依赖未变时重复读取复用结果，依赖变化后在下次消费时重新计算。异步等待与结果 State 的跟随沿用现有 State 契约。
 

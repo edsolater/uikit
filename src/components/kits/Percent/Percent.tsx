@@ -45,15 +45,12 @@ export const Percent: KitComponent<{
   },
 )
 
-/** 同步返回普通百分数或缺值；要求有限分子与非零有限分母。 */
-function rawCalculatePercentage(
+/** 跟随分子与分母计算百分数，要求有限分子与非零有限分母。 */
+const calculatePercentage = makeSourceable((
   numerator: number | null | undefined,
   denominator: number | null | undefined,
-) {
+) => {
   return isFinite(numerator) && isFinite(denominator) && denominator !== 0
     ? (numerator / denominator) * 100
     : undefined
-}
-
-/** 接受分子与分母 Source，返回持续跟随两者的百分数 Source。 */
-const calculatePercentage = makeSourceable(rawCalculatePercentage)
+})

@@ -102,38 +102,50 @@ export function acceptsNumberText(text: string, pattern?: RegExp, acceptValue?: 
   return text === '' || !isFinite(value) || ((!pattern || new RegExp(pattern.source, pattern.flags).test(text)) && (!acceptValue || acceptValue(value, text)))
 }
 
+/** 调整结果限制在当前范围内，再按交互步长归一。 */
+export function formatAdjustedNumber(value: number, minimum: number, maximum: number, step: NumberInputStep | undefined) {
+  return normalizeNumberInput(
+    String(Math.max(minimum, Math.min(maximum, value))),
+    numberInputPrecisionStep(step),
+  )
+}
+
 /** 手动输入可使用的验证范围，缺省端点保持无界。 */
-type NumberBounds = { minimum: number | undefined; maximum: number | undefined }
+type NumberBounds<Limit = number | undefined> = { minimum: Limit; maximum: Limit }
 
-/**
- * 同步计算普通范围对象；整数模式把手输端点收束到整数与符号边界。
- */
-export function rawNumberInputBounds(mode: NumberInputMode | undefined, minimum: number | undefined, maximum: number | undefined): NumberBounds {
-  if (!mode) return { minimum, maximum }
-  const integerMinimum = minimum === undefined ? undefined : Math.ceil(minimum)
-  const integerMaximum = maximum === undefined ? undefined : Math.floor(maximum)
-  return {
-    minimum: mode === 'positive' ? Math.max(1, integerMinimum ?? 1) : mode === 'natural' ? Math.max(0, integerMinimum ?? 0) : integerMinimum,
-    maximum: mode === 'negative' ? Math.min(-1, integerMaximum ?? -1) : integerMaximum,
-  }
-}
+/** 计算手动输入范围，整数模式同时遵守整数与符号边界。 */
+export const createNumberInputBounds = makeSourceable(
+  (mode: NumberInputMode | undefined, minimum: number | undefined, maximum: number | undefined): NumberBounds => {
+    if (!mode) return { minimum, maximum }
+    const integerMinimum = minimum === undefined ? undefined : Math.ceil(minimum)
+    const integerMaximum = maximum === undefined ? undefined : Math.floor(maximum)
+    return {
+      minimum: mode === 'positive' ? Math.max(1, integerMinimum ?? 1) : mode === 'natural' ? Math.max(0, integerMinimum ?? 0) : integerMinimum,
+      maximum: mode === 'negative' ? Math.min(-1, integerMaximum ?? -1) : integerMaximum,
+    }
+  },
+)
 
-/**
- * 同步返回背景调值的普通范围对象；整数模式同时遵守实际验证边界。
- */
-export function rawNumberInputSliderBounds(mode: NumberInputMode | undefined, bounds: NumberBounds, sliderMin: number | undefined, sliderMax: number | undefined) {
-  const { minimum, maximum } = bounds
-  if (!mode) return { minimum: sliderMin ?? minimum ?? 0, maximum: sliderMax ?? maximum ?? 100 }
-  const requestedMin = Math.ceil(sliderMin ?? minimum ?? (mode === 'negative' ? -100 : 0))
-  const requestedMax = Math.floor(sliderMax ?? maximum ?? 100)
-  return {
-    minimum: Math.min(maximum ?? Infinity, Math.max(minimum ?? -Infinity, requestedMin)),
-    maximum: Math.max(minimum ?? -Infinity, Math.min(maximum ?? Infinity, requestedMax)),
-  }
-}
+/** 计算背景调值范围，整数模式同时遵守实际验证边界。 */
+export const createNumberInputSliderBounds = makeSourceable(
+  (mode: NumberInputMode | undefined, bounds: NumberBounds, sliderMin: number | undefined, sliderMax: number | undefined): NumberBounds<number> => {
+    const { minimum, maximum } = bounds
+    if (!mode) return { minimum: sliderMin ?? minimum ?? 0, maximum: sliderMax ?? maximum ?? 100 }
+    const requestedMin = Math.ceil(sliderMin ?? minimum ?? (mode === 'negative' ? -100 : 0))
+    const requestedMax = Math.floor(sliderMax ?? maximum ?? 100)
+    return {
+      minimum: Math.min(maximum ?? Infinity, Math.max(minimum ?? -Infinity, requestedMin)),
+      maximum: Math.max(minimum ?? -Infinity, Math.min(maximum ?? Infinity, requestedMax)),
+    }
+  },
+)
 
-/** 接受 Source 参数并返回验证范围 Source，同步算法由 rawNumberInputBounds 负责。 */
-export const numberInputBounds = makeSourceable(rawNumberInputBounds)
-
-/** 接受 Source 参数并返回背景范围 Source，可直接跟随验证范围来源。 */
-export const numberInputSliderBounds = makeSourceable(rawNumberInputSliderBounds)
+/** 计算背景填充百分比，显示位置的裁剪不回写输入值。 */
+export const calculateSliderProgress = makeSourceable(
+  ({ minimum, maximum }: NumberBounds<number>, negative: boolean, text: string) => {
+    if (!(maximum > minimum)) return '0%'
+    const position = sliderPosition(text, minimum, maximum, negative ? maximum : minimum)
+    const distance = negative ? maximum - position : position - minimum
+    return `${distance / (maximum - minimum) * 100}%`
+  },
+)

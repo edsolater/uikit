@@ -86,6 +86,101 @@ test.each([false, true])('范围来源贯穿验证与背景计算，启用 Contr
   expect(progress()).toBeCloseTo(100 * 4 / 39)
 })
 
+test('关闭背景时不读取异步滑块范围，开启后跟随完成范围并在关闭时清空进度', async () => {
+  const minimumRequest = Promise.withResolvers<number>()
+  const maximumRequest = Promise.withResolvers<number>()
+  const minimumValue = createState(minimumRequest.promise)
+  const maximumValue = createState(maximumRequest.promise)
+  const showSlider = createState(false)
+  let minimumReads = 0
+  let maximumReads = 0
+  const sliderMin = createState(() => {
+    minimumReads++
+    return val(minimumValue)
+  })
+  const sliderMax = createState(() => {
+    maximumReads++
+    return val(maximumValue)
+  })
+  dispose = render(() => <NumberInput value="5" showSlider={showSlider}
+    sliderMin={sliderMin} sliderMax={sliderMax} ref={() => {}} onInput={() => {}} />, host)
+  const surface = host.querySelector<HTMLElement>('[data-uikit-number-input]')!
+  const progress = () => surface.style.getPropertyValue('--number-input-progress')
+  expect(progress()).toBe('')
+  expect([minimumReads, maximumReads]).toEqual([0, 0])
+  minimumRequest.resolve(0)
+  maximumRequest.resolve(10)
+  showSlider.set(true)
+  await expect.poll(progress).toBe('50%')
+  expect(minimumReads).toBeGreaterThan(0)
+  expect(maximumReads).toBeGreaterThan(0)
+  const consumed = [minimumReads, maximumReads]
+
+  showSlider.set(false)
+  minimumValue.set(new Promise<number>(() => {}))
+  maximumValue.set(new Promise<number>(() => {}))
+  flush()
+  expect(progress()).toBe('')
+  expect([minimumReads, maximumReads]).toEqual(consumed)
+
+  // 关闭背景后，方向键使用实际输入范围，不等待滑块的范围。
+  const input = host.querySelector('input')!
+  await userEvent.click(input)
+  await userEvent.keyboard('{ArrowUp}')
+  expect(input.value).toBe('6')
+  expect([minimumReads, maximumReads]).toEqual(consumed)
+})
+
+test('原生步长按整数模式和显式覆盖短路读取，只有默认分支消费交互步长', () => {
+  const mode = createState<NumberInputMode | undefined>('natural')
+  const explicitValue = createState<number | 'any' | undefined>('any')
+  const stepValue = createState<NumberInputStep | undefined>(2)
+  let explicitReads = 0
+  let stepReads = 0
+  const inputStep = createState(() => {
+    explicitReads++
+    return val(explicitValue)
+  })
+  const step = createState(() => {
+    stepReads++
+    return val(stepValue)
+  })
+  dispose = render(() => <NumberInput value="3" mode={mode} inputStep={inputStep}
+    step={step} showSlider={false} ref={() => {}} onInput={() => {}} />, host)
+  const input = host.querySelector('input')!
+  expect(input.step).toBe('1')
+  expect([explicitReads, stepReads]).toEqual([0, 0])
+
+  mode.set(undefined)
+  flush()
+  expect(input.step).toBe('any')
+  expect(explicitReads).toBe(1)
+  expect(stepReads).toBe(0)
+
+  explicitValue.set(undefined)
+  flush()
+  expect(input.step).toBe('0.2')
+  expect(stepReads).toBe(1)
+  stepValue.set(4)
+  flush()
+  expect(input.step).toBe('0.4')
+  expect(stepReads).toBe(2)
+
+  // 覆盖分支与脏的默认来源同时更新，不应等待或求值已不再选中的来源。
+  explicitValue.set('any')
+  stepValue.set(new Promise<NumberInputStep | undefined>(() => {}))
+  flush()
+  expect(input.step).toBe('any')
+  expect(stepReads).toBe(2)
+  mode.set('natural')
+  explicitValue.set(new Promise<number | 'any' | undefined>(() => {}))
+  const readsBeforeInteger = explicitReads
+  flush()
+  expect(input.step).toBe('1')
+  expect(explicitReads).toBe(readsBeforeInteger)
+  expect(stepReads).toBe(2)
+})
+
 test('格式化与校验函数作为来源数据替换，Controller 改写立即更新显示和有效性', () => {
   const format = vi.fn((text: string) => Number(text).toFixed(2))
   const accept = vi.fn((number: number) => number >= 2)

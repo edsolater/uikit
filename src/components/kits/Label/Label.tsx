@@ -55,10 +55,5 @@ export const Label: KitComponent<{
   },
 )
 
-/** 同步生成帮助入口的普通名称。 */
-function rawDescribeHelp(title: string) {
-  return title + '说明'
-}
-
 /** 保持标题来源，帮助入口在消费时取得最新名称。 */
-const describeHelp = makeSourceable(rawDescribeHelp)
+const describeHelp = makeSourceable((title: string) => title + '说明')

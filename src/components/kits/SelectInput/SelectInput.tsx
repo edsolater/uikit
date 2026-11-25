@@ -203,10 +203,8 @@ export const SelectInput: KitComponent<{
   },
 )
 
-/** 同步返回普通索引或缺值；候选缩短时收束位置，空列表没有活动项。 */
-function rawResolveOptionIndex(options: readonly SelectInputOption[], activeIndex: number) {
-  return options.length > 0 ? Math.min(activeIndex, options.length - 1) : undefined
-}
-
-/** 接受候选列表与活动位置 Source，返回当前有效索引 Source。 */
-const resolveOptionIndex = makeSourceable(rawResolveOptionIndex)
+/** 跟随候选列表收束活动位置，空列表没有活动项。 */
+const resolveOptionIndex = makeSourceable(
+  (options: readonly SelectInputOption[], activeIndex: number) =>
+    options.length > 0 ? Math.min(activeIndex, options.length - 1) : undefined,
+)

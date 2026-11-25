@@ -178,6 +178,33 @@ test('空数据保留合成表头，原行与行号持续更新，提示和比�
   expect(host.querySelector('tbody td')!.textContent).toBe('name:乙')
 })
 
+test.each([false, true])('列来源在启用ref=%s时持续更新，清空后回到首行字段', withRef => {
+  type Row = { name: string; ratio: number }
+  const keys = createState<(keyof Row)[] | undefined>(['name'])
+  dispose = render(
+    () => (
+      <Table
+        data={[{ name: '甲', ratio: 0.5 }]}
+        keys={val(keys)}
+        ref={withRef ? () => {} : undefined}
+      />
+    ),
+    host,
+  )
+  expect([...host.querySelectorAll('th')].map(cell => cell.textContent)).toEqual(['name'])
+  expect([...host.querySelectorAll('td')].map(cell => cell.textContent)).toEqual(['甲'])
+
+  keys.set(['ratio'])
+  flush()
+  expect([...host.querySelectorAll('th')].map(cell => cell.textContent)).toEqual(['ratio'])
+  expect([...host.querySelectorAll('td')].map(cell => cell.textContent)).toEqual(['0.5'])
+
+  keys.set(undefined)
+  flush()
+  expect([...host.querySelectorAll('th')].map(cell => cell.textContent)).toEqual(['name', 'ratio'])
+  expect([...host.querySelectorAll('td')].map(cell => cell.textContent)).toEqual(['甲', '0.5'])
+})
+
 test('可选单元格提示未提供或清空时没有原生title，提示随原始行和索引更新', () => {
   const rows = createState([
     { name: '甲', p95: 0.499 },

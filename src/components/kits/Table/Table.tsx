@@ -5,7 +5,7 @@
  *
  * 内容部件替换保留原始记录，不改变表格的原生结构。
  */
-import { state, For, val } from '@/foundation'
+import { state, For, val, withDefault } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import { kit, type KitComponent } from '../../tools/kit'
 
@@ -39,7 +39,7 @@ const tableComponent: KitComponent<{
   },
   (props, { name }) => {
     // keys 是表格结构的来源；renderParts 只改变内容，不改变结构层级。
-    const columnKeys = state(() => val(props.keys) ?? pickTableColumnKeys(val(props.data)))
+    const columnKeys = withDefault(props.keys, () => pickTableColumnKeys(val(props.data)))
 
     /**
      * 将当前列的配置来源与业务强度交给单元格样式解释，保留来源的持续读取。

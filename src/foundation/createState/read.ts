@@ -29,12 +29,15 @@ export type Val<S> =
  * 读取来源的当前完成值，并参与响应式追踪。
  * 尚未就绪或失败时传播原生等待或错误；默认值只补全 null／undefined。
  * 函数默认值在选中时执行。Promise 来源应保持稳定。
- * 继续传递动态输入时保留 Source，在消费处使用 val。
+ * 调用 val 会在当前位置强制读取来源。在传递过程中调用，会让惰性计算提前求值。
+ * 接收方能消费 Source 时，直接传递或组合来源，包括对象 State 的字段。
+ * 最终需要实际值做运算、判断或写入原生 DOM 时，使用 val 取得当前完成值。
+ * 无需为省略一次 val 新建只负责读取来源的函数或 State。
  *
  * @example
- * const visible = createState(true)
- * Button({ visible }) // 继续传递动态来源。
- * element.hidden = !val(visible) // 消费当前值。
+ * const disabled = createState(false)
+ * <Button disabled={disabled}>提交</Button> // 继续传递动态来源。
+ * element.disabled = val(disabled) // 将当前值写入原生 DOM 属性。
  */
 export function val<S extends Primitive>(input: S): S
 

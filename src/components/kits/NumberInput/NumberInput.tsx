@@ -5,7 +5,16 @@
  *
  * 让调用方直接持有业务值，浏览器持有原生编辑串和表单有效性。
  */
-import { check, createEffect, createState, state, val, withDefault, type Val } from '@/foundation'
+import {
+  check,
+  createEffect,
+  createState,
+  makeSourceable,
+  state,
+  val,
+  withDefault,
+  type Val,
+} from '@/foundation'
 import { isFinite } from '@edsolater/fnkit'
 import { Piv } from '../../Piv/Piv'
 import { kit, type KitComponent } from '../../tools/kit'
@@ -19,12 +28,13 @@ import {
 } from './NumberInput.prop'
 import {
   acceptsNumberText,
+  calculateSliderProgress,
+  formatAdjustedNumber,
   normalizeNumberInput,
   numberInputPrecisionStep,
   numberInputStep,
-  numberInputBounds,
-  numberInputSliderBounds,
-  sliderPosition,
+  createNumberInputBounds,
+  createNumberInputSliderBounds,
 } from './numeric-control'
 import './NumberInput.style'
 
@@ -49,6 +59,12 @@ type NumberDraft = {
   /** 同次通知交给调用方的值。 */
   published: string
 }
+
+/** 同次通知的回流保留草稿，其他外部值替换草稿。 */
+const resolveNumberEditor = makeSourceable((value: string, draft: NumberDraft | undefined) => {
+  const replaced = draft !== undefined && value !== draft.source && value !== draft.published
+  return { text: draft && !replaced ? draft.raw : value, replaced }
+})
 
 /**
  * 编辑数字串，可在同一控件中查看范围和拖动调值。
@@ -81,27 +97,13 @@ export const NumberInput: KitComponent<{
     let skipBlurCommit = false
 
     /** 手动输入时使用的实际验证范围。 */
-    const bounds = numberInputBounds(props.mode, props.min, props.max)
+    const bounds = createNumberInputBounds(props.mode, props.min, props.max)
     /** 背景展示和调值共同使用的范围。 */
-    const sliderBounds = numberInputSliderBounds(props.mode, bounds, props.sliderMin, props.sliderMax)
+    const sliderBounds = createNumberInputSliderBounds(props.mode, bounds, props.sliderMin, props.sliderMax)
     /** 背景方向与模式标记共用同一个负数模式判断来源。 */
     const isNegative = check(props.mode, 'negative')
 
-    /**
-     * 启用词法验证时保留原文，其余值按交互步长归一精度。
-     */
-    const normalize = (value: string) =>
-      val(props.mode) || val(props.pattern) || val(props.acceptValue)
-        ? value
-        : normalizeNumberInput(value, numberInputPrecisionStep(val(props.step)))
-
-    /** 当前来源与草稿的关系区分同次通知回流和外部替换。 */
-    const editor = state(() => {
-      const source = val(props.value)
-      const current = val(draft)
-      const replaced = current !== undefined && source !== current.source && source !== current.published
-      return { text: current && !replaced ? current.raw : source, replaced }
-    })
+    const editor = resolveNumberEditor(props.value, draft)
     /** 拖动期间以预览覆盖编辑内容。 */
     const displayText = withDefault(preview, editor.text)
 
@@ -109,23 +111,14 @@ export const NumberInput: KitComponent<{
      * 持续读取滑块开关，省略或返回 undefined 时沿用默认开启。
      */
     const showSlider = withDefault(props.showSlider, true)
-    const minimum = state(bounds, range => range.minimum)
-    const maximum = state(bounds, range => range.maximum)
-    const inputStep = state(() => val(props.mode)
-      ? 1
-      : (val(props.inputStep) ?? Number((numberInputStep(val(props.step)) / 10).toPrecision(12))))
+    const decimalInputStep = withDefault(
+      props.inputStep,
+      () => Number((numberInputStep(val(props.step)) / 10).toPrecision(12)),
+    )
+    const inputStep = state(props.mode, mode => (mode ? 1 : decimalInputStep))
 
-    /**
-     * 输出背景填充比例；展示裁剪不回写输入值。
-     */
-    const progress = state(() => {
-      if (!val(showSlider)) return undefined
-      const { minimum, maximum } = val(sliderBounds)
-      const negative = val(isNegative)
-      const position = sliderPosition(val(displayText), minimum, maximum, negative ? maximum : minimum)
-      const ratio = maximum > minimum ? (negative ? maximum - position : position - minimum) / (maximum - minimum) : 0
-      return `${ratio * 100}%`
-    })
+    const sliderProgress = calculateSliderProgress(sliderBounds, isNegative, displayText)
+    const progress = state(showSlider, visible => (visible ? sliderProgress : undefined))
 
     /**
      * 按实际原文重新验证，自定义规则与浏览器原生规则共同生效。
@@ -174,7 +167,11 @@ export const NumberInput: KitComponent<{
       const original = element.value
       setValidity(element, original, val(props.pattern), val(props.acceptValue))
       if (!element.reportValidity()) return
-      const normalized = normalize(original)
+      // 整数模式或词法校验保留原文，其余值按交互步长归一。
+      const normalized =
+        val(props.mode) || val(props.pattern) || val(props.acceptValue)
+          ? original
+          : normalizeNumberInput(original, numberInputPrecisionStep(val(props.step)))
       const text = Number(normalized) === element.valueAsNumber ? normalized : original
       if (text !== original) {
         element.value = text
@@ -214,7 +211,8 @@ export const NumberInput: KitComponent<{
     const moveDrag = ({ element, event, deltaX, deltaY }: DragGestureSample) => {
       if (!drag) return
       const previous = val(preview)
-      const increment = numberInputStep(val(props.step), event, Boolean(val(props.mode)))
+      const step = val(props.step)
+      const increment = numberInputStep(step, event, Boolean(val(props.mode)))
       if (previous !== undefined && drag.increment !== increment) {
         drag.x = deltaX
         drag.y = deltaY
@@ -241,12 +239,7 @@ export const NumberInput: KitComponent<{
       } else {
         next = drag.value + Math.round(distance / 8) * increment
       }
-      preview.set(
-        normalizeNumberInput(
-          String(Math.max(minimum, Math.min(maximum, next))),
-          numberInputPrecisionStep(val(props.step)),
-        ),
-      )
+      preview.set(formatAdjustedNumber(next, minimum, maximum, step))
     }
 
     /**
@@ -289,16 +282,13 @@ export const NumberInput: KitComponent<{
     const adjustValue = (element: HTMLInputElement, direction: 1 | -1, event: KeyboardEvent | WheelEvent) => {
       const step = val(props.step)
       skipBlurCommit = false
-      const range = val(val(showSlider) ? sliderBounds : bounds)
+      const range = val(showSlider) ? val(sliderBounds) : val(bounds)
       const minimum = range.minimum ?? -Infinity
       const maximum = range.maximum ?? Infinity
       const value = element.valueAsNumber
       const base = isFinite(value) ? value : isFinite(minimum) ? minimum : 0
       const next = base + direction * numberInputStep(step, event, Boolean(val(props.mode)))
-      element.value = normalizeNumberInput(
-        String(Math.max(minimum, Math.min(maximum, next))),
-        numberInputPrecisionStep(step),
-      )
+      element.value = formatAdjustedNumber(next, minimum, maximum, step)
       publish(element, element.value)
     }
 
@@ -368,8 +358,8 @@ export const NumberInput: KitComponent<{
           is={scrub}
           htmlProps={{
             'type': 'number',
-            'attr:min': minimum,
-            'attr:max': maximum,
+            'attr:min': bounds.minimum,
+            'attr:max': bounds.maximum,
             'step': inputStep,
             'required': props.required,
             'disabled': props.disabled,

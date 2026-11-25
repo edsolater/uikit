@@ -36,14 +36,11 @@ export const Numeric: KitComponent<{
   },
 )
 
-/** 同步格式化普通数字，未指定有效位数时使用三位。 */
-function rawFormatNumber(value: number | null | undefined, digits = 3) {
+/** 跟随原值和有效位数格式化数字，未指定有效位数时使用三位。 */
+const formatNumber = makeSourceable((value: number | null | undefined, digits: number = 3) => {
   if (!isFinite(value)) return '/'
   return new Intl.NumberFormat('zh-CN', {
     minimumSignificantDigits: digits,
     maximumSignificantDigits: digits,
   }).format(value)
-}
-
-/** 原值和有效位数均保持来源，格式化结果由 Text 消费。 */
-const formatNumber = makeSourceable(rawFormatNumber)
+})

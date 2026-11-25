@@ -40,7 +40,7 @@ export type TableProps<
   data: Source<Row[]>
 
   /** 显示列及顺序，允许合成列；未提供时使用第一行对象的全部字段。空数据仍保留显式列。 */
-  keys?: Source<ColumnKey[]>
+  keys?: Source<ColumnKey[] | undefined>
 
   /** 各列的原生单元格提示，读取原始行和零基行号。 */
   cellTitle?: Partial<
@@ -73,7 +73,7 @@ export type TableProps<
 /** 组件自有输入的读取方式。 */
 const tableOwnPropDefinition = {
   data: 'source',
-  keys: 'tracked-value',
+  keys: 'source',
   renderParts: 'tracked-value',
   cellTitle: 'tracked-value',
   cellIntensity: 'tracked-value',

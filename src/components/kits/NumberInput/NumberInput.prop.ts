@@ -66,7 +66,7 @@ const numberInputOwnPropDefinition = {
   sliderMin: 'source',
   sliderMax: 'source',
   mode: 'source',
-  step: 'tracked-value',
+  step: 'source',
   inputStep: 'source',
   pattern: 'source',
   acceptValue: 'source',
