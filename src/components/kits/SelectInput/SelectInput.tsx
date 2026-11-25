@@ -5,7 +5,7 @@
  *
  * 让业务拥有数据来源，组件统一维护候选交互和原生选择语义。
  */
-import { check, makeSourceable, createState, For, Show, state, val } from '@/foundation'
+import { check, src, createState, For, Show, state, val } from '@/foundation'
 import { kit, type KitComponent } from '../../tools/kit'
 import {
   componentName,
@@ -42,7 +42,7 @@ export const SelectInput: KitComponent<{
       activeOptionIndex = createState(0)
     const isNotEditing = check(isEditing, false)
     // 查询结果变化后，所有交互与无障碍声明共用当前仍存在的活动项。
-    const currentOptionIndex = resolveOptionIndex(props.options, activeOptionIndex)
+    const currentOptionIndex = srcResolveOptionIndex(props.options, activeOptionIndex)
     let inputElement: HTMLInputElement
     const { plugins: popoverPlugins, controller: popoverController } =
       createPopoverPlugins({
@@ -204,7 +204,7 @@ export const SelectInput: KitComponent<{
 )
 
 /** 跟随候选列表收束活动位置，空列表没有活动项。 */
-const resolveOptionIndex = makeSourceable(
+const srcResolveOptionIndex = src(
   (options: readonly SelectInputOption[], activeIndex: number) =>
     options.length > 0 ? Math.min(activeIndex, options.length - 1) : undefined,
 )

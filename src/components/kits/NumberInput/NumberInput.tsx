@@ -9,7 +9,7 @@ import {
   check,
   createEffect,
   createState,
-  makeSourceable,
+  src,
   state,
   val,
   withDefault,
@@ -28,13 +28,13 @@ import {
 } from './NumberInput.prop'
 import {
   acceptsNumberText,
-  calculateSliderProgress,
+  srcCalculateSliderProgress,
   formatAdjustedNumber,
   normalizeNumberInput,
   numberInputPrecisionStep,
   numberInputStep,
-  createNumberInputBounds,
-  createNumberInputSliderBounds,
+  srcCreateNumberInputBounds,
+  srcCreateNumberInputSliderBounds,
 } from './numeric-control'
 import './NumberInput.style'
 
@@ -61,7 +61,7 @@ type NumberDraft = {
 }
 
 /** 同次通知的回流保留草稿，其他外部值替换草稿。 */
-const resolveNumberEditor = makeSourceable((value: string, draft: NumberDraft | undefined) => {
+const srcResolveNumberEditor = src((value: string, draft: NumberDraft | undefined) => {
   const replaced = draft !== undefined && value !== draft.source && value !== draft.published
   return { text: draft && !replaced ? draft.raw : value, replaced }
 })
@@ -97,13 +97,13 @@ export const NumberInput: KitComponent<{
     let skipBlurCommit = false
 
     /** 手动输入时使用的实际验证范围。 */
-    const bounds = createNumberInputBounds(props.mode, props.min, props.max)
+    const bounds = srcCreateNumberInputBounds(props.mode, props.min, props.max)
     /** 背景展示和调值共同使用的范围。 */
-    const sliderBounds = createNumberInputSliderBounds(props.mode, bounds, props.sliderMin, props.sliderMax)
+    const sliderBounds = srcCreateNumberInputSliderBounds(props.mode, bounds, props.sliderMin, props.sliderMax)
     /** 背景方向与模式标记共用同一个负数模式判断来源。 */
     const isNegative = check(props.mode, 'negative')
 
-    const editor = resolveNumberEditor(props.value, draft)
+    const editor = srcResolveNumberEditor(props.value, draft)
     /** 拖动期间以预览覆盖编辑内容。 */
     const displayText = withDefault(preview, editor.text)
 
@@ -117,7 +117,7 @@ export const NumberInput: KitComponent<{
     )
     const inputStep = state(props.mode, mode => (mode ? 1 : decimalInputStep))
 
-    const sliderProgress = calculateSliderProgress(sliderBounds, isNegative, displayText)
+    const sliderProgress = srcCalculateSliderProgress(sliderBounds, isNegative, displayText)
     const progress = state(showSlider, visible => (visible ? sliderProgress : undefined))
 
     /**

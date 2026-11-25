@@ -1,7 +1,7 @@
 /** 判断来源的完成值，接受普通 checker 或按 Object.is 比较的期望值。 */
 import { is, isFunction } from '@edsolater/fnkit'
 import type { Source } from '../source'
-import { makeSourceable } from './make-sourceable'
+import { src } from './src'
 
 /** 普通函数只走 checker 入口，不能作为值重载绕过 checker 的参数约束。 */
 type ExpectedValue<Value> = Value extends Function ? never : Value
@@ -30,5 +30,5 @@ export function check(source: Source<unknown>, checkerOrExpected: unknown): Sour
   const checker: (value: unknown) => Source<boolean> = isFunction(checkerOrExpected)
     ? checkerOrExpected
     : is(checkerOrExpected)
-  return makeSourceable(checker)(source)
+  return src(checker)(source)
 }

@@ -5,7 +5,7 @@
  *
  * 将比值语义与数字格式分别交给负责的组件。
  */
-import { check, makeSourceable, Show } from '@/foundation'
+import { check, src, Show } from '@/foundation'
 import { isFinite, notUndefined } from '@edsolater/fnkit'
 import { Numeric } from '../Numeric/Numeric'
 import { Text } from '../Text/Text'
@@ -29,7 +29,7 @@ export const Percent: KitComponent<{
 }> = kit(
   { name: componentName, propDefinition: percentPropDefinition },
   (props, { name }) => {
-    const percentage = calculatePercentage(props.numerator, props.denominator)
+    const percentage = srcCalculatePercentage(props.numerator, props.denominator)
     const hasPercentage = check(percentage, notUndefined)
     return (
       <Piv as="span" shadowProps={props} class={name}>
@@ -46,7 +46,7 @@ export const Percent: KitComponent<{
 )
 
 /** 跟随分子与分母计算百分数，要求有限分子与非零有限分母。 */
-const calculatePercentage = makeSourceable((
+const srcCalculatePercentage = src((
   numerator: number | null | undefined,
   denominator: number | null | undefined,
 ) => {

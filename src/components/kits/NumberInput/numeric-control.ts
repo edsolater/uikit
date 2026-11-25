@@ -6,7 +6,7 @@
  * NumberInput 与 RangeInput 共用同一套原值保持算法。
  */
 import { isFinite, isObject } from '@edsolater/fnkit'
-import { makeSourceable } from '@/foundation'
+import { src } from '@/foundation'
 import type { NumberInputMode } from './NumberInput.prop'
 
 export type RangeValue = { lower: string; upper: string }
@@ -114,7 +114,7 @@ export function formatAdjustedNumber(value: number, minimum: number, maximum: nu
 type NumberBounds<Limit = number | undefined> = { minimum: Limit; maximum: Limit }
 
 /** 计算手动输入范围，整数模式同时遵守整数与符号边界。 */
-export const createNumberInputBounds = makeSourceable(
+export const srcCreateNumberInputBounds = src(
   (mode: NumberInputMode | undefined, minimum: number | undefined, maximum: number | undefined): NumberBounds => {
     if (!mode) return { minimum, maximum }
     const integerMinimum = minimum === undefined ? undefined : Math.ceil(minimum)
@@ -127,7 +127,7 @@ export const createNumberInputBounds = makeSourceable(
 )
 
 /** 计算背景调值范围，整数模式同时遵守实际验证边界。 */
-export const createNumberInputSliderBounds = makeSourceable(
+export const srcCreateNumberInputSliderBounds = src(
   (mode: NumberInputMode | undefined, bounds: NumberBounds, sliderMin: number | undefined, sliderMax: number | undefined): NumberBounds<number> => {
     const { minimum, maximum } = bounds
     if (!mode) return { minimum: sliderMin ?? minimum ?? 0, maximum: sliderMax ?? maximum ?? 100 }
@@ -141,7 +141,7 @@ export const createNumberInputSliderBounds = makeSourceable(
 )
 
 /** 计算背景填充百分比，显示位置的裁剪不回写输入值。 */
-export const calculateSliderProgress = makeSourceable(
+export const srcCalculateSliderProgress = src(
   ({ minimum, maximum }: NumberBounds<number>, negative: boolean, text: string) => {
     if (!(maximum > minimum)) return '0%'
     const position = sliderPosition(text, minimum, maximum, negative ? maximum : minimum)

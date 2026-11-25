@@ -15,7 +15,7 @@ import {
   type MarkdownController,
 } from './Markdown.prop'
 import { renderMarkdown } from './renderer'
-import { parseMarkdown } from './parser'
+import { srcParseMarkdown } from './parser'
 import './Markdown.style'
 
 /**
@@ -37,7 +37,7 @@ export const Markdown: KitComponent<{
     propDefinition: markdownPropDefinition,
   },
   (props, { name }) => {
-    const content = parseMarkdown(props.children)
+    const content = srcParseMarkdown(props.children)
     return (
       <Piv shadowProps={props} class={name}>
         {renderMarkdown(val(content), val(props.renderers))}

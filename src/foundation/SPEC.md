@@ -79,7 +79,7 @@ Source 容器不参与真假判断；原生 Show 按 `when` 完成值的 JavaScr
 
 `createEffect(source, action)` 负责跟随来源执行动作。Agent 使用或改写前先看本节示例：单个来源直接传 State，多个独立来源传 tuple，确有派生计算或条件消费时才使用计算函数。示例在组件构建阶段或其他已有响应式作用域内登记，作用域退出时停止跟随并清理资源。
 
-以下示例从 `@/foundation` 导入 `createEffect`、`createRenderEffect`、`createState`、`makeSourceable` 与 `val`。
+以下示例从 `@/foundation` 导入 `createEffect`、`createRenderEffect`、`createState`、`src` 与 `val`。
 
 ### 单个来源直接传 State
 
@@ -99,16 +99,16 @@ createEffect(count, value => {
 })
 ```
 
-调用 `makeSourceable` 生成的包装函数会返回 Source，这个 Source 同样直接传给 Effect。普通计算函数只需预包装一次，完整写法见 [makeSourceable 示例](./createState/SPEC.md#makesourceable)：
+调用 `src` 生成的包装函数会返回 Source，这个 Source 同样直接传给 Effect。预包装函数统一使用 `src` 前缀，让扫读时能识别 Source 输入与输出；完整写法见 [src 示例](./createState/SPEC.md#src)：
 
 ```ts
-function rawCalculateTotal(unitPrice: number, quantity: number) {
+function calculateTotal(unitPrice: number, quantity: number) {
   return unitPrice * quantity
 }
 
-const calculateTotal = makeSourceable(rawCalculateTotal)
+const srcCalculateTotal = src(calculateTotal)
 const unitPrice = createState(12)
-const total = calculateTotal(unitPrice, 2)
+const total = srcCalculateTotal(unitPrice, 2)
 
 createEffect(total, value => {
   document.title = `合计：${value}`

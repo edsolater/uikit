@@ -5,7 +5,7 @@
  *
  * 当前实现拥有明确的常用语法范围，不依赖外部解析器或完整 GFM 协议。
  */
-import { makeSourceable } from '@/foundation'
+import { src } from '@/foundation'
 import type {
   MarkdownListItem,
   MarkdownNode,
@@ -25,7 +25,7 @@ interface ListMarker {
 /**
  * 同步解析普通字符串并返回内容树数组，统一换行并收集顶层引用链接。
  */
-export function rawParseMarkdown(source: string): MarkdownNode[] {
+export function parseMarkdown(source: string): MarkdownNode[] {
   const lines = source.replace(/\r\n?/g, '\n').split('\n')
   const references: MarkdownReferences = new Map()
   let fence: string | undefined
@@ -51,8 +51,8 @@ export function rawParseMarkdown(source: string): MarkdownNode[] {
   return parseBlocks(lines, references)
 }
 
-/** 接受原文 Source 并返回内容树 Source，同步解析由 rawParseMarkdown 负责。 */
-export const parseMarkdown = makeSourceable(rawParseMarkdown)
+/** 接受原文 Source 并返回内容树 Source，同步解析由 parseMarkdown 负责。 */
+export const srcParseMarkdown = src(parseMarkdown)
 
 /**
  * 将同一缩进作用域中的行转换为块内容；列表和引用递归进入自己的行范围。
