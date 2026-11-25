@@ -26,6 +26,8 @@ import { componentName } from './Table.prop'
 export interface TableStyleConfig<ColumnKey extends PropertyKey = PropertyKey> {
   /** 紧凑显示，正文保持单行并缩小内边距。 */
   $compact?: boolean
+  /** 覆盖表格单元格内边距。 */
+  $cellPadding?: string
   /** 各列首选宽度，省略时由原生表格布局决定。 */
   $columnWidths?: Partial<Record<ColumnKey, Source<string | undefined>>>
   /** 各列最小宽度，单位为 CSS px。 */
@@ -39,13 +41,14 @@ export interface TableStyleConfig<ColumnKey extends PropertyKey = PropertyKey> {
 }
 
 /** 根作用域只解释整张表格的显示密度。 */
-type TableRootStyleConfig = Pick<TableStyleConfig, '$compact' | '$stickyHeader' | '$stickyFirstColumn' | '$maxHeight'>
+type TableRootStyleConfig = Pick<TableStyleConfig, '$compact' | '$cellPadding' | '$stickyHeader' | '$stickyFirstColumn' | '$maxHeight'>
 
 /** 内部单元格绑定的标量来源，不是第二个组件 Props 入口。 */
 interface TableCellStyleConfig {
   $width?: string
   $minWidth?: number
   $intensity?: number | null
+  $contentHeight?: number
 }
 
 /** 在组件根提交密度差异，所有单元格继承同一份默认或覆盖。 */
@@ -60,6 +63,8 @@ export const tableStyleConfig = {
       tableCellFontSize.set('13px')
     }
   },
+  /** 设置各单元格共享的内边距。 */
+  $cellPadding: value => tableCellPadding.set(value),
   /**
    * 让表头在表格纵向滚动时保持可见。
    */
@@ -92,9 +97,22 @@ export const tableCellStyleConfig = {
    * 将业务比例交给当前单元格的着色表达式。
    */
   $intensity: value => tableCellIntensity.set(value ?? 0),
+  /** 为延迟挂载内容保留稳定高度。 */
+  $contentHeight: value => tableCellHeight.set(`${value}px`),
 } satisfies StyleConfig<TableCellStyleConfig>
 
+/** 列窗口的表格宽度与布局配置。 */
+interface TableWindowStyleConfig { $width?: number; $fixed?: boolean }
+/** 列窗口将完整表宽和固定布局交给原生表格。 */
+export const tableWindowStyleConfig = {
+  $width: (value: number) => tableWindowWidth.set(`${value}px`),
+  $fixed: (value: boolean) => { if (value) { tableWindowLayout.set('fixed'); tableOverflowAnchor.set('none') } },
+} satisfies StyleConfig<TableWindowStyleConfig>
+
 const tableAddress = `.${componentName}`
+const tableWindowWidth = token('100%', { name: 'table-window-width', address: tableAddress })
+const tableWindowLayout = token('auto', { name: 'table-window-layout', address: tableAddress })
+const tableOverflowAnchor = token('auto', { name: 'table-overflow-anchor', address: tableAddress })
 /** 滚动容器与固定区域的默认值，启用时由本实例覆盖。 */
 const tableMaxHeight = token('none', { name: 'table-max-height', address: tableAddress })
 const tableHeaderPosition = token('static', { name: 'table-header-position', address: tableAddress })
@@ -113,6 +131,7 @@ export const tableColumnMinWidth = token('0px', {
   name: 'table-column-min-width',
   address: tableAddress,
 })
+const tableCellHeight = token('auto', { name: 'table-cell-height', address: tableAddress })
 /** 表格单元格的默认空间与文字密度。 */
 export const tableCellPadding = token('12px', {
   name: 'table-cell-padding',
@@ -140,22 +159,38 @@ const intensityColor = createJSSContent(
 
 rules(tableAddress, { 'overflow': 'auto', 'max-height': tableMaxHeight })
 rules(`${tableAddress} > table`, {
-  'width': '100%',
+  'width': tableWindowWidth,
+  'table-layout': tableWindowLayout,
+  'overflow-anchor': tableOverflowAnchor,
   'border-collapse': 'collapse',
   'background': surfaceColor,
   'color': contentColor,
 })
 
+const virtualCell = stateCondition('&.Table-virtual-cell')
+const effectivePadding = token(tableCellPadding, { name: 'table-effective-padding', address: `${tableAddress} > table > :is(thead,tbody) > tr > :is(th,td)`, state: [[virtualCell, '0']] })
+const effectiveBorder = token(joinTokens(['1px', 'solid', lineColor(contentColor)], 'in-sequence'), { name: 'table-effective-border', address: `${tableAddress} > table > :is(thead,tbody) > tr > :is(th,td)`, state: [[virtualCell, '0']] })
 rules(`${tableAddress} > table > :is(thead,tbody) > tr > :is(th,td)`, {
-  'padding': tableCellPadding,
+  'padding': effectivePadding,
   'white-space': tableCellWhiteSpace,
   'font-size': tableCellFontSize,
   'min-width': tableColumnMinWidth,
+  'height': tableCellHeight,
   'width': tableColumnWidth,
-  'border-bottom': joinTokens(['1px', 'solid', lineColor(contentColor)], 'in-sequence'),
+  'border-bottom': effectiveBorder,
   'text-align': 'left',
   'vertical-align': 'top',
 })
+/** 虚拟格以固定分配壳隔离自然内容，几何更新前不推动表格行。 */
+rules(`${tableAddress} .Table-allocation`, {
+  'box-sizing': 'border-box', height: tableCellHeight, padding: tableCellPadding,
+  'border-bottom': joinTokens(['1px', 'solid', lineColor(contentColor)], 'in-sequence'), overflow: 'clip',
+})
+rules(`${tableAddress} .Table-natural-content`, { display: 'flow-root' })
+/** 行窗口占位只承担未挂载行的滚动长度。 */
+rules(`${tableAddress} > table > tbody > tr.Table-spacer > td`, { padding: '0', border: '0' })
+/** 列窗口占位不承担单元格内容、边框或固定行为。 */
+rules(`${tableAddress} > table > :is(thead,tbody) > tr > .Table-column-spacer`, { padding: '0', border: '0', 'min-width': '0' })
 
 const firstCell = stateCondition('&:first-child')
 /** 首个表头同时参与两个方向的固定，其余表头只固定纵向。 */
@@ -163,7 +198,7 @@ const headerPosition = token(tableHeaderPosition, { name: 'table-effective-heade
 const headerLeft = token('auto', { name: 'table-effective-header-left', state: [[firstCell, tableFirstLeft]] })
 const headerLayer = token(2, { name: 'table-header-layer', state: [[firstCell, 3]] })
 const headerContainerName = token('table-sticky-header', { name: 'table-header-container-name', state: [[firstCell, 'table-sticky-header table-sticky-first']] })
-rules(`${tableAddress} > table > thead > tr > th`, {
+rules(`${tableAddress} > table > thead > tr > th:not(.Table-column-spacer)`, {
   'background': colorMix([contentColor, 0.04], surfaceColor), 'white-space': 'nowrap',
   'position': headerPosition, 'top': tableHeaderTop, 'left': headerLeft, 'z-index': headerLayer,
   'container-type': 'scroll-state', 'container-name': headerContainerName,
@@ -191,7 +226,7 @@ const cellLeft = token('auto', { name: 'table-effective-cell-left', state: [[fir
 const cellLayer = token('auto', { name: 'table-cell-layer', state: [[firstCell, 1]] })
 const cellBackground = token(background, { name: 'table-effective-cell-background', state: [[firstCell, 'transparent']] })
 const cellBackgroundImage = token('none', { name: 'table-cell-background-image', state: [[firstCell, firstBackground]] })
-rules(`${tableAddress} > table > tbody > tr > td`, {
+rules(`${tableAddress} > table > tbody > tr:not(.Table-spacer) > td:not(.Table-column-spacer)`, {
   'background-color': cellBackground, 'background-image': cellBackgroundImage,
   'font-weight': weight,
   color,
@@ -200,8 +235,8 @@ rules(`${tableAddress} > table > tbody > tr > td`, {
 })
 
 /** 伪元素查询所属 sticky 单元格，只有实际吸附时才绘制边缘阴影。 */
-const headerCell = `${tableAddress} > table > thead > tr > th`
-const firstColumn = `${tableAddress} > table > :is(thead,tbody) > tr > :is(th,td):first-child`
+const headerCell = `${tableAddress} > table > thead > tr > th:not(.Table-column-spacer)`
+const firstColumn = `${tableAddress} > table > :is(thead,tbody) > tr:not(.Table-spacer) > :is(th,td):first-child`
 const headerShadow = token('none', { name: 'table-header-shadow', state: [[whenStuck('table-sticky-header', 'top'), '0 3px 5px rgb(0 0 0 / 0.2)']] })
 const firstShadow = token('none', { name: 'table-first-shadow', state: [[whenStuck('table-sticky-first', 'left'), '3px 0 5px rgb(0 0 0 / 0.2)']] })
 rules([headerCell, '&::after'], { content: '""', position: 'absolute', left: '0', right: '0', bottom: '0', height: '1px', 'pointer-events': 'none', 'box-shadow': headerShadow })

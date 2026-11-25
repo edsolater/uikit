@@ -19,3 +19,5 @@ export * from './useDOMRegisterer' // DOM 领域的全局节点注册 / 卸载 p
 export * from './useUIThemeMode' // UI 领域的全局 light / dark / system 主题模式 hook
 export * from './snapshots' // State 领域的树形状态快照读取
 export * from './useWebMCP' // WebMCP 领域的组件工具注册与作用域清理
+
+export * from './sizeMemory/sizeMemory' // 按稳定身份记忆实测尺寸

@@ -21,6 +21,7 @@
 - `writing.md`：hooks 代码文件的写法约定，重点是职责注释、出口注释和同步要求。
 - `index.ts`：稳定 hook 出口汇总。
 - `IndexedDB/`：异步键值存储。核心封装浏览器读写，若需要 Solid Hook，由同领域适配核心。
+- `sizeMemory/`：按稳定作用域和身份记忆测量尺寸，内存优先并保存到 IndexedDB。
 - `snapshots.ts`：使用 State 的树形快照读取工具。
 - `value-state/`：ValueState 领域的一组状态型 hooks。
 - 其余单文件或子目录：各自负责对应领域的 hook / primitive 实现。

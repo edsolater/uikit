@@ -63,6 +63,14 @@ export type TableProps<
   /** 可选单元格的无障碍名称。 */
   cellAriaLabel?: Partial<Record<ColumnKey, (row: Row, index: number) => string | undefined>>
 
+  /** 以稳定表格身份和行身份启用自然测量的二维虚拟滚动。 */
+  virtual?: {
+    /** 跨挂载保持不变的表格实例身份，用于复用尺寸记忆。 */
+    key: string
+    /** 从原始记录取得稳定行身份；同一表格内各行应可区分。 */
+    rowKey: (row: Row) => string
+  }
+
   /** 纯内容渲染器集合，不改变 Table 对语义表格结构的控制权。 */
   renderParts?: {
     /** 将当前单元格值和它所属的对象 key 渲染为单元格内容。 */
@@ -93,6 +101,7 @@ const tableOwnPropDefinition = {
   cellSelection: 'source',
   onCellSelect: 'only-through-prop',
   cellAriaLabel: 'tracked-value',
+  virtual: 'tracked-value',
 } as const
 
 /** 完整字段协议，公共输入由 Kit 提供。 */
@@ -124,7 +133,7 @@ export interface TableComponent {
     controller: {
       props: Omit<
         TableController<Record<PropertyKey, unknown>, PropertyKey>['props'],
-        'data' | 'keys' | 'renderParts' | 'cellTitle' | 'cellIntensity' | 'selectableColumns' | 'cellSelection' | 'onCellSelect' | 'cellAriaLabel'
+        'data' | 'keys' | 'renderParts' | 'cellTitle' | 'cellIntensity' | 'selectableColumns' | 'cellSelection' | 'onCellSelect' | 'cellAriaLabel' | 'virtual'
       >
     }
   }>

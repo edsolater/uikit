@@ -6,13 +6,37 @@
  * 帮助使用者在保留原生表格语义时自定义内容。
  */
 import { Flow, Heading, Table, Text } from '../../..'
-import { createState, val } from '@/foundation'
+import { createState, state, val } from '@/foundation'
 
 /**
  * 按名称、负责人和进度展示项目记录，并将字段名转换为中文表头。
  */
 export function RecordTableExample() {
   const selected = createState<{ rowIndex: number; columnKey: 'progress' } | undefined>(undefined)
+
+  /** 大表的数据列，保持完整顺序交给 Table。 */
+  const metricKeys = Array.from({ length: 100 }, (_, index) => `metric${index + 1}`)
+
+  /** 一千条确定性模拟记录；每个指标值由其行列位置决定。 */
+  const largeRows = Array.from({ length: 1000 }, (_, rowIndex) => ({
+    name: `记录 ${rowIndex + 1}`,
+    ...Object.fromEntries(metricKeys.map((key, columnIndex) => [key, rowIndex * 100 + columnIndex + 1])),
+  }))
+
+  /** 大表的受控选格，详情从完整记录读取。 */
+  const largeSelection = createState<{ rowIndex: number; columnKey: string } | undefined>(undefined)
+
+  /** 当前选择对应的完整记录与指标值。 */
+  const largeSelectionDescription = state(() => {
+    const selection = val(largeSelection)
+    if (!selection) return '尚未选择数据格'
+    const row = largeRows[selection.rowIndex]
+    return `${row.name} · 指标 ${metricKeys.indexOf(selection.columnKey) + 1} · 值 ${row[selection.columnKey]}`
+  })
+
+  /** 数据列的中文表头与可访问名称。 */
+  const metricHeaders = Object.fromEntries(metricKeys.map((key, index) => [key, () => `指标 ${index + 1}`]))
+  const metricLabels = Object.fromEntries(metricKeys.map((key, index) => [key, (row: { name: string }) => `查看${row.name}的指标 ${index + 1}`]))
   return (
     <Flow $col>
       <Heading level={2}>Table · 项目进度</Heading>
@@ -33,11 +57,12 @@ export function RecordTableExample() {
         }}
       />
       <Text p>滚动表格可固定表头和首列；选择进度格可查看当前项目。</Text>
+      {/* 表格位置 key 跨挂载不变，项目名在此示例中唯一标识行。 */}
       <Table
         data={Array.from({ length: 8 }, (_, index) => ({ name: `项目 ${index + 1}`, progress: `${(index + 1) * 10}%` }))}
         keys={['name', 'progress']}
-        $stickyHeader $stickyFirstColumn $maxHeight="180px"
-        $columnMinWidths={{ name: 220, progress: 220 }}
+        $stickyHeader $stickyFirstColumn $maxHeight="180px" $cellPadding="5.5px"
+        virtual={{ key: 'record-table-example', rowKey: row => row.name }}
         selectableColumns={['progress']} cellSelection={selected}
         cellAriaLabel={{ progress: row => `查看${row.name}的进度` }}
         onCellSelect={({ rowIndex, columnKey }) => selected.set({ rowIndex, columnKey: columnKey as 'progress' })}
@@ -67,6 +92,20 @@ export function RecordTableExample() {
           },
         }}
       />
+      <Heading level={2}>Table · 大数据</Heading>
+      <Text p>1000 行、100 个指标列，数值为模拟数据；选择单元格查看其行、列和值。</Text>
+      <Table
+        data={largeRows}
+        keys={['name', ...metricKeys]}
+        $stickyHeader $stickyFirstColumn $maxHeight="400px"
+        virtual={{ key: 'record-table-large-example', rowKey: row => row.name }}
+        selectableColumns={metricKeys}
+        cellSelection={largeSelection}
+        cellAriaLabel={metricLabels}
+        onCellSelect={({ rowIndex, columnKey }) => { largeSelection.set({ rowIndex, columnKey }) }}
+        renderParts={{ tableHead: { name: () => '记录', ...metricHeaders } }}
+      />
+      <Text>{largeSelectionDescription}</Text>
     </Flow>
   )
 }
