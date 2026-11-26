@@ -52,10 +52,12 @@ export const StableCell: KitComponent<{ props: StableCellProps; controller: Stab
       get $styleConfig() {
         if (sharedMemory || (val(props.ready) ?? true)) return undefined
         val(revision)
-        /** 当前独立实例的完整尺寸结果。 */
-        const $placeholderSize = memory.read([val(identity).widthKey], [val(identity).heightKey!])
+        /** 同一次尺寸读取使用当前身份的一对键。 */
+        const { widthKey, heightKey } = val(identity)
+        /** 独立实例在内容就绪前使用的占位尺寸。 */
+        const $placeholderSize = memory.read([widthKey], [heightKey!])
         /** 显式尺寸由公共配置绑定，占位只补充未指定的维度。 */
-        const $styleConfig = val(props.$styleConfig)
+        const $styleConfig = props.$styleConfig
         return {
           $width: val($styleConfig?.$stableCellWidth) === undefined ? $placeholderSize.widths[0] : undefined,
           $height: val($styleConfig?.$stableCellHeight) === undefined ? $placeholderSize.heights[0] : undefined,

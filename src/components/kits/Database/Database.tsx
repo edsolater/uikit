@@ -35,7 +35,7 @@ const databaseComponent: KitComponent<{
   (props, { name }) => {
     /** 列宽共同组成的网格轨道。 */
     const tracks = state(() => val(props.columns).map(column => {
-      const width = val(column.$width) ?? val(val(props.$styleConfig)?.$defaultItemWidth) ?? 'auto'
+      const width = val(column.$width) ?? val(props.$styleConfig?.$defaultItemWidth) ?? 'auto'
       return `fit-content(${widths[width].toCSSString()})`
     }).join(' ') || 'none')
     const captionId = `uikit-database-caption-${captionIds.genID()}`

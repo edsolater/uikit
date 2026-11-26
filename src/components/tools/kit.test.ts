@@ -310,7 +310,7 @@ test('完整公共定义复用各拥有者事实，Flow空自有槽不改变读�
   expect(kitPropDefinition.ref).toBe('only-through-prop')
   expect(kitPropDefinition.label).toBe('source')
   expect(Object.hasOwn(kitPropDefinition, 'description')).toBe(false)
-  expect(kitPropDefinition.$styleConfig).toBe('tracked-value')
+  expect(kitPropDefinition.$styleConfig).toBe('source')
 })
 
 test('Button只补业务模式，候选声明和值域共享同一份事实', () => {
@@ -399,7 +399,7 @@ function verifyContextualRender() {
     },
     (props, { name }) => {
       expectTypeOf(props.class).toEqualTypeOf<State<Val<FlowProps['class']>> | undefined>()
-      expectTypeOf(props.$styleConfig).toEqualTypeOf<FlowProps['$styleConfig']>()
+      expectTypeOf(props.$styleConfig).toEqualTypeOf<State<Val<FlowProps['$styleConfig']>> | undefined>()
       expectTypeOf(name).toEqualTypeOf<string>()
       // @ts-expect-error 核心不能取得交付系统独占的 ref。
       props.ref

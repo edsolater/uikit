@@ -70,13 +70,11 @@ export const SelectInput: KitComponent<{
       }
     }
     const displayValue = state(() => val(isEditing) ? searchText : props.value)
-    const expanded = state(popoverController.isOpen, open => open ? 'true' : 'false')
     const activeDescendant = state(() => {
       if (!val(popoverController.isOpen)) return undefined
       const index = val(currentOptionIndex)
       return index === undefined ? undefined : `${optionsId}-${index}`
     })
-    const visibleTags = state(props.tags, tags => (tags ?? []).slice(0, 3))
     /**
      * 提交所选项并关闭候选。
      */
@@ -110,7 +108,7 @@ export const SelectInput: KitComponent<{
               'role': 'combobox',
               'aria-autocomplete': 'list',
               'aria-controls': optionsId,
-              'aria-expanded': expanded,
+              'aria-expanded': val(popoverController.isOpen) ? 'true' : 'false',
               'aria-activedescendant': activeDescendant,
             }}
             on={{
@@ -156,7 +154,7 @@ export const SelectInput: KitComponent<{
             }}
           />
           <Show when={isNotEditing}>
-            <For each={visibleTags}>
+            <For each={val(props.tags)?.slice(0, 3)}>
               {tag => (
                 <Piv
                   as="span"

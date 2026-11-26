@@ -20,10 +20,10 @@ import {
 import { joinTokens } from '@/style-system/pieces/token-factory/list'
 import type { Source } from '@/foundation'
 import type { StyleConfig } from '../../tools/styleConfig'
-import { componentName } from './Table.prop'
+import { componentName, type TableColumnKey } from './Table.prop'
 
 /** 表格唯一的公开样式配置。 */
-export interface TableStyleConfig<ColumnKey extends PropertyKey = PropertyKey> {
+export interface TableStyleConfig<ColumnKey extends TableColumnKey = TableColumnKey> {
   /** 缩小空间并保持单行。 */
   $compact?: boolean
   /** 统一单元格内边距。 */

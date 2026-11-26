@@ -12,6 +12,24 @@
 | 多处共享一项需要缓存的派生计算 | 建立有明确用途的派生 State |
 | 业务明确需要固定当时的值 | 在需要快照的位置读取，并说明快照用途 |
 
+## 对象取属性时，普通值和 State 使用同一写法
+
+`Source<T>` 是可交付 `T` 的来源契约，普通值、State 和 Promise 都可以作为来源；State 是其中一种来源，不是与 Source 并列的另一类输入。
+
+**读取对象字段并继续传给接受 Source 的消费者时，不必先区分普通对象和对象 State。** 普通对象交出字段值，对象 State 交出字段 State，两者都能继续传递；不需要为了统一写法而先 `val`，也不需要把每个普通对象再包装成 State。
+
+```tsx
+type HeaderConfig = { header?: { title: string } }
+
+function renderHeader(config: HeaderConfig | State<HeaderConfig>) {
+  return <Piv htmlProps={{ title: config.header?.title }} />
+}
+```
+
+这一处始终写 `config.header?.title`。普通对象保持普通属性读取，State 保持字段跟随；统一写法不会把普通对象自动变成响应式数据。只有需要完成值做运算，或目标字段确实与 [State 自身成员](#state-自身占用的成员名) 重名时，才在对应位置显式取值。
+
+Promise 等输入由接入边界负责等待或规范化。Kit 的 `source` 字段已把这项责任收在入口，业务不在每段属性链上重复判断、取值或包装。这不意味着原始 Promise 本身具有结果对象的字段。
+
 ## 优先使用属性的自动取值
 
 Piv 的 id、class、style、HTML 属性和 children 在各自支持 Source 的位置自动读取 State。State 对象的字段和数组的 length 也可直接传递。
@@ -29,7 +47,7 @@ Piv 的 id、class、style、HTML 属性和 children 在各自支持 Source 的�
 
 消费方读取时建立依赖，来源变化后更新对应 DOM。仅为向这些位置传值而添加 `val()`，会把读取责任提前到调用处。
 
-Kit 的 `source` 字段在组件核心以 State 交付，因此可以使用 `props.data.length` 等属性节点。样式字段的动态来源由 Kit 统一承接，配置值类型表达字段本身的值域，避免再为同一字段重复声明 Source 包装。
+Kit 把声明为 `source` 的输入作为 State 交给组件核心。例如 `props.data.length` 本身就是属性节点。公共 `$styleConfig` 也使用这个协议，因此整份配置替换时，已取得的样式字段仍会跟随更新。
 
 ## 在 JSX 中直接表达计算
 
@@ -67,27 +85,63 @@ return <Piv htmlProps={{ title: name }} />
 return <Piv htmlProps={{ title: '名称 ' + val(name) }} />
 ```
 
-## 删除重复解包，保留跨字段读取
+## 连续取字段时，让 State 一路传到消费者
 
-`val()` 按读取协议解包 State 和 Promise，尚未就绪时沿用 State 的等待规则。取得完成值后，再在外面包一层 `val()` 没有必要。
-
-```ts
-// 同一份来源只需要读取一次。
-val(source)
-
-// 外层 val 重复读取已经取得的完成值。
-val(val(source))
-```
-
-访问对象字段是另一层操作。`val(config)` 取得配置对象，对象内部的字段仍可能是独立 Source，所以 `val(val(config).title)` 中的两次读取可以各有用途。
-
-当 config 本身是对象 State 时，可通过属性节点连续读取已声明的字段。即使 config 或中间字段当前为 `undefined` 或 `null`，最终字段依然是 State，可以直接传给组件；配置随后补齐或被清空，原节点会继续跟随。
+**如果眼下只是访问一个已知字段，就直接点下去。** 对象 State 的字段仍然是 State。把每一级先用 `val()` 展开，读 JSX 时就得先拆好几层括号，才能看见交给子组件的是表头样式还是列宽。
 
 ```tsx
-<Piv htmlProps={{ title: config.header.title }} />
+type Config = { header?: Source<{ title: string } | undefined> }
+const config = createState<Config | undefined>(undefined)
+
+// 两种写法交付同一个标题。用属性链就能看出它属于表头。
+const before = <Piv htmlProps={{ title: val(val(config)?.header)?.title }} />
+const after = <Piv htmlProps={{ title: config.header.title }} />
 ```
 
-若取得的子字段需要交给支持 Source 的组件，直接传递子字段，让接收方读取。不要为了先展开子配置，再把它交给下层而增加转接 State。
+`config.header.title` 一直是 State。配置从缺失变为有值再被清空时，同一字段节点会依次交付 `undefined`、标题和 `undefined`。业务字段名保存在变量里时也可以直接写方括号。以表格的列宽为例，原来需要逐层展开配置。
+
+```tsx
+// 逐层取值，把表头和列宽的业务关系埋在读取细节里。
+<TableHeader
+  $styleConfig={val(props.$styleConfig)?.$headerStyleConfig}
+  $width={val(val(props.$styleConfig)?.$columnWidths)?.[key]}
+/>
+```
+
+Kit 已交付配置 State，表头可以直接接收固定字段。表头和正文共用的列宽来源也可以保留一个局部名字。
+
+```tsx
+const config = props.$styleConfig
+const widths = config?.$columnWidths
+return <TableHeader $styleConfig={config?.$headerStyleConfig} $width={widths?.[key]} />
+```
+
+`key` 可以是 `name`、`amount` 等业务列键。`widths?.[key]` 取得的仍是字段 State，子组件消费它时会读到最新列宽。计算轨道需要具体值时，只在选中的叶子上读一次 `val(widths?.[key])`。
+
+同一来源无条件连写两次 `val(val(source))` 只需保留一次。运算、比较或向接收普通值的业务函数传参时，再用 `val` 读取这个位置需要的完成值。
+
+### 不用理论冲突否定已知字段的直接访问
+
+先从数据类型、列声明和实际调用确定 `key` 的取值。例如列键是 `name`、`amount` 时，`widths?.[key]` 可以直接交付字段 State；没有与 State 成员重名，就不需要额外写成 `val(widths)?.[key]`。链路越长，逐层取值越容易掩盖业务关系。
+
+**典型误判：因为 State 不能覆盖所有可能的键，就认定当前已知字段也不能直接访问。** “理论上可能出现 `set`”或“不是 100% 完美支持”都不能单独成为保留 `val` 的理由。应证明当前键域内的写法成立，不要求它同时解决无关的特殊键。
+
+State 的操作成员与业务数据字段用途不同，命名和说明应能区分二者。如果确实同名，先说明清楚字段身份、命名边界和访问方式；明确需要读取同名原始数据时，才在该处使用 `val(data)[key]`。不要让局部命名问题变成所有 JSX 都必须承担的取值步骤。
+
+### State 自身占用的成员名
+
+当前代理优先返回实例、原型及已安装插件的成员。业务字段避开下列名字时，直接使用点访问或字符串、数字下标，不为这些已排除的冲突添加 `val`。
+
+| 成员归属 | 已占用的键 |
+| --- | --- |
+| State 公开能力 | `set`、`then`、`accessor`、`subscribe`、`collapse` |
+| State 内部读取与通知协议 | `_read`、`_slice`、`_getReadProduct`、`_getCompletionReader`、`_onTodoStepsChanged` |
+| 继承的 Object 成员 | `constructor`、`toString`、`toLocaleString`、`valueOf`、`hasOwnProperty`、`isPrototypeOf`、`propertyIsEnumerable`、`__proto__` |
+| 继承的旧式访问器成员 | `__defineGetter__`、`__defineSetter__`、`__lookupGetter__`、`__lookupSetter__` |
+| 原生转换协议 | `Symbol.toPrimitive`；其他未知 Symbol 不创建字段节点 |
+| 已安装的 State 插件 | 以该实例实际安装的成员为准，例如历史插件的 `prev`；未安装时不占用该名字 |
+
+成员清单以 [State Core](../../src/foundation/createState/core.ts)、[属性代理](../../src/foundation/createState/state-proxy.ts) 和对应插件的声明为准。新增成员时同步维护这里的命名边界，避免使用方靠猜测保留多余取值。
 
 ## 避免先取快照，再包装 State
 
@@ -124,6 +178,8 @@ State 对象直接参与条件判断时，对象本身为真。当前 State 的�
 ## 审查时检查每层包装的用途
 
 - 接收方能够消费 Source 时，是否直接传递了来源或属性节点。
+- 普通对象与对象 State 是否沿用相同的属性读取写法，而没有为区分身份添加多余取值或包装。
+- `key` 的实际取值是否与 State 成员冲突；是否仅因理论上不能覆盖所有键，就否定了当前可直接传递的字段 State。
 - `val()` 是否用于当前这一步必需的运算，或是否重复读取了同一输入。
 - 派生 State 是否承担共享、缓存、业务状态或副作用职责，还是仅把来源取出后重新包装。
 - JSX getter 是否一路保留到消费者，是否有提前保存的普通值中断了更新关系。

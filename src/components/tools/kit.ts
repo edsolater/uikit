@@ -110,7 +110,7 @@ export type KitProps<Config extends KitPropsConfig = {}> = Omit<PivProps<
 /** Kit 自己拥有的读取规则；不包含 Piv 或结构查看显示字段。 */
 const kitCommonPropDefinition = {
   ref: 'only-through-prop',
-  $styleConfig: 'tracked-value',
+  $styleConfig: 'source',
 } as const
 
 /** 公共字段协议的基础形状，与下方运行时公共定义对应。 */

@@ -5,7 +5,7 @@
  *
  * 页面编排使用基础组件，不接管它们的内部样式。
  */
-import { Show, state, val } from '@/foundation'
+import { Show, val } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import { Heading } from '../Heading/Heading'
 import { Text } from '../Text/Text'
@@ -33,10 +33,9 @@ export const Page: KitComponent<{
     propDefinition: pagePropDefinition,
   },
   (props, { name }) => {
-    const headerContent = state(() => val(props.title) || val(props.subtitle) || props.actions)
     return (
       <Piv as="main" shadowProps={props} class={name}>
-        <Show when={headerContent}>
+        <Show when={val(props.title) || val(props.subtitle) || props.actions}>
           <Flow $col>
             <Show when={props.title}>
               <Heading level={1}>{props.title}</Heading>

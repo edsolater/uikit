@@ -347,6 +347,28 @@ test('默认列来自当前首行，示例实际呈现普通、合成与大数�
   expect(host.textContent).toContain('记录 1000 · 指标 100 · 值 100000')
 })
 
+test.each([false, true])('初始无配置的表格在启用ref=%s时，表头和正文跟随业务列宽的增删与替换', withRef => {
+  const row = { name: '合同', amount: 100 }
+  const declarations = createState<{ $columnWidths?: Partial<Record<keyof typeof row, string>> }>({})
+  dispose = render(
+    () => <Table data={[row]} shadowProps={val(declarations)} ref={withRef ? () => {} : undefined} />,
+    host,
+  )
+  const cells = [...host.querySelectorAll<HTMLElement>('[role="columnheader"], [role="cell"]')]
+  const widthToken = cssTokenName(tableColumnWidth)
+  const widths = () => cells.map(cell => cell.style.getPropertyValue(widthToken))
+  expect(widths()).toEqual(['', '', '', ''])
+  declarations.set({ $columnWidths: { name: '80px', amount: '140px' } })
+  flush()
+  expect(widths()).toEqual(['80px', '140px', '80px', '140px'])
+  declarations.set({ $columnWidths: { amount: '96px' } })
+  flush()
+  expect(widths()).toEqual(['', '96px', '', '96px'])
+  declarations.set({})
+  flush()
+  expect(widths()).toEqual(['', '', '', ''])
+})
+
 test('统一配置按列绑定动态宽度，清空恢复根默认且保持原表头与单元格', () => {
   type Row = { name: string; ratio: number }
   const $nameWidth = createState<string | undefined>('180px')

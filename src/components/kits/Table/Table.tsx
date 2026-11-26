@@ -18,6 +18,7 @@ import { toJSX, type JSXable } from '../../tools/toJSX'
 import {
   tablePropDefinition,
   componentName,
+  type TableColumnKey,
   type TableProps,
   type TableController,
   type TableComponent,
@@ -36,7 +37,7 @@ import { stableCellPropDefinition, type StableCellProps } from '../StableCell/St
 import { createStableCellMemory } from '../StableCell/stableCellMemory'
 
 /** 内部记录视图，公开泛型入口仍保留字段关系。 */
-type TableDataRow = Record<PropertyKey, unknown>
+type TableDataRow = Record<TableColumnKey, unknown>
 
 /** 表格单元格只向尺寸容器提交记忆身份及就绪状态。 */
 type TableCellSizeProps = Pick<StableCellProps, 'identity' | 'memory' | 'scope' | 'ready'>
@@ -102,9 +103,9 @@ interface MountedRow {
   /** 完整数据中的稳定行身份。 */
   key: string
   /** 本行已经构建的内容列。 */
-  columns: State<PropertyKey[]>
+  columns: State<TableColumnKey[]>
   /** 已准备列的同步成员索引，不依赖框架提交时机。 */
-  prepared: Set<PropertyKey>
+  prepared: Set<TableColumnKey>
   /** 当前完整原始记录，退出时保留最后一次有效快照。 */
   record: State<TableDataRow>
   /** 当前完整数据的绝对索引。 */
@@ -130,8 +131,8 @@ let tableSequence = 0
  * 以同一条尺寸、身份和发布链维护普通及虚拟模式。
  */
 const tableComponent: KitComponent<{
-  props: TableProps<TableDataRow, PropertyKey>
-  controller: TableController<TableDataRow, PropertyKey>
+  props: TableProps<TableDataRow, TableColumnKey>
+  controller: TableController<TableDataRow, TableColumnKey>
 }> = kit(
   {
     name: componentName,
@@ -175,7 +176,7 @@ const tableComponent: KitComponent<{
     /**
      * 业务完整列顺序。
      */
-    const columnKeys = state((): PropertyKey[] => val(props.keys) ?? Object.keys(val(props.data)[0] ?? {}))
+    const columnKeys = state((): TableColumnKey[] => val(props.keys) ?? Object.keys(val(props.data)[0] ?? {}))
     /**
      * 带类型编码的完整尺寸身份。
      */
@@ -190,19 +191,23 @@ const tableComponent: KitComponent<{
     const rowIndexByKey = state(() => new Map(val(rowKeys).map((key, index) => [key, index])))
     /** 当前列的绝对索引。 */
     const columnIndexByKey = state(
-      () => new Map<PropertyKey, number>(val(columnKeys).map((key, index) => [key, index] as const)),
+      () => new Map<TableColumnKey, number>(val(columnKeys).map((key, index) => [key, index] as const)),
     )
+    /** 当前表实例归一后的配置来源，整份替换时字段节点继续跟随。 */
+    const $styleConfig = props.$styleConfig
+    /** 表头、正文和轨道按业务列键取同一份宽度来源。 */
+    const $columnWidths = $styleConfig?.$columnWidths
+    /** 自动列分配剩余宽度时使用的逐列下限。 */
+    const $columnMinWidths = $styleConfig?.$columnMinWidths
     /** 保持既有持久键与布局条件。 */
     const scope = createState(
       () => {
-        /** 当前共享密度配置。 */
-        const $styleConfig = val(props.$styleConfig)
         /** 已有记忆格式中的作用域公共部分。 */
         const parts = [
           props.virtual?.key ?? localKey,
           Math.floor(val($viewportWidth) / 32),
-          $styleConfig?.$compact,
-          $styleConfig?.$cellPadding,
+          val($styleConfig?.$compact),
+          val($styleConfig?.$cellPadding),
           val($styleConfig?.$tableCellPadding),
           val($styleConfig?.$tableCellWhiteSpace),
           val($styleConfig?.$tableCellFontSize),
@@ -222,8 +227,6 @@ const tableComponent: KitComponent<{
     const geometry = createState(
       () => {
         val(revision)
-        /** 本次分配规则只读取一次业务配置，避免逐列重复 Source 解析。 */
-        const $styleConfig = val(props.$styleConfig)
         /** 当前完整列身份。 */
         const keys = val(columnKeys)
         /** 已解析的显式 CSS 轨道。 */
@@ -233,13 +236,12 @@ const tableComponent: KitComponent<{
           groups: keys.map((_, index) => (index === 0 ? 'first-column' : 'data-column')),
           allocateWidths: $estimatedWidths => {
             /** 明确固定的列不参与剩余空间分配。 */
-            const $fixedColumns = keys.map(key => val(val($styleConfig?.$columnWidths)?.[key]) !== undefined)
+            const $fixedColumns = keys.map(key => val($columnWidths?.[key]) !== undefined)
             /** 先满足显式 CSS 和最小宽度。 */
-            const $constrainedWidths = $estimatedWidths.map(($estimatedWidth, index) =>
-              $fixedColumns[index]
-                ? ($currentTrackWidths[index] ?? $estimatedWidth)
-                : Math.max($estimatedWidth, val(val($styleConfig?.$columnMinWidths)?.[keys[index]]) ?? 0),
-            )
+            const $constrainedWidths = $estimatedWidths.map(($estimatedWidth, index) => {
+              if ($fixedColumns[index]) return $currentTrackWidths[index] ?? $estimatedWidth
+              return Math.max($estimatedWidth, val($columnMinWidths?.[keys[index]]) ?? 0)
+            })
             /** 只把剩余空间分给自动列；宽表不收缩自然内容。 */
             const $flexibleColumnCount = $fixedColumns.filter(value => !value).length
             const $extraWidth = $flexibleColumnCount
@@ -277,7 +279,7 @@ const tableComponent: KitComponent<{
       return val(mountedRows).filter(entry => order.has(entry.key)).sort((a, b) => order.get(a.key)! - order.get(b.key)!)
     })
     /** 当前挂载表头。 */
-    const mountedHeaders = createState<PropertyKey[]>([], {
+    const mountedHeaders = createState<TableColumnKey[]>([], {
       ownedWrite: true,
       equals: (before, next) => before.length === next.length && before.every((key, index) => key === next[index]),
     })
@@ -289,7 +291,7 @@ const tableComponent: KitComponent<{
       return val(mountedHeaders).filter(key => order.has(key)).sort((a, b) => order.get(a)! - order.get(b)!)
     })
     /** 已准备表头的同步成员索引。 */
-    const preparedHeaders = new Set<PropertyKey>()
+    const preparedHeaders = new Set<TableColumnKey>()
     /** 已创建行的稳定条目，离屏回收后移除。 */
     const entries = new Map<string, MountedRow>()
     /** 最新窗口需求；滚动只更新普通数字快照。 */
@@ -342,7 +344,7 @@ const tableComponent: KitComponent<{
       }
     ).scheduler
     /** 几何更新前的轴与身份。 */
-    let published: { geometry: Val<typeof geometry>; rows: string[]; columns: PropertyKey[] } | undefined
+    let published: { geometry: Val<typeof geometry>; rows: string[]; columns: TableColumnKey[] } | undefined
     /** 组件当前仍然存活。 */
     let active = true
 
@@ -403,7 +405,7 @@ const tableComponent: KitComponent<{
      */
     const createRow = (key: string, index: number): MountedRow => ({
       key,
-      columns: createState<PropertyKey[]>([], {
+      columns: createState<TableColumnKey[]>([], {
         ownedWrite: true,
         equals: (before, next) => before.length === next.length && before.every((key, index) => key === next[index]),
       }),
@@ -690,13 +692,16 @@ const tableComponent: KitComponent<{
         const next = val(geometry)
         const rows = val(rowKeys)
         const columns = val(columnKeys)
-        const $styleConfig = val(props.$styleConfig)
+        /** 当前是否要为固定首列预留横向视口。 */
+        const stickyFirstColumn = val($styleConfig?.$stickyFirstColumn)
+        /** 当前是否要为固定表头预留纵向视口。 */
+        const stickyHeader = val($styleConfig?.$stickyHeader)
         // compute 先于轨道的 DOM 写入，保留浏览器尚未按新滚动范围裁剪的位置。
         const scrollTop = element?.scrollTop ?? 0
         const scrollLeft = element?.scrollLeft ?? 0
-        return { element, next, rows, columns, $styleConfig, scrollTop, scrollLeft, previous: published, previousFirstWidth: firstWidth }
+        return { element, next, rows, columns, stickyFirstColumn, stickyHeader, scrollTop, scrollLeft, previous: published, previousFirstWidth: firstWidth }
       },
-      ({ element, next, rows, columns, $styleConfig, scrollTop, scrollLeft, previous, previousFirstWidth }) => {
+      ({ element, next, rows, columns, stickyFirstColumn, stickyHeader, scrollTop, scrollLeft, previous, previousFirstWidth }) => {
         if (!element) return
         // action 在轨道渲染后恢复旧身份与偏移，避免把已裁剪的位置再次套进旧轴。
         top = scrollTop
@@ -719,9 +724,9 @@ const tableComponent: KitComponent<{
         published = { geometry: next, rows, columns }
         /** 固定区域遮挡及视口仅在几何发布时读取。 */
         headerHeight = element.querySelector<HTMLElement>('.Table-header-cell')?.offsetHeight ?? 0
-        firstWidth = $styleConfig?.$stickyFirstColumn ? (next.widths[0] ?? 0) : 0
+        firstWidth = stickyFirstColumn ? (next.widths[0] ?? 0) : 0
         width = Math.max(0, element.clientWidth - firstWidth)
-        height = Math.max(0, element.clientHeight - ($styleConfig?.$stickyHeader ? headerHeight : 0))
+        height = Math.max(0, element.clientHeight - (stickyHeader ? headerHeight : 0))
         requestIdle()
       },
     )
@@ -745,7 +750,7 @@ const tableComponent: KitComponent<{
             .map(Number.parseFloat)
           $allocatedWidths.set($columnTracks)
           width = Math.max(0, element.clientWidth - firstWidth)
-          height = Math.max(0, element.clientHeight - (val(props.$styleConfig)?.$stickyHeader ? headerHeight : 0))
+          height = Math.max(0, element.clientHeight - (val($styleConfig?.$stickyHeader) ? headerHeight : 0))
           requestIdle()
         })
       })
@@ -768,17 +773,15 @@ const tableComponent: KitComponent<{
     /** 完整轨道承担未挂载内容的滚动空间。 */
     const $gridStyle = bindStyleConfig(tableWindowStyleConfig, {
       get $styleConfig() {
-        /** 当前各列显式约束。 */
-        const $styleConfig = val(props.$styleConfig)
         return {
           $columns: val($styleConfig?.$tableColumns) ?? val(columnKeys)
-            .map(
-              (key, index) =>
-                val(val($styleConfig?.$columnWidths)?.[key]) ??
-                (props.virtual
-                  ? String(val(geometry).widths[index]) + 'px'
-                  : 'minmax(' + String(val(val($styleConfig?.$columnMinWidths)?.[key]) ?? 0) + 'px,auto)'),
-            )
+            .map((key, index) => {
+              /** 显式宽度优先于虚拟列的分配宽度和普通列的自动轨道。 */
+              const fixedWidth = val($columnWidths?.[key])
+              if (fixedWidth != null) return fixedWidth
+              if (props.virtual) return val(geometry).widths[index] + 'px'
+              return 'minmax(' + (val($columnMinWidths?.[key]) ?? 0) + 'px,auto)'
+            })
             .join(' '),
           $rows: val($styleConfig?.$tableRows) ??
             'auto ' +
@@ -792,7 +795,7 @@ const tableComponent: KitComponent<{
     /**
      * 构造一个表头，尺寸交给同一 StableCell 控制器。
      */
-    const renderHeader = (key: PropertyKey) => (
+    const renderHeader = (key: TableColumnKey) => (
       <TableHeader
         memory={memory}
         scope={scope}
@@ -800,19 +803,19 @@ const tableComponent: KitComponent<{
         class="Table-header-cell"
         $column={val(columnIndexByKey).get(key)! + 1}
         $row={1}
-        $width={val(val(props.$styleConfig)?.$columnWidths)?.[key]}
-        $minWidth={val(val(props.$styleConfig)?.$columnMinWidths)?.[key]}
-        $styleConfig={val(props.$styleConfig)?.$headerStyleConfig}
+        $width={$columnWidths?.[key]}
+        $minWidth={$columnMinWidths?.[key]}
+        $styleConfig={$styleConfig?.$headerStyleConfig}
         htmlProps={{ 'aria-colindex': val(columnIndexByKey).get(key)! + 1 }}
       >
-        {toJSX((props.renderParts?.tableHead?.[key] as ((key: PropertyKey) => JSXable) | undefined)?.(key) ?? key)}
+        {toJSX((props.renderParts?.tableHead?.[key] as ((key: TableColumnKey) => JSXable) | undefined)?.(key) ?? key)}
       </TableHeader>
     )
 
     /**
      * 原始记录及绝对索引始终从完整数据取得，不绑定窗口位置。
      */
-    const renderCell = (entry: MountedRow, key: PropertyKey) => {
+    const renderCell = (entry: MountedRow, key: TableColumnKey) => {
       /**
        * 是否为业务声明的可选列。
        */
@@ -831,10 +834,10 @@ const tableComponent: KitComponent<{
           onSelect={() => props.onCellSelect?.({ row: val(entry.record), rowIndex: val(entry.index), columnKey: key })}
           $column={val(columnIndexByKey).get(key)! + 1}
           $row={val(entry.index) + 2}
-          $width={val(val(props.$styleConfig)?.$columnWidths)?.[key]}
-          $minWidth={val(val(props.$styleConfig)?.$columnMinWidths)?.[key]}
+          $width={$columnWidths?.[key]}
+          $minWidth={$columnMinWidths?.[key]}
           $intensity={props.cellIntensity?.[key]?.(val(entry.record), val(entry.index))}
-          $styleConfig={val(props.$styleConfig)?.$cellStyleConfig}
+          $styleConfig={$styleConfig?.$cellStyleConfig}
           htmlProps={{
             'aria-colindex': val(columnIndexByKey).get(key)! + 1,
             'attr:title': props.cellTitle?.[key]?.(val(entry.record), val(entry.index)),
@@ -849,7 +852,7 @@ const tableComponent: KitComponent<{
           {toJSX(
             (
               props.renderParts?.tableCell?.[key] as
-                ((value: unknown, key: PropertyKey, row: TableDataRow, index: number) => JSXable) | undefined
+                ((value: unknown, key: TableColumnKey, row: TableDataRow, index: number) => JSXable) | undefined
             )?.(val(entry.record)[key], key, val(entry.record), val(entry.index)) ?? (val(entry.record)[key] as JSXable),
           )}
         </TableCell>

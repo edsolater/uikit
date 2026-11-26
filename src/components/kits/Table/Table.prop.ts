@@ -20,6 +20,9 @@ import type { TableStyleConfig } from './Table.style'
 /** 组件统一身份，供创建声明和样式关联引用。 */
 export const componentName = 'Table'
 
+/** 可用作 State 普通属性的业务列键，例如 name、amount 或数字索引。 */
+export type TableColumnKey = string | number
+
 /** 字段列交付对应字段值，合成列交付 undefined。 */
 export type TableCellValue<Row, ColumnKey> = ColumnKey extends keyof Row
   ? Row[ColumnKey]
@@ -34,7 +37,7 @@ export type TableCellSelection<ColumnKey> = { rowIndex: number; columnKey: Colum
  */
 export type TableProps<
   Row = object,
-  ColumnKey extends PropertyKey = keyof Row,
+  ColumnKey extends TableColumnKey = keyof Row & TableColumnKey,
 > = KitProps<{
   $styleConfig: TableStyleConfig<ColumnKey>
   controller: TableController<Row, ColumnKey>
@@ -118,7 +121,7 @@ export const tablePropDefinition: TablePropDefinition = {
 /** 指定行、列关系的实例输入控制。 */
 export interface TableController<
   Row = object,
-  ColumnKey extends PropertyKey = keyof Row,
+  ColumnKey extends TableColumnKey = keyof Row & TableColumnKey,
 > extends KitController<{
   props: TableProps<Row, ColumnKey>
   propDefinition: TablePropDefinition
@@ -126,13 +129,13 @@ export interface TableController<
 
 /** 行列相关字段由精确 ref 控制；集合只提供与具体记录类型无关的字段。 */
 export interface TableComponent {
-  <Row, ColumnKey extends PropertyKey = keyof Row>(
+  <Row, ColumnKey extends TableColumnKey = keyof Row & TableColumnKey>(
     props: KitInputProps<TableProps<Row, ColumnKey>>,
   ): JSX.Element
   controllers: ControllerRegistry<{
     controller: {
       props: Omit<
-        TableController<Record<PropertyKey, unknown>, PropertyKey>['props'],
+        TableController<Record<TableColumnKey, unknown>, TableColumnKey>['props'],
         'data' | 'keys' | 'renderParts' | 'cellTitle' | 'cellIntensity' | 'selectableColumns' | 'cellSelection' | 'onCellSelect' | 'cellAriaLabel' | 'virtual'
       >
     }
