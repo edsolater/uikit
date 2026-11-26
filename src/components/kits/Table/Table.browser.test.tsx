@@ -35,6 +35,22 @@ afterEach(() => {
   else document.documentElement.setAttribute('data-theme', originalTheme)
 })
 
+test('普通模式按身份复用重复记录与列，不重复发布同一挂载成员', () => {
+  const row = { name: '同一记录', amount: 5 }
+  const rows = createState([row, row])
+  const keys = createState<(keyof typeof row)[]>(['name', 'amount', 'name'])
+  dispose = render(() => <Table data={rows} keys={keys} />, host)
+  const bodyRow = host.querySelector('.Table-body .Table-row')!
+  const cell = bodyRow.querySelector('[role="cell"]')!
+  expect(host.querySelectorAll('.Table-body .Table-row')).toHaveLength(1)
+  expect(host.querySelectorAll('[role="columnheader"]')).toHaveLength(2)
+  expect(bodyRow.querySelectorAll('[role="cell"]')).toHaveLength(2)
+  rows.set([row])
+  flush()
+  expect(host.querySelector('.Table-body .Table-row')).toBe(bodyRow)
+  expect(bodyRow.contains(cell)).toBe(true)
+})
+
 test('普通表格在容器改变后收敛，不因共享单元格过渡持续改变轨道', async () => {
   host.style.width = '700px'
   dispose = render(

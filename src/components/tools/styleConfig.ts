@@ -5,8 +5,9 @@
  *
  * 实例覆盖交给原 Piv 样式链，组件协议不识别 Token 或映射描述。
  */
-import { val, type Source } from '@/foundation'
+import { val, onCleanup, getOwner, runWithOwner, type Source } from '@/foundation'
 import { collectTokenStyles } from '@/style-system/token/scope'
+import { createStyleValueScope, type StyleValueScope } from '@/style-system/token/style-value-scope'
 import type { ElementDeclarations } from '../Piv/elementDeclarations'
 import {
   interpretStyleConfig,
@@ -50,10 +51,26 @@ export function bindStyleConfig(
     $styleConfig?: Source<Record<string, unknown> | undefined>
   },
 ): ElementDeclarations {
+  /** 绑定所属的响应式生命周期。 */
+  const owner = getOwner()
+  /** 首次消费材料时才建立实例作用域。 */
+  let scope: StyleValueScope | undefined
+  /**
+   * 取得材料作用域，并随实例卸载释放。
+   */
+  const getOrCreateMaterialScope = () => {
+    if (!scope) {
+      scope = createStyleValueScope()
+      if (owner) runWithOwner(owner, () => onCleanup(scope!.clear))
+    }
+    return scope
+  }
   const declaration: ElementDeclarations = {
     get style() {
-      return collectTokenStyles(() =>
-        interpretStyleConfig(definition, val(props.$styleConfig)),
+      return collectTokenStyles(
+        () => interpretStyleConfig(definition, val(props.$styleConfig)),
+        getOrCreateMaterialScope,
+        scope,
       )
     },
   }

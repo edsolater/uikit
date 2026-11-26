@@ -99,10 +99,10 @@ export interface Token<T extends TokenData = TokenData>
   dependencies: unknown[]
   /**
    * 在当前实例的同步样式解释中覆盖已具名并由规则消费的 CSS 变量 Token。
-   * undefined 清除该覆盖。
-   * 不修改共享定义，不支持在此入口写入原始材料或编译期表达式。
+   * 接受 CSS 标量或样式材料，undefined 清除该覆盖；材料由实例作用域编译。
+   * 不修改共享定义。
    */
-  set(value: TokenStyleValue): void
+  set(value: TokenStyleValue | JSSContent): void
   toCSSString(resolve?: JSSContentResolver): string | undefined
 }
 

@@ -34,11 +34,11 @@ export const StableCell: KitComponent<{ props: StableCellProps; controller: Stab
      */
     const sharedMemory = untrack(() => props.memory)
     /** 独立实例对尺寸结果的订阅版本。 */
-    const revision = createState(0, { ownedWrite: true })
+    const revision = sharedMemory ? undefined : createState(0, { ownedWrite: true })
     /**
      * 独立模式自行持有尺寸能力。
      */
-    const memory = sharedMemory ?? createStableCellMemory(() => revision.set(value => value + 1))
+    const memory = sharedMemory ?? createStableCellMemory(() => revision!.set(value => value + 1))
     /**
      * 独立实例同时记录自身高度；表头等共享实例保留调用方分组。
      */

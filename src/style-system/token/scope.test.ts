@@ -42,3 +42,8 @@ test('解释异常恢复上层实例，undefined只清除该实例本次覆盖',
   expect(collectTokenStyles(() => {})).toEqual({})
   expect(gap.default).toBe('1rem')
 })
+
+test('裸标量收集不接收需要编译的材料', () => {
+  const target = token('red', { name: 'scope-target' })
+  expect(() => collectTokenStyles(() => target.set(token('blue')))).toThrow('实例样式材料需要材料作用域')
+})

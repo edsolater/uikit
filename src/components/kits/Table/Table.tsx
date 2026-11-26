@@ -147,7 +147,10 @@ const tableComponent: KitComponent<{
     /** 表格视口的布局条件。 */
     const $viewportWidth = createState(0, { ownedWrite: true })
     /** 显式 CSS 宽度约束的浏览器解析结果，不是自然尺寸或估计。 */
-    const $allocatedWidths = createState<number[]>([], { ownedWrite: true })
+    const $allocatedWidths = createState<number[]>([], {
+      ownedWrite: true,
+      equals: (before, next) => before.length === next.length && before.every(($width, index) => $width === next[index]),
+    })
     /** 普通表格无需调用方额外提供记录身份。 */
     const localKey = 'table-' + ++tableSequence
     /** 普通模式以原始记录身份维持节点。 */
@@ -269,7 +272,10 @@ const tableComponent: KitComponent<{
     /**
      * 已退出完整数据的行不继续占用视图；回收索引由后台独立清理。
      */
-    const liveRows = state(() => val(mountedRows).filter(entry => val(rowIndexByKey).has(entry.key)))
+    const liveRows = state(() => {
+      const order = val(rowIndexByKey)
+      return val(mountedRows).filter(entry => order.has(entry.key)).sort((a, b) => order.get(a.key)! - order.get(b.key)!)
+    })
     /** 当前挂载表头。 */
     const mountedHeaders = createState<PropertyKey[]>([], {
       ownedWrite: true,
@@ -278,7 +284,10 @@ const tableComponent: KitComponent<{
     /**
      * 数据定义退出的列立即退出视图，不等待离屏回收去释放已失效的列作用域。
      */
-    const liveHeaders = state(() => val(mountedHeaders).filter(key => val(columnIndexByKey).has(key)))
+    const liveHeaders = state(() => {
+      const order = val(columnIndexByKey)
+      return val(mountedHeaders).filter(key => order.has(key)).sort((a, b) => order.get(a)! - order.get(b)!)
+    })
     /** 已准备表头的同步成员索引。 */
     const preparedHeaders = new Set<PropertyKey>()
     /** 已创建行的稳定条目，离屏回收后移除。 */
@@ -346,10 +355,6 @@ const tableComponent: KitComponent<{
         const axes = val(geometry)
         /** 当前完整列。 */
         const keys = val(columnKeys)
-        if (!props.virtual) {
-          target = { rowStart: 0, rowEnd: val(props.data).length, columnStart: 0, columnEnd: keys.length - 1 }
-          return
-        }
         if (!memory.measured) {
           target = {
             rowStart: 0,
@@ -394,7 +399,21 @@ const tableComponent: KitComponent<{
       })
 
     /**
-     * 发布一个真实内容创建单元；返回是否仍有缺失。
+     * 新行仅建立身份、记录和挂载成员；显示顺序由视图 State 派生。
+     */
+    const createRow = (key: string, index: number): MountedRow => ({
+      key,
+      columns: createState<PropertyKey[]>([], {
+        ownedWrite: true,
+        equals: (before, next) => before.length === next.length && before.every((key, index) => key === next[index]),
+      }),
+      prepared: new Set(),
+      record: createState(val(props.data)[index], { ownedWrite: true }),
+      index: createState(index, { ownedWrite: true }),
+    })
+
+    /**
+     * 发布一个真实内容创建单元；返回是否仍有缺失.
      */
     const buildOne = () =>
       untrack(() => {
@@ -403,9 +422,7 @@ const tableComponent: KitComponent<{
         for (const key of keys)
           if (!preparedHeaders.has(key)) {
             preparedHeaders.add(key)
-            mountedHeaders.set(current =>
-              [...current, key].sort((a, b) => val(columnIndexByKey).get(a)! - val(columnIndexByKey).get(b)!),
-            )
+            mountedHeaders.set(current => [...current, key])
             return true
           }
         /** 最新完整行身份。 */
@@ -423,28 +440,14 @@ const tableComponent: KitComponent<{
           /** 当前已经创建的行。 */
           let entry = entries.get(key)
           if (!entry) {
-            entry = {
-              key,
-              columns: createState<PropertyKey[]>([], {
-                ownedWrite: true,
-                equals: (before, next) =>
-                  before.length === next.length && before.every((key, index) => key === next[index]),
-              }),
-              prepared: new Set(),
-              record: createState(val(props.data)[index], { ownedWrite: true }),
-              index: createState(index, { ownedWrite: true }),
-            }
+            entry = createRow(key, index)
             entries.set(key, entry)
-            mountedRows.set(current =>
-              [...current, entry!].sort((a, b) => val(rowIndexByKey).get(a.key)! - val(rowIndexByKey).get(b.key)!),
-            )
+            mountedRows.set(current => [...current, entry!])
           }
           for (const column of keys)
             if (!entry.prepared.has(column)) {
               entry.prepared.add(column)
-              entry.columns.set(current =>
-                [...current, column].sort((a, b) => val(columnIndexByKey).get(a)! - val(columnIndexByKey).get(b)!),
-              )
+              entry.columns.set(current => [...current, column])
               return true
             }
         }
@@ -452,37 +455,31 @@ const tableComponent: KitComponent<{
       })
 
     /**
-     * 普通模式按完整数据协调行列；虚拟模式的回收另走分片。
+     * 普通模式一次遍历完整行列，按 key 复用现有条目并直接发布成员。
      */
     const reconcileOrdinary = () =>
       untrack(() => {
-        /** 最新有效列。 */
-        const keys = new Set(wantedColumns())
-        for (const key of preparedHeaders) if (!keys.has(key)) preparedHeaders.delete(key)
-        mountedHeaders.set(current =>
-          current
-            .filter(key => keys.has(key))
-            .sort((a, b) => val(columnIndexByKey).get(a)! - val(columnIndexByKey).get(b)!),
-        )
-        /** 最新有效行身份。 */
-        const ids = new Set(val(rowKeys).slice(target.rowStart, target.rowEnd))
-        mountedRows.set(current =>
-          current
-            .filter(entry => {
-              if (ids.has(entry.key)) {
-                for (const key of entry.prepared) if (!keys.has(key)) entry.prepared.delete(key)
-                entry.columns.set(columns =>
-                  columns
-                    .filter(key => keys.has(key))
-                    .sort((a, b) => val(columnIndexByKey).get(a)! - val(columnIndexByKey).get(b)!),
-                )
-                return true
-              }
-              entries.delete(entry.key)
-              return false
-            })
-            .sort((a, b) => val(rowIndexByKey).get(a.key)! - val(rowIndexByKey).get(b.key)!),
-        )
+        const keys = [...new Set(val(columnKeys))]
+        const ids = val(rowKeys)
+        const records = val(props.data)
+        const rowOrder = val(rowIndexByKey)
+        for (const [index, key] of ids.entries()) {
+          let entry = entries.get(key)
+          if (entry) {
+            entry.record.set(records[index])
+            entry.index.set(index)
+          } else {
+            entry = createRow(key, index)
+            entries.set(key, entry)
+          }
+          entry.prepared = new Set(keys)
+          entry.columns.set(keys)
+        }
+        for (const key of entries.keys()) if (!rowOrder.has(key)) entries.delete(key)
+        preparedHeaders.clear()
+        for (const key of keys) preparedHeaders.add(key)
+        mountedHeaders.set(keys)
+        mountedRows.set([...entries.values()])
       })
 
     /**
@@ -563,20 +560,20 @@ const tableComponent: KitComponent<{
      * 空闲触发独立于边界触发，始终只排一份最新待办。
      */
     const requestIdle = () => {
-      if (active && !idle) idle = requestIdleCallback(fillIdle)
+      if (active && untrack(() => props.virtual) && !idle) idle = requestIdleCallback(fillIdle)
     }
 
     /**
      * 边界压力独立于 idle 推进；每个任务只建一格。
      */
     const queueBuild = () => {
-      if (!active || queued) return
+      if (!active || !untrack(() => props.virtual) || queued) return
       queued = true
       void taskScheduler
         .postTask(
           () => {
             queued = false
-            if (!active) return
+            if (!active || !props.virtual) return
             updateTarget()
             /** 创建和销毁都是实际框架工作，均在同一条分片链内。 */
             const created = buildOne()
@@ -667,21 +664,16 @@ const tableComponent: KitComponent<{
 
     createEffect(
       () =>
-        [val(rowKeys), val(columnIds), val(props.data), val(scope), val(rowIndexByKey), val(columnIndexByKey)] as const,
-      ([rows, columns, records, layoutScope, rowOrder, columnOrder]) => {
+        [val(rowKeys), val(columnIds), val(props.data), val(scope), val(rowIndexByKey), props.virtual] as const,
+      ([rows, columns, records, layoutScope, rowOrder, virtual]) => {
         memory.use(layoutScope)
-        mountedHeaders.set(current => [...current].sort((a, b) => columnOrder.get(a)! - columnOrder.get(b)!))
-        mountedRows.set(current =>
-          [...current].sort((a, b) => (rowOrder.get(a.key) ?? Infinity) - (rowOrder.get(b.key) ?? Infinity)),
-        )
-        for (const entry of entries.values())
-          entry.columns.set(current => [...current].sort((a, b) => columnOrder.get(a)! - columnOrder.get(b)!))
-        for (const [index, key] of rows.entries()) {
-          /** 当前仍存活的挂载条目更新完整记录。 */
-          const entry = entries.get(key)
-          if (entry) {
-            entry.record.set(records[index])
-            entry.index.set(index)
+        if (virtual) {
+          for (const entry of entries.values()) {
+            const index = rowOrder.get(entry.key)
+            if (index !== undefined) {
+              entry.record.set(records[index])
+              entry.index.set(index)
+            }
           }
         }
         memory.retain(
@@ -747,13 +739,9 @@ const tableComponent: KitComponent<{
           const $columnTracks = getComputedStyle(element.querySelector('.Table-grid')!)
             .gridTemplateColumns.split(' ')
             .map(Number.parseFloat)
-          $allocatedWidths.set(current =>
-            current.length === $columnTracks.length && current.every((size, index) => size === $columnTracks[index])
-              ? current
-              : $columnTracks,
-          )
+          $allocatedWidths.set($columnTracks)
           width = Math.max(0, element.clientWidth - firstWidth)
-          height = Math.max(0, element.clientHeight - headerHeight)
+          height = Math.max(0, element.clientHeight - (val(props.$styleConfig)?.$stickyHeader ? headerHeight : 0))
           requestIdle()
         })
       })
@@ -802,14 +790,19 @@ const tableComponent: KitComponent<{
     /**
      * 将行列及业务强度交给所属格，显式的格配置覆盖自动贡献。
      */
-    const $cellConfig = (key: PropertyKey, index: () => number, $intensity?: () => number | null | undefined) =>
+    const $cellConfig = (
+      key: PropertyKey,
+      $gridRow: () => number,
+      $ownStyleConfig: () => TableCellStyleConfig | TableHeaderStyleConfig | undefined,
+      $intensity?: () => number | null | undefined,
+    ) =>
       state(() => ({
         $column: val(columnIndexByKey).get(key)! + 1,
-        $row: index() + 2,
+        $row: $gridRow(),
         $width: val(val(val(props.$styleConfig)?.$columnWidths)?.[key]),
         $minWidth: val(val(val(props.$styleConfig)?.$columnMinWidths)?.[key]),
         $intensity: $intensity?.(),
-        ...val(index() === -1 ? val(props.$styleConfig)?.$headerStyleConfig : val(props.$styleConfig)?.$cellStyleConfig),
+        ...$ownStyleConfig(),
       }))
 
     /**
@@ -821,7 +814,7 @@ const tableComponent: KitComponent<{
         scope={scope}
         identity={{ widthKey: JSON.stringify([typeof key, key]), source: JSON.stringify(['header']) }}
         class="Table-header-cell"
-        $styleConfig={$cellConfig(key, () => -1)}
+        $styleConfig={$cellConfig(key, () => 1, () => val(val(val(props.$styleConfig)?.$headerStyleConfig)))}
         htmlProps={{ 'aria-colindex': state(() => val(columnIndexByKey).get(key)! + 1) }}
       >
         {toJSX((props.renderParts?.tableHead?.[key] as ((key: PropertyKey) => JSXable) | undefined)?.(key) ?? key)}
@@ -856,7 +849,12 @@ const tableComponent: KitComponent<{
           class="Table-cell"
           selectable={selectable}
           onSelect={() => props.onCellSelect?.({ row: row(), rowIndex: index(), columnKey: key })}
-          $styleConfig={$cellConfig(key, index, () => props.cellIntensity?.[key]?.(row(), index()))}
+          $styleConfig={$cellConfig(
+            key,
+            () => index() + 2,
+            () => val(val(val(props.$styleConfig)?.$cellStyleConfig)),
+            () => props.cellIntensity?.[key]?.(row(), index()),
+          )}
           htmlProps={{
             'aria-colindex': state(() => val(columnIndexByKey).get(key)! + 1),
             'attr:title': state(() => props.cellTitle?.[key]?.(row(), index())),
@@ -890,10 +888,7 @@ const tableComponent: KitComponent<{
             requestIdle()
             return
           }
-          updateTarget()
-          while (buildOne()) {}
           reconcileOrdinary()
-          publishCoverage()
         }),
     )
 
@@ -938,7 +933,10 @@ const tableComponent: KitComponent<{
                   }}
                 >
                   <For
-                    each={state(() => val(entry.columns).filter(key => val(columnIndexByKey).has(key)))}
+                    each={state(() => {
+                      const order = val(columnIndexByKey)
+                      return val(entry.columns).filter(key => order.has(key)).sort((a, b) => order.get(a)! - order.get(b)!)
+                    })}
                     keyed={key => key}
                   >
                     {key => renderCell(entry, untrack(key))}
