@@ -267,12 +267,9 @@ describe('组件结构查看', () => {
     const originalElements = [...article.querySelectorAll('*')]
     const before = article.getBoundingClientRect().toJSON()
     expect(host.children).toHaveLength(2)
-    expect(host.querySelector('table > thead > tr > th')?.textContent).toBe(
-      '名称',
-    )
-    expect(host.querySelector('table > tbody > tr > td')?.textContent).toBe(
-      '记录',
-    )
+    const table = article.querySelector('[role="table"]')!
+    expect(table.querySelector('[role="row"] [role="columnheader"]')?.textContent).toBe('名称')
+    expect(table.querySelector('[role="row"] [role="cell"]')?.textContent).toBe('记录')
     toggleView()
     await expect
       .poll(readLabels)

@@ -346,7 +346,7 @@ export const exampleEntries: ExampleEntry[] = [
     title: 'StableCell',
     category: exampleCategories.component,
     summary: '自然尺寸、平滑变化与独立记忆恢复。',
-    thumbnail: new URL('../thumbnails/stat.webp', import.meta.url).href,
+    thumbnail: new URL('../thumbnails/stable-cell.webp', import.meta.url).href,
     content: StableCellExample,
   },
   {

@@ -25,13 +25,12 @@ test('颜色展示读取 Style System 材料并随主题切换更新', async () 
       }
     }
     expectPreviews()
-    const preview = host.querySelector<HTMLElement>(
-      '[data-color-material="surface-color-theme"]',
-    )!
-    const row = preview.closest('tr')!
-    await expect.poll(() => row.textContent).toContain('--surface-color-theme')
-    const light = row.cells[1].textContent
-    const lightPreview = getComputedStyle(preview).backgroundImage
+    const themePreview = () => host.querySelector<HTMLElement>('[data-color-material="surface-color-theme"]')!
+    const materialRow = () => themePreview().closest('[role="row"]')!
+    const readColor = () => materialRow().querySelector('[role="cell"][aria-colindex="2"]')!.textContent
+    await expect.poll(() => materialRow().textContent).toContain('--surface-color-theme')
+    const light = readColor()
+    const lightPreview = getComputedStyle(themePreview()).backgroundImage
     expect(lightPreview).toContain('linear-gradient')
     expect(lightPreview).toContain('conic-gradient')
     const dark = [
@@ -41,22 +40,12 @@ test('颜色展示读取 Style System 材料并随主题切换更新', async () 
     flush()
     await expect.poll(() => document.documentElement.dataset.theme).toBe('dark')
     expectPreviews()
-    const currentRow = () =>
-      host
-        .querySelector<HTMLElement>(
-          '[data-color-material="surface-color-theme"]',
-        )!
-        .closest('tr')!
-    await expect.poll(() => currentRow().cells[1].textContent).not.toBe(light)
-    const darkPreview = getComputedStyle(
-      host.querySelector<HTMLElement>(
-        '[data-color-material="surface-color-theme"]',
-      )!,
-    ).backgroundImage
+    await expect.poll(readColor).not.toBe(light)
+    const darkPreview = getComputedStyle(themePreview()).backgroundImage
     expect(darkPreview).toContain('linear-gradient')
     expect(darkPreview).toContain('conic-gradient')
     expect(darkPreview).not.toBe(lightPreview)
-    expect(currentRow().cells[1].textContent).not.toContain('未定义')
+    expect(readColor()).not.toContain('未定义')
   } finally {
     dispose()
     host.remove()

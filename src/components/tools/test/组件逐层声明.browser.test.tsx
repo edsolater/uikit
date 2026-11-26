@@ -211,7 +211,7 @@ test('多层泛型承载接收自己的补充分类，表格补充渲染器保�
   expect(host.querySelector('article')?.getAttribute('data-variant')).toBe(
     'soft',
   )
-  expect(host.querySelector('td')?.textContent).toBe('金额3')
+  expect(host.querySelector('[role="table"] [role="cell"]')?.textContent).toBe('金额3')
 })
 
 test('Help消费自己的名称并显式重供，动态补充名称保持更新', () => {
@@ -517,5 +517,5 @@ test('泛型表格的必填记录可全部来自当前层Plugin', () => {
   })()
   const host = document.body.appendChild(document.createElement('main'))
   dispose = render(() => <Table<{ amount: number }> is={capability} />, host)
-  expect(host.querySelector('td')?.textContent).toBe('7')
+  expect(host.querySelector('[role="table"] [role="cell"]')?.textContent).toBe('7')
 })
