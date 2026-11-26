@@ -81,10 +81,10 @@ val(val(source))
 
 访问对象字段是另一层操作。`val(config)` 取得配置对象，对象内部的字段仍可能是独立 Source，所以 `val(val(config).title)` 中的两次读取可以各有用途。
 
-当 config 本身是对象 State 时，可优先通过属性节点表达这条关系。
+当 config 本身是对象 State 时，可通过属性节点连续读取已声明的字段。即使 config 或中间字段当前为 `undefined` 或 `null`，最终字段依然是 State，可以直接传给组件；配置随后补齐或被清空，原节点会继续跟随。
 
 ```tsx
-<Piv htmlProps={{ title: config.title }} />
+<Piv htmlProps={{ title: config.header.title }} />
 ```
 
 若取得的子字段需要交给支持 Source 的组件，直接传递子字段，让接收方读取。不要为了先展开子配置，再把它交给下层而增加转接 State。

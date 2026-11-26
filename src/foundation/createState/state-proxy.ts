@@ -1,9 +1,9 @@
 /**
  * State 的属性代理。
  *
- * 让值对象的普通属性也返回 State，保留实例和插件成员。
+ * 让普通属性持续返回 State，支持空值属性链，保留实例和插件成员。
  *
- * 业务可以直接传递 data.label，省去单独编写取属性的计算函数。
+ * 业务可以直接传递 data.label，省去逐层 val 和取属性的计算函数。
  */
 import { hasProperty, isFunction, isString } from '@edsolater/fnkit'
 import { getOwner, runWithOwner } from 'solid-js'
@@ -11,15 +11,22 @@ import { StateCore } from './core'
 import { val, type Val } from './read'
 import { createState } from './tools/createState'
 
-/** 对象、数组的属性 State；字符串等原始值不提供属性联动，实例和插件成员优先。 */
-type PropertyStates<T, PluginMembers> = T extends object ? {
-  [K in keyof T as K extends string | number
-    ? K extends keyof StateCore | keyof Object | keyof PluginMembers ? never : K
-    : never]-?: State<Val<T[K]>>
-} : unknown
+/** 从空父值读取任何已声明的字段，完成值都为 undefined。 */
+type MissingField<T> = Extract<T, null | undefined> extends never ? never : undefined
+
+/** 对象和数组提供字段节点，实例和插件成员优先。 */
+type PropertyStates<T, PluginMembers, Value = NonNullable<T>> =
+  [Value] extends [never] ? unknown : Value extends object ? {
+    [K in keyof Value as K extends string | number
+      ? K extends keyof StateCore | keyof Object | keyof PluginMembers ? never : K
+      : never]-?: State<Val<Value[K]> | MissingField<T>>
+  } : unknown
 
 /** 可直接读写对象属性的 State；属性节点的 set 转交父节点。 */
 export type State<T, PluginMembers = unknown> = StateCore<T> & PluginMembers & PropertyStates<T, PluginMembers>
+
+/** 永久缺值的节点；普通字符串字段和数组下标都继续指向它自身。 */
+type UndefinedState = StateCore<undefined> & { readonly [property: string]: UndefinedState }
 
 /** 需要以原实例为接收者的 Core 方法，getter 和插件成员沿用自身语义。 */
 const coreMethods = new Set(
@@ -33,6 +40,8 @@ const coreMethods = new Set(
  * 对象字段、数组索引与 length 均返回 State；字符串长度使用 val(text).length。
  * createState 返回时接入本能力；取得属性节点或切片不求值，读取或消费切片时才计算。
  * 重复访问复用同一节点；实例和插件已有的成员保持原用途。
+ * 父值或中间字段为空时，属性链仍返回 State，完成值为 undefined，随后继续跟随父值更新。
+ * undefinedState 是永久缺值的只读快捷方式：普通属性链复用自身，不建子节点，set 立即抛错。
  * 属性 set 通过父节点登记更新，复制本层对象或数组，保留既有值和切片。
  *
  * @example
@@ -88,17 +97,20 @@ export function createStateProxy<T>(instance: StateCore<T>): State<T> {
       /** 未声明的 Symbol 不代表数据属性。 */
       if (!isString(property)) return undefined
 
+      // undefinedState 的永久空值快速路径直接返回自身；普通暂空 State 仍需子节点跟随更新。
+      if (Object.is(instance, undefinedCore)) return proxy
+
       /** 仅为实际访问过的属性建立节点，读取节点时才消费父值。 */
       propertyStates ??= new Map()
       if (!propertyStates.has(property)) {
         /** 读取跟随父值，写入交给父节点的属性 State。 */
-        const node = runWithOwner(owner, () => createState(instance, (value: any) => value[property]))
+        const node = runWithOwner(owner, () => createState(instance, (value: any) => value?.[property]))
         /** 将属性更新合入父值，保持相对更新惰性及链式返回。 */
         node.set = dispatch => {
           proxy.set((previous: any) => {
             /** 新的父值，旧对象与既有切片保持原样。 */
             const next = Array.isArray(previous) ? previous.slice() : { ...previous }
-            next[property] = isFunction(dispatch) ? dispatch(val(previous[property])) : dispatch
+            next[property] = isFunction(dispatch) ? dispatch(val(previous?.[property])) : dispatch
             return next
           })
           return node
@@ -112,3 +124,15 @@ export function createStateProxy<T>(instance: StateCore<T>): State<T> {
   /** 属性节点的公开类型，不改变 StateCore 的实例定义。 */
   return proxy as State<T>
 }
+
+/** 使用真实 State 的读取、切片和等待协议，写入在登记前立即失败。 */
+const undefinedCore = new StateCore<undefined>({ sideEffect: undefined })
+undefinedCore.set = () => { throw new TypeError('undefinedState 是只读状态，无法写入') }
+
+/**
+ * 永久缺值的只读快捷方式，普通属性链复用自身，避免创建子节点；set 立即抛错。
+ * @example
+ * undefinedState.items[0].label === undefinedState // true
+ * val(undefinedState.items[0].label) // undefined
+ */
+export const undefinedState = createStateProxy(undefinedCore) as UndefinedState

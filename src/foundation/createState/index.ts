@@ -1,6 +1,7 @@
 /** State 领域的公开入口，汇总实例、构建、读取、转换与插件契约。 */
 export { isState } from './core'
 export type { State } from './state-proxy'
+export { undefinedState } from './state-proxy'
 export {
   defineStatePlugin,
   type StatePlugin,
