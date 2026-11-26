@@ -8,12 +8,16 @@
 import { kitPropDefinition, type KitProps, type KitController } from '../../tools/kit'
 import type { Source } from '@/foundation'
 import type { StableCellIdentity, StableCellMemory, StableCellScope } from './stableCellMemory'
+import type { StableCellStyleConfig } from './StableCell.style'
 
 /** 组件统一身份。 */
 export const componentName = 'StableCell'
 
 /** 内容的稳定身份及可选共享尺寸控制器。 */
-export type StableCellProps = KitProps<{ controller: StableCellController }> & {
+export type StableCellProps = KitProps<{
+  controller: StableCellController
+  $styleConfig: StableCellStyleConfig
+}> & {
   /** 跨挂载稳定的记录身份。 */
   identity: StableCellIdentity
   /** 记录所处布局条件。 */

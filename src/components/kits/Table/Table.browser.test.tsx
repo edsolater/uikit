@@ -18,7 +18,10 @@ import '@/css/all-base.css'
 let host: HTMLElement
 let style: HTMLStyleElement
 let dispose: (() => void) | undefined
+/** 每个用例进入前的根主题，清理时恢复。 */
+let originalTheme: string | null
 beforeEach(() => {
+  originalTheme = document.documentElement.getAttribute('data-theme')
   host = document.body.appendChild(document.createElement('div'))
   style = document.head.appendChild(document.createElement('style'))
   style.id = 'css-root'
@@ -28,6 +31,8 @@ afterEach(() => {
   dispose?.()
   host.remove()
   style.remove()
+  if (originalTheme === null) document.documentElement.removeAttribute('data-theme')
+  else document.documentElement.setAttribute('data-theme', originalTheme)
 })
 
 test('普通表格在容器改变后收敛，不因共享单元格过渡持续改变轨道', async () => {
@@ -386,6 +391,95 @@ test('统一配置按列绑定动态宽度，清空恢复根默认且保持原�
   expect(roots[0]!.querySelector('[role="cell"]')).toBe(cells[0])
   expect(tableColumnWidth.default).toBe(widthDefault)
   expect(tableColumnMinWidth.default).toBe(minWidthDefault)
+})
+
+test('表面颜色配置通过 Token.set 局部绑定，支持直传、更新与清空恢复', () => {
+  const $tableSurfaceColor = createState<string | undefined>(undefined)
+  dispose = render(
+    () => (
+      <>
+        <Table data={[{ name: '甲', value: '内容' }]} $tableSurfaceColor={$tableSurfaceColor} />
+        <Table data={[{ name: '乙' }]} $tableSurfaceColor="#f0e5d5" />
+      </>
+    ),
+    host,
+  )
+  const roots = host.querySelectorAll<HTMLElement>('.Table')
+  const header = roots[0]!.querySelector('[role="columnheader"]')!
+  const otherHeader = roots[1]!.querySelector('[role="columnheader"]')!
+  const cells = roots[0]!.querySelectorAll('[role="cell"]')
+  const overlay = (element: Element) => getComputedStyle(element, '::before').backgroundColor
+
+  // 默认引用随主题变化，两张表的实例覆盖分别写在自己的根元素上。
+  document.documentElement.setAttribute('data-theme', 'light')
+  const $defaultLight = overlay(header)
+  expect(roots[0]!.style.getPropertyValue('--table-surface-color')).toBe('')
+  expect(roots[1]!.style.getPropertyValue('--table-surface-color')).toBe('#f0e5d5')
+  const $customColor = overlay(otherHeader)
+  expect($customColor).not.toBe($defaultLight)
+  document.documentElement.setAttribute('data-theme', 'dark')
+  const $defaultDark = overlay(header)
+  expect($defaultDark).not.toBe($defaultLight)
+  expect(overlay(otherHeader)).toBe($customColor)
+
+  // 修改第一张表的配置只更新它的行内变量，表头和首列共同消费这个值。
+  $tableSurfaceColor.set('#f0e5d5')
+  flush()
+  expect(roots[0]!.style.getPropertyValue('--table-surface-color')).toBe('#f0e5d5')
+  expect(overlay(header)).toBe($customColor)
+  expect(overlay(cells[0]!)).toBe($customColor)
+  expect(getComputedStyle(cells[1]!).backgroundColor).toBe('rgba(0, 0, 0, 0)')
+  $tableSurfaceColor.set('#dce9f2')
+  flush()
+  expect(overlay(header)).not.toBe($customColor)
+  expect(overlay(otherHeader)).toBe($customColor)
+
+  // 清空实例覆盖后恢复共享默认引用，另一张表继续使用自己的颜色。
+  $tableSurfaceColor.set(undefined)
+  flush()
+  expect(roots[0]!.style.getPropertyValue('--table-surface-color')).toBe('')
+  expect(overlay(header)).toBe($defaultDark)
+  expect(overlay(otherHeader)).toBe($customColor)
+  document.documentElement.setAttribute('data-theme', 'light')
+  expect(overlay(header)).toBe($defaultLight)
+})
+
+test('Table 与内部表头、正文格分别消费自身 Token，吸附阴影接受局部覆盖', async () => {
+  host.style.width = '220px'
+  dispose = render(
+    () => (
+      <Table
+        data={Array.from({ length: 12 }, (_, index) => ({ name: `行${index}`, value: index }))}
+        $stickyHeader
+        $stickyFirstColumn
+        $maxHeight="120px"
+        $columnWidths={{ name: '200px', value: '200px' }}
+        $tableCellPadding="4px"
+        $tableCellFontSize="18px"
+        $headerStyleConfig={{ $headerLayer: 7, $headerShadow: '0px 5px 8px rgb(12 34 56)' }}
+        $cellStyleConfig={{ $bodyColor: '#ddffaa', $weight: '600', $firstShadow: '5px 0px 8px rgb(56 34 12)' }}
+      />
+    ),
+    host,
+  )
+  const root = host.querySelector<HTMLElement>('.Table')!
+  const header = root.querySelector<HTMLElement>('[role="columnheader"]')!
+  const cell = root.querySelector<HTMLElement>('[role="cell"]')!
+  expect(header.classList.contains('TableHeader')).toBe(true)
+  expect(cell.classList.contains('TableCell')).toBe(true)
+  expect(getComputedStyle(cell).padding).toBe('4px')
+  expect(getComputedStyle(cell).fontSize).toBe('18px')
+  expect(getComputedStyle(cell).backgroundColor).toBe('rgb(221, 255, 170)')
+  expect(getComputedStyle(cell).fontWeight).toBe('600')
+  expect(getComputedStyle(header).zIndex).toBe('7')
+  expect(getComputedStyle(header, '::after').boxShadow).toBe('none')
+  await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+  root.scrollTop = 80
+  root.scrollLeft = 80
+  expect(root.scrollTop).toBeGreaterThan(0)
+  expect(root.scrollLeft).toBeGreaterThan(0)
+  await expect.poll(() => getComputedStyle(header, '::after').boxShadow).toBe('rgb(12, 34, 56) 0px 5px 8px 0px')
+  await expect.poll(() => getComputedStyle(cell, '::before').boxShadow).toBe('rgb(56, 34, 12) 5px 0px 8px 0px')
 })
 
 test('表头和首列可随配置固定并恢复，首列保留强度着色', () => {

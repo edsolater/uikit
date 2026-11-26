@@ -9,9 +9,9 @@
  * TODO：大数据滚动已改善，但整帧 ≤8ms 目标仍未满足，真实 120Hz 效果仍待验证。
  * 示例入口：/examples/table，保留 1000 行 × 100 个指标列。
  */
-import { createEffect, createState, onCleanup, state, For, val, untrack, type State, type Val } from '@/foundation'
+import { createEffect, createState, onCleanup, state, For, val, untrack, omitProps, type State, type Val, type Source } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
-import { kit, type KitComponent } from '../../tools/kit'
+import { kit, type KitComponent, type KitProps, type KitController } from '../../tools/kit'
 import { bindStyleConfig } from '../../tools/styleConfig'
 import { clickable } from '../../plugins/kits/clickable/clickable'
 import { toJSX, type JSXable } from '../../tools/toJSX'
@@ -22,13 +22,80 @@ import {
   type TableController,
   type TableComponent,
 } from './Table.prop'
-import { tableStyleConfig, tableCellStyleConfig, tableWindowStyleConfig } from './Table.style'
+import {
+  tableStyleConfig,
+  tableCellStyleConfig,
+  tableHeaderStyleConfig,
+  tableWindowStyleConfig,
+  type TableCellStyleConfig,
+  type TableHeaderStyleConfig,
+} from './Table.style'
 import { createTableAxis } from './tableAxis'
 import { StableCell } from '../StableCell/StableCell'
+import { stableCellPropDefinition, type StableCellProps } from '../StableCell/StableCell.prop'
 import { createStableCellMemory } from '../StableCell/stableCellMemory'
 
 /** 内部记录视图，公开泛型入口仍保留字段关系。 */
 type TableDataRow = Record<PropertyKey, unknown>
+
+/** 表格单元格只向尺寸容器提交记忆身份及就绪状态。 */
+type TableCellSizeProps = Pick<StableCellProps, 'identity' | 'memory' | 'scope' | 'ready'>
+
+/** 内部正文格的尺寸、样式与选择输入。 */
+type TableCellProps = TableCellSizeProps & KitProps<{ $styleConfig: TableCellStyleConfig; controller: TableCellController }> & {
+  /** 当前格是否接受选择。 */
+  selectable?: Source<boolean | undefined>
+  /** 选择当前格，记录及索引由 Table 解释。 */
+  onSelect?: () => void
+}
+
+/** 表头独立解释样式，尺寸行为交给 StableCell。 */
+type TableHeaderProps = TableCellSizeProps & KitProps<{ $styleConfig: TableHeaderStyleConfig; controller: TableHeaderController }>
+
+/** 正文格仅增加选择输入，尺寸字段仍沿用 StableCell 的输入协议。 */
+const tableCellPropDefinition = { ...stableCellPropDefinition, selectable: 'source', onSelect: 'only-through-prop' } as const
+/** 内部表头控制字段由统一 Kit 协议生成。 */
+type TableHeaderController = KitController<{ props: TableHeaderProps; propDefinition: typeof stableCellPropDefinition }>
+/** 内部正文格控制字段由统一 Kit 协议生成。 */
+type TableCellController = KitController<{ props: TableCellProps; propDefinition: typeof tableCellPropDefinition }>
+
+/** 表头格拥有列头语义与自身 Token 覆盖，保持在 Table 文件内部。 */
+const TableHeader: KitComponent<{ props: TableHeaderProps; controller: TableHeaderController }> = kit(
+  {
+    name: 'TableHeader',
+    componentDescription: '表格列头',
+    propDefinition: stableCellPropDefinition,
+    $styleConfig: tableHeaderStyleConfig,
+  },
+  (props, { name }) => (
+    <StableCell shadowProps={omitProps(props, '$styleConfig')} class={name} htmlProps={{ role: 'columnheader' }}>
+      {props.children}
+    </StableCell>
+  ),
+)
+
+/** 正文格拥有选择交互、单元格语义及自身 Token 覆盖。 */
+const TableCell: KitComponent<{ props: TableCellProps; controller: TableCellController }> = kit(
+  {
+    name: 'TableCell',
+    componentDescription: '表格单元格',
+    propDefinition: tableCellPropDefinition,
+    $styleConfig: tableCellStyleConfig,
+  },
+  (props, { name }) => {
+    const cellClickable = clickable({ onClick: () => props.onSelect?.() })
+    return (
+      <StableCell
+        shadowProps={omitProps(props, '$styleConfig')}
+        class={name}
+        is={val(props.selectable) ? cellClickable : undefined}
+        htmlProps={{ role: 'cell' }}
+      >
+        {props.children}
+      </StableCell>
+    )
+  },
+)
 
 /** 分片挂载的行及其已准备列。 */
 interface MountedRow {
@@ -133,6 +200,9 @@ const tableComponent: KitComponent<{
           Math.floor(val($viewportWidth) / 32),
           $styleConfig?.$compact,
           $styleConfig?.$cellPadding,
+          val($styleConfig?.$tableCellPadding),
+          val($styleConfig?.$tableCellWhiteSpace),
+          val($styleConfig?.$tableCellFontSize),
         ]
         return {
           width: JSON.stringify([parts[0], 'column', ...parts.slice(1)]),
@@ -626,6 +696,9 @@ const tableComponent: KitComponent<{
       () => [val(root), val(geometry), val(rowKeys), val(columnKeys), val(props.$styleConfig)] as const,
       ([element, next, rows, columns, $styleConfig]) => {
         if (!element) return
+        // 几何可能在滚动事件的延迟处理前发布，锚点必须使用浏览器当前的位置。
+        top = element.scrollTop
+        left = element.scrollLeft
         /** 阅读锚点在旧几何中的绝对身份与偏移。 */
         if (published) {
           /** 旧行轴中的可见锚。 */
@@ -708,7 +781,7 @@ const tableComponent: KitComponent<{
         /** 当前各列显式约束。 */
         const $styleConfig = val(props.$styleConfig)
         return {
-          $columns: val(columnKeys)
+          $columns: val($styleConfig?.$tableColumns) ?? val(columnKeys)
             .map(
               (key, index) =>
                 val(val($styleConfig?.$columnWidths)?.[key]) ??
@@ -717,7 +790,7 @@ const tableComponent: KitComponent<{
                   : 'minmax(' + String(val(val($styleConfig?.$columnMinWidths)?.[key]) ?? 0) + 'px,auto)'),
             )
             .join(' '),
-          $rows:
+          $rows: val($styleConfig?.$tableRows) ??
             'auto ' +
             (props.virtual
               ? $gridSizes.heights.map($rowHeight => String($rowHeight) + 'px').join(' ')
@@ -727,33 +800,32 @@ const tableComponent: KitComponent<{
     })
 
     /**
-     * 当前单元格样式只绑定自身列和业务强度。
+     * 将行列及业务强度交给所属格，显式的格配置覆盖自动贡献。
      */
-    const $cellStyle = (key: PropertyKey, index: () => number, $intensity?: () => number | null | undefined) =>
-      bindStyleConfig(tableCellStyleConfig, {
-        $styleConfig: state(() => ({
-          $column: val(columnIndexByKey).get(key)! + 1,
-          $row: index() + 2,
-          $width: val(val(val(props.$styleConfig)?.$columnWidths)?.[key]),
-          $minWidth: val(val(val(props.$styleConfig)?.$columnMinWidths)?.[key]),
-          $intensity: $intensity?.(),
-        })),
-      })
+    const $cellConfig = (key: PropertyKey, index: () => number, $intensity?: () => number | null | undefined) =>
+      state(() => ({
+        $column: val(columnIndexByKey).get(key)! + 1,
+        $row: index() + 2,
+        $width: val(val(val(props.$styleConfig)?.$columnWidths)?.[key]),
+        $minWidth: val(val(val(props.$styleConfig)?.$columnMinWidths)?.[key]),
+        $intensity: $intensity?.(),
+        ...val(index() === -1 ? val(props.$styleConfig)?.$headerStyleConfig : val(props.$styleConfig)?.$cellStyleConfig),
+      }))
 
     /**
      * 构造一个表头，尺寸交给同一 StableCell 控制器。
      */
     const renderHeader = (key: PropertyKey) => (
-      <StableCell
+      <TableHeader
         memory={memory}
         scope={scope}
         identity={{ widthKey: JSON.stringify([typeof key, key]), source: JSON.stringify(['header']) }}
         class="Table-header-cell"
-        shadowProps={$cellStyle(key, () => -1)}
-        htmlProps={{ 'role': 'columnheader', 'aria-colindex': state(() => val(columnIndexByKey).get(key)! + 1) }}
+        $styleConfig={$cellConfig(key, () => -1)}
+        htmlProps={{ 'aria-colindex': state(() => val(columnIndexByKey).get(key)! + 1) }}
       >
         {toJSX((props.renderParts?.tableHead?.[key] as ((key: PropertyKey) => JSXable) | undefined)?.(key) ?? key)}
-      </StableCell>
+      </TableHeader>
     )
 
     /**
@@ -772,12 +844,8 @@ const tableComponent: KitComponent<{
        * 是否为业务声明的可选列。
        */
       const selectable = state(() => !!props.onCellSelect && !!val(props.selectableColumns)?.includes(key))
-      /** 选择交互继续复用插件，不创建 Button。 */
-      const cellClickable = clickable({
-        onClick: () => props.onCellSelect?.({ row: row(), rowIndex: index(), columnKey: key }),
-      })
       return (
-        <StableCell
+        <TableCell
           memory={memory}
           scope={scope}
           identity={{
@@ -786,10 +854,10 @@ const tableComponent: KitComponent<{
             heightKey: entry.key,
           }}
           class="Table-cell"
-          is={val(selectable) ? cellClickable : undefined}
-          shadowProps={$cellStyle(key, index, () => props.cellIntensity?.[key]?.(row(), index()))}
+          selectable={selectable}
+          onSelect={() => props.onCellSelect?.({ row: row(), rowIndex: index(), columnKey: key })}
+          $styleConfig={$cellConfig(key, index, () => props.cellIntensity?.[key]?.(row(), index()))}
           htmlProps={{
-            'role': 'cell',
             'aria-colindex': state(() => val(columnIndexByKey).get(key)! + 1),
             'attr:title': state(() => props.cellTitle?.[key]?.(row(), index())),
             'data-intensity': state(() => !!props.cellIntensity?.[key]),
@@ -809,7 +877,7 @@ const tableComponent: KitComponent<{
                 ((value: unknown, key: PropertyKey, row: TableDataRow, index: number) => JSXable) | undefined
             )?.(row()[key], key, row(), index()) ?? (row()[key] as JSXable),
           )}
-        </StableCell>
+        </TableCell>
       )
     }
 

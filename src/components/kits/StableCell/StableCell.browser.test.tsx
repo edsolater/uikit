@@ -9,6 +9,7 @@ import { afterEach, beforeEach, expect, test } from 'vitest'
 import { createState, flush, render, val } from '@/foundation'
 import { cssRoot } from '@/style-system'
 import { StableCell } from './StableCell'
+import { Piv } from '../../Piv/Piv'
 import { createStableCellMemory } from './stableCellMemory'
 import { getElementSizeMemory } from '@/capabilities/sizeMemory/sizeMemory'
 import { createIndexedDBStore } from '@/capabilities/IndexedDB/createIndexedDBStore'
@@ -30,6 +31,68 @@ afterEach(() => {
   dispose?.()
   host.remove()
   style.remove()
+})
+
+test('尺寸 Token 在实例内覆盖，支持更新清空并优先于加载占位', async () => {
+  const $stableCellWidth = createState<string | undefined>('120px')
+  const $stableCellHeight = createState<string | undefined>('44px')
+  const ready = createState(false)
+  const key = crypto.randomUUID()
+  dispose = render(
+    () => (
+      <>
+        <StableCell
+          identity={{ widthKey: 'value', source: 'first' }}
+          scope={{ width: key + '-w', height: key + '-h' }}
+          ready={ready}
+          $stableCellWidth={$stableCellWidth}
+          $stableCellHeight={$stableCellHeight}
+        >
+          <Piv>内容</Piv>
+        </StableCell>
+        <StableCell
+          identity={{ widthKey: 'value', source: 'second' }}
+          scope={{ width: key + '-other-w', height: key + '-other-h' }}
+          $stableCellWidth="80px"
+          $stableCellHeight="24px"
+        >
+          <Piv>另一个实例</Piv>
+        </StableCell>
+      </>
+    ),
+    host,
+  )
+  const roots = host.querySelectorAll<HTMLElement>('.StableCell')
+  const first = roots[0]!
+  const second = roots[1]!
+  expect(first.style.getPropertyValue('--stable-cell-width')).toBe('120px')
+  expect(first.style.getPropertyValue('--stable-cell-height')).toBe('44px')
+  await expect.poll(() => getComputedStyle(first).width).toBe('120px')
+  await expect.poll(() => getComputedStyle(first).height).toBe('44px')
+
+  $stableCellWidth.set('160px')
+  $stableCellHeight.set('60px')
+  flush()
+  expect(first.style.getPropertyValue('--stable-cell-width')).toBe('160px')
+  expect(first.style.getPropertyValue('--stable-cell-height')).toBe('60px')
+  expect(second.style.getPropertyValue('--stable-cell-width')).toBe('80px')
+  expect(second.style.getPropertyValue('--stable-cell-height')).toBe('24px')
+
+  // 仍在加载时清空一个维度，只让该维度恢复记忆或估计占位。
+  $stableCellWidth.set(undefined)
+  flush()
+  expect(first.style.getPropertyValue('--stable-cell-width')).toMatch(/^\d+(\.\d+)?px$/)
+  expect(first.style.getPropertyValue('--stable-cell-width')).not.toBe('160px')
+  expect(first.style.getPropertyValue('--stable-cell-height')).toBe('60px')
+
+  // 加载结束后清空显式尺寸，恢复 auto，不再保留加载阶段的占位值。
+  ready.set(true)
+  $stableCellWidth.set(undefined)
+  $stableCellHeight.set(undefined)
+  flush()
+  expect(first.style.getPropertyValue('--stable-cell-width')).toBe('')
+  expect(first.style.getPropertyValue('--stable-cell-height')).toBe('')
+  expect(second.style.getPropertyValue('--stable-cell-width')).toBe('80px')
 })
 
 test('独立内容增高及收缩时真实空间平滑变化且最终完整显示', async () => {

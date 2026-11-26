@@ -16,13 +16,18 @@ import {
 } from './StableCell.prop'
 import { createStableCellMemory } from './stableCellMemory'
 import { bindStyleConfig } from '../../tools/styleConfig'
-import { stableCellSizeStyleConfig } from './StableCell.style'
+import { stableCellSizeStyleConfig, stableCellStyleConfig } from './StableCell.style'
 
 /**
  * 按有效布局作用域观察自然内容，卸载只释放本次观察。
  */
 export const StableCell: KitComponent<{ props: StableCellProps; controller: StableCellController }> = kit(
-  { name: componentName, componentDescription: '稳定内容尺寸', propDefinition: stableCellPropDefinition },
+  {
+    name: componentName,
+    componentDescription: '稳定内容尺寸',
+    propDefinition: stableCellPropDefinition,
+    $styleConfig: stableCellStyleConfig,
+  },
   (props, { name }) => {
     /**
      * 本实例创建的独立记录器；共享模式不额外创建。
@@ -49,7 +54,12 @@ export const StableCell: KitComponent<{ props: StableCellProps; controller: Stab
         val(revision)
         /** 当前独立实例的完整尺寸结果。 */
         const $placeholderSize = memory.read([val(identity).widthKey], [val(identity).heightKey!])
-        return { $width: $placeholderSize.widths[0], $height: $placeholderSize.heights[0] }
+        /** 显式尺寸由公共配置绑定，占位只补充未指定的维度。 */
+        const $styleConfig = val(props.$styleConfig)
+        return {
+          $width: val($styleConfig?.$stableCellWidth) === undefined ? $placeholderSize.widths[0] : undefined,
+          $height: val($styleConfig?.$stableCellHeight) === undefined ? $placeholderSize.heights[0] : undefined,
+        }
       }),
     })
     /** 实际空间容器。 */

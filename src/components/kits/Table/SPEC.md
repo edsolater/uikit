@@ -30,7 +30,10 @@ Table 将记录按列呈现为视觉和无障碍语义上的表格，负责行�
 - 默认根据内容分配空间，自动列分享容器的剩余横向空间。`$columnWidths` 和 `$columnMinWidths` 可表达逐列宽度约束并动态更新；显式固定列不参与分余量，清空恢复缺省行为。虚拟模式先确定有效分配宽，再由同一结果提供轨道、坐标轴及高度记忆条件。
 - `$compact` 缩小单元格空间并保持正文单行；`$cellPadding` 覆盖统一内边距，省略使用默认值。
 - `cellIntensity` 接收调用方计算的 0～1 强度，`null` 使用最低强度；Table 只负责着色，不解释业务分数或图表配色。
-- Table 不假设承载页为白底，也不绘制实色卡片。表头和首列始终使用同一半透明表面蒙层及背景模糊，保留业务强度着色；颜色引用主题承载面。吸附前后底色及模糊保持一致，只有方向阴影随吸附状态改变。不以背景取样或额外 JS 维持这层视觉。
+- Table 不假设承载页为白底，也不绘制实色卡片。表头和首列始终使用同一半透明表面蒙层及背景模糊，保留业务强度着色；`$tableSurfaceColor` 可传入 CSS 颜色字符串，经 Token.set 写入当前实例；省略或清空时引用主题承载面。吸附前后底色及模糊保持一致，只有方向阴影随吸附状态改变。不以背景取样或额外 JS 维持这层视觉。
+- Table 的所有 Token 都通过所属组件的同名 `$` 配置字段提供实例覆盖。根配置提供 `$tableColumns`、`$tableRows`、`$tableCellPadding`、`$tableCellWhiteSpace`、`$tableCellFontSize`、`$maxHeight`、`$headerPosition`、`$headerTop`、`$firstPosition`、`$firstLeft`、`$cornerPosition` 和 `$tableSurfaceColor`。
+- `$headerStyleConfig` 配置私有 TableHeader，`$cellStyleConfig` 配置私有 TableCell。两者都通过 StableCell 承载内容，共同提供 `$cellColumn`、`$cellRow`、`$tableColumnWidth`、`$tableColumnMinWidth`、`$tableCellIntensity` 和 `$background`。显式配置优先于内部提供的行列号、宽度和强度，清空后恢复内部计算。
+- TableHeader 另外提供 `$effectiveHeaderPosition`、`$headerLeft`、`$headerLayer`、`$headerContainer`、`$headerShadow` 和 `$firstShadow`。TableCell 另外提供 `$weight`、`$bodyPosition`、`$bodyLeft`、`$bodyLayer`、`$bodyColor`、`$bodyContainer` 和 `$firstShadow`。格子覆盖绑定在格子自身，保持对本地状态声明的覆盖能力；阴影值只在对应方向吸附时消费。
 - `$maxHeight` 限制组件自身滚动容器，横纵滚动共用该容器。保留浏览器滚动条、惯性和键盘滚动，不以 JS 自造滚动替代。
 - `$stickyHeader` 和 `$stickyFirstColumn` 默认关闭，分别固定表头与首列；交叉格可同时固定，恒定蒙层只保留一层，不重复叠加，仍保留强度着色。吸附定位立即生效，方向阴影以短过渡进入及退出。
 - 固定格只在对应边缘实际吸附时显示方向阴影，返回原位后消失。使用具名 CSS scroll-state，阴影不依赖 JS 滚动监听，嵌套表格互不串扰。

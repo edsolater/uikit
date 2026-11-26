@@ -180,7 +180,14 @@ function createToken<T extends TokenData>(
       return dependencies ?? contentDependencies(self.default)
     },
     /**
-     * 将标量交给当前实例的样式解释作用域，不保存到 Token 定义。
+     * 记录当前组件实例的 Token 覆盖，供样式绑定写入元素的行内 CSS 自定义属性。
+     *
+     * collectTokenStyles 在同步解释配置前切换到本次收集容器，结束后恢复外层容器。
+     * 此处通过 writeTokenValue 写入当前容器；同一 Token 在不同实例中分别收集，
+     * 共享 default 保持原值。绑定层把各份结果交给对应元素，因此无需实例 ID。
+     *
+     * 响应式配置变化时，样式绑定重新收集并更新元素；undefined 撤销实例覆盖。
+     * 调用必须发生在 collectTokenStyles 的同步回调内，脱离收集作用域会报错。
      */
     set(value) {
       writeTokenValue(self, value)
