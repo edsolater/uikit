@@ -685,28 +685,32 @@ const tableComponent: KitComponent<{
       },
     )
     createEffect(
-      () => [val(root), val(geometry), val(rowKeys), val(columnKeys), val(props.$styleConfig)] as const,
-      ([element, next, rows, columns, $styleConfig]) => {
+      () => {
+        const element = val(root)
+        const next = val(geometry)
+        const rows = val(rowKeys)
+        const columns = val(columnKeys)
+        const $styleConfig = val(props.$styleConfig)
+        // compute 先于轨道的 DOM 写入，保留浏览器尚未按新滚动范围裁剪的位置。
+        const scrollTop = element?.scrollTop ?? 0
+        const scrollLeft = element?.scrollLeft ?? 0
+        return { element, next, rows, columns, $styleConfig, scrollTop, scrollLeft, previous: published, previousFirstWidth: firstWidth }
+      },
+      ({ element, next, rows, columns, $styleConfig, scrollTop, scrollLeft, previous, previousFirstWidth }) => {
         if (!element) return
-        // 几何可能在滚动事件的延迟处理前发布，锚点必须使用浏览器当前的位置。
-        top = element.scrollTop
-        left = element.scrollLeft
-        /** 阅读锚点在旧几何中的绝对身份与偏移。 */
-        if (published) {
-          /** 旧行轴中的可见锚。 */
-          const rowIndex = published.geometry.rows.findIndexAt(top)
-          /** 旧列轴中的可见锚。 */
-          const columnIndex = published.geometry.columns.findIndexAt(left + firstWidth)
-          /** 同一原始行的新位置。 */
-          const nextRow = rows.indexOf(published.rows[rowIndex])
-          /** 同一原始列的新位置。 */
-          const nextColumn = columns.indexOf(published.columns[columnIndex])
+        // action 在轨道渲染后恢复旧身份与偏移，避免把已裁剪的位置再次套进旧轴。
+        top = scrollTop
+        left = scrollLeft
+        if (previous) {
+          const rowIndex = previous.geometry.rows.findIndexAt(top)
+          const columnIndex = previous.geometry.columns.findIndexAt(left + previousFirstWidth)
+          const nextRow = rows.indexOf(previous.rows[rowIndex])
+          const nextColumn = columns.indexOf(previous.columns[columnIndex])
           if (nextRow >= 0)
-            element.scrollTop = next.rows.offsets[nextRow] + top - published.geometry.rows.offsets[rowIndex]
+            element.scrollTop = next.rows.offsets[nextRow] + top - previous.geometry.rows.offsets[rowIndex]
           else element.scrollTop = Math.min(top, Math.max(0, next.rows.offsets[rows.length] - height))
           if (left > 0 && nextColumn >= 0)
-            element.scrollLeft =
-              next.columns.offsets[nextColumn] + left - published.geometry.columns.offsets[columnIndex]
+            element.scrollLeft = next.columns.offsets[nextColumn] + left - previous.geometry.columns.offsets[columnIndex]
           else if (nextColumn < 0)
             element.scrollLeft = Math.min(left, Math.max(0, next.columns.offsets[columns.length] - width - firstWidth))
           top = element.scrollTop

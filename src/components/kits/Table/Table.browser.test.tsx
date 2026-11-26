@@ -766,10 +766,12 @@ test('虚拟行窗口保留绝对行号并在数据缩短后回到有效范围',
   await expect
     .poll(() => host.querySelector('.Table-body .Table-row:not(.Table-spacer):last-of-type [role="cell"]')?.textContent)
     .toBe('行49')
-  const last = host.querySelector<HTMLTableCellElement>(
-    '.Table-body .Table-row:not(.Table-spacer):last-of-type [role="cell"]:last-child',
-  )!
-  await expect.poll(() => last.textContent).toBe('行49:49')
+  // 行会先出现首列，再分片挂载第二列；每次按完整行列身份查询目标格。
+  const lastCell = () => host.querySelector<HTMLElement>(
+    '.Table-body [aria-rowindex="51"] [role="cell"][aria-colindex="2"]',
+  )
+  await expect.poll(() => lastCell()?.textContent).toBe('行49:49')
+  const last = lastCell()!
   last.click()
   expect(select).toHaveBeenCalledWith({ row: { name: '行49', amount: 49 }, rowIndex: 49, columnKey: 'amount' })
   rows.set([
