@@ -44,8 +44,7 @@ export function MarketEventsExample() {
             small
             appearance={val(defaultItemWidth) === option.value ? 'filled' : 'outlined'}
             htmlProps={{
-              'aria-pressed': () =>
-                val(defaultItemWidth) === option.value ? 'true' : 'false',
+              'aria-pressed': val(defaultItemWidth) === option.value ? 'true' : 'false',
             }}
             onClick={() => {
               defaultItemWidth.set(option.value)

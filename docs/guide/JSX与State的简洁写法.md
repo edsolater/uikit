@@ -7,6 +7,7 @@
 | 当前用途 | 写法 |
 | --- | --- |
 | 属性接受 Source，直接显示它的当前值 | 直接传来源，例如 Piv 的 `htmlProps={{ title }}` |
+| Piv 或把 children 转交给 Piv 的组件显示子内容 | 直接写 `<Piv>{content}</Piv>`，由 Dode 在插入 DOM 前转换 |
 | 数值运算、条件判断、格式化需要当前值 | 在表达式中使用 `val()` |
 | JSX 属性表达式随依赖更新 | 直接写表达式，由属性消费者追踪 |
 | 多处共享一项需要缓存的派生计算 | 建立有明确用途的派生 State |
@@ -30,6 +31,12 @@ function renderHeader(config: HeaderConfig | State<HeaderConfig>) {
 
 Promise 等输入由接入边界负责等待或规范化。Kit 的 `source` 字段已把这项责任收在入口，业务不在每段属性链上重复判断、取值或包装。这不意味着原始 Promise 本身具有结果对象的字段。
 
+```tsx
+// loadConfig() 返回 Promise<HeaderConfig>。在接入处取得对象 State，后面直接访问字段。
+const config = state(loadConfig())
+return <Piv>{config.header.title}</Piv>
+```
+
 ## 优先使用属性的自动取值
 
 Piv 的 id、class、style、HTML 属性和 children 在各自支持 Source 的位置自动读取 State。State 对象的字段和数组的 length 也可直接传递。
@@ -47,7 +54,23 @@ Piv 的 id、class、style、HTML 属性和 children 在各自支持 Source 的�
 
 消费方读取时建立依赖，来源变化后更新对应 DOM。仅为向这些位置传值而添加 `val()`，会把读取责任提前到调用处。
 
+单项数组有时还表达声明如何合并。NumberInput 的输入插件需要取得真实节点，因此写作 `domRef={[props.inputRef]}`。外部未提供回调时，列表中的空项会被忽略，插件仍能取得节点；改成 `domRef={props.inputRef}` 会显式声明 `undefined`，在合并时截断插件的低优先级引用。
+
 Kit 把声明为 `source` 的输入作为 State 交给组件核心。例如 `props.data.length` 本身就是属性节点。公共 `$styleConfig` 也使用这个协议，因此整份配置替换时，已取得的样式字段仍会跟随更新。
+
+### children 已由 Piv 消费时，直接交付内容
+
+Table 的表头和正文都通过 StableCell 把子内容交给 Piv。Dode 在插入 DOM 前读取整个 children 的当前值，将单个 `bigint` 或 `symbol` 转成文本，保留已有 JSX 节点。表头只需决定显示自定义内容还是列名。
+
+```tsx
+// 多余：把刚转换好的结果再交给同一个内容消费入口。
+<TableHeader>{toJSX(props.renderParts?.tableHead?.[key]?.(key) ?? key)}</TableHeader>
+
+// 直接交付：渲染器返回 12n 时显示“12”，返回 JSX 时保留原节点。
+<TableHeader>{props.renderParts?.tableHead?.[key]?.(key) ?? key}</TableHeader>
+```
+
+带来源的子内容同样直接写 `<Piv>{content}</Piv>`。若当前函数自身必须返回 JSX 值，且没有 Piv 接手，才需要显式转换，例如 `function renderCount(count: bigint): JSX.Element { return toJSX(count) }`。
 
 ## 在 JSX 中直接表达计算
 
@@ -63,6 +86,10 @@ Kit 把声明为 `source` 的输入作为 State 交给组件核心。例如 `pro
 编译器为组件的动态属性保留 getter，Piv 的消费者在响应式作用域中读取它。这里已有持续追踪，无需再写 `state(() => val(rows.length) + 1)`。
 
 同样，内联 `For each` 的表达式可以由 For 自身消费。只有多个消费者共享结果、独立缓存或其他实际状态职责成立时，才增加派生 State。
+
+```tsx
+<For each={val(rows).filter(row => row.visible)}>{row => <Piv>{row.name}</Piv>}</For>
+```
 
 ### 把读取留到实际消费处
 
@@ -120,6 +147,10 @@ return <TableHeader $styleConfig={config?.$headerStyleConfig} $width={widths?.[k
 
 同一来源无条件连写两次 `val(val(source))` 只需保留一次。运算、比较或向接收普通值的业务函数传参时，再用 `val` 读取这个位置需要的完成值。
 
+```ts
+const next = val(count) + 1 // val(val(count)) + 1 中的第二次读取没有新来源。
+```
+
 ### 不用理论冲突否定已知字段的直接访问
 
 先从数据类型、列声明和实际调用确定 `key` 的取值。例如列键是 `name`、`amount` 时，`widths?.[key]` 可以直接交付字段 State；没有与 State 成员重名，就不需要额外写成 `val(widths)?.[key]`。链路越长，逐层取值越容易掩盖业务关系。
@@ -127,6 +158,11 @@ return <TableHeader $styleConfig={config?.$headerStyleConfig} $width={widths?.[k
 **典型误判：因为 State 不能覆盖所有可能的键，就认定当前已知字段也不能直接访问。** “理论上可能出现 `set`”或“不是 100% 完美支持”都不能单独成为保留 `val` 的理由。应证明当前键域内的写法成立，不要求它同时解决无关的特殊键。
 
 State 的操作成员与业务数据字段用途不同，命名和说明应能区分二者。如果确实同名，先说明清楚字段身份、命名边界和访问方式；明确需要读取同名原始数据时，才在该处使用 `val(data)[key]`。不要让局部命名问题变成所有 JSX 都必须承担的取值步骤。
+
+```tsx
+const data = state({ name: '系列', set: '基础组' })
+return <Piv htmlProps={{ title: data.name }}>{val(data).set}</Piv>
+```
 
 ### State 自身占用的成员名
 
@@ -153,8 +189,9 @@ const copiedTitle = state(val(title))
 
 需要独立派生关系时，计算必须留在 State 的计算函数内。
 
-```ts
+```tsx
 const displayTitle = state(() => '名称 ' + val(title))
+return <Piv htmlProps={{ title: displayTitle }}>{displayTitle}</Piv>
 ```
 
 这一写法适合有实际共享或缓存职责的结果。只有一个 JSX 消费者时，可以像前面的示例一样直接表达格式化。
@@ -173,11 +210,20 @@ const displayTitle = state(() => '名称 ' + val(title))
 
 State 对象直接参与条件判断时，对象本身为真。当前 State 的默认隐式转换返回字符串，直接写 `count + 1` 还可能发生拼接。自动追踪与运算结果正确需要分别核对。
 
-事件回调中的读取发生在事件触发时。业务 Effect、加载调度、尺寸记忆等动作，由各自的消费位置追踪输入。Piv 的 `as` 在首次创建时确定元素类型，仍遵循原有契约。
+事件中需要的是操作当时的快照。把读取放在事件回调内，才能保存点击时的标题。业务 Effect、加载调度、尺寸记忆等动作同样在实际消费位置读取输入。
+
+```tsx
+<Piv as="button" on={{ click: () => saveTitle(val(title)) }}>保存标题</Piv>
+```
+
+值回调交付的正好是待写值，且调用方忽略返回值时，`onChange={value => checked.set(value)}` 可直接写成 `onChange={checked.set}`。公开 State 的 `set` 已绑定到实例；需要转换参数或执行其他动作时再写回调。
+
+属性何时读取也取决于接收方。例如 `<Piv as={val(tag)} />` 在创建元素时确定标签。若需要切换不同的元素，让条件分支分别创建相应的节点。
 
 ## 审查时检查每层包装的用途
 
 - 接收方能够消费 Source 时，是否直接传递了来源或属性节点。
+- 子内容由 Piv 或透传到 Piv 的组件显示时，是否省去了重复的手动 `toJSX()`。
 - 普通对象与对象 State 是否沿用相同的属性读取写法，而没有为区分身份添加多余取值或包装。
 - `key` 的实际取值是否与 State 成员冲突；是否仅因理论上不能覆盖所有键，就否定了当前可直接传递的字段 State。
 - `val()` 是否用于当前这一步必需的运算，或是否重复读取了同一输入。

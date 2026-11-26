@@ -8,10 +8,10 @@ import {
 
 export const componentName = 'Stat'
 
-export type StatProps = KitProps<{
+export type StatProps = Omit<KitProps<{
   controller: StatController
   domTag: 'div'
-}> & {
+}>, 'children'> & {
   children?: JSX.Element
   /** 按当前内容收放，空内容可收至零高。 */
   fitContent?: Source<boolean | undefined>

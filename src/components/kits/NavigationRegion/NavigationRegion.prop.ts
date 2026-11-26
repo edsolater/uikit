@@ -23,7 +23,7 @@ export type NavigationRegionProps = Omit<
     controller: NavigationRegionController
     domTag: 'nav'
   }>,
-  'label'
+  'label' | 'children'
 > & {
   label: Source<string>
   children?: JSX.Element

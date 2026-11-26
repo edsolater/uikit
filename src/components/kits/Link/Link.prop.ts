@@ -18,10 +18,10 @@ import {
 export const componentName = 'Link'
 
 /** Link 的公共输入与自有信息；引用接收器由 Kit 统一提供。 */
-export type LinkProps = KitProps<{
+export type LinkProps = Omit<KitProps<{
   controller: LinkController
   domTag: 'a'
-}> & {
+}>, 'children'> & {
   href: Source<string>
   children?: JSX.Element
   current?: Source<boolean | undefined>

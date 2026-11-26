@@ -5,8 +5,8 @@
  *
  * 将比值语义与数字格式分别交给负责的组件。
  */
-import { check, src, Show } from '@/foundation'
-import { isFinite, notUndefined } from '@edsolater/fnkit'
+import { src, Show, val } from '@/foundation'
+import { isFinite } from '@edsolater/fnkit'
 import { Numeric } from '../Numeric/Numeric'
 import { Text } from '../Text/Text'
 import { Piv } from '../../Piv/Piv'
@@ -30,10 +30,9 @@ export const Percent: KitComponent<{
   { name: componentName, propDefinition: percentPropDefinition },
   (props, { name }) => {
     const percentage = srcCalculatePercentage(props.numerator, props.denominator)
-    const hasPercentage = check(percentage, notUndefined)
     return (
       <Piv as="span" shadowProps={props} class={name}>
-        <Show when={hasPercentage} fallback={<Text>/</Text>}>
+        <Show when={val(percentage) !== undefined} fallback={<Text>/</Text>}>
           <Numeric
             value={percentage}
             significantDigits={props.significantDigits}

@@ -6,8 +6,10 @@ import {
   onCleanup,
   onMount,
   createState,
+  state,
   val,
   For,
+  Show,
   type Component,
 } from '@/foundation'
 import { DirectionSwitchingExample } from '@/components/kits/Flow/examples/direction-switching'
@@ -402,6 +404,8 @@ export const exampleEntries: ExampleEntry[] = [
 
 export default function ExampleDashboard() {
   const pathname = createState(window.location.pathname)
+  /** 页面语义与展示内容共用当前 URL 选中的示例。 */
+  const exampleId = state(pathname, readExampleId)
 
   const syncLocation = () => pathname.set(window.location.pathname)
 
@@ -428,19 +432,18 @@ export default function ExampleDashboard() {
   return (
     <div
       class="example-shell"
-      role={readExampleId(val(pathname)) === 'page' ? undefined : 'main'}
+      role={val(exampleId) === 'page' ? undefined : 'main'}
     >
-      {(() => {
-        const id = readExampleId(val(pathname))
-        if (!id) return <ExampleHome onNavigate={navigate} />
-
-        const example = exampleEntries.find(entry => entry.id === id)
-        return example ? (
-          <ExampleDetail entry={example} onNavigate={navigate} />
-        ) : (
-          <ExampleMissing id={id} onNavigate={navigate} />
-        )
-      })()}
+      <Show keyed when={exampleId} fallback={<ExampleHome onNavigate={navigate} />}>
+        {id => {
+          const example = exampleEntries.find(entry => entry.id === id)
+          return example ? (
+            <ExampleDetail entry={example} onNavigate={navigate} />
+          ) : (
+            <ExampleMissing id={id} onNavigate={navigate} />
+          )
+        }}
+      </Show>
     </div>
   )
 }

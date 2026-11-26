@@ -96,11 +96,10 @@ export function createInactivePlugins<
     controller?: (controllers: ControllersOf<Definitions>) => Extra
   },
 ): InactivePlugins<Definitions, Extra> {
-  const definitions = buildTimeDefinitions as Definitions
   return ((pluginOptions: Record<string, object | undefined> = {}) => {
     // 只属于这一次组合调用，不返回给调用者。
     const id = {}
-    const plugins = map(definitions, (roleCore, name) => {
+    const plugins = map(buildTimeDefinitions, (roleCore, name) => {
       const inactivePlugin = createInactivePlugin({
         name,
         pluginCore(context: PluginCoreContext<object>) {

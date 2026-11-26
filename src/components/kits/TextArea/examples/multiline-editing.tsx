@@ -20,9 +20,7 @@ export function MultilineEditingExample() {
             id={id}
             value={text}
             placeholder="说明检查了什么，以及得到的结果。"
-            onInput={value => {
-              text.set(value)
-            }}
+            onInput={text.set}
           />
         )}
       </Field>

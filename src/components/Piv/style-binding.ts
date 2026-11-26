@@ -90,7 +90,7 @@ function parseStyleRecord(style: StyleAtom): ParsedStyleRecord {
   element.style.cssText = style
 
   const styleRecord: ParsedStyleRecord = {}
-  for (const key of Array.from(element.style)) {
+  for (const key of element.style) {
     styleRecord[key] = element.style.getPropertyValue(key)
   }
   return styleRecord

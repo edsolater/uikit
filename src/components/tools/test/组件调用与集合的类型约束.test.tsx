@@ -114,6 +114,7 @@ function verifyGenericCalls() {
     <Table
       data={[{ amount: 1, title: '项' }]}
       renderParts={{
+        tableHead: { amount: () => Promise.resolve(12n) },
         tableCell: {
           amount: value => {
             expectTypeOf(value).toEqualTypeOf<number>()
@@ -146,6 +147,13 @@ function verifyGenericCalls() {
     />
   )
   const ownProps: ArticleProps = { children: '独立正文' }
+  Article({ children: Promise.resolve(12n) })
+  Article({ children: controller => {
+    expectTypeOf(controller).toEqualTypeOf<ArticleController>()
+    return Symbol('正文')
+  } })
+  // @ts-expect-error 普通函数不能作为已渲染的节点绕过 Controller 参数契约。
+  Article({ children: (value: number) => value })
   // @ts-expect-error 语义根固定，不接收 Card 承载协议。
   Article({ as: Card })
   // @ts-expect-error Article 不允许改为其他原生标签。

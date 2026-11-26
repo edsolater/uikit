@@ -315,6 +315,16 @@ describe('ExampleDashboard', () => {
     expect(document.querySelector('.example-detail h2')?.textContent).toBe(
       'Drag and Drop 分组',
     )
+
+    window.history.replaceState(null, '', '/examples/missing-example')
+    window.dispatchEvent(new PopStateEvent('popstate'))
+    flush()
+    expect(host.querySelector('.example-missing')?.textContent).toContain('missing-example')
+
+    window.history.replaceState(null, '', '/examples')
+    window.dispatchEvent(new PopStateEvent('popstate'))
+    flush()
+    expect(host.querySelector('.example-home')).not.toBeNull()
   })
 
   test('Draggable 实际拖动期间 Card 始终不使用 Blur', () => {

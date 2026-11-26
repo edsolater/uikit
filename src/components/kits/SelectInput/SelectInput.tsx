@@ -5,7 +5,7 @@
  *
  * 让业务拥有数据来源，组件统一维护候选交互和原生选择语义。
  */
-import { check, src, createState, For, Show, state, val } from '@/foundation'
+import { src, createState, For, Show, state, val } from '@/foundation'
 import { kit, type KitComponent } from '../../tools/kit'
 import {
   componentName,
@@ -40,7 +40,6 @@ export const SelectInput: KitComponent<{
     const searchText = createState(''),
       isEditing = createState(false),
       activeOptionIndex = createState(0)
-    const isNotEditing = check(isEditing, false)
     // 查询结果变化后，所有交互与无障碍声明共用当前仍存在的活动项。
     const currentOptionIndex = srcResolveOptionIndex(props.options, activeOptionIndex)
     let inputElement: HTMLInputElement
@@ -101,7 +100,7 @@ export const SelectInput: KitComponent<{
             class="SelectInput-input"
             id={id}
             domRef={element => {
-              inputElement = element as HTMLInputElement
+              inputElement = element
             }}
             htmlProps={{
               'value': displayValue,
@@ -122,7 +121,7 @@ export const SelectInput: KitComponent<{
                   popoverController.showPopover()
               },
               keydown: ({ event }) => {
-                const key = (event as KeyboardEvent).key,
+                const key = event.key,
                   options = val(props.options),
                   currentIndex = val(currentOptionIndex)
                 if (key === 'ArrowDown') {
@@ -153,7 +152,7 @@ export const SelectInput: KitComponent<{
               },
             }}
           />
-          <Show when={isNotEditing}>
+          <Show when={!val(isEditing)}>
             <For each={val(props.tags)?.slice(0, 3)}>
               {tag => (
                 <Piv

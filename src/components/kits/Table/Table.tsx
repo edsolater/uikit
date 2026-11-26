@@ -14,7 +14,7 @@ import { Piv } from '../../Piv/Piv'
 import { kit, type KitComponent, type KitProps, type KitController } from '../../tools/kit'
 import { bindStyleConfig } from '../../tools/styleConfig'
 import { clickable } from '../../plugins/kits/clickable/clickable'
-import { toJSX, type JSXable } from '../../tools/toJSX'
+import type { JSXable } from '../../tools/toJSX'
 import {
   tablePropDefinition,
   componentName,
@@ -190,9 +190,7 @@ const tableComponent: KitComponent<{
      */
     const rowIndexByKey = state(() => new Map(val(rowKeys).map((key, index) => [key, index])))
     /** 当前列的绝对索引。 */
-    const columnIndexByKey = state(
-      () => new Map<TableColumnKey, number>(val(columnKeys).map((key, index) => [key, index] as const)),
-    )
+    const columnIndexByKey = state(() => new Map(val(columnKeys).map((key, index) => [key, index])))
     /** 当前表实例归一后的配置来源，整份替换时字段节点继续跟随。 */
     const $styleConfig = props.$styleConfig
     /** 表头、正文和轨道按业务列键取同一份宽度来源。 */
@@ -786,7 +784,7 @@ const tableComponent: KitComponent<{
           $rows: val($styleConfig?.$tableRows) ??
             'auto ' +
             (props.virtual
-              ? val(geometry).heights.map($rowHeight => String($rowHeight) + 'px').join(' ')
+              ? val(geometry).heights.map($rowHeight => `${$rowHeight}px`).join(' ')
               : 'repeat(' + val(props.data.length) + ',auto)'),
         }
       },
@@ -795,7 +793,7 @@ const tableComponent: KitComponent<{
     /**
      * 构造一个表头，尺寸交给同一 StableCell 控制器。
      */
-    const renderHeader = (key: TableColumnKey) => (
+    const renderHeader = <Key extends TableColumnKey,>(key: Key) => (
       <TableHeader
         memory={memory}
         scope={scope}
@@ -808,14 +806,14 @@ const tableComponent: KitComponent<{
         $styleConfig={$styleConfig?.$headerStyleConfig}
         htmlProps={{ 'aria-colindex': val(columnIndexByKey).get(key)! + 1 }}
       >
-        {toJSX((props.renderParts?.tableHead?.[key] as ((key: TableColumnKey) => JSXable) | undefined)?.(key) ?? key)}
+        {props.renderParts?.tableHead?.[key]?.(key) ?? key}
       </TableHeader>
     )
 
     /**
      * 原始记录及绝对索引始终从完整数据取得，不绑定窗口位置。
      */
-    const renderCell = (entry: MountedRow, key: TableColumnKey) => {
+    const renderCell = <Key extends TableColumnKey,>(entry: MountedRow, key: Key) => {
       /**
        * 是否为业务声明的可选列。
        */
@@ -849,12 +847,9 @@ const tableComponent: KitComponent<{
                 : undefined,
           }}
         >
-          {toJSX(
-            (
-              props.renderParts?.tableCell?.[key] as
-                ((value: unknown, key: TableColumnKey, row: TableDataRow, index: number) => JSXable) | undefined
-            )?.(val(entry.record)[key], key, val(entry.record), val(entry.index)) ?? (val(entry.record)[key] as JSXable),
-          )}
+          {props.renderParts?.tableCell?.[key]?.(
+            val(entry.record)[key], key, val(entry.record), val(entry.index),
+          ) ?? (val(entry.record)[key] as JSXable)}
         </TableCell>
       )
     }

@@ -18,10 +18,10 @@ import {
 export const componentName = 'Details'
 
 /** Details 的公共输入与自有信息；引用接收器由 Kit 统一提供。 */
-export type DetailsProps = KitProps<{
+export type DetailsProps = Omit<KitProps<{
   controller: DetailsController
   domTag: 'details'
-}> & {
+}>, 'children'> & {
   summary: PivProps['children']
   /** 省略时初始展开，传入 false 时初始收起。 */
   open?: Source<boolean | undefined>

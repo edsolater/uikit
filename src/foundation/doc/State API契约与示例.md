@@ -90,7 +90,7 @@ compute 的一次性依赖收集与 sideEffect 首次读取执行已接通，已
 
 ## 订阅读取能力
 
-set 是普通实例方法；直接调用 `count.set(value)`，作为回调时写 `value => count.set(value)`。
+公开 State 代理提供已绑定的 `set`。例如 Checkbox 交付布尔值并忽略回调结果，可写 `onChange={checked.set}`。需要把输入转为数值时，写 `onInput={text => count.set(Number(text))}`。原始 StateCore 仍通过实例调用 `set`。
 
 subscribe 只接收本地 set 成立时的读端。上游变化、内部待办登记或 Promise 完成不会额外调用它；需要跟随完成值的副作用使用 createEffect。内部待办通知与原生响应式进展由 Core 分别管理，职责见 [State SPEC](../createState/SPEC.md#显式订阅与响应式发布)。
 

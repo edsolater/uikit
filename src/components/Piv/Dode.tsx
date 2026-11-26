@@ -8,7 +8,6 @@
 import { toArray, type ID, type MayArray } from '@edsolater/fnkit'
 import {
   type JSX,
-  type JSXElement,
   type Source,
   createRenderEffect,
   onCleanup,
@@ -61,7 +60,7 @@ export type DodeDOMProps<Tag extends PivTag = 'div'> = {
   /** 初始化字段后取得真实 DOM 的命令式入口。 */
   domRef?: PivDomRef<Tag>
   /** 普通 JSX、bigint、symbol 或整体可替换的 Source。 */
-  children?: Source<JSXElement | JSXable>
+  children?: Source<JSXable>
 }
 
 /**

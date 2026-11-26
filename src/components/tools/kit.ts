@@ -14,7 +14,6 @@ import {
   createRenderEffect,
   onCleanup,
   type JSX,
-  type JSXElement,
   type Source,
   type Val,
   type State,
@@ -82,15 +81,14 @@ type KitPropsDefaults = {
   domTag: 'div'
 }
 
-/** 组件公共输入；可独立选择样式契约、控制器和原生标签。Kit 的通用子内容沿用 JSX 契约。 */
-export type KitProps<Config extends KitPropsConfig = {}> = Omit<PivProps<
+/** 组件公共输入；通用子内容沿用 Piv 的渲染契约，可独立选择样式、控制器和原生标签。 */
+export type KitProps<Config extends KitPropsConfig = {}> = PivProps<
   'domTag' extends keyof Config
     ? NonNullable<Config['domTag']> extends never
       ? KitPropsDefaults['domTag']
       : NonNullable<Config['domTag']>
     : KitPropsDefaults['domTag']
->, 'children'> &
-  { children?: Source<JSXElement> } &
+> &
   ComponentIdentityMarkerDisplayProps &
   KitStyleConfigProps<
     '$styleConfig' extends keyof Config
@@ -472,7 +470,7 @@ export function kit<
         onCleanup(registry.register(instance))
         // 只跟踪接收器的替换，不重跑核心或重建 Controller。
         createRenderEffect(
-          () => rawProps.ref as RefReceiver<Controller> | undefined,
+          () => rawProps.ref,
           receive => receive?.(instance),
         )
       }

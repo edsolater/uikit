@@ -134,7 +134,7 @@ export const dragGesture = createInactivePlugin<DragGestureOptions, DragGestureC
     const cancel = () => finish()
     addProps({
       domRef: () => cancel,
-      on: { pointerdown: ({ event, element }) => start(event, element as HTMLElement) },
+      on: { pointerdown: ({ event, element }) => start(event, element) },
     })
     return { cancel }
   },

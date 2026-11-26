@@ -12,7 +12,7 @@ import { createState, state, val } from '@/foundation'
  * 按名称、负责人和进度展示项目记录，并将字段名转换为中文表头。
  */
 export function RecordTableExample() {
-  const selected = createState<{ rowIndex: number; columnKey: 'progress' } | undefined>(undefined)
+  const selected = createState<{ rowIndex: number; columnKey: 'name' | 'progress' }>()
 
   /** 大表的数据列，保持完整顺序交给 Table。 */
   const metricKeys = Array.from({ length: 100 }, (_, index) => `metric${index + 1}`)
@@ -65,12 +65,12 @@ export function RecordTableExample() {
         virtual={{ key: 'record-table-example', rowKey: row => row.name }}
         selectableColumns={['progress']} cellSelection={selected}
         cellAriaLabel={{ progress: row => `查看${row.name}的进度` }}
-        onCellSelect={({ rowIndex, columnKey }) => selected.set({ rowIndex, columnKey: columnKey as 'progress' })}
+        onCellSelect={({ rowIndex, columnKey }) => selected.set({ rowIndex, columnKey })}
       />
       <Text>{val(selected) ? `已选择项目 ${val(selected)!.rowIndex + 1}` : '尚未选择项目'}</Text>
       <Text p>合成列可读取整行；紧凑表格保留提示、列宽和比例着色。</Text>
       <Table
-        $compact={true}
+        $compact
         $columnMinWidths={{ summary: 240 }}
         data={[
           { name: '接口整理', detail: { owner: '小林' }, completion: 1 },

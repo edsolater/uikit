@@ -48,7 +48,6 @@ export function StructureViewOverlay(props: { control: HTMLButtonElement }) {
   })
   const animationFrame = useBrowserAnimationFrame()
   const displayValues = new Map<ComponentBoundary, boolean | undefined>()
-  const boundaries = state(measurement.frames, frames => frames.map(frame => frame.boundary))
   const frameGroups = state(measurement.frames, frames =>
     groupBoundaryFrames(readDisplayedFrames(frames, displayValues)),
   )
@@ -138,7 +137,7 @@ export function StructureViewOverlay(props: { control: HTMLButtonElement }) {
           canvas = element
         }}
       />
-      <For each={boundaries}>
+      <For each={val(measurement.frames).map(frame => frame.boundary)}>
         {boundary => {
           createRenderEffect(boundary.readDescriptionDisplay, display => {
             displayValues.set(boundary, display)

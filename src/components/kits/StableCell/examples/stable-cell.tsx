@@ -6,7 +6,7 @@
  * 不使用 Table，直接证明尺寸能力可由其他布局消费。
  */
 import { Button, Flow, Heading, StableCell, Text } from '../../..'
-import { createState, For, Show, state, val } from '@/foundation'
+import { createState, For, Show, val } from '@/foundation'
 
 /**
  * 在真实内容和加载占位之间切换，观察独立容器的平滑空间变化。
@@ -18,10 +18,6 @@ export function StableCellExample() {
   const ready = createState(true)
   /** 内容段落数量直接决定自然空间，不为容器手填宽高。 */
   const paragraphCount = createState(2)
-  /**
-   * 段落内容的稳定顺序。
-   */
-  const paragraphs = state(() => Array.from({ length: val(paragraphCount) }, (_, index) => index + 1))
   return (
     <Flow $col>
       <Heading level={2}>StableCell · 独立尺寸记忆</Heading>
@@ -72,7 +68,9 @@ export function StableCellExample() {
         >
           <Show when={ready}>
             <Flow $col>
-              <For each={paragraphs}>{index => <Text p>{'第 ' + index + ' 段：这段内容决定自然尺寸。'}</Text>}</For>
+              <For each={Array.from({ length: val(paragraphCount) }, (_, index) => index + 1)}>
+                {index => <Text p>{'第 ' + index + ' 段：这段内容决定自然尺寸。'}</Text>}
+              </For>
             </Flow>
           </Show>
         </StableCell>

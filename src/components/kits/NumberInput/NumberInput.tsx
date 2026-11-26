@@ -351,7 +351,7 @@ export const NumberInput: KitComponent<{
           'data-number-disabled': props.disabled,
         }}
         on={{
-          wheel: { passive: false, callback: ({ event, element }) => handleWheel(event, element as HTMLElement) },
+          wheel: { passive: false, callback: ({ event, element }) => handleWheel(event, element) },
         }}
       >
         <Piv
@@ -368,6 +368,7 @@ export const NumberInput: KitComponent<{
             'required': props.required,
             'disabled': props.disabled,
           }}
+          // 空回调留在列表内，避免显式 undefined 截断输入插件的 domRef。
           domRef={[props.inputRef]}
         />
       </Piv>

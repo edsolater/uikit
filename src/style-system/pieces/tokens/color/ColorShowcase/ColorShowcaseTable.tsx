@@ -50,7 +50,7 @@ export function ColorShowcaseTable() {
           preview: value => (
             <Piv
               class="ColorShowcasePreview"
-              htmlProps={{ 'data-color-material': String(value) }}
+              htmlProps={{ 'data-color-material': value }}
             />
           ),
         },

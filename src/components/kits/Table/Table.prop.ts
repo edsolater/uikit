@@ -24,9 +24,8 @@ export const componentName = 'Table'
 export type TableColumnKey = string | number
 
 /** 字段列交付对应字段值，合成列交付 undefined。 */
-export type TableCellValue<Row, ColumnKey> = ColumnKey extends keyof Row
-  ? Row[ColumnKey]
-  : undefined
+export type TableCellValue<Row, ColumnKey> =
+  Row[ColumnKey & keyof Row] | (ColumnKey extends keyof Row ? never : undefined)
 
 /** 单元格的受控行列身份。 */
 export type TableCellSelection<ColumnKey> = { rowIndex: number; columnKey: ColumnKey }

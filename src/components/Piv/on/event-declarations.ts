@@ -110,14 +110,14 @@ export function toListenerDiscriptorPairs(
   eventListeners: EventListeners,
 ): EventListenerDiscriptorPair[] {
   const eventListenerList = toEventListenersList(eventListeners)
-  const eventListenerPairs = eventListenerList.flatMap(eventListener => {
+  return eventListenerList.flatMap<EventListenerDiscriptorPair>(eventListener => {
     if (!eventListener) return []
     if (Array.isArray(eventListener)) {
       const [event, discriptorsOrCallbacks] = eventListener
       return toArray(discriptorsOrCallbacks).map(v => [
         event,
         toBaseListenerDiscriptor(v),
-      ]) // 咦？这里怎么没报错？
+      ])
     } else if (isEventListenerDiscriptor(eventListener)) {
       return [[eventListener.event, eventListener]]
     } else {
@@ -134,6 +134,5 @@ export function toListenerDiscriptorPairs(
       }
       return purePairs
     }
-  }) as EventListenerDiscriptorPair[]
-  return eventListenerPairs
+  })
 }

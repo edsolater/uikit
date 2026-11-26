@@ -95,7 +95,7 @@ interface DeclarationScope {
     reader: object,
     consume: boolean,
   ): PropContribution
-  keys(): PropertyKey[]
+  keys(): (string | symbol)[]
 }
 
 interface DeclarationSource extends PropSource {
@@ -364,7 +364,7 @@ export function createPropsDeclaration<Props extends object>(
           return scope.read(key, owner, true)
         },
         has: (_, key) => scope.has(key, owner),
-        ownKeys: () => scope.keys() as (string | symbol)[],
+        ownKeys: () => scope.keys(),
         getOwnPropertyDescriptor: (_, key) =>
           scope.has(key, owner)
             ? { enumerable: true, configurable: true }
@@ -420,7 +420,7 @@ export function createPropsDeclaration<Props extends object>(
       return (resolvedProps ??= new Proxy({} as Props, {
         get: (_, key) => readMergedProp(key),
         has: (_, key) => hasDeclaredProp(key),
-        ownKeys: () => keys() as (string | symbol)[],
+        ownKeys: keys,
         getOwnPropertyDescriptor: (_, key) =>
           hasDeclaredProp(key)
             ? {

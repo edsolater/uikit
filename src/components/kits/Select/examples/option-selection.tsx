@@ -29,9 +29,7 @@ export function OptionSelectionExample() {
               { value: 'running', label: '进行中' },
               { value: 'done', label: '已完成' },
             ]}
-            onChange={next => {
-              value.set(next)
-            }}
+            onChange={value.set}
           />
         )}
       </Field>

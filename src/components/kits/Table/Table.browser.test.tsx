@@ -98,8 +98,9 @@ test('普通表格在容器改变后收敛，不因共享单元格过渡持续�
 test('替换或清空渲染器更新原表头和单元格，不重建行列', () => {
   type Row = { name: string }
   const row: Row = { name: '甲' }
-  const originalHeading = vi.fn(() => '原表头')
+  const originalHeading = vi.fn(() => Symbol('原表头'))
   const nextHeading = vi.fn((key: string) => `新表头：${key}`)
+  const amount = createState(12n)
   let controller!: TableController<Row>
   dispose = render(
     () => (
@@ -107,7 +108,7 @@ test('替换或清空渲染器更新原表头和单元格，不重建行列', ()
         data={[row]}
         renderParts={{
           tableHead: { name: originalHeading },
-          tableCell: { name: value => `原内容：${value}` },
+          tableCell: { name: () => amount },
         }}
         ref={current => {
           controller = current
@@ -119,8 +120,11 @@ test('替换或清空渲染器更新原表头和单元格，不重建行列', ()
   const heading = host.querySelector('[role="columnheader"]')!
   const bodyRow = host.querySelector('.Table-body .Table-row')!
   const cell = bodyRow.querySelector('[role="cell"]')!
-  expect(heading.textContent).toBe('原表头')
-  expect(cell.textContent).toBe('原内容：甲')
+  expect(heading.textContent).toBe('Symbol(原表头)')
+  expect(cell.textContent).toBe('12')
+  amount.set(15n)
+  flush()
+  expect(cell.textContent).toBe('15')
 
   controller.props.renderParts.set({
     tableHead: { name: nextHeading },

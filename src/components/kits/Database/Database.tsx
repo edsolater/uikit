@@ -44,10 +44,9 @@ const databaseComponent: KitComponent<{
       content != null && !isBoolean(content) && content !== '',
     )
     const captionDescription = state(hasCaption, visible => visible ? captionId : undefined)
-    const hasColumns = check(props.columns, columns => columns.length > 0)
 
     return (
-      <Show when={hasColumns}>
+      <Show when={props.columns.length}>
         <Piv
           shadowProps={props}
           class={name}

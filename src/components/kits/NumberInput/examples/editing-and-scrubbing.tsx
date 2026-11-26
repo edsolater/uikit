@@ -27,7 +27,7 @@ export function EditingAndScrubbingExample() {
       <Text>点击数字框后可键入，也可用滚轮或上下方向键调值。在框内拖动时先预览，松手后提交。</Text>
       <Text>右拖、上拖增加，左拖、下拖减少。纵向速度是横向的 10 倍，斜拖合并两轴变化。</Text>
       <Field label="单价">
-        {id => <NumberInput id={id} value={price} min={0} step={0.1} onInput={value => price.set(value)} />}
+        {id => <NumberInput id={id} value={price} min={0} step={0.1} onInput={price.set} />}
       </Field>
       <Text>单价默认步长 0.1，按 Shift 粗调，按 Alt 细调。</Text>
       <Field label="负数偏移">
@@ -39,8 +39,8 @@ export function EditingAndScrubbingExample() {
             sliderMin={-40}
             sliderMax={-1}
             step={{ default: 2, 'alt+': 5, 'shift+alt+': 1 }}
-            onInput={value => offset.set(value)}
-            onCommit={value => committedOffset.set(value)}
+            onInput={offset.set}
+            onCommit={committedOffset.set}
           />
         )}
       </Field>
@@ -55,7 +55,7 @@ export function EditingAndScrubbingExample() {
             showSlider={false}
             required
             acceptValue={value => value % 2 === 0}
-            onInput={value => batch.set(value)}
+            onInput={batch.set}
           />
         )}
       </Field>
