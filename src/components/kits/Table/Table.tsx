@@ -1,23 +1,20 @@
 /**
- * Table 是对象记录的语义表格组件。
+ * Table 是记录的二维表格布局组件。
  *
- * 将对象记录呈现为语义表格，排序、筛选与分页由调用方组织。
+ * 消费 StableCell 尺寸，组织 Grid、无障碍行列和有界渲染窗口。
  *
- * 内容部件替换保留原始记录，不改变表格的原生结构。
+ * 浏览器移动已有内容，边界压力或空闲时间只补当前缺少的内容。
  */
 /**
- * TODO：大数据量下滚动仍明显卡顿，性能还有很大问题。
- * 后续仅在 UIKit 项目内处理，请在前端 Table「大数据」示例中自行观察并定位。
- * 示例入口：/examples/table，1000 行 × 100 个指标列。
+ * TODO：大数据滚动已改善，但整帧 ≤8ms 目标仍未满足，真实 120Hz 效果仍待验证。
+ * 示例入口：/examples/table，保留 1000 行 × 100 个指标列。
  */
-import { createEffect, createState, onCleanup, onMount, state, For, Show, untrack, val, withDefault, type JSX } from '@/foundation'
+import { createEffect, createState, onCleanup, state, For, val, untrack, type State, type Val } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import { kit, type KitComponent } from '../../tools/kit'
-
-import type { JSXable } from '../../tools/toJSX'
 import { bindStyleConfig } from '../../tools/styleConfig'
 import { clickable } from '../../plugins/kits/clickable/clickable'
-
+import { toJSX, type JSXable } from '../../tools/toJSX'
 import {
   tablePropDefinition,
   componentName,
@@ -26,14 +23,44 @@ import {
   type TableComponent,
 } from './Table.prop'
 import { tableStyleConfig, tableCellStyleConfig, tableWindowStyleConfig } from './Table.style'
-import { createTableAxis, aggregateTableSizes } from './tableAxis'
-import { getElementSizeMemory } from '@/capabilities/sizeMemory/sizeMemory'
+import { createTableAxis } from './tableAxis'
+import { StableCell } from '../StableCell/StableCell'
+import { createStableCellMemory } from '../StableCell/stableCellMemory'
 
-/** 运行实现读取同构记录，具体字段类型由公开泛型入口保持。 */
+/** 内部记录视图，公开泛型入口仍保留字段关系。 */
 type TableDataRow = Record<PropertyKey, unknown>
 
+/** 分片挂载的行及其已准备列。 */
+interface MountedRow {
+  /** 完整数据中的稳定行身份。 */
+  key: string
+  /** 本行已经构建的内容列。 */
+  columns: State<PropertyKey[]>
+  /** 已准备列的同步成员索引，不依赖框架提交时机。 */
+  prepared: Set<PropertyKey>
+  /** 当前完整原始记录，退出时保留最后一次有效快照。 */
+  record: State<TableDataRow>
+  /** 当前完整数据的绝对索引。 */
+  index: State<number>
+}
+
+/** 当前期望的二维窗口，终点不含。 */
+interface TableRange {
+  /** 首行索引。 */
+  rowStart: number
+  /** 末行排他索引。 */
+  rowEnd: number
+  /** 普通列首项，首列另外常驻。 */
+  columnStart: number
+  /** 普通列末项排他索引。 */
+  columnEnd: number
+}
+
+/** 未提供持久身份的普通表格本页序号。 */
+let tableSequence = 0
+
 /**
- * 按列维护原生表格结构，内容渲染器取得原始行和值。
+ * 以同一条尺寸、身份和发布链维护普通及虚拟模式。
  */
 const tableComponent: KitComponent<{
   props: TableProps<TableDataRow, PropertyKey>
@@ -46,752 +73,811 @@ const tableComponent: KitComponent<{
     $styleConfig: tableStyleConfig,
   },
   (props, { name }) => {
-    /** 表格滚动容器。 */
+    /** 当前滚动宿主。 */
     const root = createState<HTMLElement | undefined>(undefined, { ownedWrite: true })
-    /** 表格容器宽度，用于布局作用域和列估计。 */
-    const viewportWidth = createState(0, { ownedWrite: true })
-    /** 实测或历史贡献变更时触发几何重算。 */
+    /** 尺寸发布次数，实际尺寸只在 StableCell 保存。 */
     const revision = createState(0, { ownedWrite: true })
-    /** 冷启动时由首批内容估计的行高、普通列宽和首列宽。 */
-    const bootstrap = createState({ rowHeight: 1, columnWidth: 1, firstColumnWidth: 1 }, { ownedWrite: true })
-    /** 业务提供的完整列顺序，缺省取首行字段。 */
-    const columnKeys = withDefault(props.keys, () => pickTableColumnKeys(val(props.data)))
-    /**
-     * 将原始列身份编码为持久尺寸键，保留类型与原值。
-     */
-    const encodeSizeKey = (key: PropertyKey) => JSON.stringify([typeof key, key])
-    /**
-     * 取得当前虚拟实例、轴与布局条件对应的尺寸记录。
-     */
-    const getSizeMemory = (axis: 'row' | 'column') => {
-      /** 当前表格密度与内边距条件。 */
-      const style = val(props.$styleConfig)
-      return getElementSizeMemory(JSON.stringify([props.virtual!.key, axis, Math.floor(val(viewportWidth) / 32), style?.$compact, style?.$cellPadding]))
-    }
-    /** 完整数据中的稳定行身份。 */
-    const rowIds = state(() => props.virtual ? val(props.data).map(row => props.virtual!.rowKey(row)) : [])
-    /** 稳定行身份到完整数据绝对行号的映射。 */
-    const rowIndexByKey = state(() => new Map(val(rowIds).map((key, index) => [key, index])))
-    /** 完整列顺序对应的尺寸身份。 */
-    const columnIds = state(() => val(columnKeys).map(encodeSizeKey))
-    /** 列尺寸身份到完整列序号的映射。 */
-    const columnIndexByKey = state(() => new Map(val(columnIds).map((key, index) => [key, index])))
-    /**
-     * 读取完整数据中的稳定行身份。
-     */
-    const getRowKeys = () => val(rowIds)
-    /**
-     * 读取完整列顺序对应的尺寸身份。
-     */
-    const getColumnKeys = () => val(columnIds)
+    /** 表格视口的布局条件。 */
+    const $viewportWidth = createState(0, { ownedWrite: true })
+    /** 显式 CSS 宽度约束的浏览器解析结果，不是自然尺寸或估计。 */
+    const $allocatedWidths = createState<number[]>([], { ownedWrite: true })
+    /** 普通表格无需调用方额外提供记录身份。 */
+    const localKey = 'table-' + ++tableSequence
+    /** 普通模式以原始记录身份维持节点。 */
+    const localRowKeys = new Map<TableDataRow, string>()
+    /** 普通记录本页序号。 */
+    let rowSequence = 0
 
     /**
-     * 解开行高贡献身份，保留测量时的列宽条件。
+     * 取得原始记录的稳定身份，不使用窗口内序号。
      */
-    const decodeRowMeasurement = (identity: string[]) => {
-      const [rowKey, columnKey, allocatedWidth] = identity
-      return { rowKey, columnKey, allocatedWidth }
+    const rowKey = (row: TableDataRow) => {
+      if (props.virtual) return props.virtual.rowKey(row)
+      /** 普通模式已登记的记录身份。 */
+      let key = localRowKeys.get(row)
+      if (!key) {
+        key = String(++rowSequence)
+        localRowKeys.set(row, key)
+      }
+      return key
     }
 
     /**
-     * 解开列宽贡献身份，区分表头和行记录。
+     * 业务完整列顺序。
      */
-    const decodeColumnMeasurement = (identity: string[]) => {
-      const [columnKey, origin] = identity
-      const [originKind, rowKey] = JSON.parse(origin) as [string, string]
-      return { columnKey, originKind, rowKey }
-    }
+    const columnKeys = state((): PropertyKey[] => val(props.keys) ?? Object.keys(val(props.data)[0] ?? {}))
+    /**
+     * 带类型编码的完整尺寸身份。
+     */
+    const columnIds = state(() => val(columnKeys).map(key => JSON.stringify([typeof key, key])))
+    /**
+     * 完整行身份。
+     */
+    const rowKeys = state(() => val(props.data).map(rowKey))
+    /**
+     * 当前记录的绝对索引。
+     */
+    const rowIndexByKey = state(() => new Map(val(rowKeys).map((key, index) => [key, index])))
+    /** 当前列的绝对索引。 */
+    const columnIndexByKey = state(
+      () => new Map<PropertyKey, number>(val(columnKeys).map((key, index) => [key, index] as const)),
+    )
+    /** 保持既有持久键与布局条件。 */
+    const scope = createState(
+      () => {
+        /** 当前共享密度配置。 */
+        const $styleConfig = val(props.$styleConfig)
+        /** 已有记忆格式中的作用域公共部分。 */
+        const parts = [
+          props.virtual?.key ?? localKey,
+          Math.floor(val($viewportWidth) / 32),
+          $styleConfig?.$compact,
+          $styleConfig?.$cellPadding,
+        ]
+        return {
+          width: JSON.stringify([parts[0], 'column', ...parts.slice(1)]),
+          height: JSON.stringify([parts[0], 'row', ...parts.slice(1)]),
+        }
+      },
+      { equals: (before, next) => before.width === next.width && before.height === next.height },
+    )
+    /**
+     * 唯一尺寸权威；Table 不保存自然实测或均值。
+     */
+    const memory = createStableCellMemory(() => revision.set(value => value + 1))
+    /** 完整几何，仅尺寸和业务输入改变时重新构造。 */
+    const geometry = createState(
+      () => {
+        val(revision)
+        /** 本次分配规则只读取一次业务配置，避免逐列重复 Source 解析。 */
+        const $styleConfig = val(props.$styleConfig)
+        /** 当前完整列身份。 */
+        const keys = val(columnKeys)
+        /** 已解析的显式 CSS 轨道。 */
+        const $currentTrackWidths = val($allocatedWidths)
+        /** 尺寸能力提供已测或估计的完整结果。 */
+        const $layoutSizes = memory.read(val(columnIds), val(rowKeys), {
+          groups: keys.map((_, index) => (index === 0 ? 'first-column' : 'data-column')),
+          allocateWidths: $estimatedWidths => {
+            /** 明确固定的列不参与剩余空间分配。 */
+            const $fixedColumns = keys.map(key => val(val($styleConfig?.$columnWidths)?.[key]) !== undefined)
+            /** 先满足显式 CSS 和最小宽度。 */
+            const $constrainedWidths = $estimatedWidths.map(($estimatedWidth, index) =>
+              $fixedColumns[index]
+                ? ($currentTrackWidths[index] ?? $estimatedWidth)
+                : Math.max($estimatedWidth, val(val($styleConfig?.$columnMinWidths)?.[keys[index]]) ?? 0),
+            )
+            /** 只把剩余空间分给自动列；宽表不收缩自然内容。 */
+            const $flexibleColumnCount = $fixedColumns.filter(value => !value).length
+            const $extraWidth = $flexibleColumnCount
+              ? Math.max(0, val($viewportWidth) - $constrainedWidths.reduce(($total, $width) => $total + $width, 0)) /
+                $flexibleColumnCount
+              : 0
+            return $constrainedWidths.map(($width, index) => $width + ($fixedColumns[index] ? 0 : $extraWidth))
+          },
+        })
+        return {
+          rows: createTableAxis($layoutSizes.heights),
+          columns: createTableAxis($layoutSizes.widths),
+          widths: $layoutSizes.widths,
+          heights: $layoutSizes.heights,
+        }
+      },
+      {
+        equals: (before, next) =>
+          before.widths.length === next.widths.length &&
+          before.heights.length === next.heights.length &&
+          before.widths.every((size, index) => size === next.widths[index]) &&
+          before.heights.every((size, index) => size === next.heights[index]),
+      },
+    )
+    /** 当前挂载的行，逐格发布而非一次构造整个窗口。 */
+    const mountedRows = createState<MountedRow[]>([], {
+      ownedWrite: true,
+      equals: (before, next) => before.length === next.length && before.every((entry, index) => entry === next[index]),
+    })
+    /**
+     * 已退出完整数据的行不继续占用视图；回收索引由后台独立清理。
+     */
+    const liveRows = state(() => val(mountedRows).filter(entry => val(rowIndexByKey).has(entry.key)))
+    /** 当前挂载表头。 */
+    const mountedHeaders = createState<PropertyKey[]>([], {
+      ownedWrite: true,
+      equals: (before, next) => before.length === next.length && before.every((key, index) => key === next[index]),
+    })
+    /**
+     * 数据定义退出的列立即退出视图，不等待离屏回收去释放已失效的列作用域。
+     */
+    const liveHeaders = state(() => val(mountedHeaders).filter(key => val(columnIndexByKey).has(key)))
+    /** 已准备表头的同步成员索引。 */
+    const preparedHeaders = new Set<PropertyKey>()
+    /** 已创建行的稳定条目，离屏回收后移除。 */
+    const entries = new Map<string, MountedRow>()
+    /** 最新窗口需求；滚动只更新普通数字快照。 */
+    let target: TableRange = { rowStart: 0, rowEnd: 1, columnStart: 0, columnEnd: 1 }
+    /** 当前原生滚动位置。 */
+    let top = 0
+    /** 当前横向位置。 */
+    let left = 0
+    /** 前一观察时间。 */
+    let timestamp = 0
+    /** 前进方向的有限预留。 */
+    let verticalLead = 0
+    /** 横向有限预留。 */
+    let horizontalLead = 0
+    /** 已挂载内容覆盖的像素安全区。 */
+    let coverage = { top: 0, bottom: 0, left: 0, right: 0 }
+    /** 已准备的有效视口高度。 */
+    let height = 0
+    /** 已准备的有效视口宽度。 */
+    let width = 0
+    /** 当前表头高度。 */
+    let headerHeight = 0
+    /** 当前固定首列遮挡。 */
+    let firstWidth = 0
+    /** 唯一排队的空闲任务。 */
+    let idle = 0
+    /** 唯一排队的边界任务。 */
+    let urgent = false
+    /** 当前唯一待执行的真实内容任务。 */
+    let queued = false
+    /** 本片段的截止时间；后续任务开始时已包含前一格框架提交成本。 */
+    let sliceEnd = 0
+    /** 浏览器提供的当前空闲期限，累计使用不超过同帧 Table 的 3ms 预算。 */
+    let idleEnd = 0
+    /** 等待下一帧继续边界补建。 */
+    let sliceFrame = 0
+    /** 合并原生 scroll 通知后的唯一位置采样帧。 */
+    let scrollFrame = 0
+    /** 退出时取消浏览器任务，不向旧作用域发布。 */
+    const taskAbort = new AbortController()
+    /** 当前支持的浏览器原生任务调度器，不构造旧浏览器兼容路径。 */
+    const taskScheduler = (
+      globalThis as typeof globalThis & {
+        scheduler: {
+          postTask(
+            task: () => void,
+            options: { priority: 'user-blocking' | 'background'; signal: AbortSignal },
+          ): Promise<void>
+        }
+      }
+    ).scheduler
+    /** 几何更新前的轴与身份。 */
+    let published: { geometry: Val<typeof geometry>; rows: string[]; columns: PropertyKey[] } | undefined
+    /** 组件当前仍然存活。 */
+    let active = true
 
     /**
-     * 判断行高贡献的原始行列是否仍在当前数据中。
+     * 由完整几何计算当前预渲染目标，逐像素观察不运行本函数。
      */
-    const isLiveRowMeasurement = (identity: string[], liveRows: Set<string>, liveColumns: Set<string>) => {
-      const { rowKey, columnKey } = decodeRowMeasurement(identity)
-      return liveRows.has(rowKey) && liveColumns.has(columnKey)
-    }
-
-    /**
-     * 判断列宽贡献的列及其来源行是否仍在当前数据中。
-     */
-    const isLiveColumnMeasurement = (identity: string[], liveRows: Set<string>, liveColumns: Set<string>) => {
-      const { columnKey, originKind, rowKey } = decodeColumnMeasurement(identity)
-      return liveColumns.has(columnKey) && (originKind !== 'row' || liveRows.has(rowKey))
-    }
-    /** 一次完整布局的身份、坐标轴与已有实测项目。 */
-    type TableGeometry = {
-      /** 完整数据中的行身份。 */
-      rowKeys: string[]
-      /** 完整列顺序中的尺寸身份。 */
-      columnKeys: string[]
-      /** 行的累计像素位置。 */
-      rowAxis: ReturnType<typeof createTableAxis>
-      /** 列的累计像素位置。 */
-      columnAxis: ReturnType<typeof createTableAxis>
-      /** 已有符合当前列宽条件的实测行。 */
-      measuredRowKeys: Set<string>
-      /** 已有实测贡献的列。 */
-      measuredColumnKeys: Set<string>
-    }
-    /** 根据当前已测贡献和冷启动估计得到的完整几何。 */
-    const geometry = state((): TableGeometry => {
-      val(revision)
-      if (!props.virtual) return { rowKeys: [], columnKeys: [], rowAxis: createTableAxis([], {}, 1), columnAxis: createTableAxis([], {}, 1), measuredRowKeys: new Set(), measuredColumnKeys: new Set() }
-      const rows = getRowKeys()
-      const columns = getColumnKeys()
-      const liveRows = new Set(rows)
-      const liveColumns = new Set(columns)
-      const columnSizes = aggregateTableSizes(getSizeMemory('column').sizes,
-        identity => isLiveColumnMeasurement(identity, liveRows, liveColumns))
-      const column = createTableAxis(columns, columnSizes, val(bootstrap).columnWidth, true, val(bootstrap).firstColumnWidth)
-      /** 当前列身份到几何序号的映射，用于核对行高的列宽条件。 */
-      const geometryColumnIndexByKey = new Map(columns.map((key, index) => [key, index]))
-      /** 符合当前列宽的各行实测高度。 */
-      const rowSizes = aggregateTableSizes(getSizeMemory('row').sizes, identity => {
-        const { columnKey, allocatedWidth } = decodeRowMeasurement(identity)
-        const index = geometryColumnIndexByKey.get(columnKey)
-        return index !== undefined && Math.round(column.offsets[index + 1] - column.offsets[index]) === Number(allocatedWidth)
+    const updateTarget = () =>
+      untrack(() => {
+        /** 当前完整轴。 */
+        const axes = val(geometry)
+        /** 当前完整列。 */
+        const keys = val(columnKeys)
+        if (!props.virtual) {
+          target = { rowStart: 0, rowEnd: val(props.data).length, columnStart: 0, columnEnd: keys.length - 1 }
+          return
+        }
+        if (!memory.measured) {
+          target = {
+            rowStart: 0,
+            rowEnd: Math.min(1, val(props.data).length),
+            columnStart: 0,
+            columnEnd: Math.min(1, keys.length - 1),
+          }
+          return
+        }
+        target = {
+          rowStart: axes.rows.findIndexAt(Math.max(0, top - height - verticalLead)),
+          rowEnd: Math.min(val(props.data).length, axes.rows.findIndexAt(top + 2 * height + verticalLead) + 1),
+          columnStart: Math.max(
+            0,
+            axes.columns.findIndexAt(Math.max(0, left + firstWidth - width - horizontalLead)) - 1,
+          ),
+          columnEnd: Math.min(
+            keys.length - 1,
+            axes.columns.findIndexAt(left + firstWidth + 2 * width + horizontalLead),
+          ),
+        }
       })
-      return { rowKeys: rows, columnKeys: columns, rowAxis: createTableAxis(rows, rowSizes, val(bootstrap).rowHeight), columnAxis: column, measuredRowKeys: new Set(Object.keys(rowSizes)), measuredColumnKeys: new Set(Object.keys(columnSizes)) }
-    })
-    /**
-     * 读取当前行轴的完整累计坐标。
-     */
-    const getRowAxis = () => val(geometry).rowAxis
-    /**
-     * 读取当前列轴的完整累计坐标。
-     */
-    const getColumnAxis = () => val(geometry).columnAxis
-    /** 当前挂载的行区间，终点不含。 */
-    const rowRange = createState({ start: 0, end: 1 }, { ownedWrite: true })
-    /** 普通列挂载区间，终点不含；首列独立常驻。 */
-    const columnRange = createState({ start: 0, end: 1 }, { ownedWrite: true })
-    /**
-     * 返回当前有效行窗口的起点，数据缩短时保持区间有效。
-     */
-    const getWindowRowStart = () => {
-      const range = val(rowRange)
-      const count = val(props.data).length
-      return props.virtual ? Math.min(range.start, Math.max(0, count - Math.max(1, range.end - range.start))) : 0
-    }
-    /**
-     * 返回当前有效行窗口的排他终点。
-     */
-    const getWindowRowEnd = () => props.virtual ? Math.min(val(props.data).length, Math.max(getWindowRowStart() + 1, val(rowRange).end)) : val(props.data).length
-    /**
-     * 返回普通列窗口的起点，索引不包含常驻首列。
-     */
-    const getWindowColumnStart = () => {
-      const range = val(columnRange)
-      const count = Math.max(0, val(columnKeys).length - 1)
-      return props.virtual ? Math.min(range.start, Math.max(0, count - Math.max(1, range.end - range.start))) : 0
-    }
-    /**
-     * 返回普通列窗口的排他终点，索引不包含常驻首列。
-     */
-    const getWindowColumnEnd = () => props.virtual ? Math.min(Math.max(0, val(columnKeys).length - 1), Math.max(getWindowColumnStart() + 1, val(columnRange).end)) : Math.max(0, val(columnKeys).length - 1)
-    /** 当前窗口保留的原始行记录。 */
-    const visibleRows = state(() => val(props.data).slice(getWindowRowStart(), getWindowRowEnd()))
-    /** 列身份和选择资格由同一条目发布与退出。 */
-    const columns = state(() => {
-      const selectable = props.onCellSelect ? val(props.selectableColumns) : undefined
-      return val(columnKeys).map(key => ({ key, selectable: !!selectable?.includes(key) }))
-    })
-    /** 首列与窗口内普通列组成的挂载列。 */
-    const visibleColumns = state(() => {
-      const all = val(columns)
-      return props.virtual ? [...all.slice(0, 1), ...all.slice(1 + getWindowColumnStart(), 1 + getWindowColumnEnd())] : all
-    })
-    /** 完整列轴决定虚拟表格的总宽与布局方式。 */
-    const tableWindowStyle = bindStyleConfig(tableWindowStyleConfig, { $styleConfig: state(() => props.virtual
-      ? { $fixed: true, $width: getColumnAxis().offsets[val(columnKeys).length] } : undefined) })
-    /**
-     * 读取指定列在当前几何中的分配宽度。
-     */
-    const getColumnWidth = (key: PropertyKey) => {
-      const index = val(columnIndexByKey).get(encodeSizeKey(key))!
-      const offsets = getColumnAxis().offsets
-      return offsets[index + 1] - offsets[index]
-    }
-    /**
-     * 读取指定行在当前几何中的分配高度。
-     */
-    const getRowHeight = (row: TableDataRow) => {
-      const index = val(rowIndexByKey).get(props.virtual!.rowKey(row))!
-      const offsets = getRowAxis().offsets
-      return offsets[index + 1] - offsets[index]
-    }
-    /**
-     * 读取指定列序号在完整轴中的起始坐标。
-     */
-    const getColumnOffset = (index: number) => getColumnAxis().offsets[index]
-    /**
-     * 读取指定行序号在完整轴中的起始坐标。
-     */
-    const getRowOffset = (index: number) => getRowAxis().offsets[index]
-    /** 已挂载单元格到其原始行列身份的映射。 */
-    const cellIdentityByElement = new Map<HTMLElement, { column: PropertyKey; row?: TableDataRow }>()
-    /** 等待下一次批量测量的单元格。 */
-    const dirty = new Set<HTMLElement>()
-    /** 被观察元素到所属单元格的映射。 */
-    const cellByObservedElement = new Map<Element, HTMLElement>()
-    /** 只用于读取字体字符宽度的绘图上下文。 */
-    const fontContext = document.createElement('canvas').getContext('2d')!
-    /** 字体到最低可读宽度的缓存。 */
-    const readableWidthByFont = new Map<string, number>()
-    /** 测量虚拟列最低可读宽度的字符数。 */
-    const readableCharacters = 12
 
     /**
-     * 按字体取得最低可读宽度，重复测量共享同一结果。
+     * 读取本次目标列，首列始终保留。
      */
-    const measureReadableWidth = (font: string) => {
-      /** 当前字体对应的缓存宽度。 */
-      let width = readableWidthByFont.get(font)
-      if (width === undefined) {
-        fontContext.font = font
-        width = fontContext.measureText('0'.repeat(readableCharacters)).width
-        readableWidthByFont.set(font, width)
-      }
-      return width
-    }
-    /** 最近完成滚动锚点提交的几何快照。 */
-    let publishedGeometry: TableGeometry | undefined
-    /** 各单元格当前的内容揭示动画。 */
-    const animationByCell = new WeakMap<Element, Animation>()
-    /** 本轮内容实测变化的行身份。 */
-    const changedContentRows = new Set<string>()
-    /** 本轮内容实测变化的列身份。 */
-    const changedContentColumns = new Set<string>()
-    /** 当前布局作用域内的尺寸观察器。 */
-    let cellObserver: ResizeObserver | undefined
-    /** 待执行的批量测量动画帧。 */
-    let measurementFrameId = 0
-    /**
-     * 发布本轮已改变的尺寸贡献，由几何提交统一维护锚点。
-     */
-    const updateSizes = (change: () => boolean) => {
-      if (change()) revision.set(value => value + 1)
-    }
-    /**
-     * 测量同一行文本片段的联合宽度，不把相邻文字当作独立列宽。
-     */
-    const measureTextWidth = (element: HTMLElement) => {
-      /** 每条文字行最左和最右的屏幕坐标。 */
-      const lines = new Map<number, { left: number; right: number }>()
-      /** 逐个读取文字节点，避免块级外框反映分配宽度。 */
-      const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
-      while (walker.nextNode()) {
-        const range = document.createRange()
-        range.selectNodeContents(walker.currentNode)
-        for (const rect of range.getClientRects()) {
-          const line = Math.round(rect.top)
-          const previous = lines.get(line)
-          lines.set(line, { left: Math.min(previous?.left ?? rect.left, rect.left), right: Math.max(previous?.right ?? rect.right, rect.right) })
-        }
-      }
-      return Math.max(0, ...[...lines.values()].map(line => line.right - line.left))
-    }
-    /**
-     * 批量测量脏单元格的自然内容，并提交行列贡献。
-     */
-    const measureCells = () => {
-      if (!props.virtual) return
-      /** 本批次列宽贡献及其编码身份。 */
-      const widths = new Map<string, number>()
-      /** 本批次行高贡献及其测量时列宽。 */
-      const heights = new Map<string, number>()
-      for (const element of dirty) {
-        const item = cellIdentityByElement.get(element)
-        if (!item) continue
-        const css = getComputedStyle(element)
-        const allocation = element.querySelector<HTMLElement>('.Table-allocation')
-        /** 自然内容所处外框的样式；表头直接使用单元格样式。 */
-        const boxStyle = allocation ? getComputedStyle(allocation) : css
-        /** 外框左右内边距及边框，单位为 CSS 像素。 */
-        const horizontalInsets = parseFloat(boxStyle.paddingLeft) + parseFloat(boxStyle.paddingRight) + parseFloat(boxStyle.borderLeftWidth) + parseFloat(boxStyle.borderRightWidth)
-        const naturalWidth = measureTextWidth(element)
-        const columnKey = encodeSizeKey(item.column)
-        const overflow = element.scrollWidth > element.clientWidth ? element.scrollWidth : 0
-        const readable = measureReadableWidth(css.font)
-        const width = Math.max(naturalWidth + horizontalInsets, overflow, readable)
-        const origin = item.row ? JSON.stringify(['row', props.virtual.rowKey(item.row)]) : JSON.stringify(['header'])
-        widths.set(JSON.stringify([columnKey, origin]), width)
-        if (item.row) {
-          const rowKey = props.virtual.rowKey(item.row)
-          const content = element.querySelector<HTMLElement>('.Table-natural-content')!
-          const allocationStyle = getComputedStyle(allocation!)
-          /** 分配壳上下内边距及边框，单位为 CSS 像素。 */
-          const verticalInsets = parseFloat(allocationStyle.paddingTop) + parseFloat(allocationStyle.paddingBottom) + parseFloat(allocationStyle.borderTopWidth) + parseFloat(allocationStyle.borderBottomWidth)
-          const height = content.offsetHeight + verticalInsets
-          heights.set(JSON.stringify([rowKey, columnKey, String(Math.round(element.getBoundingClientRect().width))]), height)
-        }
-      }
-      dirty.clear()
-      updateSizes(() => {
-        let changed = false
-        for (const [key, value] of widths) if (value > 0) {
-          const rounded = Math.ceil(value)
-          const previous = getSizeMemory('column').sizes[key]
-          if (previous !== undefined && previous !== rounded) changedContentColumns.add((JSON.parse(key) as string[])[0])
-          changed = getSizeMemory('column').remember(key, rounded) || changed
-        }
-        for (const [key, value] of heights) if (value > 0) {
-          const rounded = Math.ceil(value)
-          const previous = getSizeMemory('row').sizes[key]
-          if (previous !== undefined && previous !== rounded) changedContentRows.add((JSON.parse(key) as string[])[0])
-          changed = getSizeMemory('row').remember(key, rounded) || changed
-        }
-        return changed
+    const wantedColumns = () =>
+      untrack(() => {
+        /** 当前完整列。 */
+        const keys = val(columnKeys)
+        /** 当前可见首列，用于优先补可见内容再补离屏余量。 */
+        const visible = val(geometry).columns.findIndexAt(left + firstWidth)
+        return [
+          ...keys.slice(0, 1),
+          ...keys
+            .slice(1 + target.columnStart, 1 + target.columnEnd)
+            .sort(
+              (a, b) =>
+                Math.abs(val(columnIndexByKey).get(a)! - visible) - Math.abs(val(columnIndexByKey).get(b)! - visible),
+            ),
+        ]
       })
-    }
-    /**
-     * 记录旧布局中的可见行列及其相对滚动位置，供新布局恢复阅读位置。
-     */
-    const getScrollAnchor = (before: TableGeometry, element: HTMLElement, stickyFirstColumn: boolean) => {
-      /** 原始纵向滚动位置。 */
-      const oldTop = element.scrollTop
-      /** 原始横向滚动位置。 */
-      const oldLeft = element.scrollLeft
-      /** 旧布局中可见锚行的序号。 */
-      const anchorRowIndex = before.rowAxis.findIndexAt(oldTop)
-      /** 旧布局中未被固定首列遮住的锚列序号。 */
-      const anchorColumnIndex = before.columnAxis.findIndexAt(oldLeft + (stickyFirstColumn ? before.columnAxis.offsets[1] : 0))
-      return {
-        oldTop,
-        oldLeft,
-        rowKey: before.rowKeys[anchorRowIndex],
-        columnKey: before.columnKeys[anchorColumnIndex],
-        rowScrollOffset: oldTop - before.rowAxis.offsets[anchorRowIndex],
-        columnScrollOffset: oldLeft - before.columnAxis.offsets[anchorColumnIndex],
-      }
-    }
 
     /**
-     * 已测行列因内容变化而改变尺寸时，揭示新内容而不缩放字形。
+     * 发布一个真实内容创建单元；返回是否仍有缺失。
      */
-    const revealChangedContent = (before: TableGeometry, next: TableGeometry, rowKey: (row: TableDataRow) => string) => {
-      for (const [cell, item] of cellIdentityByElement) {
-        const columnKey = encodeSizeKey(item.column)
-        const oldColumnIndex = before.columnKeys.indexOf(columnKey)
-        const newColumnIndex = next.columnKeys.indexOf(columnKey)
-        let rightClipPercent = 0
-        let bottomClipPercent = 0
-        if (changedContentColumns.has(columnKey) && before.measuredColumnKeys.has(columnKey) && next.measuredColumnKeys.has(columnKey) && oldColumnIndex >= 0 && newColumnIndex >= 0) {
-          const oldWidth = before.columnAxis.offsets[oldColumnIndex + 1] - before.columnAxis.offsets[oldColumnIndex]
-          const newWidth = next.columnAxis.offsets[newColumnIndex + 1] - next.columnAxis.offsets[newColumnIndex]
-          rightClipPercent = Math.abs(newWidth - oldWidth) / Math.max(oldWidth, newWidth) * 100
+    const buildOne = () =>
+      untrack(() => {
+        /** 最新目标列。 */
+        const keys = wantedColumns()
+        for (const key of keys)
+          if (!preparedHeaders.has(key)) {
+            preparedHeaders.add(key)
+            mountedHeaders.set(current =>
+              [...current, key].sort((a, b) => val(columnIndexByKey).get(a)! - val(columnIndexByKey).get(b)!),
+            )
+            return true
+          }
+        /** 最新完整行身份。 */
+        const ids = val(rowKeys)
+        /** 行创建同样先覆盖当前可见范围，再补上方和下方预留。 */
+        const visible = val(geometry).rows.findIndexAt(top)
+        /** 当前目标内按可见距离排序的行。 */
+        const rowOrder = Array.from(
+          { length: target.rowEnd - target.rowStart },
+          (_, index) => target.rowStart + index,
+        ).sort((a, b) => Math.abs(a - visible) - Math.abs(b - visible))
+        for (const index of rowOrder) {
+          /** 当前原始行身份。 */
+          const key = ids[index]
+          /** 当前已经创建的行。 */
+          let entry = entries.get(key)
+          if (!entry) {
+            entry = {
+              key,
+              columns: createState<PropertyKey[]>([], {
+                ownedWrite: true,
+                equals: (before, next) =>
+                  before.length === next.length && before.every((key, index) => key === next[index]),
+              }),
+              prepared: new Set(),
+              record: createState(val(props.data)[index], { ownedWrite: true }),
+              index: createState(index, { ownedWrite: true }),
+            }
+            entries.set(key, entry)
+            mountedRows.set(current =>
+              [...current, entry!].sort((a, b) => val(rowIndexByKey).get(a.key)! - val(rowIndexByKey).get(b.key)!),
+            )
+          }
+          for (const column of keys)
+            if (!entry.prepared.has(column)) {
+              entry.prepared.add(column)
+              entry.columns.set(current =>
+                [...current, column].sort((a, b) => val(columnIndexByKey).get(a)! - val(columnIndexByKey).get(b)!),
+              )
+              return true
+            }
         }
-        if (item.row) {
-          const key = rowKey(item.row)
-          const oldRowIndex = before.rowKeys.indexOf(key)
-          const newRowIndex = next.rowKeys.indexOf(key)
-          if (changedContentRows.has(key) && before.measuredRowKeys.has(key) && next.measuredRowKeys.has(key) && oldRowIndex >= 0 && newRowIndex >= 0) {
-            const oldHeight = before.rowAxis.offsets[oldRowIndex + 1] - before.rowAxis.offsets[oldRowIndex]
-            const newHeight = next.rowAxis.offsets[newRowIndex + 1] - next.rowAxis.offsets[newRowIndex]
-            bottomClipPercent = Math.abs(newHeight - oldHeight) / Math.max(oldHeight, newHeight) * 100
+        return false
+      })
+
+    /**
+     * 普通模式按完整数据协调行列；虚拟模式的回收另走分片。
+     */
+    const reconcileOrdinary = () =>
+      untrack(() => {
+        /** 最新有效列。 */
+        const keys = new Set(wantedColumns())
+        for (const key of preparedHeaders) if (!keys.has(key)) preparedHeaders.delete(key)
+        mountedHeaders.set(current =>
+          current
+            .filter(key => keys.has(key))
+            .sort((a, b) => val(columnIndexByKey).get(a)! - val(columnIndexByKey).get(b)!),
+        )
+        /** 最新有效行身份。 */
+        const ids = new Set(val(rowKeys).slice(target.rowStart, target.rowEnd))
+        mountedRows.set(current =>
+          current
+            .filter(entry => {
+              if (ids.has(entry.key)) {
+                for (const key of entry.prepared) if (!keys.has(key)) entry.prepared.delete(key)
+                entry.columns.set(columns =>
+                  columns
+                    .filter(key => keys.has(key))
+                    .sort((a, b) => val(columnIndexByKey).get(a)! - val(columnIndexByKey).get(b)!),
+                )
+                return true
+              }
+              entries.delete(entry.key)
+              return false
+            })
+            .sort((a, b) => val(rowIndexByKey).get(a.key)! - val(rowIndexByKey).get(b.key)!),
+        )
+      })
+
+    /**
+     * 完整目标准备并回收后，仅发布安全像素边界，不批量重发内容。
+     */
+    const publishCoverage = () =>
+      untrack(() => {
+        /** 已准备范围的实际像素边界。 */
+        const axes = val(geometry)
+        coverage = {
+          top: axes.rows.offsets[target.rowStart] ?? 0,
+          bottom: axes.rows.offsets[target.rowEnd] ?? 0,
+          left: axes.columns.offsets[1 + target.columnStart] ?? 0,
+          right: axes.columns.offsets[1 + target.columnEnd] ?? 0,
+        }
+      })
+
+    /**
+     * 每次只退出一个内容作用域，避免最后集中销毁整片旧窗口。
+     */
+    const recycleOne = () =>
+      untrack(() => {
+        /** 当前目标列。 */
+        const columns = new Set(wantedColumns())
+        /** 最新目标行。 */
+        const rows = new Set(val(rowKeys).slice(target.rowStart, target.rowEnd))
+        /** 焦点经过的当前表格格和行；嵌套内容向外追到本表格。 */
+        let focusedCell: Element | undefined
+        /** 焦点对应的当前表格行。 */
+        let focusedRow: Element | undefined
+        for (let element = document.activeElement; element && element !== val(root); element = element.parentElement) {
+          if (element.classList.contains('Table-cell')) focusedCell = element
+          if (element.classList.contains('Table-row')) focusedRow = element
+        }
+        /** 焦点格的完整列身份。 */
+        const focusedKey = focusedCell
+          ? val(columnKeys)[Number(focusedCell.getAttribute('aria-colindex')) - 1]
+          : undefined
+        for (const key of preparedHeaders)
+          if (!columns.has(key)) {
+            preparedHeaders.delete(key)
+            mountedHeaders.set(current => current.filter(value => value !== key))
+            return true
+          }
+        for (const entry of entries.values()) {
+          /** 该行是否仍属于目标或持有当前焦点。 */
+          const focused = focusedRow?.getAttribute('data-row-key') === entry.key && val(rowIndexByKey).has(entry.key)
+          for (const key of entry.prepared)
+            if (!(rows.has(entry.key) && columns.has(key)) && !(focused && key === focusedKey)) {
+              entry.prepared.delete(key)
+              entry.columns.set(current => current.filter(value => value !== key))
+              return true
+            }
+          if (!rows.has(entry.key) && !focused && entry.prepared.size === 0) {
+            entries.delete(entry.key)
+            mountedRows.set(current => current.filter(value => value !== entry))
+            return true
           }
         }
-        if (!rightClipPercent && !bottomClipPercent) continue
-        const content = item.row ? cell.querySelector<HTMLElement>('.Table-natural-content')! : cell
-        animationByCell.get(cell)?.cancel()
-        animationByCell.set(cell, content.animate(
-          [{ clipPath: `inset(0 ${rightClipPercent}% ${bottomClipPercent}% 0)` }, { clipPath: 'inset(0)' }],
-          { duration: 160, easing: 'ease-out' },
-        ))
-      }
-    }
+        return false
+      })
 
     /**
-     * 把旧锚点映射到新坐标，保留横向原点并更新滚动速度基准。
+     * 在浏览器空闲预算内补一片，片间让出任务和绘制机会。
      */
-    const restoreScrollAnchor = (element: HTMLElement, next: TableGeometry, anchor: ReturnType<typeof getScrollAnchor>) => {
-      /** 同一锚行在新布局中的序号。 */
-      const nextRowIndex = next.rowKeys.indexOf(anchor.rowKey)
-      /** 同一锚列在新布局中的序号。 */
-      const nextColumnIndex = next.columnKeys.indexOf(anchor.columnKey)
-      if (nextRowIndex >= 0) element.scrollTop = next.rowAxis.offsets[nextRowIndex] + anchor.rowScrollOffset
-      if (anchor.oldLeft > 0 && nextColumnIndex >= 0)
-        element.scrollLeft = next.columnAxis.offsets[nextColumnIndex] + anchor.columnScrollOffset
-      previousTop += element.scrollTop - anchor.oldTop
-      previousLeft += element.scrollLeft - anchor.oldLeft
-      scheduleViewportUpdate(element)
-    }
-
-    /**
-     * 行列身份实际退出后删除其尺寸贡献，离屏不会触发清理。
-     */
-    const forgetRemovedMeasurements = (next: TableGeometry, rowMemory: ReturnType<typeof getElementSizeMemory>, columnMemory: ReturnType<typeof getElementSizeMemory>) => {
-      /** 当前完整数据中的行身份。 */
-      const liveRows = new Set(next.rowKeys)
-      /** 当前完整列序中的身份。 */
-      const liveColumns = new Set(next.columnKeys)
-      for (const key of Object.keys(rowMemory.sizes)) {
-        const identity = JSON.parse(key) as string[]
-        if (!isLiveRowMeasurement(identity, liveRows, liveColumns)) rowMemory.forget(key)
-      }
-      for (const key of Object.keys(columnMemory.sizes)) {
-        const identity = JSON.parse(key) as string[]
-        if (!isLiveColumnMeasurement(identity, liveRows, liveColumns)) columnMemory.forget(key)
-      }
-    }
-
-    createEffect(() => [props.virtual, val(geometry), val(root), val(props.$styleConfig)?.$stickyFirstColumn,
-      props.virtual ? getSizeMemory('row') : undefined, props.virtual ? getSizeMemory('column') : undefined] as const,
-    ([config, next, element, sticky, rowMemory, columnMemory]) => {
-      if (!config) {
-        for (const cell of cellIdentityByElement.keys()) animationByCell.get(cell)?.cancel()
-        publishedGeometry = undefined
+    const fillIdle = (deadline: IdleDeadline) => {
+      idle = 0
+      if (!active || deadline.timeRemaining() < 0.3) {
+        requestIdle()
         return
       }
-      /** 提交前的已发布布局。 */
-      const before = publishedGeometry
-      if (before && element) {
-        const anchor = getScrollAnchor(before, element, Boolean(sticky))
-        revealChangedContent(before, next, config.rowKey)
-        restoreScrollAnchor(element, next, anchor)
-      }
-      if (before && (next.rowKeys !== before.rowKeys || next.columnKeys !== before.columnKeys))
-        forgetRemovedMeasurements(next, rowMemory!, columnMemory!)
-      publishedGeometry = next
-      changedContentRows.clear()
-      changedContentColumns.clear()
-    })
-    /**
-     * 将单元格及其自然内容登记到当前尺寸观察器。
-     */
-    const observeCell = (element: HTMLElement) => {
-      for (const target of [element, ...element.children, ...element.querySelectorAll('.Table-natural-content')]) {
-        cellByObservedElement.set(target, element)
-        cellObserver?.observe(target)
-      }
+      sliceEnd = performance.now() + Math.min(1, deadline.timeRemaining())
+      idleEnd = performance.now() + Math.min(3, deadline.timeRemaining())
+      queueBuild()
     }
+
     /**
-     * 接管已挂载单元格，登记身份并开始观察。
+     * 空闲触发独立于边界触发，始终只排一份最新待办。
      */
-    const registerCell = (element: HTMLElement, column: PropertyKey, row?: TableDataRow) => {
-      cellIdentityByElement.set(element, { column, row })
-      dirty.add(element)
-      observeCell(element)
+    const requestIdle = () => {
+      if (active && !idle) idle = requestIdleCallback(fillIdle)
     }
+
     /**
-     * 卸载单元格时释放观察与动画，保留已测尺寸事实。
+     * 边界压力独立于 idle 推进；每个任务只建一格。
      */
-    const unregisterCell = (element: HTMLElement) => {
-      animationByCell.get(element)?.cancel()
-      cellIdentityByElement.delete(element)
-      dirty.delete(element)
-      for (const [target, owner] of cellByObservedElement) if (owner === element) {
-        cellByObservedElement.delete(target)
-        cellObserver?.unobserve(target)
+    const queueBuild = () => {
+      if (!active || queued) return
+      queued = true
+      void taskScheduler
+        .postTask(
+          () => {
+            queued = false
+            if (!active) return
+            updateTarget()
+            /** 创建和销毁都是实际框架工作，均在同一条分片链内。 */
+            const created = buildOne()
+            if (!created) urgent = false
+            if (!created && !recycleOne()) {
+              publishCoverage()
+              return
+            }
+            // 下一次任务在框架微任务提交之后运行，因此不会把最后一次大挂载藏在预算外。
+            void taskScheduler
+              .postTask(
+                () => {
+                  if (!active) return
+                  if (performance.now() < sliceEnd) queueBuild()
+                  else if (urgent) {
+                    if (!sliceFrame)
+                      sliceFrame = requestAnimationFrame(() => {
+                        sliceFrame = 0
+                        sliceEnd = performance.now() + 2
+                        queueBuild()
+                      })
+                  } else if (performance.now() < idleEnd - 0.3) {
+                    sliceEnd = Math.min(idleEnd, performance.now() + 1)
+                    queueBuild()
+                  } else requestIdle()
+                },
+                { priority: urgent ? 'user-blocking' : 'background', signal: taskAbort.signal },
+              )
+              .catch(handleTaskExit)
+          },
+          { priority: urgent ? 'user-blocking' : 'background', signal: taskAbort.signal },
+        )
+        .catch(handleTaskExit)
+    }
+
+    /**
+     * 正常退出取消尚未开始的任务，其他任务错误仍直接暴露。
+     */
+    const handleTaskExit = (error: unknown) => {
+      if (!taskAbort.signal.aborted) throw error
+    }
+
+    /**
+     * 在合并采样帧取得位置，不把可能触发布局刷新的 scrollTop 读取放在 scroll 事件内。
+     */
+    const sampleScroll = (element: HTMLElement) => {
+      /** 本次位置观察的时间。 */
+      const now = performance.now()
+      /** 当前原生纵向位置。 */
+      const nextTop = element.scrollTop
+      /** 当前原生横向位置。 */
+      const nextLeft = element.scrollLeft
+      /** 两次观察间隔。 */
+      const elapsed = Math.max(1, now - timestamp)
+      /** 本次纵向实际移动量。 */
+      const vertical = nextTop - top
+      /** 本次横向实际移动量。 */
+      const horizontal = nextLeft - left
+      verticalLead = Math.min(height, (Math.abs(vertical) / elapsed) * 120)
+      horizontalLead = Math.min(width, (Math.abs(horizontal) / elapsed) * 120)
+      top = nextTop
+      left = nextLeft
+      timestamp = now
+      if (
+        !urgent &&
+        ((vertical < 0 && top < coverage.top + height / 2) ||
+          (vertical > 0 && top + height > coverage.bottom - height / 2) ||
+          (horizontal < 0 && left + firstWidth < coverage.left + width / 2) ||
+          (horizontal > 0 && left + firstWidth + width > coverage.right - width / 2))
+      ) {
+        urgent = true
+        sliceEnd = now + 2
+        queueBuild()
       }
+      requestIdle()
     }
-    createEffect(() => [val(root), props.virtual, val(viewportWidth), val(props.$styleConfig)?.$compact, val(props.$styleConfig)?.$cellPadding,
-      props.virtual ? getSizeMemory('row') : undefined, props.virtual ? getSizeMemory('column') : undefined] as const,
-    ([element, config, width, , , rowMemory, columnMemory]) => {
-      if (!element || !config || !width) return
-      /** 历史读取是否仍属于当前布局作用域。 */
-      let active = true
-      void Promise.all([rowMemory!.loaded, columnMemory!.loaded]).then(([rows, columns]) => {
-        if (active) updateSizes(() => {
-          const liveRows = new Set(getRowKeys())
-          const liveColumns = new Set(getColumnKeys())
-          const currentRows = rows && Object.fromEntries(Object.entries(rows).filter(([key]) => {
-            return isLiveRowMeasurement(JSON.parse(key) as string[], liveRows, liveColumns)
-          }))
-          const currentColumns = columns && Object.fromEntries(Object.entries(columns).filter(([key]) => {
-            return isLiveColumnMeasurement(JSON.parse(key) as string[], liveRows, liveColumns)
-          }))
-          rowMemory!.restore(currentRows)
-          columnMemory!.restore(currentColumns)
-          return true
+
+    /**
+     * scroll 同步路径只合并通知，浏览器继续移动已有内容。
+     */
+    const notifyScroll = (element: HTMLElement) => {
+      if (!scrollFrame)
+        scrollFrame = requestAnimationFrame(() => {
+          scrollFrame = 0
+          sampleScroll(element)
+        })
+    }
+
+    createEffect(
+      () =>
+        [val(rowKeys), val(columnIds), val(props.data), val(scope), val(rowIndexByKey), val(columnIndexByKey)] as const,
+      ([rows, columns, records, layoutScope, rowOrder, columnOrder]) => {
+        memory.use(layoutScope)
+        mountedHeaders.set(current => [...current].sort((a, b) => columnOrder.get(a)! - columnOrder.get(b)!))
+        mountedRows.set(current =>
+          [...current].sort((a, b) => (rowOrder.get(a.key) ?? Infinity) - (rowOrder.get(b.key) ?? Infinity)),
+        )
+        for (const entry of entries.values())
+          entry.columns.set(current => [...current].sort((a, b) => columnOrder.get(a)! - columnOrder.get(b)!))
+        for (const [index, key] of rows.entries()) {
+          /** 当前仍存活的挂载条目更新完整记录。 */
+          const entry = entries.get(key)
+          if (entry) {
+            entry.record.set(records[index])
+            entry.index.set(index)
+          }
+        }
+        memory.retain(
+          new Set(columns),
+          new Set(rows),
+          new Set([JSON.stringify(['header']), ...rows.map(key => JSON.stringify(['row', key]))]),
+        )
+        requestIdle()
+      },
+    )
+    createEffect(
+      () => [val(root), val(geometry), val(rowKeys), val(columnKeys), val(props.$styleConfig)] as const,
+      ([element, next, rows, columns, $styleConfig]) => {
+        if (!element) return
+        /** 阅读锚点在旧几何中的绝对身份与偏移。 */
+        if (published) {
+          /** 旧行轴中的可见锚。 */
+          const rowIndex = published.geometry.rows.findIndexAt(top)
+          /** 旧列轴中的可见锚。 */
+          const columnIndex = published.geometry.columns.findIndexAt(left + firstWidth)
+          /** 同一原始行的新位置。 */
+          const nextRow = rows.indexOf(published.rows[rowIndex])
+          /** 同一原始列的新位置。 */
+          const nextColumn = columns.indexOf(published.columns[columnIndex])
+          if (nextRow >= 0)
+            element.scrollTop = next.rows.offsets[nextRow] + top - published.geometry.rows.offsets[rowIndex]
+          else element.scrollTop = Math.min(top, Math.max(0, next.rows.offsets[rows.length] - height))
+          if (left > 0 && nextColumn >= 0)
+            element.scrollLeft =
+              next.columns.offsets[nextColumn] + left - published.geometry.columns.offsets[columnIndex]
+          else if (nextColumn < 0)
+            element.scrollLeft = Math.min(left, Math.max(0, next.columns.offsets[columns.length] - width - firstWidth))
+          top = element.scrollTop
+          left = element.scrollLeft
+        }
+        published = { geometry: next, rows, columns }
+        /** 固定区域遮挡及视口仅在几何发布时读取。 */
+        headerHeight = element.querySelector<HTMLElement>('.Table-header-cell')?.offsetHeight ?? 0
+        firstWidth = $styleConfig?.$stickyFirstColumn ? (next.widths[0] ?? 0) : 0
+        width = Math.max(0, element.clientWidth - firstWidth)
+        height = Math.max(0, element.clientHeight - ($styleConfig?.$stickyHeader ? headerHeight : 0))
+        requestIdle()
+      },
+    )
+    createEffect(root, element => {
+      if (!element) return
+      /** 合并宿主与 Grid 尺寸通知的待发布帧。 */
+      let resizeFrame = 0
+      /**
+       * 宿主大小变化单独更新布局条件。
+       */
+      const observer = new ResizeObserver(() => {
+        if (resizeFrame) return
+        // 下一帧再发布布局，避免同轮状态更新使被观察 Grid 重排并引发观察循环。
+        resizeFrame = requestAnimationFrame(() => {
+          resizeFrame = 0
+          /** 观察自然内容动画时，宿主未变就不重新进入布局作用域。 */
+          $viewportWidth.set(element.clientWidth)
+          /** 浏览器已解析的实际 Grid 轨道，包括 rem、calc 等约束。 */
+          const $columnTracks = getComputedStyle(element.querySelector('.Table-grid')!)
+            .gridTemplateColumns.split(' ')
+            .map(Number.parseFloat)
+          $allocatedWidths.set(current =>
+            current.length === $columnTracks.length && current.every((size, index) => size === $columnTracks[index])
+              ? current
+              : $columnTracks,
+          )
+          width = Math.max(0, element.clientWidth - firstWidth)
+          height = Math.max(0, element.clientHeight - headerHeight)
+          requestIdle()
         })
       })
-      /**
-       * 合并当前观察波中的单元格测量。
-       */
-      const scheduleMeasurement = () => {
-        cancelAnimationFrame(measurementFrameId)
-        measurementFrameId = requestAnimationFrame(measureCells)
-      }
-      cellObserver = new ResizeObserver(entries => {
-        for (const entry of entries) {
-          const owner = cellByObservedElement.get(entry.target)
-          if (owner) dirty.add(owner)
-        }
-        scheduleMeasurement()
-      })
-      /** 内容变化与尺寸观察共用同一批测量。 */
-      const contentObserver = new MutationObserver(records => {
-        for (const record of records) {
-          const element = record.target instanceof Element ? record.target : record.target.parentElement
-          const cell = element?.closest<HTMLElement>('th,td')
-          if (cell && cellIdentityByElement.has(cell)) dirty.add(cell)
-        }
-        if (dirty.size) scheduleMeasurement()
-      })
-      contentObserver.observe(element, { childList: true, characterData: true, subtree: true })
-      for (const cell of cellIdentityByElement.keys()) observeCell(cell)
+      observer.observe(element)
+      observer.observe(element.querySelector('.Table-grid')!)
       return () => {
-        active = false
-        contentObserver.disconnect()
-        cellObserver?.disconnect()
-        cellObserver = undefined
-        cancelAnimationFrame(measurementFrameId)
+        cancelAnimationFrame(resizeFrame)
+        observer.disconnect()
       }
     })
-    /** 等待发布视口窗口的动画帧。 */
-    let viewportFrameId = 0
-    /** 滚动结束后回收多余窗口内容的计时器。 */
-    let recycleTimer: ReturnType<typeof setTimeout> | undefined
-    /** 上次窗口发布后的纵向位置。 */
-    let previousTop = 0
-    /** 上次窗口发布后的横向位置。 */
-    let previousLeft = 0
-    /** 上次窗口发布的时间戳。 */
-    let previousScrollTimestamp = 0
-    /**
-     * 按当前视口和滚动速度合并发布二维预渲染窗口。
-     */
-    const scheduleViewportUpdate = (element: HTMLElement) => {
-      cancelAnimationFrame(viewportFrameId)
-      viewportFrameId = requestAnimationFrame(now => {
-        const top = element.scrollTop
-        const left = element.scrollLeft
-        const first = element.querySelector<HTMLElement>('thead th:not(.Table-column-spacer)')
-        const stickyColumn = val(props.$styleConfig)?.$stickyFirstColumn ? first?.getBoundingClientRect().width ?? 0 : 0
-        const stickyHeader = val(props.$styleConfig)?.$stickyHeader ? first?.getBoundingClientRect().height ?? 0 : 0
-        const height = Math.max(0, element.clientHeight - stickyHeader)
-        const width = Math.max(0, element.clientWidth - stickyColumn)
-        const visibleLeft = left + stickyColumn
-        const elapsed = Math.max(1, now - previousScrollTimestamp)
-        const vertical = top - previousTop
-        const horizontal = left - previousLeft
-        viewportWidth.set(element.clientWidth)
-        const row = getRowAxis()
-        const column = getColumnAxis()
-        const forwardRows = Math.min(height, Math.abs(vertical) / elapsed * 120)
-        const forwardColumns = Math.min(width, Math.abs(horizontal) / elapsed * 120)
-        const nextRows = { start: row.findIndexAt(Math.max(0, top - height - (vertical < 0 ? forwardRows : 0))),
-          end: Math.min(val(props.data).length, row.findIndexAt(top + 2 * height + (vertical > 0 ? forwardRows : 0)) + 1) }
-        const nextColumns = { start: Math.max(0, column.findIndexAt(Math.max(0, visibleLeft - width - (horizontal < 0 ? forwardColumns : 0))) - 1),
-          end: Math.min(val(columnKeys).length - 1, column.findIndexAt(visibleLeft + 2 * width + (horizontal > 0 ? forwardColumns : 0))) }
-        /**
-         * 安全区仍被覆盖时保留当前窗口，否则切换到下一窗口。
-         */
-        const retainWindowUntilEdge = (current: { start: number; end: number }, next: { start: number; end: number }, visibleStart: number, visibleEnd: number) =>
-          current.start <= visibleStart && current.end >= visibleEnd ? current : next
-        rowRange.set(retainWindowUntilEdge(val(rowRange), nextRows, row.findIndexAt(Math.max(0, top - height)), row.findIndexAt(top + 2 * height) + 1))
-        columnRange.set(retainWindowUntilEdge(val(columnRange), nextColumns, Math.max(0, column.findIndexAt(Math.max(0, visibleLeft - width)) - 1), column.findIndexAt(visibleLeft + 2 * width)))
-        clearTimeout(recycleTimer)
-        recycleTimer = setTimeout(() => {
-          rowRange.set(nextRows)
-          columnRange.set(nextColumns)
-        }, 120)
-        previousTop = top
-        previousLeft = left
-        previousScrollTimestamp = now
-      })
-    }
-    createEffect(() => [val(root), props.virtual] as const, ([element, config]) => {
-      if (!element || !config) return
-      queueMicrotask(() => {
-        if (!element.isConnected) return
-        const row = element.querySelector<HTMLElement>('tbody tr:not(.Table-spacer) td')
-        const headers = element.querySelectorAll<HTMLElement>('thead th:not(.Table-column-spacer)')
-        if (!row || !headers.length) return
-        /**
-         * 从首批文字和字体读取初始宽高估计。
-         */
-        const measureInitialCell = (cell: HTMLElement) => {
-          const css = getComputedStyle(cell)
-          const range = document.createRange()
-          const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT)
-          let width = 0
-          let top = Infinity
-          let bottom = -Infinity
-          while (walker.nextNode()) {
-            range.selectNodeContents(walker.currentNode)
-            for (const rect of range.getClientRects()) {
-              width = Math.max(width, rect.width)
-              top = Math.min(top, rect.top)
-              bottom = Math.max(bottom, rect.bottom)
-            }
-          }
-          const horizontal = parseFloat(css.paddingLeft) + parseFloat(css.paddingRight)
-          const vertical = parseFloat(css.paddingTop) + parseFloat(css.paddingBottom)
-          return { width: Math.max(width + horizontal, measureReadableWidth(css.font)),
-            height: Math.max(top === Infinity ? 0 : bottom - top, parseFloat(css.fontSize)) + vertical }
+    onCleanup(() => {
+      active = false
+      cancelIdleCallback(idle)
+      cancelAnimationFrame(sliceFrame)
+      cancelAnimationFrame(scrollFrame)
+      taskAbort.abort()
+      memory.dispose()
+    })
+
+    /** 完整轨道承担未挂载内容的滚动空间。 */
+    const $gridStyle = bindStyleConfig(tableWindowStyleConfig, {
+      $styleConfig: state(() => {
+        /** 当前消费的完整尺寸。 */
+        const $gridSizes = val(geometry)
+        /** 当前各列显式约束。 */
+        const $styleConfig = val(props.$styleConfig)
+        return {
+          $columns: val(columnKeys)
+            .map(
+              (key, index) =>
+                val(val($styleConfig?.$columnWidths)?.[key]) ??
+                (props.virtual
+                  ? String($gridSizes.widths[index]) + 'px'
+                  : 'minmax(' + String(val(val($styleConfig?.$columnMinWidths)?.[key]) ?? 0) + 'px,auto)'),
+            )
+            .join(' '),
+          $rows:
+            'auto ' +
+            (props.virtual
+              ? $gridSizes.heights.map($rowHeight => String($rowHeight) + 'px').join(' ')
+              : 'repeat(' + val(props.data).length + ',auto)'),
         }
-        /** 首批行内容的高度估计。 */
-        const rowSample = measureInitialCell(row)
-        /** 首列表头的宽度估计。 */
-        const firstSample = measureInitialCell(headers[0])
-        /** 普通列表头的宽度估计。 */
-        const columnSample = measureInitialCell(headers[1] ?? headers[0])
-        bootstrap.set({ rowHeight: rowSample.height, firstColumnWidth: firstSample.width, columnWidth: columnSample.width })
-        viewportWidth.set(element.clientWidth)
-        scheduleViewportUpdate(element)
-      })
-      /** 视口自身尺寸变化时刷新窗口。 */
-      const resize = new ResizeObserver(() => scheduleViewportUpdate(element))
-      resize.observe(element)
-      scheduleViewportUpdate(element)
-      return () => {
-        resize.disconnect()
-        cancelAnimationFrame(viewportFrameId)
-        clearTimeout(recycleTimer)
-      }
+      }),
     })
 
     /**
-     * 将当前列的配置来源与业务强度交给单元格样式解释，保留来源的持续读取。
+     * 当前单元格样式只绑定自身列和业务强度。
      */
-    const bindCellStyle = (
-      columnKey: PropertyKey,
-      getIntensity?: () => number | null | undefined,
-      getHeight?: () => number | undefined,
-      getWidth?: () => number | undefined,
-    ) =>
+    const $cellStyle = (key: PropertyKey, index: () => number, $intensity?: () => number | null | undefined) =>
       bindStyleConfig(tableCellStyleConfig, {
-        $styleConfig: state(() => {
-          const config = val(props.$styleConfig)
-          const width = getWidth?.()
-          return {
-            $width: width === undefined ? val(config?.$columnWidths)?.[columnKey] : `${width}px`,
-            $minWidth: width ?? val(config?.$columnMinWidths)?.[columnKey],
-            $intensity: getIntensity?.(),
-            $contentHeight: getHeight?.(),
+        $styleConfig: state(() => ({
+          $column: val(columnIndexByKey).get(key)! + 1,
+          $row: index() + 2,
+          $width: val(val(val(props.$styleConfig)?.$columnWidths)?.[key]),
+          $minWidth: val(val(val(props.$styleConfig)?.$columnMinWidths)?.[key]),
+          $intensity: $intensity?.(),
+        })),
+      })
+
+    /**
+     * 构造一个表头，尺寸交给同一 StableCell 控制器。
+     */
+    const renderHeader = (key: PropertyKey) => (
+      <StableCell
+        memory={memory}
+        scope={scope}
+        identity={{ widthKey: JSON.stringify([typeof key, key]), source: JSON.stringify(['header']) }}
+        class="Table-header-cell"
+        shadowProps={$cellStyle(key, () => -1)}
+        htmlProps={{ 'role': 'columnheader', 'aria-colindex': state(() => val(columnIndexByKey).get(key)! + 1) }}
+      >
+        {toJSX((props.renderParts?.tableHead?.[key] as ((key: PropertyKey) => JSXable) | undefined)?.(key) ?? key)}
+      </StableCell>
+    )
+
+    /**
+     * 原始记录及绝对索引始终从完整数据取得，不绑定窗口位置。
+     */
+    const renderCell = (entry: MountedRow, key: PropertyKey) => {
+      /**
+       * 当前记录的完整索引。
+       */
+      const index = () => val(entry.index)
+      /**
+       * 原始完整记录。
+       */
+      const row = () => val(entry.record)
+      /**
+       * 是否为业务声明的可选列。
+       */
+      const selectable = state(() => !!props.onCellSelect && !!val(props.selectableColumns)?.includes(key))
+      /** 选择交互继续复用插件，不创建 Button。 */
+      const cellClickable = clickable({
+        onClick: () => props.onCellSelect?.({ row: row(), rowIndex: index(), columnKey: key }),
+      })
+      return (
+        <StableCell
+          memory={memory}
+          scope={scope}
+          identity={{
+            widthKey: JSON.stringify([typeof key, key]),
+            source: JSON.stringify(['row', entry.key]),
+            heightKey: entry.key,
+          }}
+          class="Table-cell"
+          is={val(selectable) ? cellClickable : undefined}
+          shadowProps={$cellStyle(key, index, () => props.cellIntensity?.[key]?.(row(), index()))}
+          htmlProps={{
+            'role': 'cell',
+            'aria-colindex': state(() => val(columnIndexByKey).get(key)! + 1),
+            'attr:title': state(() => props.cellTitle?.[key]?.(row(), index())),
+            'data-intensity': state(() => !!props.cellIntensity?.[key]),
+            'attr:aria-label': state(() =>
+              val(selectable) ? props.cellAriaLabel?.[key]?.(row(), index()) : undefined,
+            ),
+            'attr:aria-current': state(() =>
+              val(selectable)
+                ? String(val(props.cellSelection)?.rowIndex === index() && val(props.cellSelection)?.columnKey === key)
+                : undefined,
+            ),
+          }}
+        >
+          {toJSX(
+            (
+              props.renderParts?.tableCell?.[key] as
+                ((value: unknown, key: PropertyKey, row: TableDataRow, index: number) => JSXable) | undefined
+            )?.(row()[key], key, row(), index()) ?? (row()[key] as JSXable),
+          )}
+        </StableCell>
+      )
+    }
+
+    /** 普通表格同步挂载全部内容，虚拟模式由后台逐格补齐。 */
+    createEffect(
+      () => [props.virtual, val(rowKeys), val(columnKeys)] as const,
+      ([virtual]) =>
+        untrack(() => {
+          if (virtual) {
+            requestIdle()
+            return
           }
+          updateTarget()
+          while (buildOne()) {}
+          reconcileOrdinary()
+          publishCoverage()
         }),
-      })
-
-    /**
-     * 渲染一个表头，虚拟模式下由当前列几何承担布局。
-     */
-    const renderHeader = (columnKey: PropertyKey) => {
-      /** 挂载后的实际单元格，由当前条目负责注销。 */
-      let cellElement: HTMLElement
-      onMount(() => registerCell(cellElement, columnKey))
-      onCleanup(() => unregisterCell(cellElement))
-      /** 分配宽度的标量屏障，值未变时不重发样式。 */
-      const measuredWidth = state(() => props.virtual ? getColumnWidth(columnKey) : undefined)
-      /**
-       * 渲染当前列表头，未提供渲染器时显示列身份。
-       */
-      const renderHeaderContent = () => {
-        const renderHead = props.renderParts?.tableHead?.[columnKey] as ((key: PropertyKey) => JSXable) | undefined
-        return renderHead?.(columnKey) ?? columnKey
-      }
-      return <Piv as="th" domRef={element => { cellElement = element }} shadowProps={bindCellStyle(columnKey, undefined, undefined,
-        () => val(measuredWidth))}>
-        {renderHeaderContent()}
-      </Piv>
-    }
-
-    /**
-     * 渲染原始行与列对应的单元格，窗口变化时保留原行号与列身份。
-     */
-    const renderCell = (row: TableDataRow, index: () => number, column: () => { key: PropertyKey; selectable: boolean }) => {
-      const columnKey = untrack(column).key
-      /** 挂载后的实际单元格，由当前条目负责注销。 */
-      let cellElement: HTMLElement
-      onMount(() => registerCell(cellElement, columnKey, row))
-      onCleanup(() => unregisterCell(cellElement))
-      /**
-       * 读取原始记录的绝对行号，虚拟窗口移动不改变该结果。
-       */
-      const getRowIndex = () => props.virtual ? val(rowIndexByKey).get(props.virtual.rowKey(row))! : index()
-      /** 分配宽度的标量屏障，值未变时不重发样式。 */
-      const measuredWidth = state(() => props.virtual ? getColumnWidth(columnKey) : undefined)
-      /** 分配高度的标量屏障，值未变时不重发样式。 */
-      const measuredHeight = state(() => props.virtual ? getRowHeight(row) : undefined)
-      /** 当前列条目是否允许选择。 */
-      const canSelect = () => column().selectable
-      const cellClickable = clickable({ onClick: () => { props.onCellSelect?.({ row, rowIndex: getRowIndex(), columnKey }) } })
-      /** 当前格是否对应调用方持有的选择。 */
-      const isSelected = state(() => {
-        const current = val(props.cellSelection)
-        return current?.rowIndex === getRowIndex() && current.columnKey === columnKey
-      })
-      /** 当前列是否提供强度表达。 */
-      const hasIntensity = state(() => !!props.cellIntensity?.[columnKey])
-      /** 当前格的原生提示。 */
-      const title = state(() => props.cellTitle?.[columnKey]?.(row, getRowIndex()))
-      /**
-       * 用原始值、记录和绝对行号渲染当前格内容。
-       */
-      const renderCellContent = () => {
-        const renderer = props.renderParts?.tableCell?.[columnKey] as
-          ((value: unknown, key: PropertyKey, row: TableDataRow, index: number) => JSXable) | undefined
-        return renderer?.(row[columnKey], columnKey, row, getRowIndex()) ?? (row[columnKey] as JSXable)
-      }
-      return <Piv as="td" class={props.virtual ? 'Table-virtual-cell' : undefined}
-        domRef={element => { cellElement = element }}
-        is={canSelect() ? cellClickable : undefined}
-        shadowProps={bindCellStyle(columnKey, () => props.cellIntensity?.[columnKey]?.(row, getRowIndex()),
-          () => val(measuredHeight),
-          () => val(measuredWidth))}
-        htmlProps={{
-          'attr:title': title,
-          'data-intensity': hasIntensity,
-          'attr:aria-label': state(() => canSelect() ? props.cellAriaLabel?.[columnKey]?.(row, getRowIndex()) : undefined),
-          'attr:aria-current': state(() => canSelect() ? String(val(isSelected)) : undefined),
-        }}>
-        {props.virtual
-          ? <Piv class="Table-allocation"><Piv class="Table-natural-content">{renderCellContent()}</Piv></Piv>
-          : renderCellContent()}
-      </Piv>
-    }
+    )
 
     return (
-      <Piv shadowProps={props} class={name} domRef={element => { root.set(element) }}
-        on={{ scroll: ({ element }) => { if (props.virtual) scheduleViewportUpdate(element) } }}>
-        <Piv as="table" shadowProps={tableWindowStyle}>
-          <Piv as="thead">
-            <Piv as="tr">
-              <For each={visibleColumns} keyed={column => column.key}>{(column, index) => <>
-                {renderHeader(untrack(column).key)}
-                <Show when={index() === 0 && props.virtual && getWindowColumnStart() > 0}>
-                  <Piv as="th" class="Table-column-spacer" htmlProps={{ colSpan: getWindowColumnStart(), 'aria-hidden': 'true' }}
-                    shadowProps={bindCellStyle('', undefined, undefined, () => getColumnOffset(1 + getWindowColumnStart()) - getColumnOffset(1))} />
-                </Show>
-              </>}</For>
-              <Show when={props.virtual && getWindowColumnEnd() < val(columnKeys).length - 1}>
-                <Piv as="th" class="Table-column-spacer" htmlProps={{ colSpan: val(columnKeys).length - 1 - getWindowColumnEnd(), 'aria-hidden': 'true' }}
-                  shadowProps={bindCellStyle('', undefined, undefined, () => getColumnOffset(val(columnKeys).length) - getColumnOffset(1 + getWindowColumnEnd()))} />
-              </Show>
-            </Piv>
+      <Piv
+        shadowProps={props}
+        class={name}
+        domRef={element => {
+          root.set(element)
+        }}
+        on={{
+          scroll: ({ element }) => {
+            if (props.virtual) notifyScroll(element)
+          },
+          scrollend: requestIdle,
+          focusout: requestIdle,
+        }}
+      >
+        <Piv
+          class="Table-grid"
+          shadowProps={$gridStyle}
+          htmlProps={{
+            'role': 'table',
+            'aria-rowcount': state(() => val(props.data).length + 1),
+            'aria-colcount': state(() => val(columnKeys).length),
+          }}
+        >
+          <Piv class="Table-header" htmlProps={{ 'role': 'row', 'aria-rowindex': 1 }}>
+            <For each={liveHeaders} keyed={key => key}>
+              {key => renderHeader(untrack(key))}
+            </For>
           </Piv>
-          <Piv as="tbody">
-            <Show when={props.virtual && getWindowRowStart() > 0}>
-              <Piv as="tr" class="Table-spacer" htmlProps={{ 'aria-hidden': 'true' }}>
-                <Piv as="td" htmlProps={{ colSpan: val(columnKeys).length }}
-                  shadowProps={bindCellStyle('', undefined, () => getRowOffset(getWindowRowStart()))} />
-              </Piv>
-            </Show>
-            <For each={visibleRows}>
-              {(row, index) => (
-                <Piv as="tr">
-                  <For each={visibleColumns} keyed={column => column.key}>{(column, columnIndex) => <>
-                    {renderCell(row, index, column)}
-                    <Show when={columnIndex() === 0 && props.virtual && getWindowColumnStart() > 0}>
-                      <Piv as="td" class="Table-column-spacer" htmlProps={{ colSpan: getWindowColumnStart(), 'aria-hidden': 'true' }}
-                        shadowProps={bindCellStyle('', undefined, undefined, () => getColumnOffset(1 + getWindowColumnStart()) - getColumnOffset(1))} />
-                    </Show>
-                  </>}</For>
-                  <Show when={props.virtual && getWindowColumnEnd() < val(columnKeys).length - 1}>
-                    <Piv as="td" class="Table-column-spacer" htmlProps={{ colSpan: val(columnKeys).length - 1 - getWindowColumnEnd(), 'aria-hidden': 'true' }}
-                      shadowProps={bindCellStyle('', undefined, undefined, () => getColumnOffset(val(columnKeys).length) - getColumnOffset(1 + getWindowColumnEnd()))} />
-                  </Show>
+          <Piv class="Table-body" htmlProps={{ role: 'rowgroup' }}>
+            <For each={liveRows}>
+              {entry => (
+                <Piv
+                  class="Table-row"
+                  htmlProps={{
+                    'role': 'row',
+                    'data-row-key': entry.key,
+                    'aria-rowindex': state(() => val(entry.index) + 2),
+                  }}
+                >
+                  <For
+                    each={state(() => val(entry.columns).filter(key => val(columnIndexByKey).has(key)))}
+                    keyed={key => key}
+                  >
+                    {key => renderCell(entry, untrack(key))}
+                  </For>
                 </Piv>
               )}
             </For>
-            <Show when={props.virtual && getWindowRowEnd() < val(props.data).length}>
-              <Piv as="tr" class="Table-spacer" htmlProps={{ 'aria-hidden': 'true' }}>
-                <Piv as="td" htmlProps={{ colSpan: val(columnKeys).length }}
-                  shadowProps={bindCellStyle('', undefined, () => getRowOffset(val(props.data).length) - getRowOffset(getWindowRowEnd()))} />
-              </Piv>
-            </Show>
           </Piv>
         </Piv>
       </Piv>
@@ -799,15 +885,5 @@ const tableComponent: KitComponent<{
   },
 )
 
-/**
- * 公开记录表格，保留行、列、内容渲染器及 ref 的关联。
- */
+/** 公开入口保留记录、字段及实例控制的泛型关系。 */
 export const Table: TableComponent = tableComponent as TableComponent
-
-/**
- * 从第一行对象读取列 key。
- * Table 只把对象字段当作列来源，不在这里引入独立列配置系统。
- */
-function pickTableColumnKeys<Row>(data: Row[]) {
-  return Object.keys(data[0] ?? {}) as Array<keyof Row & string>
-}

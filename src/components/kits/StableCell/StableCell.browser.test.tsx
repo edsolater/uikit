@@ -1,0 +1,232 @@
+/**
+ * StableCell 独立尺寸能力的浏览器验收。
+ *
+ * 直接验证实际占位、空间过渡和历史恢复，不借 Table 隐藏未接通的能力。
+ *
+ * 布局集成由 Table 的测试另行覆盖。
+ */
+import { afterEach, beforeEach, expect, test } from 'vitest'
+import { createState, flush, render, val } from '@/foundation'
+import { cssRoot } from '@/style-system'
+import { StableCell } from './StableCell'
+import { createStableCellMemory } from './stableCellMemory'
+import { getElementSizeMemory } from '@/capabilities/sizeMemory/sizeMemory'
+import { createIndexedDBStore } from '@/capabilities/IndexedDB/createIndexedDBStore'
+import '@/css/all-base.css'
+
+/** 当前测试的挂载宿主。 */
+let host: HTMLElement
+/** 当前根的清理动作。 */
+let dispose: (() => void) | undefined
+/** 样式挂载点。 */
+let style: HTMLStyleElement
+beforeEach(() => {
+  host = document.body.appendChild(document.createElement('main'))
+  style = document.head.appendChild(document.createElement('style'))
+  style.id = 'css-root'
+  cssRoot.mount()
+})
+afterEach(() => {
+  dispose?.()
+  host.remove()
+  style.remove()
+})
+
+test('独立内容增高及收缩时真实空间平滑变化且最终完整显示', async () => {
+  /** 当前自然内容高度。 */
+  const $contentHeight = createState(20)
+  /** 本测试独立布局作用域。 */
+  const key = crypto.randomUUID()
+  dispose = render(
+    () => (
+      <StableCell identity={{ widthKey: 'value', source: 'item' }} scope={{ width: key + '-w', height: key + '-h' }}>
+        <div style={{ height: String(val($contentHeight)) + 'px' }}>内容</div>
+      </StableCell>
+    ),
+    host,
+  )
+  /** 真实占位外框。 */
+  const cell = host.querySelector<HTMLElement>('.StableCell')!
+  await expect.poll(() => Math.round(cell.getBoundingClientRect().height)).toBe(20)
+  $contentHeight.set(100)
+  flush()
+  /** 整段空间过渡的采样。 */
+  const heights: number[] = []
+  for (let frame = 0; frame < 30; frame++) {
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+    heights.push(cell.getBoundingClientRect().height)
+  }
+  expect(heights.some(height => height > 21 && height < 99)).toBe(true)
+  await expect.poll(() => Math.round(cell.getBoundingClientRect().height)).toBe(100)
+  expect(getComputedStyle(cell).transform).toBe('none')
+  $contentHeight.set(20)
+  flush()
+  await expect.poll(() => Math.round(cell.getBoundingClientRect().height)).toBe(20)
+  expect(host.querySelector('.StableCell')).toBe(cell)
+})
+
+test('块级无文字 Canvas 仍贡献固有宽度，百分比 Canvas 跟随分配宽度', async () => {
+  /** 分配宽度不作为自然尺寸记录。 */
+  host.style.width = '200px'
+  /** 本例独立作用域。 */
+  const key = crypto.randomUUID()
+  /** 直接读取固有尺寸结果，不以显示外框冒充记忆。 */
+  const memory = createStableCellMemory()
+  dispose = render(
+    () => (
+      <StableCell
+        memory={memory}
+        identity={{ widthKey: 'value', source: 'item' }}
+        scope={{ width: key + '-w', height: key + '-h' }}
+      >
+        <canvas width={400} height={40} style={{ display: 'block' }} />
+        <canvas width={400} height={40} style={{ display: 'block', width: '100%' }} />
+      </StableCell>
+    ),
+    host,
+  )
+  await expect.poll(() => memory.read(['value'], []).widths[0]).toBe(400)
+  expect(host.querySelectorAll('canvas')[1]!.getBoundingClientRect().width).toBe(200)
+  memory.dispose()
+})
+
+test('过渡期间内容再次变化后仍回到自然尺寸，后续变化继续平滑', async () => {
+  const $contentHeight = createState(20)
+  const key = crypto.randomUUID()
+  dispose = render(
+    () => (
+      <StableCell identity={{ widthKey: 'value', source: 'item' }} scope={{ width: key + '-w', height: key + '-h' }}>
+        <div style={{ height: String(val($contentHeight)) + 'px' }}>{String(val($contentHeight))}</div>
+      </StableCell>
+    ),
+    host,
+  )
+  const cell = host.querySelector<HTMLElement>('.StableCell')!
+  await expect.poll(() => Math.round(cell.getBoundingClientRect().height)).toBe(20)
+  $contentHeight.set(100)
+  flush()
+  await new Promise<void>(resolve => setTimeout(resolve, 60))
+  $contentHeight.set(150)
+  flush()
+  await expect.poll(() => Math.round(cell.getBoundingClientRect().height), { timeout: 2000 }).toBe(150)
+  await new Promise<void>(resolve => setTimeout(resolve, 250))
+  $contentHeight.set(40)
+  flush()
+  const heights: number[] = []
+  for (let frame = 0; frame < 30; frame++) {
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+    heights.push(cell.getBoundingClientRect().height)
+  }
+  expect(heights.some(height => height > 41 && height < 149)).toBe(true)
+  expect(Math.round(heights.at(-1)!)).toBe(40)
+})
+
+test('分配宽度不变时文字变化仍更新自然宽度记录', async () => {
+  host.style.width = '500px'
+  const key = crypto.randomUUID()
+  const text = createState('短')
+  const memory = createStableCellMemory()
+  dispose = render(
+    () => (
+      <StableCell
+        memory={memory}
+        identity={{ widthKey: 'value', source: 'item' }}
+        scope={{ width: key + '-w', height: key + '-h' }}
+      >
+        {val(text)}
+      </StableCell>
+    ),
+    host,
+  )
+  await expect.poll(() => memory.measured).toBe(true)
+  const before = memory.read(['value'], []).widths[0]
+  text.set('这是一段明显比原来更长的内容，用于验证自然宽度更新')
+  flush()
+  await expect.poll(() => memory.read(['value'], []).widths[0]).toBeGreaterThan(before + 50)
+  expect(host.querySelector<HTMLElement>('.StableCell')!.getBoundingClientRect().width).toBe(500)
+  memory.dispose()
+})
+
+test('独立加载占位消费已有内存历史，实测优先于迟到恢复', async () => {
+  /** 本测试对应的布局作用域。 */
+  const key = crypto.randomUUID()
+  /** 已有历史的底层记录。 */
+  const width = getElementSizeMemory(key + '-w')
+  /** 已有历史的高度记录。 */
+  const height = getElementSizeMemory(key + '-h')
+  await Promise.all([width.loaded, height.loaded])
+  width.remember(JSON.stringify(['value', 'item']), 140)
+  height.remember(JSON.stringify(['item', 'value', '140']), 90)
+  /** 加载阶段暂时没有可测真实内容。 */
+  const ready = createState(false)
+  dispose = render(
+    () => (
+      <StableCell
+        identity={{ widthKey: 'value', source: 'item' }}
+        scope={{ width: key + '-w', height: key + '-h' }}
+        ready={ready}
+      >
+        <div style={{ height: '30px' }}>内容</div>
+      </StableCell>
+    ),
+    host,
+  )
+  /** 独立实例必须消费记录形成占位。 */
+  const cell = host.querySelector<HTMLElement>('.StableCell')!
+  await expect.poll(() => Math.round(cell.getBoundingClientRect().height)).toBe(90)
+  ready.set(true)
+  flush()
+  const transitionHeights: number[] = []
+  for (let frame = 0; frame < 30; frame++) {
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+    transitionHeights.push(cell.getBoundingClientRect().height)
+  }
+  expect(transitionHeights.some(value => value > 31 && value < 89)).toBe(true)
+  await expect.poll(() => Math.round(cell.getBoundingClientRect().height)).toBe(30)
+  expect(getComputedStyle(cell).width).toBe(getComputedStyle(host).width)
+  height.restore({ [JSON.stringify(['item', 'value', '140'])]: 200 })
+  expect(height.sizes[JSON.stringify(['item', 'value', '140'])]).not.toBe(200)
+})
+
+test('未知项只用显式同类样本估计，分配宽度决定高度记录有效性', async () => {
+  /** 独立尺寸控制器及作用域。 */
+  const key = crypto.randomUUID()
+  /** 已有宽度样本。 */
+  const widths = getElementSizeMemory(key + '-w')
+  /** 已有宽度条件对应的高度样本。 */
+  const heights = getElementSizeMemory(key + '-h')
+  await Promise.all([widths.loaded, heights.loaded])
+  widths.remember(JSON.stringify(['wide', 'sample']), 400)
+  widths.remember(JSON.stringify(['small', 'sample']), 100)
+  heights.remember(JSON.stringify(['item', 'wide', '80']), 120)
+  /** 消费记录并执行估计的唯一能力。 */
+  const memory = createStableCellMemory()
+  memory.use({ width: key + '-w', height: key + '-h' })
+  expect(memory.read(['wide', 'new', 'small'], [], { groups: ['large', 'small', 'small'] }).widths).toEqual([
+    400, 100, 100,
+  ])
+  expect(memory.read(['wide'], ['item'], { allocateWidths: () => [80] }).heights).toEqual([120])
+  memory.dispose()
+})
+
+test('迟到 IndexedDB 历史按最新身份过滤，不恢复已退出来源的尺寸贡献', async () => {
+  /** 尚未建立页面尺寸对象的新作用域。 */
+  const key = crypto.randomUUID()
+  /** 真实持久记录，最大项属于已经退出的来源。 */
+  const store = createIndexedDBStore<Record<string, number>>('uikit-element-size-memory', 'sizes')
+  await store.setItem([key + '-w', 0], {
+    [JSON.stringify(['value', 'removed'])]: 900,
+    [JSON.stringify(['value', 'live'])]: 100,
+  })
+  /** 恢复完成信号，来源筛选必须先于异步恢复。 */
+  let restored!: () => void
+  const done = new Promise<void>(resolve => {
+    restored = resolve
+  })
+  const memory = createStableCellMemory(() => restored())
+  memory.use({ width: key + '-w', height: key + '-h' })
+  memory.retain(new Set(['value']), new Set(), new Set(['live']))
+  await done
+  expect(memory.read(['value'], []).widths).toEqual([100])
+  memory.dispose()
+})

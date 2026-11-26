@@ -1,60 +1,114 @@
 /**
- * Table 的表格与单元格样式。
+ * Table 的 Grid 行列、固定区域和业务着色。
  *
- * 负责横向滚动、紧凑密度、列宽与单元格强度表达。
+ * 完整轨道承担滚动空间，单元格内容由 StableCell 管理。
  *
- * 行内容和比例计算继续由调用方提供。
+ * 布局和吸附状态留在 CSS，不随每次滚动更新样式。
  */
 import {
   rules,
   stateCondition,
   token,
   createJSSContent,
-  surfaceColorTheme as surfaceColor,
   contentColorTheme as contentColor,
-  accentColorTheme as brandColor,
+  accentColorTheme,
   lineColor,
-  colorMix,
   whenStuck,
+  surfaceColorTheme,
+  colorMix,
 } from '@/style-system'
 import { joinTokens } from '@/style-system/pieces/token-factory/list'
 import type { Source } from '@/foundation'
 import type { StyleConfig } from '../../tools/styleConfig'
 import { componentName } from './Table.prop'
 
-/** 表格唯一的样式配置入口，列映射的字段可独立保持动态来源。 */
+/** 表格唯一的公开样式配置。 */
 export interface TableStyleConfig<ColumnKey extends PropertyKey = PropertyKey> {
-  /** 紧凑显示，正文保持单行并缩小内边距。 */
+  /** 缩小空间并保持单行。 */
   $compact?: boolean
-  /** 覆盖表格单元格内边距。 */
+  /** 统一单元格内边距。 */
   $cellPadding?: string
-  /** 各列首选宽度，省略时由原生表格布局决定。 */
+  /** 逐列首选宽度。 */
   $columnWidths?: Partial<Record<ColumnKey, Source<string | undefined>>>
-  /** 各列最小宽度，单位为 CSS px。 */
+  /** 逐列最小宽度，单位 CSS px。 */
   $columnMinWidths?: Partial<Record<ColumnKey, Source<number | undefined>>>
-  /** 固定表头；在表格自己的纵向滚动范围内生效。 */
+  /** 固定纵向表头。 */
   $stickyHeader?: boolean
-  /** 固定第一列；在表格自己的横向滚动范围内生效。 */
+  /** 固定横向首列。 */
   $stickyFirstColumn?: boolean
-  /** 限制表格滚动容器的高度。 */
+  /** 滚动宿主最大高度。 */
   $maxHeight?: string
 }
 
-/** 根作用域只解释整张表格的显示密度。 */
-type TableRootStyleConfig = Pick<TableStyleConfig, '$compact' | '$cellPadding' | '$stickyHeader' | '$stickyFirstColumn' | '$maxHeight'>
+/** 根配置只影响统一密度和固定区域。 */
+type TableRootStyleConfig = Pick<
+  TableStyleConfig,
+  '$compact' | '$cellPadding' | '$stickyHeader' | '$stickyFirstColumn' | '$maxHeight'
+>
 
-/** 内部单元格绑定的标量来源，不是第二个组件 Props 入口。 */
+/** 当前格的布局和着色贡献。 */
 interface TableCellStyleConfig {
+  /** 完整 Grid 列号。 */
+  $column: number
+  /** 完整 Grid 行号。 */
+  $row: number
+  /** 首选宽度。 */
   $width?: string
+  /** 最小宽度。 */
   $minWidth?: number
+  /** 业务强度。 */
   $intensity?: number | null
-  $contentHeight?: number
 }
 
-/** 在组件根提交密度差异，所有单元格继承同一份默认或覆盖。 */
+/** 整表完整轨道。 */
+interface TableWindowStyleConfig {
+  /** 完整列轨道。 */
+  $columns: string
+  /** 完整行轨道。 */
+  $rows: string
+}
+
+/** 根选择器只匹配当前 Table，不穿透嵌套表格。 */
+const address = '.' + componentName
+/** 表头和首列蒙层的实例颜色来源。 */
+const surfaceColor = token(surfaceColorTheme, { name: 'table-surface-color', address })
+/** 完整列轨道。 */
+const tableColumns = token('none', { name: 'table-columns', address })
+/** 完整行轨道。 */
+const tableRows = token('none', { name: 'table-rows', address })
+/** 单元格默认空间。 */
+export const tableCellPadding = token('12px', { name: 'table-cell-padding', address })
+/** 正文换行规则。 */
+export const tableCellWhiteSpace = token('normal', { name: 'table-cell-white-space', address })
+/** 正文字号。 */
+export const tableCellFontSize = token('inherit', { name: 'table-cell-font-size', address })
+/** 首选宽度。 */
+export const tableColumnWidth = token('auto', { name: 'table-column-width', address })
+/** 最小宽度。 */
+export const tableColumnMinWidth = token('0px', { name: 'table-column-min-width', address })
+/** 强度数值。 */
+export const tableCellIntensity = token(0, { name: 'table-cell-intensity', address })
+/** 单格完整列号。 */
+const cellColumn = token(1, { name: 'table-cell-column', address })
+/** 单格完整行号。 */
+const cellRow = token(1, { name: 'table-cell-row', address })
+/** 滚动宿主上限。 */
+const maxHeight = token('none', { name: 'table-max-height', address })
+/** 表头固定开关。 */
+const headerPosition = token('relative', { name: 'table-header-position', address })
+/** 表头固定上边缘。 */
+const headerTop = token('auto', { name: 'table-header-top', address })
+/** 首列固定开关。 */
+const firstPosition = token('relative', { name: 'table-first-position', address })
+/** 首列固定左边缘。 */
+const firstLeft = token('auto', { name: 'table-first-left', address })
+/** 交叉格固定开关。 */
+const cornerPosition = token('relative', { name: 'table-corner-position', address })
+
+/** 根样式解释，不读取滚动位置。 */
 export const tableStyleConfig = {
   /**
-   * 紧凑模式缩小单元格空间并保持正文单行，关闭时沿用 Token 默认。
+   * 紧凑显示时统一收小内容空间。
    */
   $compact: value => {
     if (value) {
@@ -63,181 +117,203 @@ export const tableStyleConfig = {
       tableCellFontSize.set('13px')
     }
   },
-  /** 设置各单元格共享的内边距。 */
+  /**
+   * 覆盖统一空间。
+   */
   $cellPadding: value => tableCellPadding.set(value),
   /**
-   * 让表头在表格纵向滚动时保持可见。
+   * 启用表头固定。
    */
   $stickyHeader: value => {
-    if (value) { tableHeaderPosition.set('sticky'); tableHeaderTop.set('0px'); tableCornerPosition.set('sticky') }
+    if (value) {
+      headerPosition.set('sticky')
+      headerTop.set('0px')
+      cornerPosition.set('sticky')
+    }
   },
   /**
-   * 让第一列在表格横向滚动时保持可见并遮挡其后内容。
+   * 启用首列固定。
    */
   $stickyFirstColumn: value => {
-    if (value) { tableFirstPosition.set('sticky'); tableFirstLeft.set('0px'); tableFirstSurfaceOpacity.set(1); tableCornerPosition.set('sticky') }
+    if (value) {
+      firstPosition.set('sticky')
+      firstLeft.set('0px')
+      cornerPosition.set('sticky')
+    }
   },
   /**
-   * 设置表格自身滚动范围的最大高度。
+   * 限制宿主高度。
    */
-  $maxHeight: value => tableMaxHeight.set(value),
+  $maxHeight: value => maxHeight.set(value),
 } satisfies StyleConfig<TableRootStyleConfig>
 
-/** 每个表头或单元格只收集自身列配置及强度来源。 */
+/** 单格标量绑定，不接管 StableCell 自然内容。 */
 export const tableCellStyleConfig = {
   /**
-   * 覆盖当前单元格的首选宽度。
+   * 完整列索引。
+   */
+  $column: value => cellColumn.set(value),
+  /**
+   * 完整行索引。
+   */
+  $row: value => cellRow.set(value),
+  /**
+   * 首选宽度。
    */
   $width: value => tableColumnWidth.set(value),
   /**
-   * 把当前列的最小宽度转换为 CSS 长度。
+   * 最小宽度。
    */
-  $minWidth: value => tableColumnMinWidth.set(`${value}px`),
+  $minWidth: value => tableColumnMinWidth.set(String(value) + 'px'),
   /**
-   * 将业务比例交给当前单元格的着色表达式。
+   * 强度数值。
    */
   $intensity: value => tableCellIntensity.set(value ?? 0),
-  /** 为延迟挂载内容保留稳定高度。 */
-  $contentHeight: value => tableCellHeight.set(`${value}px`),
 } satisfies StyleConfig<TableCellStyleConfig>
 
-/** 列窗口的表格宽度与布局配置。 */
-interface TableWindowStyleConfig { $width?: number; $fixed?: boolean }
-/** 列窗口将完整表宽和固定布局交给原生表格。 */
+/** 完整轨道只在几何发布时变化。 */
 export const tableWindowStyleConfig = {
-  $width: (value: number) => tableWindowWidth.set(`${value}px`),
-  $fixed: (value: boolean) => { if (value) { tableWindowLayout.set('fixed'); tableOverflowAnchor.set('none') } },
+  /**
+   * 解释列轨道。
+   */
+  $columns: value => tableColumns.set(value),
+  /**
+   * 解释行轨道。
+   */
+  $rows: value => tableRows.set(value),
 } satisfies StyleConfig<TableWindowStyleConfig>
 
-const tableAddress = `.${componentName}`
-const tableWindowWidth = token('100%', { name: 'table-window-width', address: tableAddress })
-const tableWindowLayout = token('auto', { name: 'table-window-layout', address: tableAddress })
-const tableOverflowAnchor = token('auto', { name: 'table-overflow-anchor', address: tableAddress })
-/** 滚动容器与固定区域的默认值，启用时由本实例覆盖。 */
-const tableMaxHeight = token('none', { name: 'table-max-height', address: tableAddress })
-const tableHeaderPosition = token('static', { name: 'table-header-position', address: tableAddress })
-const tableCornerPosition = token('static', { name: 'table-corner-position', address: tableAddress })
-const tableHeaderTop = token('auto', { name: 'table-header-top', address: tableAddress })
-const tableFirstPosition = token('static', { name: 'table-first-position', address: tableAddress })
-const tableFirstLeft = token('auto', { name: 'table-first-left', address: tableAddress })
-const tableFirstSurfaceOpacity = token(0, { name: 'table-first-surface-opacity', address: tableAddress })
-/** 原生表格布局决定的缺省列宽，内部节点按列覆盖。 */
-export const tableColumnWidth = token('auto', {
-  name: 'table-column-width',
-  address: tableAddress,
-})
-/** 缺省不额外限制列的最小宽度。 */
-export const tableColumnMinWidth = token('0px', {
-  name: 'table-column-min-width',
-  address: tableAddress,
-})
-const tableCellHeight = token('auto', { name: 'table-cell-height', address: tableAddress })
-/** 表格单元格的默认空间与文字密度。 */
-export const tableCellPadding = token('12px', {
-  name: 'table-cell-padding',
-  address: tableAddress,
-})
-export const tableCellWhiteSpace = token('normal', {
-  name: 'table-cell-white-space',
-  address: tableAddress,
-})
-export const tableCellFontSize = token('inherit', {
-  name: 'table-cell-font-size',
-  address: tableAddress,
-})
-/** 无业务比例时采用最低着色强度。 */
-export const tableCellIntensity = token(0, {
-  name: 'table-cell-intensity',
-  address: tableAddress,
-})
-
+/** 正文格选择器。 */
+const bodyCell = address + ' > .Table-grid > .Table-body > .Table-row > .Table-cell'
+/** 表头格选择器。 */
+const headCell = address + ' > .Table-grid > .Table-header > .Table-header-cell'
+/** 第一列按完整列身份判定，与挂载顺序无关。 */
+const firstColumn = stateCondition('&[aria-colindex="1"]')
+/** 强度状态。 */
+const hasIntensity = stateCondition('&[data-intensity="true"]')
+/** 单元格业务着色。 */
 const intensityColor = createJSSContent(
-  resolve =>
-    `rgb(from ${resolve(brandColor)} r g b / calc(0.04 + ${resolve(tableCellIntensity)} * 0.23))`,
-  [brandColor, tableCellIntensity],
+  resolve => 'rgb(from ' + resolve(accentColorTheme) + ' r g b / calc(0.04 + ' + resolve(tableCellIntensity) + ' * 0.23))',
+  [accentColorTheme, tableCellIntensity],
 )
+/** 普通格透明，只有声明强度时着色。 */
+const background = token('transparent', {
+  name: 'table-cell-background',
+  address: headCell + ',' + bodyCell,
+  state: [[hasIntensity, intensityColor]],
+})
+/** 有强度时强调数值。 */
+const weight = token('normal', { name: 'table-cell-font-weight', state: [[hasIntensity, '650']] })
+/** 首列固定位置。 */
+const bodyPosition = token('relative', { name: 'table-body-position', state: [[firstColumn, firstPosition]] })
+/** 首列固定边缘。 */
+const bodyLeft = token('auto', { name: 'table-body-left', state: [[firstColumn, firstLeft]] })
+/** 首列层级。 */
+const bodyLayer = token('auto', { name: 'table-body-layer', state: [[firstColumn, 1]] })
+/** 首列强度已在叠层中表达，不在底色重复叠加。 */
+const bodyColor = token(background, { name: 'table-body-background-color', state: [[firstColumn, 'transparent']] })
+/** 只有首列参与横向吸附查询，普通格不创建无用途的 scroll-state 容器。 */
+const bodyContainer = token('normal', { name: 'table-body-container-type', state: [[firstColumn, 'scroll-state']] })
+/** 表头交叉格固定。 */
+const effectiveHeaderPosition = token(headerPosition, {
+  name: 'table-effective-header-position',
+  state: [[firstColumn, cornerPosition]],
+})
+/** 表头交叉格横向固定。 */
+const headerLeft = token('auto', { name: 'table-effective-header-left', state: [[firstColumn, firstLeft]] })
+/** 表头交叉格最高层。 */
+const headerLayer = token(2, { name: 'table-header-layer', state: [[firstColumn, 3]] })
+/** 交叉格拥有两个具名吸附作用域。 */
+const headerContainer = token('table-sticky-header', {
+  name: 'table-header-container-name',
+  state: [[firstColumn, 'table-sticky-header table-sticky-first']],
+})
 
-rules(tableAddress, { 'overflow': 'auto', 'max-height': tableMaxHeight })
-rules(`${tableAddress} > table`, {
-  'width': tableWindowWidth,
-  'table-layout': tableWindowLayout,
-  'overflow-anchor': tableOverflowAnchor,
-  'border-collapse': 'collapse',
-  'background': surfaceColor,
+rules(address, { 'overflow': 'auto', 'max-height': maxHeight, 'overflow-anchor': 'none' })
+rules(address + ' > .Table-grid', {
+  'display': 'grid',
+  'grid-template-columns': tableColumns,
+  'grid-template-rows': tableRows,
+  'min-width': '100%',
+  'width': 'max-content',
+  'background': 'transparent',
   'color': contentColor,
 })
-
-const virtualCell = stateCondition('&.Table-virtual-cell')
-const effectivePadding = token(tableCellPadding, { name: 'table-effective-padding', address: `${tableAddress} > table > :is(thead,tbody) > tr > :is(th,td)`, state: [[virtualCell, '0']] })
-const effectiveBorder = token(joinTokens(['1px', 'solid', lineColor(contentColor)], 'in-sequence'), { name: 'table-effective-border', address: `${tableAddress} > table > :is(thead,tbody) > tr > :is(th,td)`, state: [[virtualCell, '0']] })
-rules(`${tableAddress} > table > :is(thead,tbody) > tr > :is(th,td)`, {
-  'padding': effectivePadding,
+rules(
+  address + ' > .Table-grid > :is(.Table-header,.Table-body), ' + address + ' > .Table-grid > .Table-body > .Table-row',
+  { display: 'contents' },
+)
+rules(headCell + ',' + bodyCell, {
+  'grid-column': cellColumn,
+  'grid-row': cellRow,
+  'padding': tableCellPadding,
   'white-space': tableCellWhiteSpace,
   'font-size': tableCellFontSize,
   'min-width': tableColumnMinWidth,
-  'height': tableCellHeight,
   'width': tableColumnWidth,
-  'border-bottom': effectiveBorder,
+  'border-bottom': joinTokens(['1px', 'solid', lineColor(contentColor)], 'in-sequence'),
   'text-align': 'left',
-  'vertical-align': 'top',
+  'align-self': 'stretch',
+  'overflow-clip-margin': '8px',
 })
-/** 虚拟格以固定分配壳隔离自然内容，几何更新前不推动表格行。 */
-rules(`${tableAddress} .Table-allocation`, {
-  'box-sizing': 'border-box', height: tableCellHeight, padding: tableCellPadding,
-  'border-bottom': joinTokens(['1px', 'solid', lineColor(contentColor)], 'in-sequence'), overflow: 'clip',
+rules(headCell, {
+  'position': effectiveHeaderPosition,
+  'top': headerTop,
+  'left': headerLeft,
+  'z-index': headerLayer,
+  'background': 'transparent',
+  'font-weight': 'bold',
+  'white-space': 'nowrap',
+  'container-type': 'scroll-state',
+  'container-name': headerContainer,
 })
-rules(`${tableAddress} .Table-natural-content`, { display: 'flow-root' })
-/** 行窗口占位只承担未挂载行的滚动长度。 */
-rules(`${tableAddress} > table > tbody > tr.Table-spacer > td`, { padding: '0', border: '0' })
-/** 列窗口占位不承担单元格内容、边框或固定行为。 */
-rules(`${tableAddress} > table > :is(thead,tbody) > tr > .Table-column-spacer`, { padding: '0', border: '0', 'min-width': '0' })
-
-const firstCell = stateCondition('&:first-child')
-/** 首个表头同时参与两个方向的固定，其余表头只固定纵向。 */
-const headerPosition = token(tableHeaderPosition, { name: 'table-effective-header-position', state: [[firstCell, tableCornerPosition]] })
-const headerLeft = token('auto', { name: 'table-effective-header-left', state: [[firstCell, tableFirstLeft]] })
-const headerLayer = token(2, { name: 'table-header-layer', state: [[firstCell, 3]] })
-const headerContainerName = token('table-sticky-header', { name: 'table-header-container-name', state: [[firstCell, 'table-sticky-header table-sticky-first']] })
-rules(`${tableAddress} > table > thead > tr > th:not(.Table-column-spacer)`, {
-  'background': colorMix([contentColor, 0.04], surfaceColor), 'white-space': 'nowrap',
-  'position': headerPosition, 'top': tableHeaderTop, 'left': headerLeft, 'z-index': headerLayer,
-  'container-type': 'scroll-state', 'container-name': headerContainerName,
-})
-const intensity = stateCondition('&[data-intensity="true"]')
-const background = token('transparent', {
-  name: 'table-cell-background',
-  state: [[intensity, intensityColor]],
-})
-const weight = token('normal', {
-  name: 'table-cell-font-weight',
-  state: [[intensity, '650']],
-})
-const color = token('inherit', {
-  name: 'table-cell-color',
-  state: [[intensity, contentColor]],
-})
-/** 首列叠加原强度颜色与可选实底，固定时仍保留业务着色。 */
-const firstBackground = createJSSContent(
-  resolve => `linear-gradient(${resolve(background)}, ${resolve(background)}), linear-gradient(rgb(from ${resolve(surfaceColor)} r g b / ${resolve(tableFirstSurfaceOpacity)}), rgb(from ${resolve(surfaceColor)} r g b / ${resolve(tableFirstSurfaceOpacity)}))`,
-  [background, surfaceColor, tableFirstSurfaceOpacity],
-)
-const cellPosition = token('static', { name: 'table-effective-cell-position', state: [[firstCell, tableFirstPosition]] })
-const cellLeft = token('auto', { name: 'table-effective-cell-left', state: [[firstCell, tableFirstLeft]] })
-const cellLayer = token('auto', { name: 'table-cell-layer', state: [[firstCell, 1]] })
-const cellBackground = token(background, { name: 'table-effective-cell-background', state: [[firstCell, 'transparent']] })
-const cellBackgroundImage = token('none', { name: 'table-cell-background-image', state: [[firstCell, firstBackground]] })
-rules(`${tableAddress} > table > tbody > tr:not(.Table-spacer) > td:not(.Table-column-spacer)`, {
-  'background-color': cellBackground, 'background-image': cellBackgroundImage,
+rules(bodyCell, {
+  'position': bodyPosition,
+  'left': bodyLeft,
+  'z-index': bodyLayer,
+  'background-color': bodyColor,
   'font-weight': weight,
-  color,
-  'position': cellPosition, 'left': cellLeft, 'z-index': cellLayer,
-  'container-type': 'scroll-state', 'container-name': 'table-sticky-first',
+  'container-type': bodyContainer,
+  'container-name': 'table-sticky-first',
 })
-
-/** 伪元素查询所属 sticky 单元格，只有实际吸附时才绘制边缘阴影。 */
-const headerCell = `${tableAddress} > table > thead > tr > th:not(.Table-column-spacer)`
-const firstColumn = `${tableAddress} > table > :is(thead,tbody) > tr:not(.Table-spacer) > :is(th,td):first-child`
-const headerShadow = token('none', { name: 'table-header-shadow', state: [[whenStuck('table-sticky-header', 'top'), '0 3px 5px rgb(0 0 0 / 0.2)']] })
-const firstShadow = token('none', { name: 'table-first-shadow', state: [[whenStuck('table-sticky-first', 'left'), '3px 0 5px rgb(0 0 0 / 0.2)']] })
-rules([headerCell, '&::after'], { content: '""', position: 'absolute', left: '0', right: '0', bottom: '0', height: '1px', 'pointer-events': 'none', 'box-shadow': headerShadow })
-rules([firstColumn, '&::before'], { content: '""', position: 'absolute', top: '0', bottom: '0', right: '0', width: '1px', 'pointer-events': 'none', 'box-shadow': firstShadow })
+/** 吸附阴影只查询对应具名容器，不引入 JS 滚动观察。 */
+const headerShadow = token('none', {
+  name: 'table-header-shadow',
+  state: [[whenStuck('table-sticky-header', 'top'), '0 3px 5px rgb(0 0 0 / 0.2)']],
+})
+/** 横向首列吸附阴影。 */
+const firstShadow = token('none', {
+  name: 'table-first-shadow',
+  state: [[whenStuck('table-sticky-first', 'left'), '3px 0 5px rgb(0 0 0 / 0.2)']],
+})
+/** 业务强度位于恒定表面蒙层上方，不随吸附状态改变。 */
+const intensityOverlay = createJSSContent(
+  resolve => 'linear-gradient(' + resolve(background) + ',' + resolve(background) + ')',
+  [background],
+)
+rules([headCell, '&::after'], {
+  'content': '""',
+  'position': 'absolute',
+  'left': '0',
+  'right': '0',
+  'bottom': '0',
+  'height': '1px',
+  'pointer-events': 'none',
+  'box-shadow': headerShadow,
+  'transition': 'box-shadow 180ms ease-out',
+})
+rules([headCell + ',' + bodyCell + '[aria-colindex="1"]', '&::before'], {
+  'content': '""',
+  'position': 'absolute',
+  'top': '0',
+  'bottom': '0',
+  'right': '0',
+  'left': '0',
+  'z-index': -1,
+  'background-image': intensityOverlay,
+  'background-color': colorMix([surfaceColor, 0.9], 'transparent'),
+  'backdrop-filter': 'blur(6px)',
+  'transition': 'box-shadow 480ms ease-out',
+  'pointer-events': 'none',
+  'box-shadow': firstShadow,
+})

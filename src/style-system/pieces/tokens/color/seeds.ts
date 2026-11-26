@@ -1,4 +1,10 @@
-/** 根主题来源；用途和元素状态由消费这些来源的材料负责。 */
+/**
+ * 应用根主题的颜色来源。
+ *
+ * 提供页面底色、承载面、前景、边界和反馈的明暗主题颜色。
+ *
+ * 全局主题响应集中在根部，组件按角色引用，无需重复判断主题。
+ */
 import { whenDarkTheme } from '../../conditions/environment'
 import { token, type Token } from '../../../token'
 import { oklch, type OKLCHChanges } from '../../functions/oklch'
@@ -8,6 +14,7 @@ import { brandColor } from './brand-color'
 import { goodColor, badColor, warnColor, infoColor } from './ui-info-color'
 import { paperColor } from './palette'
 
+/** 品牌材料随明暗主题变化的颜色来源。 */
 export const brandColorTheme = token(brandColor, {
   name: 'brand-color-theme',
   address: ':root',
@@ -22,6 +29,7 @@ export const brandColorTheme = token(brandColor, {
     ],
   ],
 })
+/** 从品牌色派生的强调色，为强调材料提供主题颜色来源。 */
 export const accentColorTheme = token(
   oklch(brandColorTheme, {
     hue: current => add(current, -18),
@@ -61,6 +69,7 @@ function createFeedbackTheme(
   )
 }
 
+/** 成功反馈的主题颜色来源。 */
 export const goodColorTheme = createFeedbackTheme(
   goodColor,
   'good-color-theme',
@@ -69,11 +78,13 @@ export const goodColorTheme = createFeedbackTheme(
     chroma: current => add(current, -0.02),
   },
 )
+/** 错误反馈的主题颜色来源。 */
 export const badColorTheme = createFeedbackTheme(badColor, 'bad-color-theme', {
   lightness: current => add(current, 0.17),
   chroma: current => add(current, -0.01),
   hue: current => add(current, -2.07),
 })
+/** 警告反馈的主题颜色来源。 */
 export const warnColorTheme = createFeedbackTheme(
   warnColor,
   'warn-color-theme',
@@ -82,6 +93,7 @@ export const warnColorTheme = createFeedbackTheme(
     chroma: current => add(current, -0.02),
   },
 )
+/** 信息反馈的主题颜色来源。 */
 export const infoColorTheme = createFeedbackTheme(
   infoColor,
   'info-color-theme',
@@ -91,6 +103,7 @@ export const infoColorTheme = createFeedbackTheme(
   },
 )
 
+/** 页面底色的主题来源，位于承载内容的表面之下。 */
 export const canvasColorTheme = token(
   oklch({ lightness: 0.945, chroma: 0.006, hue: 260 }),
   {
@@ -108,6 +121,7 @@ export const canvasColorTheme = token(
     ],
   },
 )
+/** 卡片、面板等内容承载面的主题颜色来源。 */
 export const surfaceColorTheme = token(paperColor, {
   name: 'surface-color-theme',
   address: ':root',
@@ -122,6 +136,7 @@ export const surfaceColorTheme = token(paperColor, {
     ],
   ],
 })
+/** 常规文字和内容前景的主题颜色来源；强调极值由 ink 提供。 */
 export const contentColorTheme = token(
   oklch({ lightness: 0.26, chroma: 0.005, hue: 260 }),
   {
@@ -139,6 +154,7 @@ export const contentColorTheme = token(
     ],
   },
 )
+/** 分隔线和轮廓等边界材料的主题颜色来源。 */
 export const boundaryColorTheme = token(
   oklch({ lightness: 0.42, chroma: 0.006, hue: 260, alpha: 0.18 }),
   {
@@ -157,6 +173,7 @@ export const boundaryColorTheme = token(
     ],
   },
 )
+/** 明暗主题中用于强调混色的黑白极值，不作为常规内容前景。 */
 export const inkColorTheme = token('black', {
   name: 'ink-color-theme',
   address: ':root',

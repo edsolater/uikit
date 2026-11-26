@@ -26,6 +26,7 @@ import { HeadingLevelsExample } from '@/components/kits/Heading/examples/heading
 import { FieldLabelExample } from '@/components/kits/Label/examples/field-label'
 import { ContextualHelpExample } from '@/components/kits/Help/examples/contextual-help'
 import { RecordTableExample } from '@/components/kits/Table/examples/record-table'
+import { StableCellExample } from '@/components/kits/StableCell/examples/stable-cell'
 import { MarketEventsExample } from '@/components/kits/Database/examples/market-events'
 import { ReactiveListExample } from '@/components/kits/Loop/examples/reactive-list'
 import { BoundaryRegistrationExample } from '@/components/tools/ComponentIdentityMarker/examples/boundary-registration'
@@ -336,6 +337,15 @@ export const exampleEntries: ExampleEntry[] = [
     summary: '字段聚焦与帮助说明。',
     thumbnail: new URL('../thumbnails/label.webp', import.meta.url).href,
     content: FieldLabelExample,
+  },
+  {
+    id: 'stable-cell',
+    level: 1,
+    title: 'StableCell',
+    category: exampleCategories.component,
+    summary: '自然尺寸、平滑变化与独立记忆恢复。',
+    thumbnail: new URL('../thumbnails/stat.webp', import.meta.url).href,
+    content: StableCellExample,
   },
   {
     id: 'table',

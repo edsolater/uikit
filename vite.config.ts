@@ -39,7 +39,12 @@ export default defineConfig({
       ignored: ['**/agents/run/**'],
     },
   },
-  plugins: [solid(), libInjectCss(), copyCss()],
+  /**
+   * 日常示例关闭 Solid 默认的逐节点性能轨迹。
+   * 大表滚动会产生密集的响应式更新；轨迹记录和垃圾回收的额外开销会引入卡顿，掩盖组件本身的性能。
+   * 此处只关闭性能时间线，不关闭响应式边界诊断；专项分析时可将 performanceTracks 设为 true。
+   */
+  plugins: [solid({ performanceTracks: false }), libInjectCss(), copyCss()],
   build: {
     target: 'esnext',
     emptyOutDir: true,

@@ -181,6 +181,10 @@ export type {
 export { Table } from './kits/Table/Table'
 export type { TableProps, TableController } from './kits/Table/Table.prop'
 export type { TableStyleConfig } from './kits/Table/Table.style'
+export { StableCell } from './kits/StableCell/StableCell'
+export type { StableCellProps, StableCellController } from './kits/StableCell/StableCell.prop'
+export { createStableCellMemory } from './kits/StableCell/stableCellMemory'
+export type { StableCellMemory, StableCellIdentity, StableCellScope, StableCellSizes } from './kits/StableCell/stableCellMemory'
 export { Database } from './kits/Database/Database'
 export type {
   DatabaseProps,

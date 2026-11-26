@@ -30,6 +30,30 @@ afterEach(() => {
   style.remove()
 })
 
+test('普通表格在容器改变后收敛，不因共享单元格过渡持续改变轨道', async () => {
+  host.style.width = '700px'
+  dispose = render(
+    () => (
+      <Table
+        data={[
+          { name: '甲', value: '第一项', note: '内容' },
+          { name: '乙', value: '第二项', note: '更多内容' },
+        ]}
+      />
+    ),
+    host,
+  )
+  const grid = host.querySelector<HTMLElement>('.Table-grid')!
+  for (let i = 0; i < 40; i++) await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+  host.style.width = '1100px'
+  const widths: string[] = []
+  for (let i = 0; i < 120; i++) {
+    await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
+    widths.push(getComputedStyle(grid).gridTemplateColumns)
+  }
+  expect(new Set(widths.slice(-30)).size).toBe(1)
+})
+
 test('替换或清空渲染器更新原表头和单元格，不重建行列', () => {
   type Row = { name: string }
   const row: Row = { name: '甲' }
@@ -51,30 +75,29 @@ test('替换或清空渲染器更新原表头和单元格，不重建行列', ()
     ),
     host,
   )
-  const heading = host.querySelector('th')!
-  const bodyRow = host.querySelector('tbody tr')!
-  const cell = bodyRow.querySelector('td')!
+  const heading = host.querySelector('[role="columnheader"]')!
+  const bodyRow = host.querySelector('.Table-body .Table-row')!
+  const cell = bodyRow.querySelector('[role="cell"]')!
   expect(heading.textContent).toBe('原表头')
   expect(cell.textContent).toBe('原内容：甲')
 
   controller.props.renderParts.set({
     tableHead: { name: nextHeading },
     tableCell: {
-      name: (value, key, original, index) =>
-        `${key}:${value}:${original === row}:${index}`,
+      name: (value, key, original, index) => `${key}:${value}:${original === row}:${index}`,
     },
   })
   flush()
-  expect(host.querySelector('th')).toBe(heading)
-  expect(host.querySelector('tbody tr')).toBe(bodyRow)
-  expect(host.querySelector('td')).toBe(cell)
+  expect(host.querySelector('[role="columnheader"]')).toBe(heading)
+  expect(host.querySelector('.Table-body .Table-row')).toBe(bodyRow)
+  expect(host.querySelector('[role="cell"]')).toBe(cell)
   expect(heading.textContent).toBe('新表头：name')
   expect(cell.textContent).toBe('name:甲:true:0')
 
   controller.props.renderParts.set(undefined)
   flush()
-  expect(host.querySelector('th')).toBe(heading)
-  expect(host.querySelector('td')).toBe(cell)
+  expect(host.querySelector('[role="columnheader"]')).toBe(heading)
+  expect(host.querySelector('[role="cell"]')).toBe(cell)
   expect(heading.textContent).toBe('name')
   expect(cell.textContent).toBe('甲')
   expect(originalHeading).toHaveBeenCalledTimes(1)
@@ -86,19 +109,15 @@ test('空数据保留合成表头，原行与行号持续更新，提示和比�
   const first: Row = { name: '甲', detail: { owner: '小林' }, ratio: null }
   const second: Row = { name: '乙', detail: { owner: '小陈' }, ratio: 1 }
   const rows = createState<Row[]>([])
-  const keys = createState<('summary' | 'name' | 'ratio')[]>([
-    'summary',
-    'ratio',
-    'name',
-  ])
-  const compact = createState(true)
+  const keys = createState<('summary' | 'name' | 'ratio')[]>(['summary', 'ratio', 'name'])
+  const $compact = createState(true)
   dispose = render(
     () => (
       <Table
         data={rows}
         keys={keys}
         $columnMinWidths={{ summary: 240 }}
-        $compact={compact}
+        $compact={$compact}
 
         cellTitle={{ summary: (row, index) => `${row.detail.owner}:${index}` }}
         cellIntensity={{ ratio: row => row.ratio }}
@@ -109,9 +128,7 @@ test('空数据保留合成表头，原行与行号持续更新，提示和比�
             name: () => '名称',
           },
           tableCell: {
-            summary: (value, key, row, index) => (
-              <span>{`${key}:${String(value)}:${index}:${row.detail.owner}`}</span>
-            ),
+            summary: (value, key, row, index) => <span>{`${key}:${String(value)}:${index}:${row.detail.owner}`}</span>,
             name: (value, key) => `${key}:${value.toUpperCase()}`,
             ratio: value => (value === null ? '无比例' : `${value * 100}%`),
           },
@@ -120,89 +137,70 @@ test('空数据保留合成表头，原行与行号持续更新，提示和比�
     ),
     host,
   )
-  expect(
-    [...host.querySelectorAll('th')].map(cell => cell.textContent),
-  ).toEqual(['摘要', '比例', '名称'])
-  expect(host.querySelectorAll('tbody tr')).toHaveLength(0)
+  expect([...host.querySelectorAll('[role="columnheader"]')].map(cell => cell.textContent)).toEqual([
+    '摘要',
+    '比例',
+    '名称',
+  ])
+  expect(host.querySelectorAll('.Table-body .Table-row')).toHaveLength(0)
   rows.set([first, second])
   flush()
-  const cells = host.querySelectorAll<HTMLTableCellElement>(
-    'tbody tr:first-child td',
-  )
+  const cells = host.querySelectorAll<HTMLTableCellElement>('.Table-body .Table-row:first-child [role="cell"]')
   expect(cells[0]!.textContent).toBe('summary:undefined:0:小林')
   expect(cells[0]!.title).toBe('小林:0')
   expect(getComputedStyle(cells[0]!).minWidth).toBe('240px')
   expect(getComputedStyle(cells[0]!).whiteSpace).toBe('nowrap')
   expect(getComputedStyle(cells[0]!).fontSize).toBe('13px')
   expect(getComputedStyle(cells[0]!).backgroundColor).toBe('rgba(0, 0, 0, 0)')
-  expect(getComputedStyle(cells[1]!).backgroundColor).toMatch(
-    /(?:\/ 0\.04|, 0\.04)\)$/,
+  expect(getComputedStyle(cells[1]!).backgroundColor).toMatch(/(?:\/ 0\.04|, 0\.04)\)$/)
+  expect(getComputedStyle(host.querySelectorAll('.Table-body .Table-row')[1]!.children[1]!).backgroundColor).toMatch(
+    /(?:\/ 0\.27|, 0\.27)\)$/,
   )
-  expect(
-    getComputedStyle(host.querySelectorAll('tbody tr')[1]!.children[1]!)
-      .backgroundColor,
-  ).toMatch(/(?:\/ 0\.27|, 0\.27)\)$/)
-  const lightSurface = getComputedStyle(
-    host.querySelector('table')!,
-  ).backgroundColor
+  expect(getComputedStyle(host.querySelector('[role="table"]')!).backgroundColor).toBe('rgba(0, 0, 0, 0)')
+  expect(getComputedStyle(host.querySelector('[role="columnheader"]')!).backgroundColor).toBe('rgba(0, 0, 0, 0)')
   const lightForeground = getComputedStyle(cells[0]!).color
   const lightIntensity = getComputedStyle(cells[1]!).backgroundColor
   const previousTheme = document.documentElement.getAttribute('data-theme')
   document.documentElement.setAttribute('data-theme', 'dark')
-  expect(
-    getComputedStyle(host.querySelector('table')!).backgroundColor,
-  ).not.toBe(lightSurface)
+  expect(getComputedStyle(host.querySelector('[role="table"]')!).backgroundColor).toBe('rgba(0, 0, 0, 0)')
   expect(getComputedStyle(cells[0]!).color).not.toBe(lightForeground)
   expect(getComputedStyle(cells[1]!).backgroundColor).not.toBe(lightIntensity)
   expect(getComputedStyle(cells[1]!).color).not.toBe(
-    getComputedStyle(host.querySelector('table')!).backgroundColor,
+    getComputedStyle(host.querySelector('[role="table"]')!).backgroundColor,
   )
-  if (previousTheme === null)
-    document.documentElement.removeAttribute('data-theme')
+  if (previousTheme === null) document.documentElement.removeAttribute('data-theme')
   else document.documentElement.setAttribute('data-theme', previousTheme)
   rows.set([second, first])
-  compact.set(false)
+  $compact.set(false)
   flush()
-  expect(host.querySelector('tbody td')!.textContent).toBe(
-    'summary:undefined:0:小陈',
-  )
-  expect(host.querySelector<HTMLTableCellElement>('tbody td')!.title).toBe(
-    '小陈:0',
-  )
-  expect(getComputedStyle(host.querySelector('tbody td')!).whiteSpace).toBe(
-    'normal',
-  )
+  expect(host.querySelector('.Table-body [role="cell"]')!.textContent).toBe('summary:undefined:0:小陈')
+  expect(host.querySelector<HTMLTableCellElement>('.Table-body [role="cell"]')!.title).toBe('小陈:0')
+  expect(getComputedStyle(host.querySelector('.Table-body [role="cell"]')!).whiteSpace).toBe('normal')
   keys.set(['name'])
   flush()
-  expect(host.querySelectorAll('th')).toHaveLength(1)
-  expect(host.querySelector('tbody td')!.textContent).toBe('name:乙')
+  expect(host.querySelectorAll('[role="columnheader"]')).toHaveLength(1)
+  expect(host.querySelector('.Table-body [role="cell"]')!.textContent).toBe('name:乙')
 })
 
 test.each([false, true])('列来源在启用ref=%s时持续更新，清空后回到首行字段', withRef => {
   type Row = { name: string; ratio: number }
   const keys = createState<(keyof Row)[] | undefined>(['name'])
   dispose = render(
-    () => (
-      <Table
-        data={[{ name: '甲', ratio: 0.5 }]}
-        keys={val(keys)}
-        ref={withRef ? () => {} : undefined}
-      />
-    ),
+    () => <Table data={[{ name: '甲', ratio: 0.5 }]} keys={val(keys)} ref={withRef ? () => {} : undefined} />,
     host,
   )
-  expect([...host.querySelectorAll('th')].map(cell => cell.textContent)).toEqual(['name'])
-  expect([...host.querySelectorAll('td')].map(cell => cell.textContent)).toEqual(['甲'])
+  expect([...host.querySelectorAll('[role="columnheader"]')].map(cell => cell.textContent)).toEqual(['name'])
+  expect([...host.querySelectorAll('[role="cell"]')].map(cell => cell.textContent)).toEqual(['甲'])
 
   keys.set(['ratio'])
   flush()
-  expect([...host.querySelectorAll('th')].map(cell => cell.textContent)).toEqual(['ratio'])
-  expect([...host.querySelectorAll('td')].map(cell => cell.textContent)).toEqual(['0.5'])
+  expect([...host.querySelectorAll('[role="columnheader"]')].map(cell => cell.textContent)).toEqual(['ratio'])
+  expect([...host.querySelectorAll('[role="cell"]')].map(cell => cell.textContent)).toEqual(['0.5'])
 
   keys.set(undefined)
   flush()
-  expect([...host.querySelectorAll('th')].map(cell => cell.textContent)).toEqual(['name', 'ratio'])
-  expect([...host.querySelectorAll('td')].map(cell => cell.textContent)).toEqual(['甲', '0.5'])
+  expect([...host.querySelectorAll('[role="columnheader"]')].map(cell => cell.textContent)).toEqual(['name', 'ratio'])
+  expect([...host.querySelectorAll('[role="cell"]')].map(cell => cell.textContent)).toEqual(['甲', '0.5'])
 })
 
 test('可选单元格提示未提供或清空时没有原生title，提示随原始行和索引更新', () => {
@@ -217,10 +215,7 @@ test('可选单元格提示未提供或清空时没有原生title，提示随原
         data={rows}
         keys={['p95', 'summary']}
         cellTitle={{
-          summary: (row, index) =>
-            val(hint) === undefined
-              ? undefined
-              : `${val(hint)}:${row.name}:${index}`,
+          summary: (row, index) => (val(hint) === undefined ? undefined : `${val(hint)}:${row.name}:${index}`),
         }}
         renderParts={{
           tableCell: {
@@ -232,28 +227,20 @@ test('可选单元格提示未提供或清空时没有原生title，提示随原
     ),
     host,
   )
-  expect(
-    [...host.querySelectorAll('td')].every(cell => !cell.hasAttribute('title')),
-  ).toBe(true)
+  expect([...host.querySelectorAll('[role="cell"]')].every(cell => !cell.hasAttribute('title'))).toBe(true)
   hint.set('说明')
   flush()
-  expect(host.querySelectorAll('td')[1]!.getAttribute('title')).toBe(
-    '说明:甲:0',
-  )
-  expect(host.querySelector('td')!.hasAttribute('title')).toBe(false)
+  expect(host.querySelectorAll('[role="cell"]')[1]!.getAttribute('title')).toBe('说明:甲:0')
+  expect(host.querySelector('[role="cell"]')!.hasAttribute('title')).toBe(false)
   rows.set([
     { name: '乙', p95: 0.5 },
     { name: '甲', p95: 0.499 },
   ])
   flush()
-  expect(host.querySelectorAll('td')[1]!.getAttribute('title')).toBe(
-    '说明:乙:0',
-  )
+  expect(host.querySelectorAll('[role="cell"]')[1]!.getAttribute('title')).toBe('说明:乙:0')
   hint.set(undefined)
   flush()
-  expect(
-    [...host.querySelectorAll('td')].every(cell => !cell.hasAttribute('title')),
-  ).toBe(true)
+  expect([...host.querySelectorAll('[role="cell"]')].every(cell => !cell.hasAttribute('title'))).toBe(true)
 })
 
 test('默认列来自当前首行，示例实际呈现普通、合成与大数据表格', async () => {
@@ -271,16 +258,14 @@ test('默认列来自当前首行，示例实际呈现普通、合成与大数�
     ),
     host,
   )
-  expect(
-    [...host.querySelectorAll('td')].map(cell => cell.textContent),
-  ).toEqual(['共同:0', '新增:1'])
+  expect([...host.querySelectorAll('[role="cell"]')].map(cell => cell.textContent)).toEqual(['共同:0', '新增:1'])
   dispose()
   const rows = createState([{ first: '初始' }])
   dispose = render(() => <Table data={rows} />, host)
-  expect(host.querySelector('th')!.textContent).toBe('first')
+  expect(host.querySelector('[role="columnheader"]')!.textContent).toBe('first')
   rows.set([{ first: '更新' }])
   flush()
-  expect(host.querySelector('td')!.textContent).toBe('更新')
+  expect(host.querySelector('[role="cell"]')!.textContent).toBe('更新')
   dispose()
   dispose = render(
     () => (
@@ -294,19 +279,24 @@ test('默认列来自当前首行，示例实际呈现普通、合成与大数�
     ),
     host,
   )
-  expect(getComputedStyle(host.querySelector('td td')!).minWidth).toBe('0px')
+  expect(getComputedStyle(host.querySelector('[role="cell"] [role="cell"]')!).minWidth).toBe('0px')
   dispose()
   dispose = render(() => <RecordTableExample />, host)
-  expect(host.querySelectorAll('table')).toHaveLength(4)
+  expect(host.querySelectorAll('[role="table"]')).toHaveLength(4)
   expect(host.textContent).toContain('1. 接口整理 · 小林')
   expect(host.textContent).toContain('50%')
   flush()
+  await expect.poll(() => host.querySelector('[aria-label="查看项目 1的进度"]')).not.toBeNull()
   const exampleCell = host.querySelector<HTMLElement>('[aria-label="查看项目 1的进度"]')!
   exampleCell.click()
   flush()
   expect(host.textContent).toContain('已选择项目 1')
-  expect(host.querySelectorAll('table')[1]!.querySelector('tbody tr:not(.Table-spacer)')!.getBoundingClientRect().height).toBeGreaterThan(0)
+  expect(
+    host.querySelectorAll('[role="table"]')[1]!.querySelector('[role="cell"]')!.getBoundingClientRect().height,
+  ).toBeGreaterThan(0)
   const largeTable = host.querySelectorAll<HTMLElement>('.Table')[3]!
+  // 首批真实内容建立自然尺寸种子后再操作滚动条，不把尚未绘制的 1px 冷启动种子当成末端。
+  await expect.poll(() => largeTable.querySelector('.Table-cell')).not.toBeNull()
   await expect.poll(() => largeTable.scrollHeight).toBeGreaterThan(largeTable.clientHeight)
   largeTable.scrollTop = largeTable.scrollHeight
   largeTable.scrollLeft = largeTable.scrollWidth
@@ -318,14 +308,14 @@ test('默认列来自当前首行，示例实际呈现普通、合成与大数�
 
 test('统一配置按列绑定动态宽度，清空恢复根默认且保持原表头与单元格', () => {
   type Row = { name: string; ratio: number }
-  const nameWidth = createState<string | undefined>('180px')
-  const ratioWidth = createState('90px')
-  const minWidth = createState<number | undefined>(80)
-  const compact = createState(true)
-  const config = createState<Val<TableProps<Row>['$styleConfig']>>({
-    $compact: compact,
-    $columnWidths: { name: nameWidth, ratio: ratioWidth },
-    $columnMinWidths: { name: minWidth, ratio: 40 },
+  const $nameWidth = createState<string | undefined>('180px')
+  const $ratioWidth = createState('90px')
+  const $nameMinWidth = createState<number | undefined>(80)
+  const $compact = createState(true)
+  const $styleConfig = createState<Val<TableProps<Row>['$styleConfig']>>({
+    $compact,
+    $columnWidths: { name: $nameWidth, ratio: $ratioWidth },
+    $columnMinWidths: { name: $nameMinWidth, ratio: 40 },
   })
   let controller!: TableController<Row>
   dispose = render(
@@ -333,7 +323,7 @@ test('统一配置按列绑定动态宽度，清空恢复根默认且保持原�
       <>
         <Table
           data={[{ name: '甲', ratio: 0.5 }]}
-          $styleConfig={config}
+          $styleConfig={$styleConfig}
           ref={current => {
             controller = current
           }}
@@ -344,9 +334,9 @@ test('统一配置按列绑定动态宽度，清空恢复根默认且保持原�
     host,
   )
   const roots = host.querySelectorAll<HTMLElement>('.Table')
-  const heads = roots[0]!.querySelectorAll<HTMLTableCellElement>('th')
-  const cells = roots[0]!.querySelectorAll<HTMLTableCellElement>('td')
-  const defaultCell = roots[1]!.querySelector('td')!
+  const heads = roots[0]!.querySelectorAll<HTMLTableCellElement>('[role="columnheader"]')
+  const cells = roots[0]!.querySelectorAll<HTMLTableCellElement>('[role="cell"]')
+  const defaultCell = roots[1]!.querySelector<HTMLElement>('[role="cell"]')!
   const widthName = cssTokenName(tableColumnWidth)
   const minWidthName = cssTokenName(tableColumnMinWidth)
   const widthDefault = tableColumnWidth.default
@@ -359,21 +349,21 @@ test('统一配置按列绑定动态宽度，清空恢复根默认且保持原�
   expect(getComputedStyle(cells[1]!).minWidth).toBe('40px')
   expect(getComputedStyle(cells[0]!).whiteSpace).toBe('nowrap')
   expect(getComputedStyle(defaultCell).minWidth).toBe('0px')
-  expect(defaultCell.style.length).toBe(0)
+  expect(defaultCell.style.getPropertyValue(widthName)).toBe('')
 
-  nameWidth.set('220px')
-  minWidth.set(110)
-  compact.set(false)
+  $nameWidth.set('220px')
+  $nameMinWidth.set(110)
+  $compact.set(false)
   flush()
-  expect(roots[0]!.querySelector('th')).toBe(heads[0])
-  expect(roots[0]!.querySelector('td')).toBe(cells[0])
+  expect(roots[0]!.querySelector('[role="columnheader"]')).toBe(heads[0])
+  expect(roots[0]!.querySelector('[role="cell"]')).toBe(cells[0])
   expect(getComputedStyle(heads[0]!).getPropertyValue(widthName)).toBe('220px')
   expect(getComputedStyle(cells[0]!).getPropertyValue(widthName)).toBe('220px')
   expect(getComputedStyle(cells[1]!).getPropertyValue(widthName)).toBe('90px')
   expect(getComputedStyle(cells[0]!).minWidth).toBe('110px')
   expect(getComputedStyle(cells[0]!).whiteSpace).toBe('normal')
 
-  config.set({ $columnWidths: { ratio: '130px' } })
+  $styleConfig.set({ $columnWidths: { ratio: '130px' } })
   flush()
   expect(cells[0]!.style.getPropertyValue(widthName)).toBe('')
   expect(cells[0]!.style.getPropertyValue(minWidthName)).toBe('')
@@ -389,32 +379,43 @@ test('统一配置按列绑定动态宽度，清空恢复根默认且保持原�
   expect(getComputedStyle(cells[0]!).minWidth).toBe('55px')
   controller.props.$styleConfig.set(undefined)
   flush()
-  expect(cells[0]!.style.length).toBe(0)
-  expect(cells[1]!.style.length).toBe(0)
+  expect(cells[0]!.style.getPropertyValue(widthName)).toBe('')
+  expect(cells[1]!.style.getPropertyValue(widthName)).toBe('')
   expect(getComputedStyle(cells[0]!).minWidth).toBe('0px')
   expect(getComputedStyle(cells[1]!).getPropertyValue(widthName)).toBe('auto')
-  expect(roots[0]!.querySelector('td')).toBe(cells[0])
+  expect(roots[0]!.querySelector('[role="cell"]')).toBe(cells[0])
   expect(tableColumnWidth.default).toBe(widthDefault)
   expect(tableColumnMinWidth.default).toBe(minWidthDefault)
 })
 
 test('表头和首列可随配置固定并恢复，首列保留强度着色', () => {
-  const sticky = createState(false)
+  const $sticky = createState(false)
   host.style.width = '220px'
-  dispose = render(() => <Table
-    data={Array.from({ length: 12 }, (_, index) => ({ name: `行${index}`, amount: index }))}
-    $stickyHeader={sticky} $stickyFirstColumn={sticky} $maxHeight="120px"
-    $columnMinWidths={{ name: 160, amount: 160 }} $compact
-    cellIntensity={{ name: () => 1 }}
-  />, host)
+  dispose = render(
+    () => (
+      <Table
+        data={Array.from({ length: 12 }, (_, index) => ({ name: `行${index}`, amount: index }))}
+        $stickyHeader={$sticky}
+        $stickyFirstColumn={$sticky}
+        $maxHeight="120px"
+        $columnMinWidths={{ name: 160, amount: 160 }}
+        $compact
+        cellIntensity={{ name: () => 1 }}
+      />
+    ),
+    host,
+  )
   const root = host.querySelector<HTMLElement>('.Table')!
-  const corner = root.querySelector<HTMLElement>('th')!
-  const first = root.querySelector<HTMLElement>('td')!
-  expect(getComputedStyle(corner).position).toBe('static')
-  expect(getComputedStyle(first).position).toBe('static')
+  const corner = root.querySelector<HTMLElement>('[role="columnheader"]')!
+  const first = root.querySelector<HTMLElement>('[role="cell"]')!
+  expect(getComputedStyle(corner).position).toBe('relative')
+  expect(getComputedStyle(first).position).toBe('relative')
   expect(getComputedStyle(first).backgroundColor).toBe('rgba(0, 0, 0, 0)')
-  expect(getComputedStyle(first).backgroundImage).toContain('0.27')
-  sticky.set(true)
+  expect(getComputedStyle(first, '::before').backgroundImage).toContain('0.27')
+  /** 未启用固定也保留相同表面蒙层及模糊。 */
+  const surface = getComputedStyle(first, '::before').backgroundColor
+  expect(getComputedStyle(first, '::before').backdropFilter).toBe('blur(6px)')
+  $sticky.set(true)
   flush()
   root.scrollTop = 70
   root.scrollLeft = 80
@@ -426,27 +427,39 @@ test('表头和首列可随配置固定并恢复，首列保留强度着色', ()
   expect(Math.abs(corner.getBoundingClientRect().top - rootRect.top)).toBeLessThan(2)
   expect(Math.abs(corner.getBoundingClientRect().left - rootRect.left)).toBeLessThan(2)
   expect(Math.abs(first.getBoundingClientRect().left - rootRect.left)).toBeLessThan(2)
-  expect(getComputedStyle(first).backgroundImage).toContain('0.27')
-  sticky.set(false)
+  expect(getComputedStyle(first, '::before').backgroundImage).toContain('0.27')
+  $sticky.set(false)
   flush()
-  expect(getComputedStyle(corner).position).toBe('static')
-  expect(getComputedStyle(first).position).toBe('static')
+  expect(getComputedStyle(corner).position).toBe('relative')
+  expect(getComputedStyle(first).position).toBe('relative')
+  expect(getComputedStyle(first, '::before').backgroundColor).toBe(surface)
+  expect(getComputedStyle(first, '::before').backdropFilter).toBe('blur(6px)')
 })
 
 test('可选列受控选择并保留普通单元格和键盘点击', () => {
   const selection = createState<{ rowIndex: number; columnKey: 'amount' } | undefined>(undefined)
-  const columns = createState<('amount')[]>([])
+  const columns = createState<'amount'[]>([])
   const onSelect = vi.fn((cell: { row: { name: string; amount: number }; rowIndex: number; columnKey: 'amount' }) =>
-    selection.set({ rowIndex: cell.rowIndex, columnKey: cell.columnKey }))
-  dispose = render(() => <Table data={[{ name: '甲', amount: 2 }]}
-    selectableColumns={columns} cellSelection={selection} onCellSelect={onSelect}
-    cellAriaLabel={{ amount: row => `查看${row.name}` }} />, host)
-  const [ordinary, amount] = host.querySelectorAll<HTMLTableCellElement>('td')
+    selection.set({ rowIndex: cell.rowIndex, columnKey: cell.columnKey }),
+  )
+  dispose = render(
+    () => (
+      <Table
+        data={[{ name: '甲', amount: 2 }]}
+        selectableColumns={columns}
+        cellSelection={selection}
+        onCellSelect={onSelect}
+        cellAriaLabel={{ amount: row => `查看${row.name}` }}
+      />
+    ),
+    host,
+  )
+  const [ordinary, amount] = host.querySelectorAll<HTMLTableCellElement>('[role="cell"]')
   expect(amount!.hasAttribute('tabindex')).toBe(false)
   columns.set(['amount'])
   flush()
   expect(ordinary!.hasAttribute('tabindex')).toBe(false)
-  const selectable = host.querySelectorAll<HTMLTableCellElement>('td')[1]!
+  const selectable = host.querySelectorAll<HTMLTableCellElement>('[role="cell"]')[1]!
   expect(selectable.getAttribute('aria-label')).toBe('查看甲')
   expect(selectable.getAttribute('aria-current')).toBe('false')
   selectable.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }))
@@ -455,7 +468,7 @@ test('可选列受控选择并保留普通单元格和键盘点击', () => {
   expect(selectable.getAttribute('aria-current')).toBe('true')
   columns.set([])
   flush()
-  const disabled = host.querySelectorAll<HTMLTableCellElement>('td')[1]!
+  const disabled = host.querySelectorAll<HTMLTableCellElement>('[role="cell"]')[1]!
   expect(disabled.tabIndex).toBe(-1)
   expect(disabled.hasAttribute('data-plugin')).toBe(false)
   expect(disabled.hasAttribute('aria-label')).toBe(false)
@@ -466,16 +479,32 @@ test('可选列受控选择并保留普通单元格和键盘点击', () => {
 
 test('原生吸附仅在真实滚动后出现方向阴影并在返回时消失', async () => {
   host.style.width = '220px'
-  dispose = render(() => <Table data={Array.from({ length: 12 }, (_, n) => ({ name: `行${n}`, amount: n }))}
-    $stickyHeader $stickyFirstColumn $maxHeight="120px" $columnMinWidths={{ name: 160, amount: 160 }} />, host)
+  dispose = render(
+    () => (
+      <Table
+        data={Array.from({ length: 12 }, (_, n) => ({ name: `行${n}`, amount: n }))}
+        $stickyHeader
+        $stickyFirstColumn
+        $maxHeight="120px"
+        $columnMinWidths={{ name: 160, amount: 160 }}
+      />
+    ),
+    host,
+  )
   const root = host.querySelector<HTMLElement>('.Table')!
-  const corner = root.querySelector<HTMLElement>('th')!
-  const first = root.querySelector<HTMLElement>('td')!
+  const corner = root.querySelector<HTMLElement>('[role="columnheader"]')!
+  const first = root.querySelector<HTMLElement>('[role="cell"]')!
   const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
   const shadow = (node: Element, pseudo: string) => getComputedStyle(node, pseudo).boxShadow
   await frame()
+  /** 吸附前后保持同一表面蒙层。 */
+  const surface = getComputedStyle(corner, '::before').backgroundColor
+  expect(surface).not.toBe('rgba(0, 0, 0, 0)')
   expect(getComputedStyle(corner, '::after').height).toBe('1px')
-  expect(getComputedStyle(first, '::before').width).toBe('1px')
+  expect(getComputedStyle(first, '::before').width).toBe(getComputedStyle(first).width)
+  expect(getComputedStyle(corner, '::before').backdropFilter).toBe('blur(6px)')
+  expect(getComputedStyle(corner, '::before').backgroundColor).toBe(surface)
+  expect(getComputedStyle(first, '::before').backgroundColor).toBe(surface)
   expect(shadow(corner, '::after')).toBe('none')
   expect(shadow(first, '::before')).toBe('none')
   root.scrollLeft = 80
@@ -483,12 +512,18 @@ test('原生吸附仅在真实滚动后出现方向阴影并在返回时消失',
   expect(shadow(corner, '::after')).toBe('none')
   expect(shadow(corner, '::before')).not.toBe('none')
   expect(shadow(first, '::before')).not.toBe('none')
+  expect(getComputedStyle(corner, '::before').backdropFilter).toBe('blur(6px)')
+  expect(getComputedStyle(corner, '::before').backgroundColor).toBe(surface)
+  expect(getComputedStyle(first, '::before').backgroundColor).toBe(surface)
   root.scrollLeft = 0
   root.scrollTop = 70
   await frame()
+  await expect.poll(() => shadow(first, '::before')).toBe('none')
   expect(shadow(corner, '::after')).not.toBe('none')
   expect(shadow(corner, '::before')).toBe('none')
   expect(shadow(first, '::before')).toBe('none')
+  expect(getComputedStyle(corner, '::before').backdropFilter).toBe('blur(6px)')
+  expect(getComputedStyle(first, '::before').backdropFilter).toBe('blur(6px)')
   root.scrollLeft = 80
   await frame()
   expect(shadow(corner, '::before')).not.toBe('none')
@@ -496,21 +531,67 @@ test('原生吸附仅在真实滚动后出现方向阴影并在返回时消失',
   root.scrollTop = 0
   root.scrollLeft = 0
   await frame()
+  expect(getComputedStyle(corner, '::before').backgroundColor).toBe(surface)
+  expect(getComputedStyle(first, '::before').backgroundColor).toBe(surface)
+  await expect.poll(() => shadow(corner, '::after')).toBe('none')
   expect(shadow(corner, '::after')).toBe('none')
   expect(shadow(corner, '::before')).toBe('none')
   expect(shadow(first, '::before')).toBe('none')
+  expect(getComputedStyle(corner, '::before').backdropFilter).toBe('blur(6px)')
+  expect(getComputedStyle(first, '::before').backdropFilter).toBe('blur(6px)')
+})
+
+test.each([false, true])('自动列分享剩余空间并能随容器收窄，固定列保持宽度（虚拟 %s）', async virtual => {
+  host.style.width = '600px'
+  /** 本测试的稳定虚拟身份。 */
+  const key = crypto.randomUUID()
+  dispose = render(
+    () => (
+      <Table
+        data={[{ name: '甲', value: '短内容' }]}
+        keys={['name', 'value']}
+        $columnWidths={{ name: '80px' }}
+        $columnMinWidths={{ value: 120 }}
+        $maxHeight="180px"
+        virtual={virtual ? { key, rowKey: row => row.name } : undefined}
+        renderParts={{ tableCell: { value: value => <div>{value}</div> } }}
+      />
+    ),
+    host,
+  )
+  /** 表格自身视口。 */
+  const root = host.querySelector<HTMLElement>('.Table')!
+  await expect.poll(() => root.querySelector('.Table-cell[aria-colindex="2"]')).not.toBeNull()
+  /** 被业务固定宽度的首列。 */
+  const first = root.querySelector<HTMLElement>('.Table-cell[aria-colindex="1"]')!
+  /** 接收剩余空间的自动列，内容为可拉伸块。 */
+  const value = root.querySelector<HTMLElement>('.Table-cell[aria-colindex="2"]')!
+  await expect.poll(() => Math.round(value.getBoundingClientRect().width)).toBe(root.clientWidth - 80)
+  expect(Math.round(first.getBoundingClientRect().width)).toBe(80)
+  await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+  host.style.width = '590px'
+  await expect.poll(() => Math.round(value.getBoundingClientRect().width)).toBe(root.clientWidth - 80)
+  expect(root.scrollWidth).toBe(root.clientWidth)
 })
 
 test('嵌套表格不继承外层单元格的吸附阴影', async () => {
   host.style.width = '200px'
-  dispose = render(() => <Table data={[{ nested: '内表', other: '后列' }]}
-    $stickyFirstColumn $columnMinWidths={{ nested: 240, other: 240 }}
-    renderParts={{ tableCell: { nested: () => <Table data={[{ value: '内表' }]} /> } }} />, host)
+  dispose = render(
+    () => (
+      <Table
+        data={[{ nested: '内表', other: '后列' }]}
+        $stickyFirstColumn
+        $columnMinWidths={{ nested: 240, other: 240 }}
+        renderParts={{ tableCell: { nested: () => <Table data={[{ value: '内表' }]} /> } }}
+      />
+    ),
+    host,
+  )
   const outer = host.querySelector<HTMLElement>('.Table')!
   outer.scrollLeft = 80
   await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
-  const outerCell = outer.querySelector('tbody > tr > td')!
-  const innerCell = outer.querySelector('tbody td tbody td')!
+  const outerCell = outer.querySelector('.Table-body > .Table-row > [role="cell"]')!
+  const innerCell = outer.querySelector('.Table-body [role="cell"] .Table-body [role="cell"]')!
   expect(getComputedStyle(outerCell, '::before').boxShadow).not.toBe('none')
   expect(getComputedStyle(innerCell, '::before').boxShadow).toBe('none')
 })
@@ -518,19 +599,44 @@ test('嵌套表格不继承外层单元格的吸附阴影', async () => {
 test('虚拟行窗口保留绝对行号并在数据缩短后回到有效范围', async () => {
   const rows = createState(Array.from({ length: 50 }, (_, n) => ({ name: `行${n}`, amount: n })))
   const select = vi.fn()
-  dispose = render(() => <Table data={rows} $maxHeight="120px" $cellPadding="0px"
-    virtual={{ key: 'row-shortening-test', rowKey: row => row.name }}
-    selectableColumns={['amount']} onCellSelect={select}
-    renderParts={{ tableCell: { amount: (_value, _key, row, index) => { expect(Number.isInteger(index)).toBe(true); return `${row.name}:${index}` } } }} />, host)
+  dispose = render(
+    () => (
+      <Table
+        data={rows}
+        $maxHeight="120px"
+        $cellPadding="0px"
+        virtual={{ key: 'row-shortening-test', rowKey: row => row.name }}
+        selectableColumns={['amount']}
+        onCellSelect={select}
+        renderParts={{
+          tableCell: {
+            amount: (_value, _key, row, index) => {
+              expect(Number.isInteger(index)).toBe(true)
+              return `${row.name}:${index}`
+            },
+          },
+        }}
+      />
+    ),
+    host,
+  )
   const root = host.querySelector<HTMLElement>('.Table')!
   await expect.poll(() => root.scrollHeight).toBeGreaterThan(root.clientHeight)
   root.scrollTop = root.scrollHeight
-  await expect.poll(() => host.querySelector('tbody tr:not(.Table-spacer):last-of-type td')?.textContent).toBe('行49')
-  const last = host.querySelector<HTMLTableCellElement>('tbody tr:not(.Table-spacer):last-of-type td:last-child')!
+  await expect
+    .poll(() => host.querySelector('.Table-body .Table-row:not(.Table-spacer):last-of-type [role="cell"]')?.textContent)
+    .toBe('行49')
+  const last = host.querySelector<HTMLTableCellElement>(
+    '.Table-body .Table-row:not(.Table-spacer):last-of-type [role="cell"]:last-child',
+  )!
   await expect.poll(() => last.textContent).toBe('行49:49')
   last.click()
   expect(select).toHaveBeenCalledWith({ row: { name: '行49', amount: 49 }, rowIndex: 49, columnKey: 'amount' })
-  rows.set([{ name: '短0', amount: 0 }, { name: '短1', amount: 1 }, { name: '短2', amount: 2 }])
+  rows.set([
+    { name: '短0', amount: 0 },
+    { name: '短1', amount: 1 },
+    { name: '短2', amount: 2 },
+  ])
   flush()
   await expect.poll(() => host.textContent?.includes('短2')).toBe(true)
   expect(root.scrollHeight).toBeLessThan(500)
@@ -540,9 +646,21 @@ test('虚拟窗口只渲染视口附近内容，关闭后恢复完整渲染', as
   type Row = { amount: number }
   const renderCell = vi.fn((value: number) => `值${value}`)
   let controller!: TableController<Row>
-  dispose = render(() => <Table data={Array.from({ length: 15 }, (_, amount) => ({ amount }))}
-    $maxHeight="100px" $cellPadding="0px" virtual={{ key: 'content-lazy-test', rowKey: row => String(row.amount) }}
-    renderParts={{ tableCell: { amount: renderCell } }} ref={value => { controller = value }} />, host)
+  dispose = render(
+    () => (
+      <Table
+        data={Array.from({ length: 15 }, (_, amount) => ({ amount }))}
+        $maxHeight="100px"
+        $cellPadding="0px"
+        virtual={{ key: 'content-lazy-test', rowKey: row => String(row.amount) }}
+        renderParts={{ tableCell: { amount: renderCell } }}
+        ref={value => {
+          controller = value
+        }}
+      />
+    ),
+    host,
+  )
   const root = host.querySelector<HTMLElement>('.Table')!
   await expect.poll(() => root.textContent?.includes('值0')).toBe(true)
   expect(renderCell.mock.calls.some(([value]) => value === 14)).toBe(false)
@@ -561,34 +679,58 @@ test('列窗口保留完整滚宽与首列，滚到末列仍交付原始 key', a
   const select = vi.fn()
   let controller!: TableController<Record<string, string>, string>
   host.style.width = '220px'
-  dispose = render(() => <Table data={[row]} keys={keys} $stickyFirstColumn
-    virtual={{ key: 'column-window-test', rowKey: row => row.name }}
-    selectableColumns={val(keys).slice(1)} onCellSelect={select}
-    ref={value => { controller = value }} />, host)
+  dispose = render(
+    () => (
+      <Table
+        data={[row]}
+        keys={keys}
+        $stickyFirstColumn
+        virtual={{ key: 'column-window-test', rowKey: row => row.name }}
+        selectableColumns={val(keys).slice(1)}
+        onCellSelect={select}
+        ref={value => {
+          controller = value
+        }}
+      />
+    ),
+    host,
+  )
   const root = host.querySelector<HTMLElement>('.Table')!
   await expect.poll(() => root.scrollWidth).toBeGreaterThan(root.clientWidth)
-  expect(root.querySelectorAll('thead th:not(.Table-column-spacer)').length).toBeLessThan(21)
+  expect(root.querySelectorAll('.Table-header [role="columnheader"]:not(.Table-column-spacer)').length).toBeLessThan(21)
   root.scrollLeft = root.scrollWidth
-  await expect.poll(() => root.querySelector('tbody td:last-child')?.textContent).toBe('c19')
-  expect(root.querySelector('thead th:first-child')?.textContent).toBe('name')
-  root.querySelector<HTMLTableCellElement>('tbody td:last-child')!.click()
+  await expect.poll(() => root.querySelector('.Table-body [role="cell"]:last-child')?.textContent).toBe('c19')
+  expect(root.querySelector('.Table-header [role="columnheader"]:first-child')?.textContent).toBe('name')
+  root.querySelector<HTMLTableCellElement>('.Table-body [role="cell"]:last-child')!.click()
   expect(select).toHaveBeenCalledWith({ row, rowIndex: 0, columnKey: 'c19' })
   keys.set(['name', 'c0', 'c1'])
   flush()
-  await expect.poll(() => root.querySelectorAll('thead th:not(.Table-column-spacer)').length).toBe(3)
+  await expect
+    .poll(() => root.querySelectorAll('.Table-header [role="columnheader"]:not(.Table-column-spacer)').length)
+    .toBe(3)
   expect(root.textContent).toContain('c1')
   controller.props.virtual.set(undefined)
   flush()
-  expect(root.querySelectorAll('thead th')).toHaveLength(3)
-  expect(getComputedStyle(root.querySelector('table')!).tableLayout).toBe('auto')
+  expect(root.querySelectorAll('.Table-header [role="columnheader"]')).toHaveLength(3)
+  expect(getComputedStyle(root.querySelector('[role="table"]')!).display).toBe('grid')
 })
 
 test.each([false, true])('动态缩短列时原表与列窗口均可更新（窗口 %s）', async enabled => {
   const keys = createState(['name', ...Array.from({ length: 20 }, (_, index) => `c${index}`)])
   const row: Record<string, string> = Object.fromEntries(val(keys).map(key => [key, key]))
   host.style.width = '220px'
-  dispose = render(() => <Table data={[row]} keys={keys} selectableColumns={val(keys).slice(1)} onCellSelect={() => {}}
-    virtual={enabled ? { key: 'column-dynamic-test', rowKey: row => row.name } : undefined} />, host)
+  dispose = render(
+    () => (
+      <Table
+        data={[row]}
+        keys={keys}
+        selectableColumns={val(keys).slice(1)}
+        onCellSelect={() => {}}
+        virtual={enabled ? { key: 'column-dynamic-test', rowKey: row => row.name } : undefined}
+      />
+    ),
+    host,
+  )
   const root = host.querySelector<HTMLElement>('.Table')!
   root.scrollLeft = root.scrollWidth
   await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
@@ -602,8 +744,18 @@ test('异步列来源完成时安全退出窗口', async () => {
   const row = Object.fromEntries(val(keys).map(key => [key, key]))
   const request = Promise.withResolvers<string[]>()
   host.style.width = '220px'
-  dispose = render(() => <Table data={[row]} keys={keys} selectableColumns={val(keys).slice(1)} onCellSelect={() => {}}
-    virtual={{ key: 'column-async-test', rowKey: row => row.name }} />, host)
+  dispose = render(
+    () => (
+      <Table
+        data={[row]}
+        keys={keys}
+        selectableColumns={val(keys).slice(1)}
+        onCellSelect={() => {}}
+        virtual={{ key: 'column-async-test', rowKey: row => row.name }}
+      />
+    ),
+    host,
+  )
   const root = host.querySelector<HTMLElement>('.Table')!
   root.scrollLeft = root.scrollWidth
   await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
@@ -618,44 +770,70 @@ test('异步列来源完成时安全退出窗口', async () => {
 test('同 key 切换选择资格时保留单元格节点', async () => {
   const selectable = createState<string[]>(['value'])
   const select = vi.fn()
-  dispose = render(() => <Table data={[{ name: 'a', value: 'b' }]} keys={['name', 'value']}
-    selectableColumns={selectable} onCellSelect={select} virtual={{ key: 'selection-toggle-test', rowKey: row => row.name }} />, host)
-  const cell = host.querySelector<HTMLTableCellElement>('tbody td:last-child')!
+  dispose = render(
+    () => (
+      <Table
+        data={[{ name: 'a', value: 'b' }]}
+        keys={['name', 'value']}
+        selectableColumns={selectable}
+        onCellSelect={select}
+        virtual={{ key: 'selection-toggle-test', rowKey: row => row.name }}
+      />
+    ),
+    host,
+  )
+  await expect.poll(() => host.querySelector('.Table-body [role="cell"]:last-child')?.textContent).toBe('b')
+  const cell = host.querySelector<HTMLTableCellElement>('.Table-body [role="cell"]:last-child')!
   expect(cell.tabIndex).toBe(0)
   selectable.set([])
   flush()
   await expect.poll(() => cell.tabIndex).toBeLessThan(0)
-  expect(host.querySelector('tbody td:last-child')).toBe(cell)
+  expect(host.querySelector('.Table-body [role="cell"]:last-child')).toBe(cell)
   cell.click()
   expect(select).not.toHaveBeenCalled()
   selectable.set(['value'])
   flush()
   await expect.poll(() => cell.tabIndex).toBe(0)
-  expect(host.querySelector('tbody td:last-child')).toBe(cell)
+  expect(host.querySelector('.Table-body [role="cell"]:last-child')).toBe(cell)
   cell.click()
   expect(select).toHaveBeenCalledTimes(1)
 })
 
 test.each([false, true])('首列重排保留同 key 节点（窗口 %s）', async enabled => {
   const keys = createState(['a', 'b'])
-  dispose = render(() => <Table data={[{ a: 'a', b: 'b' }]} keys={keys}
-    virtual={enabled ? { key: 'column-reorder-test', rowKey: row => row.a } : undefined} />, host)
-  const headers = [...host.querySelectorAll('thead th')]
-  const cells = [...host.querySelectorAll('tbody td')]
+  dispose = render(
+    () => (
+      <Table
+        data={[{ a: 'a', b: 'b' }]}
+        keys={keys}
+        virtual={enabled ? { key: 'column-reorder-test', rowKey: row => row.a } : undefined}
+      />
+    ),
+    host,
+  )
+  await expect.poll(() => host.querySelectorAll('.Table-body [role="cell"]').length).toBe(2)
+  const headers = [...host.querySelectorAll('.Table-header [role="columnheader"]')]
+  const cells = [...host.querySelectorAll('.Table-body [role="cell"]')]
   keys.set(['b', 'a'])
   flush()
-  await expect.poll(() => host.querySelector('tbody td')?.textContent).toBe('b')
-  expect([...host.querySelectorAll('thead th')]).toEqual([headers[1], headers[0]])
-  expect([...host.querySelectorAll('tbody td')]).toEqual([cells[1], cells[0]])
+  await expect.poll(() => host.querySelector('.Table-body [role="cell"]')?.textContent).toBe('b')
+  expect([...host.querySelectorAll('.Table-header [role="columnheader"]')]).toEqual([headers[1], headers[0]])
+  expect([...host.querySelectorAll('.Table-body [role="cell"]')]).toEqual([cells[1], cells[0]])
 })
 
 test('非固定首列的列窗口保留横向滚动后左侧可见列', async () => {
   host.style.width = '220px'
   const keys = ['name', ...Array.from({ length: 10 }, (_, i) => `c${i}`)]
   const row = Object.fromEntries(keys.map(key => [key, key]))
-  dispose = render(() => <Table data={[row]} keys={keys}
-    virtual={{ key: 'nonsticky-test', rowKey: row => row.name }} />, host)
+  dispose = render(
+    () => <Table data={[row]} keys={keys} virtual={{ key: 'nonsticky-test', rowKey: row => row.name }} />,
+    host,
+  )
   const root = host.querySelector<HTMLElement>('.Table')!
   root.scrollLeft = 250
-  await expect.poll(() => [...root.querySelectorAll('tbody td:not(.Table-column-spacer)')].map(cell => cell.textContent)).toContain('c1')
+  await expect
+    .poll(() =>
+      [...root.querySelectorAll('.Table-body [role="cell"]:not(.Table-column-spacer)')].map(cell => cell.textContent),
+    )
+    .toContain('c1')
 })
