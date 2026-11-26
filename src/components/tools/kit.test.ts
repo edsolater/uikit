@@ -6,7 +6,7 @@
  * 不依赖组件实现反推公开输入或控制器。
  */
 import { expect, expectTypeOf, test } from 'vitest'
-import { createState, type State } from '@/foundation'
+import { createState, val, type State, type Val } from '@/foundation'
 import {
   kit,
   kitPropDefinition,
@@ -398,7 +398,8 @@ function verifyContextualRender() {
       $styleConfig: flowStyleConfig,
     },
     (props, { name }) => {
-      expectTypeOf(props).toEqualTypeOf<Omit<FlowProps, 'ref'>>()
+      expectTypeOf(props.class).toEqualTypeOf<State<Val<FlowProps['class']>> | undefined>()
+      expectTypeOf(props.$styleConfig).toEqualTypeOf<FlowProps['$styleConfig']>()
       expectTypeOf(name).toEqualTypeOf<string>()
       // @ts-expect-error 核心不能取得交付系统独占的 ref。
       props.ref
@@ -495,6 +496,29 @@ function verifyContextualRender() {
   void RenderNarrow
 }
 void verifyContextualRender
+
+/** source 数组在核心已是 State，字段节点可直接参与 JSX 的终端读取。 */
+function verifySourceFieldRender() {
+  const RenderRows: KitComponent<{
+    props: TableProps<{ amount: number }>
+    controller: TableController<{ amount: number }>
+  }> = kit(
+    {
+      name: 'Rows',
+      propDefinition: tablePropDefinition,
+      $styleConfig: {},
+    },
+    props => {
+      expectTypeOf(props.data).toEqualTypeOf<State<{ amount: number }[]>>()
+      expectTypeOf(props.data.length).toEqualTypeOf<State<number>>()
+      expectTypeOf(val(props.data.length) + 1).toEqualTypeOf<number>()
+      expectTypeOf(props.renderParts).toEqualTypeOf<TableProps<{ amount: number }>['renderParts']>()
+      return null
+    },
+  )
+  void RenderRows
+}
+void verifySourceFieldRender
 
 /** 验证公开补充入口能提供必填业务字段，原直接调用与泛型关联仍受约束。 */
 function verifyProvidedInputs() {

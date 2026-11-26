@@ -49,7 +49,7 @@ export const StableCell: KitComponent<{ props: StableCellProps; controller: Stab
     )
     /** 独立实例消费记忆和估计结果，不要求外部布局才能形成占位。 */
     const $placeholderSizeStyle = bindStyleConfig(stableCellSizeStyleConfig, {
-      $styleConfig: state(() => {
+      get $styleConfig() {
         if (sharedMemory || (val(props.ready) ?? true)) return undefined
         val(revision)
         /** 当前独立实例的完整尺寸结果。 */
@@ -60,7 +60,7 @@ export const StableCell: KitComponent<{ props: StableCellProps; controller: Stab
           $width: val($styleConfig?.$stableCellWidth) === undefined ? $placeholderSize.widths[0] : undefined,
           $height: val($styleConfig?.$stableCellHeight) === undefined ? $placeholderSize.heights[0] : undefined,
         }
-      }),
+      },
     })
     /** 实际空间容器。 */
     const root = createState<HTMLElement | undefined>(undefined, { ownedWrite: true })

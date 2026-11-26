@@ -763,9 +763,7 @@ const tableComponent: KitComponent<{
 
     /** 完整轨道承担未挂载内容的滚动空间。 */
     const $gridStyle = bindStyleConfig(tableWindowStyleConfig, {
-      $styleConfig: state(() => {
-        /** 当前消费的完整尺寸。 */
-        const $gridSizes = val(geometry)
+      get $styleConfig() {
         /** 当前各列显式约束。 */
         const $styleConfig = val(props.$styleConfig)
         return {
@@ -774,36 +772,18 @@ const tableComponent: KitComponent<{
               (key, index) =>
                 val(val($styleConfig?.$columnWidths)?.[key]) ??
                 (props.virtual
-                  ? String($gridSizes.widths[index]) + 'px'
+                  ? String(val(geometry).widths[index]) + 'px'
                   : 'minmax(' + String(val(val($styleConfig?.$columnMinWidths)?.[key]) ?? 0) + 'px,auto)'),
             )
             .join(' '),
           $rows: val($styleConfig?.$tableRows) ??
             'auto ' +
             (props.virtual
-              ? $gridSizes.heights.map($rowHeight => String($rowHeight) + 'px').join(' ')
-              : 'repeat(' + val(props.data).length + ',auto)'),
+              ? val(geometry).heights.map($rowHeight => String($rowHeight) + 'px').join(' ')
+              : 'repeat(' + val(props.data.length) + ',auto)'),
         }
-      }),
+      },
     })
-
-    /**
-     * 将行列及业务强度交给所属格，显式的格配置覆盖自动贡献。
-     */
-    const $cellConfig = (
-      key: PropertyKey,
-      $gridRow: () => number,
-      $ownStyleConfig: () => TableCellStyleConfig | TableHeaderStyleConfig | undefined,
-      $intensity?: () => number | null | undefined,
-    ) =>
-      state(() => ({
-        $column: val(columnIndexByKey).get(key)! + 1,
-        $row: $gridRow(),
-        $width: val(val(val(props.$styleConfig)?.$columnWidths)?.[key]),
-        $minWidth: val(val(val(props.$styleConfig)?.$columnMinWidths)?.[key]),
-        $intensity: $intensity?.(),
-        ...$ownStyleConfig(),
-      }))
 
     /**
      * 构造一个表头，尺寸交给同一 StableCell 控制器。
@@ -814,8 +794,12 @@ const tableComponent: KitComponent<{
         scope={scope}
         identity={{ widthKey: JSON.stringify([typeof key, key]), source: JSON.stringify(['header']) }}
         class="Table-header-cell"
-        $styleConfig={$cellConfig(key, () => 1, () => val(val(val(props.$styleConfig)?.$headerStyleConfig)))}
-        htmlProps={{ 'aria-colindex': state(() => val(columnIndexByKey).get(key)! + 1) }}
+        $column={val(columnIndexByKey).get(key)! + 1}
+        $row={1}
+        $width={val(val(props.$styleConfig)?.$columnWidths)?.[key]}
+        $minWidth={val(val(props.$styleConfig)?.$columnMinWidths)?.[key]}
+        $styleConfig={val(props.$styleConfig)?.$headerStyleConfig}
+        htmlProps={{ 'aria-colindex': val(columnIndexByKey).get(key)! + 1 }}
       >
         {toJSX((props.renderParts?.tableHead?.[key] as ((key: PropertyKey) => JSXable) | undefined)?.(key) ?? key)}
       </TableHeader>
@@ -825,14 +809,6 @@ const tableComponent: KitComponent<{
      * 原始记录及绝对索引始终从完整数据取得，不绑定窗口位置。
      */
     const renderCell = (entry: MountedRow, key: PropertyKey) => {
-      /**
-       * 当前记录的完整索引。
-       */
-      const index = () => val(entry.index)
-      /**
-       * 原始完整记录。
-       */
-      const row = () => val(entry.record)
       /**
        * 是否为业务声明的可选列。
        */
@@ -848,32 +824,29 @@ const tableComponent: KitComponent<{
           }}
           class="Table-cell"
           selectable={selectable}
-          onSelect={() => props.onCellSelect?.({ row: row(), rowIndex: index(), columnKey: key })}
-          $styleConfig={$cellConfig(
-            key,
-            () => index() + 2,
-            () => val(val(val(props.$styleConfig)?.$cellStyleConfig)),
-            () => props.cellIntensity?.[key]?.(row(), index()),
-          )}
+          onSelect={() => props.onCellSelect?.({ row: val(entry.record), rowIndex: val(entry.index), columnKey: key })}
+          $column={val(columnIndexByKey).get(key)! + 1}
+          $row={val(entry.index) + 2}
+          $width={val(val(props.$styleConfig)?.$columnWidths)?.[key]}
+          $minWidth={val(val(props.$styleConfig)?.$columnMinWidths)?.[key]}
+          $intensity={props.cellIntensity?.[key]?.(val(entry.record), val(entry.index))}
+          $styleConfig={val(props.$styleConfig)?.$cellStyleConfig}
           htmlProps={{
-            'aria-colindex': state(() => val(columnIndexByKey).get(key)! + 1),
-            'attr:title': state(() => props.cellTitle?.[key]?.(row(), index())),
-            'data-intensity': state(() => !!props.cellIntensity?.[key]),
-            'attr:aria-label': state(() =>
-              val(selectable) ? props.cellAriaLabel?.[key]?.(row(), index()) : undefined,
-            ),
-            'attr:aria-current': state(() =>
+            'aria-colindex': val(columnIndexByKey).get(key)! + 1,
+            'attr:title': props.cellTitle?.[key]?.(val(entry.record), val(entry.index)),
+            'data-intensity': !!props.cellIntensity?.[key],
+            'attr:aria-label': val(selectable) ? props.cellAriaLabel?.[key]?.(val(entry.record), val(entry.index)) : undefined,
+            'attr:aria-current':
               val(selectable)
-                ? String(val(props.cellSelection)?.rowIndex === index() && val(props.cellSelection)?.columnKey === key)
+                ? String(val(props.cellSelection)?.rowIndex === val(entry.index) && val(props.cellSelection)?.columnKey === key)
                 : undefined,
-            ),
           }}
         >
           {toJSX(
             (
               props.renderParts?.tableCell?.[key] as
                 ((value: unknown, key: PropertyKey, row: TableDataRow, index: number) => JSXable) | undefined
-            )?.(row()[key], key, row(), index()) ?? (row()[key] as JSXable),
+            )?.(val(entry.record)[key], key, val(entry.record), val(entry.index)) ?? (val(entry.record)[key] as JSXable),
           )}
         </TableCell>
       )
@@ -912,8 +885,8 @@ const tableComponent: KitComponent<{
           shadowProps={$gridStyle}
           htmlProps={{
             'role': 'table',
-            'aria-rowcount': state(() => val(props.data).length + 1),
-            'aria-colcount': state(() => val(columnKeys).length),
+            'aria-rowcount': val(props.data.length) + 1,
+            'aria-colcount': columnKeys.length,
           }}
         >
           <Piv class="Table-header" htmlProps={{ 'role': 'row', 'aria-rowindex': 1 }}>
@@ -929,14 +902,13 @@ const tableComponent: KitComponent<{
                   htmlProps={{
                     'role': 'row',
                     'data-row-key': entry.key,
-                    'aria-rowindex': state(() => val(entry.index) + 2),
+                    'aria-rowindex': val(entry.index) + 2,
                   }}
                 >
                   <For
-                    each={state(() => {
-                      const order = val(columnIndexByKey)
-                      return val(entry.columns).filter(key => order.has(key)).sort((a, b) => order.get(a)! - order.get(b)!)
-                    })}
+                    each={val(entry.columns)
+                      .filter(key => val(columnIndexByKey).has(key))
+                      .sort((a, b) => val(columnIndexByKey).get(a)! - val(columnIndexByKey).get(b)!)}
                     keyed={key => key}
                   >
                     {key => renderCell(entry, untrack(key))}

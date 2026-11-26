@@ -17,6 +17,7 @@ import {
   type JSXElement,
   type Source,
   type Val,
+  type State,
 } from '@/foundation'
 import { getOwner, runWithOwner, untrack } from '@/foundation'
 import type { RefReceiver } from '@/capabilities/createRef'
@@ -255,6 +256,13 @@ export type KitComponent<Config extends KitComponentConfig> = {
 // 组件定义与创建
 // =============================================================================
 
+/** 核心读取的 source 字段已由实例入口归一为 State，其余字段保留声明契约。 */
+type KitRenderProps<Props, Definition extends PropsDefinition<Props>> = Omit<{
+  [Key in keyof Props]: Definition[Key] extends 'source'
+    ? State<Val<Props[Key]>>
+    : Props[Key]
+}, 'ref'>
+
 /** 组件创建时固定的定义事实，与每个实例传入的 Props 分开。 */
 export interface KitOptionsConfig<Props extends object = object> {
   props: Props
@@ -347,7 +355,7 @@ export function kit<
       }>
     >,
   render: (
-    props: Omit<Props, 'ref'>,
+    props: KitRenderProps<Props, Definition>,
     context: KitComponentContext<Omit<Controller, 'props'>>,
   ) => JSX.Element,
 ): KitComponent<{
@@ -458,7 +466,7 @@ export function kit<
      */
     function renderCore() {
       // 定义端静态约束保证读取结果符合组件 Props；泛型函数体不保留这份条件类型证明。
-      const content = render(renderProps as Omit<Props, 'ref'>, context)
+      const content = render(renderProps as KitRenderProps<Props, Definition>, context)
       if (controllerProps) {
         const instance = getController()
         onCleanup(registry.register(instance))

@@ -35,6 +35,26 @@ afterEach(() => {
   else document.documentElement.setAttribute('data-theme', originalTheme)
 })
 
+test('JSX 属性直接读取 State 属性节点，行列计数和索引持续更新', () => {
+  const first = { name: '甲', value: 1 }
+  const second = { name: '乙', value: 2 }
+  const rows = createState([first])
+  const keys = createState<(keyof typeof first)[]>(['name'])
+  dispose = render(() => <Table data={rows} keys={keys} />, host)
+  const table = host.querySelector('[role="table"]')!
+  const firstRow = host.querySelector('.Table-row')!
+  expect(table.getAttribute('aria-rowcount')).toBe('2')
+  expect(table.getAttribute('aria-colcount')).toBe('1')
+  rows.set([second, first])
+  keys.set(['value', 'name'])
+  flush()
+  expect(table.getAttribute('aria-rowcount')).toBe('3')
+  expect(table.getAttribute('aria-colcount')).toBe('2')
+  expect(firstRow.getAttribute('aria-rowindex')).toBe('3')
+  expect(firstRow.querySelectorAll('[role="cell"]')[1]!.getAttribute('aria-colindex')).toBe('2')
+  expect(host.querySelectorAll('.Table-row')[1]).toBe(firstRow)
+})
+
 test('普通模式按身份复用重复记录与列，不重复发布同一挂载成员', () => {
   const row = { name: '同一记录', amount: 5 }
   const rows = createState([row, row])
@@ -462,6 +482,10 @@ test('表面颜色配置通过 Token.set 局部绑定，支持直传、更新与
 
 test('Table 与内部表头、正文格分别消费自身 Token，吸附阴影接受局部覆盖', async () => {
   host.style.width = '220px'
+  const $headerStyleConfig = createState<{ $headerLayer: number; $headerShadow: string } | undefined>({
+    $headerLayer: 7,
+    $headerShadow: '0px 5px 8px rgb(12 34 56)',
+  })
   dispose = render(
     () => (
       <Table
@@ -472,7 +496,7 @@ test('Table 与内部表头、正文格分别消费自身 Token，吸附阴影�
         $columnWidths={{ name: '200px', value: '200px' }}
         $tableCellPadding="4px"
         $tableCellFontSize="18px"
-        $headerStyleConfig={{ $headerLayer: 7, $headerShadow: '0px 5px 8px rgb(12 34 56)' }}
+        $headerStyleConfig={$headerStyleConfig}
         $cellStyleConfig={{ $bodyColor: '#ddffaa', $weight: '600', $firstShadow: '5px 0px 8px rgb(56 34 12)' }}
       />
     ),
@@ -496,6 +520,12 @@ test('Table 与内部表头、正文格分别消费自身 Token，吸附阴影�
   expect(root.scrollLeft).toBeGreaterThan(0)
   await expect.poll(() => getComputedStyle(header, '::after').boxShadow).toBe('rgb(12, 34, 56) 0px 5px 8px 0px')
   await expect.poll(() => getComputedStyle(cell, '::before').boxShadow).toBe('rgb(56, 34, 12) 5px 0px 8px 0px')
+  $headerStyleConfig.set({ $headerLayer: 8, $headerShadow: 'none' })
+  flush()
+  expect(getComputedStyle(header).zIndex).toBe('8')
+  $headerStyleConfig.set(undefined)
+  flush()
+  expect(getComputedStyle(header).zIndex).toBe('3')
 })
 
 test('表头和首列可随配置固定并恢复，首列保留强度着色', () => {

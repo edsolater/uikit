@@ -41,9 +41,9 @@ export interface TableStyleConfig<ColumnKey extends PropertyKey = PropertyKey> {
   /** 滚动宿主最大高度。 */
   $maxHeight?: string
   /** 正文格的实例样式，显式值覆盖自动布局贡献。 */
-  $cellStyleConfig?: Source<TableCellStyleConfig | undefined>
+  $cellStyleConfig?: TableCellStyleConfig
   /** 表头格的实例样式，显式值覆盖自动布局贡献。 */
-  $headerStyleConfig?: Source<TableHeaderStyleConfig | undefined>
+  $headerStyleConfig?: TableHeaderStyleConfig
   /** 完整列轨道。 */
   $tableColumns?: string
   /** 完整行轨道。 */
