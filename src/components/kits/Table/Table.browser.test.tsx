@@ -190,7 +190,7 @@ test('空数据保留合成表头，原行与行号持续更新，提示和比�
   expect(host.querySelectorAll('.Table-body .Table-row')).toHaveLength(0)
   rows.set([first, second])
   flush()
-  const cells = host.querySelectorAll<HTMLTableCellElement>('.Table-body .Table-row:first-child [role="cell"]')
+  const cells = host.querySelectorAll<HTMLElement>('.Table-body .Table-row:first-child [role="cell"]')
   expect(cells[0]!.textContent).toBe('summary:undefined:0:小林')
   expect(cells[0]!.title).toBe('小林:0')
   expect(getComputedStyle(cells[0]!).minWidth).toBe('240px')
@@ -219,7 +219,7 @@ test('空数据保留合成表头，原行与行号持续更新，提示和比�
   $compact.set(false)
   flush()
   expect(host.querySelector('.Table-body [role="cell"]')!.textContent).toBe('summary:undefined:0:小陈')
-  expect(host.querySelector<HTMLTableCellElement>('.Table-body [role="cell"]')!.title).toBe('小陈:0')
+  expect(host.querySelector<HTMLElement>('.Table-body [role="cell"]')!.title).toBe('小陈:0')
   expect(getComputedStyle(host.querySelector('.Table-body [role="cell"]')!).whiteSpace).toBe('normal')
   keys.set(['name'])
   flush()
@@ -334,7 +334,7 @@ test('默认列来自当前首行，示例实际呈现普通、合成与大数�
     ),
     host,
   )
-  expect(getComputedStyle(host.querySelector('[role="cell"] [role="cell"]')!).minWidth).toBe('0px')
+  expect(getComputedStyle(host.querySelector('[role="cell"] [role="cell"]')!).minWidth).toBe('auto')
   dispose()
   dispose = render(() => <RecordTableExample />, host)
   expect(host.querySelectorAll('[role="table"]')).toHaveLength(4)
@@ -411,8 +411,8 @@ test('统一配置按列绑定动态宽度，清空恢复根默认且保持原�
     host,
   )
   const roots = host.querySelectorAll<HTMLElement>('.Table')
-  const heads = roots[0]!.querySelectorAll<HTMLTableCellElement>('[role="columnheader"]')
-  const cells = roots[0]!.querySelectorAll<HTMLTableCellElement>('[role="cell"]')
+  const heads = roots[0]!.querySelectorAll<HTMLElement>('[role="columnheader"]')
+  const cells = roots[0]!.querySelectorAll<HTMLElement>('[role="cell"]')
   const defaultCell = roots[1]!.querySelector<HTMLElement>('[role="cell"]')!
   const widthName = cssTokenName(tableColumnWidth)
   const minWidthName = cssTokenName(tableColumnMinWidth)
@@ -425,7 +425,7 @@ test('统一配置按列绑定动态宽度，清空恢复根默认且保持原�
   expect(getComputedStyle(cells[0]!).minWidth).toBe('80px')
   expect(getComputedStyle(cells[1]!).minWidth).toBe('40px')
   expect(getComputedStyle(cells[0]!).whiteSpace).toBe('nowrap')
-  expect(getComputedStyle(defaultCell).minWidth).toBe('0px')
+  expect(getComputedStyle(defaultCell).minWidth).toBe('auto')
   expect(defaultCell.style.getPropertyValue(widthName)).toBe('')
 
   $nameWidth.set('220px')
@@ -458,7 +458,7 @@ test('统一配置按列绑定动态宽度，清空恢复根默认且保持原�
   flush()
   expect(cells[0]!.style.getPropertyValue(widthName)).toBe('')
   expect(cells[1]!.style.getPropertyValue(widthName)).toBe('')
-  expect(getComputedStyle(cells[0]!).minWidth).toBe('0px')
+  expect(getComputedStyle(cells[0]!).minWidth).toBe('auto')
   expect(getComputedStyle(cells[1]!).getPropertyValue(widthName)).toBe('auto')
   expect(roots[0]!.querySelector('[role="cell"]')).toBe(cells[0])
   expect(tableColumnWidth.default).toBe(widthDefault)
@@ -630,12 +630,12 @@ test('可选列受控选择并保留普通单元格和键盘点击', () => {
     ),
     host,
   )
-  const [ordinary, amount] = host.querySelectorAll<HTMLTableCellElement>('[role="cell"]')
+  const [ordinary, amount] = host.querySelectorAll<HTMLElement>('[role="cell"]')
   expect(amount!.hasAttribute('tabindex')).toBe(false)
   columns.set(['amount'])
   flush()
   expect(ordinary!.hasAttribute('tabindex')).toBe(false)
-  const selectable = host.querySelectorAll<HTMLTableCellElement>('[role="cell"]')[1]!
+  const selectable = host.querySelectorAll<HTMLElement>('[role="cell"]')[1]!
   expect(selectable.getAttribute('aria-label')).toBe('查看甲')
   expect(selectable.getAttribute('aria-current')).toBe('false')
   selectable.dispatchEvent(new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }))
@@ -644,7 +644,7 @@ test('可选列受控选择并保留普通单元格和键盘点击', () => {
   expect(selectable.getAttribute('aria-current')).toBe('true')
   columns.set([])
   flush()
-  const disabled = host.querySelectorAll<HTMLTableCellElement>('[role="cell"]')[1]!
+  const disabled = host.querySelectorAll<HTMLElement>('[role="cell"]')[1]!
   expect(disabled.tabIndex).toBe(-1)
   expect(disabled.hasAttribute('data-plugin')).toBe(false)
   expect(disabled.hasAttribute('aria-label')).toBe(false)
@@ -717,7 +717,7 @@ test('原生吸附仅在真实滚动后出现方向阴影并在返回时消失',
   expect(getComputedStyle(first, '::before').backdropFilter).toBe('blur(6px)')
 })
 
-test.each([false, true])('自动列分享剩余空间并能随容器收窄，固定列保持宽度（虚拟 %s）', async virtual => {
+test.each([false, true])('短内容按需占宽并保留最小宽度，收窄容器时固定列保持宽度（虚拟 %s）', async virtual => {
   host.style.width = '600px'
   /** 本测试的稳定虚拟身份。 */
   const key = crypto.randomUUID()
@@ -740,14 +740,87 @@ test.each([false, true])('自动列分享剩余空间并能随容器收窄，固
   await expect.poll(() => root.querySelector('.Table-cell[aria-colindex="2"]')).not.toBeNull()
   /** 被业务固定宽度的首列。 */
   const first = root.querySelector<HTMLElement>('.Table-cell[aria-colindex="1"]')!
-  /** 接收剩余空间的自动列，内容为可拉伸块。 */
+  /** 短内容列仅需调用方要求的最小阅读宽度。 */
   const value = root.querySelector<HTMLElement>('.Table-cell[aria-colindex="2"]')!
-  await expect.poll(() => Math.round(value.getBoundingClientRect().width)).toBe(root.clientWidth - 80)
+  await expect.poll(() => Math.round(value.getBoundingClientRect().width)).toBe(120)
   expect(Math.round(first.getBoundingClientRect().width)).toBe(80)
   await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
-  host.style.width = '590px'
-  await expect.poll(() => Math.round(value.getBoundingClientRect().width)).toBe(root.clientWidth - 80)
+  host.style.width = '220px'
+  await expect.poll(() => Math.round(value.getBoundingClientRect().width)).toBe(120)
   expect(root.scrollWidth).toBe(root.clientWidth)
+})
+
+test.each([false, true])('列宽档位限制长文本的阅读空间，按列覆盖及清空沿用同一组表头和正文（虚拟 %s）', async virtual => {
+  host.style.width = '1000px'
+  const defaultWidth = createState<'wide' | 'compact' | undefined>('wide')
+  const columnWidth = createState<string | undefined>('compact')
+  const description = '可以换行的长段说明文字。'.repeat(12)
+  dispose = render(() => (
+    <Table
+      data={[{ amount: 3, description }]}
+      keys={['amount', 'description']}
+      $defaultColumnWidth={defaultWidth}
+      $columnWidths={{ description: columnWidth }}
+      renderParts={{
+        tableHead: { amount: () => '量', description: () => '说明' },
+        tableCell: { description: value => <div data-description>{value}</div> },
+      }}
+      virtual={virtual ? { key: crypto.randomUUID(), rowKey: () => '记录' } : undefined}
+    />
+  ), host)
+
+  await expect.poll(() => host.querySelectorAll('[role="cell"]').length).toBe(2)
+  const [amount, text] = host.querySelectorAll<HTMLElement>('[role="cell"]')
+  const heading = host.querySelectorAll<HTMLElement>('[role="columnheader"]')[1]!
+  const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize)
+  const width = () => Math.round(text!.getBoundingClientRect().width)
+  await expect.poll(width).toBe(Math.round(8 * rem))
+  const paragraph = text!.querySelector<HTMLElement>('[data-description]')!
+  await expect.poll(() => text!.offsetHeight).toBeGreaterThanOrEqual(paragraph.offsetHeight)
+  const compactHeight = text!.getBoundingClientRect().height
+  expect(amount!.getBoundingClientRect().width).toBeLessThan(8 * rem)
+  expect(heading.getBoundingClientRect().left).toBe(text!.getBoundingClientRect().left)
+  columnWidth.set('auto')
+  flush()
+  await expect.poll(width).toBe(Math.round(24 * rem))
+  columnWidth.set(undefined)
+  flush()
+  await expect.poll(width).toBe(Math.round(40 * rem))
+  await expect.poll(() => text!.getBoundingClientRect().height).toBeLessThan(compactHeight)
+  expect(heading.getBoundingClientRect().width).toBe(text!.getBoundingClientRect().width)
+  defaultWidth.set(undefined)
+  flush()
+  await expect.poll(width).toBe(Math.round(24 * rem))
+  expect(host.querySelectorAll('[role="cell"]')[1]).toBe(text)
+})
+
+test.each([false, true])('自动列为不可压缩的画布和不换行的正文保留完整空间（虚拟 %s）', async virtual => {
+  host.style.width = '1000px'
+  const singleLine = createState(false)
+  dispose = render(() => (
+    <Table
+      data={[{ plot: '', title: '保留单行阅读的长标题。'.repeat(8) }]}
+      keys={['plot', 'title']}
+      $defaultColumnWidth="compact"
+      $compact={singleLine}
+      renderParts={{ tableCell: {
+        plot: () => <canvas width={400} height={20} />,
+        title: value => <span data-title>{value}</span>,
+      } }}
+      virtual={virtual ? { key: crypto.randomUUID(), rowKey: () => '记录' } : undefined}
+    />
+  ), host)
+  const clippedWidth = (selector: string) => {
+    const content = host.querySelector<HTMLElement>(selector)!
+    const cell = content.closest('[role="cell"]')!
+    return content.getBoundingClientRect().right - cell.getBoundingClientRect().right
+  }
+  await expect.poll(() => host.querySelector('canvas')).not.toBeNull()
+  await expect.poll(() => clippedWidth('canvas')).toBeLessThanOrEqual(0)
+  singleLine.set(true)
+  flush()
+  await expect.poll(() => clippedWidth('[data-title]')).toBeLessThanOrEqual(0)
+  expect(getComputedStyle(host.querySelector('[data-title]')!).whiteSpace).toBe('nowrap')
 })
 
 test('嵌套表格不继承外层单元格的吸附阴影', async () => {
@@ -879,7 +952,7 @@ test('列窗口保留完整滚宽与首列，滚到末列仍交付原始 key', a
   root.scrollLeft = root.scrollWidth
   await expect.poll(() => root.querySelector('.Table-body [role="cell"]:last-child')?.textContent).toBe('c19')
   expect(root.querySelector('.Table-header [role="columnheader"]:first-child')?.textContent).toBe('name')
-  root.querySelector<HTMLTableCellElement>('.Table-body [role="cell"]:last-child')!.click()
+  root.querySelector<HTMLElement>('.Table-body [role="cell"]:last-child')!.click()
   expect(select).toHaveBeenCalledWith({ row, rowIndex: 0, columnKey: 'c19' })
   keys.set(['name', 'c0', 'c1'])
   flush()
@@ -961,7 +1034,7 @@ test('同 key 切换选择资格时保留单元格节点', async () => {
     host,
   )
   await expect.poll(() => host.querySelector('.Table-body [role="cell"]:last-child')?.textContent).toBe('b')
-  const cell = host.querySelector<HTMLTableCellElement>('.Table-body [role="cell"]:last-child')!
+  const cell = host.querySelector<HTMLElement>('.Table-body [role="cell"]:last-child')!
   expect(cell.tabIndex).toBe(0)
   selectable.set([])
   flush()

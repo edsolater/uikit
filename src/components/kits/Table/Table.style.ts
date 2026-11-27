@@ -22,6 +22,11 @@ import type { Source } from '@/foundation'
 import type { StyleConfig } from '../../tools/styleConfig'
 import { componentName, type TableColumnKey } from './Table.prop'
 
+/** 自动列的理想阅读宽度，以根字号为单位。 */
+export const tableReadingWidthRem = { compact: 8, auto: 24, wide: 40 } as const
+/** 按内容定宽的三种阅读档位。 */
+export type TableColumnWidthPreset = keyof typeof tableReadingWidthRem
+
 /** 表格唯一的公开样式配置。 */
 export interface TableStyleConfig<ColumnKey extends TableColumnKey = TableColumnKey> {
   /** 缩小空间并保持单行。 */
@@ -30,7 +35,9 @@ export interface TableStyleConfig<ColumnKey extends TableColumnKey = TableColumn
   $cellPadding?: string
   /** 当前表格表头和首列的表面颜色，省略时使用主题承载面。 */
   $tableSurfaceColor?: string
-  /** 逐列首选宽度。 */
+  /** 未单独指定宽度的列使用此阅读档位，缺省为 auto。 */
+  $defaultColumnWidth?: TableColumnWidthPreset
+  /** 逐列指定 compact、auto、wide 阅读档位，或直接给出 CSS 宽度。 */
   $columnWidths?: Partial<Record<ColumnKey, Source<string | undefined>>>
   /** 逐列最小宽度，单位 CSS px。 */
   $columnMinWidths?: Partial<Record<ColumnKey, Source<number | undefined>>>
@@ -69,7 +76,7 @@ export interface TableStyleConfig<ColumnKey extends TableColumnKey = TableColumn
 /** 根配置只影响统一密度和固定区域。 */
 type TableRootStyleConfig = Omit<
   TableStyleConfig,
-  '$columnWidths' | '$columnMinWidths' | '$cellStyleConfig' | '$headerStyleConfig'
+  '$defaultColumnWidth' | '$columnWidths' | '$columnMinWidths' | '$cellStyleConfig' | '$headerStyleConfig'
 >
 
 /** 表头与正文共有的布局和着色输入。 */
@@ -157,7 +164,7 @@ export const tableCellFontSize = token('inherit', { name: 'table-cell-font-size'
 /** 首选宽度。 */
 export const tableColumnWidth = token('auto', { name: 'table-column-width', address })
 /** 最小宽度。 */
-export const tableColumnMinWidth = token('0px', { name: 'table-column-min-width', address })
+export const tableColumnMinWidth = token('auto', { name: 'table-column-min-width', address })
 /** 强度数值。 */
 export const tableCellIntensity = token(0, { name: 'table-cell-intensity', address })
 /** 单格完整列号。 */
@@ -351,6 +358,7 @@ rules(address + ' > .Table-grid', {
   'grid-template-rows': tableRows,
   'min-width': '100%',
   'width': 'max-content',
+  'justify-content': 'start',
   'background': 'transparent',
   'color': contentColor,
 })
@@ -363,6 +371,7 @@ rules(headCell + ',' + bodyCell, {
   'grid-row': cellRow,
   'padding': tableCellPadding,
   'white-space': tableCellWhiteSpace,
+  'overflow-wrap': 'anywhere',
   'font-size': tableCellFontSize,
   'min-width': tableColumnMinWidth,
   'width': tableColumnWidth,
@@ -378,7 +387,6 @@ rules(headCell, {
   'z-index': headerLayer,
   'background': 'transparent',
   'font-weight': 'bold',
-  'white-space': 'nowrap',
   'container-type': 'scroll-state',
   'container-name': headerContainer,
 })

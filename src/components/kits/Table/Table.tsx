@@ -1,9 +1,9 @@
 /**
- * Table 是记录的二维表格布局组件。
+ * Table 将调用方选定的记录和列呈现为二维表格。
  *
- * 消费 StableCell 尺寸，组织 Grid、无障碍行列和有界渲染窗口。
+ * 根据 StableCell 的尺寸组织 Grid 布局和无障碍行列，处理表格的列宽与滚动。
  *
- * 浏览器移动已有内容，边界压力或空闲时间只补当前缺少的内容。
+ * 启用二维虚拟渲染时，浏览器滚动已有内容，Table 在窗口边界或空闲时按需补齐缺少的行列。
  */
 /**
  * TODO：大数据滚动已改善，但整帧 ≤8ms 目标仍未满足，真实 120Hz 效果仍待验证。
@@ -32,6 +32,7 @@ import {
   type TableHeaderStyleConfig,
 } from './Table.style'
 import { createTableAxis } from './tableAxis'
+import { resolveTableColumnWidth, tableColumnTrack, allocateTableColumnWidth } from './tableColumnLayout'
 import { StableCell } from '../StableCell/StableCell'
 import { stableCellPropDefinition, type StableCellProps } from '../StableCell/StableCell.prop'
 import { createStableCellMemory } from '../StableCell/stableCellMemory'
@@ -147,11 +148,13 @@ const tableComponent: KitComponent<{
     const revision = createState(0, { ownedWrite: true })
     /** 表格视口的布局条件。 */
     const $viewportWidth = createState(0, { ownedWrite: true })
-    /** 显式 CSS 宽度约束的浏览器解析结果，不是自然尺寸或估计。 */
+    /** 浏览器已分配的列宽。虚拟滚动和行高记忆应与屏幕上的列边界一致。 */
     const $allocatedWidths = createState<number[]>([], {
       ownedWrite: true,
       equals: (before, next) => before.length === next.length && before.every(($width, index) => $width === next[index]),
     })
+    /** 当前 rem 的像素尺寸，虚拟列用它把阅读档位转换为滚动坐标。 */
+    const rootFontSize = createState(Number.parseFloat(getComputedStyle(document.documentElement).fontSize), { ownedWrite: true })
     /** 普通表格无需调用方额外提供记录身份。 */
     const localKey = 'table-' + ++tableSequence
     /** 普通模式以原始记录身份维持节点。 */
@@ -195,8 +198,21 @@ const tableComponent: KitComponent<{
     const $styleConfig = props.$styleConfig
     /** 表头、正文和轨道按业务列键取同一份宽度来源。 */
     const $columnWidths = $styleConfig?.$columnWidths
-    /** 自动列分配剩余宽度时使用的逐列下限。 */
+    /** 阅读档位和内容宽度均需遵守的逐列下限。 */
     const $columnMinWidths = $styleConfig?.$columnMinWidths
+    /** 按完整列顺序解释一次宽度，表头、正文与 Grid 使用同一份结果。 */
+    const columnLayout = state(() => {
+      /** 仅在该列未声明宽度时采用整表档位。 */
+      const defaultPreset = val($styleConfig?.$defaultColumnWidth) ?? 'auto'
+      return new Map(val(columnKeys).map(key => [
+        key, resolveTableColumnWidth(val($columnWidths?.[key]), defaultPreset, val($columnMinWidths?.[key])),
+      ]))
+    })
+    /** 完整列顺序同时决定 Grid 轨道和虚拟轴的下标。 */
+    const orderedColumns = state(() => {
+      const layout = val(columnLayout)
+      return val(columnKeys).map(key => layout.get(key)!)
+    })
     /** 保持既有持久键与布局条件。 */
     const scope = createState(
       () => {
@@ -225,29 +241,17 @@ const tableComponent: KitComponent<{
     const geometry = createState(
       () => {
         val(revision)
-        /** 当前完整列身份。 */
-        const keys = val(columnKeys)
-        /** 已解析的显式 CSS 轨道。 */
-        const $currentTrackWidths = val($allocatedWidths)
-        /** 尺寸能力提供已测或估计的完整结果。 */
+        /** 各列宽度约束与 StableCell 的自然宽估计逐项对应。 */
+        const columns = val(orderedColumns)
+        /** 由 Grid 解释的显式 CSS 宽度，可包含 rem 或 calc。 */
+        const cssWidths = val($allocatedWidths)
+        /** 将阅读档位换算为与自然尺寸相同的 CSS 像素。 */
+        const pixelsPerRem = val(rootFontSize)
         const $layoutSizes = memory.read(val(columnIds), val(rowKeys), {
-          groups: keys.map((_, index) => (index === 0 ? 'first-column' : 'data-column')),
-          allocateWidths: $estimatedWidths => {
-            /** 明确固定的列不参与剩余空间分配。 */
-            const $fixedColumns = keys.map(key => val($columnWidths?.[key]) !== undefined)
-            /** 先满足显式 CSS 和最小宽度。 */
-            const $constrainedWidths = $estimatedWidths.map(($estimatedWidth, index) => {
-              if ($fixedColumns[index]) return $currentTrackWidths[index] ?? $estimatedWidth
-              return Math.max($estimatedWidth, val($columnMinWidths?.[keys[index]]) ?? 0)
-            })
-            /** 只把剩余空间分给自动列；宽表不收缩自然内容。 */
-            const $flexibleColumnCount = $fixedColumns.filter(value => !value).length
-            const $extraWidth = $flexibleColumnCount
-              ? Math.max(0, val($viewportWidth) - $constrainedWidths.reduce(($total, $width) => $total + $width, 0)) /
-                $flexibleColumnCount
-              : 0
-            return $constrainedWidths.map(($width, index) => $width + ($fixedColumns[index] ? 0 : $extraWidth))
-          },
+          groups: columns.map((_, index) => (index === 0 ? 'first-column' : 'data-column')),
+          allocateWidths: (estimates, minimums) => estimates.map((width, index) =>
+            allocateTableColumnWidth(columns[index], width, minimums[index], pixelsPerRem, cssWidths[index]),
+          ),
         })
         return {
           rows: createTableAxis($layoutSizes.heights),
@@ -728,6 +732,18 @@ const tableComponent: KitComponent<{
         requestIdle()
       },
     )
+    /** 业务可覆盖完整模板，测量与渲染必须消费同一份轨道声明。 */
+    const gridColumns = state(() => {
+      const override = val($styleConfig?.$tableColumns)
+      if (override !== undefined) return override
+      const columns = val(orderedColumns)
+      if (!props.virtual) return columns.map(tableColumnTrack).join(' ')
+      const widths = val(geometry).widths
+      return columns.map((column, index) => column.width === undefined ? widths[index] + 'px' : tableColumnTrack(column)).join(' ')
+    })
+    /** 即使总宽未变，切换档位也可能使各列边界移动。 */
+    let requestLayoutRead: (() => void) | undefined
+    createEffect(gridColumns, () => requestLayoutRead?.())
     createEffect(root, element => {
       if (!element) return
       /** 合并宿主与 Grid 尺寸通知的待发布帧。 */
@@ -735,13 +751,14 @@ const tableComponent: KitComponent<{
       /**
        * 宿主大小变化单独更新布局条件。
        */
-      const observer = new ResizeObserver(() => {
+      const scheduleLayoutRead = () => {
         if (resizeFrame) return
         // 下一帧再发布布局，避免同轮状态更新使被观察 Grid 重排并引发观察循环。
         resizeFrame = requestAnimationFrame(() => {
           resizeFrame = 0
           /** 观察自然内容动画时，宿主未变就不重新进入布局作用域。 */
           $viewportWidth.set(element.clientWidth)
+          rootFontSize.set(Number.parseFloat(getComputedStyle(element.ownerDocument.documentElement).fontSize))
           /** 浏览器已解析的实际 Grid 轨道，包括 rem、calc 等约束。 */
           const $columnTracks = getComputedStyle(element.querySelector('.Table-grid')!)
             .gridTemplateColumns.split(' ')
@@ -751,10 +768,13 @@ const tableComponent: KitComponent<{
           height = Math.max(0, element.clientHeight - (val($styleConfig?.$stickyHeader) ? headerHeight : 0))
           requestIdle()
         })
-      })
+      }
+      requestLayoutRead = scheduleLayoutRead
+      const observer = new ResizeObserver(scheduleLayoutRead)
       observer.observe(element)
       observer.observe(element.querySelector('.Table-grid')!)
       return () => {
+        requestLayoutRead = undefined
         cancelAnimationFrame(resizeFrame)
         observer.disconnect()
       }
@@ -772,15 +792,7 @@ const tableComponent: KitComponent<{
     const $gridStyle = bindStyleConfig(tableWindowStyleConfig, {
       get $styleConfig() {
         return {
-          $columns: val($styleConfig?.$tableColumns) ?? val(columnKeys)
-            .map((key, index) => {
-              /** 显式宽度优先于虚拟列的分配宽度和普通列的自动轨道。 */
-              const fixedWidth = val($columnWidths?.[key])
-              if (fixedWidth != null) return fixedWidth
-              if (props.virtual) return val(geometry).widths[index] + 'px'
-              return 'minmax(' + (val($columnMinWidths?.[key]) ?? 0) + 'px,auto)'
-            })
-            .join(' '),
+          $columns: val(gridColumns),
           $rows: val($styleConfig?.$tableRows) ??
             'auto ' +
             (props.virtual
@@ -801,7 +813,7 @@ const tableComponent: KitComponent<{
         class="Table-header-cell"
         $column={val(columnIndexByKey).get(key)! + 1}
         $row={1}
-        $width={$columnWidths?.[key]}
+        $width={val(columnLayout).get(key)?.width}
         $minWidth={$columnMinWidths?.[key]}
         $styleConfig={$styleConfig?.$headerStyleConfig}
         htmlProps={{ 'aria-colindex': val(columnIndexByKey).get(key)! + 1 }}
@@ -832,7 +844,7 @@ const tableComponent: KitComponent<{
           onSelect={() => props.onCellSelect?.({ row: val(entry.record), rowIndex: val(entry.index), columnKey: key })}
           $column={val(columnIndexByKey).get(key)! + 1}
           $row={val(entry.index) + 2}
-          $width={$columnWidths?.[key]}
+          $width={val(columnLayout).get(key)?.width}
           $minWidth={$columnMinWidths?.[key]}
           $intensity={props.cellIntensity?.[key]?.(val(entry.record), val(entry.index))}
           $styleConfig={$styleConfig?.$cellStyleConfig}

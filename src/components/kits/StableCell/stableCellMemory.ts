@@ -89,6 +89,7 @@ export function createStableCellMemory(onChange: () => void = () => {}) {
     const measurements: {
       identity: StableCellIdentity
       width: number
+      minimumWidth: number
       height: number
       constraint: number
     }[] = []
@@ -153,7 +154,10 @@ export function createStableCellMemory(onChange: () => void = () => {}) {
        * 只计入独立尺寸的盒子；auto 块和百分比内容随分配宽度撑开，不能反写成自然最小宽。
        * 保持内容正常伸展，让图表继续取得完整分配宽度。
        */
-      const intrinsicBoxes = [...entry.content.querySelectorAll('*')].flatMap(element => {
+      let intrinsicBoxWidth = 0
+      /** 有独立宽度的盒子即使换行也不能缩短；普通内联文本可以折行。 */
+      let minimumBoxWidth = 0
+      for (const element of entry.content.querySelectorAll('*')) {
         /** Typed OM 保留 auto / 百分比语义，避免把 used px 当作作者指定宽度。 */
         const $computedWidth = element.computedStyleMap().get('width')
         /** 替换内容即使是 block，也拥有独立于分配空间的固有尺寸。 */
@@ -168,17 +172,25 @@ export function createStableCellMemory(onChange: () => void = () => {}) {
             $computedWidth.value === 'auto' &&
             element instanceof HTMLElement &&
             (replaced || getComputedStyle(element).display.startsWith('inline')))
-        return intrinsic ? [element.getBoundingClientRect().width] : []
-      })
+        if (!intrinsic) continue
+        const boxWidth = element.getBoundingClientRect().width
+        intrinsicBoxWidth = Math.max(intrinsicBoxWidth, boxWidth)
+        if (replaced || $computedWidth instanceof CSSUnitValue) {
+          minimumBoxWidth = Math.max(minimumBoxWidth, boxWidth)
+        }
+      }
       /** 内容固有宽度，包含无文字图形。 */
       const naturalWidth = Math.max(
         intrinsicTextWidth,
         ...[...lines.values()].map(line => line.right - line.left),
-        ...intrinsicBoxes,
+        intrinsicBoxWidth,
       )
+      /** 可换行的文本让出空间；单行文本和独立尺寸盒须能完整显示。 */
+      const contentMinimum = css.textWrapMode === 'nowrap' ? naturalWidth : minimumBoxWidth
       measurements.push({
         identity: entry.identity,
         width: Math.ceil(Math.max(naturalWidth + $horizontalInsets, $initialWidth)),
+        minimumWidth: Math.ceil(contentMinimum + $horizontalInsets),
         height: Math.ceil(entry.content.offsetHeight + $verticalInsets),
         constraint: Math.round(root.getBoundingClientRect().width),
       })
@@ -189,6 +201,9 @@ export function createStableCellMemory(onChange: () => void = () => {}) {
     for (const item of measurements) {
       changed =
         widthMemory.remember(JSON.stringify([item.identity.widthKey, item.identity.source]), item.width) || changed
+      changed = widthMemory.remember(
+        JSON.stringify([item.identity.widthKey, item.identity.source, 'minimum']), item.minimumWidth,
+      ) || changed
       if (item.identity.heightKey !== undefined)
         changed =
           heightMemory.remember(
@@ -326,14 +341,18 @@ export function createStableCellMemory(onChange: () => void = () => {}) {
     read(
       widthKeys: string[],
       heightKeys: string[],
-      options: { groups?: string[]; allocateWidths?: (natural: number[]) => number[] } = {},
+      options: { groups?: string[]; allocateWidths?: (natural: number[], minimum: number[]) => number[] } = {},
     ): StableCellSizes {
       /** 各宽度分组的最大自然贡献。 */
       const widths = new Map<string, number>()
+      /** 同一列所有已测内容都能完整显示所需的最小宽度。 */
+      const minimumWidths = new Map<string, number>()
       for (const [identity, size] of Object.entries(widthMemory?.sizes ?? {})) {
         /** 当前贡献的宽度分组。 */
-        const [key] = JSON.parse(identity) as string[]
-        widths.set(key, Math.max(widths.get(key) ?? 0, size))
+        const [key, , kind] = JSON.parse(identity) as string[]
+        /** 下限只约束本列的分配，不能混入未知列的自然宽度估计。 */
+        const target = kind === 'minimum' ? minimumWidths : widths
+        target.set(key, Math.max(target.get(key) ?? 0, size))
       }
       /** 消费者明确指定的同类宽度样本。 */
       const groups = new Map<string, number[]>()
@@ -355,7 +374,10 @@ export function createStableCellMemory(onChange: () => void = () => {}) {
         return $estimatedWidth
       })
       /** 完整布局分配只影响占位及高度条件，不写回自然宽度记录。 */
-      const $resolvedWidths = options.allocateWidths?.($estimatedWidths) ?? $estimatedWidths
+      const $resolvedWidths = options.allocateWidths?.(
+        $estimatedWidths,
+        widthKeys.map(key => minimumWidths.get(key) ?? 0),
+      ) ?? $estimatedWidths
       /**
        * 高度记忆的有效宽度条件。
        */
@@ -397,14 +419,17 @@ export function createStableCellMemory(onChange: () => void = () => {}) {
      * 登记自然内容；返回清理仅解除本次挂载，不删除记忆。
      */
     observe(root: HTMLElement, content: HTMLElement, identity: StableCellIdentity) {
-      /** 文字变化可能不改变受分配宽度约束的内容盒。 */
+      /** 固定分配空间内，文字、画布固有尺寸或内容样式改变仍需重新测量。 */
       const contentObserver = new MutationObserver(() => {
         if (animations.size || isUpdatingBaseline) hasPendingContentChange = true
         dirty.add(root)
         schedule()
       })
       entries.set(root, { content, identity, contentObserver })
-      contentObserver.observe(content, { childList: true, characterData: true, subtree: true })
+      contentObserver.observe(content, {
+        childList: true, characterData: true, subtree: true,
+        attributeFilter: ['width', 'height', 'style', 'class'],
+      })
       if (root.isConnected && !$previousSizes.has(root)) {
         const rect = root.getBoundingClientRect()
         $previousSizes.set(root, { width: rect.width, height: rect.height })

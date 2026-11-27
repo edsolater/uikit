@@ -149,7 +149,12 @@ test('块级无文字 Canvas 仍贡献固有宽度，百分比 Canvas 跟随分�
     host,
   )
   await expect.poll(() => memory.read(['value'], []).widths[0]).toBe(400)
-  expect(host.querySelectorAll('canvas')[1]!.getBoundingClientRect().width).toBe(200)
+  const minimumWidth = () => memory.read(['value'], [], { allocateWidths: (_, minimum) => minimum }).widths[0]
+  expect(minimumWidth()).toBe(400)
+  const [intrinsic, fluid] = host.querySelectorAll('canvas')
+  expect(fluid.getBoundingClientRect().width).toBe(200)
+  intrinsic.width = 80
+  await expect.poll(minimumWidth).toBe(80)
   memory.dispose()
 })
 
@@ -279,7 +284,9 @@ test('迟到 IndexedDB 历史按最新身份过滤，不恢复已退出来源的
   const store = createIndexedDBStore<Record<string, number>>('uikit-element-size-memory', 'sizes')
   await store.setItem([key + '-w', 0], {
     [JSON.stringify(['value', 'removed'])]: 900,
+    [JSON.stringify(['value', 'removed', 'minimum'])]: 600,
     [JSON.stringify(['value', 'live'])]: 100,
+    [JSON.stringify(['value', 'live', 'minimum'])]: 70,
   })
   /** 恢复完成信号，来源筛选必须先于异步恢复。 */
   let restored!: () => void
@@ -291,5 +298,6 @@ test('迟到 IndexedDB 历史按最新身份过滤，不恢复已退出来源的
   memory.retain(new Set(['value']), new Set(), new Set(['live']))
   await done
   expect(memory.read(['value'], []).widths).toEqual([100])
+  expect(memory.read(['value'], [], { allocateWidths: (_, minimum) => minimum }).widths).toEqual([70])
   memory.dispose()
 })

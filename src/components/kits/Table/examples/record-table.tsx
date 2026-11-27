@@ -47,6 +47,8 @@ export function RecordTableExample() {
           { name: '发布准备', owner: '小周', progress: '待开始' },
         ]}
         keys={['name', 'owner', 'progress']}
+        $defaultColumnWidth="wide"
+        $columnWidths={{ name: 'auto', owner: '100px', progress: 'compact' }}
         renderParts={{
           tableHead: {
             name: () => '项目',

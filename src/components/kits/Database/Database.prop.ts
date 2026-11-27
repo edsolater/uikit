@@ -1,4 +1,10 @@
-/** 由列定义组织记录，宽度意图和内容持续消费 Source。 */
+/**
+ * Database 当前表格视图的输入契约。
+ *
+ * data 提供记录，columns 声明各列的表头、行内容和可选的阅读宽度倾向。
+ *
+ * 调用方可以为长描述或短读数选择合适的阅读空间，实际列宽由表格布局计算。
+ */
 import type { JSX, Source } from '@/foundation'
 import {
   kitPropDefinition,

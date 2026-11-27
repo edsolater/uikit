@@ -1,4 +1,10 @@
-/** Database 按声明列组织记录，同组表头和数据共享浏览器计算的轨道。 */
+/**
+ * Database 的职责是管理一组记录，决定搜索或筛选后应展示哪些数据。
+ *
+ * 管理结果可以用不同视图呈现。选用表格时应直接使用 Table，由它安排各列并处理滚动。
+ *
+ * 当前版本仍用独立的 Grid 按声明列展示传入记录，尚未提供搜索、筛选或接入 Table。
+ */
 import { IdGenerator, isBoolean } from '@edsolater/fnkit'
 import { check, For, Show, source, state, val, type JSX } from '@/foundation'
 import { Piv } from '../../Piv/Piv'

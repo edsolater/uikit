@@ -47,7 +47,7 @@ test('滚动窗口保留仍在范围内的格与其内容', async () => {
     .toBe(true)
   expect(root.scrollLeft).toBe(0)
   const bounds = root.getBoundingClientRect()
-  const cell = [...root.querySelectorAll<HTMLTableCellElement>('.Table-body [role="cell"][aria-label]')].find(item => {
+  const cell = [...root.querySelectorAll<HTMLElement>('.Table-body [role="cell"][aria-label]')].find(item => {
     const rect = item.getBoundingClientRect()
     return rect.top >= bounds.top + 80 && rect.bottom <= bounds.bottom
   })!
@@ -82,7 +82,7 @@ test('数据前插后保持可见行的屏幕位置', async () => {
   root.scrollTop = 500
   await new Promise<void>(resolve => setTimeout(resolve, 300))
   const top = root.getBoundingClientRect().top
-  const cell = [...root.querySelectorAll<HTMLTableCellElement>('.Table-body [role="cell"][aria-label]')].find(
+  const cell = [...root.querySelectorAll<HTMLElement>('.Table-body [role="cell"][aria-label]')].find(
     item => item.getBoundingClientRect().top >= top + 40,
   )!
   const label = cell.getAttribute('aria-label'),
@@ -90,7 +90,7 @@ test('数据前插后保持可见行的屏幕位置', async () => {
   rows.set([{ id: 'new', value: '新项目' }, ...val(rows)])
   flush()
   await new Promise<void>(resolve => setTimeout(resolve, 300))
-  const after = root.querySelector<HTMLTableCellElement>(`.Table-body [role="cell"][aria-label="${label}"]`)!
+  const after = root.querySelector<HTMLElement>(`.Table-body [role="cell"][aria-label="${label}"]`)!
   expect(after).toBe(cell)
   expect(Math.abs(after.getBoundingClientRect().top - position)).toBeLessThan(2)
 })
@@ -119,7 +119,7 @@ test('内容增高时锚点不跳且内容高度平滑抵达完整终态', async
   root.scrollTop = 500
   await new Promise<void>(resolve => setTimeout(resolve, 300))
   const top = root.getBoundingClientRect().top
-  const rowCells = [...root.querySelectorAll<HTMLTableCellElement>('.Table-body [role="cell"][aria-label]')]
+  const rowCells = [...root.querySelectorAll<HTMLElement>('.Table-body [role="cell"][aria-label]')]
   const above = rowCells.filter(cell => cell.getBoundingClientRect().bottom < top).at(-1)!
   const sentinel = rowCells.find(cell => cell.getBoundingClientRect().top > top + 60)!
   const position = sentinel.getBoundingClientRect().top
@@ -248,4 +248,38 @@ test('离屏焦点格保持节点和键盘焦点，焦点离开后回收', async
   expect(cell.isConnected).toBe(true)
   cell.blur()
   await expect.poll(() => cell.isConnected).toBe(false)
+})
+
+test('前方宽列收窄后横向阅读锚保留列和屏幕偏移', async () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  host.style.width = '320px'
+  const width = createState<string>('wide')
+  const later = Array.from({ length: 14 }, (_, i) => 'c' + i)
+  const row: Record<string, string> = {
+    description: '会按照容器折行的长段说明。'.repeat(14),
+    ...Object.fromEntries(later.map(key => [key, key])),
+  }
+  dispose = render(() => (
+    <Table
+      data={[row]}
+      keys={['description', ...later]}
+      $columnWidths={{ description: width, ...Object.fromEntries(later.map(key => [key, '100px'])) }}
+      virtual={{ key: crypto.randomUUID(), rowKey: () => 'row' }}
+    />
+  ), host)
+  const root = host.querySelector<HTMLElement>('.Table')!
+  const readingCell = () => root.querySelector<HTMLElement>('[role="cell"][aria-colindex="6"]')
+  const first = () => root.querySelector<HTMLElement>('[role="columnheader"][aria-colindex="1"]')
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize)
+  await expect.poll(() => Math.round(first()?.getBoundingClientRect().width ?? 0)).toBe(40 * rem)
+  root.scrollLeft = 40 * rem + 420
+  await expect.poll(() => readingCell()?.textContent).toBe('c4')
+  const anchor = readingCell()!
+  const distance = anchor.getBoundingClientRect().left - root.getBoundingClientRect().left
+  expect(Math.abs(distance + 20)).toBeLessThan(2)
+  width.set('compact')
+  flush()
+  await expect.poll(() => Math.round(first()?.getBoundingClientRect().width ?? 0)).toBe(8 * rem)
+  await expect.poll(() => Math.abs((readingCell()?.getBoundingClientRect().left ?? Infinity) - root.getBoundingClientRect().left - distance)).toBeLessThan(2)
+  expect(readingCell()).toBe(anchor)
 })
