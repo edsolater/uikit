@@ -1,6 +1,6 @@
 /** 将来源保留到条件与列表的渲染边界，分支和条目作用域仍由 Solid 管理。 */
 import { For as nativeFor, Show as nativeShow, type Accessor, type Element } from 'solid-js'
-import { val } from './createState/read'
+import { val } from './createState/tools/val'
 import type { Source } from './createState/source'
 
 /** 继承原生函数子项约定：无参数函数不是条件值接收器。 */

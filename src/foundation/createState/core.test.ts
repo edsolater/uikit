@@ -1,5 +1,5 @@
 /** 验证 State 的统一异步读写、函数值与派生生命周期。 */
-import { slice } from './read'
+import { slice } from './tools/slice'
 import {
   createRoot,
   createRenderEffect,
@@ -16,7 +16,7 @@ import { expect, expectTypeOf, test, vi } from 'vitest'
 import { state } from './tools'
 import { createEffect } from '../createEffect'
 import { mergeProps } from '../render'
-import { val } from './read'
+import { val } from './tools/val'
 import { createState } from './tools/createState'
 import { isState } from './core'
 import type { State } from './index'

@@ -3,7 +3,7 @@ import { createRoot, flush, resolve } from 'solid-js'
 import { expect, expectTypeOf, test, vi } from 'vitest'
 import { createState } from './createState'
 import { src } from './src'
-import { val, type Val } from '../read'
+import { val, type Val } from './val'
 import type { Source } from '../source'
 
 test('普通值与 State 混合传入，消费前不计算，消费后缓存并跟随更新', () => {

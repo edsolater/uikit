@@ -13,7 +13,7 @@ import {
  */
 import { toPromiseResultProxy } from '@edsolater/fnkit'
 import { expect, expectTypeOf, test } from 'vitest'
-import { val, type Val } from './read'
+import { val, type Val } from './tools/val'
 import type { Source } from './source'
 import { createState } from './tools/createState'
 import type { State } from './index'

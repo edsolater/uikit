@@ -7,7 +7,7 @@
  */
 import { isFunction, type ResultValue } from '@edsolater/fnkit'
 import { untrack } from 'solid-js'
-import { val, type Val } from '../read'
+import { val, type Val } from './val'
 import { createState, type ComputeValue } from './createState'
 import { isState } from '../core'
 import type { StateCore } from '../core'

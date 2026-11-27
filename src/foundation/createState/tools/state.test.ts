@@ -1,6 +1,7 @@
 import { NotReadyError, createEffect, createMemo, createRoot, createSignal, flush, resolve, until } from 'solid-js'
 import { expect, expectTypeOf, test, vi } from 'vitest'
-import { slice, val } from '../read'
+import { slice } from './slice'
+import { val } from './val'
 import type { Source } from '../source'
 import type { State } from '../index'
 import { createState } from './createState'

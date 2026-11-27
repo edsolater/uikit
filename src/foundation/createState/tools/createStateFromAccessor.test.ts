@@ -2,7 +2,8 @@
 import { createRoot, createSignal, flush } from 'solid-js'
 import { expect, expectTypeOf, test, vi } from 'vitest'
 import { createStateFromAccessor } from './createStateFromAccessor'
-import { slice, val } from '../read'
+import { slice } from './slice'
+import { val } from './val'
 
 test('创建时不读取 accessor，消费时读取并跟随后续变化', async () => {
   const scope = createRoot(dispose => {

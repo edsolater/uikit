@@ -13,7 +13,7 @@ import {
 import { createRoot } from './index'
 
 import { createState } from './createState/tools/createState'
-import { val } from './createState/read'
+import { val } from './createState/tools/val'
 
 test('计算返回 State 时持续读取其完成值，不转换成一次 Promise 快照', () => {
   const node = createState(2)

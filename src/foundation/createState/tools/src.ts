@@ -1,5 +1,5 @@
 /** 普通计算函数的 Source 参数接入，复用 State 的惰性计算与来源跟随。 */
-import { val, type Val } from '../read'
+import { val, type Val } from './val'
 import type { StateCore } from '../core'
 import type { Source } from '../source'
 import type { State } from '../state-proxy'

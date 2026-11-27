@@ -183,7 +183,7 @@ State 真实成员及插件成员优先于值字段；未知 Symbol 不创建字
 - 单项工作与接管公约见 [state-steps.ts 的 TodoStep、TodoStepsManager 定义](./state-steps.ts)。该领域负责接管登记列表、续接规则与当次工作的执行。
 - 已知 State 输入在构造时接入通知，闭包依赖在真实执行后记录；变化只登记工作。compute 与 sideEffect 只追踪其中一种来源，返回 State 的跟随独立保留；原生异步与 signal 仍由 Solid 接入。
 - 读取返回的 State 时，TodoStepsManager 只取得本次结果的读取函数。组件通过 `val` 读取状态值，由组件层决定属性如何合并。
-- [read.ts](./read.ts) 放 val 与外部 slice，分别委托 `_read`／`_slice`，then 是 State 方法。
+- [val.ts](./tools/val.ts) 读取当前完成值，[slice.ts](./tools/slice.ts) 交付当次结果的 Promise。遇到 State 分别委托 `_read` 与 `_slice`。
 
 构建入口统一 compute 的调用形式并安装插件。Core 持有完成值、待办列表和当前工作。autoTrackRunner 管理来源依赖和失效登记。TodoStepsManager 执行一次读取消费的步骤。
 
@@ -336,9 +336,12 @@ FNKit createSubscribable 的 result 求值和 thenable 同化不能直接承载�
 
 # 来源与完成值
 
+- 普通值是静态来源，State 是动态来源，Promise 提供一次异步结果。`derive(source, mapper)` 对普通值当场映射、对 State 持续映射、对 Promise 在完成后映射。输入的函数和数组按数据传入。
+- `set(source, next)` 返回更新后的来源。State 委托现有写入并保留身份。其余来源直接替换；相对更新只在需要旧值时等待。
+- `slice(source)` 总是返回 Promise。对 State 在调用时选定本次工作，后来写入不改变该切片。五个入口的业务示例见[保持无知](../../../docs/guide/保持无知.md)。
 - `state(input)` 表达取得、跟随来源与展示计算；返回完整 State，按只读方式使用是约定，不额外限制写入。转换具有幂等性：`const node = state(input)` 之后，`state(node) === node`，插件也随原节点保留。需要调用方主动建立并控制根节点时使用 `createState`。
 - `state(input, { defaultValue })` 创建带默认值的独立节点，来源完成为 `null` 或 `undefined` 时选用默认值；`false`、`0` 和空字符串保留。来源与默认值的后续变化持续传入，写入该节点只改变自身。函数默认值在选中且实际读取时执行，未变化时复用结果。异步来源按来源协议完成后判断是否回退。空 options 与省略 options 一样保留已有 State 的身份。
-- `withDefault(input, defaultValue)` 表达给来源补默认值，接受普通值和 State 等来源，内部只转交 `state(input, { defaultValue })`。默认判断、异步处理和持续跟随由 state 保持唯一实现。
+- `withDefault(input, fallback)` 对普通值直接选择结果，对 Promise 在完成后选择。State 输入沿既有默认值机制创建独立派生节点，只有缺值分支会跟随默认工厂读取的依赖。
 - `src(fn)` 为普通函数提供接受 Source 参数、返回计算 Source 的入口，原函数保持不变。预包装函数统一使用 `src` 前缀，调用处直接表达业务关系，见 [src 用法与简化示例](#src)。
 - `check(source, checkerOrExpected)` 判断来源完成值，接受普通 checker 或按 Object.is 比较的期望值，见 [check 判断来源](#check)。
 - `state(fn)` 登记计算来源，按需求值并跟随函数内的真实依赖。交付函数数据使用 `state(() => handler)`，实际完成值为 handler，不再执行它。`val(handler)` 仍直接保留普通函数值。

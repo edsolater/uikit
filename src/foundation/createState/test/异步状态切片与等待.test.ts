@@ -9,8 +9,8 @@ import {
 import { expect, expectTypeOf, test, vi } from 'vitest'
 import { createState } from '../tools/createState'
 import { state } from '../tools/state'
-import { val } from '../read'
-import { slice } from '../read'
+import { val } from '../tools/val'
+import { slice } from '../tools/slice'
 
 test('已完成派生的slice接管上游当时连通的Promise链，等待完成后交20', async () => {
   const pending = Promise.withResolvers<number>()

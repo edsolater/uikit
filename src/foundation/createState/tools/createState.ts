@@ -5,7 +5,7 @@
  * 后续按需计算、写入与切片由 State 实例承担。
  */
 import { installStatePlugins, type InstalledPluginMembers, type StatePlugin } from '../plugins/state-plugin'
-import type { Val } from '../read'
+import type { Val } from './val'
 import type { Source } from '../source'
 import { StateCore, isState, type StateSolidjsOptions } from '../core'
 import { isFunction, isObjectLiteral } from '@edsolater/fnkit'

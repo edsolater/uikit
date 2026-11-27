@@ -2,7 +2,7 @@
 
 本目录定义 UIKit 的基础状态、响应式动作、上下文契约，并接入当前 Solid 运行时。使用这些能力的 Hooks、组件和示例从 UIKit 的入口导入，不直接引用 Solid。
 
-- `createState/` 提供可读写的 State 和统一的 Source 读取入口，供业务传递来源或消费完成值。其 `async/` 承担 Promise 输入读取与节点的固定来源切片，State 的 then 委托 slice，标准异步输出统一为 Promise。[State 规范](./createState/SPEC.md)
+- `createState/` 提供可读写的 State，以及直接接受 Source 的 `val`、`set`、`slice`、`derive` 和 `withDefault`。它们分别负责读取、更新、固定本次结果、派生和补默认值。[State 规范](./createState/SPEC.md)
 - `createEffect.ts`：响应式动作、挂载、清理与显式提交入口。
 - `context.ts`：原生 Context 提供与读取接入。
 - `reactivity.ts`：库内部计算与 owner 作用域接入，不进入公开聚合出口。
@@ -10,7 +10,7 @@
 - `types.ts`：当前渲染运行时的类型桥接；仍沿用 Solid 类型，尚未消除类型契约对运行时的依赖。
 - `index.ts`：基础状态、Effect、Context 与原生 Loading/Errored 的公开出口；包根公开 render、For、Show、createComponent 与 JSX 类型供应用挂载和组合渲染，渲染完整能力随所属模块导出，getOwner、runWithOwner、untrack、createMemo 接入仅留在内部 reactivity.ts。
 
-`state`、`withDefault` 与 `val` 属于 `createState/`。withDefault 表达给来源补默认值，直接复用 state 的 defaultValue 配置。state 表达取得、跟随和展示计算，createState 表达主动创建受控根节点；二者都保留完整 State 能力，按只读方式使用属于调用约定。Capabilities 在这些工具之上提供值匹配、快照等领域组合。
+需要节点身份或追踪计算时使用显式 State 构造入口。state 表达取得、跟随和展示计算，createState 表达主动创建受控根节点；二者都保留完整 State 能力，按只读方式使用属于调用约定。Capabilities 在这些工具之上提供值匹配、快照等领域组合。
 
 `createRoot` 从渲染入口公开，沿用原生根作用域契约；脱离组件生命周期管理资源时，调用方负责调用其 dispose。`flush` 留在响应式动作入口，测试或宿主需要观察已提交结果时可显式调用，不以此替代业务动作的正常调度。`createComponent` 同样从渲染入口公开，保留组件求值与作用域行为；不建立另一套组件或状态协议。
 

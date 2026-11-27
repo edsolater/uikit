@@ -3,7 +3,8 @@ import { createRoot, createSignal, flush } from 'solid-js'
 import { expect, expectTypeOf, test, vi } from 'vitest'
 import { createStateFromSignal } from './createStateFromSignal'
 import { createEffect } from '../../createEffect'
-import { slice, val } from '../read'
+import { slice } from './slice'
+import { val } from './val'
 
 test('写入时立即坍缩，第三方收到完成值，相对更新仅执行一次', async () => {
   const scope = createRoot(dispose => {

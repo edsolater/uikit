@@ -8,7 +8,7 @@
 import { hasProperty, isFunction, isString } from '@edsolater/fnkit'
 import { getOwner, runWithOwner } from 'solid-js'
 import { StateCore } from './core'
-import { val, type Val } from './read'
+import { val, type Val } from './tools/val'
 import { createState } from './tools/createState'
 
 /** 从空父值读取任何已声明的字段，完成值都为 undefined。 */
@@ -82,16 +82,20 @@ export function createStateProxy<T>(instance: StateCore<T>): State<T> {
         /** 继承的成员，Core getter 通过原实例读取私有状态。 */
         const member = Reflect.get(instance, property)
         if (!coreMethods.has(member)) return member
-        boundCoreMethods ??= new Map()
-        if (!boundCoreMethods.has(property)) {
-          boundCoreMethods.set(property, (...args) => {
-            /** Core 方法的结果，只有 set 需要维持公开代理的链式身份。 */
-            const result = Reflect.apply(member, instance, args)
+        /** 重复访问交付同一个已绑定的方法。 */
+        const cached = boundCoreMethods?.get(property)
+        if (cached) return cached
 
-            return property === 'set' && result === instance ? proxy : result
-          })
-        }
-        return boundCoreMethods.get(property)
+        /** 普通方法直接绑定私有字段所属实例；链式 set 把实例结果换回公开代理。 */
+        const bound = property === 'set'
+          ? (...args: any[]) => {
+            const result = Reflect.apply(member, instance, args)
+            return result === instance ? proxy : result
+          }
+          : member.bind(instance)
+        boundCoreMethods ??= new Map()
+        boundCoreMethods.set(property, bound)
+        return bound
       }
 
       /** 未声明的 Symbol 不代表数据属性。 */

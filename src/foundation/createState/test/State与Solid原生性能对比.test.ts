@@ -22,7 +22,8 @@ import {
   DEV,
 } from 'solid-js'
 import { createState } from '../tools/createState'
-import { slice, val } from '../read'
+import { slice } from '../tools/slice'
+import { val } from '../tools/val'
 
 const root = fileURLToPath(new URL('../../../../', import.meta.url))
 const rounds = 5

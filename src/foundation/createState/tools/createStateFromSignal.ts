@@ -1,7 +1,7 @@
 /** 第三方 accessor／setter 与 State 的读写桥接。 */
 import type { Accessor } from 'solid-js'
 import { createState } from './createState'
-import type { Val } from '../read'
+import type { Val } from './val'
 
 /**
  * 仅用于把第三方原生 accessor／setter 接入 State，供业务统一使用 State 语法。

@@ -5,12 +5,12 @@
 | 概念           | 含义                                                       |
 | -------------- | ---------------------------------------------------------- |
 | `State<T>`     | 可读取、可修改、可派生的状态                               |
-| `Source<T>`    | 接受普通值或状态来源的输入类型，供组件 props、函数参数使用 |
+| `Source<T>`    | 接受普通值、State 或 Promise 的输入类型，供组件 props、函数参数使用 |
 
 业务常用 API 可从包根导入；仓库内部也可以从所属领域导入：
 
 ```ts
-import { createState, state, withDefault, slice, val, createEffect, flush } from '@/foundation'
+import { createState, state, val, set, slice, derive, withDefault, createEffect, flush } from '@/foundation'
 import { snapshot } from '@/capabilities/snapshots'
 ```
 
@@ -75,7 +75,7 @@ compute 的一次性依赖收集与 sideEffect 首次读取执行已接通，已
 | API                           | 用法                                 | 契约行为                                                                                          |
 | ----------------------------- | ------------------------------------ | ------------------------------------------------------------------------------------------------- |
 | `state(input)` | `const node = state(props.label)` | 取得来源节点。再次调用 `state(node)` 返回同一节点；函数第一参数表示按需计算。 |
-| `withDefault(input, fallback)` | `withDefault(props.label, '帮助说明')` | 表达补默认值。内部直接使用 state 的 defaultValue 配置，保留来源更新。 |
+| `withDefault(input, fallback)` | `withDefault(props.label, '帮助说明')` | 普通值直接选取，Promise 完成后选取。State 持续跟随来源及选中的默认值。 |
 | `state(input, { defaultValue })` | `state(props.label, { defaultValue: '帮助说明' })` | 创建带默认值的独立节点，完成值为 null／undefined 时回退；来源更新持续传入，写入不回写来源。函数默认值只在选中时执行。 |
 | `createState(value)`          | `createState(1)`                     | 创建 `State<number>`                                                                              |
 | `createState<T>()`            | `createState<number>()`              | 初始值为 `undefined`，返回 `State<number \| undefined>`                                           |
@@ -85,7 +85,9 @@ compute 的一次性依赖收集与 sideEffect 首次读取执行已接通，已
 | `val(input)`                 | `val(count)`                         | State 推进本次读取并交付完成前缀，首次 pending 无值抛原生 NotReady |
 | `val(input, fallback)`       | `val(count, 0)`                      | 最终结果为 `null` 或 `undefined` 时使用 fallback；fallback 可以是函数                             |
 | `count.accessor` | `const read = count.accessor` | 同一实例提供稳定的读取函数，调用 `read()` 时读取最新值。 |
-| `slice(node)` | `const first = slice(count)` | 固定当前工作。`await first` 或调用其 `then`、`catch`、`finally` 才消费。 |
+| `set(source, next)` | `price = set(price, n => n + 1)` | 返回更新后的来源。State 沿用节点身份，普通值接回替换结果，异步相对更新等旧值。 |
+| `derive(source, mapper)` | `derive(price, n => n * 2)` | 普通值直接计算，State 按需持续映射，Promise 在完成后映射。 |
+| `slice(source)` | `const first = slice(count)` | 总是交付 Promise。State 的待办在调用时固定，首次 await 或调用切片的 then、catch、finally 才消费。 |
 | `state._read()`                | `count._read()`                       | 内部读取接口，业务通过 `val(count)` 读取完成值                                  |
 
 ## 订阅读取能力
@@ -180,7 +182,7 @@ controlledHandler.set(() => anotherOnClick)
 | 计算返回 State | `state(() => states[val(selected)])` | 继续跟随返回节点的当前值。 |
 | `snapshot(tree)` | `snapshot({ count, values: [count] })` | 递归读取树中的 State，取得当前快照。 |
 
-业务只想给来源补上默认值时，优先用 `withDefault(input, fallback)` 表达该意图。持续转换使用 state 的函数来源；defaultValue 配置继续保留。两个入口共用同一份默认值处理。
+业务只想给来源补上默认值时，优先用 `withDefault(input, fallback)` 表达该意图。需要持续跟随闭包内的多个依赖时可以显式构造 State。只需操作已有来源时，可直接使用[五个 Source 工具](../../../docs/guide/保持无知.md)。
 
 `state(fn)` 接入计算来源。需要交付函数数据时使用 `state(() => handler)`，返回的 handler 保持为数据。多来源的只读计算同样使用 state 的函数形式。
 
@@ -393,7 +395,7 @@ StateSolidjsOptions 提供 name、equals、ownedWrite。
 - [core.ts](../createState/core.ts)：创建可写节点并接入队列的读写能力。
 - [tools/state.ts](../createState/tools/state.ts)：统一来源转换、映射与默认值，保留无加工的已有节点身份。
 - [tools/with-default.ts](../createState/tools/with-default.ts)：补默认值的语义快捷入口。
-- [read.ts](../createState/read.ts)：val 与外部 slice 已共用此入口，分别委托 State._read 和 State._slice；入口已实现；已知失败见本篇限制。
+- [val.ts](../createState/tools/val.ts) 与 [slice.ts](../createState/tools/slice.ts) 分别负责读取当前完成值与取得当次异步结果。
 - [source.ts](../createState/source.ts)：来源类型。
 - [promise-like.ts](../createState/promise-like.ts)：Promise 输入的识别与原生读取。
 - 旧 `async/slice.ts` 退出，不保留独立实现或兼容再导出；then 方法归 State 自身。

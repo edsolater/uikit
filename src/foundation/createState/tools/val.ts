@@ -1,7 +1,7 @@
 /**
- * 来源的读取与切片工具。
+ * 来源完成值的读取入口。
  *
- * val 读取当前完成值，slice 等待当次选定的结果。
+ * 读取普通值、State 或 Promise 的当前完成值。
  *
  * 供业务消费 State 与 Promise 来源。
  */
@@ -12,10 +12,9 @@ import {
   type ResultValue,
   type Primitive,
 } from '@edsolater/fnkit'
-import { isPromiseLike, readPromise } from './promise-like'
-import type { Source } from './source'
-import { isState } from './core'
-import type { StateCore } from './core'
+import { isPromiseLike, readPromise } from '../promise-like'
+import type { Source } from '../source'
+import { isState, type StateCore } from '../core'
 
 /** 来源的完成值类型。 */
 export type Val<S> =
@@ -86,11 +85,4 @@ export function val(input: any, defaultValue?: any) {
   return shouldUseDefaultValue
     ? val(result(defaultValue))
     : input
-}
-
-/**
- * 固定 State 当下的工作，首次 then 或 await 时才消费。
- */
-export function slice<T>(node: StateCore<T>): Promise<T> {
-  return node._slice()
 }
