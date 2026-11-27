@@ -54,7 +54,7 @@ export function createDomProxy<T extends HTMLElement>(
       return Reflect.get(target, key)
     },
     has(target, key) {
-      return key === 'isReady' || key === 'isAttached' || Reflect.has(target, key)
+      return key === 'isReady' || key === 'isAttached' || key in target
     },
   }) as DomProxy<T>
 }

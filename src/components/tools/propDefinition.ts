@@ -138,6 +138,8 @@ export function createPropsController<
   // 保存实例归属；字段控制节点与累加来源按需建立。
   const owner = getOwner()
   const defaultSources = options?.defaultSources
+  // 运行期可查询任意属性；未声明的键没有读取规则，公开 Props 类型保持原精度。
+  const modes = definition as Partial<Record<PropertyKey, PropDefinition>>
   const declaration = options?.declaration
   const fields = new Map<
     PropertyKey,
@@ -165,7 +167,7 @@ export function createPropsController<
       const fallback = cacheFn(() =>
         runWithOwner(owner, () =>
           defaultSources && Object.hasOwn(defaultSources, key)
-            ? Reflect.get(defaultSources, key)?.(propsForDefaults)
+            ? defaultSources[key as keyof typeof defaultSources]?.(propsForDefaults)
             : undefined,
         ),
       )
@@ -226,7 +228,7 @@ export function createPropsController<
   function readProp(key: PropertyKey): unknown {
     if (
       !Object.hasOwn(definition, key) ||
-      Reflect.get(definition, key) === 'only-through-prop'
+      modes[key] === 'only-through-prop'
     ) {
       return Reflect.get(normalizedProps, key)
     }
@@ -240,7 +242,7 @@ export function createPropsController<
   const read = (key: string | symbol) => {
     if (!Object.hasOwn(definition, key))
       return Reflect.get(normalizedProps, key)
-    const mode = Reflect.get(definition, key) as PropDefinition
+    const mode = modes[key]
     if (mode === 'only-through-prop') return Reflect.get(normalizedProps, key)
     if (mode === 'source') {
       const field = getField(key)
@@ -310,7 +312,7 @@ export function createPropsController<
   const states = {} as WritablePropStates<Props, Definition>
   // 只为允许控制的字段提供入口，实际访问时才取得 State。
   for (const key of Reflect.ownKeys(definition)) {
-    if (Reflect.get(definition, key) === 'only-through-prop') continue
+    if (modes[key] === 'only-through-prop') continue
     Object.defineProperty(states, key, {
       enumerable: true,
       get() {

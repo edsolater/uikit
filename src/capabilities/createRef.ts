@@ -28,7 +28,7 @@ export function createRef<T extends object>(): [
     get(_, key) {
       const controller = val(reference)?.controller
       if (!controller) return undefined
-      const value = Reflect.get(controller, key, controller)
+      const value = controller[key as keyof T]
       return bindThisIfFunction(value, controller)
     },
     set(_, key, value) {

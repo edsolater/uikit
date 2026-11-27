@@ -80,7 +80,7 @@ export function createStateProxy<T>(instance: StateCore<T>): State<T> {
 
       if (hasProperty(instance, property)) {
         /** 继承的成员，Core getter 通过原实例读取私有状态。 */
-        const member = Reflect.get(instance, property)
+        const member = instance[property]
         if (!coreMethods.has(member)) return member
         /** 重复访问交付同一个已绑定的方法。 */
         const cached = boundCoreMethods?.get(property)
