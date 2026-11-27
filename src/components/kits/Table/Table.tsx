@@ -9,7 +9,7 @@
  * TODO：大数据滚动已改善，但整帧 ≤8ms 目标仍未满足，真实 120Hz 效果仍待验证。
  * 示例入口：/examples/table，保留 1000 行 × 100 个指标列。
  */
-import { createEffect, createState, onCleanup, state, For, val, untrack, omitProps, type State, type Val, type Source } from '@/foundation'
+import { createEffect, createState, derive, onCleanup, state, For, val, untrack, omitProps, withDefault, type State, type Val, type Source } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import { kit, type KitComponent, type KitProps, type KitController } from '../../tools/kit'
 import { bindStyleConfig } from '../../tools/styleConfig'
@@ -176,11 +176,11 @@ const tableComponent: KitComponent<{
     /**
      * 业务完整列顺序。
      */
-    const columnKeys = state((): TableColumnKey[] => val(props.keys) ?? Object.keys(val(props.data)[0] ?? {}))
+    const columnKeys = withDefault(props.keys, (): TableColumnKey[] => Object.keys(val(props.data)[0] ?? {}))
     /**
      * 带类型编码的完整尺寸身份。
      */
-    const columnIds = state(() => val(columnKeys).map(key => JSON.stringify([typeof key, key])))
+    const columnIds = derive(columnKeys, keys => keys.map(key => JSON.stringify([typeof key, key])))
     /**
      * 完整行身份。
      */
@@ -188,9 +188,9 @@ const tableComponent: KitComponent<{
     /**
      * 当前记录的绝对索引。
      */
-    const rowIndexByKey = state(() => new Map(val(rowKeys).map((key, index) => [key, index])))
+    const rowIndexByKey = derive(rowKeys, keys => new Map(keys.map((key, index) => [key, index])))
     /** 当前列的绝对索引。 */
-    const columnIndexByKey = state(() => new Map(val(columnKeys).map((key, index) => [key, index])))
+    const columnIndexByKey = derive(columnKeys, keys => new Map(keys.map((key, index) => [key, index])))
     /** 当前表实例归一后的配置来源，整份替换时字段节点继续跟随。 */
     const $styleConfig = props.$styleConfig
     /** 表头、正文和轨道按业务列键取同一份宽度来源。 */
@@ -847,6 +847,7 @@ const tableComponent: KitComponent<{
                 : undefined,
           }}
         >
+          {/* 默认内容直接交付行中已有的字段，避免每个访问过的格子都缓存一个字段 State。 */}
           {props.renderParts?.tableCell?.[key]?.(
             val(entry.record)[key], key, val(entry.record), val(entry.index),
           ) ?? (val(entry.record)[key] as JSXable)}

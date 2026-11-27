@@ -13,7 +13,7 @@ import {
   type MessageBoardProps,
   type MessageBoardController,
 } from './MessageBoard.prop'
-import { state } from '@/foundation'
+import { derive } from '@/foundation'
 
 import './MessageBoard.style'
 
@@ -30,7 +30,7 @@ export const MessageBoard: KitComponent<{
     propDefinition: messageBoardPropDefinition,
   },
   (props, { name }) => {
-    const role = state(props.tone, tone => tone === 'error' ? 'alert' : 'status')
+    const role = derive(props.tone, tone => tone === 'error' ? 'alert' : 'status')
     return (
       <Board
         shadowProps={props}

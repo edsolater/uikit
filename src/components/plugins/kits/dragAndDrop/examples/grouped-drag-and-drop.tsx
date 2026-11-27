@@ -12,26 +12,20 @@ type ExampleGroup = ReturnType<typeof dragAndDrop>
  * 展示两组相互独立的拖放；只有同组接收后更新结果。
  */
 export function GroupedDragAndDropExample() {
-  const results = createState<Record<string, string>>({})
+  const results = createState<Partial<Record<'A' | 'B', string>>>({})
 
   const groupA = dragAndDrop({
     draggable: { payload: 'A payload' },
     droppable: {
       onDrop: ({ payload }) =>
-        results.set(current => ({
-          ...current,
-          A: `A 接收到 ${String(payload)}`,
-        })),
+        results.A.set(`A 接收到 ${String(payload)}`),
     },
   })
   const groupB = dragAndDrop({
     draggable: { payload: 'B payload' },
     droppable: {
       onDrop: ({ payload }) =>
-        results.set(current => ({
-          ...current,
-          B: `B 接收到 ${String(payload)}`,
-        })),
+        results.B.set(`B 接收到 ${String(payload)}`),
     },
   })
 
@@ -47,11 +41,11 @@ export function GroupedDragAndDropExample() {
       <Piv
         is={group.plugins.droppable}
         class="drag-drop-example-target"
-        htmlProps={val(results)[name] ? { 'data-drop-received': 'true' } : {}}
+        htmlProps={val(results[name]) ? { 'data-drop-received': 'true' } : {}}
       >
         <span class="drag-drop-example-target-label">放入 组 {name}</span>
         <output class="drag-drop-example-target-result" aria-live="polite">
-          {val(results)[name] ?? '等待同组材料'}
+          {val(results[name]) ?? '等待同组材料'}
         </output>
       </Piv>
     </Piv>

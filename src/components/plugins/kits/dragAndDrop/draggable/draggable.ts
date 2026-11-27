@@ -60,7 +60,7 @@ export function draggablePluginCore({
         activationDistance: Math.max(0, options.activationDistance ?? 0),
         activationJump: options.activationJump ?? true,
         enabled: enabled.accessor,
-        onDraggingChange: value => dragging.set(value),
+        onDraggingChange: dragging.set,
       })
       pointerDrag = session
       return () => {

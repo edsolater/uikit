@@ -5,7 +5,7 @@
  *
  * 让标题、控件和说明各自保持职责，通过字段身份协作。
  */
-import { src, Show, withDefault } from '@/foundation'
+import { Show, val, withDefault } from '@/foundation'
 import { Help } from '../Help/Help'
 import { Piv } from '../../Piv/Piv'
 
@@ -34,7 +34,6 @@ export const Label: KitComponent<{
     const fieldId = useFormFieldId()
     const targetId = withDefault(props.for, fieldId ?? undefined)
     const hasTooltip = hasTooltipContent(props.tooltip)
-    const helpLabel = srcDescribeHelp(props.children)
     return (
       <Piv as="span" shadowProps={props} class={name}>
         <Piv
@@ -47,13 +46,10 @@ export const Label: KitComponent<{
           <Help
             tooltip={props.tooltip}
             trigger={props.tooltipTrigger}
-            label={helpLabel}
+            label={val(props.children) + '说明'}
           />
         </Show>
       </Piv>
     )
   },
 )
-
-/** 保持标题来源，帮助入口在消费时取得最新名称。 */
-const srcDescribeHelp = src((title: string) => title + '说明')

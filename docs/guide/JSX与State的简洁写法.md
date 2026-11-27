@@ -159,11 +159,18 @@ const next = val(count) + 1 // val(val(count)) + 1 中的第二次读取没有�
 
 **典型误判：因为 State 不能覆盖所有可能的键，就认定当前已知字段也不能直接访问。** “理论上可能出现 `set`”或“不是 100% 完美支持”都不能单独成为保留 `val` 的理由。应证明当前键域内的写法成立，不要求它同时解决无关的特殊键。
 
-State 的操作成员与业务数据字段用途不同，命名和说明应能区分二者。如果确实同名，先说明清楚字段身份、命名边界和访问方式；明确需要读取同名原始数据时，才在该处使用 `val(data)[key]`。不要让局部命名问题变成所有 JSX 都必须承担的取值步骤。
+State 的操作成员与业务数据字段用途不同，命名和说明应能区分二者。如果确实同名，先说明清楚字段身份、命名边界和访问方式；需要读取同名原始数据时，在该处使用 `val(data)[key]`。不要让局部命名问题变成所有 JSX 都必须承担的取值步骤。
 
 ```tsx
 const data = state({ name: '系列', set: '基础组' })
 return <Piv htmlProps={{ title: data.name }}>{val(data).set}</Piv>
+```
+
+大表的默认单元格可以直接显示行中已有的字段。写成 `record[key]` 会为这一行每个访问过的列创建并缓存字段 State。只在 JSX 终端显示一次时，读取行后把原字段交给 Piv 即可。行替换会更新内容，字段本身若是 State，也会继续跟随。
+
+```tsx
+// record 是这行的 State，字段可能是普通值，也可能是已有的 Source。
+<Piv>{val(record)[key]}</Piv>
 ```
 
 ### State 自身占用的成员名
@@ -189,14 +196,14 @@ const copiedTitle = state(val(title))
 
 这句先读取 title 的当前值，再用普通值创建 State。新 State 保存的是这次结果，没有保留读取 title 的计算关系。若用途只是显示 title，直接传 title。
 
-需要独立派生关系时，计算必须留在 State 的计算函数内。
+需要在多个位置复用同一来源的计算结果时，直接用 `derive` 表达它和上游的关系。
 
 ```tsx
-const displayTitle = state(() => '名称 ' + val(title))
+const displayTitle = derive(title, value => '名称 ' + value)
 return <Piv htmlProps={{ title: displayTitle }}>{displayTitle}</Piv>
 ```
 
-这一写法适合有实际共享或缓存职责的结果。只有一个 JSX 消费者时，可以像前面的示例一样直接表达格式化。
+普通标题当场格式化，动态标题在显示位置持续跟随。如果只有一个 JSX 消费者，可以直接写 `<Piv>{'名称 ' + val(title)}</Piv>`。如果计算依赖多个会变化的来源，保留在追踪作用域中对实际来源的读取，例如 `state(() => val(price) * val(quantity))`。
 
 ## 运算和判断按 JavaScript 语义执行
 

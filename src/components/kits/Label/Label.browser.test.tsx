@@ -75,6 +75,8 @@ test('组件ref可改变字段关联并添加和移除缺省提示，集合随�
   expect(document.activeElement).toBe(host.querySelector('#next-input'))
   expect(trigger.textContent).toBe('i')
   expect(trigger.getAttribute('aria-label')).toBe('新标题说明')
+  label.props!.children.set('编辑标题')
+  await expect.poll(() => trigger.getAttribute('aria-label')).toBe('编辑标题说明')
   await userEvent.hover(trigger)
   await expect.poll(() => host.querySelector('[role="tooltip"]')).not.toBeNull()
   const surface = host.querySelector<HTMLElement>('[role="tooltip"]')!

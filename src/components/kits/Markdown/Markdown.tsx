@@ -5,7 +5,7 @@
  *
  * 解析与显示保持分工，组件不强制独立正文或卡片语义。
  */
-import { val } from '@/foundation'
+import { derive, val } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import { kit, type KitComponent } from '../../tools/kit'
 import {
@@ -15,7 +15,7 @@ import {
   type MarkdownController,
 } from './Markdown.prop'
 import { renderMarkdown } from './renderer'
-import { srcParseMarkdown } from './parser'
+import { parseMarkdown } from './parser'
 import './Markdown.style'
 
 /**
@@ -37,7 +37,7 @@ export const Markdown: KitComponent<{
     propDefinition: markdownPropDefinition,
   },
   (props, { name }) => {
-    const content = srcParseMarkdown(props.children)
+    const content = derive(props.children, parseMarkdown)
     return (
       <Piv shadowProps={props} class={name}>
         {renderMarkdown(val(content), val(props.renderers))}

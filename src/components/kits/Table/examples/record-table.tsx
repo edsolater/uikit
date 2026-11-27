@@ -6,7 +6,7 @@
  * 帮助使用者在保留原生表格语义时自定义内容。
  */
 import { Flow, Heading, Table, Text } from '../../..'
-import { createState, state, val } from '@/foundation'
+import { createState, derive, val } from '@/foundation'
 
 /**
  * 按名称、负责人和进度展示项目记录，并将字段名转换为中文表头。
@@ -27,8 +27,7 @@ export function RecordTableExample() {
   const largeSelection = createState<{ rowIndex: number; columnKey: string } | undefined>(undefined)
 
   /** 当前选择对应的完整记录与指标值。 */
-  const largeSelectionDescription = state(() => {
-    const selection = val(largeSelection)
+  const largeSelectionDescription = derive(largeSelection, selection => {
     if (!selection) return '尚未选择数据格'
     const row = largeRows[selection.rowIndex]
     return `${row.name} · 指标 ${metricKeys.indexOf(selection.columnKey) + 1} · 值 ${row[selection.columnKey]}`

@@ -3,14 +3,14 @@
  * 它只服务本地 HTML 验证，不参与 hooks 正式导出。
  */
 import { Button, Card, Article } from '@/components'
-import { state, createState, val } from '@/foundation'
+import { derive, createState, val } from '@/foundation'
 import { useDocumentTitle } from './useDocumentTitle'
 
 export function UseDocumentTitleExample() {
   const titles = ['UIKit Examples', 'Button Preview', 'Hook Preview']
   const titleIndex = createState(0)
   const currentTitle = useDocumentTitle(
-    state(titleIndex, index => titles[index]),
+    derive(titleIndex, index => titles[index]),
   )
 
   return (

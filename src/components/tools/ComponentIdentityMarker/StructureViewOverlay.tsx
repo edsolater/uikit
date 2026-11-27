@@ -7,7 +7,7 @@
  */
 import {
   createState,
-  state,
+  derive,
   createRenderEffect,
   onCleanup,
   onMount,
@@ -48,7 +48,7 @@ export function StructureViewOverlay(props: { control: HTMLButtonElement }) {
   })
   const animationFrame = useBrowserAnimationFrame()
   const displayValues = new Map<ComponentBoundary, boolean | undefined>()
-  const frameGroups = state(measurement.frames, frames =>
+  const frameGroups = derive(measurement.frames, frames =>
     groupBoundaryFrames(readDisplayedFrames(frames, displayValues)),
   )
   const hiddenElements = new Set<Element>()
@@ -159,7 +159,7 @@ export function StructureViewOverlay(props: { control: HTMLButtonElement }) {
               'height': `${group.rectangle.height}px`,
               '--structure-view-mask-clip': readMaskClip(
                 group.rectangle,
-                val(measurement).controlBounds,
+                val(measurement.controlBounds),
               ),
             }}
           >
