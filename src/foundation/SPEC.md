@@ -2,7 +2,7 @@
 
 本目录定义 UIKit 的基础状态、响应式动作、上下文契约，并接入当前 Solid 运行时。使用这些能力的 Hooks、组件和示例从 UIKit 的入口导入，不直接引用 Solid。
 
-- `createState/` 提供可读写的 State，以及直接接受 Source 的 `val`、`set`、`slice`、`derive` 和 `withDefault`。它们分别负责读取、更新、固定本次结果、派生和补默认值。[State 规范](./createState/SPEC.md)
+- `createState/` 提供可读写的 State，以及直接接受 Source 的 `val`、`set`、`slice`、`source` 和 `withDefault`。它们分别负责读取、更新、固定本次结果、派生和补默认值。[State 规范](./createState/SPEC.md)
 - `createEffect.ts`：响应式动作、挂载、清理与显式提交入口。
 - `context.ts`：原生 Context 提供与读取接入。
 - `reactivity.ts`：库内部计算与 owner 作用域接入，不进入公开聚合出口。

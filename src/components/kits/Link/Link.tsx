@@ -13,7 +13,7 @@ import {
   type LinkProps,
   type LinkController,
 } from './Link.prop'
-import { derive } from '@/foundation'
+import { source } from '@/foundation'
 
 import './Link.style'
 
@@ -30,7 +30,7 @@ export const Link: KitComponent<{
     propDefinition: linkPropDefinition,
   },
   (props, { name }) => {
-    const currentPage = derive(props.current, current => current ? 'page' : undefined)
+    const currentPage = source(props.current, current => current ? 'page' : undefined)
     return (
       <Piv
         shadowProps={props}

@@ -5,7 +5,7 @@
  *
  * 让业务拥有数据来源，组件统一维护候选交互和原生选择语义。
  */
-import { src, createState, derive, For, Show, state, val } from '@/foundation'
+import { src, createState, source, For, Show, state, val } from '@/foundation'
 import { kit, type KitComponent } from '../../tools/kit'
 import {
   componentName,
@@ -68,7 +68,7 @@ export const SelectInput: KitComponent<{
         popoverController.showPopover()
       }
     }
-    const displayValue = derive(isEditing, editing => editing ? searchText : props.value)
+    const displayValue = source(isEditing, editing => editing ? searchText : props.value)
     const activeDescendant = state(() => {
       if (!val(popoverController.isOpen)) return undefined
       const index = val(currentOptionIndex)

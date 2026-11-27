@@ -10,7 +10,7 @@
 业务常用 API 可从包根导入；仓库内部也可以从所属领域导入：
 
 ```ts
-import { createState, state, val, set, slice, derive, withDefault, createEffect, flush } from '@/foundation'
+import { createState, state, val, set, slice, source, withDefault, createEffect, flush } from '@/foundation'
 import { snapshot } from '@/capabilities/snapshots'
 ```
 
@@ -86,7 +86,7 @@ compute 的一次性依赖收集与 sideEffect 首次读取执行已接通，已
 | `val(input, fallback)`       | `val(count, 0)`                      | 最终结果为 `null` 或 `undefined` 时使用 fallback；fallback 可以是函数                             |
 | `count.accessor` | `const read = count.accessor` | 同一实例提供稳定的读取函数，调用 `read()` 时读取最新值。 |
 | `set(source, next)` | `price = set(price, n => n + 1)` | 返回更新后的来源。State 沿用节点身份，普通值接回替换结果，异步相对更新等旧值。 |
-| `derive(source, mapper)` | `derive(price, n => n * 2)` | 普通值直接计算，State 按需持续映射，Promise 在完成后映射。 |
+| `source(input, mapper)` | `source(price, n => n * 2)` | 普通值直接计算，State 按需持续映射，Promise 在完成后映射。 |
 | `slice(source)` | `const first = slice(count)` | 总是交付 Promise。State 的待办在调用时固定，首次 await 或调用切片的 then、catch、finally 才消费。 |
 | `state._read()`                | `count._read()`                       | 内部读取接口，业务通过 `val(count)` 读取完成值                                  |
 

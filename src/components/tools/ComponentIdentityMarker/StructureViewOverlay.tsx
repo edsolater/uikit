@@ -7,7 +7,7 @@
  */
 import {
   createState,
-  derive,
+  source,
   createRenderEffect,
   onCleanup,
   onMount,
@@ -48,7 +48,7 @@ export function StructureViewOverlay(props: { control: HTMLButtonElement }) {
   })
   const animationFrame = useBrowserAnimationFrame()
   const displayValues = new Map<ComponentBoundary, boolean | undefined>()
-  const frameGroups = derive(measurement.frames, frames =>
+  const frameGroups = source(measurement.frames, frames =>
     groupBoundaryFrames(readDisplayedFrames(frames, displayValues)),
   )
   const hiddenElements = new Set<Element>()

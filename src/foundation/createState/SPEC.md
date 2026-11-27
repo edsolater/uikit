@@ -336,7 +336,7 @@ FNKit createSubscribable 的 result 求值和 thenable 同化不能直接承载�
 
 # 来源与完成值
 
-- 普通值是静态来源，State 是动态来源，Promise 提供一次异步结果。`derive(source, mapper)` 对普通值当场映射、对 State 持续映射、对 Promise 在完成后映射。输入的函数和数组按数据传入。
+- 普通值是静态来源，State 是动态来源，Promise 提供一次异步结果。`source(input, mapper)` 对普通值当场映射、对 State 持续映射、对 Promise 在完成后映射。输入的函数和数组按数据传入。
 - `set(source, next)` 返回更新后的来源。State 委托现有写入并保留身份。其余来源直接替换；相对更新只在需要旧值时等待。
 - `slice(source)` 总是返回 Promise。对 State 在调用时选定本次工作，后来写入不改变该切片。五个入口的业务示例见[保持无知](../../../docs/guide/保持无知.md)。
 - `state(input)` 表达取得、跟随来源与展示计算；返回完整 State，按只读方式使用是约定，不额外限制写入。转换具有幂等性：`const node = state(input)` 之后，`state(node) === node`，插件也随原节点保留。需要调用方主动建立并控制根节点时使用 `createState`。

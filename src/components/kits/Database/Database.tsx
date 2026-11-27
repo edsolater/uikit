@@ -1,6 +1,6 @@
 /** Database 按声明列组织记录，同组表头和数据共享浏览器计算的轨道。 */
 import { IdGenerator, isBoolean } from '@edsolater/fnkit'
-import { check, For, Show, derive, state, val, type JSX } from '@/foundation'
+import { check, For, Show, source, state, val, type JSX } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import { kit, type KitComponent } from '../../tools/kit'
 import {
@@ -43,7 +43,7 @@ const databaseComponent: KitComponent<{
     const hasCaption = check(props.caption, content =>
       content != null && !isBoolean(content) && content !== '',
     )
-    const captionDescription = derive(hasCaption, visible => visible ? captionId : undefined)
+    const captionDescription = source(hasCaption, visible => visible ? captionId : undefined)
 
     return (
       <Show when={props.columns.length}>

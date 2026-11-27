@@ -6,7 +6,7 @@ import {
   onCleanup,
   onMount,
   createState,
-  derive,
+  source,
   val,
   For,
   Show,
@@ -405,7 +405,7 @@ export const exampleEntries: ExampleEntry[] = [
 export default function ExampleDashboard() {
   const pathname = createState(window.location.pathname)
   /** 页面语义与展示内容共用当前 URL 选中的示例。 */
-  const exampleId = derive(pathname, readExampleId)
+  const exampleId = source(pathname, readExampleId)
 
   const syncLocation = () => pathname.set(window.location.pathname)
 

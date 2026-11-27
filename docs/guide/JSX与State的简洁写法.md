@@ -2,7 +2,7 @@
 
 编写和审查组件时，优先传递 State 或其他 Source，让真正消费值的地方负责读取。Piv 已支持响应式属性和 Source 自动取值，充分使用这些能力，可以减少 JSX 中的 `val()`、派生 State 和转接函数。
 
-[保持无知](./保持无知.md)是优雅写法的**必要不充分条件**。例如 `derive(price, n => n * 2)` 把可继续传递的金额表达为静态、动态或异步来源。如果只在一个响应式 JSX 位置显示，`<Text>{val(price) * 2}</Text>` 已经清楚。业务仍要决定何时显示当前报价，何时用 `slice(price)` 固定提交订单采用的报价。
+[保持无知](./保持无知.md)是优雅写法的**必要不充分条件**。例如 `source(price, n => n * 2)` 把可继续传递的金额表达为静态、动态或异步来源。如果只在一个响应式 JSX 位置显示，`<Text>{val(price) * 2}</Text>` 已经清楚。业务仍要决定何时显示当前报价，何时用 `slice(price)` 固定提交订单采用的报价。
 
 ## 先看消费方需要什么
 
@@ -31,11 +31,11 @@ function renderHeader(config: HeaderConfig | State<HeaderConfig>) {
 
 这一处始终写 `config.header?.title`。普通对象保持普通属性读取，State 保持字段跟随；统一写法不会把普通对象自动变成响应式数据。只有需要完成值做运算，或目标字段确实与 [State 自身成员](#state-自身占用的成员名) 重名时，才在对应位置显式取值。
 
-Promise 的字段属于其完成值。只需显示其中一个字段时，可以让 `derive` 映射完成值。Kit 的 `source` 字段在入口提供稳定节点，组件也可以继续从该节点直接取属性。
+Promise 的字段属于其完成值。只需显示其中一个字段时，可以让 `source` 映射完成值。Kit 的 `source` 字段在入口提供稳定节点，组件也可以继续从该节点直接取属性。
 
 ```tsx
 // loadConfig() 返回 Promise<HeaderConfig>，完成后直接显示标题。
-const title = derive(loadConfig(), config => config.header?.title)
+const title = source(loadConfig(), config => config.header?.title)
 return <Piv>{title}</Piv>
 ```
 
@@ -196,10 +196,10 @@ const copiedTitle = state(val(title))
 
 这句先读取 title 的当前值，再用普通值创建 State。新 State 保存的是这次结果，没有保留读取 title 的计算关系。若用途只是显示 title，直接传 title。
 
-需要在多个位置复用同一来源的计算结果时，直接用 `derive` 表达它和上游的关系。
+需要在多个位置复用同一来源的计算结果时，直接用 `source` 表达它和上游的关系。
 
 ```tsx
-const displayTitle = derive(title, value => '名称 ' + value)
+const displayTitle = source(title, value => '名称 ' + value)
 return <Piv htmlProps={{ title: displayTitle }}>{displayTitle}</Piv>
 ```
 

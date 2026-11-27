@@ -5,7 +5,7 @@
  *
  * 让调用方直接持有业务值，浏览器持有原生编辑串和表单有效性。
  */
-import { check, createEffect, createState, src, derive, val, withDefault, type Val } from '@/foundation'
+import { check, createEffect, createState, src, source, val, withDefault, type Val } from '@/foundation'
 import { isFinite } from '@edsolater/fnkit'
 import { Piv } from '../../Piv/Piv'
 import { kit, type KitComponent } from '../../tools/kit'
@@ -119,10 +119,10 @@ export const NumberInput: KitComponent<{
     const decimalInputStep = withDefault(props.inputStep, () =>
       Number((numberInputStep(val(props.step)) / 10).toPrecision(12)),
     )
-    const inputStep = derive(props.mode, mode => (mode ? 1 : decimalInputStep))
+    const inputStep = source(props.mode, mode => (mode ? 1 : decimalInputStep))
 
     const sliderProgress = srcCalculateSliderProgress(sliderBounds, isNegative, displayText)
-    const progress = derive(showSlider, visible => (visible ? sliderProgress : undefined))
+    const progress = source(showSlider, visible => (visible ? sliderProgress : undefined))
 
     /**
      * 按实际原文重新验证，自定义规则与浏览器原生规则共同生效。

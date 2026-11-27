@@ -5,7 +5,7 @@
  *
  * 让标识状态通过 UIKit 的 State 统一读取。
  */
-import { derive, createState, val, type State} from '@/foundation'
+import { source, createState, val, type State} from '@/foundation'
 import { createMatcher, type MatcherOperator } from './matcher'
 import type { PresentPrimitive, Primitive } from '@edsolater/fnkit'
 
@@ -262,11 +262,11 @@ export function createIdent(
   }
 
   const matchFirst = () => {
-    return derive(ident, value => value === idents[0])
+    return source(ident, value => value === idents[0])
   }
 
   const matchLast = () => {
-    return derive(ident, value => value === idents[idents.length - 1])
+    return source(ident, value => value === idents[idents.length - 1])
   }
 
   return [

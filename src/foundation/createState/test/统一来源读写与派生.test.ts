@@ -1,20 +1,20 @@
 /** 从公开入口验证静态、动态与异步来源在同一组操作下的结果与时序。 */
 import { flush } from 'solid-js'
 import { expect, expectTypeOf, test, vi } from 'vitest'
-import { createState, derive, set, slice, stateHistoryStack, undefinedState, val, type Source } from '@/index'
+import { createState, source, set, slice, stateHistoryStack, undefinedState, val, type Source } from '@/index'
 
 test('静态来源直接计算，函数和容器成员保持数据身份', async () => {
   const handler = vi.fn(() => 1)
   const nextHandler = vi.fn(() => 2)
   expect(val(handler)).toBe(handler)
   expect(await slice(handler)).toBe(handler)
-  expect(derive(handler, fn => fn)).toBe(handler)
+  expect(source(handler, fn => fn)).toBe(handler)
   expect(set(handler, () => nextHandler)).toBe(nextHandler)
   expect(handler).not.toHaveBeenCalled()
   expect(nextHandler).not.toHaveBeenCalled()
   const items = [createState(3)]
-  expect(derive(items, list => list[0])).toBe(items[0])
-  expect(derive(2, n => n * 3)).toBe(6)
+  expect(source(items, list => list[0])).toBe(items[0])
+  expect(source(2, n => n * 3)).toBe(6)
   expect(set(1, 2)).toBe(2)
   expect(set(1, n => n + 2)).toBe(3)
 })
@@ -45,7 +45,7 @@ test('直接替换异步来源立即交付，只有相对更新和派生才等�
   const replaced = Promise.resolve(4)
   expect(set(request.promise, replaced)).toBe(replaced)
   const relative = set(request.promise, n => n + 2)
-  const mapped = derive(request.promise, n => String(n))
+  const mapped = source(request.promise, n => String(n))
   expectTypeOf(relative).toEqualTypeOf<Promise<number>>()
   expectTypeOf(mapped).toEqualTypeOf<Promise<string>>()
   request.resolve(1)
@@ -55,14 +55,14 @@ test('直接替换异步来源立即交付，只有相对更新和派生才等�
   const rejected = Promise.reject<number>(failure)
   expect(set(rejected, 4)).toBe(4)
   await expect(set(rejected, n => n + 1)).rejects.toBe(failure)
-  await expect(derive(rejected, String)).rejects.toBe(failure)
+  await expect(source(rejected, String)).rejects.toBe(failure)
   await expect(slice(rejected)).rejects.toBe(failure)
 })
 
 test('业务可按统一来源更新数值并交付派生文本', async () => {
-  function caption(source: Source<number>) {
-    source = set(source, n => n + 1)
-    return derive(source, n => `数量 ${n}`)
+  function caption(input: Source<number>) {
+    input = set(input, n => n + 1)
+    return source(input, n => `数量 ${n}`)
   }
   const count = createState(2)
   const label = caption(count)

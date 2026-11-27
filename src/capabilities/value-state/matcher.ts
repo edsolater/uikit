@@ -3,7 +3,7 @@
  *
  * 即时判断直接读取来源，响应式判断在结果被消费时计算。
  */
-import { check, derive, val, type Source } from '@/foundation'
+import { check, source, val, type Source } from '@/foundation'
 import { is as isExpectedValue, isFunction } from '@edsolater/fnkit'
 
 type MatcherPredicate<Value> = (value: Value) => Source<boolean>
@@ -69,7 +69,7 @@ export interface MatcherOperator<Value> {
  * 该能力只包装读取，不接管状态写入。
  */
 export function createMatcher<Value>(
-  source: Source<Value>,
+  input: Source<Value>,
 ): MatcherOperator<Value> {
   const isPredicate = (
     targetValueOrPredicate: Value | MatcherPredicate<Value>,
@@ -78,7 +78,7 @@ export function createMatcher<Value>(
   }
 
   const is = (targetValue: Source<Value>) => {
-    return Object.is(val(source), val(targetValue))
+    return Object.is(val(input), val(targetValue))
   }
 
   const isNot = (targetValue: Source<Value>) => {
@@ -87,15 +87,15 @@ export function createMatcher<Value>(
 
   const match = (targetValueOrPredicate: Value | MatcherPredicate<Value>) => {
     if (isPredicate(targetValueOrPredicate)) {
-      return check(source, targetValueOrPredicate)
+      return check(input, targetValueOrPredicate)
     }
-    return check(source, isExpectedValue(targetValueOrPredicate))
+    return check(input, isExpectedValue(targetValueOrPredicate))
   }
 
   const notMatch = (
     targetValueOrPredicate: Value | MatcherPredicate<Value>,
   ) => {
-    return derive(match(targetValueOrPredicate), matched => !matched)
+    return source(match(targetValueOrPredicate), matched => !matched)
   }
 
   return {

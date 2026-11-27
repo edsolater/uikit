@@ -1,5 +1,5 @@
 /** 在内容频繁变化时保持信息单元的阅读位置。 */
-import { createEffect, createState, derive, val } from '@/foundation'
+import { createEffect, createState, source, val } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import { kit, type KitComponent } from '../../tools/kit'
 import {
@@ -29,13 +29,13 @@ export const Stat: KitComponent<{
     const content = createState<HTMLDivElement | undefined>(undefined, { ownedWrite: true })
     const tallest = createState(0)
     const remembered = createState(0)
-    const fitContentAttribute = derive(props.fitContent, fit => fit ? '' : undefined)
+    const fitContentAttribute = source(props.fitContent, fit => fit ? '' : undefined)
     let currentKey: string | undefined
     let currentWidthBucket: number | undefined
     let measured = false
 
     /** 只有持久化位置需要等待内容就绪，无位置时不消费该异步来源。 */
-    const measurementReady = derive(props.heightKey, key => key ? props.ready : undefined)
+    const measurementReady = source(props.heightKey, key => key ? props.ready : undefined)
 
     createEffect(
       [content, props.heightKey, measurementReady, props.fitContent],

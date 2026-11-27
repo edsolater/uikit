@@ -9,7 +9,7 @@
  * TODO：大数据滚动已改善，但整帧 ≤8ms 目标仍未满足，真实 120Hz 效果仍待验证。
  * 示例入口：/examples/table，保留 1000 行 × 100 个指标列。
  */
-import { createEffect, createState, derive, onCleanup, state, For, val, untrack, omitProps, withDefault, type State, type Val, type Source } from '@/foundation'
+import { createEffect, createState, source, onCleanup, state, For, val, untrack, omitProps, withDefault, type State, type Val, type Source } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import { kit, type KitComponent, type KitProps, type KitController } from '../../tools/kit'
 import { bindStyleConfig } from '../../tools/styleConfig'
@@ -180,7 +180,7 @@ const tableComponent: KitComponent<{
     /**
      * 带类型编码的完整尺寸身份。
      */
-    const columnIds = derive(columnKeys, keys => keys.map(key => JSON.stringify([typeof key, key])))
+    const columnIds = source(columnKeys, keys => keys.map(key => JSON.stringify([typeof key, key])))
     /**
      * 完整行身份。
      */
@@ -188,9 +188,9 @@ const tableComponent: KitComponent<{
     /**
      * 当前记录的绝对索引。
      */
-    const rowIndexByKey = derive(rowKeys, keys => new Map(keys.map((key, index) => [key, index])))
+    const rowIndexByKey = source(rowKeys, keys => new Map(keys.map((key, index) => [key, index])))
     /** 当前列的绝对索引。 */
-    const columnIndexByKey = derive(columnKeys, keys => new Map(keys.map((key, index) => [key, index])))
+    const columnIndexByKey = source(columnKeys, keys => new Map(keys.map((key, index) => [key, index])))
     /** 当前表实例归一后的配置来源，整份替换时字段节点继续跟随。 */
     const $styleConfig = props.$styleConfig
     /** 表头、正文和轨道按业务列键取同一份宽度来源。 */
