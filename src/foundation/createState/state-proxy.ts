@@ -8,6 +8,7 @@
 import { hasProperty, isFunction, isString } from '@edsolater/fnkit'
 import { getOwner, runWithOwner } from 'solid-js'
 import { StateCore } from './core'
+import { registerStateProxy } from './state-proxy-cache'
 import { val, type Val } from './tools/val'
 import { createState } from './tools/createState'
 
@@ -39,7 +40,7 @@ const coreMethods = new Set(
  * 让 data.label 直接返回持续跟随父值的 State，可直接传给组件。
  * 对象字段、数组索引与 length 均返回 State；字符串长度使用 val(text).length。
  * createState 返回时接入本能力；取得属性节点或切片不求值，读取或消费切片时才计算。
- * 重复访问复用同一节点；实例和插件已有的成员保持原用途。
+ * 多个组件读取 data.label 时共用一个字段节点和它对父值的订阅。实例或插件的同名成员优先。
  * 父值或中间字段为空时，属性链仍返回 State，完成值为 undefined，随后继续跟随父值更新。
  * undefinedState 是永久缺值的只读快捷方式：普通属性链复用自身，不建子节点，set 立即抛错。
  * 属性 set 通过父节点登记更新，复制本层对象或数组，保留既有值和切片。
@@ -64,11 +65,14 @@ export function createStateProxy<T>(instance: StateCore<T>): State<T> {
   /** 缓存属性节点与父实例共享生命周期，不归首次读取它的子作用域。 */
   const owner = getOwner()
 
-  /** 属性名对应的已创建 State 节点。 */
-  let propertyStates: Map<string, StateCore<any>> | undefined
+  /** 保留已交给消费者的字段节点，让同一路径下次仍能取到它。 */
+  let propertyStates: Map<PropertyKey, StateCore> | undefined
 
   /** 已固定原实例接收者的 StateCore 方法。 */
   let boundCoreMethods: Map<PropertyKey, (...args: any[]) => any> | undefined
+
+  /** 首次访问后即可供 val 直接查找，以后读取字段无需重复登记。 */
+  let registered = false
 
   /** 业务取得的公开 State，普通属性访问返回属性节点。 */
   const proxy = new Proxy(instance, {
@@ -76,6 +80,15 @@ export function createStateProxy<T>(instance: StateCore<T>): State<T> {
      * 保留实例和插件成员，其余普通属性交付可持续读取的 State 节点。
      */
     get(instance, property, receiver) {
+      if (!registered) {
+        registerStateProxy(proxy, instance)
+        registered = true
+      }
+
+      /** 字段已被使用后，实例或原型仍可接管同名成员，后续访问应看到新成员。 */
+      const field = propertyStates?.get(property)
+      if (field && !(property in instance)) return field
+
       if (Object.hasOwn(instance, property)) return Reflect.get(instance, property, receiver)
 
       if (hasProperty(instance, property)) {
@@ -106,22 +119,20 @@ export function createStateProxy<T>(instance: StateCore<T>): State<T> {
 
       /** 仅为实际访问过的属性建立节点，读取节点时才消费父值。 */
       propertyStates ??= new Map()
-      if (!propertyStates.has(property)) {
-        /** 读取跟随父值，写入交给父节点的属性 State。 */
-        const node = runWithOwner(owner, () => createState(instance, (value: any) => value?.[property]))
-        /** 将属性更新合入父值，保持相对更新惰性及链式返回。 */
-        node.set = dispatch => {
-          proxy.set((previous: any) => {
-            /** 新的父值，旧对象与既有切片保持原样。 */
-            const next = Array.isArray(previous) ? previous.slice() : { ...previous }
-            next[property] = isFunction(dispatch) ? dispatch(val(previous?.[property])) : dispatch
-            return next
-          })
-          return node
-        }
-        propertyStates.set(property, node)
+      /** 读取跟随父值，写入交给父节点的属性 State。 */
+      const node = runWithOwner(owner, () => createState(instance, (value: any) => value?.[property]))
+      /** 将属性更新合入父值，保持相对更新惰性及链式返回。 */
+      node.set = dispatch => {
+        proxy.set((previous: any) => {
+          /** 新的父值，旧对象与既有切片保持原样。 */
+          const next = Array.isArray(previous) ? previous.slice() : { ...previous }
+          next[property] = isFunction(dispatch) ? dispatch(val(previous?.[property])) : dispatch
+          return next
+        })
+        return node
       }
-      return propertyStates.get(property)
+      propertyStates.set(property, node)
+      return node
     },
   })
 

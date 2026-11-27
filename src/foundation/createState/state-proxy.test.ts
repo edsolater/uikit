@@ -2,8 +2,9 @@
 import { createRoot, flush } from 'solid-js'
 import { expect, expectTypeOf, test, vi } from 'vitest'
 import { createEffect } from '../createEffect'
-import { isState, slice, undefinedState, val, type Source, type State } from '../index'
+import { defineStatePlugin, isState, slice, undefinedState, val, type Source, type State } from '../index'
 import { createState } from './tools/createState'
+import { getStateProxyCore } from './state-proxy-cache'
 
 test('共享空节点的普通属性链复用同一 State，写入当场抛错', async () => {
   const leaf = undefinedState.items[0].label
@@ -81,4 +82,51 @@ test('子作用域首次创建属性节点，退出后重新消费同一属性�
     expect(scope.observed).toEqual(['初值', '后值'])
     expect(val(scope.first)).toBe('后值')
   } finally { scope.disposeNext(); scope.dispose() }
+})
+
+test('首次访问只登记当前节点，后来增加的实例及原型成员仍优先于缓存字段', () => {
+  const row = createState({ header: { title: '初值' } })
+  expect(getStateProxyCore(row)).toBeUndefined()
+  const header = row.header
+  expect(getStateProxyCore(row)).toBeDefined()
+  expect(getStateProxyCore(header)).toBeUndefined()
+  const title = header.title
+  expect(getStateProxyCore(header)).toBeDefined()
+  expect(getStateProxyCore(title)).toBeUndefined()
+  expect(val(title)).toBe('初值')
+  expect(getStateProxyCore(title)).toBeDefined()
+  expect(row.header.title).toBe(title)
+
+  Object.defineProperty(header, 'title', { configurable: true, value: '实例成员' })
+  expect(header.title).toBe('实例成员')
+  Reflect.deleteProperty(header, 'title')
+  Object.setPrototypeOf(header, Object.create(Object.getPrototypeOf(header), {
+    title: { value: '原型成员' },
+  }))
+  expect(header.title).toBe('原型成员')
+})
+
+test('快捷读取保留插件读方法及访问器的当前接收者，外层代理继续按原协议读取', () => {
+  const plugin = defineStatePlugin({
+    defaults: {},
+    controller: () => ({}),
+    exec: ({ state }) => ({
+      _read(this: unknown) { return this === state ? 7 : 3 },
+    }),
+  })
+  const node = createState(1, { plugin: [plugin] })
+  expect(val(node)).toBe(7)
+  expect(val(node)).toBe(7)
+  const outer = new Proxy(node, {})
+  expect(val(outer)).toBe(3)
+  expect(getStateProxyCore(outer)).toBeUndefined()
+
+  Object.defineProperty(node, '_read', {
+    get(this: unknown) {
+      const receiver = this
+      return function (this: unknown) { return receiver === node && this === node ? 9 : 2 }
+    },
+  })
+  expect(val(node)).toBe(9)
+  expect(val(outer)).toBe(2)
 })
