@@ -8,27 +8,18 @@
 import fs from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { execFileSync } from 'node:child_process'
 import { gzipSync } from 'node:zlib'
 import { createHash } from 'node:crypto'
 import { build, preview, type PreviewServer } from 'vite'
 import solid from '@solidjs/vite-plugin'
 import { chromium, type Browser, type CDPSession, type Page } from 'playwright'
-import { distribution, inspectTrace, type TraceEvent } from './trace'
+import { distribution, inspectTrace, isAtLeast120Hz, type TraceEvent } from './trace'
+import { readDisplayConfiguration, type DisplayConfiguration } from './display'
 import type { FixtureAPI, MeasurementMode } from './fixture'
 import { capturePerformanceIdentity, writePerformanceReport } from '../report'
 
 /** 失败保留观察值，避免缺环境掩盖实际行为错误。 */
 interface Failure { name: string; actual: unknown }
-/** 当前显示模式只用于证明输出环境。 */
-interface Display {
-  Name: string
-  CurrentRefreshRate: number | null
-  CurrentHorizontalResolution: number | null
-  CurrentVerticalResolution: number | null
-}
-/** Windows 报告的实际活动显示接口。 */
-interface DisplayOutput { InstanceName: string; VideoOutputTechnology: number }
 /** 页面动作的独立观察结果。 */
 type Sample = ReturnType<FixtureAPI['finish']>
 /** rAF 仅作时钟诊断，真实呈现由同次 trace 判断。 */
@@ -62,9 +53,9 @@ interface Report {
   control: boolean
   failures: Failure[]
   trials: Trial[]
-  displays?: Display[]
-  outputs?: DisplayOutput[]
+  displayConfiguration?: DisplayConfiguration
   browser?: string
+  browserRevision?: string
   sources?: Record<string, string>
   runtime?: string
 }
@@ -81,7 +72,7 @@ const report: Report = { present, control, failures, trials: [] }
 /** 与本次构建同一时刻取得的有限源码身份。 */
 const identity = capturePerformanceIdentity(['src/components/kits/Table/Table.tsx',
   'src/components/kits/Table/tableWorkScheduler.ts', 'tests/performance/table/run.ts',
-  'tests/performance/table/trace.ts', 'tests/performance/table/fixture.tsx'])
+  'tests/performance/table/trace.ts', 'tests/performance/table/display.ts', 'tests/performance/table/fixture.tsx'])
 
 /**
  * 构建前记录源码及测试工具内容，后续编辑不改变本次独立生产产物。
@@ -111,13 +102,6 @@ function expect(ok: boolean, name: string, actual: unknown) {
 /** 真实输入节奏需要让出事件循环，不能用微任务模拟等待。 */
 function delay(milliseconds: number) {
   return new Promise<void>(resolve => setTimeout(resolve, milliseconds))
-}
-
-/** 设备模式只证明环境能力，页面仍须给出合成呈现。 */
-function devices(): Display[] {
-  if (process.platform !== 'win32') return []
-  const script = 'Get-CimInstance Win32_VideoController | Select-Object Name,CurrentRefreshRate,CurrentHorizontalResolution,CurrentVerticalResolution | ConvertTo-Json -Compress'
-  return JSON.parse(execFileSync('powershell', ['-NoProfile', '-Command', script], { encoding: 'utf8' }))
 }
 
 /** 原生鼠标滚动保留浏览器调度；惯性另由真实触摸序列检验。 */
@@ -216,6 +200,7 @@ async function exercise(browser: Browser, url: string, mode: MeasurementMode) {
   const context = await browser.newContext({ viewport: { width: 1024, height: 720 }, deviceScaleFactor: 1 })
   const page = await context.newPage()
   const cdp = await context.newCDPSession(page)
+  report.browserRevision ??= (await cdp.send('Browser.getVersion')).revision
   page.on('pageerror', error => expect(false, '页面执行异常', String(error)))
 
   /** 仅跨进程分派需要一次类型边界，动作参数与结果沿用真实页面接口。 */
@@ -248,7 +233,7 @@ async function exercise(browser: Browser, url: string, mode: MeasurementMode) {
       // 回调时钟只作诊断。120Hz 由显示模式和运动区间的实际合成报告共同证明。
       if (mode === 'trace') {
         await cdp.send('Tracing.start', {
-          categories: 'toplevel,devtools.timeline,blink.user_timing,disabled-by-default-devtools.timeline.frame',
+          categories: 'cc,toplevel,devtools.timeline,blink.user_timing,disabled-by-default-devtools.timeline.frame',
           transferMode: 'ReturnAsStream',
         })
       }
@@ -363,8 +348,9 @@ async function exercise(browser: Browser, url: string, mode: MeasurementMode) {
           expect(summary.motions.length > 0, prefix(cache + '/' + summary.name + '/合成运动区间'), summary)
           for (const motion of summary.motions) {
             expect(motion.missed.length === 0, prefix(cache + '/' + summary.name + '/120Hz完整呈现'), motion)
-            expect(motion.missingStarts.length === 0, prefix(cache + '/' + summary.name + '/合成刷新槽连续'), motion)
-            expect(motion.at120Hz, prefix(cache + '/' + summary.name + '/实际120Hz合成节奏'), motion.slots)
+            expect(motion.missingStarts.length === 0 && motion.cadence.sequenceGaps.length === 0,
+              prefix(cache + '/' + summary.name + '/合成刷新槽连续'), motion)
+            expect(motion.at120Hz, prefix(cache + '/' + summary.name + '/实际120Hz合成节奏'), motion.cadence)
           }
         }
       }
@@ -374,7 +360,8 @@ async function exercise(browser: Browser, url: string, mode: MeasurementMode) {
       expect(await page.locator('main > *').count() === 0, prefix(cache + '/卸载后异步回流'), '出现残余元素')
     }
   } finally {
-    await context.close()
+    try { await context.close() }
+    catch (error) { expect(false, prefix('清理页面失败'), error instanceof Error ? error.stack : String(error)) }
   }
 }
 
@@ -391,14 +378,16 @@ try {
   })
   console.log('生产构建已冻结', destination)
   server = await preview({ configFile: false, root: fixture, build: { outDir: app }, preview: { host: '127.0.0.1', port: 0 } })
-  report.displays = devices()
-  const outputs: DisplayOutput[] = process.platform === 'win32' ? JSON.parse(execFileSync('powershell', ['-NoProfile', '-Command',
-    'ConvertTo-Json -Compress -InputObject @(Get-CimInstance -Namespace root\\wmi WmiMonitorConnectionParams | Where-Object Active | Select-Object InstanceName,VideoOutputTechnology)'],
-  { encoding: 'utf8' })) : []
-  report.outputs = outputs
-  const activeDisplays = report.displays.filter(value => value.CurrentRefreshRate && value.CurrentHorizontalResolution)
-  expect(present && outputs.length === 1 && activeDisplays.length === 1 && activeDisplays[0].CurrentRefreshRate! >= 120,
-    '实际120Hz显示输出', { present, displays: activeDisplays, outputs: report.outputs })
+  try {
+    report.displayConfiguration = readDisplayConfiguration()
+    /** 独立窗口只有一个活动输出时才可认领其物理信号；桌面虚拟频率另存作诊断。 */
+    const paths = report.displayConfiguration.paths
+    const physical = paths[0]?.targetSignal?.vSyncFreq
+    expect(present && paths.length === 1 && paths[0].target.available && !!physical
+      && isAtLeast120Hz(physical.numerator, physical.denominator), '实际120Hz显示输出', { present, paths })
+  } catch (error) {
+    expect(false, '读取实际显示输出', error instanceof Error ? error.stack : String(error))
+  }
   browser = await chromium.launch({ channel: 'msedge', headless: !present, ignoreDefaultArgs: ['--hide-scrollbars'] })
   report.browser = browser.version()
   for (const mode of ['clock', 'trace', 'audit'] satisfies MeasurementMode[]) {
@@ -408,8 +397,11 @@ try {
 } catch (error) {
   expect(false, '构建或环境', error instanceof Error ? error.stack : String(error))
 } finally {
-  await browser?.close()
-  await server?.close()
+  // 清理本身也要失败，但不能覆盖主体错误或阻止已有验收结果归档。
+  try { await browser?.close() }
+  catch (error) { expect(false, '关闭测试浏览器失败', error instanceof Error ? error.stack : String(error)) }
+  try { await server?.close() }
+  catch (error) { expect(false, '关闭本机测试服务失败', error instanceof Error ? error.stack : String(error)) }
   const statistics = writePerformanceReport('Table', {
     ...report,
     artifacts: path.relative(repo, destination).replaceAll('\\', '/'),

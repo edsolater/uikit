@@ -13,6 +13,7 @@ const period = 1000 / hz
 interface FrameReporter {
   state: string
   layer_tree_host_id: number
+  frame_source: number
   frame_sequence: number
   has_missing_content?: boolean
   checkerboarded_needs_raster?: boolean
@@ -34,6 +35,7 @@ export interface TraceEvent {
     layerTreeId?: number
     frameSeqId?: number
     frame_reporter?: FrameReporter
+    args?: { frame_time_us: number; sequence_number: number; interval_us: number }
   }
 }
 
@@ -92,7 +94,15 @@ export function inspectTrace(events: TraceEvent[]) {
   if (trees.length !== 1) throw Error('无法唯一定位页面合成树：' + trees)
   const tree = trees[0]
   const pending = new Map<string, TraceEvent>()
-  const frames: Array<FrameReporter & { ts: number; presentedAt: number }> = []
+  /** Chromium 在同一异步轨道记录本次合成的报告和交换反馈；其他帧可以在同一时刻结束。 */
+  const swaps = new Set<string>()
+  for (const e of pageEvents) {
+    if (e.tid === compositor.tid && e.name === 'SwapEndToPresentationCompositorFrame' && e.ph === 'e' && e.id2?.local) {
+      swaps.add(e.id2.local + '/' + e.ts)
+    }
+  }
+  /** 同一来源的一次 BeginFrame 可分叉成主线程与合成线程两份报告。 */
+  const outcomes = new Map<string, { sources: Set<number>; states: Set<string> }>()
   for (const event of reports) {
     const id = event.id2?.local
     if (!id) throw Error('合成报告缺少异步关联 ID')
@@ -101,9 +111,28 @@ export function inspectTrace(events: TraceEvent[]) {
     const begin = pending.get(id)!
     pending.delete(id)
     const frame = begin.args.frame_reporter
-    if (frame && frame.layer_tree_host_id === tree) frames.push({ ts: begin.ts, presentedAt: event.ts, ...frame })
+    if (!frame || frame.layer_tree_host_id !== tree) continue
+    const slot = begin.ts + '/' + frame.frame_sequence
+    const outcome = outcomes.get(slot) ?? { sources: new Set<number>(), states: new Set<string>() }
+    outcome.sources.add(frame.frame_source)
+    outcome.states.add(frame.state)
+    if (frame.state === 'STATE_PRESENTED_ALL' && swaps.has(id + '/' + event.ts)) outcome.states.add('CONFIRMED')
+    if (frame.has_missing_content || frame.checkerboarded_needs_raster || frame.checkerboarded_needs_record) {
+      outcome.states.add('MISSING_PIXELS')
+    }
+    outcomes.set(slot, outcome)
   }
-  if (!frames.some(f => f.state === 'STATE_PRESENTED_ALL')) throw Error('缺本页完整呈现报告')
+  if (![...outcomes.values()].some(outcome => outcome.states.has('CONFIRMED'))) throw Error('缺本页完整呈现的同轨交换反馈')
+  /** Scheduler 的 JSON 将来源 ID 截到 32 位；在本页唯一完整帧源内，以合成线程、帧时刻和序号匹配请求。 */
+  const requestedPeriods = new Map<string, number[]>()
+  for (const e of pageEvents) {
+    const args = e.args.args
+    if (e.tid !== compositor.tid || e.name !== 'Scheduler::BeginFrame' || e.ph !== 'X' || !args) continue
+    const slot = args.frame_time_us + '/' + args.sequence_number
+    const periods = requestedPeriods.get(slot) ?? []
+    periods.push(args.interval_us)
+    requestedPeriods.set(slot, periods)
+  }
   const gpu = threads.filter(e => e.args.name === 'CrGpuMain')
   const viz = threads.filter(e => e.args.name === 'VizCompositorThread')
   if (!gpu.length || !viz.length) throw Error('缺 GPU 主线程或显示合成线程工作证据')
@@ -116,9 +145,6 @@ export function inspectTrace(events: TraceEvent[]) {
   const busy = union([...top, ...raster].map(e => [e.ts, e.ts + e.dur]))
   const mainOnly = union(top.filter(e => e.tid === main.tid && e.pid === main.pid).map(e => [e.ts, e.ts + e.dur]))
   const present = pageEvents.filter(e => e.name === 'AnimationFrame::Presentation')
-  const timestamps = new Set(present.map(e => e.ts))
-  const swaps = new Set(pageEvents.filter(e => e.name === 'SwapEndToPresentationCompositorFrame' && e.ph === 'e').map(e => e.ts))
-  if (!timestamps.size || !swaps.size) throw Error('缺页面提交或显示交换的实际呈现时间点')
   const slots = starts.toSorted((a, b) => a.ts - b.ts)
   const phases = []
   for (const begin of pageEvents.filter(e => e.tid === first.tid && e.name.startsWith('table:begin:'))) {
@@ -134,16 +160,6 @@ export function inspectTrace(events: TraceEvent[]) {
     const work = frameWork(bounds, busy)
     const intervals = bounds.slice(1).map((t, i) => (t - bounds[i]) / 1000)
     const mainWork = frameWork(bounds, mainOnly)
-    // 同一显示周期可产生主线程/合成分叉；完整呈现覆盖同一周期的部分分叉结果。
-    const status = new Map<number, Set<string>>()
-    for (const f of frames) {
-      const id = f.frame_sequence
-      const states = status.get(id) ?? new Set()
-      states.add(f.state)
-      if (f.state === 'STATE_PRESENTED_ALL' && timestamps.has(f.presentedAt) && swaps.has(f.presentedAt)) states.add('CONFIRMED')
-      if (f.has_missing_content || f.checkerboarded_needs_raster || f.checkerboarded_needs_record) states.add('MISSING_PIXELS')
-      status.set(id, states)
-    }
     /** 只以原生移动的区间验收呈现；静止任务的总耗时继续保留作归因。 */
     const motions = pageEvents.filter(e => e.name.startsWith('table:motion:start:' + name + ':')).map(start => {
       const suffix = start.name.slice('table:motion:start:'.length)
@@ -154,15 +170,32 @@ export function inspectTrace(events: TraceEvent[]) {
       if (before < 0 || after < 0) throw Error('原生滚动首尾缺刷新槽：' + suffix)
       const moving = slots.slice(before, after + 1)
       const missed: number[] = []
-      for (const slot of moving.slice(0, -1)) {
+      /** 周期取自调度参数，报告完整来源取自 PipelineReporter，避免用线程唤醒的首尾偏差估计刷新率。 */
+      const intervalsUs = new Set<number>()
+      const invalidPeriods: number[] = []
+      const sources = new Set<number>()
+      const sequenceGaps: number[] = []
+      for (const [i, slot] of moving.entries()) {
         const id = slot.args.frameSeqId
         if (id === undefined) throw Error('刷新槽缺序号：' + suffix)
-        const states = status.get(id)
+        if (i && id !== moving[i - 1].args.frameSeqId! + 1) sequenceGaps.push(id)
+        const key = slot.ts + '/' + id
+        const periods = requestedPeriods.get(key)
+        if (periods?.length !== 1 || !Number.isSafeInteger(periods[0]) || periods[0] <= 0) invalidPeriods.push(id)
+        else intervalsUs.add(periods[0])
+        // 末端只界定上一个完整槽的终点，该帧自身可在运动结束后才完成。
+        if (i === moving.length - 1) continue
+        const outcome = outcomes.get(key)
+        for (const source of outcome?.sources ?? []) sources.add(source)
+        const states = outcome?.states
         if (!states || states.has('MISSING_PIXELS') || !(states.has('CONFIRMED') || states.size === 1 && states.has('STATE_NO_UPDATE_DESIRED'))) missed.push(id)
       }
       const intervals = moving.slice(1).map((slot, index) => (slot.ts - moving[index].ts) / 1000)
-      return { start: start.ts, end: finish.ts, missed, missingStarts: missedSlots(intervals),
-        at120Hz: has120Hz(intervals), slots: distribution(intervals) }
+      const cadence = { sourceIds: [...sources], intervalsUs: [...intervalsUs], invalidPeriods, sequenceGaps }
+      const at120Hz = sources.size === 1 && Number.isSafeInteger(cadence.sourceIds[0]) && cadence.sourceIds[0] >= 0
+        && invalidPeriods.length === 0 && intervalsUs.size > 0 && isAtLeast120Hz(1_000_000, Math.max(...intervalsUs))
+      return { start: start.ts, end: finish.ts, missed, missingStarts: missedSlots(intervals), cadence,
+        at120Hz, slots: distribution(intervals), elapsedMs: (moving.at(-1)!.ts - moving[0].ts) / 1000 }
     })
     const spikeStart = pageEvents.find(e => e.name === 'table:negative:start' && inside(e))
     const spikeEnd = pageEvents.find(e => e.name === 'table:negative:end' && inside(e))
@@ -182,10 +215,12 @@ export function inspectTrace(events: TraceEvent[]) {
   return phases
 }
 
-/** 比较整段时钟跨度与名义刷新槽，0.1ms 是两个量化 rAF 时间戳相减的最大取整误差。 */
-export function has120Hz(intervals: number[]) {
-  if (!intervals.length) return false
-  return intervals.reduce((sum, gap) => sum + gap, 0) <= intervals.length * period + 0.1
+/**
+ * 直接比较显示信号的分数或帧源的每秒微秒数与单帧周期，保持 119.88Hz 等分数的原始精度。
+ */
+export function isAtLeast120Hz(numerator: number, denominator: number) {
+  return Number.isSafeInteger(numerator) && Number.isSafeInteger(denominator)
+    && denominator > 0 && numerator >= hz * denominator
 }
 
 /** 间隔超过一个半周期意味着至少跨过了第二个刷新槽；8ms 工作预算另判。 */

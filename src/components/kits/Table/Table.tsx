@@ -259,7 +259,7 @@ const tableComponent: KitComponent<{
      * 唯一尺寸权威；Table 不保存自然实测或均值。
      */
     const memory = createStableCellMemory(() => revision.set(value => value + 1), () => windowWork.moving)
-    /** 完整几何，仅尺寸和业务输入改变时重新构造。 */
+    /** 窗口按完整几何安排格子。首次实测就绪后，即使尺寸与历史完全相同，也要从采样格扩展到当前视口。 */
     const geometry = createState(
       () => {
         val(revision)
@@ -276,6 +276,7 @@ const tableComponent: KitComponent<{
           ),
         })
         return {
+          measured: memory.measured,
           rows: createTableAxis($layoutSizes.heights),
           columns: createTableAxis($layoutSizes.widths),
           widths: $layoutSizes.widths,
@@ -284,6 +285,7 @@ const tableComponent: KitComponent<{
       },
       {
         equals: (before, next) =>
+          before.measured === next.measured &&
           before.widths.length === next.widths.length &&
           before.heights.length === next.heights.length &&
           before.widths.every((size, index) => size === next.widths[index]) &&
@@ -342,7 +344,7 @@ const tableComponent: KitComponent<{
       /** 本次目标和最后发布的覆盖边界须对应同一次尺寸分配。 */
       const axes = val(geometry)
       /** 冷启动只准备首批尺寸样本；之后在视口前后各预留一屏并计入滚动方向。 */
-      const range: TableRange = memory.measured ? {
+      const range: TableRange = axes.measured ? {
         rowStart: axes.rows.findIndexAt(Math.max(0, top - height - verticalLead)),
         rowEnd: Math.min(rows.length, axes.rows.findIndexAt(top + 2 * height + verticalLead) + 1),
         columnStart: Math.max(0, axes.columns.findIndexAt(Math.max(0, left + firstWidth - width - horizontalLead)) - 1),

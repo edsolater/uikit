@@ -88,11 +88,29 @@ function createTransition(
     finish(element.matches(':popover-open') === open ? 'end' : 'cancel')
   }
 
+  /**
+   * 正文先隐藏时，浏览器会取消尚未结束的过渡。已隐藏且退层的正文应交付关闭完成。
+   */
+  function onAnimationCancel() {
+    if (settled) return
+    if (open || !element.isConnected || element.matches(':popover-open')) {
+      finish('cancel')
+      return
+    }
+    /** 关闭已生效，但离散过渡可能仍把正文留在顶层继续淡出。 */
+    const style = getComputedStyle(element)
+    finish(
+      style.display === 'none' && style.getPropertyValue('overlay') === 'none'
+        ? 'end'
+        : 'cancel',
+    )
+  }
+
   return {
     cancel: () => finish('cancel'),
     start() {
       const transition = findPopoverTransition(element, open)
-      transition?.finished.then(complete, () => finish('cancel'))
+      transition?.finished.then(complete, onAnimationCancel)
       notify(open ? options.onOpenStart : options.onCloseStart)
       if (!transition) complete()
     },

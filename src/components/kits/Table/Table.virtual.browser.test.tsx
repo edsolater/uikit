@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test } from 'vitest'
 import { cssRoot } from '@/style-system'
 import '@/css/all-base.css'
 import { createState, flush, render, val } from '@/foundation'
+import { createIndexedDBStore } from '@/capabilities/IndexedDB/createIndexedDBStore'
 import { Table } from './Table'
 
 let dispose: (() => void) | undefined
@@ -16,6 +17,45 @@ afterEach(() => {
   dispose?.()
   style.remove()
   document.body.replaceChildren()
+})
+
+test('首批实测与持久历史相同也会在原位补齐首屏', async () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  host.style.width = '640px'
+  const rows = Array.from({ length: 60 }, (_, index) => ({
+    name: `记录 ${index}`, first: '一', second: '二', third: '三',
+  }))
+  /** 相同布局使用独立持久身份，区分冷测量与只依靠历史恢复的暖启动。 */
+  function mount(key: string) {
+    dispose = render(() => (
+      <Table data={rows} keys={['name', 'first', 'second', 'third']}
+        $stickyHeader $stickyFirstColumn $maxHeight="320px" virtual={{ key, rowKey: row => row.name }} />
+    ), host)
+    return host.querySelector<HTMLElement>('.Table')!
+  }
+  // 第三行第三列在首屏内，初始的单行采样范围无法交付它。
+  const visibleCell = () => host.querySelector('[aria-rowindex="4"] > [role=cell][aria-colindex="3"]')
+  const coldKey = crypto.randomUUID()
+  const cold = mount(coldKey)
+  await expect.poll(() => visibleCell()?.textContent).toBe('二')
+  const widthGroup = Math.floor(cold.clientWidth / 32)
+  /** 两次挂载仅更换身份，行列历史必须仍对应同一布局。 */
+  const scopes = (key: string) => ['column', 'row'].map(axis =>
+    JSON.stringify([key, axis, widthGroup, null, null, null, null, null]))
+  const history = createIndexedDBStore<Record<string, number>>('uikit-element-size-memory', 'sizes')
+  await expect.poll(async () => {
+    const records = await history.getItemsByPrefix(scopes(coldKey))
+    return records.every(([sizes]) => sizes && Object.keys(sizes).length > 0)
+  }).toBe(true)
+  dispose!()
+  // 新身份只有已持久化的同布局记录，必须经过真正的历史恢复，不能沿用同页面中的测量对象。
+  const warmKey = crypto.randomUUID()
+  const records = await history.getItemsByPrefix(scopes(coldKey))
+  await Promise.all(scopes(warmKey).map((scope, index) => history.setItem([scope, 0], records[index][0])))
+  const warm = mount(warmKey)
+  await expect.poll(() => visibleCell()?.textContent).toBe('二')
+  expect(warm.scrollTop).toBe(0)
+  expect(warm.scrollLeft).toBe(0)
 })
 
 test('滚动窗口保留仍在范围内的格与其内容', async () => {

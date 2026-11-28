@@ -14,7 +14,8 @@
 
 生产页面保持 1000 条记录、名称列和 100 个指标，正文视口 800 × 400 CSS 像素。每趟在独立上下文测冷组，随后重载，并在挂载前证明同一 IndexedDB 行列作用域已有历史，才测暖组。真实输入包含纵横鼠标滚动、反向、触摸惯性、键盘与原生滚动条；90 次 × 20px 脚本路径保留用于重复性和功能观察，不单独代表用户滚动流畅。
 
-- **实际运动与 120Hz 呈现**：独立页面监听原生 scroll/scrollend，原始 trace 对齐运动首尾与同页合成树。运动动作没有完整区间或缺合成证据会失败。设备模式、实际合成节奏及完整呈现共同判定；90Hz 即使所有报告都完整也不能通过。rAF 分布只记录诊断，不把少一次 JS 回调直接当作物理漏帧。
+- **显示与帧源周期**。Windows 的活动输出须提供至少 120Hz 的物理模式，以精确分数核对。页面的原生 scroll / scrollend 界定运动区间。每个 BeginFrame 必须在同一页面合成线程找到唯一的 Scheduler::BeginFrame，用帧序号和明确的 frame_time_us 匹配，读取浏览器给这一帧安排的 interval_us。120Hz 在 Chromium 的整数微秒表示中是 8333µs。119Hz 和 90Hz 即使逐次呈现也会失败。运动首尾的实测跨度及 rAF 分布保留作诊断。Windows 等待垂直同步后才采样帧时刻，两个端点的相位差没有固定的 0.1ms 上限。[Chromium 帧源](https://chromium.googlesource.com/chromium/src/+/refs/heads/main/ui/gl/vsync_thread_win.cc) · [BeginFrameArgs](https://chromium.googlesource.com/chromium/src/+/refs/heads/main/components/viz/common/frame_sinks/begin_frame_args.cc)
+- **逐槽呈现**。运动区间的刷新槽和序号须连续。每个应呈现的槽都要有本页合成树、同一帧源的完整 PipelineReporter，并在该报告自己的异步轨道上取得同一终点的显示交换反馈。缺报告、缺像素或缺反馈会失败。浏览器单独报告本槽无更新时可复用已有画面。主线程 AnimationFrame::Presentation 的次数用于诊断，纯合成滚动也有自己的呈现反馈。[合成器帧报告](https://chromium.googlesource.com/chromium/src/+/refs/heads/main/cc/metrics/compositor_frame_reporter.cc) · [Blink 主线程跟踪](https://chromium.googlesource.com/chromium/src/third_party/+/refs/heads/main/blink/renderer/core/frame/animation_frame_timing_monitor.cc)
 - **暂停与续做**：独立 audit 趟额外记录真实自定义 renderer 调用及 Table DOM MutationObserver；运动中启动 renderer 或发布 DOM 即失败。此前已准备的格子在运动时仍核对身份、内容及可见性，不能借“未知区暂缺”隐藏已有内容。性能/trace 趟继续使用默认正文路径，不把计数包装的开销当作基准。
 - **异步与来源**：audit 在真实运动期间修改普通数据、已有嵌套 State、让已订阅的 Promise 完成，并改变样式。运动中要求不发布；停止后回到原点检查 -1/-2/-3 和真实 padding，之后恢复标准输入，避免后续刷新混用预期。
 - **停稳完整性**：每个动作结束后等待原生终点，再检查当前真实可见正文。尾部另查两轴余量、全文和实际截图墨迹；保留受控选择、同键节点、数据缩短重排、回收边界和卸载后无迟到内容的检查。

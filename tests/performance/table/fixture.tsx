@@ -112,6 +112,10 @@ function observeMotion() {
   if (inputComplete && !openMotion && motions.length) return
   if (!openMotion) {
     recordMutations(observer?.takeRecords() ?? [])
+    // 输入投递后、首个 scroll 前仍可完成静止任务；只守住实际运动开始时已经发布的内容。
+    if (currentMode === 'audit') prepared = new Map([...root.querySelectorAll<HTMLElement>('[role=cell]')].map(cell => [
+      (Number(cell.parentElement!.getAttribute('aria-rowindex')) - 1) + ':' + cell.getAttribute('aria-colindex'), cell.textContent ?? '',
+    ]))
     openMotion = { id: phaseName + ':' + motions.length, start: performance.now() }
     motions.push(openMotion)
     performance.mark('table:motion:start:' + openMotion.id)
@@ -143,10 +147,10 @@ function endMotion() {
 }
 
 /** 限定测试等待时长；超时的条件必须进入失败报告。 */
-async function until(test: () => boolean) {
+async function until(test: () => boolean, waitingFor = '表格内容') {
   const start = performance.now()
   while (!test()) {
-    if (performance.now() - start > 10000) throw Error('等待表格内容超时')
+    if (performance.now() - start > 10000) throw Error(`等待${waitingFor}超时`)
     await frame()
   }
 }
@@ -269,9 +273,7 @@ function begin({ mode, phase, movement }: { mode: MeasurementMode; phase: string
   motions = []
   publications = []
   openMotion = undefined
-  prepared = new Map([...root.querySelectorAll<HTMLElement>('[role=cell]')].map(cell => [
-    (Number(cell.parentElement!.getAttribute('aria-rowindex')) - 1) + ':' + cell.getAttribute('aria-colindex'), cell.textContent ?? '',
-  ]))
+  prepared.clear()
   times = []
   inspections = []
   active = true
@@ -301,7 +303,9 @@ function finish(phase: string) {
 async function rest() {
   await frame()
   await frame()
-  await until(() => !openMotion)
+  // 键盘默认平滑滚动的首个事件可能晚于两帧；未观察到真实运动时不能提前结束采样。
+  if (active && movementExpected) await until(() => motions.length > 0, '首个原生 scroll')
+  await until(() => !openMotion, '原生 scrollend')
 }
 
 /** 外部输入动作已经发完，惯性及尚未递送的首个 scroll 仍等待原生终点。 */

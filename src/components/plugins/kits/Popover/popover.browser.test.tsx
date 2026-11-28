@@ -612,6 +612,44 @@ test('默认淡入淡出，关闭后自动退出顶层，宿主颜色动画不�
   expect(getComputedStyle(body).getPropertyValue('overlay')).toBe('none')
 })
 
+for (const action of ['正文先隐藏', '中途取消退层动画']) {
+  test(`${action}时按正文的实际关闭结果通知订阅者`, async () => {
+    const notifications: string[] = []
+    const body = renderTransitionBody({
+      $animation: { $duration: 60_000 },
+      onCloseStart({ transaction }) {
+        notifications.push('开始')
+        transaction.onEnd(() => notifications.push('订阅完成'))
+        transaction.onCancel(() => notifications.push('订阅取消'))
+      },
+      onCloseEnd: () => notifications.push('完成'),
+      onCancel({ transaction }) {
+        if (transaction.direction === 'close') notifications.push('取消')
+      },
+    })
+    body.showPopover()
+    transitionFor(body, 'opacity')!.finish()
+    await new Promise(requestAnimationFrame)
+    body.hidePopover()
+    await expect.poll(() => notifications).toEqual(['开始'])
+
+    // 正文先隐藏会让浏览器撤销尚在进行的 overlay 过渡，两种操作都拒绝同一个完成信号。
+    const overlay = transitionFor(body, 'overlay')!
+    const finished = overlay.finished
+    if (action === '正文先隐藏') {
+      transitionFor(body, 'display')!.finish()
+      expect(getComputedStyle(body).display).toBe('none')
+    } else {
+      overlay.cancel()
+      expect(getComputedStyle(body).display).not.toBe('none')
+    }
+    await expect(finished).rejects.toMatchObject({ name: 'AbortError' })
+    expect(notifications).toEqual(action === '正文先隐藏'
+      ? ['开始', '完成', '订阅完成']
+      : ['开始', '取消', '订阅取消'])
+  })
+}
+
 for (const terminal of ['完成', '取消'] as const) {
   test(`${terminal}时配置回调和单个订阅抛错，后续订阅仍收到同一次事务`, async () => {
     const configuredError = new Error('配置回调异常')

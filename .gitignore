@@ -8,6 +8,9 @@ yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
 
+# 性能采样统计保留在本地，不进入版本管理。
+/analysis/
+
 node_modules
 dist
 dist-ssr
