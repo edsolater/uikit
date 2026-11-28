@@ -168,15 +168,21 @@ function createDodeElement<Tag extends PivTag>(
           consumeDomRefs(element, () => props.domRef)
           break
         case 'children': {
-          // 根声明止于真实元素；子内容使用自己的声明，字段退出时同时撤下已插入节点。
-          const resolved = children(() =>
-            createComponent(ElementDeclarationsContext, {
-              value: [],
-              get children() {
-                return normalizeJSXValue(val(props.children))
-              },
-            }),
-          )
+          /**
+           * 在子内容所属的作用域读取 Source，保留异步交付、更新和卸载时的清理。
+           */
+          const readContent = () => normalizeJSXValue(val(props.children))
+          /** 上层根声明止于这个真实元素。没有根声明时，子内容可直接沿用当前上下文。 */
+          const resolved = declarations.length
+            ? children(() =>
+                createComponent(ElementDeclarationsContext, {
+                  value: [],
+                  get children() {
+                    return readContent()
+                  },
+                }),
+              )
+            : children(readContent)
           onCleanup(() => element.replaceChildren())
           insert(element, resolved)
           break

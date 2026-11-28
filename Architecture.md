@@ -56,11 +56,11 @@ IndexedDB 的存储能力归 [IndexedDB](src/capabilities/IndexedDB/createIndexe
               -> DOM
 ```
 
-Kit 与 Piv 共用 `tools/propsDeclaration`，在各自消费前组织直接声明、shadowProps 与 is 中已构建 Plugin 的声明。组件核心直接取得 Kit 处理后的 Props；本层读取认领字段，自动交接只提供尚未被认领的声明，已消费值由组件显式重新提供。原始数据共享，消费权属于本次传递链；下层遵守消费协议，不通过原对象枚举或展开恢复声明。Piv 保留节点字段的解释与合并，Dode 读取结果并执行 DOM 绑定。能力 core 在组件内配置调用时运行一次，返回完整 Controller 并收集声明；`is` 逐项接入声明，不重跑 core，也不让下层重复展开上层已接入的条目；节点接入与清理由 `domRef` 承担。动态移除声明时释放对应节点资源。组件可以使用 hooks、构件工具和 Style System；渲染基础设施与插件运行机制不依赖具体用途组件；tooltip 等具体插件可消费共享浮层。
+Kit 与 Piv 共用 `tools/propsDeclaration`，在各自消费前组织直接声明、shadowProps 与 is 中已构建 Plugin 的声明。组件核心直接取得 Kit 处理后的 Props；本层读取认领字段，自动交接只提供尚未被认领的声明，已消费值由组件显式重新提供。原始数据共享，消费权属于本次传递链；下层遵守消费协议，不通过原对象枚举或展开恢复声明。Piv 保留节点字段的解释与合并，Dode 读取结果并执行 DOM 绑定。能力 core 在组件内配置调用时运行一次，返回完整 Controller 并收集声明；`is` 逐项接入声明，不重跑 core，也不让下层重复展开上层已接入的条目；节点接入与清理由 `domRef` 承担。组件编写约定要求实例在创建时确定各来源提供的字段。规范、示例与现有实现的迁移状态见[实例创建时固定字段](docs/guide/组件Props与Controller状态.md#实例创建时固定字段)。组件可以使用 hooks、构件工具和 Style System；渲染基础设施与插件运行机制不依赖具体用途组件；tooltip 等具体插件可消费共享浮层。
 
 ## 组件定位框
 
-kit在定义处以ComponentIdentityMarker声明静态身份与componentDescription职责说明，使用处通过PivProps.label表达实例业务名称。Marker只选一份标注：非空label优先，否则使用componentDescription；两者均空时默认不画自身框，不用组件名补位，也不阻止有说明的子组件。显示回退不改写实例label，Piv仍只将label转换为真实根元素的低优先级aria-label。label沿声明来源合并，支持整体及列表项Source，非空文字以空格连接。未声明字段不建立对应DOM消费链；动态来源加入或移除字段时，共同字段入口建立或释放其作用域。Source当前值为undefined仍是已声明字段。Controller显式写入未传入字段时才将其加入声明形状，普通读取不启用能力。Marker用Comment界定真实节点范围，在存活集合登记并在卸载时释放，不增加布局元素；Piv及内部实现不登记。用途协议与跨项目接入见[组件定位框](docs/guide/组件结构查看.md)。
+kit在定义处以ComponentIdentityMarker声明静态身份与componentDescription职责说明，使用处通过PivProps.label表达实例业务名称。Marker只选一份标注：非空label优先，否则使用componentDescription；两者均空时默认不画自身框，不用组件名补位，也不阻止有说明的子组件。显示回退不改写实例label，Piv仍只将label转换为真实根元素的低优先级aria-label。label沿声明来源合并，支持整体及列表项Source，非空文字以空格连接。创建时提供的 label 即使当前值为 undefined 仍是已声明字段，可由 Controller 更新。Marker用Comment界定真实节点范围，在存活集合登记并在卸载时释放，不增加布局元素；Piv及内部实现不登记。用途协议与跨项目接入见[组件定位框](docs/guide/组件结构查看.md)。
 
 App手动放入ComponentIdentityMarkerStructureViewTrigger，作为ComponentIdentityMarker结构查看模式的激活器。它拥有初始关闭的本地状态；开启才挂载内部Overlay。Overlay逐帧测量真实边界及激活器范围，通过Piv为每个实际矩形创建全尺寸显示宿主：负一级伪元素承载白色半透明和背景模糊，自身名称按父到子顺序绘制，Canvas仅在上层描边。同完整矩形的名称分行，多区域组件仅在首矩形标名；所有名称受所属框宽高约束。遮罩与描边共用本帧激活器范围保留透明洞，关闭即释放显示层与帧循环，不重建原组件或清空状态。激活器与内部覆盖层各自拥有同名.style.ts；Button Example是现有Dev中的消费点，Dashboard导航与App启动方式不变。
 
@@ -88,7 +88,7 @@ KitProps、KitComponent、KitController、KitOptions 与 ControllerRegistry 以�
 
 KitInputProps 统一普通与泛型组件的调用输入。没有补充来源时保留必填字段，显式 shadowProps/is 可提供业务必填字段，children/ref 保持原直接契约。节点累加字段的 Controller State 只持本层直接贡献，最终只读来源沿同一声明图与补充贡献合并；普通业务字段继续从完整解析输入建立可写状态。字段身份由 createFormFieldId 消费后显式交给实际控件，其余 Props 直接交接，不另建过滤转发视图。
 
-Piv 将字段匹配、原始参与者选择和完成值累加作为一份 `pivPropAccumulation` 策略交给声明工具。Kit 通过 `prepareComponentProps(rawProps, options)` 一次取得核心 `props`、可选 `controllerProps` 和结构查看字段 `markerProps`。`prepareComponentProps.ts` 负责补充输入展开、样式归一、初始受控选择与按读记录字段使用权；Variant 缺省分组和候选省略由一份规则共同生成。实例准备先显式连接处理后的动态补充容器，再取得核心消费视图，按读包装不再负责切换来源。内部 `propDefinition.ts` 统一处理直接贡献与字段读取模式，惰性累加来源由声明工具构建并由字段记录缓存。
+Piv 将字段匹配、原始参与者选择和完成值累加作为一份 `pivPropAccumulation` 策略交给声明工具。Kit 通过 `prepareComponentProps(rawProps, options)` 一次取得核心 `props`、可选 `controllerProps` 和结构查看字段 `markerProps`。`prepareComponentProps.ts` 负责补充输入展开、样式归一、初始受控选择与按读记录字段使用权；Variant 缺省分组和候选省略由一份规则共同生成。实例准备先连接补充声明，再取得核心消费视图。内部 `propDefinition.ts` 统一处理直接贡献与字段读取模式，惰性累加来源由声明工具构建并由字段记录缓存。
 
 每个组件的 `.prop.ts` 聚合 Props、字段协议类型和值、Controller 声明及候选事实，相关定义保持紧邻。`.style.ts` 聚合 StyleConfig 类型、箭头解释函数、Token 与规则；`.tsx` 负责装配、渲染和实际业务能力。`components/tools/kit.ts` 中 KitOptions 与 kit 属于同一组件定义与创建板块。PropsOf、ControllerOf、旧 Inputs、自动输入补全及 directorOptions 已退出，不保留旧签名适配。
 
@@ -96,7 +96,7 @@ Piv 将字段匹配、原始参与者选择和完成值累加作为一份 `pivPr
 
 ### 输入控制与实例生命周期
 
-创建时提供组件 ref 或直接传入函数式 children 会启用输入控制并进入 `.controllers`。函数式子内容与 ref 共用同一个 Controller。输入控制按完整字段协议交付 Source、跟踪当前值、不跟踪当前值或原样透传四种视图。可干预字段共用一份 State，工厂与 State 归实例作用域，不用 Effect 复制值。替换 ref 交付同一个 Controller，移除 ref 不改变受控模式，卸载才退出集合。完整契约见[组件 Props 与 Controller 状态](docs/guide/组件Props与Controller状态.md)。
+创建时提供组件 ref 或直接传入函数式 children 会启用输入控制并进入 `.controllers`。函数式子内容与 ref 共用同一个 Controller。输入控制按完整字段协议交付 Source、跟踪当前值、不跟踪当前值或原样透传四种视图。可干预字段共用一份 State，工厂与 State 归实例作用域，不用 Effect 复制值。替换 ref 交付同一个 Controller，清空 ref 的值不改变受控模式，卸载才退出集合。完整契约见[组件 Props 与 Controller 状态](docs/guide/组件Props与Controller状态.md)。
 
 业务核心提供自身能力后，kit 组合通用 `.props`、登记并交付 Controller；没有业务成员时无需公开空对象。Button 状态解析器直接连接输入来源，Input 有效性能力沿原规则产生最终 invalid 状态。Button、Board、Card 通过 variantGroups 复用候选声明，由 kit 统一连接缺省分组与候选省略。
 
@@ -112,7 +112,7 @@ kit 在输入控制前调用独立的 `components/tools/parseStyleConfigProps.ts
 
 配置与解释字段统一使用美元前缀，通常直接写组件属性。Button 使用 `$gap`，Flow 使用 `$direction`、`$gap`、`$width`、`$grow`，Grid 使用 `$columns` 等布局字段，Table 使用 `$compact`、`$columnWidths`、`$columnMinWidths`。整组来源或显式覆盖时使用 `$styleConfig`，其中字段与直接属性同名。Parser 排除容器自身；Kit 与绑定层固定使用唯一入口，不保留字段名参数或双协议分支。
 
-Parser 保留动态归一视图，初始没有样式快捷字段时也能接收后续新增声明；配置在消费时聚合，普通属性沿原来源读取。
+Parser 在消费时聚合已声明的样式快捷字段与显式配置，普通属性沿原来源读取。
 
 新聚合配置以非枚举元信息保留每个有效字段的来源与同来源输入顺序，不改写原配置。绑定层在原 Token 收集作用域中委托独立解释工具，实际效果函数仍只接收最终字段值。
 

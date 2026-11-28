@@ -1,0 +1,471 @@
+{
+  "environment": {
+    "bun": "1.4.5",
+    "runtimeExecutable": "C:\\Users\\edsol\\.bun\\bin\\bun.exe",
+    "browser": "158.0.4370.33",
+    "browserMode": "headless",
+    "buildMode": "production",
+    "cpu": "AMD Ryzen 9 9950X3D 16-Core Processor          ",
+    "viewport": [
+      1280,
+      720
+    ],
+    "deviceScaleFactor": 1
+  },
+  "method": {
+    "nodesPerBatch": 1000,
+    "rounds": 5,
+    "combinations": 18,
+    "warmupRounds": 1,
+    "order": "同页每轮轮换起点",
+    "timing": "每阶段JS操作加flush；来源、数据和宿主创建以及DOM断言均在计时外，不含布局/绘制",
+    "equivalence": "匹配本次静态字段与选定更新/clear回退序列，不实现Piv完整声明或Plugin契约。低层也清理本次接管字段和子内容。",
+    "interpretation": "逐场景/阶段观察边界，不把耗时差相加为必要成本分摊，原生是命令式操作下限。"
+  },
+  "correctness": {
+    "status": "failed",
+    "completedSamples": 0,
+    "expectedSamples": 90,
+    "failures": [
+      "缺少样式挂载节点：<style id=\"css-root\"></style>",
+      "waitForFunction: Timeout 30000ms exceeded.\n    at D:\\mycode\\uikit\\tests\\performance\\piv\\attribution-run.ts:61:14"
+    ]
+  },
+  "performance": {
+    "acceptance": "unassessed",
+    "reason": "用于归因定位，没有统一毫秒阈值。"
+  },
+  "artifacts": "agents/run/piv-attribution/2026-11-28T06-24-11.539Z",
+  "samples": [],
+  "results": [
+    {
+      "scenario": "empty",
+      "layers": [
+        {
+          "layer": "native",
+          "phases": {
+            "mount": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "dispose": {
+              "samplesMs": [],
+              "count": 0
+            }
+          }
+        },
+        {
+          "layer": "solid-signal",
+          "phases": {
+            "mount": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "dispose": {
+              "samplesMs": [],
+              "count": 0
+            }
+          }
+        },
+        {
+          "layer": "dode",
+          "phases": {
+            "mount": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "dispose": {
+              "samplesMs": [],
+              "count": 0
+            }
+          }
+        },
+        {
+          "layer": "piv",
+          "phases": {
+            "mount": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "dispose": {
+              "samplesMs": [],
+              "count": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "static",
+      "layers": [
+        {
+          "layer": "native",
+          "phases": {
+            "mount": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "dispose": {
+              "samplesMs": [],
+              "count": 0
+            }
+          }
+        },
+        {
+          "layer": "solid-signal",
+          "phases": {
+            "mount": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "dispose": {
+              "samplesMs": [],
+              "count": 0
+            }
+          }
+        },
+        {
+          "layer": "dode",
+          "phases": {
+            "mount": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "dispose": {
+              "samplesMs": [],
+              "count": 0
+            }
+          }
+        },
+        {
+          "layer": "piv",
+          "phases": {
+            "mount": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "dispose": {
+              "samplesMs": [],
+              "count": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "dynamic",
+      "layers": [
+        {
+          "layer": "native",
+          "phases": {
+            "mount": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "title": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "text": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "color": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "dispose": {
+              "samplesMs": [],
+              "count": 0
+            }
+          }
+        },
+        {
+          "layer": "solid-signal",
+          "phases": {
+            "mount": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "title": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "text": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "color": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "dispose": {
+              "samplesMs": [],
+              "count": 0
+            }
+          }
+        },
+        {
+          "layer": "solid-state",
+          "phases": {
+            "mount": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "title": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "text": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "color": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "dispose": {
+              "samplesMs": [],
+              "count": 0
+            }
+          }
+        },
+        {
+          "layer": "dode",
+          "phases": {
+            "mount": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "title": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "text": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "color": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "dispose": {
+              "samplesMs": [],
+              "count": 0
+            }
+          }
+        },
+        {
+          "layer": "piv",
+          "phases": {
+            "mount": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "title": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "text": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "color": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "dispose": {
+              "samplesMs": [],
+              "count": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "layered",
+      "layers": [
+        {
+          "layer": "native",
+          "phases": {
+            "mount": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "title": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "text": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "color": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "clear": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "dispose": {
+              "samplesMs": [],
+              "count": 0
+            }
+          }
+        },
+        {
+          "layer": "solid-signal",
+          "phases": {
+            "mount": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "title": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "text": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "color": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "clear": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "dispose": {
+              "samplesMs": [],
+              "count": 0
+            }
+          }
+        },
+        {
+          "layer": "solid-state",
+          "phases": {
+            "mount": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "title": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "text": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "color": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "clear": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "dispose": {
+              "samplesMs": [],
+              "count": 0
+            }
+          }
+        },
+        {
+          "layer": "dode",
+          "phases": {
+            "mount": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "title": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "text": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "color": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "clear": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "dispose": {
+              "samplesMs": [],
+              "count": 0
+            }
+          }
+        },
+        {
+          "layer": "piv",
+          "phases": {
+            "mount": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "title": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "text": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "color": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "clear": {
+              "samplesMs": [],
+              "count": 0
+            },
+            "dispose": {
+              "samplesMs": [],
+              "count": 0
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "subject": "PivAttribution",
+    "createdAt": "2026-11-28T06:24:42.322Z",
+    "timeZone": "Asia/Shanghai",
+    "localTime": "2026-11-28 14:24:42",
+    "source": {
+      "commit": "f531582594a4a6b35232961780c7a11d7dde0552",
+      "workingTreeDirty": true,
+      "changes": [
+        "A  analysis/2026-11-28_13-57-58_Piv.json",
+        "A  analysis/2026-11-28_14-07-35_PivComparison.json",
+        "A  analysis/2026-11-28_14-08-16_PivDiagnostics.json",
+        "A  analysis/2026-11-28_14-10-52_PivComparison.json",
+        "M  src/components/Piv/Dode.tsx",
+        "M  src/components/Piv/Piv.test.tsx",
+        "M  src/components/Piv/html-prop-binding.ts",
+        "M  src/components/Piv/html-props.ts",
+        "M  tests/performance/README.md",
+        "A  tests/performance/piv/compare.ts",
+        "?? tests/performance/piv/attribution-run.ts",
+        "?? tests/performance/piv/attribution.html",
+        "?? tests/performance/piv/attribution.tsx"
+      ],
+      "hashes": {
+        "src/components/Piv/Piv.tsx": "0a28d26358c4e501011943b2b689b4b867e1617d4e2613b7615e0441de81f7bb",
+        "src/components/Piv/Dode.tsx": "27c94b1f013dbc484af8792a5a49d24b391d30190dd357df51e6f30bf3044d23",
+        "src/components/Piv/html-props.ts": "c2f1ff6efb9b43a7865518cb88910621c78d9f472198d299e5f92edf389a4fd8",
+        "src/components/Piv/html-prop-binding.ts": "cba06a21a0386e6927728e4dd0a3ed21e5ef47fc681981b4bd1c0c6bd715cd0e",
+        "src/components/Piv/style-binding.ts": "251fa8a212cfbade65d2d31e62144de9052384c6bf883b3c95b72e91b8a980fb",
+        "src/components/Piv/plugin/mergePivProps.ts": "33410936002043581c09062cfe02fadeb1aa47f614f788cc5c0340f695238064",
+        "tests/performance/piv/attribution.tsx": "436a5dc154757edfa02f7165b1c12d2f589071b21447f4b6bb05c99943ee0486",
+        "tests/performance/piv/attribution-run.ts": "0acf414157a00e2c7b0110c652f766a9992763d5dbe9aa19c3682f2e6cd30d88"
+      }
+    }
+  }
+}

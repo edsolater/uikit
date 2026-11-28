@@ -1,0 +1,366 @@
+{
+  "attribution": "analysis/2026-11-28_14-25-41_PivAttribution.json",
+  "environment": {
+    "bun": "1.4.5",
+    "runtimeExecutable": "C:\\Users\\edsol\\.bun\\bin\\bun.exe",
+    "browser": "158.0.4370.33",
+    "browserMode": "headless",
+    "buildMode": "production",
+    "cpu": "AMD Ryzen 9 9950X3D 16-Core Processor          ",
+    "viewport": [
+      1280,
+      720
+    ],
+    "deviceScaleFactor": 1
+  },
+  "method": {
+    "layer": "piv",
+    "scenario": "empty",
+    "phase": "mount",
+    "nodesPerBatch": 1000,
+    "rounds": 10,
+    "samplingIntervalMicroseconds": 100,
+    "scope": "每次仅mount与flush；来源/宿主创建在Profiler启动前，DOM断言和dispose在停止后；仍含CDP评估入口，采样不充当普通耗时"
+  },
+  "sampleCount": 150,
+  "hotspots": [
+    {
+      "name": "(program)",
+      "line": 0,
+      "selfSamples": 42,
+      "inclusiveSamples": 42
+    },
+    {
+      "name": "(idle)",
+      "line": 0,
+      "selfSamples": 15,
+      "inclusiveSamples": 15
+    },
+    {
+      "name": "(garbage collector)",
+      "line": 0,
+      "selfSamples": 13,
+      "inclusiveSamples": 13
+    },
+    {
+      "name": "",
+      "line": 7518,
+      "selfSamples": 12,
+      "inclusiveSamples": 27
+    },
+    {
+      "name": "createPropsDeclaration",
+      "line": 7626,
+      "selfSamples": 7,
+      "inclusiveSamples": 11
+    },
+    {
+      "name": "insertBefore",
+      "line": 0,
+      "selfSamples": 6,
+      "inclusiveSamples": 6
+    },
+    {
+      "name": "Dode",
+      "line": 7480,
+      "selfSamples": 4,
+      "inclusiveSamples": 45
+    },
+    {
+      "name": "has",
+      "line": 7723,
+      "selfSamples": 4,
+      "inclusiveSamples": 10
+    },
+    {
+      "name": "recompute",
+      "line": 1595,
+      "selfSamples": 3,
+      "inclusiveSamples": 33
+    },
+    {
+      "name": "has",
+      "line": 7764,
+      "selfSamples": 3,
+      "inclusiveSamples": 8
+    },
+    {
+      "name": "markUsedOnRead",
+      "line": 7754,
+      "selfSamples": 3,
+      "inclusiveSamples": 3
+    },
+    {
+      "name": "setupComputedNode",
+      "line": 1939,
+      "selfSamples": 2,
+      "inclusiveSamples": 33
+    },
+    {
+      "name": "createDodeElement",
+      "line": 7513,
+      "selfSamples": 2,
+      "inclusiveSamples": 37
+    },
+    {
+      "name": "Piv",
+      "line": 7899,
+      "selfSamples": 2,
+      "inclusiveSamples": 62
+    },
+    {
+      "name": "",
+      "line": 11447,
+      "selfSamples": 2,
+      "inclusiveSamples": 66
+    },
+    {
+      "name": "",
+      "line": 7669,
+      "selfSamples": 2,
+      "inclusiveSamples": 2
+    },
+    {
+      "name": "",
+      "line": 7723,
+      "selfSamples": 2,
+      "inclusiveSamples": 7
+    },
+    {
+      "name": "",
+      "line": 4545,
+      "selfSamples": 2,
+      "inclusiveSamples": 55
+    },
+    {
+      "name": "inheritId",
+      "line": 909,
+      "selfSamples": 2,
+      "inclusiveSamples": 2
+    },
+    {
+      "name": "",
+      "line": 7699,
+      "selfSamples": 2,
+      "inclusiveSamples": 2
+    },
+    {
+      "name": "hasDeclaredProp",
+      "line": 7699,
+      "selfSamples": 2,
+      "inclusiveSamples": 4
+    },
+    {
+      "name": "readMergedProp",
+      "line": 7703,
+      "selfSamples": 2,
+      "inclusiveSamples": 2
+    },
+    {
+      "name": "hasProperty",
+      "line": 7905,
+      "selfSamples": 2,
+      "inclusiveSamples": 7
+    },
+    {
+      "name": "cloneNode",
+      "line": 0,
+      "selfSamples": 2,
+      "inclusiveSamples": 2
+    },
+    {
+      "name": "render",
+      "line": 4660,
+      "selfSamples": 1,
+      "inclusiveSamples": 78
+    },
+    {
+      "name": "",
+      "line": 1,
+      "selfSamples": 1,
+      "inclusiveSamples": 79
+    },
+    {
+      "name": "runWithOwner",
+      "line": 2301,
+      "selfSamples": 1,
+      "inclusiveSamples": 70
+    },
+    {
+      "name": "computed",
+      "line": 1749,
+      "selfSamples": 1,
+      "inclusiveSamples": 34
+    },
+    {
+      "name": "mapArray",
+      "line": 3615,
+      "selfSamples": 1,
+      "inclusiveSamples": 32
+    },
+    {
+      "name": "createComponent",
+      "line": 4544,
+      "selfSamples": 1,
+      "inclusiveSamples": 64
+    },
+    {
+      "name": "serve",
+      "line": 2182,
+      "selfSamples": 1,
+      "inclusiveSamples": 1
+    },
+    {
+      "name": "createRenderEffect$2",
+      "line": 3541,
+      "selfSamples": 1,
+      "inclusiveSamples": 3
+    },
+    {
+      "name": "mergePivProps",
+      "line": 7883,
+      "selfSamples": 1,
+      "inclusiveSamples": 12
+    },
+    {
+      "name": "",
+      "line": 4697,
+      "selfSamples": 1,
+      "inclusiveSamples": 3
+    },
+    {
+      "name": "flattenArray",
+      "line": 4170,
+      "selfSamples": 1,
+      "inclusiveSamples": 1
+    },
+    {
+      "name": "available",
+      "line": 7658,
+      "selfSamples": 1,
+      "inclusiveSamples": 1
+    },
+    {
+      "name": "(root)",
+      "line": 0,
+      "selfSamples": 0,
+      "inclusiveSamples": 150
+    },
+    {
+      "name": "run",
+      "line": 11442,
+      "selfSamples": 0,
+      "inclusiveSamples": 78
+    },
+    {
+      "name": "evaluate",
+      "line": 305,
+      "selfSamples": 0,
+      "inclusiveSamples": 78
+    },
+    {
+      "name": "createRoot$1",
+      "line": 1047,
+      "selfSamples": 0,
+      "inclusiveSamples": 71
+    },
+    {
+      "name": "createRoot",
+      "line": 4541,
+      "selfSamples": 0,
+      "inclusiveSamples": 71
+    },
+    {
+      "name": "declaredNode",
+      "line": 11363,
+      "selfSamples": 0,
+      "inclusiveSamples": 64
+    },
+    {
+      "name": "createRoot.id",
+      "line": 4664,
+      "selfSamples": 0,
+      "inclusiveSamples": 69
+    },
+    {
+      "name": "",
+      "line": 1049,
+      "selfSamples": 0,
+      "inclusiveSamples": 69
+    },
+    {
+      "name": "has",
+      "line": 7914,
+      "selfSamples": 0,
+      "inclusiveSamples": 10
+    },
+    {
+      "name": "updateKeyedMap",
+      "line": 3756,
+      "selfSamples": 0,
+      "inclusiveSamples": 27
+    },
+    {
+      "name": "read",
+      "line": 2108,
+      "selfSamples": 0,
+      "inclusiveSamples": 1
+    },
+    {
+      "name": "getOwnPropertyDescriptor",
+      "line": 7766,
+      "selfSamples": 0,
+      "inclusiveSamples": 6
+    },
+    {
+      "name": "untrack",
+      "line": 2008,
+      "selfSamples": 0,
+      "inclusiveSamples": 55
+    },
+    {
+      "name": "effect$1",
+      "line": 3265,
+      "selfSamples": 0,
+      "inclusiveSamples": 2
+    }
+  ],
+  "artifacts": "agents/run/piv-attribution/2026-11-28T06-25-37.963Z/empty-mount-profile",
+  "metadata": {
+    "subject": "PivStageProfile",
+    "createdAt": "2026-11-28T06:26:28.373Z",
+    "timeZone": "Asia/Shanghai",
+    "localTime": "2026-11-28 14:26:28",
+    "source": {
+      "commit": "f531582594a4a6b35232961780c7a11d7dde0552",
+      "workingTreeDirty": true,
+      "changes": [
+        "A  analysis/2026-11-28_13-57-58_Piv.json",
+        "A  analysis/2026-11-28_14-07-35_PivComparison.json",
+        "A  analysis/2026-11-28_14-08-16_PivDiagnostics.json",
+        "A  analysis/2026-11-28_14-10-52_PivComparison.json",
+        "M  src/components/Piv/Dode.tsx",
+        "M  src/components/Piv/Piv.test.tsx",
+        "M  src/components/Piv/html-prop-binding.ts",
+        "M  src/components/Piv/html-props.ts",
+        "M  tests/performance/README.md",
+        "A  tests/performance/piv/compare.ts",
+        "?? analysis/2026-11-28_14-24-42_PivAttribution.json",
+        "?? analysis/2026-11-28_14-24-59_PivAttribution.json",
+        "?? tests/performance/piv/attribution-run.ts",
+        "?? tests/performance/piv/attribution.html",
+        "?? tests/performance/piv/attribution.tsx"
+      ],
+      "hashes": {
+        "src/components/Piv/Piv.tsx": "0a28d26358c4e501011943b2b689b4b867e1617d4e2613b7615e0441de81f7bb",
+        "src/components/Piv/Dode.tsx": "27c94b1f013dbc484af8792a5a49d24b391d30190dd357df51e6f30bf3044d23",
+        "src/components/Piv/html-props.ts": "c2f1ff6efb9b43a7865518cb88910621c78d9f472198d299e5f92edf389a4fd8",
+        "src/components/Piv/html-prop-binding.ts": "cba06a21a0386e6927728e4dd0a3ed21e5ef47fc681981b4bd1c0c6bd715cd0e",
+        "src/components/Piv/style-binding.ts": "251fa8a212cfbade65d2d31e62144de9052384c6bf883b3c95b72e91b8a980fb",
+        "src/components/Piv/plugin/mergePivProps.ts": "33410936002043581c09062cfe02fadeb1aa47f614f788cc5c0340f695238064",
+        "tests/performance/piv/attribution.tsx": "20c3d8a7a992a4d5b50ee6346285a265b6fbac784c7ad32603e39e6fc184b8e3",
+        "tests/performance/piv/attribution-run.ts": "0acf414157a00e2c7b0110c652f766a9992763d5dbe9aa19c3682f2e6cd30d88"
+      }
+    }
+  }
+}

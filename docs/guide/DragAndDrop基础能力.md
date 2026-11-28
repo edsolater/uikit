@@ -49,7 +49,7 @@ function ControlledDraggableExample() {
 }
 ```
 
-能力结果在组件内构建时已具备完整 Controller；节点未接入或卸载后方法保留，依赖 DOM 的方法为 no-op。快捷 `draggable` 和 `droppable` Props 仍可按各自配置动态启停，并在关闭时释放声明与节点资源。
+能力结果在组件内构建时已具备完整 Controller；节点未接入或卸载后方法保留，依赖 DOM 的方法为 no-op。调用处在创建时声明 `draggable` 或 `droppable` 快捷 Prop，其配置值控制能力启停。关闭时释放对应节点资源，调用处仍保留这个 Prop。
 
 `draggable` 使用 Pointer Events 移动原始节点，Top Layer 负责原位 Anchor、提升和恢复。`activationDistance` 决定启动距离，`activationJump` 决定是否承接阈值前位移。`droppable` 在内部身份与 `accepts` 通过后调用 `onDrop`；外部材料没有来源身份，只按目标的启用状态和 `accepts` 判断。`DropContext.kind` 区分页面内材料和外部材料：前者提供 source、payload 与 PointerEvent，后者提供 files、items、types、dataTransfer 与 DragEvent。
 

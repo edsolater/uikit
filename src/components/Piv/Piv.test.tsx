@@ -29,6 +29,42 @@ import type { PivTag } from './domMap'
 import { mergePivProps } from './plugin/mergePivProps'
 
 describe('Piv 生命周期', () => {
+  test.each([false, true])('子组件保留自身上下文、来源和清理，父根声明只作用于根（有根声明：%s）', hasDeclarations => {
+    /** 两条创建路径都使用同一个业务上下文和可更新的子内容。 */
+    const Context = createContext('默认')
+    const text = createState('首次')
+    const cleaned = vi.fn()
+    const host = document.createElement('div')
+    /**
+     * 子组件读取业务上下文，更新正文，并在它的实际作用域结束时释放资源。
+     */
+    function Child() {
+      const name = useContext(Context)
+      onCleanup(cleaned)
+      return <Piv as="span">{name + val(text)}</Piv>
+    }
+    const content = () => <Piv><Child /></Piv>
+    const dispose = render(() =>
+      <Context value="子内容">
+        {hasDeclarations
+          ? <ElementDeclarationsContext value={[{ htmlProps: { title: '父根' } }]}>{content()}</ElementDeclarationsContext>
+          : content()}
+      </Context>,
+    host)
+    const root = host.firstElementChild!
+    const child = root.firstElementChild!
+    expect(root.getAttribute('title')).toBe(hasDeclarations ? '父根' : null)
+    expect(child.hasAttribute('title')).toBe(false)
+    expect(child.textContent).toBe('子内容首次')
+    text.set('更新')
+    flush()
+    expect(root.firstElementChild).toBe(child)
+    expect(child.textContent).toBe('子内容更新')
+    expect(cleaned).not.toHaveBeenCalled()
+    dispose()
+    expect(cleaned).toHaveBeenCalledTimes(1)
+  })
+
   test('直接渲染特殊子内容来源，更新为空时撤下内容', () => {
     const host = document.createElement('div')
     const node = document.createElement('span')

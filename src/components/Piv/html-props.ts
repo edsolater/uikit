@@ -75,11 +75,7 @@ export function consumeHTMLProps<Tag extends PivTag>(
       return [...new Set(sources.flatMap(props => Object.keys(props)))].filter(key => !isReservedHTMLPropKey(key))
     },
     key => {
-      consumeHTMLProp(element, key, () =>
-        activeProps().map(
-          props => () => props[key] as HTMLPropAtom | undefined,
-        ),
-      )
+      consumeHTMLProp(element, key, activeProps)
       return key
     },
   )

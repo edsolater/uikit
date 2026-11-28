@@ -44,10 +44,10 @@ label 沿公共来源规则合并，接受 `MayArraySource<string | undefined>`�
 真实元素可用后，Dode 绑定最终 DOM 字段声明；直接声明保持高优先级位置。
 各字段继续使用原有合并规则，不统一改成覆盖或拼接。
 
-能力声明完整进入来源合并；声明变化时接入新 domRef 并释放被移除项。
+按组件编写约定，实例创建时确定直接 Props、shadowProps 和 Plugin 各自提供的字段集合，后续更新字段值。当前声明处理与测试仍支持旧的字段增删行为，尚待迁移。参见[实例创建时固定字段](../../../docs/guide/组件Props与Controller状态.md#实例创建时固定字段)。
 
 id 在消费作用域读取当前合并结果，持续跟随来源替换和多声明合并；合并层不提前为 id 或 label 创建派生 Source。
-id 消费者在原有 Effect 内读取字段 getter，列表按 JavaScript 字符串规则形成 DOM id；字段退出时恢复绑定前的 id。
+id 消费者在原有 Effect 内读取字段 getter，列表按 JavaScript 字符串规则形成 DOM id；绑定释放时恢复原有 id。
 class、style、htmlProps 的声明保留惰性读取，具体条件解析、有效字段选择和字段订阅由各自消费者负责。
 被覆盖的 HTML/style 字段不继续订阅无效来源。
 
@@ -77,16 +77,16 @@ if 接受可解析的 Source，包括 State。输入形式与使用意图分开�
 首次创建在该作用域下不跟踪旁读，因此 domRef 初始化中的读取不成为条件输出的依赖。父组件、父条件分支或整个渲染根退出时，原生作用域统一释放资源。
 
 声明形状决定字段是否参与，不根据当前值或真值判断。未声明字段不建立对应解析与绑定；已声明 Source 当前为 undefined 时，仍保留其动态消费。
-Dode 通过同一字段列表作用域接入实际声明的 id、class、style、on、htmlProps、domRef、children，包括继承声明及上层真实根声明。动态 shadowProps／is 加入或移除字段时，建立或释放对应消费者；读取各来源时也只访问该来源真实声明的字段。
-Kit 样式配置只有实例声明 styleConfig 时才投射根 style；配置定义本身不制造实例声明。Controller 首次显式写入字段会将其加入输入声明形状，普通读取不启用节点能力。
+Dode 通过同一字段列表作用域接入实际声明的 id、class、style、on、htmlProps、domRef、children，包括继承声明及上层真实根声明。读取时只访问各来源实际声明的字段。
+Kit 样式配置只有实例声明 styleConfig 时才投射根 style；配置定义本身不制造实例声明。Controller 可以干预实例已声明的字段值。
 
 初始化顺序为：创建裸元素 → id → class → style → on → htmlProps → domRef → children。
 domRef 取得已提交初始字段的真实元素；mount 后可以观察已插入的子节点。
-domRef 首次创建时调用，显隐不重复接入；声明被移除或所属存活作用域退出时执行回调返回的清理。
+domRef 首次创建时调用，显隐不重复接入；已声明 domRef 的回调被替换、清空或所属作用域退出时，执行原回调返回的清理。
 `domProxy` 消费者在首次节点就绪后接入资源，按各自所属作用域清理；操作晚于清理的时序缺口见 [Task 与 result Plan](../../../../fnkit/docs/plans/261108_Task与Result执行.md)。
 
 children 在 Dode 插入 DOM 前惰性读取。Piv 可以直接传入 JSX、bigint、symbol 或其 Source。整体完成值为 bigint 或 symbol 时，Dode 将它转为文本。空值、数组及原有 JSX 交给渲染器处理。例如 `<Piv>{props.caption}</Piv>` 可直接接收说明来源。
-整体可替换的 children Source 保持响应式更新；children 字段退出时既释放计算，也撤下已经插入的子内容。
+整体可替换的 children Source 保持响应式更新，清空它的值会撤下已经插入的子内容。
 input、textarea、img、iframe 沿现有模板不插入 children。
 
 字段和监听资源随所属存活作用域释放，if 隐藏不触发退出清理。
@@ -95,7 +95,7 @@ style/HTML 按字段 key 保留作用域，同 key 换来源由原生 Effect 清
 
 ## 拖放能力
 
-在组件内构建 draggable、droppable 或 dragAndDrop，通过 `is` 提交能力。动态 is 移除声明时释放节点资源，再加入时重新接入。
+在组件内构建 draggable、droppable 或 dragAndDrop，通过 `is` 提交能力。同一实例需要启停已接入的能力时，调用该能力 Controller 的 `enable()` 或 `disable()`。
 
 ## 代码落点
 

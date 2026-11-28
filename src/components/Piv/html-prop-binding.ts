@@ -32,18 +32,21 @@ export type HTMLPropAtom<Raw = HTMLPropPrimitive> = MayArraySource<
   HTMLPropAtomValue<Raw>
 >
 
+/** 同一元素上按声明顺序排列的原生字段记录；具体字段的业务值由元素标签约束。 */
+type HTMLPropRecords = Array<Record<string, HTMLPropAtom<unknown> | undefined>>
+
 /**
  * 在任一来源声明此字段时接管 DOM，跟随有效值；最后一个声明退出或作用域结束时归还原值。
  */
 export function consumeHTMLProp(
   element: HTMLElement,
   key: string,
-  readAtoms: () => Array<() => HTMLPropAtom | undefined>,
+  readRecords: () => HTMLPropRecords,
 ): void {
   /** 本次接管的写入口和 DOM 原值；重新接管时须读取当时的 DOM。 */
   let binding: ReturnType<typeof createDOMPropBinding> | undefined
   onCleanup(() => binding?.restoreValue())
-  createRenderEffect(() => readHTMLPropAtom(readAtoms()), value => {
+  createRenderEffect(() => readHTMLPropAtom(readRecords(), key), value => {
     if (value === undeclared) {
       binding?.restoreValue()
       binding = undefined
@@ -126,15 +129,16 @@ function createPropertyBinding(element: HTMLElement, key: string) {
  * 所有来源均未声明这个字段时返回退出标记，由绑定恢复原 DOM。
  */
 function readHTMLPropAtom(
-  readAtoms: Array<() => HTMLPropAtom | undefined>,
+  records: HTMLPropRecords,
+  key: string,
 ): HTMLPropPrimitive | typeof undeclared {
   /** 遇到需要前值的变换时，按最终应用顺序保留相应声明。 */
   const values: HTMLPropAtomValue[] = []
   /** 至少一个来源仍接管此字段，最终值即使为空也要交付 DOM。 */
   let declared = false
-  for (let index = readAtoms.length - 1; index >= 0; index--) {
+  for (let index = records.length - 1; index >= 0; index--) {
     /** 原始声明决定这一层是否接管；需要在读取 Source 完成值前区分。 */
-    const atom = readAtoms[index]()
+    const atom = records[index][key] as HTMLPropAtom | undefined
     if (atom === undefined) continue
     declared = true
     /** 该层当前交付的值，可以是覆盖值或一组变换。 */
