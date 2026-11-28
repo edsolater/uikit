@@ -14,6 +14,7 @@ import {
 } from '../../tools/kit'
 import type { Accessor, JSX, Source } from '@/foundation'
 import type { ControllerRegistry } from '../../tools/controllerRegistry'
+import type { ControllerProps } from '../../tools/propDefinition'
 
 /** 组件统一身份，供创建声明和样式关联引用。 */
 export const componentName = 'Loop'
@@ -50,12 +51,12 @@ export interface LoopController<Item> extends KitController<{
   propDefinition: LoopPropDefinition
 }> {}
 
-/** 列表入口保留条目关联；异构集合不公开各自的 each。 */
+/** 列表入口保留条目关联；异构集合不泛化条目来源、内容工厂或实例引用。 */
 export interface LoopComponent {
   <Item>(props: KitInputProps<LoopProps<Item>>): JSX.Element
   controllers: ControllerRegistry<{
     controller: {
-      props: Omit<LoopController<unknown>['props'], 'each'>
+      props: ControllerProps<Omit<LoopProps<unknown>, 'each' | 'children' | 'ref'>>
     }
   }>
 }

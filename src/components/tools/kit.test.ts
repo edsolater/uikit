@@ -207,9 +207,9 @@ function verifyStyleConfigInputProps() {
   // @ts-expect-error Button 未声明方向样式字段。
   const empty: Parameters<typeof Button>[0] = { $direction: 'column' }
   expectTypeOf<FlowProps>().not.toHaveProperty('$direction')
-  expectTypeOf<FlowController['props']>().not.toHaveProperty('$direction')
-  expectTypeOf<FlowController['props']>().toHaveProperty('$styleConfig')
-  expectTypeOf<FlowController['props']>().not.toHaveProperty('styleConfig')
+  expectTypeOf<Extract<Parameters<FlowController['props']>[0], '$direction'>>().toEqualTypeOf<never>()
+  expectTypeOf<Extract<Parameters<FlowController['props']>[0], '$styleConfig'>>().toEqualTypeOf<'$styleConfig'>()
+  expectTypeOf<Extract<Parameters<FlowController['props']>[0], 'styleConfig'>>().toEqualTypeOf<never>()
   // @ts-expect-error Flow 整组配置入口也使用美元前缀。
   const oldFlow: FlowInput = { styleConfig: { direction: 'column' } }
   // @ts-expect-error Flow 配置中的字段与直接属性同名。
@@ -232,8 +232,8 @@ function verifyStyleConfigInputProps() {
   const oldGrid: GridInput = { styleConfig: { columns: 3 } }
   // @ts-expect-error Grid 配置对象的字段也使用美元前缀。
   const oldGridColumns: GridInput = { $styleConfig: { columns: 3 } }
-  expectTypeOf<ButtonController['props']>().toHaveProperty('$styleConfig')
-  expectTypeOf<ButtonController['props']>().not.toHaveProperty('styleConfig')
+  expectTypeOf<Extract<Parameters<ButtonController['props']>[0], '$styleConfig'>>().toEqualTypeOf<'$styleConfig'>()
+  expectTypeOf<Extract<Parameters<ButtonController['props']>[0], 'styleConfig'>>().toEqualTypeOf<never>()
   Table<{ name: string }>({
     data: [{ name: '甲' }],
     $columnMinWidths: { name: 120 },
@@ -271,23 +271,23 @@ void verifyStyleConfigInputProps
 
 test('各组件保留统一children输入与控制字段，不按当前业务呈现裁剪协议', () => {
   expectTypeOf<HelpProps>().toHaveProperty('children')
-  expectTypeOf<HelpController['props']>().toHaveProperty('children')
+  expectTypeOf<Extract<Parameters<HelpController['props']>[0], 'children'>>().toEqualTypeOf<'children'>()
   expectTypeOf<NumericProps>().toHaveProperty('children')
-  expectTypeOf<NumericController['props']>().toHaveProperty('children')
+  expectTypeOf<Extract<Parameters<NumericController['props']>[0], 'children'>>().toEqualTypeOf<'children'>()
   expectTypeOf<PercentProps>().toHaveProperty('children')
-  expectTypeOf<PercentController['props']>().toHaveProperty('children')
+  expectTypeOf<Extract<Parameters<PercentController['props']>[0], 'children'>>().toEqualTypeOf<'children'>()
   expectTypeOf<SelectProps>().toHaveProperty('children')
-  expectTypeOf<SelectController['props']>().toHaveProperty('children')
+  expectTypeOf<Extract<Parameters<SelectController['props']>[0], 'children'>>().toEqualTypeOf<'children'>()
   expectTypeOf<SelectInputProps>().toHaveProperty('children')
-  expectTypeOf<SelectInputController['props']>().toHaveProperty('children')
+  expectTypeOf<Extract<Parameters<SelectInputController['props']>[0], 'children'>>().toEqualTypeOf<'children'>()
   expectTypeOf<TableProps>().toHaveProperty('children')
-  expectTypeOf<TableController['props']>().toHaveProperty('children')
+  expectTypeOf<Extract<Parameters<TableController['props']>[0], 'children'>>().toEqualTypeOf<'children'>()
   expectTypeOf<InputProps>().toHaveProperty('children')
-  expectTypeOf<InputController['props']>().toHaveProperty('children')
+  expectTypeOf<Extract<Parameters<InputController['props']>[0], 'children'>>().toEqualTypeOf<'children'>()
   expectTypeOf<InputRangeProps>().toHaveProperty('children')
-  expectTypeOf<InputRangeController['props']>().toHaveProperty('children')
+  expectTypeOf<Extract<Parameters<InputRangeController['props']>[0], 'children'>>().toEqualTypeOf<'children'>()
   expectTypeOf<TextAreaProps>().toHaveProperty('children')
-  expectTypeOf<TextAreaController['props']>().toHaveProperty('children')
+  expectTypeOf<Extract<Parameters<TextAreaController['props']>[0], 'children'>>().toEqualTypeOf<'children'>()
   for (const definition of [
     helpPropDefinition,
     numericPropDefinition,
@@ -327,7 +327,7 @@ test('Button只补业务模式，候选声明和值域共享同一份事实', ()
 /**
  * 自有模式真正替换公共模式，系统引用仍不能进入可写状态。
  */
-function verifyDefinitionContract() {
+function verifyDefinitionContract(flow: FlowController) {
   type Override = KitPropDefinition<{ children: 'only-through-prop' }>
   type Props = KitProps<{ $styleConfig: {}; controller: Controller }> & {}
   interface Controller extends KitController<{
@@ -336,12 +336,10 @@ function verifyDefinitionContract() {
   }> {}
   expectTypeOf<Override['children']>().toEqualTypeOf<'only-through-prop'>()
   expectTypeOf<
-    Extract<keyof Controller['props'], 'children' | 'ref'>
-  >().toEqualTypeOf<never>()
+    Extract<Parameters<Controller['props']>[0], 'children' | 'ref'>
+  >().toEqualTypeOf<'children' | 'ref'>()
   expectTypeOf<FlowPropDefinition['as']>().toEqualTypeOf<'untracked-value'>()
-  expectTypeOf<FlowController['props']['as']>().toEqualTypeOf<
-    State<'div' | undefined> | undefined
-  >()
+  expectTypeOf(flow.props('as')).toEqualTypeOf<State<'div' | undefined>>()
   expectTypeOf<
     keyof KitControllerProps<FlowController>
   >().toEqualTypeOf<'ref'>()
@@ -408,24 +406,23 @@ function verifyContextualRender() {
       return null
     },
   )
-  const wrongMode = {
+  const forwardedChildren = {
     ...flowPropDefinition,
     children: 'only-through-prop',
   } as const
-  const RenderWrongMode: KitComponent<{
+  const RenderForwardedChildren: KitComponent<{
     props: FlowProps
     controller: FlowController
   }> = kit(
-    // @ts-expect-error 核心不能取消公开 Controller 对已声明 children 的控制能力。
     {
-      name: 'WrongMode',
-      propDefinition: wrongMode,
+      name: 'ForwardedChildren',
+      propDefinition: forwardedChildren,
       $styleConfig: flowStyleConfig,
     },
     () => null,
   )
   interface ExtraController {
-    props: FlowController['props'] & { missing: State<number> }
+    props: (key: 'missing') => State<number>
   }
   const RenderExtra: KitComponent<{
     props: FlowProps
@@ -440,9 +437,7 @@ function verifyContextualRender() {
     () => null,
   )
   interface NarrowController {
-    props: Omit<FlowController['props'], 'label'> & {
-      label: State<'fixed'>
-    }
+    props: (key: 'label') => State<'fixed'>
   }
   const RenderNarrow: KitComponent<{
     props: FlowProps
@@ -491,7 +486,7 @@ function verifyContextualRender() {
   void RenderNumericRef
   void RenderWrongRef
   void RenderDeclared
-  void RenderWrongMode
+  void RenderForwardedChildren
   void RenderExtra
   void RenderNarrow
 }

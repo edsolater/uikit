@@ -35,7 +35,7 @@ import { ComponentIdentityMarker } from './ComponentIdentityMarker/ComponentIden
 import type { ComponentIdentityMarkerDisplayProps } from './ComponentIdentityMarker/ComponentIdentityMarker'
 import {
   type ControlledProps,
-  type WritablePropStates,
+  type ControllerProps,
   type PropsDefinition,
   type PropDefinition,
 } from './propDefinition'
@@ -147,7 +147,7 @@ export interface KitControllerConfig<Props extends object = object> {
   controllerMembers?: object
 }
 
-/** 实例由业务能力与可写输入组成；only-through-prop 不进入 props，业务能力不能替换输入控制。 */
+/** 业务能力与 props(key) 共用实例。组件定义决定已声明字段的写权限。 */
 export type KitController<
   Config extends KitControllerConfig & {
     propDefinition: PropsDefinition<Config['props']>
@@ -160,7 +160,7 @@ export type KitController<
     : object,
   'props'
 > & {
-  props: WritablePropStates<Config['props'], Config['propDefinition']>
+  props: ControllerProps<Config['props']>
 }
 
 /** 核心渲染期间取得的实例上下文；ControllerMembers 只包含已声明的业务能力。 */
@@ -387,7 +387,7 @@ export function kit<
     }
     const {
       props: renderProps,
-      controllerProps,
+      getPropState,
       markerProps,
     } = prepareComponentProps<Props, Definition>(renderChildren ? bindChildren(renderChildren) : rawProps, {
       ...options,
@@ -400,7 +400,7 @@ export function kit<
     let controller: Controller | undefined
     function getController(): Controller {
       return (controller ??= Object.defineProperty(exposedMembers ?? {}, 'props', {
-        value: controllerProps,
+        value: getPropState,
         enumerable: true,
       }) as Controller)
     }
@@ -465,7 +465,7 @@ export function kit<
     function renderCore() {
       // 定义端静态约束保证读取结果符合组件 Props；泛型函数体不保留这份条件类型证明。
       const content = render(renderProps as KitRenderProps<Props, Definition>, context)
-      if (controllerProps) {
+      if (getPropState) {
         const instance = getController()
         onCleanup(registry.register(instance))
         // 只跟踪接收器的替换，不重跑核心或重建 Controller。
@@ -528,10 +528,6 @@ type ValidKitOptions<
       controllerMembers: Omit<Config['controller'], 'props'>
     }> extends Config['controller']
       ? unknown
-      : never) &
-    // 可选控制字段可以在某个实例缺席，但不能在定义中变成仅允许上游写入。
-    (Config['controller'] extends { props: infer PublicInputs }
-      ? Exclude<keyof PublicInputs, keyof WritablePropStates<Config['props'], Config['propDefinition']>> extends never ? unknown : never
       : never) &
     // 比较 ref 接收的负载，避免函数参数的双变规则放过不匹配的 Controller。
     ('ref' extends keyof Config['props']

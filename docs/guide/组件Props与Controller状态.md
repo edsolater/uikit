@@ -1,6 +1,6 @@
 # 组件 Props 与 Controller 状态
 
-Props 是组件的声明入口，负责初始界面与持续变化的来源。Controller 提供实例的业务操作，`.props` 提供特殊场景下的输入干预；初始化仍通过 Props 表达。**实例创建时确定各来源提供的字段名，运行期间只更新这些字段的值。** 这同样适用于 `shadowProps` 和 Plugin 提供的字段。见[实例创建时固定字段](#实例创建时固定字段)。
+Props 是组件的声明入口，负责初始界面与持续变化的来源。Controller 提供实例的业务操作，`.props(key)` 按字段名提供 State 视图；初始化仍通过 Props 表达。**实例创建时确定各来源提供的字段名，运行期间只更新这些字段的值。** 这同样适用于 `shadowProps` 和 Plugin 提供的字段。见[实例创建时固定字段](#实例创建时固定字段)。
 
 ## 按目的聚合组件定义
 
@@ -80,7 +80,7 @@ label.set(undefined)
 
 字段携带的数据仍由业务决定。例如 Table 的 `data` 可以换成一批新记录，既有 `children` 可以换成新的 JSX。这个约束也不规定 `htmlProps`、`style` 等值内部的字段合并规则。
 
-Controller 只为初次声明且可控的字段和定义提供的缺省来源交付 State。可选字段是否可写取决于该实例；批量操作可用 `forEach(field => field?.set(value))` 干预集合中已声明它的实例。
+在已取得的 Controller 上调用 `controller.props('invalid')` 总会得到 State。同一实例重复查询同一字段沿用同一节点。显式传入 `invalid={undefined}` 占有字段，定义允许写入时可直接调用 `controller.props('invalid').set(true)`。省略且没有缺省来源时，查询返回共享的 `undefinedState`，读取为 undefined，写入立即抛错，实例字段集合保持原样。
 
 ## 公共声明与逐层消费
 
@@ -142,20 +142,20 @@ kit 负责同一个 Controller 的组装、登记、ref 换接和透明 Componen
 
 ## 字段协议决定读取与控制入口
 
-可干预字段在 `Controller.props` 下按原名提供可写 State。原生字段由 Dode 声明，来源与节点能力由 Piv 组合，用途说明由 ComponentIdentityMarker 提供，组件只补充自有字段及确有不同语义的覆盖。
+Controller 用 `props(key)` 查询字段，组件定义决定已声明字段的写权限。原生字段由 Dode 声明，来源与节点能力由 Piv 组合，用途说明由 ComponentIdentityMarker 提供，组件只补充自有字段及确有不同语义的覆盖。
 
-| 字段定义            | 核心取得的内容                                       | Controller.props |
+| 字段定义            | 核心取得的内容                                       | 已声明字段的 Controller 视图 |
 | ------------------- | ---------------------------------------------------- | ---------------- |
 | `source`            | 来源 State，交给实际消费者读取                   | 可写 State       |
 | `tracked-value`     | 当前值，本次读取参与响应依赖收集                     | 可写 State       |
 | `untracked-value`   | 当前值，不收集本次外层响应依赖；再次读取仍取得当时值 | 可写 State       |
-| `only-through-prop` | 上游原声明，不解包、不缓存                           | 不公开该字段     |
+| `only-through-prop` | 上游原声明，不解包、不缓存                           | 只读 State，写入抛错 |
 
 `source` 字段无论是否启用 Controller，都由声明拥有层交付稳定 State，普通字段跟随当前选中的声明，累加字段保留原合并规则。取得节点不求值。已声明字段的来源更新后，消费者继续读取同一节点。
 
-公共 `children` 默认采用 `tracked-value`；未启用输入控制时，JSX 在实际渲染位置读取，使子组件创建时取得该位置的 Provider 上下文。启用 Controller 后仍可通过 `children.set(...)` 替换内容。处理文本数据的组件可自行声明 `source`；Loop 与 Field 的内容工厂继续只由 Props 提供。
+公共 `children` 默认采用 `tracked-value`；未启用输入控制时，JSX 在实际渲染位置读取，使子组件创建时取得该位置的 Provider 上下文。启用 Controller 后仍可通过 `controller.props('children').set(...)` 替换内容。处理文本数据的组件可自行声明 `source`；Loop 与 Field 的内容工厂继续只由 Props 提供。
 
-字段状态、只读来源视图与默认来源工厂归输入控制创建时的实例作用域，按实际读取需要建立并缓存。只取得节点累加字段的核心来源视图时，不预建其直接贡献的可写 State；Controller 仍按需取得可写 State。缺省工厂在第一次实际需要缺省来源时构建一次，其交付的 Source 持续读取。读取一个字段不会预读其他字段。
+字段状态、只读来源视图与默认来源工厂归输入控制创建时的实例作用域，按实际读取需要建立并缓存。只取得节点累加字段的核心来源视图时，不预建其直接贡献的可写 State；Controller 仍按需取得可写 State。缺省工厂在第一次实际需要缺省来源时构建一次，其交付的 Source 持续读取。查询只交付节点。首次指令写入尚未消费的可写字段时，State 接通该字段的来源，后续上游变化仍能传入。尚未完成的来源可以被本地值覆盖，透传或缺席字段的写入会在求值前抛错。
 
 显式 undefined 仍是已声明输入，不调用默认工厂。Controller 对已声明字段的写入只改变本层的值，上游对象和本层字段集合保持原样。普通字段的 State 同时供核心与 Controller 使用，不用 Effect 复制一份值。
 
@@ -163,11 +163,11 @@ class 的每一层独立贡献类名，本层没有类名时仍使用补充层�
 
 class、style、id、htmlProps、on、domRef、label 等节点累加字段按来源层处理：Controller 只干预本层直接声明，核心与 Marker 取得该直接贡献和补充来源经原规则合并的结果。未干预时保留原始 Source 形态；对 class 以外的这些字段，直接 undefined 和 Controller 显式清空会截断补充来源，直接交给组件的 Source 当前为空时，仍保留它的声明身份。Controller 写入后，字段合并读取该层当前值来判定截断。各层读到的顶层 undefined 不贡献值。默认来源和本层干预不是本层外部输入声明；它们被上层显式交付后，会成为下一层的输入。
 
-Kit 的输入入口是 `prepareComponentProps(rawProps, options)`：返回的 `props` 交给组件核心，`controllerProps` 在初始受控时提供可写状态，`markerProps` 的惰性字段供 Marker 读取结构信息。补充输入展开、样式归一、Variant 缺省分组与候选省略、按读记录字段使用权，统一由该入口负责。核心渲染不再拼装声明解析器和控制视图。
+Kit 的输入入口是 `prepareComponentProps(rawProps, options)`：返回的 `props` 交给组件核心，`getPropState` 供受控实例按键查询 State，`markerProps` 的惰性字段供 Marker 读取结构信息。补充输入展开、样式归一、Variant 缺省分组与候选省略、按读记录字段使用权，统一由该入口负责。核心渲染不再拼装声明解析器和控制视图。
 
-`markerProps` 只提供 Marker 所需的 `label` 和 `descriptionDisplay`，通过 getter 借读当前显示内容；不会建立当前字段的新认领或预热核心的稳定 Source。已有认领沿原读取者身份继续解释来源。内部 `createPropsController` 返回核心读取视图 `props`、可写字段状态表 `states` 和字段读取 `readProp`；状态表类型为 `WritablePropStates`，only-through-prop 字段不在表中，且字段读取仍保留其原声明。数据阶段分别用 `rawProps`（调用者提供）、`normalizedProps`（合并且完成样式归一）、`directProps`（只保留本层直接贡献）表达。底层声明工具的 `resolvedProps` 表达合并结果，`markUsedOnRead()` 为读取结果记录本次传递中的字段使用权，不修改原对象；同层可以重读，下层不能自动再取得已使用字段，显式重给则是新声明。
+`markerProps` 只提供 Marker 所需的 `label` 和 `descriptionDisplay`，通过 getter 借读当前显示内容；不会建立当前字段的新认领或预热核心的稳定 Source。已有认领沿原读取者身份继续解释来源。内部 `createPropsController` 返回核心读取视图 `props`、供 Controller 使用的 `getPropState(key)`，以及供 Marker 借读的 `readProp`。公开访问器类型为 `ControllerProps<Props>`。数据阶段分别用 `rawProps`（调用者提供）、`normalizedProps`（合并且完成样式归一）、`directProps`（只保留本层直接贡献）表达。底层声明工具的 `resolvedProps` 表达合并结果，`markUsedOnRead()` 为读取结果记录本次传递中的字段使用权，不修改原对象；同层可以重读，下层不能自动再取得已使用字段，显式重给则是新声明。
 
-组件核心只执行一次，输入干预不重放创建动作。原生 `as` 与 Text 的 block/p/emphasis、Heading 的 level 在创建时选择根标签；Piv 的 if 在字段存在时启用显隐，首次显示创建一次，之后保留同一元素。Loop.children 与 Field.children 是构建工厂，只通过 Props 提供，不进入 Controller.props。Loop.each 保留列表来源，由精确实例 ref 控制；Table.keys 按当前值决定显式列或默认字段列。
+组件核心只执行一次，输入干预不重放创建动作。原生 `as` 与 Text 的 block/p/emphasis、Heading 的 level 在创建时选择根标签；Piv 的 if 在字段存在时启用显隐，首次显示创建一次，之后保留同一元素。Loop.children 与 Field.children 是构建工厂，只有调用处能提供和替换。Controller 可以取得只读视图，读取交付工厂本身。Loop.each 保留列表来源，由精确实例 ref 控制；Table.keys 按当前值决定显式列或默认字段列。
 
 字段身份沿用 Piv 的 ID 值域与 `String` 规范。`createFormFieldId` 在 FormField 领域生成持续读取的身份 Source，消费后的 Props 直接交接其余声明；实际控件显式取得这份 ID，不再创建过滤转发视图。显式身份包括 undefined 时优先于字段上下文，ID 只路由给实际控件一次。FormField 和自带 Label 的 Checkbox 在需要关联时生成缺省身份；独立原生控件没有身份输入时保持无 ID。FormField 上下文传递身份 Source，标题与控件共同跟随更新。
 
@@ -231,12 +231,12 @@ Flow 默认横排，通常不必写 `$row`；需要明确覆盖方向时再使�
 
 Board、Card、Loop、Table 的公开泛型协议在各自 .prop.ts 中先行声明，具体 ref 保留 Tag、条目或 Row/ColumnKey 的精确关联。运行装配只连接一次 TypeScript 包装后的调用形状，不增加运行转发层。
 
-`.controllers` 可同时包含不同类型的实例，因此只提供安全共同字段；以下字段留给精确实例 ref：
+`.controllers` 可同时包含不同类型的实例，只提供安全共同字段。Board、Card、Loop、Table 和 Database 的异构集合都不提供 ref 查询，只有精确实例的 `props('ref')` 可以取得该接收器的只读视图。以下字段也留给精确实例：
 
 | 组件集合     | 由精确实例 ref 操作的字段                         |
 | ------------ | ------------------------------------------------- |
 | Board / Card | as、htmlProps、on、domRef、shadowProps、is        |
-| Loop         | each                                              |
+| Loop         | each、children（内容工厂只读）                    |
 | Table        | data、keys、renderParts、cellTitle、cellIntensity |
 
 这是公开集合类型的边界，不增加运行过滤或第二份状态。Card 复用 Board 的承载字段与渲染行为，但两者各有 Marker 和实例集合。Article 固定 article 根，正文与 Card 容器分别拥有自己的实例；组合方向由信息含义决定，见[组件嵌套](组件嵌套.md)。
@@ -245,8 +245,8 @@ Popover 等 Plugin 通过能力结果的 controller 使用，不接入组件 `.p
 
 ## 正常使用与特殊干预
 
-日常界面与初始状态用 Props 声明。回调或生命周期中的特殊需要可通过实例 Controller 操作，例如 `button.props?.loading.set(true)`；集合输入干预使用 `Button.controllers.props.loading.set(true)`。按钮自身状态能力使用 `button.setStatus?.('loading', true)`，不回写一份镜像输入。
+日常界面与初始状态用 Props 声明。回调或生命周期中的特殊需要可通过实例 Controller 操作，已声明 loading 的实例可执行 `button.props('loading').set(true)`。当每个目标都声明了 loading，可执行 `Button.controllers.forEach(button => button.props('loading').set(true))`；遇到缺席字段会抛错。调用方负责通过业务关系选择本次要修改的实例。使用 `createRef` 时，实例交付前仍需等待 ref 或使用其可选方法。
 
-函数输入按字段协议读取，不因读取而调用。通过 State 替换函数时，使用 `field.set(() => nextCallback)` 保留原可写计算协议。ref 固定为 only-through-prop，不公开 `controller.props.ref`。输入来源与指令的关系遵循原生 State，不增加拒写、权限或优先级系统。
+函数输入按字段协议读取，不因读取而调用。通过 State 替换函数时，使用 `field.set(() => nextCallback)` 保留原可写计算协议。ref 使用 only-through-prop，`val(controller.props('ref'))` 读到原接收器，只有上游能替换它。
 
 公开组件只保留这一套声明方式，不提供 PropsOf、ControllerOf、自动输入补全、旧 Inputs 或 directorOptions 适配。具体机制见 [kit](../../src/components/tools/kit.ts)、[输入控制](../../src/components/tools/propDefinition.ts) 与 [Piv SPEC](../../src/components/Piv/SPEC.md)。

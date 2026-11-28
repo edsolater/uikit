@@ -77,15 +77,15 @@ describe('Text', () => {
     const element = host.querySelector<HTMLElement>('.Text')!
     expect(Text.controllers.length).toBe(1)
     expect('ref' in Text.controllers[0]).toBe(false)
-    text.props!.children?.set('运行期文字')
-    text.props!.class?.set('updated-text')
+    text.props!('children').set('运行期文字')
+    text.props!('class').set('updated-text')
     flush()
     expect(element.textContent).toBe('运行期文字')
     expect(element.classList.contains('updated-text')).toBe(true)
     expect(element.tagName).toBe('DIV')
     expect(host.querySelector('.Text')).toBe(element)
     toggleView()
-    text.props!.label?.set('运行期用途')
+    text.props!('label').set('运行期用途')
     flush()
     await expect
       .poll(() =>
@@ -94,7 +94,7 @@ describe('Text', () => {
         ),
       )
       .toBe(true)
-    text.props!.label?.set('')
+    text.props!('label').set('')
     flush()
     await expect
       .poll(

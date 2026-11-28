@@ -32,7 +32,7 @@
 
 样式参数优先直接写在按钮上，例如 `<Button $gap="1rem">保存</Button>`。`$styleConfig` 是整组来源或覆盖需要时的逃生舱，字段与直接属性同名，例如 `<Button $styleConfig={{ $gap: '2rem' }}>保存</Button>`。
 
-两者同时存在时，显式 `$styleConfig` 的同名字段优先，包括值为 `undefined` 的字段。Controller 通过 `props.$styleConfig` 干预同一份配置；普通 `styleConfig` 和配置内普通 `gap` 不属于 Button 当前输入。
+两者同时存在时，显式 `$styleConfig` 的同名字段优先，包括值为 `undefined` 的字段。Controller 通过 `props('$styleConfig')` 干预同一份配置；普通 `styleConfig` 和配置内普通 `gap` 不属于 Button 当前输入。
 
 ## Variant 输入轮廓
 
@@ -85,9 +85,9 @@ Status 独立描述组件当前成立的情况，`loading` 与 `disabled` 可以
 </Button>
 ```
 
-Status 的初始声明来自 Props；只有提供有效组件 ref 才启用通用 Component Props Director，未传字段也可以在运行期特殊需要下通过 `button.props?.loading.set(true)` 或 `button.props?.disabled.set(true)` 临时干预。通用输入干预不因外部已声明而拒绝，也不回写上游；后续来源变化沿原生可写计算继续到达缓冲。Button 只翻译状态表现，不判断状态为什么成立。
+Status 的初始声明来自 Props；有效组件 ref 或函数式子内容启用通用输入控制。已声明 loading 或 disabled 的实例可以通过 `button.props('loading').set(true)` 或 `button.props('disabled').set(true)` 临时干预。通用输入干预不因外部已声明而拒绝，也不回写上游；后续来源变化沿原生可写计算继续到达缓冲。Button 只翻译状态表现，不判断状态为什么成立。
 
-构建时必须通过 Props 表达初始界面，Controller 用于回调、生命周期中的特殊情况，或 Props 表达非常迂回的复杂需求。通用输入字段在 `.props` 下按原名公开 State，整体干预使用 `Button.controllers.props.loading.set(true)`。顶层 `loading`、`disabled` 提供组件状态读取，`setStatus` 和 `hasStatus` 提供组件自己的状态操作与判断；只有未由外部声明的状态接受 `setStatus` 修改。这两种机制彼此独立，输入来源通过计算图驱动状态，状态操作不回写输入。集合只包含启用组件 ref 的当前实例。
+构建时必须通过 Props 表达初始界面，Controller 用于回调、生命周期中的特殊情况，或 Props 表达非常迂回的复杂需求。对已登记且均声明 loading 的实例，可用 `Button.controllers.forEach(button => button.props('loading').set(true))`。顶层 `loading`、`disabled` 提供组件状态读取，`setStatus` 和 `hasStatus` 提供组件自己的状态操作与判断；只有未由外部声明的状态接受 `setStatus` 修改。这两种机制彼此独立，输入来源通过计算图驱动状态，状态操作不回写输入。集合只包含当前存活且启用了 Controller 的实例。
 
 ## 稳定输出
 

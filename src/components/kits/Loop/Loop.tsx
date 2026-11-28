@@ -66,5 +66,6 @@ const loopComponent: KitComponent<{
 
 /**
  * 公开列表入口，保留每次调用的条目、内容工厂与 ref 类型。
+ * 集合只暴露共同字段；FNKit 可变数组快照的泛型结构不能直接表达这项收窄。
  */
-export const Loop: LoopComponent = loopComponent as LoopComponent
+export const Loop: LoopComponent = loopComponent as unknown as LoopComponent

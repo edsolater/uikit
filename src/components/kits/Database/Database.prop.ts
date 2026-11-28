@@ -13,6 +13,7 @@ import {
   type KitProps,
 } from '../../tools/kit'
 import type { ControllerRegistry } from '../../tools/controllerRegistry'
+import type { ControllerProps } from '../../tools/propDefinition'
 import type { JSXable } from '../../tools/toJSX'
 
 export const componentName = 'Database'
@@ -54,5 +55,7 @@ export interface DatabaseController<Row> extends KitController<{
 
 export interface DatabaseComponent {
   <Row>(props: KitInputProps<DatabaseProps<Row>>): JSX.Element
-  controllers: ControllerRegistry<{ controller: DatabaseController<unknown> }>
+  controllers: ControllerRegistry<{
+    controller: { props: ControllerProps<Omit<DatabaseProps<unknown>, 'ref'>> }
+  }>
 }

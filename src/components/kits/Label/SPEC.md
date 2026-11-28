@@ -11,4 +11,4 @@
 - 所有 DOM 通过 Piv 创建，Label 与 Help 分别通过 kit 声明透明组件边界。Label 拥有字段标题与排列，Help 拥有问号及其样式；tooltip 复用 createPopoverPlugins 的原生显隐与定位，并拥有单一 Piv 提示正文、提示材料和阅读交互，不增加独立 Surface 组件身份。组件定位框开启时隐藏原文字，保留排版。
 - Label 不解释业务文案，不访问业务数据，也不感知 NumberInput、控制参数、拖动或输入有效性。
 
-- Label 通过 kit 管理透明边界与可选组件 ref。初始状态用 Props；特殊运行期需求可接收 LabelController，通过其 `.props` 下的原字段 State 修改标题、关联目标与说明，包括原来未声明的 tooltip。Label.controllers 仅收集接入 ref 的当前实例，销毁后移除；ref 不属于可写字段。
+- Label 通过 kit 管理透明边界与可选组件 ref。通过 LabelController 的 `props(key)` 可修改已声明的标题、关联目标和说明。需要稍后添加提示时，首次渲染声明 `tooltip={undefined}`。销毁时从 Label.controllers 移除实例，ref 的视图只读。

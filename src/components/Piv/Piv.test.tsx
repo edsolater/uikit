@@ -1258,19 +1258,20 @@ test('首次渲染缺席的字段不会因代理后续新增而建立绑定，�
   } finally { dispose() }
 })
 
-test('Controller 只提供初始字段，设置或清空已声明 label 保持同一节点', () => {
+test('缺失字段返回只读视图，已声明 label 更新保持同一节点', () => {
   const host = document.createElement('main')
   const directed = createPropsController<PivProps, typeof pivPropsDefinition>(
     { label: undefined }, pivPropsDefinition,
   )
   const dispose = render(() => Piv(directed.props), host)
   try {
-    expect('shadowProps' in directed.states).toBe(false)
+    expect(val(directed.getPropState('shadowProps'))).toBeUndefined()
+    expect(() => directed.getPropState('shadowProps').set({ class: '未声明' })).toThrow(TypeError)
     const element = host.firstElementChild!
-    directed.states.label?.set('筛选条件')
+    directed.getPropState('label').set('筛选条件')
     flush()
     expect(element.getAttribute('aria-label')).toBe('筛选条件')
-    directed.states.label?.set(undefined)
+    directed.getPropState('label').set(undefined)
     flush()
     expect(element.hasAttribute('aria-label')).toBe(false)
     expect(host.firstElementChild).toBe(element)

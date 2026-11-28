@@ -34,7 +34,7 @@ interface ComponentPropsOptions<
 
 /**
  * 按组件定义处理本次原始 Props，保留补充来源与属性的持续更新。
- * props 供核心读取；启用控制时，controllerProps 提供 states 中的可写 State，否则为 undefined。
+ * props 供核心读取；启用控制时，getPropState 供 Controller 按字段名取得视图。
  * markerProps 以惰性 getter 提供 label 和 descriptionDisplay，结构查看不会开始字段使用。
  * 定义了样式解释器时，样式配置留在本层解释，不再自动交给下层重复处理。
  */
@@ -82,5 +82,5 @@ export function prepareComponentProps<
     },
   }
 
-  return { props, controllerProps: propsController?.states, markerProps }
+  return { props, getPropState: propsController?.getPropState, markerProps }
 }

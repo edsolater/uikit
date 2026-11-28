@@ -1,0 +1,5 @@
+{
+  "extends": "../piv/tsconfig.json",
+  "compilerOptions": { "paths": { "@/*": ["../../../agents/run/controller-performance/types/*"] } },
+  "include": ["./*.ts", "../report.ts", "../../../src/types/**/*.d.ts"]
+}

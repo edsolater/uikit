@@ -1,0 +1,705 @@
+{
+  "baseline": {
+    "commit": "865fb41d",
+    "frozenAt": "2026-11-28T08:06:12.970Z",
+    "hashes": {
+      "src/components/tools/propDefinition.ts": "1e02f39d4aafa884bcb3f292ff531182143d865fdf5623a9670a18e7d73c653b",
+      "src/components/tools/prepareComponentProps.ts": "37c53e3345cd3511daa4c2f6dcfcaee6a14c7a569e5d7df7d5befba42bc3fbf3",
+      "src/components/tools/kit.ts": "daa06315c915b8602b7c375eb2620830044a4e6c254fa33e9993ac8ba08e83ef",
+      "src/components/tools/controllerRegistry.ts": "4b3542bdf69a88f6a1dbb9f39867e7298ab4a088212440b9777ddd3297930eae",
+      "src/components/tools/propsDeclaration/shadowProps.ts": "caf1487ef4733beae4f2999e605a67b0ff4ae579b6bd2c8d2b9fdc11ff18fc9d"
+    }
+  },
+  "environment": {
+    "bun": "1.4.5",
+    "runtimeExecutable": "C:\\Users\\edsol\\.bun\\bin\\bun.exe",
+    "browser": "158.0.4370.33",
+    "browserMode": "headless",
+    "buildMode": "production",
+    "cpu": "AMD Ryzen 9 9950X3D 16-Core Processor          "
+  },
+  "method": {
+    "instances": 1000,
+    "rounds": 5,
+    "warmupRounds": 1,
+    "order": "同页AB/BA，独立运行时与所属作用域",
+    "scope": "createPropsController字段引擎；不包含完整Kit/Marker/DOM挂载，公共Controller实际接线另由行为tests验证",
+    "adapter": "baseline states.count对应controller.props.count；current getPropState(count)对应controller.props(count)，仅实验区分，不保留生产双API",
+    "timing": "JS工作与flush；Source输入构造、断言、订阅登记和释放在阶段计时外",
+    "operations": {
+      "createUnread": 1000,
+      "firstLookup": 1000,
+      "cachedLookup": 10000,
+      "read": 10000,
+      "sourceUpdate": 1000,
+      "setSubscribed": 1000,
+      "createLookupFirstSet": 1000,
+      "readonlyLookupRead": 1000,
+      "missingLookupRead": 1000,
+      "rejectWrites": 2000
+    },
+    "cumulative": "createLookupFirstSet包括创建、首次lookup及从未读取值前的首次set，避免把推迟初始化误报为消除工作",
+    "newContract": "readonly/missing访问与拒写只列current，没有旧版等量写入对照"
+  },
+  "laziness": {
+    "baseline": {
+      "createReads": 0,
+      "lookupReads": 1,
+      "readsAfterValue": 1,
+      "cached": true
+    },
+    "current": {
+      "createReads": 0,
+      "lookupReads": 0,
+      "readsAfterValue": 1,
+      "cached": true
+    }
+  },
+  "correctness": {
+    "status": "passed",
+    "failures": [],
+    "completedSamples": 10,
+    "expectedSamples": 10
+  },
+  "performance": {
+    "acceptance": "unassessed",
+    "reason": "新旧模型实际成本对照，不设任意耗时通过线。"
+  },
+  "artifacts": "agents/run/controller-performance/2026-11-28T08-20-57.176Z",
+  "samples": [
+    {
+      "round": 0,
+      "version": "baseline",
+      "result": {
+        "model": "baseline",
+        "samplesMs": {
+          "createUnread": 2.100000023841858,
+          "firstLookup": 11.300000011920929,
+          "cachedLookup": 1.399999976158142,
+          "read": 0.2999999523162842,
+          "sourceUpdate": 5.5,
+          "setSubscribed": 1.899999976158142,
+          "createLookupFirstSet": 5.699999988079071
+        },
+        "count": 1000,
+        "repeats": 10,
+        "correctness": "passed"
+      }
+    },
+    {
+      "round": 0,
+      "version": "current",
+      "result": {
+        "model": "current",
+        "samplesMs": {
+          "createUnread": 1,
+          "firstLookup": 1.300000011920929,
+          "cachedLookup": 0.3999999761581421,
+          "read": 3.600000023841858,
+          "sourceUpdate": 2.800000011920929,
+          "setSubscribed": 0.8999999761581421,
+          "createLookupFirstSet": 20.5,
+          "readonlyLookupRead": 4.199999988079071,
+          "missingLookupRead": 0.19999998807907104,
+          "rejectWrites": 6.200000047683716
+        },
+        "count": 1000,
+        "repeats": 10,
+        "correctness": "passed"
+      }
+    },
+    {
+      "round": 1,
+      "version": "current",
+      "result": {
+        "model": "current",
+        "samplesMs": {
+          "createUnread": 0.9000000357627869,
+          "firstLookup": 1.399999976158142,
+          "cachedLookup": 0.3999999761581421,
+          "read": 3.5,
+          "sourceUpdate": 2.300000011920929,
+          "setSubscribed": 0.800000011920929,
+          "createLookupFirstSet": 10.899999976158142,
+          "readonlyLookupRead": 4.300000011920929,
+          "missingLookupRead": 0.40000003576278687,
+          "rejectWrites": 6.099999964237213
+        },
+        "count": 1000,
+        "repeats": 10,
+        "correctness": "passed"
+      }
+    },
+    {
+      "round": 1,
+      "version": "baseline",
+      "result": {
+        "model": "baseline",
+        "samplesMs": {
+          "createUnread": 1.600000023841858,
+          "firstLookup": 4.899999976158142,
+          "cachedLookup": 1.300000011920929,
+          "read": 0.30000001192092896,
+          "sourceUpdate": 2.799999952316284,
+          "setSubscribed": 0.800000011920929,
+          "createLookupFirstSet": 9.799999952316284
+        },
+        "count": 1000,
+        "repeats": 10,
+        "correctness": "passed"
+      }
+    },
+    {
+      "round": 2,
+      "version": "baseline",
+      "result": {
+        "model": "baseline",
+        "samplesMs": {
+          "createUnread": 1.399999976158142,
+          "firstLookup": 9.5,
+          "cachedLookup": 1.4000000357627869,
+          "read": 0.19999998807907104,
+          "sourceUpdate": 2.799999952316284,
+          "setSubscribed": 0.800000011920929,
+          "createLookupFirstSet": 4.899999976158142
+        },
+        "count": 1000,
+        "repeats": 10,
+        "correctness": "passed"
+      }
+    },
+    {
+      "round": 2,
+      "version": "current",
+      "result": {
+        "model": "current",
+        "samplesMs": {
+          "createUnread": 1.199999988079071,
+          "firstLookup": 1.2000000476837158,
+          "cachedLookup": 0.2999999523162842,
+          "read": 2.899999976158142,
+          "sourceUpdate": 2.300000011920929,
+          "setSubscribed": 0.5999999642372131,
+          "createLookupFirstSet": 11.300000011920929,
+          "readonlyLookupRead": 4.100000023841858,
+          "missingLookupRead": 0,
+          "rejectWrites": 5.300000011920929
+        },
+        "count": 1000,
+        "repeats": 10,
+        "correctness": "passed"
+      }
+    },
+    {
+      "round": 3,
+      "version": "current",
+      "result": {
+        "model": "current",
+        "samplesMs": {
+          "createUnread": 0.8999999761581421,
+          "firstLookup": 1.300000011920929,
+          "cachedLookup": 0.3999999761581421,
+          "read": 8.199999988079071,
+          "sourceUpdate": 3,
+          "setSubscribed": 1.0999999642372131,
+          "createLookupFirstSet": 4.5,
+          "readonlyLookupRead": 3.5,
+          "missingLookupRead": 0.10000002384185791,
+          "rejectWrites": 5.899999976158142
+        },
+        "count": 1000,
+        "repeats": 10,
+        "correctness": "passed"
+      }
+    },
+    {
+      "round": 3,
+      "version": "baseline",
+      "result": {
+        "model": "baseline",
+        "samplesMs": {
+          "createUnread": 1.600000023841858,
+          "firstLookup": 2.899999976158142,
+          "cachedLookup": 0.9000000357627869,
+          "read": 0.30000001192092896,
+          "sourceUpdate": 2.399999976158142,
+          "setSubscribed": 0.800000011920929,
+          "createLookupFirstSet": 10.5
+        },
+        "count": 1000,
+        "repeats": 10,
+        "correctness": "passed"
+      }
+    },
+    {
+      "round": 4,
+      "version": "baseline",
+      "result": {
+        "model": "baseline",
+        "samplesMs": {
+          "createUnread": 1.399999976158142,
+          "firstLookup": 3.600000023841858,
+          "cachedLookup": 1,
+          "read": 6.300000011920929,
+          "sourceUpdate": 3.5,
+          "setSubscribed": 0.800000011920929,
+          "createLookupFirstSet": 4.400000035762787
+        },
+        "count": 1000,
+        "repeats": 10,
+        "correctness": "passed"
+      }
+    },
+    {
+      "round": 4,
+      "version": "current",
+      "result": {
+        "model": "current",
+        "samplesMs": {
+          "createUnread": 3.199999988079071,
+          "firstLookup": 2.300000011920929,
+          "cachedLookup": 0.3999999761581421,
+          "read": 4.399999976158142,
+          "sourceUpdate": 3,
+          "setSubscribed": 0.800000011920929,
+          "createLookupFirstSet": 9.5,
+          "readonlyLookupRead": 7.300000011920929,
+          "missingLookupRead": 0,
+          "rejectWrites": 7.199999988079071
+        },
+        "count": 1000,
+        "repeats": 10,
+        "correctness": "passed"
+      }
+    }
+  ],
+  "results": [
+    {
+      "version": "baseline",
+      "phases": {
+        "createUnread": {
+          "samplesMs": [
+            2.100000023841858,
+            1.600000023841858,
+            1.399999976158142,
+            1.600000023841858,
+            1.399999976158142
+          ],
+          "count": 5,
+          "minMs": 1.399999976158142,
+          "medianMs": 1.600000023841858,
+          "maxMs": 2.100000023841858
+        },
+        "firstLookup": {
+          "samplesMs": [
+            11.300000011920929,
+            4.899999976158142,
+            9.5,
+            2.899999976158142,
+            3.600000023841858
+          ],
+          "count": 5,
+          "minMs": 2.899999976158142,
+          "medianMs": 4.899999976158142,
+          "maxMs": 11.300000011920929
+        },
+        "cachedLookup": {
+          "samplesMs": [
+            1.399999976158142,
+            1.300000011920929,
+            1.4000000357627869,
+            0.9000000357627869,
+            1
+          ],
+          "count": 5,
+          "minMs": 0.9000000357627869,
+          "medianMs": 1.300000011920929,
+          "maxMs": 1.4000000357627869
+        },
+        "read": {
+          "samplesMs": [
+            0.2999999523162842,
+            0.30000001192092896,
+            0.19999998807907104,
+            0.30000001192092896,
+            6.300000011920929
+          ],
+          "count": 5,
+          "minMs": 0.19999998807907104,
+          "medianMs": 0.30000001192092896,
+          "maxMs": 6.300000011920929
+        },
+        "sourceUpdate": {
+          "samplesMs": [
+            5.5,
+            2.799999952316284,
+            2.799999952316284,
+            2.399999976158142,
+            3.5
+          ],
+          "count": 5,
+          "minMs": 2.399999976158142,
+          "medianMs": 2.799999952316284,
+          "maxMs": 5.5
+        },
+        "setSubscribed": {
+          "samplesMs": [
+            1.899999976158142,
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929,
+            0.800000011920929
+          ],
+          "count": 5,
+          "minMs": 0.800000011920929,
+          "medianMs": 0.800000011920929,
+          "maxMs": 1.899999976158142
+        },
+        "createLookupFirstSet": {
+          "samplesMs": [
+            5.699999988079071,
+            9.799999952316284,
+            4.899999976158142,
+            10.5,
+            4.400000035762787
+          ],
+          "count": 5,
+          "minMs": 4.400000035762787,
+          "medianMs": 5.699999988079071,
+          "maxMs": 10.5
+        }
+      }
+    },
+    {
+      "version": "current",
+      "phases": {
+        "createUnread": {
+          "samplesMs": [
+            1,
+            0.9000000357627869,
+            1.199999988079071,
+            0.8999999761581421,
+            3.199999988079071
+          ],
+          "count": 5,
+          "minMs": 0.8999999761581421,
+          "medianMs": 1,
+          "maxMs": 3.199999988079071
+        },
+        "firstLookup": {
+          "samplesMs": [
+            1.300000011920929,
+            1.399999976158142,
+            1.2000000476837158,
+            1.300000011920929,
+            2.300000011920929
+          ],
+          "count": 5,
+          "minMs": 1.2000000476837158,
+          "medianMs": 1.300000011920929,
+          "maxMs": 2.300000011920929
+        },
+        "cachedLookup": {
+          "samplesMs": [
+            0.3999999761581421,
+            0.3999999761581421,
+            0.2999999523162842,
+            0.3999999761581421,
+            0.3999999761581421
+          ],
+          "count": 5,
+          "minMs": 0.2999999523162842,
+          "medianMs": 0.3999999761581421,
+          "maxMs": 0.3999999761581421
+        },
+        "read": {
+          "samplesMs": [
+            3.600000023841858,
+            3.5,
+            2.899999976158142,
+            8.199999988079071,
+            4.399999976158142
+          ],
+          "count": 5,
+          "minMs": 2.899999976158142,
+          "medianMs": 3.600000023841858,
+          "maxMs": 8.199999988079071
+        },
+        "sourceUpdate": {
+          "samplesMs": [
+            2.800000011920929,
+            2.300000011920929,
+            2.300000011920929,
+            3,
+            3
+          ],
+          "count": 5,
+          "minMs": 2.300000011920929,
+          "medianMs": 2.800000011920929,
+          "maxMs": 3
+        },
+        "setSubscribed": {
+          "samplesMs": [
+            0.8999999761581421,
+            0.800000011920929,
+            0.5999999642372131,
+            1.0999999642372131,
+            0.800000011920929
+          ],
+          "count": 5,
+          "minMs": 0.5999999642372131,
+          "medianMs": 0.800000011920929,
+          "maxMs": 1.0999999642372131
+        },
+        "createLookupFirstSet": {
+          "samplesMs": [
+            20.5,
+            10.899999976158142,
+            11.300000011920929,
+            4.5,
+            9.5
+          ],
+          "count": 5,
+          "minMs": 4.5,
+          "medianMs": 10.899999976158142,
+          "maxMs": 20.5
+        },
+        "readonlyLookupRead": {
+          "samplesMs": [
+            4.199999988079071,
+            4.300000011920929,
+            4.100000023841858,
+            3.5,
+            7.300000011920929
+          ],
+          "count": 5,
+          "minMs": 3.5,
+          "medianMs": 4.199999988079071,
+          "maxMs": 7.300000011920929
+        },
+        "missingLookupRead": {
+          "samplesMs": [
+            0.19999998807907104,
+            0.40000003576278687,
+            0,
+            0.10000002384185791,
+            0
+          ],
+          "count": 5,
+          "minMs": 0,
+          "medianMs": 0.10000002384185791,
+          "maxMs": 0.40000003576278687
+        },
+        "rejectWrites": {
+          "samplesMs": [
+            6.200000047683716,
+            6.099999964237213,
+            5.300000011920929,
+            5.899999976158142,
+            7.199999988079071
+          ],
+          "count": 5,
+          "minMs": 5.300000011920929,
+          "medianMs": 6.099999964237213,
+          "maxMs": 7.199999988079071
+        }
+      }
+    }
+  ],
+  "comparisons": [
+    {
+      "phase": "createUnread",
+      "changeMs": -0.6000000238418579,
+      "changePercent": -37.50000093132256,
+      "pairedChangeMs": {
+        "samplesMs": [
+          -1.100000023841858,
+          -0.699999988079071,
+          -0.19999998807907104,
+          -0.7000000476837158,
+          1.800000011920929
+        ],
+        "count": 5,
+        "minMs": -1.100000023841858,
+        "medianMs": -0.699999988079071,
+        "maxMs": 1.800000011920929
+      }
+    },
+    {
+      "phase": "firstLookup",
+      "changeMs": -3.599999964237213,
+      "changePercent": -73.46938738272817,
+      "pairedChangeMs": {
+        "samplesMs": [
+          -10,
+          -3.5,
+          -8.299999952316284,
+          -1.5999999642372131,
+          -1.300000011920929
+        ],
+        "count": 5,
+        "minMs": -10,
+        "medianMs": -3.5,
+        "maxMs": -1.300000011920929
+      }
+    },
+    {
+      "phase": "cachedLookup",
+      "changeMs": -0.9000000357627869,
+      "changePercent": -69.23077134691044,
+      "pairedChangeMs": {
+        "samplesMs": [
+          -1,
+          -0.9000000357627869,
+          -1.1000000834465027,
+          -0.5000000596046448,
+          -0.6000000238418579
+        ],
+        "count": 5,
+        "minMs": -1.1000000834465027,
+        "medianMs": -0.9000000357627869,
+        "maxMs": -0.5000000596046448
+      }
+    },
+    {
+      "phase": "read",
+      "changeMs": 3.300000011920929,
+      "changePercent": 1099.999960263572,
+      "pairedChangeMs": {
+        "samplesMs": [
+          3.3000000715255737,
+          3.199999988079071,
+          2.699999988079071,
+          7.899999976158142,
+          -1.9000000357627869
+        ],
+        "count": 5,
+        "minMs": -1.9000000357627869,
+        "medianMs": 3.199999988079071,
+        "maxMs": 7.899999976158142
+      }
+    },
+    {
+      "phase": "sourceUpdate",
+      "changeMs": 5.960464477539063e-8,
+      "changePercent": 0.0000021287373419554,
+      "pairedChangeMs": {
+        "samplesMs": [
+          -2.699999988079071,
+          -0.4999999403953552,
+          -0.4999999403953552,
+          0.6000000238418579,
+          -0.5
+        ],
+        "count": 5,
+        "minMs": -2.699999988079071,
+        "medianMs": -0.4999999403953552,
+        "maxMs": 0.6000000238418579
+      }
+    },
+    {
+      "phase": "setSubscribed",
+      "changeMs": 0,
+      "changePercent": 0,
+      "pairedChangeMs": {
+        "samplesMs": [
+          -1,
+          0,
+          -0.20000004768371582,
+          0.2999999523162842,
+          0
+        ],
+        "count": 5,
+        "minMs": -1,
+        "medianMs": 0,
+        "maxMs": 0.2999999523162842
+      }
+    },
+    {
+      "phase": "createLookupFirstSet",
+      "changeMs": 5.199999988079071,
+      "changePercent": 91.22807015709307,
+      "pairedChangeMs": {
+        "samplesMs": [
+          14.800000011920929,
+          1.100000023841858,
+          6.400000035762787,
+          -6,
+          5.099999964237213
+        ],
+        "count": 5,
+        "minMs": -6,
+        "medianMs": 5.099999964237213,
+        "maxMs": 14.800000011920929
+      }
+    }
+  ],
+  "metadata": {
+    "subject": "ControllerComparison",
+    "createdAt": "2026-11-28T08:20:58.612Z",
+    "timeZone": "Asia/Shanghai",
+    "localTime": "2026-11-28 16:20:58",
+    "source": {
+      "commit": "865fb41d314b5d92bb70dda650414feb20d54199",
+      "workingTreeDirty": true,
+      "changes": [
+        "M Architecture.md",
+        " M docs/guide/Button基础组件.md",
+        " M docs/guide/组件Props与Controller状态.md",
+        " M docs/guide/组件结构查看.md",
+        " M package.json",
+        " M src/capabilities/createRef.ts",
+        " M src/components/Piv/Piv.test.tsx",
+        " M src/components/index.ts",
+        " M src/components/kits/Board/Board.prop.ts",
+        " M src/components/kits/Button/Button.spec.md",
+        " M src/components/kits/Button/examples/appearance-and-state.tsx",
+        " M src/components/kits/Button/test/按钮声明与样式交接.browser.test.tsx",
+        " M src/components/kits/Button/test/按钮控制与实例生命周期.browser.test.tsx",
+        " M src/components/kits/Card/Card.prop.ts",
+        " M src/components/kits/Database/Database.prop.ts",
+        " M src/components/kits/Flow/Flow.browser.test.tsx",
+        " M src/components/kits/Help/SPEC.md",
+        " M src/components/kits/Input/Input.test.tsx",
+        " M src/components/kits/Label/Label.browser.test.tsx",
+        " M src/components/kits/Label/SPEC.md",
+        " M src/components/kits/Label/examples/field-label.tsx",
+        " M src/components/kits/Loop/Loop.prop.ts",
+        " M src/components/kits/Loop/Loop.tsx",
+        " M src/components/kits/Markdown/Markdown.browser.test.tsx",
+        " M src/components/kits/NumberInput/NumberInput.browser.test.tsx",
+        " M src/components/kits/NumberInput/SPEC.md",
+        " M src/components/kits/Table/Table.browser.test.tsx",
+        " M src/components/kits/Table/Table.prop.ts",
+        " M src/components/kits/Table/Table.tsx",
+        " M src/components/kits/Text/Text.browser.test.tsx",
+        " M src/components/kits/Text/examples/text-sources.tsx",
+        " M src/components/tools/kit.browser.test.tsx",
+        " M src/components/tools/kit.test.ts",
+        " M src/components/tools/kit.ts",
+        " M src/components/tools/prepareComponentProps.ts",
+        " M src/components/tools/propDefinition.test.ts",
+        " M src/components/tools/propDefinition.ts",
+        " M src/components/tools/propsDeclaration/shadowProps.test.ts",
+        " M src/components/tools/test/组件公共原生声明.browser.test.tsx",
+        " M src/components/tools/test/组件调用与集合的类型约束.test.tsx",
+        " M src/components/tools/test/组件输入干预.browser.test.tsx",
+        " M src/components/tools/test/组件逐层声明.browser.test.tsx",
+        " M src/foundation/createState/core.ts",
+        " M tests/performance/README.md",
+        "?? analysis/2026-11-28_16-19-10_ControllerComparison.json",
+        "?? tests/performance/controller/"
+      ],
+      "hashes": {
+        "src/components/tools/propDefinition.ts": "aaa876f48d1459fd5220d9b8ce56956e479b191850afc89d74134b4c819366f8",
+        "src/components/tools/prepareComponentProps.ts": "3b40fe635fe53c77da03ff6cb676704b2e02bda17fefccd0ede908adb9cf2faf",
+        "src/components/tools/kit.ts": "a25295f46f50cd1ca70df3da307ff8683448c141088942601e7ba22d7df72412",
+        "src/components/tools/controllerRegistry.ts": "4b3542bdf69a88f6a1dbb9f39867e7298ab4a088212440b9777ddd3297930eae",
+        "src/foundation/createState/state-proxy.ts": "1f6446f9b81cecf778bee00d07ff47e1b5c894d335d05399bf46d3f1f49ece99",
+        "src/foundation/createState/core.ts": "fc5e17d42807fefe2b28a99000cab2d579fe43f729f40174e4e175ed62cbe243",
+        "tests/performance/controller/fixture.ts": "f9a58dff8dbfd62c67dae99c76d29c5305f07c021d52107d08acc4a1954e98e7",
+        "tests/performance/controller/run.ts": "29abb8c5eb366afbff8215e6a09bc549a473d688f681f438c3a123d77d32a37a"
+      }
+    }
+  }
+}

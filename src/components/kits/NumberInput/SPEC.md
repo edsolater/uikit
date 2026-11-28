@@ -26,7 +26,7 @@ const price = createState('2.5')
 
 键入期间保留小数中间态、尾零和超出范围的原文。回调交付原生输入能读取的字符串和有效性。调用方尚未写回，或写回同一次通知的值时，草稿继续显示。来源替换为不同的值时，输入框采用新值。`formatValue` 仅在未聚焦时改变显示，例如将 `2.5` 格式化为 `2.50`。它的返回值必须是原生数字框接受的数字串。
 
-`formatValue`、`acceptValue` 接受函数或持有函数的 Source；读取来源只取得函数数据，格式化与校验时才调用。实例 Controller 可替换这些配置，函数写入使用 `controller.props.formatValue.set(() => nextFormat)`，保留 State 的更新函数语义。
+`formatValue`、`acceptValue` 接受函数或持有函数的 Source；读取来源只取得函数数据，格式化与校验时才调用。实例 Controller 可替换这些配置，函数写入使用 `controller.props('formatValue').set(() => nextFormat)`，保留 State 的更新函数语义。
 
 ## 输入规则与提交
 

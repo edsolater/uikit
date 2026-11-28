@@ -272,7 +272,7 @@ export type {
   PropDefinition,
   PropsDefinition,
   ControlledProps,
-  WritablePropStates,
+  ControllerProps,
 } from './tools/propDefinition'
 export { pivPropsDefinition } from './Piv/Piv.prop'
 export { whenAttachedInDocument } from './tools/whenAttachedInDocument'

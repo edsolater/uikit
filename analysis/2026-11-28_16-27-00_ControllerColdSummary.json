@@ -1,0 +1,198 @@
+{
+  "rawReport": "analysis/2026-11-28_16-25-50_ControllerColdComparison.json",
+  "comparison": "D:\\mycode\\uikit\\analysis\\2026-11-28_16-25-48_ControllerComparison.json",
+  "method": {
+    "instances": 1000,
+    "pairs": 10,
+    "median": "偶数样本取中间两个值的均值；只从raw重算，没有重新采样",
+    "unit": "ms",
+    "rawReportUnchanged": true
+  },
+  "correctness": {
+    "status": "passed",
+    "completedSamples": 20,
+    "expectedSamples": 20,
+    "failures": []
+  },
+  "results": [
+    {
+      "version": "baseline",
+      "phases": {
+        "createMs": {
+          "count": 10,
+          "minMs": 1.5,
+          "medianMs": 1.7000000178813934,
+          "maxMs": 2.399999976158142
+        },
+        "lookupMs": {
+          "count": 10,
+          "minMs": 3.5,
+          "medianMs": 4.550000011920929,
+          "maxMs": 12.699999988079071
+        },
+        "firstSetMs": {
+          "count": 10,
+          "minMs": 0.10000002384185791,
+          "medianMs": 0.30000001192092896,
+          "maxMs": 0.8999999761581421
+        },
+        "totalMs": {
+          "count": 10,
+          "minMs": 5.100000023841858,
+          "medianMs": 6.699999988079071,
+          "maxMs": 15.5
+        }
+      }
+    },
+    {
+      "version": "current",
+      "phases": {
+        "createMs": {
+          "count": 10,
+          "minMs": 0.9000000357627869,
+          "medianMs": 1.199999988079071,
+          "maxMs": 7.899999976158142
+        },
+        "lookupMs": {
+          "count": 10,
+          "minMs": 0.800000011920929,
+          "medianMs": 1.300000011920929,
+          "maxMs": 2
+        },
+        "firstSetMs": {
+          "count": 10,
+          "minMs": 2.700000047683716,
+          "medianMs": 3.600000023841858,
+          "maxMs": 10.899999976158142
+        },
+        "totalMs": {
+          "count": 10,
+          "minMs": 4.600000023841858,
+          "medianMs": 7.0999999940395355,
+          "maxMs": 13.100000023841858
+        }
+      }
+    }
+  ],
+  "comparisons": [
+    {
+      "phase": "createMs",
+      "changeMs": -0.5000000298023224,
+      "pairedChangeMs": {
+        "count": 10,
+        "minMs": -1.199999988079071,
+        "medianMs": -0.5999999642372131,
+        "maxMs": 6.099999964237213
+      }
+    },
+    {
+      "phase": "lookupMs",
+      "changeMs": -3.25,
+      "pairedChangeMs": {
+        "count": 10,
+        "minMs": -11.300000011920929,
+        "medianMs": -3.4999999701976776,
+        "maxMs": -2.600000023841858
+      }
+    },
+    {
+      "phase": "firstSetMs",
+      "changeMs": 3.300000011920929,
+      "pairedChangeMs": {
+        "count": 10,
+        "minMs": 2.5,
+        "medianMs": 3.350000023841858,
+        "maxMs": 10.199999928474426
+      }
+    },
+    {
+      "phase": "totalMs",
+      "changeMs": 0.4000000059604645,
+      "pairedChangeMs": {
+        "count": 10,
+        "minMs": -8.100000023841858,
+        "medianMs": -0.6499999761581421,
+        "maxMs": 5.800000011920929
+      }
+    }
+  ],
+  "totalPairDirections": {
+    "faster": 8,
+    "slower": 2,
+    "equal": 0
+  },
+  "statisticsTool": {
+    "file": "tests/performance/controller/cold.ts",
+    "sha256": "5c8a1d8ae17de571301e86c78f032047504db99331796e75e4d3d69d720f5e34",
+    "median": "偶数样本取中间两个值的均值；仅重算既有raw，没有重新采样"
+  },
+  "metadata": {
+    "subject": "ControllerColdComparison",
+    "createdAt": "2026-11-28T08:27:00.544Z",
+    "timeZone": "Asia/Shanghai",
+    "localTime": "2026-11-28 16:27:00",
+    "source": {
+      "commit": "865fb41d314b5d92bb70dda650414feb20d54199",
+      "workingTreeDirty": true,
+      "changes": [
+        "M Architecture.md",
+        " M docs/guide/Button基础组件.md",
+        " M docs/guide/组件Props与Controller状态.md",
+        " M docs/guide/组件结构查看.md",
+        " M package.json",
+        " M src/capabilities/createRef.ts",
+        " M src/components/Piv/Piv.test.tsx",
+        " M src/components/index.ts",
+        " M src/components/kits/Board/Board.prop.ts",
+        " M src/components/kits/Button/Button.spec.md",
+        " M src/components/kits/Button/examples/appearance-and-state.tsx",
+        " M src/components/kits/Button/test/按钮声明与样式交接.browser.test.tsx",
+        " M src/components/kits/Button/test/按钮控制与实例生命周期.browser.test.tsx",
+        " M src/components/kits/Card/Card.prop.ts",
+        " M src/components/kits/Database/Database.prop.ts",
+        " M src/components/kits/Flow/Flow.browser.test.tsx",
+        " M src/components/kits/Help/SPEC.md",
+        " M src/components/kits/Input/Input.test.tsx",
+        " M src/components/kits/Label/Label.browser.test.tsx",
+        " M src/components/kits/Label/SPEC.md",
+        " M src/components/kits/Label/examples/field-label.tsx",
+        " M src/components/kits/Loop/Loop.prop.ts",
+        " M src/components/kits/Loop/Loop.tsx",
+        " M src/components/kits/Markdown/Markdown.browser.test.tsx",
+        " M src/components/kits/NumberInput/NumberInput.browser.test.tsx",
+        " M src/components/kits/NumberInput/SPEC.md",
+        " M src/components/kits/Table/Table.browser.test.tsx",
+        " M src/components/kits/Table/Table.prop.ts",
+        " M src/components/kits/Table/Table.tsx",
+        " M src/components/kits/Text/Text.browser.test.tsx",
+        " M src/components/kits/Text/examples/text-sources.tsx",
+        " M src/components/tools/kit.browser.test.tsx",
+        " M src/components/tools/kit.test.ts",
+        " M src/components/tools/kit.ts",
+        " M src/components/tools/prepareComponentProps.ts",
+        " M src/components/tools/propDefinition.test.ts",
+        " M src/components/tools/propDefinition.ts",
+        " M src/components/tools/propsDeclaration/shadowProps.test.ts",
+        " M src/components/tools/test/组件公共原生声明.browser.test.tsx",
+        " M src/components/tools/test/组件调用与集合的类型约束.test.tsx",
+        " M src/components/tools/test/组件输入干预.browser.test.tsx",
+        " M src/components/tools/test/组件逐层声明.browser.test.tsx",
+        " M src/foundation/createState/core.ts",
+        " M tests/performance/README.md",
+        "?? analysis/2026-11-28_16-19-10_ControllerComparison.json",
+        "?? analysis/2026-11-28_16-20-58_ControllerComparison.json",
+        "?? tests/performance/controller/"
+      ],
+      "hashes": {
+        "src/components/tools/propDefinition.ts": "c4a731f0c80d1c397deb8a95ebd612531bbd4947e6efe4254c79fdce0d9684c1",
+        "src/components/tools/prepareComponentProps.ts": "3b40fe635fe53c77da03ff6cb676704b2e02bda17fefccd0ede908adb9cf2faf",
+        "src/components/tools/kit.ts": "a25295f46f50cd1ca70df3da307ff8683448c141088942601e7ba22d7df72412",
+        "src/components/tools/controllerRegistry.ts": "4b3542bdf69a88f6a1dbb9f39867e7298ab4a088212440b9777ddd3297930eae",
+        "src/foundation/createState/state-proxy.ts": "1f6446f9b81cecf778bee00d07ff47e1b5c894d335d05399bf46d3f1f49ece99",
+        "src/foundation/createState/core.ts": "fc5e17d42807fefe2b28a99000cab2d579fe43f729f40174e4e175ed62cbe243",
+        "tests/performance/controller/fixture.ts": "919ab1e4891c3717c3cb147be908024eb040072405c698a0c53268ef37323210",
+        "tests/performance/controller/run.ts": "f4450f6e4078a5b2c223628e21c16736f4e0aa77921066a9794a1efe0c1613c5"
+      }
+    }
+  }
+}

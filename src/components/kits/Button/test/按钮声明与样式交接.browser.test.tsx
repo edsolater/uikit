@@ -387,7 +387,7 @@ test('受控 Button 持续消费首次声明的 size 分组', () => {
     host,
   )
   const button = host.querySelector('button')!
-  controller.props.size
+  controller.props('size')
   input.set({ size: 'large' })
   flush()
   expect(button.dataset.size).toBe('large')
@@ -418,8 +418,8 @@ for (const readBefore of [false, true]) {
     )
     const button = host.querySelector('button')!
     expect(button.getAttribute('aria-label')).toBe('动态宿主')
-    if (readBefore) controller.props.htmlProps
-    controller.props.htmlProps?.set({ title: '新说明' })
+    if (readBefore) controller.props('htmlProps')
+    controller.props('htmlProps').set({ title: '新说明' })
     flush()
     expect(button.title).toBe('新说明')
   })

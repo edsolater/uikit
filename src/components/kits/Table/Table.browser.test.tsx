@@ -126,7 +126,7 @@ test('替换或清空渲染器更新原表头和单元格，不重建行列', ()
   flush()
   expect(cell.textContent).toBe('15')
 
-  controller.props.renderParts?.set({
+  controller.props('renderParts').set({
     tableHead: { name: nextHeading },
     tableCell: {
       name: (value, key, original, index) => `${key}:${value}:${original === row}:${index}`,
@@ -139,7 +139,7 @@ test('替换或清空渲染器更新原表头和单元格，不重建行列', ()
   expect(heading.textContent).toBe('新表头：name')
   expect(cell.textContent).toBe('name:甲:true:0')
 
-  controller.props.renderParts?.set(undefined)
+  controller.props('renderParts').set(undefined)
   flush()
   expect(host.querySelector('[role="columnheader"]')).toBe(heading)
   expect(host.querySelector('[role="cell"]')).toBe(cell)
@@ -447,14 +447,14 @@ test('统一配置按列绑定动态宽度，清空恢复根默认且保持原�
   expect(getComputedStyle(cells[0]!).getPropertyValue(widthName)).toBe('auto')
   expect(getComputedStyle(cells[1]!).getPropertyValue(widthName)).toBe('130px')
 
-  controller.props.$styleConfig?.set({
+  controller.props('$styleConfig').set({
     $columnWidths: { name: '75px' },
     $columnMinWidths: { name: 55 },
   })
   flush()
   expect(getComputedStyle(cells[0]!).getPropertyValue(widthName)).toBe('75px')
   expect(getComputedStyle(cells[0]!).minWidth).toBe('55px')
-  controller.props.$styleConfig?.set(undefined)
+  controller.props('$styleConfig').set(undefined)
   flush()
   expect(cells[0]!.style.getPropertyValue(widthName)).toBe('')
   expect(cells[1]!.style.getPropertyValue(widthName)).toBe('')
@@ -919,7 +919,7 @@ test('虚拟窗口只渲染视口附近内容，关闭后恢复完整渲染', as
   root.scrollTop = root.scrollHeight
   await expect.poll(() => root.textContent?.includes('值14')).toBe(true)
   await expect.poll(() => root.textContent?.includes('值0')).toBe(false)
-  controller.props.virtual?.set(undefined)
+  controller.props('virtual').set(undefined)
   flush()
   await expect.poll(() => root.textContent?.includes('值0')).toBe(true)
 })
@@ -960,7 +960,7 @@ test('列窗口保留完整滚宽与首列，滚到末列仍交付原始 key', a
     .poll(() => root.querySelectorAll('.Table-header [role="columnheader"]:not(.Table-column-spacer)').length)
     .toBe(3)
   expect(root.textContent).toContain('c1')
-  controller.props.virtual?.set(undefined)
+  controller.props('virtual').set(undefined)
   flush()
   expect(root.querySelectorAll('.Table-header [role="columnheader"]')).toHaveLength(3)
   expect(getComputedStyle(root.querySelector('[role="table"]')!).display).toBe('grid')

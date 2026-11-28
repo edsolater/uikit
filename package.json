@@ -47,6 +47,7 @@
     "test:performance:table": "tsc -p tsconfig.build.json --outDir agents/run/table-120hz/types && tsc -p tests/performance/table/tsconfig.json && bun --bun ./node_modules/vitest/vitest.mjs run --config tests/performance/table/vitest.config.ts && bun tests/performance/table/run.ts",
     "test:performance:state": "bun --bun ./node_modules/vitest/vitest.mjs run --config vitest.performance.config.ts",
     "test:performance:piv": "tsc -p tsconfig.build.json --outDir agents/run/table-120hz/types && tsc -p tests/performance/piv/tsconfig.json && bun tests/performance/piv/run.ts",
+    "test:performance:controller": "tsc -p tsconfig.build.json --outDir agents/run/controller-performance/types && tsc -p tests/performance/controller/tsconfig.json && bun tests/performance/controller/run.ts",
     "generate:example-thumbnails": "bun --bun ./node_modules/vitest/vitest.mjs run --config vitest.thumbnail.config.ts",
     "type-check": "tsc --noEmit",
     "prepublishOnly": "bun run build"

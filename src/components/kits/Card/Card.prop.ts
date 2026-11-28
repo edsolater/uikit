@@ -12,6 +12,7 @@ import {
 } from '../../tools/kit'
 import type { JSX } from '@/foundation'
 import type { PivSupportedElementTag } from '../../Piv/domMap'
+import type { ControllerProps } from '../../tools/propDefinition'
 import type { ControllerRegistry } from '../../tools/controllerRegistry'
 import {
   boardPropDefinition,
@@ -58,10 +59,10 @@ export interface CardComponent {
   ): JSX.Element
   controllers: ControllerRegistry<{
     controller: {
-      props: Omit<
-        CardController<PivSupportedElementTag>['props'],
-        'as' | 'htmlProps' | 'on' | 'domRef' | 'shadowProps' | 'is'
-      >
+      props: ControllerProps<Omit<
+        CardProps<PivSupportedElementTag>,
+        'as' | 'htmlProps' | 'on' | 'domRef' | 'shadowProps' | 'is' | 'ref'
+      >>
     }
   }>
 }

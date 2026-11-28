@@ -1,0 +1,543 @@
+{
+  "comparison": "analysis/2026-11-28_16-25-48_ControllerComparison.json",
+  "baseline": {
+    "commit": "865fb41d",
+    "frozenAt": "2026-11-28T08:06:12.970Z",
+    "hashes": {
+      "src/components/tools/propDefinition.ts": "1e02f39d4aafa884bcb3f292ff531182143d865fdf5623a9670a18e7d73c653b",
+      "src/components/tools/prepareComponentProps.ts": "37c53e3345cd3511daa4c2f6dcfcaee6a14c7a569e5d7df7d5befba42bc3fbf3",
+      "src/components/tools/kit.ts": "daa06315c915b8602b7c375eb2620830044a4e6c254fa33e9993ac8ba08e83ef",
+      "src/components/tools/controllerRegistry.ts": "4b3542bdf69a88f6a1dbb9f39867e7298ab4a088212440b9777ddd3297930eae",
+      "src/components/tools/propsDeclaration/shadowProps.ts": "caf1487ef4733beae4f2999e605a67b0ff4ae579b6bd2c8d2b9fdc11ff18fc9d"
+    }
+  },
+  "environment": {
+    "bun": "1.4.5",
+    "runtimeExecutable": "C:\\Users\\edsol\\.bun\\bin\\bun.exe",
+    "browser": "158.0.4370.33",
+    "browserMode": "headless",
+    "buildMode": "production",
+    "cpu": "AMD Ryzen 9 9950X3D 16-Core Processor          "
+  },
+  "method": {
+    "instances": 1000,
+    "pairs": 10,
+    "warmupPairs": 1,
+    "order": "同页10对AB/BA",
+    "scope": "独立新浏览器，仅执行冷创建/lookup/首次set；没有其它trial的订阅或new-only异常分配",
+    "sequence": "与主trial相同的逐实例create→lookup→set循环，末尾flush，只测total，不插每项timer",
+    "input": "与主trial相同的普通data字段，Source初值i+1，计时外预读一次；不装计数getter",
+    "timing": "Source及普通data记录在计时前创建并预读，累计包含1000个字段引擎owner创建、逐实例首次lookup/首次set和末尾flush；没有计数getter或item timer",
+    "checks": "set值、未回写原来源、后续来源跟随在计时外断言；dispose在计时外",
+    "interpretation": "此轮与主trial同逐实例次序；仅去除其它阶段的活实例/订阅/异常分配并对齐输入。不能据此断言GC原因或整体固定收益；不与分段批处理混称"
+  },
+  "statisticsTool": {
+    "file": "tests/performance/controller/cold.ts",
+    "sha256": "e9387420a0cbb61d7d17235ae7a4b84fd385f20dad63d3d81036377df77a6310",
+    "median": "偶数样本取中间两个值的均值"
+  },
+  "correctness": {
+    "status": "passed",
+    "completedSamples": 20,
+    "expectedSamples": 20,
+    "failures": []
+  },
+  "performance": {
+    "acceptance": "unassessed",
+    "reason": "定位冷首写成本，未设任意毫秒通过线。"
+  },
+  "artifacts": "agents/run/controller-performance/interleaved/2026-11-28T08-32-08.664Z",
+  "samples": [
+    {
+      "round": 0,
+      "version": "baseline",
+      "timing": {
+        "createMs": 0,
+        "lookupMs": 0,
+        "firstSetMs": 0,
+        "totalMs": 19.400000035762787,
+        "createReads": 0,
+        "lookupReads": 0
+      },
+      "counts": {
+        "model": "baseline",
+        "instances": 1000,
+        "inputGetterReadsDuringRun": 0
+      }
+    },
+    {
+      "round": 0,
+      "version": "current",
+      "timing": {
+        "createMs": 0,
+        "lookupMs": 0,
+        "firstSetMs": 0,
+        "totalMs": 8.599999964237213,
+        "createReads": 0,
+        "lookupReads": 0
+      },
+      "counts": {
+        "model": "current",
+        "instances": 1000,
+        "inputGetterReadsDuringRun": 0
+      }
+    },
+    {
+      "round": 1,
+      "version": "current",
+      "timing": {
+        "createMs": 0,
+        "lookupMs": 0,
+        "firstSetMs": 0,
+        "totalMs": 17.5,
+        "createReads": 0,
+        "lookupReads": 0
+      },
+      "counts": {
+        "model": "current",
+        "instances": 1000,
+        "inputGetterReadsDuringRun": 0
+      }
+    },
+    {
+      "round": 1,
+      "version": "baseline",
+      "timing": {
+        "createMs": 0,
+        "lookupMs": 0,
+        "firstSetMs": 0,
+        "totalMs": 6.399999976158142,
+        "createReads": 0,
+        "lookupReads": 0
+      },
+      "counts": {
+        "model": "baseline",
+        "instances": 1000,
+        "inputGetterReadsDuringRun": 0
+      }
+    },
+    {
+      "round": 2,
+      "version": "baseline",
+      "timing": {
+        "createMs": 0,
+        "lookupMs": 0,
+        "firstSetMs": 0,
+        "totalMs": 4.899999976158142,
+        "createReads": 0,
+        "lookupReads": 0
+      },
+      "counts": {
+        "model": "baseline",
+        "instances": 1000,
+        "inputGetterReadsDuringRun": 0
+      }
+    },
+    {
+      "round": 2,
+      "version": "current",
+      "timing": {
+        "createMs": 0,
+        "lookupMs": 0,
+        "firstSetMs": 0,
+        "totalMs": 6.199999988079071,
+        "createReads": 0,
+        "lookupReads": 0
+      },
+      "counts": {
+        "model": "current",
+        "instances": 1000,
+        "inputGetterReadsDuringRun": 0
+      }
+    },
+    {
+      "round": 3,
+      "version": "current",
+      "timing": {
+        "createMs": 0,
+        "lookupMs": 0,
+        "firstSetMs": 0,
+        "totalMs": 4.5,
+        "createReads": 0,
+        "lookupReads": 0
+      },
+      "counts": {
+        "model": "current",
+        "instances": 1000,
+        "inputGetterReadsDuringRun": 0
+      }
+    },
+    {
+      "round": 3,
+      "version": "baseline",
+      "timing": {
+        "createMs": 0,
+        "lookupMs": 0,
+        "firstSetMs": 0,
+        "totalMs": 5.600000023841858,
+        "createReads": 0,
+        "lookupReads": 0
+      },
+      "counts": {
+        "model": "baseline",
+        "instances": 1000,
+        "inputGetterReadsDuringRun": 0
+      }
+    },
+    {
+      "round": 4,
+      "version": "baseline",
+      "timing": {
+        "createMs": 0,
+        "lookupMs": 0,
+        "firstSetMs": 0,
+        "totalMs": 4.699999988079071,
+        "createReads": 0,
+        "lookupReads": 0
+      },
+      "counts": {
+        "model": "baseline",
+        "instances": 1000,
+        "inputGetterReadsDuringRun": 0
+      }
+    },
+    {
+      "round": 4,
+      "version": "current",
+      "timing": {
+        "createMs": 0,
+        "lookupMs": 0,
+        "firstSetMs": 0,
+        "totalMs": 3.700000047683716,
+        "createReads": 0,
+        "lookupReads": 0
+      },
+      "counts": {
+        "model": "current",
+        "instances": 1000,
+        "inputGetterReadsDuringRun": 0
+      }
+    },
+    {
+      "round": 5,
+      "version": "current",
+      "timing": {
+        "createMs": 0,
+        "lookupMs": 0,
+        "firstSetMs": 0,
+        "totalMs": 4.300000011920929,
+        "createReads": 0,
+        "lookupReads": 0
+      },
+      "counts": {
+        "model": "current",
+        "instances": 1000,
+        "inputGetterReadsDuringRun": 0
+      }
+    },
+    {
+      "round": 5,
+      "version": "baseline",
+      "timing": {
+        "createMs": 0,
+        "lookupMs": 0,
+        "firstSetMs": 0,
+        "totalMs": 13.699999988079071,
+        "createReads": 0,
+        "lookupReads": 0
+      },
+      "counts": {
+        "model": "baseline",
+        "instances": 1000,
+        "inputGetterReadsDuringRun": 0
+      }
+    },
+    {
+      "round": 6,
+      "version": "baseline",
+      "timing": {
+        "createMs": 0,
+        "lookupMs": 0,
+        "firstSetMs": 0,
+        "totalMs": 6.300000011920929,
+        "createReads": 0,
+        "lookupReads": 0
+      },
+      "counts": {
+        "model": "baseline",
+        "instances": 1000,
+        "inputGetterReadsDuringRun": 0
+      }
+    },
+    {
+      "round": 6,
+      "version": "current",
+      "timing": {
+        "createMs": 0,
+        "lookupMs": 0,
+        "firstSetMs": 0,
+        "totalMs": 4.5,
+        "createReads": 0,
+        "lookupReads": 0
+      },
+      "counts": {
+        "model": "current",
+        "instances": 1000,
+        "inputGetterReadsDuringRun": 0
+      }
+    },
+    {
+      "round": 7,
+      "version": "current",
+      "timing": {
+        "createMs": 0,
+        "lookupMs": 0,
+        "firstSetMs": 0,
+        "totalMs": 4.699999988079071,
+        "createReads": 0,
+        "lookupReads": 0
+      },
+      "counts": {
+        "model": "current",
+        "instances": 1000,
+        "inputGetterReadsDuringRun": 0
+      }
+    },
+    {
+      "round": 7,
+      "version": "baseline",
+      "timing": {
+        "createMs": 0,
+        "lookupMs": 0,
+        "firstSetMs": 0,
+        "totalMs": 4.199999988079071,
+        "createReads": 0,
+        "lookupReads": 0
+      },
+      "counts": {
+        "model": "baseline",
+        "instances": 1000,
+        "inputGetterReadsDuringRun": 0
+      }
+    },
+    {
+      "round": 8,
+      "version": "baseline",
+      "timing": {
+        "createMs": 0,
+        "lookupMs": 0,
+        "firstSetMs": 0,
+        "totalMs": 4.5,
+        "createReads": 0,
+        "lookupReads": 0
+      },
+      "counts": {
+        "model": "baseline",
+        "instances": 1000,
+        "inputGetterReadsDuringRun": 0
+      }
+    },
+    {
+      "round": 8,
+      "version": "current",
+      "timing": {
+        "createMs": 0,
+        "lookupMs": 0,
+        "firstSetMs": 0,
+        "totalMs": 3.899999976158142,
+        "createReads": 0,
+        "lookupReads": 0
+      },
+      "counts": {
+        "model": "current",
+        "instances": 1000,
+        "inputGetterReadsDuringRun": 0
+      }
+    },
+    {
+      "round": 9,
+      "version": "current",
+      "timing": {
+        "createMs": 0,
+        "lookupMs": 0,
+        "firstSetMs": 0,
+        "totalMs": 3.599999964237213,
+        "createReads": 0,
+        "lookupReads": 0
+      },
+      "counts": {
+        "model": "current",
+        "instances": 1000,
+        "inputGetterReadsDuringRun": 0
+      }
+    },
+    {
+      "round": 9,
+      "version": "baseline",
+      "timing": {
+        "createMs": 0,
+        "lookupMs": 0,
+        "firstSetMs": 0,
+        "totalMs": 14.399999976158142,
+        "createReads": 0,
+        "lookupReads": 0
+      },
+      "counts": {
+        "model": "baseline",
+        "instances": 1000,
+        "inputGetterReadsDuringRun": 0
+      }
+    }
+  ],
+  "results": [
+    {
+      "version": "baseline",
+      "phases": {
+        "totalMs": {
+          "samplesMs": [
+            19.400000035762787,
+            6.399999976158142,
+            4.899999976158142,
+            5.600000023841858,
+            4.699999988079071,
+            13.699999988079071,
+            6.300000011920929,
+            4.199999988079071,
+            4.5,
+            14.399999976158142
+          ],
+          "count": 10,
+          "minMs": 4.199999988079071,
+          "medianMs": 5.950000017881393,
+          "maxMs": 19.400000035762787
+        }
+      }
+    },
+    {
+      "version": "current",
+      "phases": {
+        "totalMs": {
+          "samplesMs": [
+            8.599999964237213,
+            17.5,
+            6.199999988079071,
+            4.5,
+            3.700000047683716,
+            4.300000011920929,
+            4.5,
+            4.699999988079071,
+            3.899999976158142,
+            3.599999964237213
+          ],
+          "count": 10,
+          "minMs": 3.599999964237213,
+          "medianMs": 4.5,
+          "maxMs": 17.5
+        }
+      }
+    }
+  ],
+  "comparisons": [
+    {
+      "phase": "totalMs",
+      "changeMs": -1.4500000178813934,
+      "pairedChangeMs": {
+        "samplesMs": [
+          -10.800000071525574,
+          11.100000023841858,
+          1.300000011920929,
+          -1.100000023841858,
+          -0.9999999403953552,
+          -9.399999976158142,
+          -1.800000011920929,
+          0.5,
+          -0.6000000238418579,
+          -10.800000011920929
+        ],
+        "count": 10,
+        "minMs": -10.800000071525574,
+        "medianMs": -1.0499999821186066,
+        "maxMs": 11.100000023841858
+      }
+    }
+  ],
+  "metadata": {
+    "subject": "ControllerInterleavedComparison",
+    "createdAt": "2026-11-28T08:32:10.005Z",
+    "timeZone": "Asia/Shanghai",
+    "localTime": "2026-11-28 16:32:10",
+    "source": {
+      "commit": "865fb41d314b5d92bb70dda650414feb20d54199",
+      "workingTreeDirty": true,
+      "changes": [
+        "M Architecture.md",
+        " M docs/guide/Button基础组件.md",
+        " M docs/guide/组件Props与Controller状态.md",
+        " M docs/guide/组件结构查看.md",
+        " M package.json",
+        " M src/capabilities/createRef.ts",
+        " M src/components/Piv/Piv.test.tsx",
+        " M src/components/index.ts",
+        " M src/components/kits/Board/Board.prop.ts",
+        " M src/components/kits/Button/Button.spec.md",
+        " M src/components/kits/Button/examples/appearance-and-state.tsx",
+        " M src/components/kits/Button/test/按钮声明与样式交接.browser.test.tsx",
+        " M src/components/kits/Button/test/按钮控制与实例生命周期.browser.test.tsx",
+        " M src/components/kits/Card/Card.prop.ts",
+        " M src/components/kits/Database/Database.prop.ts",
+        " M src/components/kits/Flow/Flow.browser.test.tsx",
+        " M src/components/kits/Help/SPEC.md",
+        " M src/components/kits/Input/Input.test.tsx",
+        " M src/components/kits/Label/Label.browser.test.tsx",
+        " M src/components/kits/Label/SPEC.md",
+        " M src/components/kits/Label/examples/field-label.tsx",
+        " M src/components/kits/Loop/Loop.prop.ts",
+        " M src/components/kits/Loop/Loop.tsx",
+        " M src/components/kits/Markdown/Markdown.browser.test.tsx",
+        " M src/components/kits/NumberInput/NumberInput.browser.test.tsx",
+        " M src/components/kits/NumberInput/SPEC.md",
+        " M src/components/kits/Table/Table.browser.test.tsx",
+        " M src/components/kits/Table/Table.prop.ts",
+        " M src/components/kits/Table/Table.tsx",
+        " M src/components/kits/Text/Text.browser.test.tsx",
+        " M src/components/kits/Text/examples/text-sources.tsx",
+        " M src/components/tools/kit.browser.test.tsx",
+        " M src/components/tools/kit.test.ts",
+        " M src/components/tools/kit.ts",
+        " M src/components/tools/prepareComponentProps.ts",
+        " M src/components/tools/propDefinition.test.ts",
+        " M src/components/tools/propDefinition.ts",
+        " M src/components/tools/propsDeclaration/shadowProps.test.ts",
+        " M src/components/tools/test/组件公共原生声明.browser.test.tsx",
+        " M src/components/tools/test/组件调用与集合的类型约束.test.tsx",
+        " M src/components/tools/test/组件输入干预.browser.test.tsx",
+        " M src/components/tools/test/组件逐层声明.browser.test.tsx",
+        " M src/foundation/createState/core.ts",
+        " M tests/performance/README.md",
+        "?? analysis/2026-11-28_16-19-10_ControllerComparison.json",
+        "?? analysis/2026-11-28_16-20-58_ControllerComparison.json",
+        "?? analysis/2026-11-28_16-25-48_ControllerComparison.json",
+        "?? analysis/2026-11-28_16-25-50_ControllerColdComparison.json",
+        "?? analysis/2026-11-28_16-27-00_ControllerColdSummary.json",
+        "?? tests/performance/controller/"
+      ],
+      "hashes": {
+        "src/components/tools/propDefinition.ts": "c4a731f0c80d1c397deb8a95ebd612531bbd4947e6efe4254c79fdce0d9684c1",
+        "src/components/tools/prepareComponentProps.ts": "3b40fe635fe53c77da03ff6cb676704b2e02bda17fefccd0ede908adb9cf2faf",
+        "src/components/tools/kit.ts": "a25295f46f50cd1ca70df3da307ff8683448c141088942601e7ba22d7df72412",
+        "src/components/tools/controllerRegistry.ts": "4b3542bdf69a88f6a1dbb9f39867e7298ab4a088212440b9777ddd3297930eae",
+        "src/foundation/createState/state-proxy.ts": "1f6446f9b81cecf778bee00d07ff47e1b5c894d335d05399bf46d3f1f49ece99",
+        "src/foundation/createState/core.ts": "fc5e17d42807fefe2b28a99000cab2d579fe43f729f40174e4e175ed62cbe243",
+        "tests/performance/controller/fixture.ts": "ceb2ad7a09490b14de6bebd9f758a36b54e552ca1d3b3ee869bf6d6f9dbb2cd6",
+        "tests/performance/controller/run.ts": "f4450f6e4078a5b2c223628e21c16736f4e0aa77921066a9794a1efe0c1613c5",
+        "tests/performance/controller/cold.ts": "e9387420a0cbb61d7d17235ae7a4b84fd385f20dad63d3d81036377df77a6310"
+      }
+    }
+  },
+  "descriptionCorrection": {
+    "correctedAt": "2026-11-28T08:37:39.844Z",
+    "note": "仅纠正通用文案中残留的批处理/getter描述，未重新采样，原samples/results/comparisons不变",
+    "executedRunner": "agents/run/controller-performance/interleaved/2026-11-28T08-32-08.664Z/cold.executed.ts",
+    "executedRunnerSha256": "e9387420a0cbb61d7d17235ae7a4b84fd385f20dad63d3d81036377df77a6310"
+  }
+}

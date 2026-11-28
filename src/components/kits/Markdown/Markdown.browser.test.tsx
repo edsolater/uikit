@@ -231,13 +231,13 @@ describe('Markdown', () => {
     flush()
     expect(host.querySelector('h3')?.textContent).toBe('最新 内容')
     expect(cleanups).toBe(1)
-    controller.props.renderers?.set({
+    controller.props('renderers').set({
       strong: ({ content }) => <em>{content}</em>,
     })
     flush()
     expect(host.querySelector('h2 > em')?.textContent).toBe('内容')
     expect(cleanups).toBe(2)
-    controller.props.children.set('仅余文字')
+    controller.props('children').set('仅余文字')
     flush()
     expect(host.textContent).toBe('仅余文字')
     expect(receives).toBe(1)

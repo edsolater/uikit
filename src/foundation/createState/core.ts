@@ -36,6 +36,18 @@ export function isState(value: unknown): value is StateCore {
   return value instanceof StateCore
 }
 
+/**
+ * 直接写入会替换尚未执行的来源步骤。先读取一次，让本地覆盖后的节点仍能收到上游更新。
+ * 来源尚未就绪时仍允许写入；来源本身出错时，调用者会收到原错误。
+ */
+export function connectStateBeforeWrite(state: StateCore) {
+  try {
+    untrack(state.accessor)
+  } catch (error) {
+    if (!(error instanceof NotReadyError)) throw error
+  }
+}
+
 /** 配置调试名称、相等判断和写入作用域。 */
 export type StateSolidjsOptions<T> = Pick<MemoOptions<T>, 'name' | 'equals'> & Pick<SignalOptions<T>, 'ownedWrite'>
 

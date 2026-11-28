@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | `bun run test:performance:piv` | 生产浏览器中 1000 个真实连接节点；裸挂载、带声明挂载、文本/title、color、清除与卸载；原生 DOM 对照及独立字段求值校验 | 运行成本基线，不是 FPS；不覆盖 Plugin、Kit `$styleConfig` 或所有组件 |
 | `bun run test:performance:state` | 既有 State 与 Solid 原生构造、读取、更新、未消费复杂计算和来源恢复场景 | Bun worker 实际开启显式 GC；报告两种求值策略的不同工作量，不设无依据倍率线 |
+| `bun run test:performance:controller` | Controller 字段引擎未用创建、首次/缓存 lookup、读取、订阅更新、set 与首次未读写入累计；新 readonly/missing 另列 | 对照 `865fb41d` 冻结源码，不包含 Kit/Marker/DOM 挂载 |
 | `bun run test:performance:table --present` | 完整 1000×101 表的真实输入、呈现、暂停边界、来源与晚结果、停滚补齐 | 保留真实 120Hz 判失败标准；当前架构与测试仍在讨论/施工，已有失败不因输出整理而变成通过 |
 
 ## Piv 指标示例
@@ -27,6 +28,16 @@
 归因矩阵的新旧实现对照可运行 `bun tests/performance/piv/attribution-run.ts analysis/归因基线.json`。驱动在同页顺序加载冻结基线和当前 API，要求 fixture 与构建 CSS 相同，各自创建来源和 owner；18 个组合的每轮再按 AB/BA 交替两个版本，共 180 个样本。`PivAttributionComparison` 保留两侧分布及同轮差；signal/原生层也保留，帮助识别环境波动，不把分布中位差与同轮差中位混称。
 
 Piv/State 的 `correctness.status` 是行为验证结果，`performance.acceptance = unassessed` 表示仅采集基线，没有统一耗时通过线。Table 的 `acceptance` 则是已有真实滚动验收。元数据在构建/采样前捕获，`workingTreeDirty` 包括统计产物等工作树事实，具体受测源码以有限文件哈希为准。
+
+## Controller 字段引擎
+
+Controller 对照需要 `agents/run/controller-performance/baseline-865fb41d/src` 冻结源码。两构建使用相同 fixture/raw/definition、各自的 Source 和 owner，同页预热后五轮 AB/BA，每轮 1000 实例；lookup 与取值分别计时。`read` 包含每个字段首次取值和后续重复取值，共 10000 次；旧版可能已经在 lookup 初始化，新版会把工作推迟到首次读取，因此不能把这一项解释成纯热读取差距。`createLookupFirstSet` 包括创建、第一次 lookup 和从未读值前的第一次 set，检查是否只是把初始化成本推迟。readonly/missing 的读取及 2000 次拒写只记录新模型，不与旧版不存在的能力强行比较。独立 getter 计数展示旧版是否提前读取，新版 lookup 不得读 getter；所有写入均检查结果、订阅、原输入不被回写及后续来源重新接续。完整 Kit、Ref 和集合接线由实际行为与类型测试负责，不能用本报告外推所有组件成本。
+
+冻结目录是 ignored 产物，新 checkout 不自带。先确保本地 Git 历史包含 `865fb41d`，且已安装依赖、Edge 并可调用 Windows PowerShell，再运行 `bun tests/performance/controller/freeze-baseline.ts`。Bun 脚本以只读 `git -c core.autocrlf=false archive --format=zip` 导出该提交的 `src`，调用系统 `Expand-Archive` 解压，生成 `{ commit, frozenAt, hashes }` 形式的 `source.json`，不覆盖已有基线；随后运行正式命令。当前系统 tar 实测无法完整解压 Git 归档中的中文路径，因此这里使用 ZIP。关闭本次导出的自动换行转换，使哈希对应提交 blob 的实际字节。
+
+若需要排除其它阶段分配对冷首写的影响，使用本次 `ControllerComparison` 路径运行 `bun tests/performance/controller/cold.ts analysis/主报告文件.json`。它在新的浏览器中进行十对 fresh-input/fresh-owner AB/BA，单独计时创建、lookup、首次 set 与累计；每个输入 getter 在累计内必须恰好一次。偶数样本的中位数取中间两个数的均值。分段各自中位不能相加替代累计，也不能把两侧中位之差与同轮差中位混称；大尾部不证明是 GC。普通计时不使用 CPU profile 数据。
+
+追加 `--interleaved` 会用相同提交源码重新构建，改为与主 trial 相同的普通数据字段和逐实例创建→lookup→set 顺序，只测总耗时。新来源的创建及预读在计时外，断言和清理边界不变，仍是十对 AB/BA；不装计数 getter、不插每项 timer。它用于检查交错次序与前序负载的竞争解释，不能把分段批处理结果当成同顺序结果。
 
 ## 尚未独立覆盖
 

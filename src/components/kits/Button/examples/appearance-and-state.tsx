@@ -14,6 +14,8 @@ import { Heading } from '../../Heading/Heading'
 
 export function AppearanceAndStateExample() {
   const [button, receiveButton] = createRef<ButtonController>()
+  /** 只列出初始声明 loading 的参与者，业务状态按钮不属于输入干预组。 */
+  const inputControlledButtons = [button]
   /** 由组件业务能力控制 loading 的实例。 */
   const [statusButton, receiveStatusButton] = createRef<ButtonController>()
   const [buttonElement, receiveButtonElement] =
@@ -39,7 +41,7 @@ export function AppearanceAndStateExample() {
             </Button>
             <Button
               onClick={() => {
-                button.props?.loading?.set(true)
+                button.props?.('loading').set(true)
               }}
             >
               通过输入干预加载
@@ -61,17 +63,17 @@ export function AppearanceAndStateExample() {
             <Button onClick={() => buttonElement.focus?.()}>聚焦此按钮</Button>
             <Button
               onClick={() => {
-                Button.controllers.props.loading.forEach(field => field?.set(true))
+                inputControlledButtons.forEach(controller => controller.props?.('loading').set(true))
               }}
             >
-              已接入控制的按钮加载
+              输入受控按钮组加载
             </Button>
             <Button
               onClick={() => {
-                Button.controllers.props.loading.forEach(field => field?.set(false))
+                inputControlledButtons.forEach(controller => controller.props?.('loading').set(false))
               }}
             >
-              结束已接入按钮加载
+              结束输入受控按钮组加载
             </Button>
           </div>
 

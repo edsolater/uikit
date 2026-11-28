@@ -14,6 +14,7 @@ import {
 } from '../../tools/kit'
 import type { JSX } from '@/foundation'
 import type { PivSupportedElementTag } from '../../Piv/domMap'
+import type { ControllerProps } from '../../tools/propDefinition'
 import type { ControllerRegistry } from '../../tools/controllerRegistry'
 import type { VariantProps } from '../utils/parseVariantProps'
 
@@ -80,10 +81,10 @@ export interface BoardController<
 /** 异构节点集合只公开各 Tag 共同安全的输入。 */
 export type BoardControllerRegistry = ControllerRegistry<{
   controller: {
-    props: Omit<
-      BoardController<PivSupportedElementTag>['props'],
-      'as' | 'htmlProps' | 'on' | 'domRef' | 'shadowProps' | 'is'
-    >
+    props: ControllerProps<Omit<
+      BoardProps<PivSupportedElementTag>,
+      'as' | 'htmlProps' | 'on' | 'domRef' | 'shadowProps' | 'is' | 'ref'
+    >>
   }
 }>
 

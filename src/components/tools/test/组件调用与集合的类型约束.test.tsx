@@ -7,6 +7,7 @@
  */
 import { expectTypeOf, test } from 'vitest'
 import type { State } from '@/foundation'
+import type { RefReceiver } from '@/capabilities/createRef'
 import { createPopoverPlugins } from '../../plugins/kits/Popover/popover'
 import { createInactivePlugin } from '../../plugins/tools/createInactivePlugin'
 import {
@@ -17,6 +18,7 @@ import {
   Field,
   Loop,
   Table,
+  Database,
   Piv,
   type ArticleController,
   type ArticleProps,
@@ -59,6 +61,7 @@ function verifyGenericCalls() {
       as="button"
       ref={controller => {
         expectTypeOf(controller).toEqualTypeOf<BoardController<'button'>>()
+        expectTypeOf(controller.props('ref')).toEqualTypeOf<State<RefReceiver<BoardController<'button'>> | undefined>>()
       }}
       domRef={element => {
         expectTypeOf(element).toEqualTypeOf<HTMLButtonElement>()
@@ -82,11 +85,11 @@ function verifyGenericCalls() {
     <Loop
       each={[{ name: '项' }]}
       ref={controller => {
-        expectTypeOf(controller.props.each).toEqualTypeOf<
+        expectTypeOf(controller.props('each')).toEqualTypeOf<
           State<{ name: string }[]>
         >()
-        // @ts-expect-error 列表内容工厂只由 Props 提供，不能通过实例 Controller 重放。
-        controller.props.children.set(() => (_item: unknown) => null)
+        // 只读字段也提供 State 视图；此处只检查类型，实际写入由运行期权限拒绝。
+        controller.props('children').set(() => (_item: unknown) => null)
       }}
     >
       {(item, index) => {
@@ -102,8 +105,8 @@ function verifyGenericCalls() {
     <Field
       label="字段"
       ref={controller => {
-        // @ts-expect-error Field 内容工厂同样不是可写状态。
-        controller.props.children.set(() => (_id: string) => null)
+        // 内容工厂保持只读，统一视图仍保留 State 形状，写入在运行期拒绝。
+        controller.props('children').set(() => (_id: string) => null)
       }}
     >
       {id => <Piv as="input" id={id} />}
@@ -123,7 +126,7 @@ function verifyGenericCalls() {
         },
       }}
       ref={controller => {
-        expectTypeOf(controller.props.data).toEqualTypeOf<
+        expectTypeOf(controller.props('data')).toEqualTypeOf<
           State<{ amount: number; title: string }[]>
         >()
       }}
@@ -142,7 +145,7 @@ function verifyGenericCalls() {
       ref={controller => {
         expectTypeOf(controller).toEqualTypeOf<ArticleController>()
         // @ts-expect-error Article 不提供根节点选择或承载组件状态。
-        controller.props.as.set('section')
+        controller.props('as').set('section')
       }}
     />
   )
@@ -166,21 +169,31 @@ function verifyGenericCalls() {
   Article({ ref: (_controller: number) => {} })
 
   // @ts-expect-error 混合列表集合不承诺统一的项类型，each 只在精确实例 ref 中操作。
-  Loop.controllers.props.each.set([{}])
-  // @ts-expect-error 列表工厂在任何 Controller 中都不存在。
-  Loop.controllers.props.children.set(() => (_item: unknown) => null)
+  Loop.controllers.forEach(controller => controller.props('each').set([{}]))
+  // @ts-expect-error 异构集合不公开条目工厂；精确实例仍可取得其只读 State。
+  Loop.controllers.forEach(controller => controller.props('children').set(() => (_item: unknown) => null))
   // @ts-expect-error 异构 Row 集合不能用宽类型改写精确实例的数据。
-  Table.controllers.props.data.set([{}])
+  Table.controllers.forEach(controller => controller.props('data').set([{}]))
   // @ts-expect-error 异构 Row 集合不能改写专属列。
-  Table.controllers.props.keys.set(['missing'])
+  Table.controllers.forEach(controller => controller.props('keys').set(['missing']))
   // @ts-expect-error 异构 Row 集合不能替换专属渲染器。
-  Table.controllers.props.renderParts.set({})
+  Table.controllers.forEach(controller => controller.props('renderParts').set({}))
   // @ts-expect-error 混合原生节点集合不能改写节点专属引用。
-  Board.controllers.props.domRef.set(() => (_element: HTMLButtonElement) => {})
+  Board.controllers.forEach(controller => controller.props('domRef').set(() => (_element: HTMLButtonElement) => {}))
   // @ts-expect-error Card 集合也不能向不同节点类型写入专属 HTML 字段。
-  Card.controllers.props.htmlProps.set({ type: 'submit' })
+  Card.controllers.forEach(controller => controller.props('htmlProps').set({ type: 'submit' }))
   // @ts-expect-error 插件也绑定原生节点类型，只通过精确实例 ref 操作。
-  Board.controllers.props.plugin.set(() => {})
+  Board.controllers.forEach(controller => controller.props('plugin').set(() => {}))
+  // @ts-expect-error 异构根的 ref 回调不能当成通用 Controller 接收器读取。
+  Board.controllers.forEach(controller => controller.props('ref'))
+  // @ts-expect-error Card 的 ref 仍绑定其具体原生根。
+  Card.controllers.forEach(controller => controller.props('ref'))
+  // @ts-expect-error Loop 的 ref 仍绑定其具体条目类型。
+  Loop.controllers.forEach(controller => controller.props('ref'))
+  // @ts-expect-error Table 的 ref 仍绑定其具体记录和列。
+  Table.controllers.forEach(controller => controller.props('ref'))
+  // @ts-expect-error Database 的 ref 仍绑定其具体记录类型。
+  Database.controllers.forEach(controller => controller.props('ref'))
   const {
     plugins: { trigger: popoverTrigger, body: popoverBody },
     controller: popoverController,

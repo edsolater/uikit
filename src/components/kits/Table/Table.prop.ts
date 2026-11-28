@@ -15,6 +15,7 @@ import {
 import type { Source, JSX } from '@/foundation'
 import type { JSXable } from '../../tools/toJSX'
 import type { ControllerRegistry } from '../../tools/controllerRegistry'
+import type { ControllerProps } from '../../tools/propDefinition'
 import type { TableStyleConfig } from './Table.style'
 
 /** 组件统一身份，供创建声明和样式关联引用。 */
@@ -133,10 +134,10 @@ export interface TableComponent {
   ): JSX.Element
   controllers: ControllerRegistry<{
     controller: {
-      props: Omit<
-        TableController<Record<TableColumnKey, unknown>, TableColumnKey>['props'],
-        'data' | 'keys' | 'renderParts' | 'cellTitle' | 'cellIntensity' | 'selectableColumns' | 'cellSelection' | 'onCellSelect' | 'cellAriaLabel' | 'virtual'
-      >
+      props: ControllerProps<Omit<
+        TableProps<Record<TableColumnKey, unknown>, TableColumnKey>,
+        'data' | 'keys' | 'renderParts' | 'cellTitle' | 'cellIntensity' | 'selectableColumns' | 'cellSelection' | 'onCellSelect' | 'cellAriaLabel' | 'virtual' | 'ref'
+      >>
     }
   }>
 }

@@ -697,5 +697,8 @@ const tableComponent: KitComponent<{
   },
 )
 
-/** 公开入口保留记录、字段及实例控制的泛型关系。 */
-export const Table: TableComponent = tableComponent as TableComponent
+/**
+ * 公开入口保留记录、字段及实例控制的泛型关系。
+ * 集合只暴露共同字段；FNKit 可变数组快照的泛型结构不能直接表达这项收窄。
+ */
+export const Table: TableComponent = tableComponent as unknown as TableComponent
