@@ -8,13 +8,9 @@
 import { type JSX, val, type MayArraySource } from '@/foundation'
 import { mapArray } from '@/foundation'
 import { createMemo } from '@/foundation'
-import { isTruthy, toArray } from '@edsolater/fnkit'
+import { isTruthy, toArray, unionKeys } from '@edsolater/fnkit'
 import type { PivHTMLElement, PivTag } from './domMap'
-import {
-  consumeHTMLProp,
-  type HTMLPropAtom,
-  type HTMLPropPrimitive,
-} from './html-prop-binding'
+import { consumeHTMLProp, type HTMLPropAtom, type HTMLPropPrimitive } from './html-prop-binding'
 
 /** 已有专用 Piv prop 的字段禁止从 htmlProps 重复进入 DOM。 */
 type ReservedHTMLPropKey =
@@ -45,9 +41,7 @@ export type HTMLPropsRecord<Tag extends PivTag = 'div'> = {
 }
 
 /** 一份完整 HTML props 声明；外层 Source 可以整体替换记录或记录列表。 */
-export type HTMLPropsList<Tag extends PivTag = 'div'> = MayArraySource<
-  HTMLPropsRecord<Tag>
->
+export type HTMLPropsList<Tag extends PivTag = 'div'> = MayArraySource<HTMLPropsRecord<Tag>>
 
 /**
  * 将动态声明列表接到元素。字段保留时沿用已有绑定，字段退出时释放其作用域。
@@ -69,15 +63,7 @@ export function consumeHTMLProps<Tag extends PivTag>(
 
   // 这里只观察字段名。若为筛选空值而读取 getter，改一个值也会唤起整组字段。
   mapArray(
-    () => {
-      /** 多层声明可以含有同名字段，每个名字只建立一个绑定。 */
-      const sources = activeProps()
-      const keys = new Set<string>()
-      for (const props of sources) {
-        for (const key of Object.keys(props)) keys.add(key)
-      }
-      return [...keys].filter(key => !isReservedHTMLPropKey(key))
-    },
+    () => unionKeys(activeProps(), { mustnot: isReservedHTMLPropKey }),
     key => {
       consumeHTMLProp(element, key, activeProps)
       return key
