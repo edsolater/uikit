@@ -404,14 +404,19 @@ export function readTerminalProps<Props extends object>(
   const elementReader = {}
   /** 各层按声明优先顺序排列，同一字段的值保持惰性。 */
   const sources = createDeclarationSources(props, props, () => elementReader, () => true)
+  /** 固定字段按来源优先顺序登记一次，后续取值仍查询当前来源和消费权。 */
+  const sourcesByKey = new Map<PropertyKey, DeclarationSource[]>()
+  for (const source of sources) {
+    for (const key of source.keys) {
+      if (isProtocolKey(key) || (key === 'children' && source !== sources[0])) continue
+      const fieldSources = sourcesByKey.get(key)
+      if (fieldSources) fieldSources.push(source)
+      else sourcesByKey.set(key, [source])
+    }
+  }
   /** DOM 终端只消费固定字段，不创建可向下交接的认领账本。 */
   const terminalProps = {}
-  for (const key of new Set(sources.flatMap(source => source.keys))) {
-    if (isProtocolKey(key)) continue
-    /** 子内容属于直接调用者，普通声明可从多个来源贡献。 */
-    const fieldSources = key === 'children'
-      ? [sources[0]]
-      : sources.filter(source => source.keys.includes(key))
+  for (const [key, fieldSources] of sourcesByKey) {
     if (!untrack(() => fieldSources.some(source => source.has(key)))) continue
     Object.defineProperty(terminalProps, key, {
       enumerable: true,

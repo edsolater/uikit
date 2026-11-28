@@ -87,20 +87,14 @@ function createDOMPropBinding(
  * 捕获 attribute 的原有状态，恢复时区分原本缺失和原本值为空字符串。
  */
 function createAttributeBinding(element: HTMLElement, key: string) {
-  /** 接管前缺失的 attribute 在归还时应移除。 */
-  const hadAttribute = element.hasAttribute(key)
-  /** 原本存在时需要写回的文本，包括空字符串。 */
+  /** null 与空字符串分别保留原本缺失和已有空值的状态。 */
   const previousValue = element.getAttribute(key)
   return {
     writeValue: (value: HTMLPropPrimitive) => {
       setAttributeValue(element, key, value)
     },
     restoreValue: () => {
-      if (hadAttribute) {
-        element.setAttribute(key, previousValue ?? '')
-      } else {
-        element.removeAttribute(key)
-      }
+      setAttributeValue(element, key, previousValue)
     },
   }
 }
