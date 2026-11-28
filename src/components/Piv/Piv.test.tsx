@@ -405,6 +405,46 @@ describe('Piv 生命周期', () => {
     expect(element.className).toBe('')
   })
 
+  test('同一属性退出后再次接管，保留两次接管之间的外部写入', () => {
+    const host = document.createElement('div')
+    const title = createState<string | undefined>()
+    const attributes = { get title() { return val(title) } }
+    const dispose = render(() => <Piv htmlProps={attributes} />, host)
+    const element = host.firstElementChild as HTMLElement
+    element.title = '外部初值'
+    title.set('组件控制')
+    flush()
+    expect(element.title).toBe('组件控制')
+    title.set(undefined)
+    flush()
+    expect(element.title).toBe('外部初值')
+    element.title = '停用期间修改'
+    title.set('再次控制')
+    flush()
+    expect(element.title).toBe('再次控制')
+    dispose()
+    expect(element.title).toBe('停用期间修改')
+  })
+
+  test('一个字段更新时，其余属性继续使用已计算的值', () => {
+    const host = document.createElement('div')
+    const title = createState('初始')
+    const formatCount = vi.fn(() => '三项')
+    const attributes = {
+      get title() { return val(title) },
+      get 'data-count'() { return formatCount() },
+    }
+    const dispose = render(() => <Piv htmlProps={attributes} />, host)
+    const element = host.firstElementChild as HTMLElement
+    expect(element.dataset.count).toBe('三项')
+    const firstReads = formatCount.mock.calls.length
+    title.set('更新')
+    flush()
+    expect(element.title).toBe('更新')
+    expect(formatCount).toHaveBeenCalledTimes(firstReads)
+    dispose()
+  })
+
   test('shadowProps 条件显隐保留元素绑定，最终卸载才清理', async () => {
     const host = document.createElement('div')
     const visible = createState(true)

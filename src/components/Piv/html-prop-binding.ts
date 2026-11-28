@@ -1,10 +1,12 @@
 /**
- * 这个文件定义普通 HTML prop 的单字段写入规则。
- * 这里读取各来源的字段 Source，并决定 attribute、property、attr:*、prop:* 的落点。
- * class、style 和事件不进入这个通道。
+ * Piv 单个原生 HTML 字段的绑定。
+ *
+ * 按声明顺序取得该字段的有效值，写入对应的 attribute 或 property。
+ *
+ * 所有声明退出时，元素应取回本次接管前的值；稍后重新接管时，保留这期间外部对 DOM 的修改。
  */
 
-import { isArray, isFunction, isObject, result } from '@edsolater/fnkit'
+import { isArray, isFunction, isObject, isPrimitive, result } from '@edsolater/fnkit'
 import {
   createRenderEffect,
   onCleanup,
@@ -12,8 +14,11 @@ import {
   type MayArraySource,
 } from '@/foundation'
 
-// 已经进入 DOM 写入边界的终端值，不再在这里做业务类型细分。
+/** 可直接交给 DOM 的字段值，包含用来清空字段的空值。 */
 export type HTMLPropPrimitive = string | number | boolean | null | undefined
+
+/** 所有原始声明均已退出时归还 DOM；来源完成为 undefined 则仍由该来源控制清空。 */
+const undeclared = Symbol('undeclared')
 
 /**
  * 一个 HTML 字段的单项声明。
@@ -28,18 +33,25 @@ export type HTMLPropAtom<Raw = HTMLPropPrimitive> = MayArraySource<
 >
 
 /**
- * 按 key 语义写入 DOM。
- * data-* 和 aria-* 固定走 attribute；其他普通 key 才允许 property 探测。
- * 字段生命周期内复用绑定；字段退出时恢复绑定前的 DOM 值。
+ * 在任一来源声明此字段时接管 DOM，跟随有效值；最后一个声明退出或作用域结束时归还原值。
  */
 export function consumeHTMLProp(
   element: HTMLElement,
   key: string,
   readAtoms: () => Array<() => HTMLPropAtom | undefined>,
 ): void {
-  const binding = createDOMPropBinding(element, key)
-  onCleanup(binding.restoreValue)
-  createRenderEffect(() => readHTMLPropAtom(readAtoms()), binding.writeValue)
+  /** 本次接管的写入口和 DOM 原值；重新接管时须读取当时的 DOM。 */
+  let binding: ReturnType<typeof createDOMPropBinding> | undefined
+  onCleanup(() => binding?.restoreValue())
+  createRenderEffect(() => readHTMLPropAtom(readAtoms()), value => {
+    if (value === undeclared) {
+      binding?.restoreValue()
+      binding = undefined
+    } else {
+      binding ??= createDOMPropBinding(element, key)
+      binding.writeValue(value)
+    }
+  })
 }
 
 /**
@@ -68,9 +80,13 @@ function createDOMPropBinding(
   return createPropertyBinding(element, key)
 }
 
-/** attribute 清理时恢复绑定前的存在状态和值。 */
+/**
+ * 捕获 attribute 的原有状态，恢复时区分原本缺失和原本值为空字符串。
+ */
 function createAttributeBinding(element: HTMLElement, key: string) {
+  /** 接管前缺失的 attribute 在归还时应移除。 */
   const hadAttribute = element.hasAttribute(key)
+  /** 原本存在时需要写回的文本，包括空字符串。 */
   const previousValue = element.getAttribute(key)
   return {
     writeValue: (value: HTMLPropPrimitive) => {
@@ -86,8 +102,11 @@ function createAttributeBinding(element: HTMLElement, key: string) {
   }
 }
 
-/** property 清理时恢复绑定前由 DOM 提供的初始值。 */
+/**
+ * 捕获元素 property 的原值，归还时写回该值，以保留原生属性的类型与初始状态。
+ */
 function createPropertyBinding(element: HTMLElement, key: string) {
+  /** 可能来自浏览器默认值，也可能是接管前的外部写入。 */
   const previousValue = (
     element as unknown as Record<string, HTMLPropPrimitive>
   )[key]
@@ -101,19 +120,34 @@ function createPropertyBinding(element: HTMLElement, key: string) {
   }
 }
 
-/** 响应式读取单字段声明，并把归一后的终端值交给对应 DOM 写入函数。 */
+/**
+ * 从最后一层声明向前查找，普通值覆盖前面的声明；变换依赖前值时才继续向前读取。
+ * 原始 undefined 让位给下层；仍存在的 Source 即使完成为 undefined，或声明为空列表，也可以阻止下层写入。
+ * 所有来源均未声明这个字段时返回退出标记，由绑定恢复原 DOM。
+ */
 function readHTMLPropAtom(
   readAtoms: Array<() => HTMLPropAtom | undefined>,
-): HTMLPropPrimitive {
+): HTMLPropPrimitive | typeof undeclared {
+  /** 遇到需要前值的变换时，按最终应用顺序保留相应声明。 */
   const values: HTMLPropAtomValue[] = []
+  /** 至少一个来源仍接管此字段，最终值即使为空也要交付 DOM。 */
+  let declared = false
   for (let index = readAtoms.length - 1; index >= 0; index--) {
+    /** 原始声明决定这一层是否接管；需要在读取 Source 完成值前区分。 */
     const atom = readAtoms[index]()
     if (atom === undefined) continue
+    declared = true
+    /** 该层当前交付的值，可以是覆盖值或一组变换。 */
     const value = val(atom)
+    // 后面的声明不需要前值时，一个普通值就能决定最终写入结果。
+    if (!values.length && isPrimitive(value)) return value
+    /** 同层按书写顺序应用的各项；空列表也接管字段。 */
     const items = isArray(value) ? value : [value]
     if (items.length === 0) break
+    /** 找到覆盖值后，前面层级的变化不会再影响此字段。 */
     let replaced = false
     for (let itemIndex = items.length - 1; itemIndex >= 0; itemIndex--) {
+      /** 本项可能提供起始值，也可能在前值上继续计算。 */
       const item = val(items[itemIndex])
       values.unshift(item)
       if (!isFunction(item) && !(isObject(item) && 'mergable' in item)) {
@@ -123,25 +157,24 @@ function readHTMLPropAtom(
     }
     if (replaced) break
   }
+  /** 每项的结果作为下一项变换的前值。 */
   let activePrimitive: HTMLPropPrimitive
 
   for (const htmlValue of values) {
     activePrimitive = parseHTMLPropertyValue(htmlValue, activePrimitive)
   }
 
-  return activePrimitive
+  return declared ? activePrimitive : undeclared
 }
 
 /**
- * 解析 HTMLValue (函数会自动调用)
- *
- *
- * ** 不能要未申明的“智能”合并，因为按规则自动合并而非覆盖，会有额外的心智负担
+ * 将一项声明应用到前值。函数接收前值，mergable 显式拼接文本，其余声明提供覆盖值。
  */
 function parseHTMLPropertyValue(
   newVal: HTMLPropAtomValue,
   oldPrimitive?: HTMLPropPrimitive,
 ): HTMLPropPrimitive {
+  /** 应用本项声明后得到的字段值。 */
   let newPrimitive: HTMLPropPrimitive
   if (isObject(newVal) && 'mergable' in newVal) {
     newPrimitive = oldPrimitive

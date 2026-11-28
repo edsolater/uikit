@@ -1,4 +1,4 @@
-import { createRoot } from 'solid-js'
+import { createMemo, createRoot, createSignal, flush } from 'solid-js'
 import { render } from '@solidjs/web'
 import { expect, test, vi } from 'vitest'
 import { createComponent } from '@/foundation'
@@ -62,6 +62,35 @@ test('插件作用域退出后才首次读取代理，就绪查询返回 false',
   }))
   release()
   expect(await controller.getDom().isReady()).toBe(false)
+})
+
+test('计算重跑后首次查询旧代理也应失效，即使原节点仍在文档中', async () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  const { current, next, release } = createRoot(release => {
+    const [generation, setGeneration] = createSignal(0)
+    const current = createMemo(() => {
+      generation()
+      return exposeDom()
+    })
+    return { current, next: () => setGeneration(1), release }
+  })
+  const original = current()
+  const dom = original.controller.dom
+  const unmount = render(() => createComponent(Piv, { is: original }), host)
+  try {
+    const element = await dom
+    expect(dom.isAttached(element)).toBe(true)
+    next()
+    flush()
+    expect(Object.is(current(), original)).toBe(false)
+    expect(element.isConnected).toBe(true)
+    expect(dom.isAttached(element)).toBe(false)
+    expect(await dom.isReady()).toBe(false)
+  } finally {
+    unmount()
+    release()
+    host.remove()
+  }
 })
 
 test('代理先交付未连接的原节点，isReady 等到节点进入指定影子根', async () => {

@@ -17,6 +17,7 @@
 ## 当前项目边界
 
 - 当前仓库是 SolidJS UIKit 项目。
+- 本仓库自写的开发脚本、测试（含性能测试）和临时验证脚本统一采用 **Bun + TypeScript**：源码使用 `.ts`／`.tsx`，由 Bun 执行脚本或启动现有测试工具。只有实际验证了工具能力限制并说明必要性，才对具体环节采用其他组合，不因省去 TypeScript 执行配置而默认使用 Node 或 `.mjs`。
 - Foundation 是 UIKit 与 Solid 运行时的接入边界。`src/foundation/` 之外的逻辑与业务代码（含示例）不得直接 import 或 export `solid-js`、`@solidjs/web` 及其子路径，包含类型导入。UIKit 能力从 Foundation 取得，内部原生计算与作用域工具从 `@/foundation` 取得，测试可按验证需要直接引用 Solid，具体职责见 [Foundation SPEC](src/foundation/SPEC.md)。
 - 可以按任务需要修改已有共享组件；新增共享组件须先取得用户明确批准。
 - 所有 Agent 的临时任务文件统一写入仓库根目录下的 `agents/run/`。

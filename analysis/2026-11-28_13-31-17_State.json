@@ -1,0 +1,565 @@
+{
+  "mode": "行为验证与性能采样",
+  "elapsedMs": 163109.2529,
+  "environment": {
+    "bun": "1.4.5",
+    "nodeCompatibility": "v26.3.0",
+    "runtimeExecutable": "C:\\Users\\edsol\\.bun\\bin\\bun.exe",
+    "explicitGcAvailable": true,
+    "solid": "2.0.0-rc.15",
+    "nodeEnv": "production",
+    "solidDevelopment": false,
+    "platform": "win32",
+    "release": "10.0.26300",
+    "cpu": "AMD Ryzen 9 9950X3D 16-Core Processor          ",
+    "logicalCpus": 32
+  },
+  "method": {
+    "rounds": 5,
+    "calibrationTargetMs": 160,
+    "conditions": [
+      "browser",
+      "production"
+    ],
+    "gc": "每轮计时外显式GC",
+    "timing": "每批操作区间之和；未读更新另列setup；不同场景不可相加或按层数拆分"
+  },
+  "sources": {
+    "src/foundation/createState/auto-track-runner.ts": "0f510497a45fc573ef987abec8b7723203d9903fb1329fbe75363c1fae3b0f6b",
+    "src/foundation/createState/core.ts": "ea4e9bf868ac54ec99378734f406dd45e4729f37b3f40a36bf349397306450aa",
+    "src/foundation/createState/index.ts": "e47f3c6f1dfc24c25009cf2c532644a1fc34cf0e212df9e9fc5973239de1692d",
+    "src/foundation/createState/promise-like.ts": "cef8e510c254087fb0ac59a13736c4017d966411adf958bde4d17a472e210fc2",
+    "src/foundation/createState/source.ts": "56a37d91c5459777f1cfc1cc7fa0db7ea0f9472f2e3611e5042752c6d90b55c2",
+    "src/foundation/createState/state-proxy-cache.ts": "3e5cd9173b20d031dfff54100d0367198247bcfbae0bdb0956b85409d97107d6",
+    "src/foundation/createState/state-proxy.ts": "1f6446f9b81cecf778bee00d07ff47e1b5c894d335d05399bf46d3f1f49ece99",
+    "src/foundation/createState/state-steps.ts": "30f933bc03012dffc068d1dd2e7c9a542ba8db1f0332541f1813b601c1239bb1",
+    "src/foundation/createState/tools/check.ts": "ac4f25192b667d7a06a2739aa58512f8f3a2e55dff9fba330848955f6fba2091",
+    "src/foundation/createState/tools/createState.ts": "0091253e948fcb6d7c93f794b16642a70130d336ac2b8f1eb6a606027daefdeb",
+    "src/foundation/createState/tools/createStateFromAccessor.ts": "9749268d61677814294b6193c70a840e3922599c7228ec47034f7459c7031f9d",
+    "src/foundation/createState/tools/createStateFromSignal.ts": "7b19a25fcfb1b3a3e1f9b1a875f745d4356d032940f029051a3ed6839ae6726b",
+    "src/foundation/createState/tools/index.ts": "72def5b742ce26975baed2bdd70328b33a1241610885aff45bb20457033d2c2e",
+    "src/foundation/createState/tools/set.ts": "acce67bbb5fffd697304253284b06d2ff911ece2a4e2cf413b6c9b07da9088ba",
+    "src/foundation/createState/tools/slice.ts": "dde8354a4a08ffb06ee350ab34ff4f1bcfb8c5b7662db4c547a862c329744810",
+    "src/foundation/createState/tools/source.ts": "d267f2c6566befe0b450da0112c04ffbe23978b25999c1f48968c3c40dd23ee5",
+    "src/foundation/createState/tools/src.ts": "fcebdfaa1dec2a71148796780197e04be0aee447c6d21c2be5a887c00f6f0d42",
+    "src/foundation/createState/tools/state.ts": "eb009f5b296bb83fd6112a408cf78be185a1dea4c2e1f051c57f81dd6eff0a11",
+    "src/foundation/createState/tools/to-state-string.ts": "991490b7e78cd28a4ff86432480b2f7b79a871d21e283d0f783e24b1d0010475",
+    "src/foundation/createState/tools/val.ts": "ecbf895190576f8f927ca8144da265b60753e5693ec94467d13f655d97e50e0f",
+    "src/foundation/createState/tools/with-default.ts": "3feafcb2fd33d3d9bfc7e69f895f42a9fbbf3ce00d29a8577d6bd36072fddd5d",
+    "src/foundation/createState/plugins/state-plugin.ts": "373686658c37c2d73e185b6e85e2611719b4de2aa40c2d421b1abe5d7c8666e4",
+    "src/foundation/createState/plugins/stateHistoryStack/index.ts": "a941cf12dbac19715498bff548097d0614471f74d1b44e65cb6d87dd6049df6b"
+  },
+  "completedCases": 10,
+  "expectedCases": 10,
+  "correctness": {
+    "status": "passed"
+  },
+  "performance": {
+    "acceptance": "unassessed",
+    "reason": "本测试采集性能基线，没有统一耗时通过阈值。"
+  },
+  "results": [
+    {
+      "name": "普通数值创建",
+      "size": 4096,
+      "batches": 557,
+      "operations": 2281472,
+      "verification": {
+        "uikit": {
+          "ms": 5.328899999999976
+        },
+        "native": {
+          "ms": 0.9063000000001011
+        }
+      },
+      "timing": {
+        "uikit": {
+          "samples": [
+            533.9416999999999,
+            523.3288000000011,
+            515.5754000000152,
+            544.4048999999932,
+            512.5764000000017
+          ],
+          "medianMs": 523.3288000000011,
+          "minMs": 512.5764000000017,
+          "maxMs": 544.4048999999932
+        },
+        "native": {
+          "samples": [
+            159.9252000000197,
+            160.3311000000058,
+            160.71530000000166,
+            164.15809999998964,
+            165.90200000001096
+          ],
+          "medianMs": 160.71530000000166,
+          "minMs": 159.9252000000197,
+          "maxMs": 165.90200000001096
+        }
+      },
+      "equivalentWork": true
+    },
+    {
+      "name": "普通数值热读取",
+      "size": 262144,
+      "batches": 98,
+      "operations": 25690112,
+      "verification": {
+        "uikit": {
+          "ms": 8.718200000000252
+        },
+        "native": {
+          "ms": 2.4971000000005006
+        }
+      },
+      "timing": {
+        "uikit": {
+          "samples": [
+            733.1829000000016,
+            721.944499999996,
+            721.5419999999922,
+            722.234000000004,
+            718.9212000000025
+          ],
+          "medianMs": 721.944499999996,
+          "minMs": 718.9212000000025,
+          "maxMs": 733.1829000000016
+        },
+        "native": {
+          "samples": [
+            158.65330000001813,
+            158.12259999999515,
+            158.42209999998886,
+            161.22859999999673,
+            157.6520000000055
+          ],
+          "medianMs": 158.42209999998886,
+          "minMs": 157.6520000000055,
+          "maxMs": 161.22859999999673
+        }
+      },
+      "equivalentWork": true
+    },
+    {
+      "name": "对象节点热读取",
+      "size": 262144,
+      "batches": 100,
+      "operations": 26214400,
+      "verification": {
+        "uikit": {
+          "ms": 8.51929999999993
+        },
+        "native": {
+          "ms": 2.355599999998958
+        }
+      },
+      "timing": {
+        "uikit": {
+          "samples": [
+            734.9156999999941,
+            738.9230000000025,
+            736.3596999999991,
+            742.2290000000139,
+            737.0423000000046
+          ],
+          "medianMs": 737.0423000000046,
+          "minMs": 734.9156999999941,
+          "maxMs": 742.2290000000139
+        },
+        "native": {
+          "samples": [
+            162.33109999999397,
+            163.55010000000038,
+            160.26040000001012,
+            159.42799999999443,
+            159.94940000000133
+          ],
+          "medianMs": 160.26040000001012,
+          "minMs": 159.42799999999443,
+          "maxMs": 163.55010000000038
+        }
+      },
+      "equivalentWork": true
+    },
+    {
+      "name": "对象热 val(state) 读取",
+      "size": 262144,
+      "batches": 94,
+      "operations": 24641536,
+      "verification": {
+        "uikit": {
+          "ms": 29.293100000002596
+        },
+        "native": {
+          "ms": 3.442699999999604
+        }
+      },
+      "timing": {
+        "uikit": {
+          "samples": [
+            1379.733000000011,
+            1384.8240000000005,
+            1397.5456000000304,
+            1399.5996999999916,
+            1377.5629999999765
+          ],
+          "medianMs": 1384.8240000000005,
+          "minMs": 1377.5629999999765,
+          "maxMs": 1399.5996999999916
+        },
+        "native": {
+          "samples": [
+            154.69850000001315,
+            153.53650000000562,
+            157.3019999999924,
+            156.27530000001934,
+            157.05329999999958
+          ],
+          "medianMs": 156.27530000001934,
+          "minMs": 153.53650000000562,
+          "maxMs": 157.3019999999924
+        }
+      },
+      "equivalentWork": true
+    },
+    {
+      "name": "值 set-flush-read",
+      "size": 2048,
+      "batches": 1057,
+      "operations": 2164736,
+      "verification": {
+        "uikit": {
+          "ms": 4.007499999999709,
+          "calls": 0
+        },
+        "native": {
+          "ms": 0.929599999999482,
+          "calls": 0
+        }
+      },
+      "timing": {
+        "uikit": {
+          "samples": [
+            459.6811999999991,
+            462.52430000003005,
+            462.7200999999586,
+            464.96810000005644,
+            454.29250000002867
+          ],
+          "medianMs": 462.52430000003005,
+          "minMs": 454.29250000002867,
+          "maxMs": 464.96810000005644
+        },
+        "native": {
+          "samples": [
+            168.82930000004853,
+            171.0416000000041,
+            169.0013999999901,
+            167.9095999999554,
+            166.43389999999272
+          ],
+          "medianMs": 168.82930000004853,
+          "minMs": 166.43389999999272,
+          "maxMs": 171.0416000000041
+        }
+      },
+      "equivalentWork": true
+    },
+    {
+      "name": "函数 set-flush-read",
+      "size": 2048,
+      "batches": 1021,
+      "operations": 2091008,
+      "verification": {
+        "uikit": {
+          "ms": 3.505800000002637,
+          "calls": 2048
+        },
+        "native": {
+          "ms": 0.1756999999997788,
+          "calls": 2048
+        }
+      },
+      "timing": {
+        "uikit": {
+          "samples": [
+            1285.217800000195,
+            1339.6217000001343,
+            1301.2692000000898,
+            1326.221600000099,
+            1308.802200000151
+          ],
+          "medianMs": 1308.802200000151,
+          "minMs": 1285.217800000195,
+          "maxMs": 1339.6217000001343
+        },
+        "native": {
+          "samples": [
+            161.5051999999414,
+            171.39370000000054,
+            165.03630000005796,
+            167.30310000015743,
+            157.53160000008938
+          ],
+          "medianMs": 165.03630000005796,
+          "minMs": 157.53160000008938,
+          "maxMs": 171.39370000000054
+        }
+      },
+      "equivalentWork": true
+    },
+    {
+      "name": "声明并首读两层派生",
+      "size": 256,
+      "batches": 1362,
+      "operations": 348672,
+      "verification": {
+        "uikit": {
+          "ms": 10.222799999995914,
+          "beforeRead": {
+            "initial": 0,
+            "mapped": 0
+          },
+          "initial": 256,
+          "mapped": 512
+        },
+        "native": {
+          "ms": 1.4298999999955413,
+          "beforeRead": {
+            "initial": 256,
+            "mapped": 512
+          },
+          "initial": 256,
+          "mapped": 512
+        }
+      },
+      "timing": {
+        "uikit": {
+          "samples": [
+            2867.252500000046,
+            2932.3744999998526,
+            2917.2023999999365,
+            2558.372300000119,
+            2697.2228999999497
+          ],
+          "medianMs": 2867.252500000046,
+          "minMs": 2558.372300000119,
+          "maxMs": 2932.3744999998526
+        },
+        "native": {
+          "samples": [
+            146.0707999999504,
+            145.15180000002874,
+            158.33439999987604,
+            183.8314000000537,
+            158.68679999994492
+          ],
+          "medianMs": 158.33439999987604,
+          "minMs": 145.15180000002874,
+          "maxMs": 183.8314000000537
+        }
+      },
+      "equivalentWork": true
+    },
+    {
+      "name": "未消费复杂更新的 set-flush",
+      "size": 512,
+      "batches": 1741,
+      "operations": 891392,
+      "verification": {
+        "uikit": {
+          "ms": 0.207300000001851,
+          "setupMs": 0.5103999999992084,
+          "calls": 0
+        },
+        "native": {
+          "ms": 10.406100000000151,
+          "setupMs": 0.10280000000057044,
+          "calls": 512
+        }
+      },
+      "timing": {
+        "uikit": {
+          "samples": [
+            126.77989999976126,
+            132.477499999688,
+            133.36830000046757,
+            132.9637000010698,
+            131.1947000005748
+          ],
+          "medianMs": 132.477499999688,
+          "minMs": 126.77989999976126,
+          "maxMs": 133.36830000046757
+        },
+        "native": {
+          "samples": [
+            16602.54930000013,
+            16628.5659999996,
+            16652.395700000197,
+            16637.228600000395,
+            16743.122299999668
+          ],
+          "medianMs": 16637.228600000395,
+          "minMs": 16602.54930000013,
+          "maxMs": 16743.122299999668
+        }
+      },
+      "equivalentWork": false,
+      "setup": {
+        "uikit": {
+          "samples": [
+            348.09730000018317,
+            361.96550000029674,
+            346.38540000017383,
+            361.34669999964535,
+            335.70759999920847
+          ],
+          "medianMs": 348.09730000018317,
+          "minMs": 335.70759999920847,
+          "maxMs": 361.96550000029674
+        },
+        "native": {
+          "samples": [
+            91.38279999986116,
+            99.4522999999026,
+            96.47149999992689,
+            95.19330000050832,
+            79.43319999988307
+          ],
+          "medianMs": 95.19330000050832,
+          "minMs": 79.43319999988307,
+          "maxMs": 99.4522999999026
+        }
+      }
+    },
+    {
+      "name": "来源失效读取与本地覆盖恢复",
+      "size": 512,
+      "batches": 321,
+      "operations": 164352,
+      "verification": {
+        "uikit": {
+          "ms": 13.480800000019372,
+          "computed": 513,
+          "mapped": 513
+        },
+        "native": {
+          "ms": 4.833799999993062,
+          "computed": 513,
+          "mapped": 1025
+        }
+      },
+      "timing": {
+        "uikit": {
+          "samples": [
+            1154.8639000004623,
+            1238.2349000003887,
+            1225.5789999999397,
+            1168.2712000000174,
+            1118.4169999999576
+          ],
+          "medianMs": 1168.2712000000174,
+          "minMs": 1118.4169999999576,
+          "maxMs": 1238.2349000003887
+        },
+        "native": {
+          "samples": [
+            134.71180000001914,
+            129.43050000004587,
+            134.30539999977918,
+            139.75030000013066,
+            133.48100000002887
+          ],
+          "medianMs": 134.30539999977918,
+          "minMs": 129.43050000004587,
+          "maxMs": 139.75030000013066
+        }
+      },
+      "equivalentWork": false
+    },
+    {
+      "name": "已完成值的 slice",
+      "size": 4096,
+      "batches": 260,
+      "operations": 1064960,
+      "verification": {
+        "uikit": {
+          "ms": 1.0707999999867752
+        },
+        "native": {
+          "ms": 5.648199999995995
+        }
+      },
+      "timing": {
+        "uikit": {
+          "samples": [
+            157.66059999991558,
+            154.32889999999315,
+            147.3023000000685,
+            148.09539999972912,
+            154.09050000010757
+          ],
+          "medianMs": 154.09050000010757,
+          "minMs": 147.3023000000685,
+          "maxMs": 157.66059999991558
+        },
+        "native": {
+          "samples": [
+            404.1860999997298,
+            399.4372999999905,
+            412.71429999975953,
+            390.76900000002934,
+            397.08130000007804
+          ],
+          "medianMs": 399.4372999999905,
+          "minMs": 390.76900000002934,
+          "maxMs": 412.71429999975953
+        }
+      },
+      "equivalentWork": true
+    }
+  ],
+  "metadata": {
+    "subject": "State",
+    "createdAt": "2026-11-28T05:31:17.570Z",
+    "timeZone": "Asia/Shanghai",
+    "localTime": "2026-11-28 13:31:17",
+    "source": {
+      "commit": "aaa99a80797db7c3e311c44809cca75f27c97a76",
+      "workingTreeDirty": true,
+      "changes": [
+        "M Agents.md",
+        " M docs/plans/261126_Table低开销滚动.md",
+        " M package.json",
+        " M src/components/Piv/Piv.test.tsx",
+        " M src/components/Piv/html-prop-binding.ts",
+        " M src/components/Piv/html-props.ts",
+        " M src/components/kits/StableCell/StableCell.browser.test.tsx",
+        " M src/components/kits/StableCell/StableCell.tsx",
+        " M src/components/kits/StableCell/stableCellMemory.ts",
+        " M src/components/kits/Table/SPEC.md",
+        " M src/components/kits/Table/Table.style.ts",
+        " M src/components/kits/Table/Table.tsx",
+        " M src/components/kits/Table/tableColumnLayout.ts",
+        " M src/components/kits/Table/tableMounts.ts",
+        " M src/components/kits/Table/tableWorkScheduler.ts",
+        " M src/components/plugins/tools/domProxy.browser.test.ts",
+        " M src/components/plugins/tools/domProxy.ts",
+        " M src/components/tools/parseStyleConfigProps.test.ts",
+        " M src/components/tools/parseStyleConfigProps.ts",
+        " M src/foundation/createState/test/State与Solid原生性能对比.test.ts",
+        "?? analysis/",
+        "?? src/components/kits/Table/Table.scroll.browser.test.tsx",
+        "?? src/components/kits/Table/tableWorkScheduler.browser.test.ts",
+        "?? tests/"
+      ],
+      "hashes": {
+        "src/foundation/createState/tools/createState.ts": "0091253e948fcb6d7c93f794b16642a70130d336ac2b8f1eb6a606027daefdeb",
+        "src/foundation/createState/tools/val.ts": "ecbf895190576f8f927ca8144da265b60753e5693ec94467d13f655d97e50e0f",
+        "src/foundation/createState/test/State与Solid原生性能对比.test.ts": "0ea9e79e12d3512a291effe2d58e9e81613eae0f57b9db4c80df6a663e8e618e",
+        "vitest.performance.config.ts": "ecab6dc28b14ee117c662a6f44f9999584c39bee869ebe0dd285e2be36afcbe0"
+      }
+    }
+  }
+}

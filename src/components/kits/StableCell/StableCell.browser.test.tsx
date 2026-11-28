@@ -301,3 +301,28 @@ test('迟到 IndexedDB 历史按最新身份过滤，不恢复已退出来源的
   expect(memory.read(['value'], [], { allocateWidths: (_, minimum) => minimum }).widths).toEqual([70])
   memory.dispose()
 })
+
+test('暂停期间切换到已读作用域，旧作用域迟到的历史仍让当前作用域恢复', async () => {
+  /** 当前作用域的历史已从 IndexedDB 读取，尚未应用到布局。 */
+  const current = { width: crypto.randomUUID(), height: crypto.randomUUID() }
+  /** 前一个作用域要等新的 IndexedDB 请求完成。 */
+  const previous = { width: crypto.randomUUID(), height: crypto.randomUUID() }
+  /** 写入历史数据，读回仍走尺寸控制器平时使用的存储。 */
+  const store = createIndexedDBStore<Record<string, number>>('uikit-element-size-memory', 'sizes')
+  await store.setItem([current.width, 0], { [JSON.stringify(['value', 'item'])]: 140 })
+  await Promise.all([getElementSizeMemory(current.width).loaded, getElementSizeMemory(current.height).loaded])
+
+  /** 运动结束前，两个作用域都不能将历史发布到当前布局。 */
+  let paused = true
+  /** 只通过调用方能读取的列宽判断恢复结果。 */
+  const memory = createStableCellMemory(undefined, () => paused)
+  dispose = () => memory.dispose()
+  memory.use(previous)
+  memory.use(current)
+  await Promise.all([getElementSizeMemory(previous.width).loaded, getElementSizeMemory(previous.height).loaded])
+  expect(memory.read(['value'], []).widths).toEqual([1])
+
+  paused = false
+  memory.resumeMeasurements()
+  expect(memory.read(['value'], []).widths).toEqual([140])
+})

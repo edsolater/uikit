@@ -3,14 +3,11 @@
  *
  * 根据 StableCell 的尺寸组织 Grid 布局和无障碍行列，处理表格的列宽与滚动。
  *
- * 启用二维虚拟渲染时，浏览器滚动已有内容，Table 在窗口边界或空闲时按需补齐缺少的行列。
- */
-/**
- * TODO：大数据滚动已改善，但整帧 ≤8ms 目标仍未满足，真实 120Hz 效果仍待验证。
- * 示例入口：/examples/table，保留 1000 行 × 100 个指标列。
+ * 启用二维虚拟渲染时，浏览器滚动已有内容，Table 待滚动结束后优先交付当前可见行列。
  */
 import { createEffect, createState, source, onCleanup, state, For, val, untrack, omitProps, withDefault, type Val, type Source } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
+import type { HTMLPropsRecord } from '../../Piv/html-props'
 import { kit, type KitComponent, type KitProps, type KitController } from '../../tools/kit'
 import { bindStyleConfig } from '../../tools/styleConfig'
 import { clickable } from '../../plugins/kits/clickable/clickable'
@@ -34,6 +31,7 @@ import {
 import { createTableAxis } from './tableAxis'
 import { createTableWorkScheduler } from './tableWorkScheduler'
 import { createTableMounts, type MountedTableRow, type TableDataRow } from './tableMounts'
+import { readTableStyle } from './tableColumnLayout'
 import { resolveTableColumnWidth, tableColumnTrack, allocateTableColumnWidth } from './tableColumnLayout'
 import { StableCell } from '../StableCell/StableCell'
 import { stableCellPropDefinition, type StableCellProps } from '../StableCell/StableCell.prop'
@@ -124,9 +122,13 @@ const tableComponent: KitComponent<{
     name: componentName,
     componentDescription: '按列展示记录',
     propDefinition: tablePropDefinition,
-    $styleConfig: tableStyleConfig,
   },
   (props, { name }) => {
+    /** 输入随业务更新，只有本表负责的呈现通过停滚后的检查点交付。 */
+    const windowWork = createTableWorkScheduler(planWindow, () => !!props.virtual)
+    const tableView = windowWork.publication(() => 0)
+    const records = state(tableView(() => val(props.data)))
+    const keys = state(tableView(() => val(props.keys)))
     /** 当前滚动宿主。 */
     const root = createState<HTMLElement | undefined>(undefined, { ownedWrite: true })
     /** 尺寸发布次数，实际尺寸只在 StableCell 保存。 */
@@ -164,21 +166,29 @@ const tableComponent: KitComponent<{
     /**
      * 业务完整列顺序。
      */
-    const columnKeys = withDefault(props.keys, (): TableColumnKey[] => Object.keys(val(props.data)[0] ?? {}))
+    const requestedColumns = withDefault(keys, (): TableColumnKey[] => Object.keys(val(records)[0] ?? {}))
+    /**
+     * 完整行身份。
+     */
+    const requestedRows = createState(() => val(records).map(rowKey), {
+      // 原记录的字段可以全换而行序不变，此时无需重造绝对索引、窗口和尺寸保留集合。
+      equals: (before, next) => before.length === next.length && before.every((key, index) => key === next[index]),
+    })
+    /** 一次交付成对的完整行列顺序；已退出的作用域在旧坐标上先逐项释放。 */
+    const coordinates = createState<{ rows: string[]; columns: TableColumnKey[] } | undefined>(undefined, { ownedWrite: true })
+    const rowKeys = state(() => props.virtual ? val(coordinates)?.rows ?? val(requestedRows) : val(requestedRows))
+    const columnKeys = state(() => props.virtual ? val(coordinates)?.columns ?? val(requestedColumns) : val(requestedColumns))
     /**
      * 带类型编码的完整尺寸身份。
      */
     const columnIds = source(columnKeys, keys => keys.map(key => JSON.stringify([typeof key, key])))
-    /**
-     * 完整行身份。
-     */
-    const rowKeys = state(() => val(props.data).map(rowKey))
-    /** 数据变更时用完整行序同步已挂载的记录和绝对位置。 */
+    /** 已交付的绝对位置与真实 Grid/ARIA 行号共用此映射。 */
     const rowIndexByKey = source(rowKeys, keys => new Map(keys.map((key, index) => [key, index])))
     /** 当前列的绝对索引。 */
     const columnIndexByKey = source(columnKeys, keys => new Map(keys.map((key, index) => [key, index])))
     /** 当前表实例归一后的配置来源，整份替换时字段节点继续跟随。 */
-    const $styleConfig = props.$styleConfig
+    const $styleConfig = state(tableView(() => readTableStyle(val(props.$styleConfig))))
+    const rootStyle = bindStyleConfig(tableStyleConfig, { $styleConfig })
     /** 表头、正文和轨道按业务列键取同一份宽度来源。 */
     const $columnWidths = $styleConfig?.$columnWidths
     /** 阅读档位和内容宽度均需遵守的逐列下限。 */
@@ -196,6 +206,8 @@ const tableComponent: KitComponent<{
       const layout = val(columnLayout)
       return val(columnKeys).map(key => layout.get(key)!)
     })
+    /** 只有明确指定 CSS 长度的列依赖浏览器的轨道解析；阅读档位由尺寸分配直接给出像素。 */
+    const needsTrackRead = source(orderedColumns, columns => columns.some(column => column.width !== undefined))
     /** 保持既有持久键与布局条件。 */
     const scope = createState(
       () => {
@@ -219,7 +231,7 @@ const tableComponent: KitComponent<{
     /**
      * 唯一尺寸权威；Table 不保存自然实测或均值。
      */
-    const memory = createStableCellMemory(() => revision.set(value => value + 1))
+    const memory = createStableCellMemory(() => revision.set(value => value + 1), () => windowWork.moving)
     /** 完整几何，仅尺寸和业务输入改变时重新构造。 */
     const geometry = createState(
       () => {
@@ -227,13 +239,13 @@ const tableComponent: KitComponent<{
         /** 各列宽度约束与 StableCell 的自然宽估计逐项对应。 */
         const columns = val(orderedColumns)
         /** 由 Grid 解释的显式 CSS 宽度，可包含 rem 或 calc。 */
-        const cssWidths = val($allocatedWidths)
+        const cssWidths = val(needsTrackRead) ? val($allocatedWidths) : undefined
         /** 将阅读档位换算为与自然尺寸相同的 CSS 像素。 */
         const pixelsPerRem = val(rootFontSize)
         const $layoutSizes = memory.read(val(columnIds), val(rowKeys), {
           groups: columns.map((_, index) => (index === 0 ? 'first-column' : 'data-column')),
           allocateWidths: (estimates, minimums) => estimates.map((width, index) =>
-            allocateTableColumnWidth(columns[index], width, minimums[index], pixelsPerRem, cssWidths[index]),
+            allocateTableColumnWidth(columns[index], width, minimums[index], pixelsPerRem, cssWidths?.[index]),
           ),
         })
         return {
@@ -253,7 +265,7 @@ const tableComponent: KitComponent<{
     )
     /** 视图和逐格调度共用同一份挂载身份。 */
     const mounts = createTableMounts({
-      data: props.data,
+      data: records,
       rowOrder: rowIndexByKey,
       columnKeys,
       columnOrder: columnIndexByKey,
@@ -263,14 +275,15 @@ const tableComponent: KitComponent<{
     let top = 0
     /** 当前横向位置。 */
     let left = 0
+    /** 上一次实际停在滚动末端的位置。轨道估计含小数，浏览器逐轨取整后其总和可能不同。 */
+    let bottomAnchor: number | undefined
+    let rightAnchor: number | undefined
     /** 前一观察时间。 */
     let timestamp = 0
     /** 前进方向的有限预留。 */
     let verticalLead = 0
     /** 横向有限预留。 */
     let horizontalLead = 0
-    /** 已挂载内容覆盖的像素安全区。 */
-    let coverage = { top: 0, bottom: 0, left: 0, right: 0 }
     /** 已准备的有效视口高度。 */
     let height = 0
     /** 已准备的有效视口宽度。 */
@@ -279,15 +292,22 @@ const tableComponent: KitComponent<{
     let headerHeight = 0
     /** 当前固定首列遮挡。 */
     let firstWidth = 0
-    /** 合并原生 scroll 通知后的唯一位置采样帧。 */
-    let scrollFrame = 0
     /** 几何更新前的轴与身份。 */
     let published: { geometry: Val<typeof geometry>; rows: string[]; columns: TableColumnKey[] } | undefined
     /**
-     * 按此刻的滚动位置补一个缺失格或回收一个离屏单元。
-     * 全部就绪才发布可安全滚动的像素边界；下一项任务重新读取窗口。
+     * 由当前位置选择可见矩形与更大的预建区域，供后续多个浏览器任务续做。
      */
-    function advanceWindow() {
+    function planWindow() {
+      if (!props.virtual) return []
+      const shown = val(coordinates)
+      const requested = { rows: val(requestedRows), columns: val(requestedColumns) }
+      if (shown?.rows !== requested.rows || shown.columns !== requested.columns) {
+        const removals = mounts.retireMissing(new Set(requested.rows), new Set(requested.columns))
+        return [...removals, {
+          key: 'coordinates', structure: true,
+          publish() { coordinates.set(requested); windowWork.invalidate() },
+        }]
+      }
       /** 用完整行身份交付记录，也用它判断离屏旧行。 */
       const rows = val(rowKeys)
       /** 列顺序包含当前尚未挂载的列。 */
@@ -306,80 +326,38 @@ const tableComponent: KitComponent<{
         columnStart: 0,
         columnEnd: Math.min(1, columns.length - 1),
       }
-      /** 首列常驻；其他列先处理离当前视口最近的内容。 */
-      const visibleColumn = axes.columns.findIndexAt(left + firstWidth)
-      /** 复用业务列的绝对位置比较距离。 */
-      const order = val(columnIndexByKey)
-      /** 补建和回收共用同一组目标列。 */
-      const wanted = [
-        ...columns.slice(0, 1),
-        ...columns.slice(1 + range.columnStart, 1 + range.columnEnd)
-          .sort((a, b) => Math.abs(order.get(a)! - visibleColumn) - Math.abs(order.get(b)! - visibleColumn)),
-      ]
-      /** 成员仍有变化时，下一项任务会按最新视口继续。 */
-      const result = mounts.updateWindowMember({
-        rowKeys: rows,
-        range,
-        visibleRowIndex: axes.rows.findIndexAt(top),
-        columnsByPriority: wanted,
-      })
-      if (result !== 'settled') return result
-      // 只有目标内容全部就位并完成回收后，滚动采样才可依赖这四条安全边界。
-      coverage = {
-        top: axes.rows.offsets[range.rowStart] ?? 0,
-        bottom: axes.rows.offsets[range.rowEnd] ?? 0,
-        left: axes.columns.offsets[1 + range.columnStart] ?? 0,
-        right: axes.columns.offsets[1 + range.columnEnd] ?? 0,
+      /** 可见矩形独立于更大的预建目标，固定首列在横向滚动时仍常驻。 */
+      const visibleStart = Math.max(1, axes.columns.findIndexAt(left + firstWidth))
+      const visibleEnd = Math.min(range.columnEnd + 1, axes.columns.findIndexAt(left + firstWidth + width) + 1)
+      const visibleRows = {
+        start: Math.min(range.rowEnd, axes.rows.findIndexAt(top)),
+        end: Math.min(range.rowEnd, axes.rows.findIndexAt(top + height) + 1),
       }
-      return 'settled'
+      const first = columns.slice(0, 1)
+      const members = mounts.windowMembers({
+        rowKeys: rows, range, visibleRows,
+        visibleColumns: first.concat(columns.slice(visibleStart, visibleEnd)),
+        columns: first.concat(columns.slice(1 + range.columnStart, 1 + range.columnEnd)),
+      })
+      return members
     }
-    /** 当前表格的空闲预建和边界补建共用一个工作队列。 */
-    const windowWork = createTableWorkScheduler(
-      () => untrack(() => !!props.virtual),
-      () => untrack(advanceWindow),
-    )
 
-    /**
-     * 在合并采样帧取得位置，不把可能触发布局刷新的 scrollTop 读取放在 scroll 事件内。
-     */
-    const sampleScroll = (element: HTMLElement) => {
-      /** 本次位置观察的时间。 */
+    /** 浏览器自己移动已有画面，直到原生 scrollend 才读取新视口、更新需求和恢复任务。 */
+    function stopScrolling(element: HTMLElement) {
+      if (!windowWork.moving) return
       const now = performance.now()
-      /** 当前原生纵向位置。 */
       const nextTop = element.scrollTop
-      /** 当前原生横向位置。 */
       const nextLeft = element.scrollLeft
-      /** 两次观察间隔。 */
+      if (nextTop !== top) bottomAnchor = nextTop > 0 && element.scrollHeight - element.clientHeight - nextTop <= 1 ? nextTop : undefined
+      if (nextLeft !== left) rightAnchor = nextLeft > 0 && element.scrollWidth - element.clientWidth - nextLeft <= 1 ? nextLeft : undefined
       const elapsed = Math.max(1, now - timestamp)
-      /** 本次纵向实际移动量。 */
-      const vertical = nextTop - top
-      /** 本次横向实际移动量。 */
-      const horizontal = nextLeft - left
-      verticalLead = Math.min(height, (Math.abs(vertical) / elapsed) * 120)
-      horizontalLead = Math.min(width, (Math.abs(horizontal) / elapsed) * 120)
+      verticalLead = Math.min(height, Math.abs(nextTop - top) * 120 / elapsed)
+      horizontalLead = Math.min(width, Math.abs(nextLeft - left) * 120 / elapsed)
       top = nextTop
       left = nextLeft
-      timestamp = now
-      if (
-        (vertical < 0 && top < coverage.top + height / 2) ||
-          (vertical > 0 && top + height > coverage.bottom - height / 2) ||
-          (horizontal < 0 && left + firstWidth < coverage.left + width / 2) ||
-          (horizontal > 0 && left + firstWidth + width > coverage.right - width / 2)
-      ) {
-        windowWork.requestUrgent(now)
-      }
-      windowWork.requestIdle()
-    }
-
-    /**
-     * scroll 同步路径只合并通知，浏览器继续移动已有内容。
-     */
-    const notifyScroll = ({ element }: { element: HTMLElement }) => {
-      if (!props.virtual || scrollFrame) return
-      scrollFrame = requestAnimationFrame(() => {
-        scrollFrame = 0
-        sampleScroll(element)
-      })
+      windowWork.resume()
+      memory.resumeMeasurements()
+      requestLayoutRead?.()
     }
 
     createEffect(
@@ -391,7 +369,7 @@ const tableComponent: KitComponent<{
           new Set(rows),
           new Set([JSON.stringify(['header']), ...rows.map(key => JSON.stringify(['row', key]))]),
         )
-        windowWork.requestIdle()
+        windowWork.invalidate()
       },
     )
     createEffect(
@@ -407,9 +385,12 @@ const tableComponent: KitComponent<{
         // compute 先于轨道的 DOM 写入，保留浏览器尚未按新滚动范围裁剪的位置。
         const scrollTop = element?.scrollTop ?? 0
         const scrollLeft = element?.scrollLeft ?? 0
-        return { element, next, rows, columns, stickyFirstColumn, stickyHeader, scrollTop, scrollLeft, previous: published, previousFirstWidth: firstWidth }
+        /** 已经读到末端时，最后一个格子的远边才是阅读锚。滚动坐标按整数像素取整。 */
+        const atBottom = scrollTop === bottomAnchor
+        const atRight = scrollLeft === rightAnchor
+        return { element, next, rows, columns, stickyFirstColumn, stickyHeader, scrollTop, scrollLeft, atBottom, atRight, previous: published, previousFirstWidth: firstWidth }
       },
-      ({ element, next, rows, columns, stickyFirstColumn, stickyHeader, scrollTop, scrollLeft, previous, previousFirstWidth }) => {
+      ({ element, next, rows, columns, stickyFirstColumn, stickyHeader, scrollTop, scrollLeft, atBottom, atRight, previous, previousFirstWidth }) => {
         if (!element) return
         // action 在轨道渲染后恢复旧身份与偏移，避免把已裁剪的位置再次套进旧轴。
         top = scrollTop
@@ -419,23 +400,29 @@ const tableComponent: KitComponent<{
           const columnIndex = previous.geometry.columns.findIndexAt(left + previousFirstWidth)
           const nextRow = rows.indexOf(previous.rows[rowIndex])
           const nextColumn = columns.indexOf(previous.columns[columnIndex])
-          if (nextRow >= 0)
-            element.scrollTop = next.rows.offsets[nextRow] + top - previous.geometry.rows.offsets[rowIndex]
-          else element.scrollTop = Math.min(top, Math.max(0, next.rows.offsets[rows.length] - height))
-          if (left > 0 && nextColumn >= 0)
-            element.scrollLeft = next.columns.offsets[nextColumn] + left - previous.geometry.columns.offsets[columnIndex]
-          else if (nextColumn < 0)
-            element.scrollLeft = Math.min(left, Math.max(0, next.columns.offsets[columns.length] - width - firstWidth))
+          // 即使写入相同的 scrollTop，浏览器也会取消刚开始的原生平滑滚动。仅在锚点真的移动时校正。
+          const anchoredTop = atBottom && rows.at(-1) === previous.rows.at(-1)
+            ? element.scrollHeight - element.clientHeight
+            : nextRow >= 0 ? next.rows.offsets[nextRow] + top - previous.geometry.rows.offsets[rowIndex]
+              : Math.min(top, Math.max(0, next.rows.offsets[rows.length] - height))
+          const anchoredLeft = atRight && columns.at(-1) === previous.columns.at(-1)
+            ? element.scrollWidth - element.clientWidth
+            : left > 0 && nextColumn >= 0 ? next.columns.offsets[nextColumn] + left - previous.geometry.columns.offsets[columnIndex]
+              : nextColumn < 0 ? Math.min(left, Math.max(0, next.columns.offsets[columns.length] - width - firstWidth)) : left
+          if (element.scrollTop !== anchoredTop) element.scrollTop = anchoredTop
+          if (element.scrollLeft !== anchoredLeft) element.scrollLeft = anchoredLeft
           top = element.scrollTop
           left = element.scrollLeft
+          bottomAnchor = top > 0 && atBottom && rows.at(-1) === previous.rows.at(-1) ? top : undefined
+          rightAnchor = left > 0 && atRight && columns.at(-1) === previous.columns.at(-1) ? left : undefined
         }
-        published = { geometry: next, rows, columns }
+          published = { geometry: next, rows, columns }
         /** 固定区域遮挡及视口仅在几何发布时读取。 */
         headerHeight = element.querySelector<HTMLElement>('.Table-header-cell')?.offsetHeight ?? 0
         firstWidth = stickyFirstColumn ? (next.widths[0] ?? 0) : 0
         width = Math.max(0, element.clientWidth - firstWidth)
         height = Math.max(0, element.clientHeight - (stickyHeader ? headerHeight : 0))
-        windowWork.requestIdle()
+        windowWork.invalidate()
       },
     )
     /** 业务可覆盖完整模板，测量与渲染必须消费同一份轨道声明。 */
@@ -458,21 +445,29 @@ const tableComponent: KitComponent<{
        * 宿主大小变化单独更新布局条件。
        */
       const scheduleLayoutRead = () => {
-        if (resizeFrame) return
+        if (resizeFrame || windowWork.moving) return
         // 下一帧再发布布局，避免同轮状态更新使被观察 Grid 重排并引发观察循环。
         resizeFrame = requestAnimationFrame(() => {
           resizeFrame = 0
+          if (windowWork.moving) return
           /** 观察自然内容动画时，宿主未变就不重新进入布局作用域。 */
           $viewportWidth.set(element.clientWidth)
           rootFontSize.set(Number.parseFloat(getComputedStyle(element.ownerDocument.documentElement).fontSize))
           /** 浏览器已解析的实际 Grid 轨道，包括 rem、calc 等约束。 */
-          const $columnTracks = getComputedStyle(element.querySelector('.Table-grid')!)
-            .gridTemplateColumns.split(' ')
-            .map(Number.parseFloat)
-          $allocatedWidths.set($columnTracks)
-          width = Math.max(0, element.clientWidth - firstWidth)
-          height = Math.max(0, element.clientHeight - (val($styleConfig?.$stickyHeader) ? headerHeight : 0))
-          windowWork.requestIdle()
+          if (untrack(() => val(needsTrackRead))) {
+            const $columnTracks = getComputedStyle(element.querySelector('.Table-grid')!)
+              .gridTemplateColumns.split(' ')
+              .map(Number.parseFloat)
+            $allocatedWidths.set($columnTracks)
+          }
+          // 首批列宽就绪后，换行表头可再次缩矮；预建窗口使用浏览器当前实际遮挡。
+          headerHeight = element.querySelector<HTMLElement>('.Table-header-cell')?.offsetHeight ?? 0
+          const nextWidth = Math.max(0, element.clientWidth - firstWidth)
+          const nextHeight = Math.max(0, element.clientHeight - (val($styleConfig?.$stickyHeader) ? headerHeight : 0))
+          const changed = nextWidth !== width || nextHeight !== height
+          width = nextWidth
+          height = nextHeight
+          if (changed) windowWork.invalidate()
         })
       }
       requestLayoutRead = scheduleLayoutRead
@@ -487,7 +482,6 @@ const tableComponent: KitComponent<{
     })
     onCleanup(() => {
       windowWork.dispose()
-      cancelAnimationFrame(scrollFrame)
       memory.dispose()
     })
 
@@ -500,7 +494,7 @@ const tableComponent: KitComponent<{
             'auto ' +
             (props.virtual
               ? val(geometry).heights.map($rowHeight => `${$rowHeight}px`).join(' ')
-              : 'repeat(' + val(props.data.length) + ',auto)'),
+              : 'repeat(' + val(records.length) + ',auto)'),
         }
       },
     })
@@ -508,92 +502,147 @@ const tableComponent: KitComponent<{
     /**
      * 构造一个表头，尺寸交给同一 StableCell 控制器。
      */
-    const renderHeader = <Key extends TableColumnKey,>(key: Key) => (
-      <TableHeader
-        memory={memory}
-        scope={scope}
-        identity={{ widthKey: JSON.stringify([typeof key, key]), source: JSON.stringify(['header']) }}
-        class="Table-header-cell"
-        $column={val(columnIndexByKey).get(key)! + 1}
-        $row={1}
-        $width={val(columnLayout).get(key)?.width}
-        $minWidth={$columnMinWidths?.[key]}
-        $styleConfig={$styleConfig?.$headerStyleConfig}
-        htmlProps={{ 'aria-colindex': val(columnIndexByKey).get(key)! + 1 }}
-      >
-        {props.renderParts?.tableHead?.[key]?.(key) ?? key}
-      </TableHeader>
-    )
+    const renderHeader = <Key extends TableColumnKey,>(key: Key) => {
+      const headerView = windowWork.publication(() => 1)
+      const render = headerView(() => props.renderParts?.tableHead?.[key]?.(key) ?? key)
+      const content = headerView(() => val(render()))
+      return (
+        <TableHeader
+          memory={memory}
+          scope={scope}
+          identity={{ widthKey: JSON.stringify([typeof key, key]), source: JSON.stringify(['header']) }}
+          class="Table-header-cell"
+          $width={val(columnLayout).get(key)?.width}
+          $minWidth={$columnMinWidths?.[key]}
+          $styleConfig={$styleConfig?.$headerStyleConfig}
+          htmlProps={{ 'aria-colindex': val(columnIndexByKey).get(key)! + 1 }}
+        >
+          {content()}
+        </TableHeader>
+      )
+    }
+
+    /** 同列所有记录共用选择资格；列或回调变更时只重建一次成员集合。 */
+    const selectableColumns = state(tableView(() => new Set(props.onCellSelect ? val(props.selectableColumns) : undefined)))
 
     /**
      * 原始记录及绝对索引始终从完整数据取得，不绑定窗口位置。
      */
-    const renderCell = <Key extends TableColumnKey,>(entry: MountedTableRow, key: Key) => {
-      /**
-       * 是否为业务声明的可选列。
-       */
-      const selectable = state(() => !!props.onCellSelect && !!val(props.selectableColumns)?.includes(key))
+    const renderCell = <Key extends TableColumnKey,>(entry: MountedTableRow, key: Key, selectedColumn: Source<TableColumnKey | undefined>, rowView: typeof tableView) => {
+      /** 这份尺寸身份随格子创建和销毁，字段值或选中状态变化都不重建它。 */
+      const identity = { widthKey: JSON.stringify([typeof key, key]), source: JSON.stringify(['row', entry.key]), heightKey: entry.key }
+      /** 渲染器与其返回来源分开。Promise 兑现时只更新内容，不重新调用业务渲染器。 */
+      const render = rowView(() =>
+        props.renderParts?.tableCell?.[key]?.(val(entry.record)[key], key, val(entry.record), val(entry.index)) ??
+          (val(entry.record)[key] as JSXable))
+      const content = rowView(() => val(render()))
+      const title = rowView(() => props.cellTitle?.[key]?.(val(entry.record), val(entry.index)))
+      const label = rowView(() => val(selectableColumns).has(key) ? props.cellAriaLabel?.[key]?.(val(entry.record), val(entry.index)) : undefined)
+      const hasIntensity = rowView(() => !!props.cellIntensity?.[key])
+      const intensity = rowView(() => props.cellIntensity?.[key]?.(val(entry.record), val(entry.index)))
+      /** Piv 分字段订阅。更新文字标签时，列号、标题和选择属性继续保有各自的依赖。 */
+      const attributes = {
+        get 'aria-colindex'() { return val(columnIndexByKey).get(key)! + 1 },
+        get 'attr:title'() { return title() },
+        get 'data-intensity'() { return hasIntensity() },
+        get 'attr:aria-label'() { return label() },
+        get 'attr:aria-current'() {
+          return val(selectableColumns).has(key) ? String(val(selectedColumn) === key) : undefined
+        },
+      }
       return (
         <TableCell
           memory={memory}
           scope={scope}
-          identity={{
-            widthKey: JSON.stringify([typeof key, key]),
-            source: JSON.stringify(['row', entry.key]),
-            heightKey: entry.key,
-          }}
+          identity={identity}
           class="Table-cell"
-          selectable={selectable}
-          onSelect={() => props.onCellSelect?.({ row: val(entry.record), rowIndex: val(entry.index), columnKey: key })}
-          $column={val(columnIndexByKey).get(key)! + 1}
-          $row={val(entry.index) + 2}
+          selectable={val(selectableColumns).has(key)}
+          onSelect={() => {
+            // 点击交付业务当前的原始记录；被删行即使正在退出，也不能再触发选择。
+            const current = val(props.data)
+            const columns = val(props.keys) ?? Object.keys(current[0] ?? {})
+            if (!columns.includes(key) || !val(props.selectableColumns)?.includes(key)) return
+            const rowIndex = current.findIndex(row => rowKey(row) === entry.key)
+            if (rowIndex >= 0) {
+              props.onCellSelect?.({ row: current[rowIndex], rowIndex, columnKey: key })
+            }
+          }}
           $width={val(columnLayout).get(key)?.width}
           $minWidth={$columnMinWidths?.[key]}
-          $intensity={props.cellIntensity?.[key]?.(val(entry.record), val(entry.index))}
+          $intensity={intensity()}
           $styleConfig={$styleConfig?.$cellStyleConfig}
-          htmlProps={{
-            'aria-colindex': val(columnIndexByKey).get(key)! + 1,
-            'attr:title': props.cellTitle?.[key]?.(val(entry.record), val(entry.index)),
-            'data-intensity': !!props.cellIntensity?.[key],
-            'attr:aria-label': val(selectable) ? props.cellAriaLabel?.[key]?.(val(entry.record), val(entry.index)) : undefined,
-            'attr:aria-current':
-              val(selectable)
-                ? String(val(props.cellSelection)?.rowIndex === val(entry.index) && val(props.cellSelection)?.columnKey === key)
-                : undefined,
-          }}
+          htmlProps={attributes}
         >
           {/* 默认内容直接交付行中已有的字段，避免每个访问过的格子都缓存一个字段 State。 */}
-          {props.renderParts?.tableCell?.[key]?.(
-            val(entry.record)[key], key, val(entry.record), val(entry.index),
-          ) ?? (val(entry.record)[key] as JSXable)}
+          {content()}
         </TableCell>
       )
     }
 
-    /** 普通表格同步挂载全部内容，虚拟模式由后台逐格补齐。 */
+    /**
+     * 选择通常只从一行移到另一行。每行先选出自己的列，其他行的格子无需更新选择属性。
+     */
+    const renderRow = (entry: MountedTableRow) => {
+      const rowView = windowWork.publication(() => {
+        const index = val(entry.index)
+        return published && index >= published.geometry.rows.findIndexAt(top) &&
+          index <= published.geometry.rows.findIndexAt(top + height) ? 1 : 2
+      }, () => mounts.synchronizeRow(entry))
+      const selectedColumn = state(rowView(() => {
+        const selection = val(props.cellSelection)
+        return selection?.rowIndex === val(entry.index) ? selection.columnKey : undefined
+      }))
+      /** 同键行的身份与角色固定，只有绝对行号在重排时更新。 */
+      const attributes = {
+        role: 'row',
+        'data-row-key': entry.key,
+        get 'aria-rowindex'() { return val(entry.index) + 2 },
+      } satisfies HTMLPropsRecord
+      return (
+        <Piv
+          class="Table-row"
+          htmlProps={attributes}
+        >
+          <For each={entry.columns.readOrderedKeys()} keyed={key => key}>
+            {key => renderCell(entry, untrack(key), selectedColumn, rowView)}
+          </For>
+        </Piv>
+      )
+    }
+
+    /** 普通表格同步对齐整表；虚拟表格只更新目标，由业务项在允许渲染时提交。 */
     createEffect(
-      () => [val(props.data), val(rowIndexByKey), val(columnKeys), props.virtual] as const,
-      ([records, order, columns, virtual]) => {
+      () => [val(records), val(requestedRows), val(requestedColumns), props.virtual] as const,
+      ([records, rows, columns, virtual]) => {
         if (virtual) {
-          mounts.syncRows(records, order)
-          windowWork.requestIdle()
+          windowWork.invalidate()
         } else {
-          mounts.syncRows(records, order, columns)
+          if (windowWork.moving) windowWork.resume()
+          windowWork.invalidate()
+          mounts.mountTable(records, new Map(rows.map((key, index) => [key, index])), columns)
         }
       },
     )
 
     return (
       <Piv
-        shadowProps={props}
+        shadowProps={[props, rootStyle]}
         class={name}
         domRef={element => {
           root.set(element)
         }}
         on={{
-          scroll: notifyScroll,
-          scrollend: windowWork.requestIdle,
-          focusout: windowWork.requestIdle,
+          scroll: ({ event, element }) => {
+            if (event.target !== element || !props.virtual || windowWork.moving) return
+            if (element.scrollTop === top && element.scrollLeft === left) return
+            timestamp = performance.now()
+            windowWork.pause()
+          },
+          scrollend: ({ event, element }) => { if (event.target === element) stopScrolling(element) },
+          focusout: () => {
+            // 原本因焦点保留的格可能已位于回收游标之前。
+            windowWork.invalidate()
+          },
         }}
       >
         <Piv
@@ -601,7 +650,7 @@ const tableComponent: KitComponent<{
           shadowProps={$gridStyle}
           htmlProps={{
             'role': 'table',
-            'aria-rowcount': val(props.data.length) + 1,
+            'aria-rowcount': val(rowKeys.length) + 1,
             'aria-colcount': columnKeys.length,
           }}
         >
@@ -612,20 +661,7 @@ const tableComponent: KitComponent<{
           </Piv>
           <Piv class="Table-body" htmlProps={{ role: 'rowgroup' }}>
             <For each={mounts.readRows()}>
-              {entry => (
-                <Piv
-                  class="Table-row"
-                  htmlProps={{
-                    'role': 'row',
-                    'data-row-key': entry.key,
-                    'aria-rowindex': val(entry.index) + 2,
-                  }}
-                >
-                  <For each={entry.columns.readOrderedKeys()} keyed={key => key}>
-                    {key => renderCell(entry, untrack(key))}
-                  </For>
-                </Piv>
-              )}
+              {renderRow}
             </For>
           </Piv>
         </Piv>

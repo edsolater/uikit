@@ -7,7 +7,7 @@
  */
 import assert from 'node:assert/strict'
 import { createHash, hash } from 'node:crypto'
-import { globSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { globSync, readFileSync } from 'node:fs'
 import { cpus, platform, release } from 'node:os'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -24,6 +24,7 @@ import {
 import { createState } from '../tools/createState'
 import { slice } from '../tools/slice'
 import { val } from '../tools/val'
+import { capturePerformanceIdentity, writePerformanceReport } from '../../../../tests/performance/report'
 
 const root = fileURLToPath(new URL('../../../../', import.meta.url))
 const rounds = 5
@@ -294,6 +295,13 @@ const sources = Object.fromEntries(
   ]),
 )
 const started = performance.now()
+/** 本次采样前的源码身份，不与结束时的其它编辑混用。 */
+const identity = capturePerformanceIdentity([
+  'src/foundation/createState/tools/createState.ts',
+  'src/foundation/createState/tools/val.ts',
+  'src/foundation/createState/test/State与Solid原生性能对比.test.ts',
+  'vitest.performance.config.ts',
+])
 const results: unknown[] = []
 
 /**
@@ -385,17 +393,14 @@ for (const [name, spec] of Object.entries(cases))
   )
 
 afterAll(() => {
-  const directory = resolve(
-    root,
-    'agents/run/state-performance',
-    new Date().toISOString().replaceAll(/[:.]/g, '-'),
-  )
-  mkdirSync(directory, { recursive: true })
   const report = {
     mode: verificationOnly ? '仅行为验证' : '行为验证与性能采样',
     elapsedMs: performance.now() - started,
     environment: {
-      node: process.version,
+      bun: process.versions.bun,
+      nodeCompatibility: process.version,
+      runtimeExecutable: process.execPath,
+      explicitGcAvailable: typeof global.gc === 'function',
       solid: JSON.parse(
         readFileSync(
           resolve(root, 'node_modules/solid-js/package.json'),
@@ -420,10 +425,11 @@ afterAll(() => {
     sources,
     completedCases: results.length,
     expectedCases: Object.keys(cases).length,
+    correctness: { status: results.length === Object.keys(cases).length ? 'passed' : 'failed' },
+    performance: { acceptance: 'unassessed', reason: '本测试采集性能基线，没有统一耗时通过阈值。' },
     results,
   }
-  const target = resolve(directory, 'results.json')
-  writeFileSync(target, JSON.stringify(report, null, 2))
+  const target = writePerformanceReport('State', report, identity)
   console.log(
     `性能报告：${target}；总耗时 ${(report.elapsedMs / 1000).toFixed(1)} 秒`,
   )

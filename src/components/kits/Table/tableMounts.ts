@@ -4,9 +4,10 @@
  * 行键对应稳定行实例，表头和每行各自保有已挂载的列键。成员增减后发布同一集合，
  * For 读取这份集合，按完整业务顺序展示仍有效的行列。
  *
- * 普通表格整批对齐成员；虚拟表格每次只补或收一项，并保留焦点所在的格子。
+ * 普通表格整批对齐成员；虚拟表格先发布可见行，再回收离屏成员和补齐预留，保留焦点所在的格子。
  */
-import { createState, val, type Source, type State } from '@/foundation'
+import { createState, state, val, type Source, type State } from '@/foundation'
+import type { TableItemWork } from './tableWorkScheduler'
 import type { TableColumnKey } from './Table.prop'
 
 /** Table 内部的记录视图；公开组件仍保留调用方记录的精确字段类型。 */
@@ -33,30 +34,31 @@ class MountedColumns {
     return [...val(this.#publishedKeys)].filter(key => order.has(key)).sort((a, b) => order.get(a)! - order.get(b)!)
   }
 
-  /**
-   * 依优先顺序补一列。返回 true 表示这一片已产生真实的内容工作。
-   */
-  mountOne(wanted: TableColumnKey[]) {
-    for (const key of wanted) {
-      if (this.#keys.has(key)) continue
-      this.#keys.add(key)
-      this.#publishedKeys.set(this.#keys)
-      return true
-    }
-    return false
+  /** 此行或表头尚缺哪些列，由本身的挂载集合判断。 */
+  needs(keys: TableColumnKey[]) { return keys.some(key => !this.#keys.has(key)) }
+
+  /** 行任务每次提交一个确实缺少的格子，保留让出输入的边界。 */
+  mountOne(key: TableColumnKey) {
+    if (this.#keys.has(key)) return false
+    this.#keys.add(key)
+    this.#publishedKeys.set(this.#keys)
+    return true
   }
 
-  /**
-   * 退出第一个不再需要的列；调用方可保留视口外仍持有焦点的单元格。
-   */
-  releaseOne(keep: (key: TableColumnKey) => boolean) {
-    for (const key of this.#keys) {
-      if (keep(key)) continue
-      this.#keys.delete(key)
-      this.#publishedKeys.set(this.#keys)
-      return true
-    }
-    return false
+  /** 表头也按列经过检查点，已有列不重复提交。 */
+  mountNext(keys: TableColumnKey[]) {
+    for (const key of keys) if (this.mountOne(key)) break
+    if (this.needs(keys)) return 'continue' as const
+  }
+
+  /** 无格子需要退出时，不为这一行建立回收任务。 */
+  outside(allowed: Set<TableColumnKey>) { return !this.#keys.isSubsetOf(allowed) }
+
+  /** 每行在自己的回收任务中统一释放离开的列；持有焦点的格子保留在原处。 */
+  releaseOutside(keep: (key: TableColumnKey) => boolean) {
+    const size = this.#keys.size
+    for (const key of this.#keys) if (!keep(key)) this.#keys.delete(key)
+    if (this.#keys.size !== size) this.#publishedKeys.set(this.#keys)
   }
 
   /**
@@ -107,10 +109,11 @@ interface TableMountWindow {
     /** 完整数据中的排他末行。 */
     rowEnd: number
   }
-  /** 第一条可见记录在完整数据中的绝对索引，决定预留区内的补建优先级。 */
-  visibleRowIndex: number
-  /** 固定首列在前，其余列按距视口的远近排列。 */
-  columnsByPriority: TableColumnKey[]
+  /** 首先补齐真正可见的行列；上下左右的预留只在它们之后构建。 */
+  visibleRows: { start: number; end: number }
+  visibleColumns: TableColumnKey[]
+  /** 整个预建窗口的列键，含固定首列和两侧预留。 */
+  columns: TableColumnKey[]
 }
 
 /**
@@ -133,7 +136,7 @@ export function createTableMounts({ data, rowOrder, columnKeys, columnOrder, roo
       key,
       columns: new MountedColumns(columnOrder),
       record: createState(record, { ownedWrite: true }),
-      index: createState(index, { ownedWrite: true }),
+      index: state(() => val(rowOrder).get(key) ?? index),
     }
     entries.set(key, entry)
     return entry
@@ -159,14 +162,39 @@ export function createTableMounts({ data, rowOrder, columnKeys, columnOrder, roo
     }
   }
 
+  /** 已有行每次交付前取得最新记录和绝对位置。数据已退出时禁止它的迟到内容发布。 */
+  function synchronizeRow(row: MountedTableRow) {
+    const index = val(rowOrder).get(row.key)
+    if (index === undefined) return false
+    const record = val(data)[index]
+    if (val(row.record) !== record) row.record.set(record)
+    return true
+  }
+
   return {
+    synchronizeRow,
+    /** 坐标切换前逐项收回消失的业务身份。留下的行列随后一次采用同一份新坐标。 */
+    *retireMissing(rows: Set<string>, columns: Set<TableColumnKey>): Generator<TableItemWork> {
+      if (headers.outside(columns)) yield {
+        key: 'retire-headers', structure: true, publish() { headers.releaseOutside(key => columns.has(key)) },
+      }
+      for (const [key, row] of entries) {
+        if (rows.has(key) && !row.columns.outside(columns)) continue
+        yield {
+          key: JSON.stringify(['retire', key]), structure: true,
+          publish() {
+            if (rows.has(key)) row.columns.releaseOutside(column => columns.has(column))
+            else { entries.delete(key); publishedRows.set(entries) }
+          },
+        }
+      }
+    },
+
     /**
-     * 已退出完整数据的行立即从视图消失，释放后台条目可以等到下一片。
+     * For 只消费已交付的行。按行退出使旧作用域的清理也能在两次提交之间响应滚动。
      */
     readRows() {
-      /** 退出完整数据的身份在本次渲染中立即过滤。 */
-      const order = val(rowOrder)
-      return [...val(publishedRows).values()].filter(row => order.has(row.key)).sort((a, b) => order.get(a.key)! - order.get(b.key)!)
+      return [...val(publishedRows).values()].sort((a, b) => val(a.index) - val(b.index))
     },
     /**
      * 只交付已就绪且仍有定义的表头列。
@@ -175,9 +203,9 @@ export function createTableMounts({ data, rowOrder, columnKeys, columnOrder, roo
       return headers.readOrderedKeys()
     },
     /**
-     * 更新存活行的记录和绝对索引。省略列集合时保留当前挂载窗口；传入完整列就整批对齐，空数组会清空列。
+     * 普通表格在一次更新中对齐完整行列，保留仍有效的行实例。
      */
-    syncRows(records: TableDataRow[], order: Map<string, number>, mountAllColumns?: TableColumnKey[]) {
+    mountTable(records: TableDataRow[], order: Map<string, number>, columns: TableColumnKey[]) {
       /** 离屏删除与同一轮新增可能数目相同，分别识别这两种成员变化。 */
       let removed = false
       for (const [key, row] of entries) {
@@ -185,15 +213,13 @@ export function createTableMounts({ data, rowOrder, columnKeys, columnOrder, roo
         const index = order.get(key)
         if (index !== undefined) {
           row.record.set(records[index])
-          row.index.set(index)
-        } else if (mountAllColumns) {
+        } else {
           entries.delete(key)
           removed = true
         }
       }
-      if (!mountAllColumns) return
       /** 普通模式所有表头和正文共享完整列集。 */
-      const allColumns = new Set(mountAllColumns)
+      const allColumns = new Set(columns)
       headers.mountAll(allColumns)
       /** 剩下的行已同步，只需补充尚未出现的记录与列。 */
       const retainedCount = entries.size
@@ -205,48 +231,59 @@ export function createTableMounts({ data, rowOrder, columnKeys, columnOrder, roo
       if (removed || entries.size !== retainedCount) publishedRows.set(entries)
     },
     /**
-     * 先补表头与离视口最近的正文，再逐个退出无需保留的列和行。返回本片实际完成的工作。
+     * 为一个窗口保留工作进度。先按可见行交付正文；新视口可读后，分段回收失效成员再逐格预建。
+     * 位置或业务身份变化时由 Table 换用新窗口；未变化时从上一项继续。
      */
-    updateWindowMember({ rowKeys, range: { rowStart, rowEnd }, visibleRowIndex, columnsByPriority }: TableMountWindow) {
-      if (headers.mountOne(columnsByPriority)) return 'built'
-      /** 首次数据样本到来后，先补最接近可见首行的记录。 */
-      const rowIndices = Array.from({ length: rowEnd - rowStart }, (_, offset) => rowStart + offset)
-        .sort((a, b) => Math.abs(a - visibleRowIndex) - Math.abs(b - visibleRowIndex))
-      /** 所有待补行都使用这次工作时的原始数据。 */
-      const records = val(data)
-      for (const index of rowIndices) {
-        /** 从窗口内的绝对行号取得稳定业务键。 */
+    *windowMembers({ rowKeys, range: { rowStart, rowEnd }, visibleRows, visibleColumns, columns }: TableMountWindow): Generator<TableItemWork> {
+      /** 创建任务描述不创建 DOM。执行获准后才读取该业务行的当前原始记录。 */
+      function* build(index: number, keys: TableColumnKey[], visible: boolean) {
         const key = rowKeys[index]
-        /** 已有行保留内容实例，首次进入窗口才登记并发布这一行。 */
-        let row = entries.get(key)
-        if (!row) {
-          row = addRow(key, index, records[index])
-          publishedRows.set(entries)
+        const existing = entries.get(key)
+        if (!keys.length || (existing && !existing.columns.needs(keys) && val(existing.record) === val(data)[index] && val(existing.index) === index)) return
+        let cursor = 0
+        yield {
+          key: JSON.stringify([visible ? 'visible' : 'reserve', key]), visible,
+          publish() {
+            const existing = entries.get(key)
+            const row = existing ?? addRow(key, index, val(data)[index])
+            if (existing) synchronizeRow(row)
+            while (cursor < keys.length) {
+              if (row.columns.mountOne(keys[cursor++])) break
+            }
+            if (!existing) publishedRows.set(entries)
+            if (cursor < keys.length) return 'continue' as const
+          },
         }
-        if (row.columns.mountOne(columnsByPriority)) return 'built'
       }
-      /** 目标列集合用于同时判断表头与各行正文。 */
-      const wantedColumns = new Set(columnsByPriority)
-      if (headers.releaseOne(key => wantedColumns.has(key))) return 'recycled'
-      /** 目标行以稳定行键表示，行号可随数据前插改变。 */
-      const wantedRows = new Set(rowKeys.slice(rowStart, rowEnd))
-      /** 仅在确需回收时读取焦点，一次祖先追溯供各候选共用。 */
-      const focus = readFocus()
+      /** 固定表头和可见行先交付，未准备的远端只在停稳后进入这份工作序列。 */
+      if (headers.needs(visibleColumns)) yield { key: 'header', visible: true, publish: () => headers.mountNext(visibleColumns) }
+      for (let index = visibleRows.start; index < visibleRows.end; index++) yield* build(index, visibleColumns, true)
+      const keepColumns = new Set(columns)
+      const keepRows = new Set(rowKeys.slice(rowStart, rowEnd))
+      if (headers.outside(keepColumns)) yield { key: 'release-header', publish() { headers.releaseOutside(key => keepColumns.has(key)) } }
       for (const [key, row] of entries) {
-        /** 目标外行逐格释放，最后再退出整行。 */
-        const inWindow = wantedRows.has(key)
-        /** 行身份已经退出完整数据时，无需保留其旧焦点。 */
-        const focused = focus.row === key && val(rowOrder).has(key)
-        if (row.columns.releaseOne(column => (inWindow && wantedColumns.has(column)) || (focused && column === focus.column))) {
-          return 'recycled'
-        }
-        if (!inWindow && !focused) {
-          entries.delete(key)
-          publishedRows.set(entries)
-          return 'recycled'
+        if (keepRows.has(key) && !row.columns.outside(keepColumns)) continue
+        yield {
+          key: JSON.stringify(['release', key]),
+          publish() {
+            const inWindow = keepRows.has(key)
+            const focus = readFocus()
+            if (!inWindow && !(focus.row === key && val(rowOrder).has(key))) {
+              entries.delete(key)
+              publishedRows.set(entries)
+            } else {
+              row.columns.releaseOutside(column => (inWindow && keepColumns.has(column)) ||
+                (focus.row === key && focus.column === column))
+            }
+          },
         }
       }
-      return 'settled'
+      if (headers.needs(columns)) yield { key: 'reserve-header', publish: () => headers.mountNext(columns) }
+      /** 已有整屏内容后，预建最靠近阅读位置的行。 */
+      const indices = Array.from({ length: rowEnd - rowStart }, (_, offset) => rowStart + offset)
+        .sort((a, b) => Math.abs(a - visibleRows.start) - Math.abs(b - visibleRows.start))
+      for (const index of indices) yield* build(index, columns, false)
     },
   }
 }
+

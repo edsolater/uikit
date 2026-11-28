@@ -4,6 +4,7 @@
  * 普通表格用 CSS 轨道表达阅读宽度。虚拟表格用同一档位约束 StableCell 的尺寸估计，
  * 使尚未挂载的列也能参与滚动坐标计算。
  */
+import { val } from '@/foundation'
 import { tableReadingWidthRem, type TableColumnWidthPreset } from './Table.style'
 
 /**
@@ -39,4 +40,17 @@ export function allocateTableColumnWidth(
 ) {
   if (column.readingWidthRem === undefined) return Math.max(column.minimum, cssWidth ?? naturalWidth)
   return Math.max(column.minimum, contentMinimum, Math.min(naturalWidth, column.readingWidthRem * rootFontSize))
+}
+
+/** 从本次输入读取 Table 实际使用的样式值。列字典和格子样式保留各自的键，只交付已就绪值。 */
+export function readTableStyle<T extends object>(config: T | undefined): T | undefined {
+  if (!config) return
+  function fields(object: object, nested: boolean) {
+    return Object.fromEntries(Reflect.ownKeys(object).map(key => {
+      const value = val(Reflect.get(object, key))
+      return [key, nested && value && ['$columnWidths', '$columnMinWidths', '$cellStyleConfig', '$headerStyleConfig'].includes(String(key))
+        ? fields(value, false) : value]
+    }))
+  }
+  return fields(config, true) as T
 }

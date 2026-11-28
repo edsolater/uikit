@@ -1,123 +1,173 @@
 /**
- * Table 虚拟窗口的分片调度。
+ * Table 已发布的内容和等待执行的行列任务。
  *
- * 到达预渲染边界时优先补格，浏览器空闲时继续预建和回收。
- * 每次真实挂载或销毁后先让框架完成提交，再判断本帧能否继续。
+ * 原生滚动开始时保留已经交付的画面。停稳后，先按最新输入选择需要的项，
+ * 仍然有效的执行从检查点继续；已经退出窗口的项不再提交。
  */
+import { task, type TaskResult } from '@edsolater/fnkit'
+import { createMemo, createState, getOwner, onCleanup, runWithOwner, untrack, val, type State } from '@/foundation'
 
-/** 一次窗口工作可能补好一个格子、回收一个旧作用域，或已覆盖全部目标。 */
-type TableWorkResult = 'built' | 'recycled' | 'settled'
-
-/** 当前浏览器的任务队列，可按优先级让出主线程并取消尚未执行的任务。 */
-const browserScheduler = (globalThis as typeof globalThis & {
-  scheduler: {
-    postTask(task: () => void, options: { priority: 'user-blocking' | 'background'; signal: AbortSignal }): Promise<void>
-  }
-}).scheduler
+/** 一项窗口工作的业务身份，以及在当前 Solid 列表上提交它的动作。 */
+export interface TableItemWork {
+  /** 窗口重算时用业务键找到仍然需要的同一次执行。 */
+  key: string | symbol
+  /** 旧身份退场和新坐标系生效必须先于对应格子的正文。 */
+  structure?: boolean
+  /** 可见项优先于预留。 */
+  visible?: boolean
+  /** 返回 continue 表示同一项还需在下一个检查点后继续。 */
+  publish(): 'continue' | void
+}
 
 /**
- * 为一张 Table 安排窗口工作。每次运行前确认仍处于虚拟模式，并按当时的窗口只处理一项。
- * 边界补建与空闲工作可分别唤醒，销毁时取消本表所有排队任务。
+ * 独立拥有本表的滚动状态；不暂停相邻表格或格内组件自己的交互。
  */
-export function createTableWorkScheduler(isVirtual: () => boolean, runOne: () => TableWorkResult) {
-  /** 作用域退出后，浏览器取消尚未开始的任务。 */
-  const lifetime = new AbortController()
-  /** 已申请的空闲机会，同一次机会只排一份。 */
-  let idle = 0
-  /** 边界与空闲同时唤醒时，确保只有一个格子任务待执行。 */
+export function createTableWorkScheduler(planWindow: () => Iterable<TableItemWork>, isVirtual: () => boolean = () => true) {
+  /** 只有已经发生输入变化的读端才需要在停滚后重新交付。 */
+  const dirty = new Map<TableItemWork['key'], TableItemWork & { priority(): number }>()
+  /** 本宿主已发生真实位移，仍未收到本次原生滚动结束。 */
+  let moving = false
+  /** 离开表格时连等待停滚的执行也须取消。 */
+  let disposed = false
+  /** 多个来源在同轮失效时只重选一次任务。 */
   let queued = false
-  /** 有可见格待补时，提高下一项任务的优先级。 */
-  let urgent = false
-  /** 本片截止时间包含前一格产生的框架提交开销。 */
-  let sliceEnd = 0
-  /** 同一次空闲机会中最多占用 3ms。 */
-  let idleEnd = 0
-  /** 紧急工作本帧超支时，等下一帧再补。 */
-  let nextFrame = 0
+  /** 业务窗口只保留尚需发布的动作。位置和布局变化后按键更新，不重启仍有用的执行。 */
+  let replan = true
+  /** 仅包含有界窗口内尚未结束的业务项。 */
+  let window = new Map<TableItemWork['key'], TableItemWork>()
+  /** 当前允许交付的业务项；它可以在检查点暂时让位给新的可见区。 */
+  let selected: TableItemWork | undefined
+  /** 分开保存任务执行及其继续机会，换向时保留交集任务。 */
+  const executions = new Map<TableItemWork['key'], {
+    execution: TaskResult<void>
+    turn?: PromiseWithResolvers<void>
+  }>()
 
-  /**
-   * 按当前优先级进入另一项浏览器任务。仅忽略本表退出时取消的待办。
-   */
-  function post(task: () => void) {
-    void browserScheduler.postTask(task, {
-      priority: urgent ? 'user-blocking' : 'background',
-      signal: lifetime.signal,
-    }).catch(error => {
-      if (!lifetime.signal.aborted || error !== lifetime.signal.reason) throw error
-    })
-  }
+  /** 每次执行属于一个业务项。浏览器空闲不代表表格已停滚，发布前还需轮到当前项。 */
+  const run = task(async (control, key: TableItemWork['key']) => {
+    for (;;) {
+      await control.canContinue()
+      const pending = executions.get(key)
+      if (!pending || disposed || pending.execution.closed) return
+      if (moving || replan || selected?.key !== key) {
+        await (pending.turn ??= Promise.withResolvers<void>()).promise
+        continue
+      }
+      // canContinue 可以复用同一空闲片。已提交一格时另让出真实浏览器任务，给框架提交和原生输入一次机会。
+      if (untrack(selected.publish) === 'continue') {
+        await scheduler.yield()
+        continue
+      }
+      executions.delete(key)
+      window.delete(key)
+      selected = undefined
+      request()
+      return
+    }
+  })
 
-  /**
-   * 安排一次空闲补建机会；剩余预算太小时交还主线程。
-   */
-  function requestIdle() {
-    if (idle || lifetime.signal.aborted || !isVirtual()) return
-    idle = requestIdleCallback(deadline => {
-      idle = 0
-      /** 同一次空闲机会里，浏览器允许本表借用的时间。 */
-      const remaining = deadline.timeRemaining()
-      if (remaining < 0.3) return requestIdle()
-      /** 分片上限和此次空闲总上限从同一个时刻计起。 */
-      const now = performance.now()
-      sliceEnd = now + Math.min(1, remaining)
-      idleEnd = now + Math.min(3, remaining)
-      queueWork()
-    })
-  }
-
-  /**
-   * 一次只创建或回收一个单元。可见内容补齐后，回收和预建继续使用后台优先级。
-   */
-  function queueWork() {
-    if (queued || lifetime.signal.aborted || !isVirtual()) return
+  /** 合并一轮框架输入；窗口换向只取消已经退出的工作，交集任务保留原检查点。 */
+  function request() {
+    if (moving || disposed || queued) return
     queued = true
-    post(() => {
+    queueMicrotask(() => {
       queued = false
-      if (!isVirtual()) return
-      /** 补建结束即可降低优先级，仍有回收工作时保持后台推进。 */
-      const result = runOne()
-      if (result !== 'built') urgent = false
-      if (result !== 'settled') post(continueAfterCommit)
+      if (moving || disposed) return
+      untrack(() => {
+        if (replan) {
+          window = new Map(Array.from(planWindow(), item => [item.key, item]))
+          replan = false
+        }
+        let changed: (TableItemWork & { priority(): number }) | undefined
+        for (const group of dirty.values()) {
+          if (!changed || group.priority() < changed.priority()) changed = group
+          if (changed.priority() === 0) break
+        }
+        const next = window.values().next().value
+        selected = changed && (changed.priority() === 0 || (!next?.structure && (!next?.visible || changed.priority() === 1))) ? changed : next
+        for (const [key, pending] of executions) {
+          if (window.has(key) || dirty.has(key)) continue
+          executions.delete(key)
+          pending.execution.cancel()
+          pending.turn?.resolve()
+        }
+        if (!selected) return
+        const key = selected.key
+        const pending = executions.get(key)
+        if (pending) {
+          pending.turn?.resolve()
+          pending.turn = undefined
+        } else {
+          const execution = run(key)
+          executions.set(key, { execution })
+          void execution.error.then(error => { if (error !== undefined) throw error })
+        }
+      })
     })
   }
 
   /**
-   * 框架微任务提交之后再检查预算。紧急工作最多占用下一帧 2ms，空闲工作按 1ms 续片。
+   * 来源失效时，表头和业务行分别合并自己的待更新字段。一个任务唤醒该项的读端，普通表格仍同步读取。
+   * 表级顺序与布局在静止时整体交付；原生滚动期间所有层都保留已发布的值。
+   * 独立子组件自身创建的信号与事件仍属于其原作用域。
    */
-  function continueAfterCommit() {
-    /** 此时前一格的框架提交已计入本片用时。 */
-    const now = performance.now()
-    if (now < sliceEnd) return queueWork()
-    if (urgent) {
-      if (!nextFrame) nextFrame = requestAnimationFrame(() => {
-        nextFrame = 0
-        sliceEnd = performance.now() + 2
-        queueWork()
+  function publication(priority: () => number, prepare?: () => boolean) {
+    const owner = getOwner()
+    // 未发生需要延后交付的变化时，这一项无需建立唤醒信号。
+    let version: State<number> | undefined
+    let delivering = false
+    const group = {
+      key: Symbol('Table呈现'),
+      priority,
+      publish() {
+        dirty.delete(group.key)
+        if (prepare && !prepare()) return
+        delivering = true
+        version?.set(n => n + 1)
+        // 当前 Solid 微任务提交该行最新输入后，下一次外部变更再次申请执行。
+        queueMicrotask(() => { delivering = false })
+      },
+    }
+    onCleanup(() => { if (dirty.delete(group.key)) request() })
+    return function view<T>(read: () => T) {
+      // 将结果作为字段保存，避免 Solid 把作为内容来源交付的 State 当作异步 memo 自动同化。
+      const published = createMemo<{ value: T } | undefined>(previous => {
+        if (moving || (previous && !delivering && untrack(isVirtual) && untrack(priority) > 0)) {
+          version ??= runWithOwner(owner, () => createState(0, { ownedWrite: true }))
+          val(version)
+          dirty.set(group.key, group)
+          request()
+          return previous
+        }
+        const value = read()
+        return previous && Object.is(previous.value, value) ? previous : { value }
       })
-    } else if (now < idleEnd - 0.3) {
-      sliceEnd = Math.min(idleEnd, now + 1)
-      queueWork()
-    } else requestIdle()
+      return () => published()?.value as T
+    }
   }
 
   return {
-    requestIdle,
-    /**
-     * 首次越过预渲染边界时，从滚动采样时间 now 起留出 2ms 补建。后续通知不延长这次预算。
-     */
-    requestUrgent(now: number) {
-      if (urgent) return
-      urgent = true
-      sliceEnd = now + 2
-      queueWork()
+    invalidate() { replan = true; request() },
+    publication,
+    get moving() { return moving },
+    /** 首次实际位置变化后不再启动或发布下一项。 */
+    pause() { moving = true },
+    /** 最新窗口先与在途项对账，随后让仍有效的执行继续。 */
+    resume() {
+      moving = false
+      replan = true
+      request()
     },
-    /**
-     * 取消空闲机会、下一帧与待发任务，旧窗口不再接收发布。
-     */
+    /** 退出不等待停滚；放开等待的协程并取消未交付的工作。 */
     dispose() {
-      lifetime.abort()
-      cancelIdleCallback(idle)
-      cancelAnimationFrame(nextFrame)
+      disposed = true
+      for (const pending of executions.values()) {
+        pending.execution.cancel()
+        pending.turn?.resolve()
+      }
+      executions.clear()
+      dirty.clear()
     },
   }
 }
+

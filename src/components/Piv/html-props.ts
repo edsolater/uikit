@@ -1,7 +1,9 @@
 /**
- * 这个文件消费 Piv 的普通 HTML props。
- * class、style、事件、children 和 domRef 都有专用入口；这里保留的是原生 HTML 字段与 attr: / prop: 逃生口。
- * 同名 key 按声明顺序处理；普通值覆盖，显式合并和函数可读取前值。
+ * Piv 普通 HTML 字段的声明入口。
+ *
+ * 汇集当前各层声明的字段名，为每个字段建立自己的 DOM 绑定。class、style、事件等由专用入口接管。
+ *
+ * 更换声明可以增删字段。沿用同一份记录且字段名不变时，改一个字段的值只唤起该字段的绑定。
  */
 import { type JSX, val, type MayArraySource } from '@/foundation'
 import { mapArray } from '@/foundation'
@@ -25,6 +27,7 @@ type ReservedHTMLPropKey =
   | `on${string}`
   | `on:${string}`
 
+/** 当前标签可通过普通 HTML 声明写入的已知字段。 */
 type KnownHTMLPropKey<Tag extends PivTag> = Exclude<
   keyof JSX.IntrinsicElements[Tag],
   keyof JSX.IntrinsicAttributes | ReservedHTMLPropKey
@@ -47,31 +50,29 @@ export type HTMLPropsList<Tag extends PivTag = 'div'> = MayArraySource<
 >
 
 /**
- * 消费整合后的普通 HTML props，选择同名字段的最终值并维护 DOM 清理。
+ * 将动态声明列表接到元素。字段保留时沿用已有绑定，字段退出时释放其作用域。
  */
 export function consumeHTMLProps<Tag extends PivTag>(
   element: PivHTMLElement<Tag>,
   readHTMLPropsList: () => HTMLPropsList<Tag> | undefined,
 ) {
+  /**
+   * 取得按声明顺序排列的当前记录。单字段绑定可以在整份来源替换后读取新记录。
+   */
   const activeProps = createMemo(() => {
+    /** 只展开声明列表和各层记录，记录中的字段由各自绑定按需读取。 */
     const htmlPropsList = toArray(val(readHTMLPropsList()))
       .map(htmlProps => val(htmlProps))
       .filter(isTruthy)
     return htmlPropsList
   })
 
-  // 同 key 的监听随来源变化持续存在；字段退出时由原生列表作用域释放本轮绑定。
+  // 这里只观察字段名。若为筛选空值而读取 getter，改一个值也会唤起整组字段。
   mapArray(
     () => {
+      /** 多层声明可以含有同名字段，每个名字只建立一个绑定。 */
       const sources = activeProps()
-      return [...new Set(sources.flatMap(props => Object.keys(props)))].filter(
-        key =>
-          !isReservedHTMLPropKey(key) &&
-          sources.some(
-            (_, index) =>
-              sources[sources.length - index - 1][key] !== undefined,
-          ),
-      )
+      return [...new Set(sources.flatMap(props => Object.keys(props)))].filter(key => !isReservedHTMLPropKey(key))
     },
     key => {
       consumeHTMLProp(element, key, () =>
@@ -84,6 +85,9 @@ export function consumeHTMLProps<Tag extends PivTag>(
   )
 }
 
+/**
+ * 识别已有专用入口的字段，避免同一 DOM 状态被两处同时写入。
+ */
 function isReservedHTMLPropKey(key: string) {
   return (
     key === 'id' ||

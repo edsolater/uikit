@@ -34,22 +34,27 @@ export interface StableCellScope {
 }
 
 /**
- * 创建普通对象尺寸控制器；消费者订阅变化后读取对应分组的尺寸。
- * 组件卸载只解除观察，身份实际退出时由 retain 遗忘贡献。
+ * 汇集各格的实测和历史尺寸，结果变化时通过 onChange 通知布局读取。
+ * 需要暂停布局时，调用方用 isPaused 暂缓测量和历史发布，解除暂停后调用 resumeMeasurements。
+ * 格子卸载只解除观察；身份实际退出时由 retain 遗忘贡献。
  */
-export function createStableCellMemory(onChange: () => void = () => {}) {
+export function createStableCellMemory(onChange: () => void = () => {}, isPaused: () => boolean = () => false) {
   /** 当前布局的持久尺寸对象。 */
   let widthMemory: ReturnType<typeof getElementSizeMemory>
   /** 当前布局的高度记录。 */
   let heightMemory: ReturnType<typeof getElementSizeMemory>
   /** 防止旧作用域的异步历史覆盖新布局。 */
   let scopeRevision = 0
+  /** 滚动中到达的持久尺寸只在恢复后应用，并再次核对所属作用域。 */
+  let restoreHistory: (() => void) | undefined
   /** 当前作用域身份。 */
   let scope: StableCellScope | undefined
   /** 最新保留身份，异步历史到达时同样受其约束。 */
   let retained: { widths: Set<string>; heights: Set<string>; sources: Set<string> } | undefined
-  /** 等待合并测量的内容。 */
+  /** 需要重新测量自然内容的格子，暂停期间继续收集其变化。 */
   const dirty = new Set<HTMLElement>()
+  /** 外框或内容有变化、需要比较过渡起止尺寸的格子。其他格子无需读取外框。 */
+  const resized = new Set<HTMLElement>()
   /** 当前挂载内容及其布局身份。 */
   const entries = new Map<
     HTMLElement,
@@ -81,6 +86,7 @@ export function createStableCellMemory(onChange: () => void = () => {}) {
    */
   const measure = () => {
     frame = 0
+    if (isPaused()) return
     /** 自然测量同样分片，不让整批新内容一次占满动画帧。 */
     const started = performance.now()
     /** 首批字体样本本身也改变未知项估计，缓存贡献相同仍需发布。 */
@@ -173,6 +179,7 @@ export function createStableCellMemory(onChange: () => void = () => {}) {
             element instanceof HTMLElement &&
             (replaced || getComputedStyle(element).display.startsWith('inline')))
         if (!intrinsic) continue
+        /** 独立尺寸盒子实际占据的横向空间，供计算自然列宽。 */
         const boxWidth = element.getBoundingClientRect().width
         intrinsicBoxWidth = Math.max(intrinsicBoxWidth, boxWidth)
         if (replaced || $computedWidth instanceof CSSUnitValue) {
@@ -216,15 +223,19 @@ export function createStableCellMemory(onChange: () => void = () => {}) {
       schedule()
       return
     }
-    /** 同一次自然布局的全部空间先读取，再统一启动过渡。 */
-    const $sizeTransitions = [...entries.keys()].map(root => {
+    /** 先读完本批受影响外框的自然尺寸，再开始动画，避免读写交错改变其他格子的起点。 */
+    const $sizeTransitions = [...resized].map(root => {
+      /** 自然布局已经分配给这个格子的终点边框。 */
       const rect = root.getBoundingClientRect()
+      /** 动画结束后的宽高，也是下一次变化的起点。 */
       const $nextSize = { width: rect.width, height: rect.height }
       /** 先前已发布的空间。 */
       const $previousSize = $previousSizes.get(root)
       $previousSizes.set(root, $nextSize)
       return { root, $previousSize, $nextSize }
     })
+    resized.clear()
+    /** 仅校准动画结束后的基线时不再启动动画；期间有新内容变化时仍应过渡。 */
     const $shouldAnimateSize = !isUpdatingBaseline || hasPendingContentChange
     isUpdatingBaseline = false
     hasPendingContentChange = false
@@ -234,6 +245,7 @@ export function createStableCellMemory(onChange: () => void = () => {}) {
         $previousSize &&
         ($previousSize.width !== $nextSize.width || $previousSize.height !== $nextSize.height)
       ) {
+        /** 从前次可见尺寸过渡到当前自然布局，保留格子内容完整显示的终态。 */
         const animation = root.animate(
           [
             { width: String($previousSize.width) + 'px', height: String($previousSize.height) + 'px' },
@@ -242,12 +254,14 @@ export function createStableCellMemory(onChange: () => void = () => {}) {
           { duration: 160, easing: 'ease-out' },
         )
         animations.set(root, animation)
-        /** 所有格子回到自然布局后再合并观察结果。 */
+        /**
+         * 记录这一个格子的动画终态，等本批动画都结束后再测量自然尺寸。
+         */
         const complete = () => {
           animations.delete(root)
+          if (entries.has(root)) dirty.add(root)
           if (!animations.size) {
             isUpdatingBaseline = true
-            for (const element of entries.keys()) dirty.add(element)
             schedule()
           }
         }
@@ -261,7 +275,7 @@ export function createStableCellMemory(onChange: () => void = () => {}) {
    * 合并当前观察波，实际测量留到下一帧。
    */
   const schedule = () => {
-    if (!disposed && !frame && !animations.size) frame = requestAnimationFrame(measure)
+    if (!disposed && !frame && !animations.size && !isPaused()) frame = requestAnimationFrame(measure)
   }
 
   /**
@@ -270,7 +284,9 @@ export function createStableCellMemory(onChange: () => void = () => {}) {
   const observer = new ResizeObserver(records => {
     for (const record of records) {
       /** 当前通知所属的 StableCell 根。 */
-      const root = roots.get(record.target)!
+      const root = roots.get(record.target)
+      if (!root) continue
+      if (record.target === root) resized.add(root)
       dirty.add(root)
     }
     schedule()
@@ -280,19 +296,32 @@ export function createStableCellMemory(onChange: () => void = () => {}) {
    * 真实 DOM 退出时解除全部观察，不让离开的节点继续进入自然测量。
    */
   const release = (root: HTMLElement) => {
+    /** 此格的观察范围只有根和自然内容，离开视口时可以直接解除这两项。 */
+    const entry = entries.get(root)
+    if (!entry) return
     animations.get(root)?.cancel()
-    entries.get(root)?.contentObserver.disconnect()
+    entry.contentObserver.disconnect()
     entries.delete(root)
     dirty.delete(root)
-    for (const [element, owner] of roots)
-      if (owner === root) {
-        observer.unobserve(element)
-        roots.delete(element)
-      }
+    resized.delete(root)
+    for (const element of [root, entry.content]) {
+      observer.unobserve(element)
+      roots.delete(element)
+    }
   }
 
   return {
     release,
+    /**
+     * 调用方解除暂停后，交付当前作用域等待恢复的历史尺寸，并安排测量暂停期间有变化的格子。
+     */
+    resumeMeasurements() {
+      /** 这次恢复会消费待发布的历史记录。 */
+      const restore = restoreHistory
+      restoreHistory = undefined
+      restore?.()
+      if (dirty.size || resized.size) schedule()
+    },
     /** 首批真实样本是否已建立，冷启动不据 1px 种子扩建全表。 */
     get measured() {
       return $initialWidth > 1
@@ -308,28 +337,37 @@ export function createStableCellMemory(onChange: () => void = () => {}) {
       widthMemory = getElementSizeMemory(next.width)
       heightMemory = getElementSizeMemory(next.height)
       void Promise.all([widthMemory.loaded, heightMemory.loaded]).then(([widths, heights]) => {
-        if (revision !== scopeRevision) return
-        widthMemory.restore(
-          widths &&
-            Object.fromEntries(
-              Object.entries(widths).filter(([identity]) => {
-                /** 历史贡献的宽度分组和来源。 */
-                const [key, source] = JSON.parse(identity) as string[]
-                return !retained || (retained.widths.has(key) && retained.sources.has(source))
-              }),
-            ),
-        )
-        heightMemory.restore(
-          heights &&
-            Object.fromEntries(
-              Object.entries(heights).filter(([identity]) => {
-                /** 历史贡献的高度和宽度条件。 */
-                const [key, widthKey] = JSON.parse(identity) as string[]
-                return !retained || (retained.heights.has(key) && retained.widths.has(widthKey))
-              }),
-            ),
-        )
-        onChange()
+        // 旧作用域的冷读取可能晚于当前作用域的缓存命中，不能覆盖已等待恢复的当前结果。
+        if (disposed || revision !== scopeRevision) return
+        /**
+         * 交付属于当前布局的历史贡献。接收后等待恢复的这段时间里仍可能切换作用域，交付时须再次核对。
+         */
+        function applyHistory() {
+          if (disposed || revision !== scopeRevision) return
+          widthMemory.restore(
+            widths &&
+              Object.fromEntries(
+                Object.entries(widths).filter(([identity]) => {
+                  /** 历史贡献的宽度分组和来源。 */
+                  const [key, source] = JSON.parse(identity) as string[]
+                  return !retained || (retained.widths.has(key) && retained.sources.has(source))
+                }),
+              ),
+          )
+          heightMemory.restore(
+            heights &&
+              Object.fromEntries(
+                Object.entries(heights).filter(([identity]) => {
+                  /** 历史贡献的高度和宽度条件。 */
+                  const [key, widthKey] = JSON.parse(identity) as string[]
+                  return !retained || (retained.heights.has(key) && retained.widths.has(widthKey))
+                }),
+              ),
+          )
+          onChange()
+        }
+        if (isPaused()) restoreHistory = applyHistory
+        else applyHistory()
       })
       for (const root of entries.keys()) dirty.add(root)
       schedule()
@@ -423,6 +461,8 @@ export function createStableCellMemory(onChange: () => void = () => {}) {
       const contentObserver = new MutationObserver(() => {
         if (animations.size || isUpdatingBaseline) hasPendingContentChange = true
         dirty.add(root)
+        // 内容变动可能先于外框的 ResizeObserver 通知，过渡仍从本帧的真实起点开始。
+        resized.add(root)
         schedule()
       })
       entries.set(root, { content, identity, contentObserver })
@@ -431,6 +471,7 @@ export function createStableCellMemory(onChange: () => void = () => {}) {
         attributeFilter: ['width', 'height', 'style', 'class'],
       })
       if (root.isConnected && !$previousSizes.has(root)) {
+        /** 首次观察从已显示的实际外框开始，下一次尺寸变化才有正确的动画起点。 */
         const rect = root.getBoundingClientRect()
         $previousSizes.set(root, { width: rect.width, height: rect.height })
       }
@@ -448,6 +489,7 @@ export function createStableCellMemory(onChange: () => void = () => {}) {
     dispose() {
       disposed = true
       scopeRevision++
+      restoreHistory = undefined
       cancelAnimationFrame(frame)
       observer.disconnect()
       for (const { contentObserver } of entries.values()) contentObserver.disconnect()
@@ -455,6 +497,7 @@ export function createStableCellMemory(onChange: () => void = () => {}) {
       entries.clear()
       roots.clear()
       dirty.clear()
+      resized.clear()
     },
   }
 }

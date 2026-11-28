@@ -149,6 +149,10 @@ interface TableWindowStyleConfig {
 
 /** 根选择器只匹配当前 Table，不穿透嵌套表格。 */
 const address = '.' + componentName
+/** 正文格选择器。 */
+const bodyCell = address + ' > .Table-grid > .Table-body > .Table-row > .Table-cell'
+/** 表头格选择器。 */
+const headCell = address + ' > .Table-grid > .Table-header > .Table-header-cell'
 /** 表头和首列蒙层的实例颜色来源。 */
 const tableSurfaceColor = token(surfaceColorTheme, { name: 'table-surface-color', address })
 /** 完整列轨道。 */
@@ -167,10 +171,13 @@ export const tableColumnWidth = token('auto', { name: 'table-column-width', addr
 export const tableColumnMinWidth = token('auto', { name: 'table-column-min-width', address })
 /** 强度数值。 */
 export const tableCellIntensity = token(0, { name: 'table-cell-intensity', address })
-/** 单格完整列号。 */
-const cellColumn = token(1, { name: 'table-cell-column', address })
-/** 单格完整行号。 */
-const cellRow = token(1, { name: 'table-cell-row', address })
+/** Grid 直接采用格子已有的无障碍绝对列号；显式单格覆盖仍优先。 */
+const cellColumn = token('attr(aria-colindex type(<integer>), 1)', { name: 'table-cell-column', address: headCell + ',' + bodyCell })
+/** 行公布一次绝对位置，正文格继承该行的轨道号。 */
+const cellRow = token('attr(aria-rowindex type(<integer>), 1)', {
+  name: 'table-cell-row',
+  address: address + ' > .Table-grid > .Table-header, ' + address + ' > .Table-grid > .Table-body > .Table-row',
+})
 /** 滚动宿主上限。 */
 const maxHeight = token('none', { name: 'table-max-height', address })
 /** 表头固定开关。 */
@@ -305,10 +312,6 @@ export const tableWindowStyleConfig = {
   $rows: value => tableRows.set(value),
 } satisfies StyleConfig<TableWindowStyleConfig>
 
-/** 正文格选择器。 */
-const bodyCell = address + ' > .Table-grid > .Table-body > .Table-row > .Table-cell'
-/** 表头格选择器。 */
-const headCell = address + ' > .Table-grid > .Table-header > .Table-header-cell'
 /** 第一列按完整列身份判定，与挂载顺序无关。 */
 const firstColumn = stateCondition('&[aria-colindex="1"]')
 /** 强度状态。 */

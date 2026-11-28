@@ -3,7 +3,7 @@
  *
  * 连接内容、普通对象尺寸记忆与空间变化，独立于具体行列布局。
  *
- * Table 和其他消费者通过相同控制器取得占位尺寸。
+ * 独立实例在内容就绪前使用本地占位；Table 等共享布局汇集各格实测后统一分配空间。
  */
 import { createEffect, createState, onCleanup, state, untrack, val } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
@@ -29,9 +29,7 @@ export const StableCell: KitComponent<{ props: StableCellProps; controller: Stab
     $styleConfig: stableCellStyleConfig,
   },
   (props, { name }) => {
-    /**
-     * 本实例创建的独立记录器；共享模式不额外创建。
-     */
+    /** 调用方提供的记录器。共享布局从这里读取多个格子的测量结果，统一分配空间。 */
     const sharedMemory = untrack(() => props.memory)
     /** 独立实例对尺寸结果的订阅版本。 */
     const revision = sharedMemory ? undefined : createState(0, { ownedWrite: true })
@@ -47,10 +45,13 @@ export const StableCell: KitComponent<{ props: StableCellProps; controller: Stab
         ? props.identity
         : { ...props.identity, heightKey: props.identity.heightKey ?? props.identity.source },
     )
-    /** 独立实例消费记忆和估计结果，不要求外部布局才能形成占位。 */
-    const $placeholderSizeStyle = bindStyleConfig(stableCellSizeStyleConfig, {
+    /** 独立使用时，内容就绪前以记忆或估计占位。共享模式由外部布局分配空间，每格只交付实测。 */
+    const $placeholderSizeStyle = sharedMemory ? undefined : bindStyleConfig(stableCellSizeStyleConfig, {
+      /**
+       * 等待内容期间，只为调用方没有指定的维度提供占位值。
+       */
       get $styleConfig() {
-        if (sharedMemory || (val(props.ready) ?? true)) return undefined
+        if (val(props.ready) ?? true) return undefined
         val(revision)
         /** 同一次尺寸读取使用当前身份的一对键。 */
         const { widthKey, heightKey } = val(identity)
@@ -81,7 +82,7 @@ export const StableCell: KitComponent<{ props: StableCellProps; controller: Stab
     })
     return (
       <Piv
-        shadowProps={[props, $placeholderSizeStyle]}
+        shadowProps={$placeholderSizeStyle ? [props, $placeholderSizeStyle] : props}
         class={name}
         domRef={element => {
           root.set(element)

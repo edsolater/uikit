@@ -104,3 +104,20 @@ test('美元配置入口聚合同名字段并排除自身容器', () => {
   expect('$styleConfig' in props).toBe(true)
   expect(Reflect.get(props.$styleConfig, '$styleConfig')).toBeUndefined()
 })
+
+test('只消费指定快捷字段并保留显式配置的可枚举符号', () => {
+  const material = Symbol('材料')
+  let unrelatedReads = 0
+  const input = {
+    $gap: '8px',
+    get $color() { unrelatedReads++; return 'red' },
+    $styleConfig: { [material]: '表面' },
+  }
+  const props = parseStyleConfigProps(input)
+  const config = props.$styleConfig
+  expect(Reflect.get(config, '$gap')).toBe('8px')
+  expect(config[material]).toBe('表面')
+  expect(unrelatedReads).toBe(0)
+  expect(Reflect.get(config, '$color')).toBe('red')
+  expect(unrelatedReads).toBe(1)
+})
