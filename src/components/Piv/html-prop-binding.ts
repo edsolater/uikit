@@ -126,7 +126,7 @@ function readHTMLPropAtom(
   records: HTMLPropRecords,
   key: string,
 ): HTMLPropPrimitive | typeof undeclared {
-  /** 遇到需要前值的变换时，按最终应用顺序保留相应声明。 */
+  /** 遇到需要前值的变换时，按发现顺序收集相应声明。 */
   const values: HTMLPropAtomValue[] = []
   /** 至少一个来源仍接管此字段，最终值即使为空也要交付 DOM。 */
   let declared = false
@@ -147,7 +147,7 @@ function readHTMLPropAtom(
     for (let itemIndex = items.length - 1; itemIndex >= 0; itemIndex--) {
       /** 本项可能提供起始值，也可能在前值上继续计算。 */
       const item = val(items[itemIndex])
-      values.unshift(item)
+      values.push(item)
       if (!isFunction(item) && !(isObject(item) && 'mergable' in item)) {
         replaced = true
         break
@@ -155,11 +155,11 @@ function readHTMLPropAtom(
     }
     if (replaced) break
   }
-  /** 每项的结果作为下一项变换的前值。 */
+  /** 逆序收集后倒序应用，保留声明顺序并避免逐项搬移已收集的变换。 */
   let activePrimitive: HTMLPropPrimitive
 
-  for (const htmlValue of values) {
-    activePrimitive = parseHTMLPropertyValue(htmlValue, activePrimitive)
+  for (let index = values.length - 1; index >= 0; index--) {
+    activePrimitive = parseHTMLPropertyValue(values[index], activePrimitive)
   }
 
   return declared ? activePrimitive : undeclared

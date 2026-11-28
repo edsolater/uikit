@@ -154,7 +154,7 @@ function createDodeElement<Tag extends PivTag>(
         consumeStyle(element, () =>
           styleSources
             ? styleSources.flatMap(source => toArray(val(source.style)))
-            : toArray(val(props.style)),
+            : props.style,
         )
         break
       case 'on':
@@ -173,7 +173,7 @@ function createDodeElement<Tag extends PivTag>(
         consumeHTMLProps<Tag>(element, () =>
           htmlPropSources
             ? htmlPropSources.flatMap(source => toArray(val(source.htmlProps)))
-            : toArray(val(props.htmlProps)),
+            : props.htmlProps,
         )
         break
       case 'domRef':

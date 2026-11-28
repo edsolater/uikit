@@ -6,6 +6,7 @@ import {
   isArray,
   isCallable,
   isString,
+  notUndefined,
   toArray,
   type MayArray,
 } from '@edsolater/fnkit'
@@ -89,7 +90,7 @@ export function toEventListenersList(
   ) {
     return [eventListeners]
   } else {
-    return toArray(eventListeners)
+    return toArray(eventListeners).filter(notUndefined)
   }
 }
 
@@ -116,7 +117,7 @@ export function toSingleListenerDiscriptorPairs(
 ): EventListenerDiscriptorPair[] {
   if (Array.isArray(eventListener)) {
     const [event, discriptorsOrCallbacks] = eventListener
-    return toArray(discriptorsOrCallbacks).map(v => [event, toBaseListenerDiscriptor(v)])
+    return toArray(discriptorsOrCallbacks).filter(notUndefined).map(v => [event, toBaseListenerDiscriptor(v)])
   } else if (isEventListenerDiscriptor(eventListener)) {
     return [[eventListener.event, eventListener]]
   } else {
