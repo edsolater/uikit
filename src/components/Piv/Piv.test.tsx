@@ -1409,3 +1409,35 @@ test('label 的根投射保持响应，只合并首轮已声明的原生属性',
   expect(second.getAttribute('title')).toBe('更新标题')
   dispose()
 })
+
+test('名称的空字符串保留声明，显式原生名称覆盖时不提前读取默认名称', () => {
+  const host = document.createElement('main')
+  const label = vi.fn(() => '默认名称')
+  const props: PivProps = { get label() { return label() }, htmlProps: { 'aria-label': '显式名称' } }
+  const dispose = render(() => <>
+    {Piv(props)}
+    <Piv label="" />
+    <Piv label={['', undefined]} />
+    <Piv label={[undefined]} />
+  </>, host)
+  try {
+    const [explicit, scalar, list, absent] = Array.from(host.children)
+    expect(explicit.getAttribute('aria-label')).toBe('显式名称')
+    expect(label).not.toHaveBeenCalled()
+    expect(scalar.getAttribute('aria-label')).toBe('')
+    expect(list.getAttribute('aria-label')).toBe('')
+    expect(absent.hasAttribute('aria-label')).toBe(false)
+  } finally { dispose() }
+})
+
+test('单个 Promise 名称完成后交付原生属性', async () => {
+  const host = document.createElement('main')
+  const label = Promise.resolve('异步名称')
+  const dispose = render(() => <Piv label={label} />, host)
+  try {
+    await expect.poll(() => {
+      flush()
+      return host.firstElementChild?.getAttribute('aria-label')
+    }).toBe('异步名称')
+  } finally { dispose() }
+})

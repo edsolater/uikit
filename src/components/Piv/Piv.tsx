@@ -45,6 +45,9 @@ export function Piv<Tag extends PivSupportedElementTag = 'div'>(
 
   /** 实例名称提供默认 aria-label，初次纳入终端 Props 的 htmlProps 可覆盖该名称。 */
   const hasDeclaredHTMLProps = untrack(() => 'htmlProps' in terminalProps)
+  /** 固定投射记录随实例复用，名称仍在实际消费时读取，显式 HTML 声明排在它后面。 */
+  const labelProps: HTMLPropsRecord<Tag> = {}
+  labelProps['aria-label'] = () => resolvePivLabel(terminalProps.label)
   /**
    * 对外只呈现原生声明字段，label 投射到 htmlProps，不直接交给 Dode。
    * 构造这个视图时不读取字段 Source。Dode 消费 htmlProps 时才通过 getter 取值，异步等待归该绑定。
@@ -54,9 +57,6 @@ export function Piv<Tag extends PivSupportedElementTag = 'div'>(
     get(_, key) {
       if (key === 'label') return undefined
       if (key !== 'htmlProps') return Reflect.get(terminalProps, key)
-      /** 实例名称只提供默认值，显式 HTML 声明排在它后面。 */
-      const labelProps: HTMLPropsRecord<Tag> = {}
-      labelProps['aria-label'] = () => resolvePivLabel(terminalProps.label)
       return hasDeclaredHTMLProps
         ? [labelProps, ...toArray(val(terminalProps.htmlProps))]
         : labelProps

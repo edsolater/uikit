@@ -72,7 +72,11 @@ export function consumeHTMLProps<Tag extends PivTag>(
     () => {
       /** 多层声明可以含有同名字段，每个名字只建立一个绑定。 */
       const sources = activeProps()
-      return [...new Set(sources.flatMap(props => Object.keys(props)))].filter(key => !isReservedHTMLPropKey(key))
+      const keys = new Set<string>()
+      for (const props of sources) {
+        for (const key of Object.keys(props)) keys.add(key)
+      }
+      return [...keys].filter(key => !isReservedHTMLPropKey(key))
     },
     key => {
       consumeHTMLProp(element, key, activeProps)

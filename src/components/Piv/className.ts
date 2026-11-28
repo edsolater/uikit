@@ -74,7 +74,7 @@ function resolveClassTokens(classAtom: ClassNameAtom | undefined): string[] {
  * 单个 class 声明里允许空白分隔的多个 token。
  */
 function splitClassTokens(className: string) {
-  return className.trim().split(/\s+/).filter(Boolean)
+  return className.match(/\S+/g) ?? []
 }
 
 /**
