@@ -63,7 +63,7 @@ export function prepareComponentProps<
 
   // 先接回处理后的 shadowProps/is，使 Controller 的修改也能参与合并。
   const finalProps = propsController?.props ?? normalizedProps
-  declarations.connectSupplementalProps(finalProps)
+  if (propsController) declarations.connectSupplementalProps(finalProps)
   // 包装核心读取，在之后取字段时登记使用，供后续组件接收尚未使用的声明。
   const props = declarations.markUsedOnRead(finalProps)
   if (options.$styleConfig) declarations.claim('$styleConfig')

@@ -10,7 +10,9 @@ import { Piv } from '../../Piv/Piv'
 import type { HTMLPropsRecord } from '../../Piv/html-props'
 import { kit, type KitComponent, type KitProps, type KitController } from '../../tools/kit'
 import { bindStyleConfig } from '../../tools/styleConfig'
-import { clickable } from '../../plugins/kits/clickable/clickable'
+import { clickFromKeyboard } from '../../plugins/kits/clickable/clickable'
+import { createInactivePlugin } from '../../plugins/tools/createInactivePlugin'
+import type { EventCallback } from '../../Piv/on/event-listeners'
 import type { JSXable } from '../../tools/toJSX'
 import {
   tablePropDefinition,
@@ -58,6 +60,31 @@ type TableHeaderController = KitController<{ props: TableHeaderProps; propDefini
 /** 内部正文格控制字段由统一 Kit 协议生成。 */
 type TableCellController = KitController<{ props: TableCellProps; propDefinition: typeof tableCellPropDefinition }>
 
+/**
+ * 正文格只需要鼠标与键盘激活，不创建 hover／focus／pressed 状态或等待 DOM 的任务。
+ * 声明保留 Plugin 层的优先级；选择资格变化只启停监听和 tabIndex，不改变输入结构。
+ */
+const selectableCell = createInactivePlugin<{
+  selectable: Source<boolean | undefined>
+  onSelect(): void
+}, {}>({
+  name: 'tableCellSelection',
+  pluginCore({ pluginOptions: options, addProps }) {
+    const onKeyUp: EventCallback<'keyup'> = sample => {
+      if (val(options.selectable)) clickFromKeyboard(sample)
+    }
+    const activation = {
+      click: () => { if (val(options.selectable)) options.onSelect() },
+      keyup: onKeyUp,
+    }
+    addProps({
+      htmlProps: { get tabIndex() { return val(options.selectable) ? 0 : undefined } },
+      get on() { return val(options.selectable) ? activation : [] },
+    })
+    return {}
+  },
+})
+
 /** 表头格拥有列头语义与自身 Token 覆盖，保持在 Table 文件内部。 */
 const TableHeader: KitComponent<{ props: TableHeaderProps; controller: TableHeaderController }> = kit(
   {
@@ -82,12 +109,12 @@ const TableCell: KitComponent<{ props: TableCellProps; controller: TableCellCont
     $styleConfig: tableCellStyleConfig,
   },
   (props, { name }) => {
-    const cellClickable = clickable({ onClick: () => props.onSelect?.() })
+    const selection = selectableCell({ selectable: props.selectable, onSelect: () => props.onSelect?.() })
     return (
       <StableCell
         shadowProps={omitProps(props, '$styleConfig')}
         class={name}
-        is={val(props.selectable) ? cellClickable : undefined}
+        is={selection}
         htmlProps={{ role: 'cell' }}
       >
         {props.children}

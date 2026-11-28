@@ -14,6 +14,8 @@ import { Heading } from '../../Heading/Heading'
 
 export function AppearanceAndStateExample() {
   const [button, receiveButton] = createRef<ButtonController>()
+  /** 由组件业务能力控制 loading 的实例。 */
+  const [statusButton, receiveStatusButton] = createRef<ButtonController>()
   const [buttonElement, receiveButtonElement] =
     createDomRef<HTMLButtonElement>()
   return (
@@ -31,26 +33,27 @@ export function AppearanceAndStateExample() {
           </Text>
 
           <div class="button-row">
-            <Button ref={receiveButton} domRef={receiveButtonElement}>
-              被控制的按钮
+            <Button ref={receiveStatusButton}>业务状态按钮</Button>
+            <Button loading={false} ref={receiveButton} domRef={receiveButtonElement}>
+              输入受控的按钮
             </Button>
             <Button
               onClick={() => {
-                button.props?.loading.set(true)
+                button.props?.loading?.set(true)
               }}
             >
               通过输入干预加载
             </Button>
             <Button
               onClick={() => {
-                button.setStatus?.('loading', true)
+                statusButton.setStatus?.('loading', true)
               }}
             >
               通过按钮能力加载
             </Button>
             <Button
               onClick={() => {
-                button.setStatus?.('loading', false)
+                statusButton.setStatus?.('loading', false)
               }}
             >
               通过按钮能力结束加载
@@ -58,14 +61,14 @@ export function AppearanceAndStateExample() {
             <Button onClick={() => buttonElement.focus?.()}>聚焦此按钮</Button>
             <Button
               onClick={() => {
-                Button.controllers.props.loading.set(true)
+                Button.controllers.props.loading.forEach(field => field?.set(true))
               }}
             >
               已接入控制的按钮加载
             </Button>
             <Button
               onClick={() => {
-                Button.controllers.props.loading.set(false)
+                Button.controllers.props.loading.forEach(field => field?.set(false))
               }}
             >
               结束已接入按钮加载

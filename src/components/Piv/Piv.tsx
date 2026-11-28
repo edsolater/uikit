@@ -7,12 +7,13 @@
  */
 import { toArray, type MayArray } from '@edsolater/fnkit'
 import { val, type JSX, type MayArraySource } from '@/foundation'
-import { createComponent } from '@/foundation'
+import { createComponent, untrack } from '@/foundation'
 import { resolvePivLabel } from './label'
 import type { HTMLPropsRecord } from './html-props'
+import { readTerminalProps } from '../tools/propsDeclaration/shadowProps'
 import { Dode, type DodeDOMProps } from './Dode'
 import type { PivSupportedElementTag, PivTag } from './domMap'
-import { mergePivProps, type ShadowProps } from './plugin/mergePivProps'
+import { pivPropAccumulation, type ShadowProps } from './plugin/mergePivProps'
 import type { PluginInput } from '../plugins/tools/createInactivePlugin'
 
 /** 组合底层原生输入与本层实例名称、声明来源和附加能力。 */
@@ -38,34 +39,28 @@ export interface PivProps<
 export function Piv<Tag extends PivSupportedElementTag = 'div'>(
   props: PivProps<Tag>,
 ): JSX.Element {
-  const merged = mergePivProps(props)
+  /** 直接输入沿用原对象；有补充来源时，终端按本元素的身份消费它们。 */
+  const terminalProps = readTerminalProps(props, pivPropAccumulation)
+  if (!untrack(() => 'label' in terminalProps)) return createComponent(Dode, terminalProps)
+
+  /** 实例名称提供默认 aria-label，初次纳入终端 Props 的 htmlProps 可覆盖该名称。 */
+  const hasDeclaredHTMLProps = untrack(() => 'htmlProps' in terminalProps)
   /**
    * 对外只呈现原生声明字段，label 投射到 htmlProps，不直接交给 Dode。
-   * 此处不读取 Source，异步等待仍由原生字段的终端消费作用域接续。
+   * 构造这个视图时不读取字段 Source。Dode 消费 htmlProps 时才通过 getter 取值，异步等待归该绑定。
    */
-  const hasProperty = (key: PropertyKey) =>
-    key !== 'label' &&
-    (key in merged || (key === 'htmlProps' && 'label' in merged))
-  const nativeProps = new Proxy(merged, {
-    get(target, key) {
+  const nativeProps = new Proxy({} as PivProps<Tag>, {
+    has: (_, key) => key !== 'label' && (key === 'htmlProps' || key in terminalProps),
+    get(_, key) {
       if (key === 'label') return undefined
-      // 没有 label 时原样转交，空值与列表交给既有 HTML 消费者归一。
-      if (key !== 'htmlProps' || !('label' in target))
-        return Reflect.get(target, key)
+      if (key !== 'htmlProps') return Reflect.get(terminalProps, key)
+      /** 实例名称只提供默认值，显式 HTML 声明排在它后面。 */
       const labelProps: HTMLPropsRecord<Tag> = {}
-      labelProps['aria-label'] = () => resolvePivLabel(target.label)
-      return [labelProps, ...toArray(val(target.htmlProps))]
+      labelProps['aria-label'] = () => resolvePivLabel(terminalProps.label)
+      return hasDeclaredHTMLProps
+        ? [labelProps, ...toArray(val(terminalProps.htmlProps))]
+        : labelProps
     },
-    has: (_, key) => hasProperty(key),
-    ownKeys: target => [
-      ...new Set(
-        Reflect.ownKeys(target).map(key =>
-          key === 'label' ? 'htmlProps' : key,
-        ),
-      ),
-    ],
-    getOwnPropertyDescriptor: (_, key) =>
-      hasProperty(key) ? { enumerable: true, configurable: true } : undefined,
   })
   return createComponent(Dode, nativeProps)
 }

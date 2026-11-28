@@ -1,0 +1,5680 @@
+{
+  "baseline": {
+    "report": "analysis/2026-11-28_14-41-38_PivAttribution.json",
+    "source": {
+      "commit": "3cda4be4e08d0ae2f7502d964305bffe649c74e2",
+      "workingTreeDirty": false,
+      "changes": [],
+      "hashes": {
+        "src/components/Piv/Piv.tsx": "0a28d26358c4e501011943b2b689b4b867e1617d4e2613b7615e0441de81f7bb",
+        "src/components/Piv/Dode.tsx": "27c94b1f013dbc484af8792a5a49d24b391d30190dd357df51e6f30bf3044d23",
+        "src/components/Piv/html-props.ts": "c2f1ff6efb9b43a7865518cb88910621c78d9f472198d299e5f92edf389a4fd8",
+        "src/components/Piv/html-prop-binding.ts": "cba06a21a0386e6927728e4dd0a3ed21e5ef47fc681981b4bd1c0c6bd715cd0e",
+        "src/components/Piv/style-binding.ts": "251fa8a212cfbade65d2d31e62144de9052384c6bf883b3c95b72e91b8a980fb",
+        "src/components/Piv/plugin/mergePivProps.ts": "33410936002043581c09062cfe02fadeb1aa47f614f788cc5c0340f695238064",
+        "tests/performance/piv/attribution.tsx": "20c3d8a7a992a4d5b50ee6346285a265b6fbac784c7ad32603e39e6fc184b8e3",
+        "tests/performance/piv/attribution-run.ts": "0acf414157a00e2c7b0110c652f766a9992763d5dbe9aa19c3682f2e6cd30d88"
+      }
+    },
+    "artifacts": "agents/run/piv-attribution/2026-11-28T06-41-35.108Z"
+  },
+  "environment": {
+    "bun": "1.4.5",
+    "runtimeExecutable": "C:\\Users\\edsol\\.bun\\bin\\bun.exe",
+    "browser": "158.0.4370.33",
+    "browserMode": "headless",
+    "buildMode": "production",
+    "cpu": "AMD Ryzen 9 9950X3D 16-Core Processor          ",
+    "viewport": [
+      1280,
+      720
+    ],
+    "deviceScaleFactor": 1
+  },
+  "method": {
+    "nodesPerBatch": 1000,
+    "rounds": 5,
+    "combinations": 18,
+    "versions": [
+      "baseline",
+      "current"
+    ],
+    "warmupRounds": 1,
+    "order": "同页层级轮换起点，两版本每轮AB/BA交替",
+    "stylesheetHash": "d8c18f659c018d270a866e53c816f4d4a59055a3ea815d12c7ae56113f1f82b7",
+    "timing": "每阶段JS操作加flush；来源、数据和宿主创建以及DOM断言均在计时外，不含布局/绘制",
+    "equivalence": "匹配本次静态字段与选定更新/clear回退序列，不实现Piv完整声明或Plugin契约。低层也清理本次接管字段和子内容。",
+    "interpretation": "逐场景/阶段观察边界，不把耗时差相加为必要成本分摊，原生是命令式操作下限。"
+  },
+  "correctness": {
+    "status": "passed",
+    "completedSamples": 180,
+    "expectedSamples": 180,
+    "failures": []
+  },
+  "performance": {
+    "acceptance": "unassessed",
+    "reason": "用于归因定位，没有统一毫秒阈值。"
+  },
+  "artifacts": "agents/run/piv-attribution/2026-11-28T07-01-10.776Z",
+  "samples": [
+    {
+      "round": 0,
+      "version": "baseline",
+      "layer": "native",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 0.2999999523162842,
+        "dispose": 0.10000002384185791
+      }
+    },
+    {
+      "round": 0,
+      "version": "current",
+      "layer": "native",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 0.19999998807907104,
+        "dispose": 0.09999996423721313
+      }
+    },
+    {
+      "round": 0,
+      "version": "baseline",
+      "layer": "solid-signal",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 0.30000001192092896,
+        "dispose": 0.10000002384185791
+      }
+    },
+    {
+      "round": 0,
+      "version": "current",
+      "layer": "solid-signal",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 0.2999999523162842,
+        "dispose": 0
+      }
+    },
+    {
+      "round": 0,
+      "version": "baseline",
+      "layer": "dode",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 1.300000011920929,
+        "dispose": 0.30000001192092896
+      }
+    },
+    {
+      "round": 0,
+      "version": "current",
+      "layer": "dode",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 0.40000003576278687,
+        "dispose": 0.10000002384185791
+      }
+    },
+    {
+      "round": 0,
+      "version": "baseline",
+      "layer": "piv",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 3.699999988079071,
+        "dispose": 0.19999998807907104
+      }
+    },
+    {
+      "round": 0,
+      "version": "current",
+      "layer": "piv",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 0.3999999761581421,
+        "dispose": 0
+      }
+    },
+    {
+      "round": 1,
+      "version": "current",
+      "layer": "solid-signal",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 0.2999999523162842,
+        "dispose": 0.09999996423721313
+      }
+    },
+    {
+      "round": 1,
+      "version": "baseline",
+      "layer": "solid-signal",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 0.30000001192092896,
+        "dispose": 0.09999996423721313
+      }
+    },
+    {
+      "round": 1,
+      "version": "current",
+      "layer": "dode",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 0.6000000238418579,
+        "dispose": 0
+      }
+    },
+    {
+      "round": 1,
+      "version": "baseline",
+      "layer": "dode",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 0.9000000357627869,
+        "dispose": 0.19999998807907104
+      }
+    },
+    {
+      "round": 1,
+      "version": "current",
+      "layer": "piv",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 0.5,
+        "dispose": 0.10000002384185791
+      }
+    },
+    {
+      "round": 1,
+      "version": "baseline",
+      "layer": "piv",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 6,
+        "dispose": 0.19999998807907104
+      }
+    },
+    {
+      "round": 1,
+      "version": "current",
+      "layer": "native",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 0.30000001192092896,
+        "dispose": 0.10000002384185791
+      }
+    },
+    {
+      "round": 1,
+      "version": "baseline",
+      "layer": "native",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 0.30000001192092896,
+        "dispose": 0
+      }
+    },
+    {
+      "round": 2,
+      "version": "baseline",
+      "layer": "dode",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 0.8999999761581421,
+        "dispose": 0.19999998807907104
+      }
+    },
+    {
+      "round": 2,
+      "version": "current",
+      "layer": "dode",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 0.5999999642372131,
+        "dispose": 0
+      }
+    },
+    {
+      "round": 2,
+      "version": "baseline",
+      "layer": "piv",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 4.799999952316284,
+        "dispose": 0.19999998807907104
+      }
+    },
+    {
+      "round": 2,
+      "version": "current",
+      "layer": "piv",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 0.3999999761581421,
+        "dispose": 0.09999996423721313
+      }
+    },
+    {
+      "round": 2,
+      "version": "baseline",
+      "layer": "native",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 0.19999998807907104,
+        "dispose": 0
+      }
+    },
+    {
+      "round": 2,
+      "version": "current",
+      "layer": "native",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 0.19999998807907104,
+        "dispose": 0.10000002384185791
+      }
+    },
+    {
+      "round": 2,
+      "version": "baseline",
+      "layer": "solid-signal",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 0.30000001192092896,
+        "dispose": 0.10000002384185791
+      }
+    },
+    {
+      "round": 2,
+      "version": "current",
+      "layer": "solid-signal",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 0.19999998807907104,
+        "dispose": 0
+      }
+    },
+    {
+      "round": 3,
+      "version": "current",
+      "layer": "piv",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 0.5,
+        "dispose": 0.09999996423721313
+      }
+    },
+    {
+      "round": 3,
+      "version": "baseline",
+      "layer": "piv",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 3.099999964237213,
+        "dispose": 0.19999998807907104
+      }
+    },
+    {
+      "round": 3,
+      "version": "current",
+      "layer": "native",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 0.19999998807907104,
+        "dispose": 0.10000002384185791
+      }
+    },
+    {
+      "round": 3,
+      "version": "baseline",
+      "layer": "native",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 0.3999999761581421,
+        "dispose": 0
+      }
+    },
+    {
+      "round": 3,
+      "version": "current",
+      "layer": "solid-signal",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 0.10000002384185791,
+        "dispose": 0
+      }
+    },
+    {
+      "round": 3,
+      "version": "baseline",
+      "layer": "solid-signal",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 0.19999998807907104,
+        "dispose": 0.10000002384185791
+      }
+    },
+    {
+      "round": 3,
+      "version": "current",
+      "layer": "dode",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 0.5,
+        "dispose": 0.19999998807907104
+      }
+    },
+    {
+      "round": 3,
+      "version": "baseline",
+      "layer": "dode",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 0.699999988079071,
+        "dispose": 0.19999998807907104
+      }
+    },
+    {
+      "round": 4,
+      "version": "baseline",
+      "layer": "native",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 0.19999998807907104,
+        "dispose": 0.19999998807907104
+      }
+    },
+    {
+      "round": 4,
+      "version": "current",
+      "layer": "native",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 0.30000001192092896,
+        "dispose": 0.09999996423721313
+      }
+    },
+    {
+      "round": 4,
+      "version": "baseline",
+      "layer": "solid-signal",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 0.2999999523162842,
+        "dispose": 0.09999996423721313
+      }
+    },
+    {
+      "round": 4,
+      "version": "current",
+      "layer": "solid-signal",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 0.19999998807907104,
+        "dispose": 0
+      }
+    },
+    {
+      "round": 4,
+      "version": "baseline",
+      "layer": "dode",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 1,
+        "dispose": 0.10000002384185791
+      }
+    },
+    {
+      "round": 4,
+      "version": "current",
+      "layer": "dode",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 0.2999999523162842,
+        "dispose": 0
+      }
+    },
+    {
+      "round": 4,
+      "version": "baseline",
+      "layer": "piv",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 3.600000023841858,
+        "dispose": 0.10000002384185791
+      }
+    },
+    {
+      "round": 4,
+      "version": "current",
+      "layer": "piv",
+      "scenario": "empty",
+      "samplesMs": {
+        "mount": 0.5,
+        "dispose": 0.10000002384185791
+      }
+    },
+    {
+      "round": 0,
+      "version": "baseline",
+      "layer": "native",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 1.800000011920929,
+        "dispose": 1.5
+      }
+    },
+    {
+      "round": 0,
+      "version": "current",
+      "layer": "native",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 1.5999999642372131,
+        "dispose": 1.399999976158142
+      }
+    },
+    {
+      "round": 0,
+      "version": "baseline",
+      "layer": "solid-signal",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 1.899999976158142,
+        "dispose": 1.300000011920929
+      }
+    },
+    {
+      "round": 0,
+      "version": "current",
+      "layer": "solid-signal",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 2,
+        "dispose": 1.5
+      }
+    },
+    {
+      "round": 0,
+      "version": "baseline",
+      "layer": "dode",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 8,
+        "dispose": 6.5
+      }
+    },
+    {
+      "round": 0,
+      "version": "current",
+      "layer": "dode",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 7.800000011920929,
+        "dispose": 4.5
+      }
+    },
+    {
+      "round": 0,
+      "version": "baseline",
+      "layer": "piv",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 13,
+        "dispose": 6.899999976158142
+      }
+    },
+    {
+      "round": 0,
+      "version": "current",
+      "layer": "piv",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 7.300000011920929,
+        "dispose": 3.800000011920929
+      }
+    },
+    {
+      "round": 1,
+      "version": "current",
+      "layer": "solid-signal",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 1.800000011920929,
+        "dispose": 1.800000011920929
+      }
+    },
+    {
+      "round": 1,
+      "version": "baseline",
+      "layer": "solid-signal",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 1.699999988079071,
+        "dispose": 2.200000047683716
+      }
+    },
+    {
+      "round": 1,
+      "version": "current",
+      "layer": "dode",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 7.399999976158142,
+        "dispose": 4.300000011920929
+      }
+    },
+    {
+      "round": 1,
+      "version": "baseline",
+      "layer": "dode",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 8.199999988079071,
+        "dispose": 4.600000023841858
+      }
+    },
+    {
+      "round": 1,
+      "version": "current",
+      "layer": "piv",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 7.400000035762787,
+        "dispose": 4.600000023841858
+      }
+    },
+    {
+      "round": 1,
+      "version": "baseline",
+      "layer": "piv",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 17.100000023841858,
+        "dispose": 6.599999964237213
+      }
+    },
+    {
+      "round": 1,
+      "version": "current",
+      "layer": "native",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 1.699999988079071,
+        "dispose": 1.300000011920929
+      }
+    },
+    {
+      "round": 1,
+      "version": "baseline",
+      "layer": "native",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 1.699999988079071,
+        "dispose": 1.199999988079071
+      }
+    },
+    {
+      "round": 2,
+      "version": "baseline",
+      "layer": "dode",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 7.399999976158142,
+        "dispose": 5.699999988079071
+      }
+    },
+    {
+      "round": 2,
+      "version": "current",
+      "layer": "dode",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 12,
+        "dispose": 3.400000035762787
+      }
+    },
+    {
+      "round": 2,
+      "version": "baseline",
+      "layer": "piv",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 11.199999988079071,
+        "dispose": 7
+      }
+    },
+    {
+      "round": 2,
+      "version": "current",
+      "layer": "piv",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 11.699999988079071,
+        "dispose": 3.599999964237213
+      }
+    },
+    {
+      "round": 2,
+      "version": "baseline",
+      "layer": "native",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 1.899999976158142,
+        "dispose": 1.4000000357627869
+      }
+    },
+    {
+      "round": 2,
+      "version": "current",
+      "layer": "native",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 1.699999988079071,
+        "dispose": 1.4000000357627869
+      }
+    },
+    {
+      "round": 2,
+      "version": "baseline",
+      "layer": "solid-signal",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 2.800000011920929,
+        "dispose": 1.5
+      }
+    },
+    {
+      "round": 2,
+      "version": "current",
+      "layer": "solid-signal",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 2,
+        "dispose": 1.800000011920929
+      }
+    },
+    {
+      "round": 3,
+      "version": "current",
+      "layer": "piv",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 7.800000011920929,
+        "dispose": 4.799999952316284
+      }
+    },
+    {
+      "round": 3,
+      "version": "baseline",
+      "layer": "piv",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 13.5,
+        "dispose": 7.899999976158142
+      }
+    },
+    {
+      "round": 3,
+      "version": "current",
+      "layer": "native",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 2,
+        "dispose": 1.5999999642372131
+      }
+    },
+    {
+      "round": 3,
+      "version": "baseline",
+      "layer": "native",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 1.600000023841858,
+        "dispose": 1.300000011920929
+      }
+    },
+    {
+      "round": 3,
+      "version": "current",
+      "layer": "solid-signal",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 2.099999964237213,
+        "dispose": 1.5
+      }
+    },
+    {
+      "round": 3,
+      "version": "baseline",
+      "layer": "solid-signal",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 2,
+        "dispose": 1.399999976158142
+      }
+    },
+    {
+      "round": 3,
+      "version": "current",
+      "layer": "dode",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 7.199999988079071,
+        "dispose": 4.099999964237213
+      }
+    },
+    {
+      "round": 3,
+      "version": "baseline",
+      "layer": "dode",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 15.199999988079071,
+        "dispose": 5.900000035762787
+      }
+    },
+    {
+      "round": 4,
+      "version": "baseline",
+      "layer": "native",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 2,
+        "dispose": 1.300000011920929
+      }
+    },
+    {
+      "round": 4,
+      "version": "current",
+      "layer": "native",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 1.800000011920929,
+        "dispose": 1.300000011920929
+      }
+    },
+    {
+      "round": 4,
+      "version": "baseline",
+      "layer": "solid-signal",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 1.9000000357627869,
+        "dispose": 1.5
+      }
+    },
+    {
+      "round": 4,
+      "version": "current",
+      "layer": "solid-signal",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 2,
+        "dispose": 1.2999999523162842
+      }
+    },
+    {
+      "round": 4,
+      "version": "baseline",
+      "layer": "dode",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 6.699999988079071,
+        "dispose": 4.699999988079071
+      }
+    },
+    {
+      "round": 4,
+      "version": "current",
+      "layer": "dode",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 7.099999964237213,
+        "dispose": 4.100000023841858
+      }
+    },
+    {
+      "round": 4,
+      "version": "baseline",
+      "layer": "piv",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 13.899999976158142,
+        "dispose": 5.800000011920929
+      }
+    },
+    {
+      "round": 4,
+      "version": "current",
+      "layer": "piv",
+      "scenario": "static",
+      "samplesMs": {
+        "mount": 6.300000011920929,
+        "dispose": 2.799999952316284
+      }
+    },
+    {
+      "round": 0,
+      "version": "baseline",
+      "layer": "native",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 1.699999988079071,
+        "title": 0.5,
+        "text": 0.40000003576278687,
+        "color": 0.10000002384185791,
+        "dispose": 1.600000023841858
+      }
+    },
+    {
+      "round": 0,
+      "version": "current",
+      "layer": "native",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 2.399999976158142,
+        "title": 0.30000001192092896,
+        "text": 0.3999999761581421,
+        "color": 0.10000002384185791,
+        "dispose": 1.600000023841858
+      }
+    },
+    {
+      "round": 0,
+      "version": "baseline",
+      "layer": "solid-signal",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 2.5,
+        "title": 0.699999988079071,
+        "text": 0.699999988079071,
+        "color": 0.5999999642372131,
+        "dispose": 2.699999988079071
+      }
+    },
+    {
+      "round": 0,
+      "version": "current",
+      "layer": "solid-signal",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 2.5,
+        "title": 0.6000000238418579,
+        "text": 0.5999999642372131,
+        "color": 0.40000003576278687,
+        "dispose": 1.899999976158142
+      }
+    },
+    {
+      "round": 0,
+      "version": "baseline",
+      "layer": "solid-state",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 2.200000047683716,
+        "title": 0.6000000238418579,
+        "text": 0.699999988079071,
+        "color": 0.5999999642372131,
+        "dispose": 1.800000011920929
+      }
+    },
+    {
+      "round": 0,
+      "version": "current",
+      "layer": "solid-state",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 2.199999988079071,
+        "title": 0.699999988079071,
+        "text": 0.699999988079071,
+        "color": 0.5,
+        "dispose": 2.100000023841858
+      }
+    },
+    {
+      "round": 0,
+      "version": "baseline",
+      "layer": "dode",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 9.199999988079071,
+        "title": 0.8999999761581421,
+        "text": 1.800000011920929,
+        "color": 4,
+        "dispose": 7.699999988079071
+      }
+    },
+    {
+      "round": 0,
+      "version": "current",
+      "layer": "dode",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 9.900000035762787,
+        "title": 1.199999988079071,
+        "text": 1.2999999523162842,
+        "color": 4.900000035762787,
+        "dispose": 5.599999964237213
+      }
+    },
+    {
+      "round": 0,
+      "version": "baseline",
+      "layer": "piv",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 13.300000011920929,
+        "title": 2.699999988079071,
+        "text": 3.400000035762787,
+        "color": 5.799999952316284,
+        "dispose": 6.700000047683716
+      }
+    },
+    {
+      "round": 0,
+      "version": "current",
+      "layer": "piv",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 8.300000011920929,
+        "title": 1.600000023841858,
+        "text": 1.699999988079071,
+        "color": 4.800000011920929,
+        "dispose": 5
+      }
+    },
+    {
+      "round": 1,
+      "version": "current",
+      "layer": "solid-signal",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 2.600000023841858,
+        "title": 0.7999999523162842,
+        "text": 0.5999999642372131,
+        "color": 0.40000003576278687,
+        "dispose": 2.299999952316284
+      }
+    },
+    {
+      "round": 1,
+      "version": "baseline",
+      "layer": "solid-signal",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 2.5,
+        "title": 0.5,
+        "text": 0.5999999642372131,
+        "color": 0.5,
+        "dispose": 1.600000023841858
+      }
+    },
+    {
+      "round": 1,
+      "version": "current",
+      "layer": "solid-state",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 2.699999988079071,
+        "title": 0.5999999642372131,
+        "text": 0.5999999642372131,
+        "color": 0.5,
+        "dispose": 1.699999988079071
+      }
+    },
+    {
+      "round": 1,
+      "version": "baseline",
+      "layer": "solid-state",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 2.399999976158142,
+        "title": 0.5,
+        "text": 0.6000000238418579,
+        "color": 0.5,
+        "dispose": 1.699999988079071
+      }
+    },
+    {
+      "round": 1,
+      "version": "current",
+      "layer": "dode",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 10.199999988079071,
+        "title": 1.100000023841858,
+        "text": 1,
+        "color": 3.5,
+        "dispose": 4.800000011920929
+      }
+    },
+    {
+      "round": 1,
+      "version": "baseline",
+      "layer": "dode",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 15.5,
+        "title": 1.4000000357627869,
+        "text": 1.699999988079071,
+        "color": 3.800000011920929,
+        "dispose": 6.5
+      }
+    },
+    {
+      "round": 1,
+      "version": "current",
+      "layer": "piv",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 11.300000011920929,
+        "title": 1.699999988079071,
+        "text": 1.399999976158142,
+        "color": 4.199999988079071,
+        "dispose": 3.600000023841858
+      }
+    },
+    {
+      "round": 1,
+      "version": "baseline",
+      "layer": "piv",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 13.5,
+        "title": 1.899999976158142,
+        "text": 2.5,
+        "color": 5.300000011920929,
+        "dispose": 7.699999988079071
+      }
+    },
+    {
+      "round": 1,
+      "version": "current",
+      "layer": "native",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 1.899999976158142,
+        "title": 0.5,
+        "text": 0.5,
+        "color": 0.20000004768371582,
+        "dispose": 1.5
+      }
+    },
+    {
+      "round": 1,
+      "version": "baseline",
+      "layer": "native",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 1.699999988079071,
+        "title": 0.30000001192092896,
+        "text": 0.3999999761581421,
+        "color": 0.20000004768371582,
+        "dispose": 1.399999976158142
+      }
+    },
+    {
+      "round": 2,
+      "version": "baseline",
+      "layer": "solid-state",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 5.300000011920929,
+        "title": 0.800000011920929,
+        "text": 0.6000000238418579,
+        "color": 0.5999999642372131,
+        "dispose": 1.5999999642372131
+      }
+    },
+    {
+      "round": 2,
+      "version": "current",
+      "layer": "solid-state",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 2.599999964237213,
+        "title": 0.800000011920929,
+        "text": 0.7000000476837158,
+        "color": 0.5999999642372131,
+        "dispose": 1.699999988079071
+      }
+    },
+    {
+      "round": 2,
+      "version": "baseline",
+      "layer": "dode",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 13.800000011920929,
+        "title": 1.2000000476837158,
+        "text": 1.5,
+        "color": 3.5,
+        "dispose": 6.699999988079071
+      }
+    },
+    {
+      "round": 2,
+      "version": "current",
+      "layer": "dode",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 8.699999988079071,
+        "title": 2.900000035762787,
+        "text": 2.600000023841858,
+        "color": 4.100000023841858,
+        "dispose": 4.900000035762787
+      }
+    },
+    {
+      "round": 2,
+      "version": "baseline",
+      "layer": "piv",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 14.800000011920929,
+        "title": 2.099999964237213,
+        "text": 3.199999988079071,
+        "color": 5,
+        "dispose": 6.900000035762787
+      }
+    },
+    {
+      "round": 2,
+      "version": "current",
+      "layer": "piv",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 9,
+        "title": 1.199999988079071,
+        "text": 1.399999976158142,
+        "color": 3.799999952316284,
+        "dispose": 4.099999964237213
+      }
+    },
+    {
+      "round": 2,
+      "version": "baseline",
+      "layer": "native",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 1.899999976158142,
+        "title": 0.30000001192092896,
+        "text": 0.30000001192092896,
+        "color": 0.09999996423721313,
+        "dispose": 1.5
+      }
+    },
+    {
+      "round": 2,
+      "version": "current",
+      "layer": "native",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 1.699999988079071,
+        "title": 0.6000000238418579,
+        "text": 0.10000002384185791,
+        "color": 0.10000002384185791,
+        "dispose": 1.5
+      }
+    },
+    {
+      "round": 2,
+      "version": "baseline",
+      "layer": "solid-signal",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 2.5,
+        "title": 0.6000000238418579,
+        "text": 0.699999988079071,
+        "color": 0.800000011920929,
+        "dispose": 1.5
+      }
+    },
+    {
+      "round": 2,
+      "version": "current",
+      "layer": "solid-signal",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 2.5,
+        "title": 0.800000011920929,
+        "text": 0.8999999761581421,
+        "color": 0.8999999761581421,
+        "dispose": 1.5999999642372131
+      }
+    },
+    {
+      "round": 3,
+      "version": "current",
+      "layer": "dode",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 8.900000035762787,
+        "title": 1.5,
+        "text": 1.300000011920929,
+        "color": 4.100000023841858,
+        "dispose": 4
+      }
+    },
+    {
+      "round": 3,
+      "version": "baseline",
+      "layer": "dode",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 8.900000035762787,
+        "title": 1.399999976158142,
+        "text": 1.2999999523162842,
+        "color": 3.600000023841858,
+        "dispose": 6.5
+      }
+    },
+    {
+      "round": 3,
+      "version": "current",
+      "layer": "piv",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 8.5,
+        "title": 1.100000023841858,
+        "text": 1.300000011920929,
+        "color": 3.5,
+        "dispose": 4.199999988079071
+      }
+    },
+    {
+      "round": 3,
+      "version": "baseline",
+      "layer": "piv",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 15.399999976158142,
+        "title": 1.5,
+        "text": 2.199999988079071,
+        "color": 5,
+        "dispose": 5.599999964237213
+      }
+    },
+    {
+      "round": 3,
+      "version": "current",
+      "layer": "native",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 1.5999999642372131,
+        "title": 0.19999998807907104,
+        "text": 0.40000003576278687,
+        "color": 0.09999996423721313,
+        "dispose": 1.399999976158142
+      }
+    },
+    {
+      "round": 3,
+      "version": "baseline",
+      "layer": "native",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 2.099999964237213,
+        "title": 0.30000001192092896,
+        "text": 0.10000002384185791,
+        "color": 0.10000002384185791,
+        "dispose": 1.4000000357627869
+      }
+    },
+    {
+      "round": 3,
+      "version": "current",
+      "layer": "solid-signal",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 2.400000035762787,
+        "title": 0.40000003576278687,
+        "text": 0.40000003576278687,
+        "color": 0.5999999642372131,
+        "dispose": 1.800000011920929
+      }
+    },
+    {
+      "round": 3,
+      "version": "baseline",
+      "layer": "solid-signal",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 2.400000035762787,
+        "title": 0.5,
+        "text": 0.5,
+        "color": 0.3999999761581421,
+        "dispose": 1.5
+      }
+    },
+    {
+      "round": 3,
+      "version": "current",
+      "layer": "solid-state",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 2.300000011920929,
+        "title": 0.5999999642372131,
+        "text": 0.3999999761581421,
+        "color": 1.199999988079071,
+        "dispose": 1.600000023841858
+      }
+    },
+    {
+      "round": 3,
+      "version": "baseline",
+      "layer": "solid-state",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 2.100000023841858,
+        "title": 0.5,
+        "text": 0.5,
+        "color": 1.100000023841858,
+        "dispose": 1.5
+      }
+    },
+    {
+      "round": 4,
+      "version": "baseline",
+      "layer": "piv",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 13.599999964237213,
+        "title": 1.899999976158142,
+        "text": 2.5,
+        "color": 5.199999988079071,
+        "dispose": 5.400000035762787
+      }
+    },
+    {
+      "round": 4,
+      "version": "current",
+      "layer": "piv",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 9.199999988079071,
+        "title": 1.9000000357627869,
+        "text": 1.5999999642372131,
+        "color": 4.5,
+        "dispose": 4.800000011920929
+      }
+    },
+    {
+      "round": 4,
+      "version": "baseline",
+      "layer": "native",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 1.899999976158142,
+        "title": 0.3999999761581421,
+        "text": 0.19999998807907104,
+        "color": 0.19999998807907104,
+        "dispose": 1.5
+      }
+    },
+    {
+      "round": 4,
+      "version": "current",
+      "layer": "native",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 1.600000023841858,
+        "title": 0.2999999523162842,
+        "text": 0.09999996423721313,
+        "color": 0.19999998807907104,
+        "dispose": 1.5
+      }
+    },
+    {
+      "round": 4,
+      "version": "baseline",
+      "layer": "solid-signal",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 1.9000000357627869,
+        "title": 0.30000001192092896,
+        "text": 0.6000000238418579,
+        "color": 0.30000001192092896,
+        "dispose": 1.399999976158142
+      }
+    },
+    {
+      "round": 4,
+      "version": "current",
+      "layer": "solid-signal",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 2.199999988079071,
+        "title": 0.5,
+        "text": 0.40000003576278687,
+        "color": 0.30000001192092896,
+        "dispose": 1.5999999642372131
+      }
+    },
+    {
+      "round": 4,
+      "version": "baseline",
+      "layer": "solid-state",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 2.200000047683716,
+        "title": 0.5,
+        "text": 0.6000000238418579,
+        "color": 0.5,
+        "dispose": 1.5
+      }
+    },
+    {
+      "round": 4,
+      "version": "current",
+      "layer": "solid-state",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 2.5,
+        "title": 0.6000000238418579,
+        "text": 0.800000011920929,
+        "color": 0.5,
+        "dispose": 1.4000000357627869
+      }
+    },
+    {
+      "round": 4,
+      "version": "baseline",
+      "layer": "dode",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 12.299999952316284,
+        "title": 1.300000011920929,
+        "text": 1.300000011920929,
+        "color": 3.699999988079071,
+        "dispose": 5.5
+      }
+    },
+    {
+      "round": 4,
+      "version": "current",
+      "layer": "dode",
+      "scenario": "dynamic",
+      "samplesMs": {
+        "mount": 7.699999988079071,
+        "title": 2.100000023841858,
+        "text": 1.2999999523162842,
+        "color": 3.699999988079071,
+        "dispose": 4.300000011920929
+      }
+    },
+    {
+      "round": 0,
+      "version": "baseline",
+      "layer": "native",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 1.699999988079071,
+        "title": 0.40000003576278687,
+        "text": 0.19999998807907104,
+        "color": 0.09999996423721313,
+        "clear": 0.5,
+        "dispose": 1.100000023841858
+      }
+    },
+    {
+      "round": 0,
+      "version": "current",
+      "layer": "native",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 1.5,
+        "title": 0.19999998807907104,
+        "text": 0.19999998807907104,
+        "color": 0.09999996423721313,
+        "clear": 0.40000003576278687,
+        "dispose": 1.100000023841858
+      }
+    },
+    {
+      "round": 0,
+      "version": "baseline",
+      "layer": "solid-signal",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 2.599999964237213,
+        "title": 0.5,
+        "text": 0.5,
+        "color": 0.3999999761581421,
+        "clear": 1,
+        "dispose": 1.300000011920929
+      }
+    },
+    {
+      "round": 0,
+      "version": "current",
+      "layer": "solid-signal",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 2.400000035762787,
+        "title": 0.5,
+        "text": 0.7000000476837158,
+        "color": 0.5,
+        "clear": 1.0999999642372131,
+        "dispose": 1.600000023841858
+      }
+    },
+    {
+      "round": 0,
+      "version": "baseline",
+      "layer": "solid-state",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 2.300000011920929,
+        "title": 1.399999976158142,
+        "text": 0.800000011920929,
+        "color": 0.5,
+        "clear": 1.5,
+        "dispose": 1.699999988079071
+      }
+    },
+    {
+      "round": 0,
+      "version": "current",
+      "layer": "solid-state",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 2.5,
+        "title": 0.699999988079071,
+        "text": 0.5999999642372131,
+        "color": 0.5,
+        "clear": 1.199999988079071,
+        "dispose": 1.800000011920929
+      }
+    },
+    {
+      "round": 0,
+      "version": "baseline",
+      "layer": "dode",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 8.5,
+        "title": 0.9000000357627869,
+        "text": 1,
+        "color": 2.900000035762787,
+        "clear": 4.399999976158142,
+        "dispose": 5.699999988079071
+      }
+    },
+    {
+      "round": 0,
+      "version": "current",
+      "layer": "dode",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 11,
+        "title": 1.600000023841858,
+        "text": 1.600000023841858,
+        "color": 3.799999952316284,
+        "clear": 5.599999964237213,
+        "dispose": 4.100000023841858
+      }
+    },
+    {
+      "round": 0,
+      "version": "baseline",
+      "layer": "piv",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 17.600000023841858,
+        "title": 1.800000011920929,
+        "text": 2.699999988079071,
+        "color": 5.5,
+        "clear": 6.599999964237213,
+        "dispose": 4.5
+      }
+    },
+    {
+      "round": 0,
+      "version": "current",
+      "layer": "piv",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 8.599999964237213,
+        "title": 1.300000011920929,
+        "text": 1.5999999642372131,
+        "color": 4.200000047683716,
+        "clear": 7,
+        "dispose": 5
+      }
+    },
+    {
+      "round": 1,
+      "version": "current",
+      "layer": "solid-signal",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 2.400000035762787,
+        "title": 0.6000000238418579,
+        "text": 0.6000000238418579,
+        "color": 0.5,
+        "clear": 1.0999999642372131,
+        "dispose": 1.399999976158142
+      }
+    },
+    {
+      "round": 1,
+      "version": "baseline",
+      "layer": "solid-signal",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 2.399999976158142,
+        "title": 0.3999999761581421,
+        "text": 0.40000003576278687,
+        "color": 0.5,
+        "clear": 1,
+        "dispose": 1.5999999642372131
+      }
+    },
+    {
+      "round": 1,
+      "version": "current",
+      "layer": "solid-state",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 2.300000011920929,
+        "title": 0.5999999642372131,
+        "text": 0.699999988079071,
+        "color": 0.5,
+        "clear": 1.199999988079071,
+        "dispose": 1.5
+      }
+    },
+    {
+      "round": 1,
+      "version": "baseline",
+      "layer": "solid-state",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 2.400000035762787,
+        "title": 0.699999988079071,
+        "text": 0.800000011920929,
+        "color": 0.5,
+        "clear": 1.199999988079071,
+        "dispose": 1.300000011920929
+      }
+    },
+    {
+      "round": 1,
+      "version": "current",
+      "layer": "dode",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 11.199999988079071,
+        "title": 1.5,
+        "text": 1.899999976158142,
+        "color": 4.099999964237213,
+        "clear": 5.300000011920929,
+        "dispose": 3.199999988079071
+      }
+    },
+    {
+      "round": 1,
+      "version": "baseline",
+      "layer": "dode",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 8.300000011920929,
+        "title": 0.8999999761581421,
+        "text": 1,
+        "color": 3.300000011920929,
+        "clear": 4.600000023841858,
+        "dispose": 4.5
+      }
+    },
+    {
+      "round": 1,
+      "version": "current",
+      "layer": "piv",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 10.900000035762787,
+        "title": 1.5,
+        "text": 1.800000011920929,
+        "color": 3.699999988079071,
+        "clear": 5.100000023841858,
+        "dispose": 3.100000023841858
+      }
+    },
+    {
+      "round": 1,
+      "version": "baseline",
+      "layer": "piv",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 16.600000023841858,
+        "title": 1.699999988079071,
+        "text": 2.399999976158142,
+        "color": 5.199999988079071,
+        "clear": 6.400000035762787,
+        "dispose": 4.399999976158142
+      }
+    },
+    {
+      "round": 1,
+      "version": "current",
+      "layer": "native",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 2,
+        "title": 0.30000001192092896,
+        "text": 0.30000001192092896,
+        "color": 0.10000002384185791,
+        "clear": 0.6000000238418579,
+        "dispose": 1.199999988079071
+      }
+    },
+    {
+      "round": 1,
+      "version": "baseline",
+      "layer": "native",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 1.699999988079071,
+        "title": 0.5,
+        "text": 0.3999999761581421,
+        "color": 0.10000002384185791,
+        "clear": 0.5,
+        "dispose": 1.199999988079071
+      }
+    },
+    {
+      "round": 2,
+      "version": "baseline",
+      "layer": "solid-state",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 2.299999952316284,
+        "title": 0.699999988079071,
+        "text": 0.6000000238418579,
+        "color": 0.5,
+        "clear": 1.199999988079071,
+        "dispose": 1.300000011920929
+      }
+    },
+    {
+      "round": 2,
+      "version": "current",
+      "layer": "solid-state",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 2.599999964237213,
+        "title": 0.699999988079071,
+        "text": 0.5,
+        "color": 0.3999999761581421,
+        "clear": 1.199999988079071,
+        "dispose": 1.300000011920929
+      }
+    },
+    {
+      "round": 2,
+      "version": "baseline",
+      "layer": "dode",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 8.199999988079071,
+        "title": 1.0999999642372131,
+        "text": 1.199999988079071,
+        "color": 3.300000011920929,
+        "clear": 5.199999988079071,
+        "dispose": 6.5
+      }
+    },
+    {
+      "round": 2,
+      "version": "current",
+      "layer": "dode",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 8.300000011920929,
+        "title": 1.5999999642372131,
+        "text": 1.5999999642372131,
+        "color": 3.900000035762787,
+        "clear": 5,
+        "dispose": 2.699999988079071
+      }
+    },
+    {
+      "round": 2,
+      "version": "baseline",
+      "layer": "piv",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 13,
+        "title": 1.5,
+        "text": 2.199999988079071,
+        "color": 4.5,
+        "clear": 6.799999952316284,
+        "dispose": 4.100000023841858
+      }
+    },
+    {
+      "round": 2,
+      "version": "current",
+      "layer": "piv",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 8.199999988079071,
+        "title": 1.7999999523162842,
+        "text": 1.899999976158142,
+        "color": 4,
+        "clear": 5.5,
+        "dispose": 2.800000011920929
+      }
+    },
+    {
+      "round": 2,
+      "version": "baseline",
+      "layer": "native",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 1.7000000476837158,
+        "title": 0.19999998807907104,
+        "text": 0.30000001192092896,
+        "color": 0.19999998807907104,
+        "clear": 0.5,
+        "dispose": 1.300000011920929
+      }
+    },
+    {
+      "round": 2,
+      "version": "current",
+      "layer": "native",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 1.699999988079071,
+        "title": 0.20000004768371582,
+        "text": 0.3999999761581421,
+        "color": 0.09999996423721313,
+        "clear": 0.5,
+        "dispose": 1.300000011920929
+      }
+    },
+    {
+      "round": 2,
+      "version": "baseline",
+      "layer": "solid-signal",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 2.199999988079071,
+        "title": 0.40000003576278687,
+        "text": 0.30000001192092896,
+        "color": 0.2999999523162842,
+        "clear": 0.8999999761581421,
+        "dispose": 1.300000011920929
+      }
+    },
+    {
+      "round": 2,
+      "version": "current",
+      "layer": "solid-signal",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 2.199999988079071,
+        "title": 0.5,
+        "text": 0.8999999761581421,
+        "color": 0.5,
+        "clear": 1.600000023841858,
+        "dispose": 1.399999976158142
+      }
+    },
+    {
+      "round": 3,
+      "version": "current",
+      "layer": "dode",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 8.900000035762787,
+        "title": 1,
+        "text": 1.100000023841858,
+        "color": 3.600000023841858,
+        "clear": 5.600000023841858,
+        "dispose": 5.099999964237213
+      }
+    },
+    {
+      "round": 3,
+      "version": "baseline",
+      "layer": "dode",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 9.600000023841858,
+        "title": 1.300000011920929,
+        "text": 1.5,
+        "color": 4.400000035762787,
+        "clear": 6.200000047683716,
+        "dispose": 5.100000023841858
+      }
+    },
+    {
+      "round": 3,
+      "version": "current",
+      "layer": "piv",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 7.400000035762787,
+        "title": 1.399999976158142,
+        "text": 1.199999988079071,
+        "color": 3.200000047683716,
+        "clear": 5.100000023841858,
+        "dispose": 3
+      }
+    },
+    {
+      "round": 3,
+      "version": "baseline",
+      "layer": "piv",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 14.899999976158142,
+        "title": 1.5,
+        "text": 2.400000035762787,
+        "color": 5.199999988079071,
+        "clear": 7.700000047683716,
+        "dispose": 5
+      }
+    },
+    {
+      "round": 3,
+      "version": "current",
+      "layer": "native",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 1.5999999642372131,
+        "title": 0.19999998807907104,
+        "text": 0.19999998807907104,
+        "color": 0.10000002384185791,
+        "clear": 0.6000000238418579,
+        "dispose": 1.2000000476837158
+      }
+    },
+    {
+      "round": 3,
+      "version": "baseline",
+      "layer": "native",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 1.899999976158142,
+        "title": 0.30000001192092896,
+        "text": 0.3999999761581421,
+        "color": 0.09999996423721313,
+        "clear": 0.5,
+        "dispose": 1.399999976158142
+      }
+    },
+    {
+      "round": 3,
+      "version": "current",
+      "layer": "solid-signal",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 2.300000011920929,
+        "title": 0.3999999761581421,
+        "text": 0.800000011920929,
+        "color": 0.5,
+        "clear": 1.199999988079071,
+        "dispose": 1.5
+      }
+    },
+    {
+      "round": 3,
+      "version": "baseline",
+      "layer": "solid-signal",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 2.399999976158142,
+        "title": 0.5,
+        "text": 0.3999999761581421,
+        "color": 0.3999999761581421,
+        "clear": 1.199999988079071,
+        "dispose": 1.5
+      }
+    },
+    {
+      "round": 3,
+      "version": "current",
+      "layer": "solid-state",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 2.199999988079071,
+        "title": 0.6000000238418579,
+        "text": 0.5999999642372131,
+        "color": 0.3999999761581421,
+        "clear": 1.0999999642372131,
+        "dispose": 1.300000011920929
+      }
+    },
+    {
+      "round": 3,
+      "version": "baseline",
+      "layer": "solid-state",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 2.100000023841858,
+        "title": 0.6000000238418579,
+        "text": 0.5999999642372131,
+        "color": 0.5,
+        "clear": 1.2000000476837158,
+        "dispose": 1.300000011920929
+      }
+    },
+    {
+      "round": 4,
+      "version": "baseline",
+      "layer": "piv",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 11.699999988079071,
+        "title": 0.9000000357627869,
+        "text": 2.099999964237213,
+        "color": 6,
+        "clear": 8.400000035762787,
+        "dispose": 6.899999976158142
+      }
+    },
+    {
+      "round": 4,
+      "version": "current",
+      "layer": "piv",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 8.199999988079071,
+        "title": 1,
+        "text": 1.0999999642372131,
+        "color": 3.300000011920929,
+        "clear": 5.099999964237213,
+        "dispose": 5
+      }
+    },
+    {
+      "round": 4,
+      "version": "baseline",
+      "layer": "native",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 1.699999988079071,
+        "title": 0.20000004768371582,
+        "text": 0.3999999761581421,
+        "color": 0.19999998807907104,
+        "clear": 0.5,
+        "dispose": 1.199999988079071
+      }
+    },
+    {
+      "round": 4,
+      "version": "current",
+      "layer": "native",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 1.5,
+        "title": 0.30000001192092896,
+        "text": 0.19999998807907104,
+        "color": 0.19999998807907104,
+        "clear": 0.5,
+        "dispose": 1.600000023841858
+      }
+    },
+    {
+      "round": 4,
+      "version": "baseline",
+      "layer": "solid-signal",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 2.200000047683716,
+        "title": 0.5,
+        "text": 0.19999998807907104,
+        "color": 0.30000001192092896,
+        "clear": 1,
+        "dispose": 1.199999988079071
+      }
+    },
+    {
+      "round": 4,
+      "version": "current",
+      "layer": "solid-signal",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 2.199999988079071,
+        "title": 0.5999999642372131,
+        "text": 0.699999988079071,
+        "color": 0.30000001192092896,
+        "clear": 1.0999999642372131,
+        "dispose": 1.300000011920929
+      }
+    },
+    {
+      "round": 4,
+      "version": "baseline",
+      "layer": "solid-state",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 2.200000047683716,
+        "title": 0.7999999523162842,
+        "text": 0.6000000238418579,
+        "color": 0.3999999761581421,
+        "clear": 1.0999999642372131,
+        "dispose": 1.399999976158142
+      }
+    },
+    {
+      "round": 4,
+      "version": "current",
+      "layer": "solid-state",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 2,
+        "title": 0.5,
+        "text": 0.699999988079071,
+        "color": 0.6000000238418579,
+        "clear": 2.600000023841858,
+        "dispose": 1.4000000357627869
+      }
+    },
+    {
+      "round": 4,
+      "version": "baseline",
+      "layer": "dode",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 8.300000011920929,
+        "title": 0.9000000357627869,
+        "text": 1.100000023841858,
+        "color": 3.199999988079071,
+        "clear": 6.399999976158142,
+        "dispose": 4.300000011920929
+      }
+    },
+    {
+      "round": 4,
+      "version": "current",
+      "layer": "dode",
+      "scenario": "layered",
+      "samplesMs": {
+        "mount": 8.299999952316284,
+        "title": 1,
+        "text": 1,
+        "color": 3,
+        "clear": 4.300000011920929,
+        "dispose": 4
+      }
+    }
+  ],
+  "results": [
+    {
+      "scenario": "empty",
+      "layers": [
+        {
+          "layer": "native",
+          "version": "baseline",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                0.2999999523162842,
+                0.30000001192092896,
+                0.19999998807907104,
+                0.3999999761581421,
+                0.19999998807907104
+              ],
+              "count": 5,
+              "minMs": 0.19999998807907104,
+              "medianMs": 0.2999999523162842,
+              "maxMs": 0.3999999761581421
+            },
+            "dispose": {
+              "samplesMs": [
+                0.10000002384185791,
+                0,
+                0,
+                0,
+                0.19999998807907104
+              ],
+              "count": 5,
+              "minMs": 0,
+              "medianMs": 0,
+              "maxMs": 0.19999998807907104
+            }
+          }
+        },
+        {
+          "layer": "native",
+          "version": "current",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                0.19999998807907104,
+                0.30000001192092896,
+                0.19999998807907104,
+                0.19999998807907104,
+                0.30000001192092896
+              ],
+              "count": 5,
+              "minMs": 0.19999998807907104,
+              "medianMs": 0.19999998807907104,
+              "maxMs": 0.30000001192092896
+            },
+            "dispose": {
+              "samplesMs": [
+                0.09999996423721313,
+                0.10000002384185791,
+                0.10000002384185791,
+                0.10000002384185791,
+                0.09999996423721313
+              ],
+              "count": 5,
+              "minMs": 0.09999996423721313,
+              "medianMs": 0.10000002384185791,
+              "maxMs": 0.10000002384185791
+            }
+          }
+        },
+        {
+          "layer": "solid-signal",
+          "version": "baseline",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                0.30000001192092896,
+                0.30000001192092896,
+                0.30000001192092896,
+                0.19999998807907104,
+                0.2999999523162842
+              ],
+              "count": 5,
+              "minMs": 0.19999998807907104,
+              "medianMs": 0.30000001192092896,
+              "maxMs": 0.30000001192092896
+            },
+            "dispose": {
+              "samplesMs": [
+                0.10000002384185791,
+                0.09999996423721313,
+                0.10000002384185791,
+                0.10000002384185791,
+                0.09999996423721313
+              ],
+              "count": 5,
+              "minMs": 0.09999996423721313,
+              "medianMs": 0.10000002384185791,
+              "maxMs": 0.10000002384185791
+            }
+          }
+        },
+        {
+          "layer": "solid-signal",
+          "version": "current",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                0.2999999523162842,
+                0.2999999523162842,
+                0.19999998807907104,
+                0.10000002384185791,
+                0.19999998807907104
+              ],
+              "count": 5,
+              "minMs": 0.10000002384185791,
+              "medianMs": 0.19999998807907104,
+              "maxMs": 0.2999999523162842
+            },
+            "dispose": {
+              "samplesMs": [
+                0,
+                0.09999996423721313,
+                0,
+                0,
+                0
+              ],
+              "count": 5,
+              "minMs": 0,
+              "medianMs": 0,
+              "maxMs": 0.09999996423721313
+            }
+          }
+        },
+        {
+          "layer": "dode",
+          "version": "baseline",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                1.300000011920929,
+                0.9000000357627869,
+                0.8999999761581421,
+                0.699999988079071,
+                1
+              ],
+              "count": 5,
+              "minMs": 0.699999988079071,
+              "medianMs": 0.9000000357627869,
+              "maxMs": 1.300000011920929
+            },
+            "dispose": {
+              "samplesMs": [
+                0.30000001192092896,
+                0.19999998807907104,
+                0.19999998807907104,
+                0.19999998807907104,
+                0.10000002384185791
+              ],
+              "count": 5,
+              "minMs": 0.10000002384185791,
+              "medianMs": 0.19999998807907104,
+              "maxMs": 0.30000001192092896
+            }
+          }
+        },
+        {
+          "layer": "dode",
+          "version": "current",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                0.40000003576278687,
+                0.6000000238418579,
+                0.5999999642372131,
+                0.5,
+                0.2999999523162842
+              ],
+              "count": 5,
+              "minMs": 0.2999999523162842,
+              "medianMs": 0.5,
+              "maxMs": 0.6000000238418579
+            },
+            "dispose": {
+              "samplesMs": [
+                0.10000002384185791,
+                0,
+                0,
+                0.19999998807907104,
+                0
+              ],
+              "count": 5,
+              "minMs": 0,
+              "medianMs": 0,
+              "maxMs": 0.19999998807907104
+            }
+          }
+        },
+        {
+          "layer": "piv",
+          "version": "baseline",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                3.699999988079071,
+                6,
+                4.799999952316284,
+                3.099999964237213,
+                3.600000023841858
+              ],
+              "count": 5,
+              "minMs": 3.099999964237213,
+              "medianMs": 3.699999988079071,
+              "maxMs": 6
+            },
+            "dispose": {
+              "samplesMs": [
+                0.19999998807907104,
+                0.19999998807907104,
+                0.19999998807907104,
+                0.19999998807907104,
+                0.10000002384185791
+              ],
+              "count": 5,
+              "minMs": 0.10000002384185791,
+              "medianMs": 0.19999998807907104,
+              "maxMs": 0.19999998807907104
+            }
+          }
+        },
+        {
+          "layer": "piv",
+          "version": "current",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                0.3999999761581421,
+                0.5,
+                0.3999999761581421,
+                0.5,
+                0.5
+              ],
+              "count": 5,
+              "minMs": 0.3999999761581421,
+              "medianMs": 0.5,
+              "maxMs": 0.5
+            },
+            "dispose": {
+              "samplesMs": [
+                0,
+                0.10000002384185791,
+                0.09999996423721313,
+                0.09999996423721313,
+                0.10000002384185791
+              ],
+              "count": 5,
+              "minMs": 0,
+              "medianMs": 0.09999996423721313,
+              "maxMs": 0.10000002384185791
+            }
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "static",
+      "layers": [
+        {
+          "layer": "native",
+          "version": "baseline",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                1.800000011920929,
+                1.699999988079071,
+                1.899999976158142,
+                1.600000023841858,
+                2
+              ],
+              "count": 5,
+              "minMs": 1.600000023841858,
+              "medianMs": 1.800000011920929,
+              "maxMs": 2
+            },
+            "dispose": {
+              "samplesMs": [
+                1.5,
+                1.199999988079071,
+                1.4000000357627869,
+                1.300000011920929,
+                1.300000011920929
+              ],
+              "count": 5,
+              "minMs": 1.199999988079071,
+              "medianMs": 1.300000011920929,
+              "maxMs": 1.5
+            }
+          }
+        },
+        {
+          "layer": "native",
+          "version": "current",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                1.5999999642372131,
+                1.699999988079071,
+                1.699999988079071,
+                2,
+                1.800000011920929
+              ],
+              "count": 5,
+              "minMs": 1.5999999642372131,
+              "medianMs": 1.699999988079071,
+              "maxMs": 2
+            },
+            "dispose": {
+              "samplesMs": [
+                1.399999976158142,
+                1.300000011920929,
+                1.4000000357627869,
+                1.5999999642372131,
+                1.300000011920929
+              ],
+              "count": 5,
+              "minMs": 1.300000011920929,
+              "medianMs": 1.399999976158142,
+              "maxMs": 1.5999999642372131
+            }
+          }
+        },
+        {
+          "layer": "solid-signal",
+          "version": "baseline",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                1.899999976158142,
+                1.699999988079071,
+                2.800000011920929,
+                2,
+                1.9000000357627869
+              ],
+              "count": 5,
+              "minMs": 1.699999988079071,
+              "medianMs": 1.9000000357627869,
+              "maxMs": 2.800000011920929
+            },
+            "dispose": {
+              "samplesMs": [
+                1.300000011920929,
+                2.200000047683716,
+                1.5,
+                1.399999976158142,
+                1.5
+              ],
+              "count": 5,
+              "minMs": 1.300000011920929,
+              "medianMs": 1.5,
+              "maxMs": 2.200000047683716
+            }
+          }
+        },
+        {
+          "layer": "solid-signal",
+          "version": "current",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                2,
+                1.800000011920929,
+                2,
+                2.099999964237213,
+                2
+              ],
+              "count": 5,
+              "minMs": 1.800000011920929,
+              "medianMs": 2,
+              "maxMs": 2.099999964237213
+            },
+            "dispose": {
+              "samplesMs": [
+                1.5,
+                1.800000011920929,
+                1.800000011920929,
+                1.5,
+                1.2999999523162842
+              ],
+              "count": 5,
+              "minMs": 1.2999999523162842,
+              "medianMs": 1.5,
+              "maxMs": 1.800000011920929
+            }
+          }
+        },
+        {
+          "layer": "dode",
+          "version": "baseline",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                8,
+                8.199999988079071,
+                7.399999976158142,
+                15.199999988079071,
+                6.699999988079071
+              ],
+              "count": 5,
+              "minMs": 6.699999988079071,
+              "medianMs": 8,
+              "maxMs": 15.199999988079071
+            },
+            "dispose": {
+              "samplesMs": [
+                6.5,
+                4.600000023841858,
+                5.699999988079071,
+                5.900000035762787,
+                4.699999988079071
+              ],
+              "count": 5,
+              "minMs": 4.600000023841858,
+              "medianMs": 5.699999988079071,
+              "maxMs": 6.5
+            }
+          }
+        },
+        {
+          "layer": "dode",
+          "version": "current",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                7.800000011920929,
+                7.399999976158142,
+                12,
+                7.199999988079071,
+                7.099999964237213
+              ],
+              "count": 5,
+              "minMs": 7.099999964237213,
+              "medianMs": 7.399999976158142,
+              "maxMs": 12
+            },
+            "dispose": {
+              "samplesMs": [
+                4.5,
+                4.300000011920929,
+                3.400000035762787,
+                4.099999964237213,
+                4.100000023841858
+              ],
+              "count": 5,
+              "minMs": 3.400000035762787,
+              "medianMs": 4.100000023841858,
+              "maxMs": 4.5
+            }
+          }
+        },
+        {
+          "layer": "piv",
+          "version": "baseline",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                13,
+                17.100000023841858,
+                11.199999988079071,
+                13.5,
+                13.899999976158142
+              ],
+              "count": 5,
+              "minMs": 11.199999988079071,
+              "medianMs": 13.5,
+              "maxMs": 17.100000023841858
+            },
+            "dispose": {
+              "samplesMs": [
+                6.899999976158142,
+                6.599999964237213,
+                7,
+                7.899999976158142,
+                5.800000011920929
+              ],
+              "count": 5,
+              "minMs": 5.800000011920929,
+              "medianMs": 6.899999976158142,
+              "maxMs": 7.899999976158142
+            }
+          }
+        },
+        {
+          "layer": "piv",
+          "version": "current",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                7.300000011920929,
+                7.400000035762787,
+                11.699999988079071,
+                7.800000011920929,
+                6.300000011920929
+              ],
+              "count": 5,
+              "minMs": 6.300000011920929,
+              "medianMs": 7.400000035762787,
+              "maxMs": 11.699999988079071
+            },
+            "dispose": {
+              "samplesMs": [
+                3.800000011920929,
+                4.600000023841858,
+                3.599999964237213,
+                4.799999952316284,
+                2.799999952316284
+              ],
+              "count": 5,
+              "minMs": 2.799999952316284,
+              "medianMs": 3.800000011920929,
+              "maxMs": 4.799999952316284
+            }
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "dynamic",
+      "layers": [
+        {
+          "layer": "native",
+          "version": "baseline",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                1.699999988079071,
+                1.699999988079071,
+                1.899999976158142,
+                2.099999964237213,
+                1.899999976158142
+              ],
+              "count": 5,
+              "minMs": 1.699999988079071,
+              "medianMs": 1.899999976158142,
+              "maxMs": 2.099999964237213
+            },
+            "title": {
+              "samplesMs": [
+                0.5,
+                0.30000001192092896,
+                0.30000001192092896,
+                0.30000001192092896,
+                0.3999999761581421
+              ],
+              "count": 5,
+              "minMs": 0.30000001192092896,
+              "medianMs": 0.30000001192092896,
+              "maxMs": 0.5
+            },
+            "text": {
+              "samplesMs": [
+                0.40000003576278687,
+                0.3999999761581421,
+                0.30000001192092896,
+                0.10000002384185791,
+                0.19999998807907104
+              ],
+              "count": 5,
+              "minMs": 0.10000002384185791,
+              "medianMs": 0.30000001192092896,
+              "maxMs": 0.40000003576278687
+            },
+            "color": {
+              "samplesMs": [
+                0.10000002384185791,
+                0.20000004768371582,
+                0.09999996423721313,
+                0.10000002384185791,
+                0.19999998807907104
+              ],
+              "count": 5,
+              "minMs": 0.09999996423721313,
+              "medianMs": 0.10000002384185791,
+              "maxMs": 0.20000004768371582
+            },
+            "dispose": {
+              "samplesMs": [
+                1.600000023841858,
+                1.399999976158142,
+                1.5,
+                1.4000000357627869,
+                1.5
+              ],
+              "count": 5,
+              "minMs": 1.399999976158142,
+              "medianMs": 1.5,
+              "maxMs": 1.600000023841858
+            }
+          }
+        },
+        {
+          "layer": "native",
+          "version": "current",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                2.399999976158142,
+                1.899999976158142,
+                1.699999988079071,
+                1.5999999642372131,
+                1.600000023841858
+              ],
+              "count": 5,
+              "minMs": 1.5999999642372131,
+              "medianMs": 1.699999988079071,
+              "maxMs": 2.399999976158142
+            },
+            "title": {
+              "samplesMs": [
+                0.30000001192092896,
+                0.5,
+                0.6000000238418579,
+                0.19999998807907104,
+                0.2999999523162842
+              ],
+              "count": 5,
+              "minMs": 0.19999998807907104,
+              "medianMs": 0.30000001192092896,
+              "maxMs": 0.6000000238418579
+            },
+            "text": {
+              "samplesMs": [
+                0.3999999761581421,
+                0.5,
+                0.10000002384185791,
+                0.40000003576278687,
+                0.09999996423721313
+              ],
+              "count": 5,
+              "minMs": 0.09999996423721313,
+              "medianMs": 0.3999999761581421,
+              "maxMs": 0.5
+            },
+            "color": {
+              "samplesMs": [
+                0.10000002384185791,
+                0.20000004768371582,
+                0.10000002384185791,
+                0.09999996423721313,
+                0.19999998807907104
+              ],
+              "count": 5,
+              "minMs": 0.09999996423721313,
+              "medianMs": 0.10000002384185791,
+              "maxMs": 0.20000004768371582
+            },
+            "dispose": {
+              "samplesMs": [
+                1.600000023841858,
+                1.5,
+                1.5,
+                1.399999976158142,
+                1.5
+              ],
+              "count": 5,
+              "minMs": 1.399999976158142,
+              "medianMs": 1.5,
+              "maxMs": 1.600000023841858
+            }
+          }
+        },
+        {
+          "layer": "solid-signal",
+          "version": "baseline",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                2.5,
+                2.5,
+                2.5,
+                2.400000035762787,
+                1.9000000357627869
+              ],
+              "count": 5,
+              "minMs": 1.9000000357627869,
+              "medianMs": 2.5,
+              "maxMs": 2.5
+            },
+            "title": {
+              "samplesMs": [
+                0.699999988079071,
+                0.5,
+                0.6000000238418579,
+                0.5,
+                0.30000001192092896
+              ],
+              "count": 5,
+              "minMs": 0.30000001192092896,
+              "medianMs": 0.5,
+              "maxMs": 0.699999988079071
+            },
+            "text": {
+              "samplesMs": [
+                0.699999988079071,
+                0.5999999642372131,
+                0.699999988079071,
+                0.5,
+                0.6000000238418579
+              ],
+              "count": 5,
+              "minMs": 0.5,
+              "medianMs": 0.6000000238418579,
+              "maxMs": 0.699999988079071
+            },
+            "color": {
+              "samplesMs": [
+                0.5999999642372131,
+                0.5,
+                0.800000011920929,
+                0.3999999761581421,
+                0.30000001192092896
+              ],
+              "count": 5,
+              "minMs": 0.30000001192092896,
+              "medianMs": 0.5,
+              "maxMs": 0.800000011920929
+            },
+            "dispose": {
+              "samplesMs": [
+                2.699999988079071,
+                1.600000023841858,
+                1.5,
+                1.5,
+                1.399999976158142
+              ],
+              "count": 5,
+              "minMs": 1.399999976158142,
+              "medianMs": 1.5,
+              "maxMs": 2.699999988079071
+            }
+          }
+        },
+        {
+          "layer": "solid-signal",
+          "version": "current",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                2.5,
+                2.600000023841858,
+                2.5,
+                2.400000035762787,
+                2.199999988079071
+              ],
+              "count": 5,
+              "minMs": 2.199999988079071,
+              "medianMs": 2.5,
+              "maxMs": 2.600000023841858
+            },
+            "title": {
+              "samplesMs": [
+                0.6000000238418579,
+                0.7999999523162842,
+                0.800000011920929,
+                0.40000003576278687,
+                0.5
+              ],
+              "count": 5,
+              "minMs": 0.40000003576278687,
+              "medianMs": 0.6000000238418579,
+              "maxMs": 0.800000011920929
+            },
+            "text": {
+              "samplesMs": [
+                0.5999999642372131,
+                0.5999999642372131,
+                0.8999999761581421,
+                0.40000003576278687,
+                0.40000003576278687
+              ],
+              "count": 5,
+              "minMs": 0.40000003576278687,
+              "medianMs": 0.5999999642372131,
+              "maxMs": 0.8999999761581421
+            },
+            "color": {
+              "samplesMs": [
+                0.40000003576278687,
+                0.40000003576278687,
+                0.8999999761581421,
+                0.5999999642372131,
+                0.30000001192092896
+              ],
+              "count": 5,
+              "minMs": 0.30000001192092896,
+              "medianMs": 0.40000003576278687,
+              "maxMs": 0.8999999761581421
+            },
+            "dispose": {
+              "samplesMs": [
+                1.899999976158142,
+                2.299999952316284,
+                1.5999999642372131,
+                1.800000011920929,
+                1.5999999642372131
+              ],
+              "count": 5,
+              "minMs": 1.5999999642372131,
+              "medianMs": 1.800000011920929,
+              "maxMs": 2.299999952316284
+            }
+          }
+        },
+        {
+          "layer": "solid-state",
+          "version": "baseline",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                2.200000047683716,
+                2.399999976158142,
+                5.300000011920929,
+                2.100000023841858,
+                2.200000047683716
+              ],
+              "count": 5,
+              "minMs": 2.100000023841858,
+              "medianMs": 2.200000047683716,
+              "maxMs": 5.300000011920929
+            },
+            "title": {
+              "samplesMs": [
+                0.6000000238418579,
+                0.5,
+                0.800000011920929,
+                0.5,
+                0.5
+              ],
+              "count": 5,
+              "minMs": 0.5,
+              "medianMs": 0.5,
+              "maxMs": 0.800000011920929
+            },
+            "text": {
+              "samplesMs": [
+                0.699999988079071,
+                0.6000000238418579,
+                0.6000000238418579,
+                0.5,
+                0.6000000238418579
+              ],
+              "count": 5,
+              "minMs": 0.5,
+              "medianMs": 0.6000000238418579,
+              "maxMs": 0.699999988079071
+            },
+            "color": {
+              "samplesMs": [
+                0.5999999642372131,
+                0.5,
+                0.5999999642372131,
+                1.100000023841858,
+                0.5
+              ],
+              "count": 5,
+              "minMs": 0.5,
+              "medianMs": 0.5999999642372131,
+              "maxMs": 1.100000023841858
+            },
+            "dispose": {
+              "samplesMs": [
+                1.800000011920929,
+                1.699999988079071,
+                1.5999999642372131,
+                1.5,
+                1.5
+              ],
+              "count": 5,
+              "minMs": 1.5,
+              "medianMs": 1.5999999642372131,
+              "maxMs": 1.800000011920929
+            }
+          }
+        },
+        {
+          "layer": "solid-state",
+          "version": "current",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                2.199999988079071,
+                2.699999988079071,
+                2.599999964237213,
+                2.300000011920929,
+                2.5
+              ],
+              "count": 5,
+              "minMs": 2.199999988079071,
+              "medianMs": 2.5,
+              "maxMs": 2.699999988079071
+            },
+            "title": {
+              "samplesMs": [
+                0.699999988079071,
+                0.5999999642372131,
+                0.800000011920929,
+                0.5999999642372131,
+                0.6000000238418579
+              ],
+              "count": 5,
+              "minMs": 0.5999999642372131,
+              "medianMs": 0.6000000238418579,
+              "maxMs": 0.800000011920929
+            },
+            "text": {
+              "samplesMs": [
+                0.699999988079071,
+                0.5999999642372131,
+                0.7000000476837158,
+                0.3999999761581421,
+                0.800000011920929
+              ],
+              "count": 5,
+              "minMs": 0.3999999761581421,
+              "medianMs": 0.699999988079071,
+              "maxMs": 0.800000011920929
+            },
+            "color": {
+              "samplesMs": [
+                0.5,
+                0.5,
+                0.5999999642372131,
+                1.199999988079071,
+                0.5
+              ],
+              "count": 5,
+              "minMs": 0.5,
+              "medianMs": 0.5,
+              "maxMs": 1.199999988079071
+            },
+            "dispose": {
+              "samplesMs": [
+                2.100000023841858,
+                1.699999988079071,
+                1.699999988079071,
+                1.600000023841858,
+                1.4000000357627869
+              ],
+              "count": 5,
+              "minMs": 1.4000000357627869,
+              "medianMs": 1.699999988079071,
+              "maxMs": 2.100000023841858
+            }
+          }
+        },
+        {
+          "layer": "dode",
+          "version": "baseline",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                9.199999988079071,
+                15.5,
+                13.800000011920929,
+                8.900000035762787,
+                12.299999952316284
+              ],
+              "count": 5,
+              "minMs": 8.900000035762787,
+              "medianMs": 12.299999952316284,
+              "maxMs": 15.5
+            },
+            "title": {
+              "samplesMs": [
+                0.8999999761581421,
+                1.4000000357627869,
+                1.2000000476837158,
+                1.399999976158142,
+                1.300000011920929
+              ],
+              "count": 5,
+              "minMs": 0.8999999761581421,
+              "medianMs": 1.300000011920929,
+              "maxMs": 1.4000000357627869
+            },
+            "text": {
+              "samplesMs": [
+                1.800000011920929,
+                1.699999988079071,
+                1.5,
+                1.2999999523162842,
+                1.300000011920929
+              ],
+              "count": 5,
+              "minMs": 1.2999999523162842,
+              "medianMs": 1.5,
+              "maxMs": 1.800000011920929
+            },
+            "color": {
+              "samplesMs": [
+                4,
+                3.800000011920929,
+                3.5,
+                3.600000023841858,
+                3.699999988079071
+              ],
+              "count": 5,
+              "minMs": 3.5,
+              "medianMs": 3.699999988079071,
+              "maxMs": 4
+            },
+            "dispose": {
+              "samplesMs": [
+                7.699999988079071,
+                6.5,
+                6.699999988079071,
+                6.5,
+                5.5
+              ],
+              "count": 5,
+              "minMs": 5.5,
+              "medianMs": 6.5,
+              "maxMs": 7.699999988079071
+            }
+          }
+        },
+        {
+          "layer": "dode",
+          "version": "current",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                9.900000035762787,
+                10.199999988079071,
+                8.699999988079071,
+                8.900000035762787,
+                7.699999988079071
+              ],
+              "count": 5,
+              "minMs": 7.699999988079071,
+              "medianMs": 8.900000035762787,
+              "maxMs": 10.199999988079071
+            },
+            "title": {
+              "samplesMs": [
+                1.199999988079071,
+                1.100000023841858,
+                2.900000035762787,
+                1.5,
+                2.100000023841858
+              ],
+              "count": 5,
+              "minMs": 1.100000023841858,
+              "medianMs": 1.5,
+              "maxMs": 2.900000035762787
+            },
+            "text": {
+              "samplesMs": [
+                1.2999999523162842,
+                1,
+                2.600000023841858,
+                1.300000011920929,
+                1.2999999523162842
+              ],
+              "count": 5,
+              "minMs": 1,
+              "medianMs": 1.2999999523162842,
+              "maxMs": 2.600000023841858
+            },
+            "color": {
+              "samplesMs": [
+                4.900000035762787,
+                3.5,
+                4.100000023841858,
+                4.100000023841858,
+                3.699999988079071
+              ],
+              "count": 5,
+              "minMs": 3.5,
+              "medianMs": 4.100000023841858,
+              "maxMs": 4.900000035762787
+            },
+            "dispose": {
+              "samplesMs": [
+                5.599999964237213,
+                4.800000011920929,
+                4.900000035762787,
+                4,
+                4.300000011920929
+              ],
+              "count": 5,
+              "minMs": 4,
+              "medianMs": 4.800000011920929,
+              "maxMs": 5.599999964237213
+            }
+          }
+        },
+        {
+          "layer": "piv",
+          "version": "baseline",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                13.300000011920929,
+                13.5,
+                14.800000011920929,
+                15.399999976158142,
+                13.599999964237213
+              ],
+              "count": 5,
+              "minMs": 13.300000011920929,
+              "medianMs": 13.599999964237213,
+              "maxMs": 15.399999976158142
+            },
+            "title": {
+              "samplesMs": [
+                2.699999988079071,
+                1.899999976158142,
+                2.099999964237213,
+                1.5,
+                1.899999976158142
+              ],
+              "count": 5,
+              "minMs": 1.5,
+              "medianMs": 1.899999976158142,
+              "maxMs": 2.699999988079071
+            },
+            "text": {
+              "samplesMs": [
+                3.400000035762787,
+                2.5,
+                3.199999988079071,
+                2.199999988079071,
+                2.5
+              ],
+              "count": 5,
+              "minMs": 2.199999988079071,
+              "medianMs": 2.5,
+              "maxMs": 3.400000035762787
+            },
+            "color": {
+              "samplesMs": [
+                5.799999952316284,
+                5.300000011920929,
+                5,
+                5,
+                5.199999988079071
+              ],
+              "count": 5,
+              "minMs": 5,
+              "medianMs": 5.199999988079071,
+              "maxMs": 5.799999952316284
+            },
+            "dispose": {
+              "samplesMs": [
+                6.700000047683716,
+                7.699999988079071,
+                6.900000035762787,
+                5.599999964237213,
+                5.400000035762787
+              ],
+              "count": 5,
+              "minMs": 5.400000035762787,
+              "medianMs": 6.700000047683716,
+              "maxMs": 7.699999988079071
+            }
+          }
+        },
+        {
+          "layer": "piv",
+          "version": "current",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                8.300000011920929,
+                11.300000011920929,
+                9,
+                8.5,
+                9.199999988079071
+              ],
+              "count": 5,
+              "minMs": 8.300000011920929,
+              "medianMs": 9,
+              "maxMs": 11.300000011920929
+            },
+            "title": {
+              "samplesMs": [
+                1.600000023841858,
+                1.699999988079071,
+                1.199999988079071,
+                1.100000023841858,
+                1.9000000357627869
+              ],
+              "count": 5,
+              "minMs": 1.100000023841858,
+              "medianMs": 1.600000023841858,
+              "maxMs": 1.9000000357627869
+            },
+            "text": {
+              "samplesMs": [
+                1.699999988079071,
+                1.399999976158142,
+                1.399999976158142,
+                1.300000011920929,
+                1.5999999642372131
+              ],
+              "count": 5,
+              "minMs": 1.300000011920929,
+              "medianMs": 1.399999976158142,
+              "maxMs": 1.699999988079071
+            },
+            "color": {
+              "samplesMs": [
+                4.800000011920929,
+                4.199999988079071,
+                3.799999952316284,
+                3.5,
+                4.5
+              ],
+              "count": 5,
+              "minMs": 3.5,
+              "medianMs": 4.199999988079071,
+              "maxMs": 4.800000011920929
+            },
+            "dispose": {
+              "samplesMs": [
+                5,
+                3.600000023841858,
+                4.099999964237213,
+                4.199999988079071,
+                4.800000011920929
+              ],
+              "count": 5,
+              "minMs": 3.600000023841858,
+              "medianMs": 4.199999988079071,
+              "maxMs": 5
+            }
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "layered",
+      "layers": [
+        {
+          "layer": "native",
+          "version": "baseline",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                1.699999988079071,
+                1.699999988079071,
+                1.7000000476837158,
+                1.899999976158142,
+                1.699999988079071
+              ],
+              "count": 5,
+              "minMs": 1.699999988079071,
+              "medianMs": 1.699999988079071,
+              "maxMs": 1.899999976158142
+            },
+            "title": {
+              "samplesMs": [
+                0.40000003576278687,
+                0.5,
+                0.19999998807907104,
+                0.30000001192092896,
+                0.20000004768371582
+              ],
+              "count": 5,
+              "minMs": 0.19999998807907104,
+              "medianMs": 0.30000001192092896,
+              "maxMs": 0.5
+            },
+            "text": {
+              "samplesMs": [
+                0.19999998807907104,
+                0.3999999761581421,
+                0.30000001192092896,
+                0.3999999761581421,
+                0.3999999761581421
+              ],
+              "count": 5,
+              "minMs": 0.19999998807907104,
+              "medianMs": 0.3999999761581421,
+              "maxMs": 0.3999999761581421
+            },
+            "color": {
+              "samplesMs": [
+                0.09999996423721313,
+                0.10000002384185791,
+                0.19999998807907104,
+                0.09999996423721313,
+                0.19999998807907104
+              ],
+              "count": 5,
+              "minMs": 0.09999996423721313,
+              "medianMs": 0.10000002384185791,
+              "maxMs": 0.19999998807907104
+            },
+            "clear": {
+              "samplesMs": [
+                0.5,
+                0.5,
+                0.5,
+                0.5,
+                0.5
+              ],
+              "count": 5,
+              "minMs": 0.5,
+              "medianMs": 0.5,
+              "maxMs": 0.5
+            },
+            "dispose": {
+              "samplesMs": [
+                1.100000023841858,
+                1.199999988079071,
+                1.300000011920929,
+                1.399999976158142,
+                1.199999988079071
+              ],
+              "count": 5,
+              "minMs": 1.100000023841858,
+              "medianMs": 1.199999988079071,
+              "maxMs": 1.399999976158142
+            }
+          }
+        },
+        {
+          "layer": "native",
+          "version": "current",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                1.5,
+                2,
+                1.699999988079071,
+                1.5999999642372131,
+                1.5
+              ],
+              "count": 5,
+              "minMs": 1.5,
+              "medianMs": 1.5999999642372131,
+              "maxMs": 2
+            },
+            "title": {
+              "samplesMs": [
+                0.19999998807907104,
+                0.30000001192092896,
+                0.20000004768371582,
+                0.19999998807907104,
+                0.30000001192092896
+              ],
+              "count": 5,
+              "minMs": 0.19999998807907104,
+              "medianMs": 0.20000004768371582,
+              "maxMs": 0.30000001192092896
+            },
+            "text": {
+              "samplesMs": [
+                0.19999998807907104,
+                0.30000001192092896,
+                0.3999999761581421,
+                0.19999998807907104,
+                0.19999998807907104
+              ],
+              "count": 5,
+              "minMs": 0.19999998807907104,
+              "medianMs": 0.19999998807907104,
+              "maxMs": 0.3999999761581421
+            },
+            "color": {
+              "samplesMs": [
+                0.09999996423721313,
+                0.10000002384185791,
+                0.09999996423721313,
+                0.10000002384185791,
+                0.19999998807907104
+              ],
+              "count": 5,
+              "minMs": 0.09999996423721313,
+              "medianMs": 0.10000002384185791,
+              "maxMs": 0.19999998807907104
+            },
+            "clear": {
+              "samplesMs": [
+                0.40000003576278687,
+                0.6000000238418579,
+                0.5,
+                0.6000000238418579,
+                0.5
+              ],
+              "count": 5,
+              "minMs": 0.40000003576278687,
+              "medianMs": 0.5,
+              "maxMs": 0.6000000238418579
+            },
+            "dispose": {
+              "samplesMs": [
+                1.100000023841858,
+                1.199999988079071,
+                1.300000011920929,
+                1.2000000476837158,
+                1.600000023841858
+              ],
+              "count": 5,
+              "minMs": 1.100000023841858,
+              "medianMs": 1.2000000476837158,
+              "maxMs": 1.600000023841858
+            }
+          }
+        },
+        {
+          "layer": "solid-signal",
+          "version": "baseline",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                2.599999964237213,
+                2.399999976158142,
+                2.199999988079071,
+                2.399999976158142,
+                2.200000047683716
+              ],
+              "count": 5,
+              "minMs": 2.199999988079071,
+              "medianMs": 2.399999976158142,
+              "maxMs": 2.599999964237213
+            },
+            "title": {
+              "samplesMs": [
+                0.5,
+                0.3999999761581421,
+                0.40000003576278687,
+                0.5,
+                0.5
+              ],
+              "count": 5,
+              "minMs": 0.3999999761581421,
+              "medianMs": 0.5,
+              "maxMs": 0.5
+            },
+            "text": {
+              "samplesMs": [
+                0.5,
+                0.40000003576278687,
+                0.30000001192092896,
+                0.3999999761581421,
+                0.19999998807907104
+              ],
+              "count": 5,
+              "minMs": 0.19999998807907104,
+              "medianMs": 0.3999999761581421,
+              "maxMs": 0.5
+            },
+            "color": {
+              "samplesMs": [
+                0.3999999761581421,
+                0.5,
+                0.2999999523162842,
+                0.3999999761581421,
+                0.30000001192092896
+              ],
+              "count": 5,
+              "minMs": 0.2999999523162842,
+              "medianMs": 0.3999999761581421,
+              "maxMs": 0.5
+            },
+            "clear": {
+              "samplesMs": [
+                1,
+                1,
+                0.8999999761581421,
+                1.199999988079071,
+                1
+              ],
+              "count": 5,
+              "minMs": 0.8999999761581421,
+              "medianMs": 1,
+              "maxMs": 1.199999988079071
+            },
+            "dispose": {
+              "samplesMs": [
+                1.300000011920929,
+                1.5999999642372131,
+                1.300000011920929,
+                1.5,
+                1.199999988079071
+              ],
+              "count": 5,
+              "minMs": 1.199999988079071,
+              "medianMs": 1.300000011920929,
+              "maxMs": 1.5999999642372131
+            }
+          }
+        },
+        {
+          "layer": "solid-signal",
+          "version": "current",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                2.400000035762787,
+                2.400000035762787,
+                2.199999988079071,
+                2.300000011920929,
+                2.199999988079071
+              ],
+              "count": 5,
+              "minMs": 2.199999988079071,
+              "medianMs": 2.300000011920929,
+              "maxMs": 2.400000035762787
+            },
+            "title": {
+              "samplesMs": [
+                0.5,
+                0.6000000238418579,
+                0.5,
+                0.3999999761581421,
+                0.5999999642372131
+              ],
+              "count": 5,
+              "minMs": 0.3999999761581421,
+              "medianMs": 0.5,
+              "maxMs": 0.6000000238418579
+            },
+            "text": {
+              "samplesMs": [
+                0.7000000476837158,
+                0.6000000238418579,
+                0.8999999761581421,
+                0.800000011920929,
+                0.699999988079071
+              ],
+              "count": 5,
+              "minMs": 0.6000000238418579,
+              "medianMs": 0.7000000476837158,
+              "maxMs": 0.8999999761581421
+            },
+            "color": {
+              "samplesMs": [
+                0.5,
+                0.5,
+                0.5,
+                0.5,
+                0.30000001192092896
+              ],
+              "count": 5,
+              "minMs": 0.30000001192092896,
+              "medianMs": 0.5,
+              "maxMs": 0.5
+            },
+            "clear": {
+              "samplesMs": [
+                1.0999999642372131,
+                1.0999999642372131,
+                1.600000023841858,
+                1.199999988079071,
+                1.0999999642372131
+              ],
+              "count": 5,
+              "minMs": 1.0999999642372131,
+              "medianMs": 1.0999999642372131,
+              "maxMs": 1.600000023841858
+            },
+            "dispose": {
+              "samplesMs": [
+                1.600000023841858,
+                1.399999976158142,
+                1.399999976158142,
+                1.5,
+                1.300000011920929
+              ],
+              "count": 5,
+              "minMs": 1.300000011920929,
+              "medianMs": 1.399999976158142,
+              "maxMs": 1.600000023841858
+            }
+          }
+        },
+        {
+          "layer": "solid-state",
+          "version": "baseline",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                2.300000011920929,
+                2.400000035762787,
+                2.299999952316284,
+                2.100000023841858,
+                2.200000047683716
+              ],
+              "count": 5,
+              "minMs": 2.100000023841858,
+              "medianMs": 2.299999952316284,
+              "maxMs": 2.400000035762787
+            },
+            "title": {
+              "samplesMs": [
+                1.399999976158142,
+                0.699999988079071,
+                0.699999988079071,
+                0.6000000238418579,
+                0.7999999523162842
+              ],
+              "count": 5,
+              "minMs": 0.6000000238418579,
+              "medianMs": 0.699999988079071,
+              "maxMs": 1.399999976158142
+            },
+            "text": {
+              "samplesMs": [
+                0.800000011920929,
+                0.800000011920929,
+                0.6000000238418579,
+                0.5999999642372131,
+                0.6000000238418579
+              ],
+              "count": 5,
+              "minMs": 0.5999999642372131,
+              "medianMs": 0.6000000238418579,
+              "maxMs": 0.800000011920929
+            },
+            "color": {
+              "samplesMs": [
+                0.5,
+                0.5,
+                0.5,
+                0.5,
+                0.3999999761581421
+              ],
+              "count": 5,
+              "minMs": 0.3999999761581421,
+              "medianMs": 0.5,
+              "maxMs": 0.5
+            },
+            "clear": {
+              "samplesMs": [
+                1.5,
+                1.199999988079071,
+                1.199999988079071,
+                1.2000000476837158,
+                1.0999999642372131
+              ],
+              "count": 5,
+              "minMs": 1.0999999642372131,
+              "medianMs": 1.199999988079071,
+              "maxMs": 1.5
+            },
+            "dispose": {
+              "samplesMs": [
+                1.699999988079071,
+                1.300000011920929,
+                1.300000011920929,
+                1.300000011920929,
+                1.399999976158142
+              ],
+              "count": 5,
+              "minMs": 1.300000011920929,
+              "medianMs": 1.300000011920929,
+              "maxMs": 1.699999988079071
+            }
+          }
+        },
+        {
+          "layer": "solid-state",
+          "version": "current",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                2.5,
+                2.300000011920929,
+                2.599999964237213,
+                2.199999988079071,
+                2
+              ],
+              "count": 5,
+              "minMs": 2,
+              "medianMs": 2.300000011920929,
+              "maxMs": 2.599999964237213
+            },
+            "title": {
+              "samplesMs": [
+                0.699999988079071,
+                0.5999999642372131,
+                0.699999988079071,
+                0.6000000238418579,
+                0.5
+              ],
+              "count": 5,
+              "minMs": 0.5,
+              "medianMs": 0.6000000238418579,
+              "maxMs": 0.699999988079071
+            },
+            "text": {
+              "samplesMs": [
+                0.5999999642372131,
+                0.699999988079071,
+                0.5,
+                0.5999999642372131,
+                0.699999988079071
+              ],
+              "count": 5,
+              "minMs": 0.5,
+              "medianMs": 0.5999999642372131,
+              "maxMs": 0.699999988079071
+            },
+            "color": {
+              "samplesMs": [
+                0.5,
+                0.5,
+                0.3999999761581421,
+                0.3999999761581421,
+                0.6000000238418579
+              ],
+              "count": 5,
+              "minMs": 0.3999999761581421,
+              "medianMs": 0.5,
+              "maxMs": 0.6000000238418579
+            },
+            "clear": {
+              "samplesMs": [
+                1.199999988079071,
+                1.199999988079071,
+                1.199999988079071,
+                1.0999999642372131,
+                2.600000023841858
+              ],
+              "count": 5,
+              "minMs": 1.0999999642372131,
+              "medianMs": 1.199999988079071,
+              "maxMs": 2.600000023841858
+            },
+            "dispose": {
+              "samplesMs": [
+                1.800000011920929,
+                1.5,
+                1.300000011920929,
+                1.300000011920929,
+                1.4000000357627869
+              ],
+              "count": 5,
+              "minMs": 1.300000011920929,
+              "medianMs": 1.4000000357627869,
+              "maxMs": 1.800000011920929
+            }
+          }
+        },
+        {
+          "layer": "dode",
+          "version": "baseline",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                8.5,
+                8.300000011920929,
+                8.199999988079071,
+                9.600000023841858,
+                8.300000011920929
+              ],
+              "count": 5,
+              "minMs": 8.199999988079071,
+              "medianMs": 8.300000011920929,
+              "maxMs": 9.600000023841858
+            },
+            "title": {
+              "samplesMs": [
+                0.9000000357627869,
+                0.8999999761581421,
+                1.0999999642372131,
+                1.300000011920929,
+                0.9000000357627869
+              ],
+              "count": 5,
+              "minMs": 0.8999999761581421,
+              "medianMs": 0.9000000357627869,
+              "maxMs": 1.300000011920929
+            },
+            "text": {
+              "samplesMs": [
+                1,
+                1,
+                1.199999988079071,
+                1.5,
+                1.100000023841858
+              ],
+              "count": 5,
+              "minMs": 1,
+              "medianMs": 1.100000023841858,
+              "maxMs": 1.5
+            },
+            "color": {
+              "samplesMs": [
+                2.900000035762787,
+                3.300000011920929,
+                3.300000011920929,
+                4.400000035762787,
+                3.199999988079071
+              ],
+              "count": 5,
+              "minMs": 2.900000035762787,
+              "medianMs": 3.300000011920929,
+              "maxMs": 4.400000035762787
+            },
+            "clear": {
+              "samplesMs": [
+                4.399999976158142,
+                4.600000023841858,
+                5.199999988079071,
+                6.200000047683716,
+                6.399999976158142
+              ],
+              "count": 5,
+              "minMs": 4.399999976158142,
+              "medianMs": 5.199999988079071,
+              "maxMs": 6.399999976158142
+            },
+            "dispose": {
+              "samplesMs": [
+                5.699999988079071,
+                4.5,
+                6.5,
+                5.100000023841858,
+                4.300000011920929
+              ],
+              "count": 5,
+              "minMs": 4.300000011920929,
+              "medianMs": 5.100000023841858,
+              "maxMs": 6.5
+            }
+          }
+        },
+        {
+          "layer": "dode",
+          "version": "current",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                11,
+                11.199999988079071,
+                8.300000011920929,
+                8.900000035762787,
+                8.299999952316284
+              ],
+              "count": 5,
+              "minMs": 8.299999952316284,
+              "medianMs": 8.900000035762787,
+              "maxMs": 11.199999988079071
+            },
+            "title": {
+              "samplesMs": [
+                1.600000023841858,
+                1.5,
+                1.5999999642372131,
+                1,
+                1
+              ],
+              "count": 5,
+              "minMs": 1,
+              "medianMs": 1.5,
+              "maxMs": 1.600000023841858
+            },
+            "text": {
+              "samplesMs": [
+                1.600000023841858,
+                1.899999976158142,
+                1.5999999642372131,
+                1.100000023841858,
+                1
+              ],
+              "count": 5,
+              "minMs": 1,
+              "medianMs": 1.5999999642372131,
+              "maxMs": 1.899999976158142
+            },
+            "color": {
+              "samplesMs": [
+                3.799999952316284,
+                4.099999964237213,
+                3.900000035762787,
+                3.600000023841858,
+                3
+              ],
+              "count": 5,
+              "minMs": 3,
+              "medianMs": 3.799999952316284,
+              "maxMs": 4.099999964237213
+            },
+            "clear": {
+              "samplesMs": [
+                5.599999964237213,
+                5.300000011920929,
+                5,
+                5.600000023841858,
+                4.300000011920929
+              ],
+              "count": 5,
+              "minMs": 4.300000011920929,
+              "medianMs": 5.300000011920929,
+              "maxMs": 5.600000023841858
+            },
+            "dispose": {
+              "samplesMs": [
+                4.100000023841858,
+                3.199999988079071,
+                2.699999988079071,
+                5.099999964237213,
+                4
+              ],
+              "count": 5,
+              "minMs": 2.699999988079071,
+              "medianMs": 4,
+              "maxMs": 5.099999964237213
+            }
+          }
+        },
+        {
+          "layer": "piv",
+          "version": "baseline",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                17.600000023841858,
+                16.600000023841858,
+                13,
+                14.899999976158142,
+                11.699999988079071
+              ],
+              "count": 5,
+              "minMs": 11.699999988079071,
+              "medianMs": 14.899999976158142,
+              "maxMs": 17.600000023841858
+            },
+            "title": {
+              "samplesMs": [
+                1.800000011920929,
+                1.699999988079071,
+                1.5,
+                1.5,
+                0.9000000357627869
+              ],
+              "count": 5,
+              "minMs": 0.9000000357627869,
+              "medianMs": 1.5,
+              "maxMs": 1.800000011920929
+            },
+            "text": {
+              "samplesMs": [
+                2.699999988079071,
+                2.399999976158142,
+                2.199999988079071,
+                2.400000035762787,
+                2.099999964237213
+              ],
+              "count": 5,
+              "minMs": 2.099999964237213,
+              "medianMs": 2.399999976158142,
+              "maxMs": 2.699999988079071
+            },
+            "color": {
+              "samplesMs": [
+                5.5,
+                5.199999988079071,
+                4.5,
+                5.199999988079071,
+                6
+              ],
+              "count": 5,
+              "minMs": 4.5,
+              "medianMs": 5.199999988079071,
+              "maxMs": 6
+            },
+            "clear": {
+              "samplesMs": [
+                6.599999964237213,
+                6.400000035762787,
+                6.799999952316284,
+                7.700000047683716,
+                8.400000035762787
+              ],
+              "count": 5,
+              "minMs": 6.400000035762787,
+              "medianMs": 6.799999952316284,
+              "maxMs": 8.400000035762787
+            },
+            "dispose": {
+              "samplesMs": [
+                4.5,
+                4.399999976158142,
+                4.100000023841858,
+                5,
+                6.899999976158142
+              ],
+              "count": 5,
+              "minMs": 4.100000023841858,
+              "medianMs": 4.5,
+              "maxMs": 6.899999976158142
+            }
+          }
+        },
+        {
+          "layer": "piv",
+          "version": "current",
+          "phases": {
+            "mount": {
+              "samplesMs": [
+                8.599999964237213,
+                10.900000035762787,
+                8.199999988079071,
+                7.400000035762787,
+                8.199999988079071
+              ],
+              "count": 5,
+              "minMs": 7.400000035762787,
+              "medianMs": 8.199999988079071,
+              "maxMs": 10.900000035762787
+            },
+            "title": {
+              "samplesMs": [
+                1.300000011920929,
+                1.5,
+                1.7999999523162842,
+                1.399999976158142,
+                1
+              ],
+              "count": 5,
+              "minMs": 1,
+              "medianMs": 1.399999976158142,
+              "maxMs": 1.7999999523162842
+            },
+            "text": {
+              "samplesMs": [
+                1.5999999642372131,
+                1.800000011920929,
+                1.899999976158142,
+                1.199999988079071,
+                1.0999999642372131
+              ],
+              "count": 5,
+              "minMs": 1.0999999642372131,
+              "medianMs": 1.5999999642372131,
+              "maxMs": 1.899999976158142
+            },
+            "color": {
+              "samplesMs": [
+                4.200000047683716,
+                3.699999988079071,
+                4,
+                3.200000047683716,
+                3.300000011920929
+              ],
+              "count": 5,
+              "minMs": 3.200000047683716,
+              "medianMs": 3.699999988079071,
+              "maxMs": 4.200000047683716
+            },
+            "clear": {
+              "samplesMs": [
+                7,
+                5.100000023841858,
+                5.5,
+                5.100000023841858,
+                5.099999964237213
+              ],
+              "count": 5,
+              "minMs": 5.099999964237213,
+              "medianMs": 5.100000023841858,
+              "maxMs": 7
+            },
+            "dispose": {
+              "samplesMs": [
+                5,
+                3.100000023841858,
+                2.800000011920929,
+                3,
+                5
+              ],
+              "count": 5,
+              "minMs": 2.800000011920929,
+              "medianMs": 3.100000023841858,
+              "maxMs": 5
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "comparisons": [
+    {
+      "scenario": "empty",
+      "layers": [
+        {
+          "layer": "native",
+          "phases": {
+            "mount": {
+              "changeMs": -0.09999996423721313,
+              "changePercent": -33.333326710593965,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -0.09999996423721313,
+                  0,
+                  0,
+                  -0.19999998807907104,
+                  0.10000002384185791
+                ],
+                "count": 5,
+                "minMs": -0.19999998807907104,
+                "medianMs": 0,
+                "maxMs": 0.10000002384185791
+              }
+            },
+            "dispose": {
+              "changeMs": 0.10000002384185791,
+              "changePercent": null,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -5.960464477539063e-8,
+                  0.10000002384185791,
+                  0.10000002384185791,
+                  0.10000002384185791,
+                  -0.10000002384185791
+                ],
+                "count": 5,
+                "minMs": -0.10000002384185791,
+                "medianMs": 0.10000002384185791,
+                "maxMs": 0.10000002384185791
+              }
+            }
+          }
+        },
+        {
+          "layer": "solid-signal",
+          "phases": {
+            "mount": {
+              "changeMs": -0.10000002384185791,
+              "changePercent": -33.333339956071384,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -5.960464477539063e-8,
+                  -5.960464477539063e-8,
+                  -0.10000002384185791,
+                  -0.09999996423721313,
+                  -0.09999996423721313
+                ],
+                "count": 5,
+                "minMs": -0.10000002384185791,
+                "medianMs": -0.09999996423721313,
+                "maxMs": -5.960464477539063e-8
+              }
+            },
+            "dispose": {
+              "changeMs": -0.10000002384185791,
+              "changePercent": -100,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -0.10000002384185791,
+                  0,
+                  -0.10000002384185791,
+                  -0.10000002384185791,
+                  -0.09999996423721313
+                ],
+                "count": 5,
+                "minMs": -0.10000002384185791,
+                "medianMs": -0.10000002384185791,
+                "maxMs": 0
+              }
+            }
+          }
+        },
+        {
+          "layer": "dode",
+          "phases": {
+            "mount": {
+              "changeMs": -0.40000003576278687,
+              "changePercent": -44.44444665202379,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -0.8999999761581421,
+                  -0.30000001192092896,
+                  -0.30000001192092896,
+                  -0.19999998807907104,
+                  -0.7000000476837158
+                ],
+                "count": 5,
+                "minMs": -0.8999999761581421,
+                "medianMs": -0.30000001192092896,
+                "maxMs": -0.19999998807907104
+              }
+            },
+            "dispose": {
+              "changeMs": -0.19999998807907104,
+              "changePercent": -100,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -0.19999998807907104,
+                  -0.19999998807907104,
+                  -0.19999998807907104,
+                  0,
+                  -0.10000002384185791
+                ],
+                "count": 5,
+                "minMs": -0.19999998807907104,
+                "medianMs": -0.19999998807907104,
+                "maxMs": 0
+              }
+            }
+          }
+        },
+        {
+          "layer": "piv",
+          "phases": {
+            "mount": {
+              "changeMs": -3.199999988079071,
+              "changePercent": -86.48648644294767,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -3.300000011920929,
+                  -5.5,
+                  -4.399999976158142,
+                  -2.599999964237213,
+                  -3.100000023841858
+                ],
+                "count": 5,
+                "minMs": -5.5,
+                "medianMs": -3.300000011920929,
+                "maxMs": -2.599999964237213
+              }
+            },
+            "dispose": {
+              "changeMs": -0.10000002384185791,
+              "changePercent": -50.00001490116208,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -0.19999998807907104,
+                  -0.09999996423721313,
+                  -0.10000002384185791,
+                  -0.10000002384185791,
+                  0
+                ],
+                "count": 5,
+                "minMs": -0.19999998807907104,
+                "medianMs": -0.10000002384185791,
+                "maxMs": 0
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "static",
+      "layers": [
+        {
+          "layer": "native",
+          "phases": {
+            "mount": {
+              "changeMs": -0.10000002384185791,
+              "changePercent": -5.5555568433102165,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -0.20000004768371582,
+                  0,
+                  -0.19999998807907104,
+                  0.3999999761581421,
+                  -0.19999998807907104
+                ],
+                "count": 5,
+                "minMs": -0.20000004768371582,
+                "medianMs": -0.19999998807907104,
+                "maxMs": 0.3999999761581421
+              }
+            },
+            "dispose": {
+              "changeMs": 0.09999996423721313,
+              "changePercent": 7.692304870786071,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -0.10000002384185791,
+                  0.10000002384185791,
+                  0,
+                  0.2999999523162842,
+                  0
+                ],
+                "count": 5,
+                "minMs": -0.10000002384185791,
+                "medianMs": 0,
+                "maxMs": 0.2999999523162842
+              }
+            }
+          }
+        },
+        {
+          "layer": "solid-signal",
+          "phases": {
+            "mount": {
+              "changeMs": 0.09999996423721313,
+              "changePercent": 5.2631559134190375,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  0.10000002384185791,
+                  0.10000002384185791,
+                  -0.800000011920929,
+                  0.09999996423721313,
+                  0.09999996423721313
+                ],
+                "count": 5,
+                "minMs": -0.800000011920929,
+                "medianMs": 0.09999996423721313,
+                "maxMs": 0.10000002384185791
+              }
+            },
+            "dispose": {
+              "changeMs": 0,
+              "changePercent": 0,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  0.19999998807907104,
+                  -0.40000003576278687,
+                  0.30000001192092896,
+                  0.10000002384185791,
+                  -0.20000004768371582
+                ],
+                "count": 5,
+                "minMs": -0.40000003576278687,
+                "medianMs": 0.10000002384185791,
+                "maxMs": 0.30000001192092896
+              }
+            }
+          }
+        },
+        {
+          "layer": "dode",
+          "phases": {
+            "mount": {
+              "changeMs": -0.6000000238418579,
+              "changePercent": -7.500000298023224,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -0.19999998807907104,
+                  -0.800000011920929,
+                  4.600000023841858,
+                  -8,
+                  0.3999999761581421
+                ],
+                "count": 5,
+                "minMs": -8,
+                "medianMs": -0.19999998807907104,
+                "maxMs": 4.600000023841858
+              }
+            },
+            "dispose": {
+              "changeMs": -1.5999999642372131,
+              "changePercent": -28.07017486988489,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -2,
+                  -0.30000001192092896,
+                  -2.299999952316284,
+                  -1.8000000715255737,
+                  -0.5999999642372131
+                ],
+                "count": 5,
+                "minMs": -2.299999952316284,
+                "medianMs": -1.8000000715255737,
+                "maxMs": -0.30000001192092896
+              }
+            }
+          }
+        },
+        {
+          "layer": "piv",
+          "phases": {
+            "mount": {
+              "changeMs": -6.099999964237213,
+              "changePercent": -45.18518492027566,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -5.699999988079071,
+                  -9.699999988079071,
+                  0.5,
+                  -5.699999988079071,
+                  -7.599999964237213
+                ],
+                "count": 5,
+                "minMs": -9.699999988079071,
+                "medianMs": -5.699999988079071,
+                "maxMs": 0.5
+              }
+            },
+            "dispose": {
+              "changeMs": -3.099999964237213,
+              "changePercent": -44.92753586882279,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -3.099999964237213,
+                  -1.9999999403953552,
+                  -3.400000035762787,
+                  -3.100000023841858,
+                  -3.0000000596046448
+                ],
+                "count": 5,
+                "minMs": -3.400000035762787,
+                "medianMs": -3.099999964237213,
+                "maxMs": -1.9999999403953552
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "dynamic",
+      "layers": [
+        {
+          "layer": "native",
+          "phases": {
+            "mount": {
+              "changeMs": -0.19999998807907104,
+              "changePercent": -10.526315294144217,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  0.699999988079071,
+                  0.19999998807907104,
+                  -0.19999998807907104,
+                  -0.5,
+                  -0.2999999523162842
+                ],
+                "count": 5,
+                "minMs": -0.5,
+                "medianMs": -0.19999998807907104,
+                "maxMs": 0.699999988079071
+              }
+            },
+            "title": {
+              "changeMs": 0,
+              "changePercent": 0,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -0.19999998807907104,
+                  0.19999998807907104,
+                  0.30000001192092896,
+                  -0.10000002384185791,
+                  -0.10000002384185791
+                ],
+                "count": 5,
+                "minMs": -0.19999998807907104,
+                "medianMs": -0.10000002384185791,
+                "maxMs": 0.30000001192092896
+              }
+            },
+            "text": {
+              "changeMs": 0.09999996423721313,
+              "changePercent": 33.33332008785723,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -5.960464477539063e-8,
+                  0.10000002384185791,
+                  -0.19999998807907104,
+                  0.30000001192092896,
+                  -0.10000002384185791
+                ],
+                "count": 5,
+                "minMs": -0.19999998807907104,
+                "medianMs": -5.960464477539063e-8,
+                "maxMs": 0.30000001192092896
+              }
+            },
+            "color": {
+              "changeMs": 0,
+              "changePercent": 0,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  0,
+                  0,
+                  5.960464477539063e-8,
+                  -5.960464477539063e-8,
+                  0
+                ],
+                "count": 5,
+                "minMs": -5.960464477539063e-8,
+                "medianMs": 0,
+                "maxMs": 5.960464477539063e-8
+              }
+            },
+            "dispose": {
+              "changeMs": 0,
+              "changePercent": 0,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  0,
+                  0.10000002384185791,
+                  0,
+                  -5.960464477539063e-8,
+                  0
+                ],
+                "count": 5,
+                "minMs": -5.960464477539063e-8,
+                "medianMs": 0,
+                "maxMs": 0.10000002384185791
+              }
+            }
+          }
+        },
+        {
+          "layer": "solid-signal",
+          "phases": {
+            "mount": {
+              "changeMs": 0,
+              "changePercent": 0,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  0,
+                  0.10000002384185791,
+                  0,
+                  0,
+                  0.2999999523162842
+                ],
+                "count": 5,
+                "minMs": 0,
+                "medianMs": 0,
+                "maxMs": 0.2999999523162842
+              }
+            },
+            "title": {
+              "changeMs": 0.10000002384185791,
+              "changePercent": 20.000004768371582,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -0.09999996423721313,
+                  0.2999999523162842,
+                  0.19999998807907104,
+                  -0.09999996423721313,
+                  0.19999998807907104
+                ],
+                "count": 5,
+                "minMs": -0.09999996423721313,
+                "medianMs": 0.19999998807907104,
+                "maxMs": 0.2999999523162842
+              }
+            },
+            "text": {
+              "changeMs": -5.960464477539063e-8,
+              "changePercent": -0.000009934107070286302,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -0.10000002384185791,
+                  0,
+                  0.19999998807907104,
+                  -0.09999996423721313,
+                  -0.19999998807907104
+                ],
+                "count": 5,
+                "minMs": -0.19999998807907104,
+                "medianMs": -0.09999996423721313,
+                "maxMs": 0.19999998807907104
+              }
+            },
+            "color": {
+              "changeMs": -0.09999996423721313,
+              "changePercent": -19.999992847442627,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -0.19999992847442627,
+                  -0.09999996423721313,
+                  0.09999996423721313,
+                  0.19999998807907104,
+                  0
+                ],
+                "count": 5,
+                "minMs": -0.19999992847442627,
+                "medianMs": 0,
+                "maxMs": 0.19999998807907104
+              }
+            },
+            "dispose": {
+              "changeMs": 0.30000001192092896,
+              "changePercent": 20.00000079472859,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -0.800000011920929,
+                  0.6999999284744263,
+                  0.09999996423721313,
+                  0.30000001192092896,
+                  0.19999998807907104
+                ],
+                "count": 5,
+                "minMs": -0.800000011920929,
+                "medianMs": 0.19999998807907104,
+                "maxMs": 0.6999999284744263
+              }
+            }
+          }
+        },
+        {
+          "layer": "solid-state",
+          "phases": {
+            "mount": {
+              "changeMs": 0.2999999523162842,
+              "changePercent": 13.636361173361845,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -5.960464477539063e-8,
+                  0.30000001192092896,
+                  -2.700000047683716,
+                  0.19999998807907104,
+                  0.2999999523162842
+                ],
+                "count": 5,
+                "minMs": -2.700000047683716,
+                "medianMs": 0.19999998807907104,
+                "maxMs": 0.30000001192092896
+              }
+            },
+            "title": {
+              "changeMs": 0.10000002384185791,
+              "changePercent": 20.000004768371582,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  0.09999996423721313,
+                  0.09999996423721313,
+                  0,
+                  0.09999996423721313,
+                  0.10000002384185791
+                ],
+                "count": 5,
+                "minMs": 0,
+                "medianMs": 0.09999996423721313,
+                "maxMs": 0.10000002384185791
+              }
+            },
+            "text": {
+              "changeMs": 0.09999996423721313,
+              "changePercent": 16.666660043928626,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  0,
+                  -5.960464477539063e-8,
+                  0.10000002384185791,
+                  -0.10000002384185791,
+                  0.19999998807907104
+                ],
+                "count": 5,
+                "minMs": -0.10000002384185791,
+                "medianMs": 0,
+                "maxMs": 0.19999998807907104
+              }
+            },
+            "color": {
+              "changeMs": -0.09999996423721313,
+              "changePercent": -16.66666169961264,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -0.09999996423721313,
+                  0,
+                  0,
+                  0.09999996423721313,
+                  0
+                ],
+                "count": 5,
+                "minMs": -0.09999996423721313,
+                "medianMs": 0,
+                "maxMs": 0.09999996423721313
+              }
+            },
+            "dispose": {
+              "changeMs": 0.10000002384185791,
+              "changePercent": 6.25000162981455,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  0.30000001192092896,
+                  0,
+                  0.10000002384185791,
+                  0.10000002384185791,
+                  -0.09999996423721313
+                ],
+                "count": 5,
+                "minMs": -0.09999996423721313,
+                "medianMs": 0.10000002384185791,
+                "maxMs": 0.30000001192092896
+              }
+            }
+          }
+        },
+        {
+          "layer": "dode",
+          "phases": {
+            "mount": {
+              "changeMs": -3.3999999165534973,
+              "changePercent": -27.642275851498876,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  0.7000000476837158,
+                  -5.300000011920929,
+                  -5.100000023841858,
+                  0,
+                  -4.599999964237213
+                ],
+                "count": 5,
+                "minMs": -5.300000011920929,
+                "medianMs": -4.599999964237213,
+                "maxMs": 0.7000000476837158
+              }
+            },
+            "title": {
+              "changeMs": 0.19999998807907104,
+              "changePercent": 15.384614326544789,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  0.30000001192092896,
+                  -0.30000001192092896,
+                  1.699999988079071,
+                  0.10000002384185791,
+                  0.800000011920929
+                ],
+                "count": 5,
+                "minMs": -0.30000001192092896,
+                "medianMs": 0.30000001192092896,
+                "maxMs": 1.699999988079071
+              }
+            },
+            "text": {
+              "changeMs": -0.20000004768371582,
+              "changePercent": -13.333336512247717,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -0.5000000596046448,
+                  -0.699999988079071,
+                  1.100000023841858,
+                  5.960464477539063e-8,
+                  -5.960464477539063e-8
+                ],
+                "count": 5,
+                "minMs": -0.699999988079071,
+                "medianMs": -5.960464477539063e-8,
+                "maxMs": 1.100000023841858
+              }
+            },
+            "color": {
+              "changeMs": 0.40000003576278687,
+              "changePercent": 10.810811812203669,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  0.9000000357627869,
+                  -0.30000001192092896,
+                  0.6000000238418579,
+                  0.5,
+                  0
+                ],
+                "count": 5,
+                "minMs": -0.30000001192092896,
+                "medianMs": 0.5,
+                "maxMs": 0.9000000357627869
+              }
+            },
+            "dispose": {
+              "changeMs": -1.699999988079071,
+              "changePercent": -26.153845970447243,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -2.100000023841858,
+                  -1.699999988079071,
+                  -1.7999999523162842,
+                  -2.5,
+                  -1.199999988079071
+                ],
+                "count": 5,
+                "minMs": -2.5,
+                "medianMs": -1.7999999523162842,
+                "maxMs": -1.199999988079071
+              }
+            }
+          }
+        },
+        {
+          "layer": "piv",
+          "phases": {
+            "mount": {
+              "changeMs": -4.599999964237213,
+              "changePercent": -33.82352923774595,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -5,
+                  -2.199999988079071,
+                  -5.800000011920929,
+                  -6.899999976158142,
+                  -4.399999976158142
+                ],
+                "count": 5,
+                "minMs": -6.899999976158142,
+                "medianMs": -5,
+                "maxMs": -2.199999988079071
+              }
+            },
+            "title": {
+              "changeMs": -0.2999999523162842,
+              "changePercent": -15.789471372673026,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -1.0999999642372131,
+                  -0.19999998807907104,
+                  -0.8999999761581421,
+                  -0.3999999761581421,
+                  5.960464477539063e-8
+                ],
+                "count": 5,
+                "minMs": -1.0999999642372131,
+                "medianMs": -0.3999999761581421,
+                "maxMs": 5.960464477539063e-8
+              }
+            },
+            "text": {
+              "changeMs": -1.100000023841858,
+              "changePercent": -44.00000095367431,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -1.7000000476837158,
+                  -1.100000023841858,
+                  -1.800000011920929,
+                  -0.8999999761581421,
+                  -0.9000000357627869
+                ],
+                "count": 5,
+                "minMs": -1.800000011920929,
+                "medianMs": -1.100000023841858,
+                "maxMs": -0.8999999761581421
+              }
+            },
+            "color": {
+              "changeMs": -1,
+              "changePercent": -19.230769274855508,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -0.9999999403953552,
+                  -1.100000023841858,
+                  -1.2000000476837158,
+                  -1.5,
+                  -0.699999988079071
+                ],
+                "count": 5,
+                "minMs": -1.5,
+                "medianMs": -1.100000023841858,
+                "maxMs": -0.699999988079071
+              }
+            },
+            "dispose": {
+              "changeMs": -2.5000000596046448,
+              "changePercent": -37.31343345988378,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -1.7000000476837158,
+                  -4.099999964237213,
+                  -2.8000000715255737,
+                  -1.399999976158142,
+                  -0.6000000238418579
+                ],
+                "count": 5,
+                "minMs": -4.099999964237213,
+                "medianMs": -1.7000000476837158,
+                "maxMs": -0.6000000238418579
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "scenario": "layered",
+      "layers": [
+        {
+          "layer": "native",
+          "phases": {
+            "mount": {
+              "changeMs": -0.10000002384185791,
+              "changePercent": -5.8823543848876,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -0.19999998807907104,
+                  0.30000001192092896,
+                  -5.960464477539063e-8,
+                  -0.30000001192092896,
+                  -0.19999998807907104
+                ],
+                "count": 5,
+                "minMs": -0.30000001192092896,
+                "medianMs": -0.19999998807907104,
+                "maxMs": 0.30000001192092896
+              }
+            },
+            "title": {
+              "changeMs": -0.09999996423721313,
+              "changePercent": -33.333320087857246,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -0.20000004768371582,
+                  -0.19999998807907104,
+                  5.960464477539063e-8,
+                  -0.10000002384185791,
+                  0.09999996423721313
+                ],
+                "count": 5,
+                "minMs": -0.20000004768371582,
+                "medianMs": -0.10000002384185791,
+                "maxMs": 0.09999996423721313
+              }
+            },
+            "text": {
+              "changeMs": -0.19999998807907104,
+              "changePercent": -50,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  0,
+                  -0.09999996423721313,
+                  0.09999996423721313,
+                  -0.19999998807907104,
+                  -0.19999998807907104
+                ],
+                "count": 5,
+                "minMs": -0.19999998807907104,
+                "medianMs": -0.09999996423721313,
+                "maxMs": 0.09999996423721313
+              }
+            },
+            "color": {
+              "changeMs": 0,
+              "changePercent": 0,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  0,
+                  0,
+                  -0.10000002384185791,
+                  5.960464477539063e-8,
+                  0
+                ],
+                "count": 5,
+                "minMs": -0.10000002384185791,
+                "medianMs": 0,
+                "maxMs": 5.960464477539063e-8
+              }
+            },
+            "clear": {
+              "changeMs": 0,
+              "changePercent": 0,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -0.09999996423721313,
+                  0.10000002384185791,
+                  0,
+                  0.10000002384185791,
+                  0
+                ],
+                "count": 5,
+                "minMs": -0.09999996423721313,
+                "medianMs": 0,
+                "maxMs": 0.10000002384185791
+              }
+            },
+            "dispose": {
+              "changeMs": 5.960464477539063e-8,
+              "changePercent": 0.000004967053790494447,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  0,
+                  0,
+                  0,
+                  -0.19999992847442627,
+                  0.40000003576278687
+                ],
+                "count": 5,
+                "minMs": -0.19999992847442627,
+                "medianMs": 0,
+                "maxMs": 0.40000003576278687
+              }
+            }
+          }
+        },
+        {
+          "layer": "solid-signal",
+          "phases": {
+            "mount": {
+              "changeMs": -0.09999996423721313,
+              "changePercent": -4.166665217942644,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -0.19999992847442627,
+                  5.960464477539063e-8,
+                  0,
+                  -0.09999996423721313,
+                  -5.960464477539063e-8
+                ],
+                "count": 5,
+                "minMs": -0.19999992847442627,
+                "medianMs": -5.960464477539063e-8,
+                "maxMs": 5.960464477539063e-8
+              }
+            },
+            "title": {
+              "changeMs": 0,
+              "changePercent": 0,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  0,
+                  0.20000004768371582,
+                  0.09999996423721313,
+                  -0.10000002384185791,
+                  0.09999996423721313
+                ],
+                "count": 5,
+                "minMs": -0.10000002384185791,
+                "medianMs": 0.09999996423721313,
+                "maxMs": 0.20000004768371582
+              }
+            },
+            "text": {
+              "changeMs": 0.30000007152557373,
+              "changePercent": 75.00002235174313,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  0.20000004768371582,
+                  0.19999998807907104,
+                  0.5999999642372131,
+                  0.40000003576278687,
+                  0.5
+                ],
+                "count": 5,
+                "minMs": 0.19999998807907104,
+                "medianMs": 0.40000003576278687,
+                "maxMs": 0.5999999642372131
+              }
+            },
+            "color": {
+              "changeMs": 0.10000002384185791,
+              "changePercent": 25.00000745058104,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  0.10000002384185791,
+                  0,
+                  0.20000004768371582,
+                  0.10000002384185791,
+                  0
+                ],
+                "count": 5,
+                "minMs": 0,
+                "medianMs": 0.10000002384185791,
+                "maxMs": 0.20000004768371582
+              }
+            },
+            "clear": {
+              "changeMs": 0.09999996423721313,
+              "changePercent": 9.999996423721313,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  0.09999996423721313,
+                  0.09999996423721313,
+                  0.7000000476837158,
+                  0,
+                  0.09999996423721313
+                ],
+                "count": 5,
+                "minMs": 0,
+                "medianMs": 0.09999996423721313,
+                "maxMs": 0.7000000476837158
+              }
+            },
+            "dispose": {
+              "changeMs": 0.09999996423721313,
+              "changePercent": 7.692304870786071,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  0.30000001192092896,
+                  -0.19999998807907104,
+                  0.09999996423721313,
+                  0,
+                  0.10000002384185791
+                ],
+                "count": 5,
+                "minMs": -0.19999998807907104,
+                "medianMs": 0.09999996423721313,
+                "maxMs": 0.30000001192092896
+              }
+            }
+          }
+        },
+        {
+          "layer": "solid-state",
+          "phases": {
+            "mount": {
+              "changeMs": 5.960464477539063e-8,
+              "changePercent": 0.0000025915063428527674,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  0.19999998807907104,
+                  -0.10000002384185791,
+                  0.30000001192092896,
+                  0.09999996423721313,
+                  -0.20000004768371582
+                ],
+                "count": 5,
+                "minMs": -0.20000004768371582,
+                "medianMs": 0.09999996423721313,
+                "maxMs": 0.30000001192092896
+              }
+            },
+            "title": {
+              "changeMs": -0.09999996423721313,
+              "changePercent": -14.285709420028914,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -0.699999988079071,
+                  -0.10000002384185791,
+                  0,
+                  0,
+                  -0.2999999523162842
+                ],
+                "count": 5,
+                "minMs": -0.699999988079071,
+                "medianMs": -0.10000002384185791,
+                "maxMs": 0
+              }
+            },
+            "text": {
+              "changeMs": -5.960464477539063e-8,
+              "changePercent": -0.000009934107070286302,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -0.20000004768371582,
+                  -0.10000002384185791,
+                  -0.10000002384185791,
+                  0,
+                  0.09999996423721313
+                ],
+                "count": 5,
+                "minMs": -0.20000004768371582,
+                "medianMs": -0.10000002384185791,
+                "maxMs": 0.09999996423721313
+              }
+            },
+            "color": {
+              "changeMs": 0,
+              "changePercent": 0,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  0,
+                  0,
+                  -0.10000002384185791,
+                  -0.10000002384185791,
+                  0.20000004768371582
+                ],
+                "count": 5,
+                "minMs": -0.10000002384185791,
+                "medianMs": 0,
+                "maxMs": 0.20000004768371582
+              }
+            },
+            "clear": {
+              "changeMs": 0,
+              "changePercent": 0,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -0.30000001192092896,
+                  0,
+                  0,
+                  -0.10000008344650269,
+                  1.5000000596046448
+                ],
+                "count": 5,
+                "minMs": -0.30000001192092896,
+                "medianMs": 0,
+                "maxMs": 1.5000000596046448
+              }
+            },
+            "dispose": {
+              "changeMs": 0.10000002384185791,
+              "changePercent": 7.692309455758695,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  0.10000002384185791,
+                  0.19999998807907104,
+                  0,
+                  0,
+                  5.960464477539063e-8
+                ],
+                "count": 5,
+                "minMs": 0,
+                "medianMs": 5.960464477539063e-8,
+                "maxMs": 0.19999998807907104
+              }
+            }
+          }
+        },
+        {
+          "layer": "dode",
+          "phases": {
+            "mount": {
+              "changeMs": 0.6000000238418579,
+              "changePercent": 7.228915939519331,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  2.5,
+                  2.899999976158142,
+                  0.10000002384185791,
+                  -0.699999988079071,
+                  -5.960464477539063e-8
+                ],
+                "count": 5,
+                "minMs": -0.699999988079071,
+                "medianMs": 0.10000002384185791,
+                "maxMs": 2.899999976158142
+              }
+            },
+            "title": {
+              "changeMs": 0.5999999642372131,
+              "changePercent": 66.66666004392863,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  0.699999988079071,
+                  0.6000000238418579,
+                  0.5,
+                  -0.30000001192092896,
+                  0.09999996423721313
+                ],
+                "count": 5,
+                "minMs": -0.30000001192092896,
+                "medianMs": 0.5,
+                "maxMs": 0.699999988079071
+              }
+            },
+            "text": {
+              "changeMs": 0.4999999403953552,
+              "changePercent": 45.45453905074077,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  0.6000000238418579,
+                  0.8999999761581421,
+                  0.3999999761581421,
+                  -0.3999999761581421,
+                  -0.10000002384185791
+                ],
+                "count": 5,
+                "minMs": -0.3999999761581421,
+                "medianMs": 0.3999999761581421,
+                "maxMs": 0.8999999761581421
+              }
+            },
+            "color": {
+              "changeMs": 0.4999999403953552,
+              "changePercent": 15.151513290580422,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  0.8999999165534973,
+                  0.7999999523162842,
+                  0.6000000238418579,
+                  -0.800000011920929,
+                  -0.19999998807907104
+                ],
+                "count": 5,
+                "minMs": -0.800000011920929,
+                "medianMs": 0.6000000238418579,
+                "maxMs": 0.8999999165534973
+              }
+            },
+            "clear": {
+              "changeMs": 0.10000002384185791,
+              "changePercent": 1.9230773859828298,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  1.199999988079071,
+                  0.699999988079071,
+                  -0.19999998807907104,
+                  -0.6000000238418579,
+                  -2.099999964237213
+                ],
+                "count": 5,
+                "minMs": -2.099999964237213,
+                "medianMs": -0.19999998807907104,
+                "maxMs": 1.199999988079071
+              }
+            },
+            "dispose": {
+              "changeMs": -1.100000023841858,
+              "changePercent": -21.568627817637186,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -1.5999999642372131,
+                  -1.300000011920929,
+                  -3.800000011920929,
+                  -5.960464477539063e-8,
+                  -0.30000001192092896
+                ],
+                "count": 5,
+                "minMs": -3.800000011920929,
+                "medianMs": -1.300000011920929,
+                "maxMs": -5.960464477539063e-8
+              }
+            }
+          }
+        },
+        {
+          "layer": "piv",
+          "phases": {
+            "mount": {
+              "changeMs": -6.699999988079071,
+              "changePercent": -44.96644294496581,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -9.000000059604645,
+                  -5.699999988079071,
+                  -4.800000011920929,
+                  -7.499999940395355,
+                  -3.5
+                ],
+                "count": 5,
+                "minMs": -9.000000059604645,
+                "medianMs": -5.699999988079071,
+                "maxMs": -3.5
+              }
+            },
+            "title": {
+              "changeMs": -0.10000002384185791,
+              "changePercent": -6.666668256123865,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -0.5,
+                  -0.19999998807907104,
+                  0.2999999523162842,
+                  -0.10000002384185791,
+                  0.09999996423721313
+                ],
+                "count": 5,
+                "minMs": -0.5,
+                "medianMs": -0.10000002384185791,
+                "maxMs": 0.2999999523162842
+              }
+            },
+            "text": {
+              "changeMs": -0.800000011920929,
+              "changePercent": -33.33333416117563,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -1.100000023841858,
+                  -0.5999999642372131,
+                  -0.30000001192092896,
+                  -1.2000000476837158,
+                  -1
+                ],
+                "count": 5,
+                "minMs": -1.2000000476837158,
+                "medianMs": -1,
+                "maxMs": -0.30000001192092896
+              }
+            },
+            "color": {
+              "changeMs": -1.5,
+              "changePercent": -28.846153912283256,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  -1.2999999523162842,
+                  -1.5,
+                  -0.5,
+                  -1.9999999403953552,
+                  -2.699999988079071
+                ],
+                "count": 5,
+                "minMs": -2.699999988079071,
+                "medianMs": -1.5,
+                "maxMs": -0.5
+              }
+            },
+            "clear": {
+              "changeMs": -1.6999999284744263,
+              "changePercent": -24.9999991234611,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  0.40000003576278687,
+                  -1.300000011920929,
+                  -1.2999999523162842,
+                  -2.600000023841858,
+                  -3.3000000715255737
+                ],
+                "count": 5,
+                "minMs": -3.3000000715255737,
+                "medianMs": -1.300000011920929,
+                "maxMs": 0.40000003576278687
+              }
+            },
+            "dispose": {
+              "changeMs": -1.399999976158142,
+              "changePercent": -31.111110581292046,
+              "pairedChangeMs": {
+                "samplesMs": [
+                  0.5,
+                  -1.2999999523162842,
+                  -1.300000011920929,
+                  -2,
+                  -1.899999976158142
+                ],
+                "count": 5,
+                "minMs": -2,
+                "medianMs": -1.300000011920929,
+                "maxMs": 0.5
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "metadata": {
+    "subject": "PivAttributionComparison",
+    "createdAt": "2026-11-28T07:01:16.696Z",
+    "timeZone": "Asia/Shanghai",
+    "localTime": "2026-11-28 15:01:16",
+    "source": {
+      "commit": "3cda4be4e08d0ae2f7502d964305bffe649c74e2",
+      "workingTreeDirty": true,
+      "changes": [
+        "M Architecture.md",
+        " M docs/guide/组件Props与Controller状态.md",
+        " M src/components/Piv/Dode.tsx",
+        " M src/components/Piv/Piv.test.tsx",
+        " M src/components/Piv/Piv.tsx",
+        " M src/components/Piv/SPEC.md",
+        " M src/components/Piv/test/Plugin声明.test.tsx",
+        " M src/components/Piv/test/Plugin拖放.browser.test.tsx",
+        " M src/components/kits/Button/examples/appearance-and-state.tsx",
+        " M src/components/kits/Button/test/按钮声明与样式交接.browser.test.tsx",
+        " M src/components/kits/Button/test/按钮控制与实例生命周期.browser.test.tsx",
+        " M src/components/kits/Flow/Flow.browser.test.tsx",
+        " M src/components/kits/Input/Input.test.tsx",
+        " M src/components/kits/Label/Label.browser.test.tsx",
+        " M src/components/kits/Label/examples/field-label.tsx",
+        " M src/components/kits/Markdown/Markdown.browser.test.tsx",
+        " M src/components/kits/NumberInput/NumberInput.browser.test.tsx",
+        " M src/components/kits/Table/SPEC.md",
+        " M src/components/kits/Table/Table.browser.test.tsx",
+        " M src/components/kits/Table/Table.tsx",
+        " M src/components/kits/Text/Text.browser.test.tsx",
+        " M src/components/kits/Text/examples/text-sources.tsx",
+        " M src/components/kits/utils/parseStatusProps.tsx",
+        " M src/components/plugins/kits/clickable/clickable.ts",
+        " M src/components/tools/kit.browser.test.tsx",
+        " M src/components/tools/kit.test.ts",
+        " M src/components/tools/kit.ts",
+        " M src/components/tools/parseStyleConfigProps.test.ts",
+        " M src/components/tools/parseStyleConfigProps.ts",
+        " M src/components/tools/prepareComponentProps.ts",
+        " M src/components/tools/propDefinition.test.ts",
+        " M src/components/tools/propDefinition.ts",
+        " M src/components/tools/propsDeclaration/shadowProps.test.ts",
+        " M src/components/tools/propsDeclaration/shadowProps.ts",
+        " M src/components/tools/test/组件公共原生声明.browser.test.tsx",
+        " M src/components/tools/test/组件输入干预.browser.test.tsx",
+        " M src/components/tools/test/组件逐层声明.browser.test.tsx",
+        " M tests/performance/README.md",
+        " M tests/performance/piv/attribution-run.ts",
+        "?? analysis/2026-11-28_14-41-38_PivAttribution.json",
+        "?? analysis/2026-11-28_14-41-40_Piv.json"
+      ],
+      "hashes": {
+        "src/components/Piv/Piv.tsx": "b91955b88e89af470e39f1fd71044609eeffd2afe57298cc1a4cc051561d50da",
+        "src/components/Piv/Dode.tsx": "d7ebfe1d2756d03f96f3ff11037b7c392182422f0ea8af4d44e66c94776dc9f9",
+        "src/components/Piv/html-props.ts": "c2f1ff6efb9b43a7865518cb88910621c78d9f472198d299e5f92edf389a4fd8",
+        "src/components/Piv/html-prop-binding.ts": "cba06a21a0386e6927728e4dd0a3ed21e5ef47fc681981b4bd1c0c6bd715cd0e",
+        "src/components/Piv/style-binding.ts": "251fa8a212cfbade65d2d31e62144de9052384c6bf883b3c95b72e91b8a980fb",
+        "src/components/Piv/plugin/mergePivProps.ts": "33410936002043581c09062cfe02fadeb1aa47f614f788cc5c0340f695238064",
+        "tests/performance/piv/attribution.tsx": "20c3d8a7a992a4d5b50ee6346285a265b6fbac784c7ad32603e39e6fc184b8e3",
+        "tests/performance/piv/attribution-run.ts": "7b1ee4dadcc85a11ea693f3ddf7432b9f17e2956a94269badf061b1068ed46ac",
+        "src/components/tools/propsDeclaration/shadowProps.ts": "a937871101cb4507e561a8099907869a3f852154d89c30a95b02323556a27f9b",
+        "src/components/tools/propsDeclaration/plugins.ts": "a366ebfe449c035cfc764f8e70b602ceef53b2743090aa92e0bfd7d87339fe72"
+      }
+    }
+  }
+}

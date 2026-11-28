@@ -55,7 +55,7 @@ describe('Input', () => {
     const input = host.querySelector('input')!
     expect(val(controller.invalid)).toBe(false)
 
-    controller.props.invalid.set(true)
+    controller.props.invalid?.set(true)
     flush()
     expect(val(invalid)).toBe(false)
     expect(val(controller.invalid)).toBe(true)

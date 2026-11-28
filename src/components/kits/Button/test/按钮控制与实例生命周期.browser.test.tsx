@@ -76,10 +76,10 @@ test('美元样式同名聚合，显式配置优先并由同一Controller持续�
     explicit.set(undefined)
     flush()
     expect(getComputedStyle(buttons[2]!).gap).toBe('16px')
-    controller.props.$styleConfig.set({ $gap: '32px' })
+    controller.props.$styleConfig?.set({ $gap: '32px' })
     flush()
     expect(getComputedStyle(buttons[2]!).gap).toBe('32px')
-    controller.props.$styleConfig.set(undefined)
+    controller.props.$styleConfig?.set(undefined)
     flush()
     expect(getComputedStyle(buttons[2]!).gap).toBe(defaultGap)
     expect([...host.querySelectorAll('button')]).toEqual(buttons)
@@ -92,24 +92,28 @@ test('美元样式同名聚合，显式配置优先并由同一Controller持续�
   }
 })
 
-test('本地示例可分别使用输入干预和组件能力控制同一按钮', () => {
+test('本地示例分别使用输入干预和组件能力控制对应实例', () => {
   const host = document.body.appendChild(document.createElement('div'))
   dispose = render(() => <AppearanceAndStateExample />, host)
   const findButton = (text: string) =>
     [...host.querySelectorAll('button')].find(
       button => button.textContent?.trim() === text,
     )!
-  const target = findButton('被控制的按钮')
+  const target = findButton('输入受控的按钮')
+  const managed = findButton('业务状态按钮')
 
   findButton('通过输入干预加载').click()
   flush()
   expect(target.getAttribute('aria-busy')).toBe('true')
-  findButton('通过按钮能力结束加载').click()
+  findButton('结束已接入按钮加载').click()
   flush()
   expect(target.getAttribute('aria-busy')).not.toBe('true')
   findButton('通过按钮能力加载').click()
   flush()
-  expect(target.getAttribute('aria-busy')).toBe('true')
+  expect(managed.getAttribute('aria-busy')).toBe('true')
+  findButton('通过按钮能力结束加载').click()
+  flush()
+  expect(managed.getAttribute('aria-busy')).not.toBe('true')
 })
 
 test('组件自定义状态操作位于顶层，改变状态和界面而不回写同名输入', () => {
@@ -164,15 +168,15 @@ test('通用输入干预可修改状态和普通内容，组件能力仍按自�
   )
   const element = host.querySelector('button')!
 
-  button.props.loading.set(true)
-  button.props.children.set('正在保存')
+  button.props.loading?.set(true)
+  button.props.children?.set('正在保存')
   flush()
   expect(element.getAttribute('aria-busy')).toBe('true')
   expect(element.textContent).toBe('正在保存')
   expect(val(button.loading)).toBe(true)
 
-  button.props.loading.set(false)
-  button.props.children.set('保存完成')
+  button.props.loading?.set(false)
+  button.props.children?.set('保存完成')
   flush()
   expect(element.getAttribute('aria-busy')).not.toBe('true')
   expect(element.textContent).toBe('保存完成')
@@ -203,7 +207,7 @@ test('顶层状态操作尊重外部声明，props逃生入口仍可干预并继
   expect(val(button.loading)).toBe(false)
   expect(element.getAttribute('aria-busy')).not.toBe('true')
 
-  button.props.loading.set(true)
+  button.props.loading?.set(true)
   flush()
   expect(val(loading)).toBe(false)
   expect(val(button.loading)).toBe(true)
@@ -228,7 +232,7 @@ test('组件引用控制状态，DOM 引用聚焦按钮，整体命令只包含�
   dispose = render(
     () => (
       <>
-        <Button ref={receiveButton} domRef={receiveButtonElement}>
+        <Button loading={false} disabled={false} ref={receiveButton} domRef={receiveButtonElement}>
           保存
         </Button>
         <Button disabled={externallyDisabled}>外部控制</Button>
@@ -242,13 +246,13 @@ test('组件引用控制状态，DOM 引用聚焦按钮，整体命令只包含�
   buttonElement.title = '动作说明'
   expect(first.title).toBe('动作说明')
 
-  button.props!.loading.set(true)
+  button.props!.loading?.set(true)
   flush()
   expect(first.getAttribute('aria-busy')).toBe('true')
   expect(second.getAttribute('aria-busy')).not.toBe('true')
   expect(val(button.props!.loading)).toBe(true)
 
-  const results = Button.controllers.props.disabled.set(true)
+  const results = Button.controllers.props.disabled.map(field => field?.set(true))
   flush()
   expect(Array.from(results)).toHaveLength(1)
   expect(first.disabled).toBe(true)
@@ -261,7 +265,7 @@ test('组件引用控制状态，DOM 引用聚焦按钮，整体命令只包含�
   ).toBe('true')
   externallyDisabled.set(true)
   flush()
-  Button.controllers.props.disabled.set(false)
+  Button.controllers.props.disabled.forEach(field => field?.set(false))
   flush()
   expect(first.disabled).toBe(false)
   expect(second.disabled).toBe(true)
@@ -277,14 +281,14 @@ test('显隐保留 DOM 引用与实例，组件销毁才释放，新实例不继
   dispose = render(
     () => (
       <Show when={val(mounted)}>
-        <Button if={visible} ref={receiveButton} domRef={receiveButtonElement}>
+        <Button if={visible} loading={false} disabled={false} class={undefined} ref={receiveButton} domRef={receiveButtonElement}>
           切换
         </Button>
       </Show>
     ),
     host,
   )
-  Button.controllers.props.loading.set(true)
+  Button.controllers.props.loading.forEach(field => field?.set(true))
   flush()
   expect(buttonElement.getAttribute?.('aria-busy')).toBe('true')
   const firstElement = host.querySelector('button')!
@@ -294,9 +298,9 @@ test('显隐保留 DOM 引用与实例，组件销毁才释放，新实例不继
   expect(buttonElement.isConnected).toBe(false)
   expect(buttonElement.focus).toBeTypeOf('function')
   expect(host.querySelector('button')).toBeNull()
-  button.props!.disabled.set(true)
-  button.props!.class.set('隐藏期间的类名')
-  Button.controllers.props.loading.set(false)
+  button.props!.disabled?.set(true)
+  button.props!.class?.set('隐藏期间的类名')
+  Button.controllers.props.loading.forEach(field => field?.set(false))
   flush()
   expect(Button.controllers.props.loading.map(status => val(status))).toEqual([
     false,
@@ -317,7 +321,7 @@ test('显隐保留 DOM 引用与实例，组件销毁才释放，新实例不继
   expect(buttonElement.focus).toBeUndefined()
   expect(Button.controllers.props.loading.length).toBe(0)
 
-  Button.controllers.props.loading.set(true)
+  Button.controllers.props.loading.forEach(field => field?.set(true))
   mounted.set(true)
   flush()
   expect(host.querySelector('button')!.getAttribute('aria-busy')).not.toBe(
@@ -357,7 +361,7 @@ test('隐藏按钮仍在构建时报告原分类冲突，显示后消费同一�
   expect(host.querySelector('button')!.dataset.appearance).toBe('filled')
   expect(host.querySelectorAll('button')[1].dataset.appearance).toBe('outlined')
   expect(warning).toHaveBeenCalledTimes(2)
-  button.props!.filled.set(false)
+  button.props!.filled?.set(false)
   flush()
   expect(host.querySelector('button')!.dataset.appearance).toBe('outlined')
   warning.mockRestore()
@@ -387,7 +391,7 @@ test('缺省分类与状态可在运行时指令修改，确定描述词和回�
   const next = vi.fn()
   dispose = render(
     () => (
-      <Button ref={receive} onClick={first}>
+      <Button filled={false} loading={false} disabled={false} ref={receive} onClick={first}>
         动作
       </Button>
     ),
@@ -395,18 +399,18 @@ test('缺省分类与状态可在运行时指令修改，确定描述词和回�
   )
   const element = host.querySelector('button')!
   expect(element.dataset.appearance).toBe('outlined')
-  button.props!.filled.set(true)
-  button.props!.loading.set(true)
-  button.props!.disabled.set(true)
-  button.props!.size.set('large')
+  button.props!.filled?.set(true)
+  button.props!.loading?.set(true)
+  button.props!.disabled?.set(true)
+  button.props!.size?.set('large')
   flush()
   expect(element.dataset.appearance).toBe('filled')
   expect(element.dataset.size).toBe('large')
   expect(element.disabled).toBe(true)
   expect(element.getAttribute('aria-busy')).toBe('true')
-  button.props!.appearance.set(undefined)
-  button.props!.disabled.set(false)
-  button.props!.onClick.set(() => next)
+  button.props!.appearance?.set(undefined)
+  button.props!.disabled?.set(false)
+  button.props!.onClick?.set(() => next)
   flush()
   expect(element.dataset.appearance).toBe('outlined')
   element.click()
@@ -433,7 +437,7 @@ test('上游状态仍跟随原Source，ref只能由Prop换接并释放接收器'
   controller = first.mock.calls[0][0]
   expect('ref' in controller).toBe(false)
   expect(Reflect.get(controller, 'ref')).toBeUndefined()
-  controller.props.disabled.set(true)
+  controller.props.disabled?.set(true)
   flush()
   expect(host.querySelector('button')!.disabled).toBe(true)
   external.set(true)
@@ -450,16 +454,16 @@ test('上游状态仍跟随原Source，ref只能由Prop换接并释放接收器'
   expect(Array.from(Button.controllers)).toHaveLength(0)
 })
 
-test('原未声明的内容和DOM响应字段通过同一Props链更新', () => {
+test('初值为空的内容和DOM响应字段通过同一Props链更新', () => {
   const host = document.body.appendChild(document.createElement('div'))
   const [button, receive] = createRef<ButtonController>()
-  dispose = render(() => <Button ref={receive} />, host)
+  dispose = render(() => <Button ref={receive} class={undefined} id={undefined} htmlProps={undefined} label={undefined} children={undefined} />, host)
   const element = host.querySelector('button')!
-  button.props!.class.set('运行时类名')
-  button.props!.id.set('runtime-button')
-  button.props!.htmlProps.set({ 'title': '运行时标题', 'data-probe': '完成' })
-  button.props!.label.set('运行时动作')
-  button.props!.children.set('运行时内容')
+  button.props!.class?.set('运行时类名')
+  button.props!.id?.set('runtime-button')
+  button.props!.htmlProps?.set({ 'title': '运行时标题', 'data-probe': '完成' })
+  button.props!.label?.set('运行时动作')
+  button.props!.children?.set('运行时内容')
   flush()
   expect(element.classList.contains('运行时类名')).toBe(true)
   expect(element.id).toBe('runtime-button')

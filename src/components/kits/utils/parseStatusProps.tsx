@@ -86,7 +86,7 @@ export function createStatusPropsParser<
   ): StatusPropsParseResult<StatusName> {
     // 固定初始外部归属，避免撤去声明后内部意外接管。
     const candidates: readonly StatusName[] = options.candidates
-    const initiallyExternal = new Set(
+    const externalStatuses = new Set(
       untrack(() => candidates.filter(name => hasPropDeclaration(props, name))),
     )
     // 建立可控状态来源与布尔映射节点；内部写入不回写上游。
@@ -108,11 +108,10 @@ export function createStatusPropsParser<
     const statusController: StatusController<StatusName> = {
       ...statusViews,
       /**
-       * 仅在初始和当前都无外部声明时，修改本实例的状态。
+       * 只修改首轮未交给外部声明的状态，避免业务命令覆盖上游值。
        */
       setStatus(status, value) {
-        if (initiallyExternal.has(status) || hasPropDeclaration(props, status))
-          return
+        if (externalStatuses.has(status)) return
         statusStates[status].set(value)
       },
       /**

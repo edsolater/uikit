@@ -36,9 +36,11 @@ export function createFormFieldId<Props extends Pick<PivProps, 'id'>>(
   props: Props,
   fallback?: PivProps['id'] | null,
 ) {
-  // 首次读取须在 shadowProps 转交前领取 id，后续读取跟随声明的添加或删除。
+  /** 显式 id 包括 undefined；只有未声明时才使用字段上下文。 */
+  const hasId = untrack(() => 'id' in props)
+  /** 在 shadowProps 转交给子组件前领取身份；后续只跟随所选来源的值。 */
   const id = state(() => {
-    const value = 'id' in props ? val(props.id) : val(fallback)
+    const value = hasId ? val(props.id) : val(fallback)
     return value == null ? undefined : String(value)
   })
   untrack(id.accessor)

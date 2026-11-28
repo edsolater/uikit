@@ -71,7 +71,7 @@ test('函数子内容无需ref即可取得完整实例并修改输入与业务�
   expect(controller).toBe(Button.controllers[0])
   expect(typeof controller.setStatus).toBe('function')
   const button = host.querySelector('button')!
-  controller.props.size.set('large')
+  controller.props.size?.set('large')
   controller.setStatus('loading', true)
   flush()
   expect(button.getAttribute('data-size')).toBe('large')
@@ -85,7 +85,7 @@ test('函数子内容与ref和实例集合共享同一个Controller', () => {
   const receive = vi.fn<(controller: ButtonController) => void>()
   let fromChildren!: ButtonController
   dispose = render(() => (
-    <Button ref={receive}>{controller => {
+    <Button disabled={false} ref={receive}>{controller => {
       fromChildren = controller
       return '共享实例'
     }}</Button>
@@ -94,7 +94,7 @@ test('函数子内容与ref和实例集合共享同一个Controller', () => {
   expect(receive).toHaveBeenCalledWith(fromChildren)
   expect(Button.controllers[0]).toBe(fromChildren)
   const original = fromChildren
-  fromChildren.props.disabled.set(true)
+  fromChildren.props.disabled?.set(true)
   flush()
   expect(host.querySelector('button')!.disabled).toBe(true)
   expect(receive).toHaveBeenCalledOnce()
@@ -186,7 +186,7 @@ test('空配置保留对象及Source入口，空解释对象可显式提供并�
   config.set({ $futureOption: '值' })
   flush()
   expect(val(controller.props.$styleConfig)).toEqual({ $futureOption: '值' })
-  controller.props.$styleConfig.set(undefined)
+  controller.props.$styleConfig?.set(undefined)
   flush()
   expect(val(controller.props.$styleConfig)).toBeUndefined()
   expect(host.firstElementChild).toBe(element)
@@ -261,10 +261,10 @@ test('美元样式与对象配置共用真实Flow效果，显式配置优先且�
     flush()
     expect(read(roots[0]!)[0]).toBe('row')
     direction.set('column')
-    controller.props.$styleConfig.set({ $gap: '28px' })
+    controller.props.$styleConfig?.set({ $gap: '28px' })
     flush()
     expect(read(roots[1]!)).toEqual(['row', 'wrap', 'center', '28px'])
-    controller.props.$styleConfig.set(undefined)
+    controller.props.$styleConfig?.set(undefined)
     flush()
     expect(read(roots[1]!)).toEqual(['row', 'wrap', 'center', '16px'])
     expect([...host.children]).toEqual(roots)
@@ -346,13 +346,13 @@ test('实例标签在受控与非受控模式中一致更新，清空后不回�
   expect(buttons[1]!.getAttribute('aria-label')).toBe('保存当前内容')
   expect(grids[0]!.getAttribute('aria-label')).toBe('主要内容区域')
   expect(grids[1]!.getAttribute('aria-label')).toBe('主要内容区域')
-  button.props.label.set('另存为')
-  grid.props.label.set('次要内容区域')
+  button.props.label?.set('另存为')
+  grid.props.label?.set('次要内容区域')
   flush()
   expect(buttons[1]!.getAttribute('aria-label')).toBe('另存为')
   expect(grids[1]!.getAttribute('aria-label')).toBe('次要内容区域')
-  button.props.label.set(undefined)
-  grid.props.label.set(undefined)
+  button.props.label?.set(undefined)
+  grid.props.label?.set(undefined)
   flush()
   expect(buttons[1]!.hasAttribute('aria-label')).toBe(false)
   expect(grids[1]!.hasAttribute('aria-label')).toBe(false)
@@ -380,6 +380,7 @@ test('受控实例持续消费补充声明、能力和DOM引用换接，根元�
     })()
     return (
       <Flow
+        is={capability}
         shadowProps={{ htmlProps: { title: '原说明' } }}
         domRef={firstRef}
         ref={current => {
@@ -394,20 +395,20 @@ test('受控实例持续消费补充声明、能力和DOM引用换接，根元�
   expect(element.title).toBe('原说明')
   expect(firstRef).toHaveBeenCalledOnce()
 
-  controller.props.shadowProps.set({ htmlProps: { title: '新说明' } })
+  controller.props.shadowProps?.set({ htmlProps: { title: '新说明' } })
   flush()
   expect(host.firstElementChild).toBe(element)
   expect(element.title).toBe('新说明')
-  controller.props.is.set(capability)
+  controller.props.is?.set(capability)
   flush()
   expect(host.firstElementChild).toBe(element)
   expect(element.dataset.probe).toBe('attached')
-  controller.props.is.set(undefined)
+  controller.props.is?.set(undefined)
   flush()
   expect(element.hasAttribute('data-probe')).toBe(false)
   expect(pluginCleanup).toHaveBeenCalledOnce()
 
-  controller.props.domRef.set(() => secondRef)
+  controller.props.domRef?.set(() => secondRef)
   flush()
   expect(host.firstElementChild).toBe(element)
   expect(firstCleanup).toHaveBeenCalledOnce()
@@ -474,11 +475,11 @@ test('创建时ref门控控制，换接保留实例，迟到ref不补建，卸�
   expect(RenderFixture.controllers.length).toBe(1)
   expect(componentBoundaries.size).toBe(boundaryCount + 2)
   expect(Object.hasOwn(controller.props, 'ref')).toBe(false)
-  expect(Object.hasOwn(controller.props, 'id')).toBe(true)
+  expect(Object.hasOwn(controller.props, 'id')).toBe(false)
   value.set('来源更新')
   flush()
   expect(host.firstElementChild!.textContent).toBe('来源更新')
-  controller.props.value.set('指令更新')
+  controller.props.value?.set('指令更新')
   flush()
   expect(host.firstElementChild!.textContent).toBe('指令更新')
   receiver.set(() => next => {
@@ -552,11 +553,11 @@ test('独立配置解释不要求Token，null继续交付，undefined清空不�
   message.set(null)
   flush()
   expect(values.at(-1)).toBe(null)
-  controller.props.$styleConfig.set({ $message: '替换' })
+  controller.props.$styleConfig?.set({ $message: '替换' })
   flush()
   expect(values.at(-1)).toBe('替换')
   const count = values.length
-  controller.props.$styleConfig.set(undefined)
+  controller.props.$styleConfig?.set(undefined)
   flush()
   expect(values).toHaveLength(count)
   expect((host.firstElementChild as HTMLElement).style.length).toBe(0)

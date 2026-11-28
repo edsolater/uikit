@@ -11,6 +11,15 @@ import { createInactivePlugin } from '../../tools/createInactivePlugin'
 import { taskDOMReady } from '../../tools/taskDOMReady'
 import { hoverable } from '../hoverable/hoverable'
 import { focusable } from '../focusable/focusable'
+import type { EventCallback } from '../../../Piv/on/event-listeners'
+
+/**
+ * Enter／空格释放时触发事件当前元素的原生 click，复用其鼠标激活路径。
+ * 接收标准 keyup 处理上下文；Button 的键盘激活交给浏览器，避免重复点击。
+ */
+export const clickFromKeyboard: EventCallback<'keyup'> = ({ event, element }) => {
+  if (element.nodeName !== 'BUTTON' && (event.key === 'Enter' || event.key === ' ')) element.click()
+}
 
 /** 点击能力的配置。 */
 export interface ClickableOptions {
@@ -107,13 +116,7 @@ export const clickable = createInactivePlugin<
         pointerdown: pressControl.turnOn,
         pointerup: pressControl.turnOff,
         pointercancel: pressControl.turnOff,
-        keyup: ({ event, element: current }) => {
-          if (
-            current.nodeName !== 'BUTTON' &&
-            (event.key === 'Enter' || event.key === ' ')
-          )
-            current.click()
-        },
+        keyup: clickFromKeyboard,
       },
     })
     return members

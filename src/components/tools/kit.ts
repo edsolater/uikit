@@ -529,6 +529,10 @@ type ValidKitOptions<
     }> extends Config['controller']
       ? unknown
       : never) &
+    // 可选控制字段可以在某个实例缺席，但不能在定义中变成仅允许上游写入。
+    (Config['controller'] extends { props: infer PublicInputs }
+      ? Exclude<keyof PublicInputs, keyof WritablePropStates<Config['props'], Config['propDefinition']>> extends never ? unknown : never
+      : never) &
     // 比较 ref 接收的负载，避免函数参数的双变规则放过不匹配的 Controller。
     ('ref' extends keyof Config['props']
       ? NonNullable<Config['props']['ref']> extends RefReceiver<

@@ -5,7 +5,7 @@
  *
  * 组件可以单独读取所需样式。只取列宽时，其余字段的 getter 不会因此求值或被订阅。
  */
-import { val, type Val } from '@/foundation'
+import { untrack, val, type Val } from '@/foundation'
 import { isString } from '@edsolater/fnkit'
 import {
   styleConfigOrigins,
@@ -20,7 +20,7 @@ export type StyleConfigInputProps<Props> = '$styleConfig' extends keyof Props
 /**
  * 将美元前缀属性归入组件声明的配置入口，普通属性保持原值与身份。
  * 显式配置自身可枚举的字段优先，包括值为 undefined 的同名字段。可枚举符号也保留，字段 Source 由消费者读取。
- * 通过读取视图跟随快捷字段的增删，配置容器自身不参与字段聚合。
+ * 初始化时确定快捷字段，字段值及显式配置继续从原声明读取。
  *
  * @example
  * const props = parseStyleConfigProps({ $gap: '1rem', $styleConfig: { $gap: '2rem' } })
@@ -35,13 +35,13 @@ export function parseStyleConfigProps<Props extends object>(
   const isStyleKey = (key: PropertyKey): key is `$${string}` =>
     isString(key) && key.startsWith('$') && key !== '$styleConfig'
   /**
-   * 取得当前待聚合的属性名，保留动态展开输入的字段形状。
+   * 收齐本次实例的快捷字段名；配置值更新时沿用它们的声明顺序。
    */
-  const styleKeys = () => Reflect.ownKeys(props).filter(isStyleKey)
-  /**
-   * 判断是否需要合成配置入口；只询问入口是否存在时，无须收集全部快捷字段。
-   */
-  const hasStyleKey = () => Reflect.ownKeys(props).some(isStyleKey)
+  const inputKeys = untrack(() => Reflect.ownKeys(props))
+  const styleKeys = inputKeys.filter(isStyleKey)
+  /** 本层向下交付的字段名单：所有快捷声明共用一个配置入口。 */
+  const exposedKeys = inputKeys.filter(key => !isStyleKey(key))
+  if (styleKeys.length && !exposedKeys.includes('$styleConfig')) exposedKeys.push('$styleConfig')
   /**
    * 在实际读取时取得配置，保留整体配置替换及字段来源的更新。
    */
@@ -50,9 +50,7 @@ export function parseStyleConfigProps<Props extends object>(
     /** 普通属性直接交付原值；没有快捷字段时，显式配置的 Source 也保留原身份。 */
     const value = Reflect.get(props, key)
     if (key !== '$styleConfig') return value
-    /** 需要归入配置的当前快捷字段。 */
-    const keys = styleKeys()
-    if (keys.length === 0) return value
+    if (styleKeys.length === 0) return value
     /** 显式配置可以整体替换，因此从当前 Source 取得字段名单。 */
     const explicit = val(value)
     /** 消费者读取的配置视图，字段仍从各自的原始声明取值。 */
@@ -69,7 +67,7 @@ export function parseStyleConfigProps<Props extends object>(
         get: () => Reflect.get(source, field),
       })
     }
-    keys.forEach((field, order) => {
+    styleKeys.forEach((field, order) => {
       origins.set(field, { source: 0, order })
       expose(props, field)
     })
@@ -88,21 +86,13 @@ export function parseStyleConfigProps<Props extends object>(
     get: (_, key) => read(key),
     has: (_, key) =>
       !isStyleKey(key) &&
-      (key in props || (key === '$styleConfig' && hasStyleKey())),
-    ownKeys: () => {
-      /** 原声明字段名单，既保留普通键顺序，也能判断是否需要配置入口。 */
-      const originalKeys = Reflect.ownKeys(props)
-      /** 组件可枚举到的字段；快捷样式只通过 $styleConfig 出现。 */
-      const keys = originalKeys.filter(key => !isStyleKey(key))
-      if (keys.length < originalKeys.length && !keys.includes('$styleConfig'))
-        keys.push('$styleConfig')
-      return keys
-    },
+      (key in props || (key === '$styleConfig' && styleKeys.length > 0)),
+    ownKeys: () => exposedKeys,
     getOwnPropertyDescriptor: (_, key) => {
       if (isStyleKey(key)) return
       /** 普通字段继承原有可枚举性；仅由快捷字段合成的入口没有原描述符。 */
       const descriptor = Reflect.getOwnPropertyDescriptor(props, key)
-      if (!descriptor && !(key === '$styleConfig' && hasStyleKey()))
+      if (!descriptor && !(key === '$styleConfig' && styleKeys.length > 0))
         return
       return {
         configurable: true,

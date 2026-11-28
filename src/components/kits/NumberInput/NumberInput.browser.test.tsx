@@ -199,8 +199,8 @@ test('格式化与校验函数作为来源数据替换，Controller 改写立即
   flush()
   expect(input.value).toBe('2.000')
   expect(input.validity.customError).toBe(true)
-  controller.props.formatValue.set(() => text => Number(text).toFixed(1))
-  controller.props.acceptValue.set(() => () => true)
+  controller.props.formatValue?.set(() => text => Number(text).toFixed(1))
+  controller.props.acceptValue?.set(() => () => true)
   flush()
   expect(input.value).toBe('2.0')
   expect(input.validity.valid).toBe(true)
@@ -290,7 +290,7 @@ test('真实外部更新替换编辑草稿，实例 Controller 改写输入且�
   const visible = createState(false)
   let controller!: NumberInputController
   dispose = render(() => (
-    <NumberInput if={visible} value={value} ref={current => { controller = current }}
+    <NumberInput if={visible} label={undefined} value={value} ref={current => { controller = current }}
       formatValue={text => text === '' ? '' : Number(text).toFixed(2)}
       onInput={() => {}} commitOnBlur={false} />
   ), host)
@@ -299,7 +299,7 @@ test('真实外部更新替换编辑草稿，实例 Controller 改写输入且�
   flush()
   const input = host.querySelector('input')!
   expect(input.value).toBe('2.00')
-  controller.props.label.set('动态名称')
+  controller.props.label?.set('动态名称')
   flush()
   expect(input.getAttribute('aria-label')).toBe('动态名称')
   expect(host.querySelector('.NumberInput')!.hasAttribute('aria-label')).toBe(false)

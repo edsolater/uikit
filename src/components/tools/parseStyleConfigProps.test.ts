@@ -55,10 +55,11 @@ test('显式字段覆盖前缀字段，保留来源及普通函数身份', () =>
   expect(Object.getOwnPropertySymbols(source.$styleConfig)).toHaveLength(0)
 })
 
-test('已有前缀声明持续反映字段形状，整体来源按消费时读取', () => {
+test('快捷字段保持初始形状，显式配置的整体来源仍可替换', () => {
   const source: Record<string, unknown> = {
     title: '内容',
     $direction: undefined,
+    $styleConfig: undefined,
   }
   const props = parseStyleConfigProps(source)
   expect('$styleConfig' in props).toBe(true)
@@ -77,12 +78,10 @@ test('已有前缀声明持续反映字段形状，整体来源按消费时读�
   config.set(undefined)
   flush()
   expect(props.$styleConfig).toEqual({ $direction: 'column' })
-  delete source.$direction
-  expect(props.$styleConfig).toBe(config)
-  expect(val(props.$styleConfig)).toBeUndefined()
-  delete source.$styleConfig
-  expect('$styleConfig' in props).toBe(false)
-  expect(Object.keys(props)).toEqual(['title'])
+  source.$direction = undefined
+  source.$extra = 1
+  expect(props.$styleConfig).toEqual({ $direction: undefined })
+  expect(Object.keys(props)).toEqual(['title', '$styleConfig'])
 })
 
 test('没有快捷字段时保留原字段值与配置来源身份', () => {

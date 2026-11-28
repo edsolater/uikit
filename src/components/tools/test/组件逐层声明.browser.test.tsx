@@ -163,7 +163,7 @@ test('全部字段控件的补充原生声明与身份只路由到实际控件',
   ).toBe(true)
 })
 
-test('身份的显式undefined阻止上下文缺省，动态删除恢复，Controller清空不回退', () => {
+test('身份的显式undefined阻止上下文缺省，已声明身份可更新和清空', () => {
   const input = createState<{ id?: string }>({ id: undefined })
   const host = document.body.appendChild(document.createElement('main'))
   let controller!: InputController
@@ -182,10 +182,10 @@ test('身份的显式undefined阻止上下文缺省，动态删除恢复，Contr
   )
   const element = host.querySelector('input')!
   expect(element.id).toBe('')
-  input.set({})
+  input.set({ id: '输入身份' })
   flush()
-  expect(element.id).toBe('上下文身份')
-  controller.props.id.set(undefined)
+  expect(element.id).toBe('输入身份')
+  controller.props.id?.set(undefined)
   flush()
   expect(element.id).toBe('')
 })
@@ -257,11 +257,11 @@ test('class 直接传空值、来源当前为空或 Controller 清空时都保�
   expect(raw.classList.contains('补充类')).toBe(true)
   expect(source.classList.contains('补充类')).toBe(true)
   expect(controlled.classList.contains('补充类')).toBe(true)
-  controller.props.class.set('新直接类')
+  controller.props.class?.set('新直接类')
   flush()
   expect(controlled.classList.contains('新直接类')).toBe(true)
   expect(controlled.classList.contains('补充类')).toBe(true)
-  controller.props.class.set(undefined)
+  controller.props.class?.set(undefined)
   flush()
   expect(controlled.classList.contains('新直接类')).toBe(false)
   expect(controlled.classList.contains('补充类')).toBe(true)
@@ -323,7 +323,7 @@ test('核心取得的受控累加Source保持身份与动态值，包含直接�
     const element = host.firstElementChild!
     expect(initialComputations).toBe(0)
     expect(rawReads).toBe(1)
-    controller.props.class.set('新直接类')
+    controller.props.class?.set('新直接类')
     shadow.set('新补充类')
     flush()
     expect(element.classList.contains('新直接类')).toBe(true)
@@ -354,7 +354,7 @@ test('本地清空 class 后读取仍能取得上游类名', () => {
     ),
     host,
   )
-  controller.props.class.set(undefined)
+  controller.props.class?.set(undefined)
   flush()
   expect(val(controller.capture())).toBe('上游类名')
   const remaining = createPropsDeclaration({
@@ -378,6 +378,7 @@ test('Controller写入惰性Source后只取得核心Source不求值，后续仍�
     dispose = render(
       () => (
         <CaptureFixture
+          class={undefined}
           ref={next => {
             controller = next
           }}
@@ -385,7 +386,7 @@ test('Controller写入惰性Source后只取得核心Source不求值，后续仍�
       ),
       host,
     )
-    controller.props.class.set(lazy)
+    controller.props.class?.set(lazy)
     flush()
     const source = controller.capture()
     expect(reads).toBe(0)
@@ -416,6 +417,7 @@ test('Controller写入Promise后只取得核心Source不订阅，实际消费才
     dispose = render(
       () => (
         <CaptureFixture
+          class={undefined}
           ref={next => {
             controller = next
           }}
@@ -423,7 +425,7 @@ test('Controller写入Promise后只取得核心Source不订阅，实际消费才
       ),
       host,
     )
-    controller.props.class.set(promise)
+    controller.props.class?.set(promise)
     flush()
     const source = controller.capture()
     await Promise.resolve()

@@ -349,8 +349,8 @@ test('本层已解释的样式配置不再自动交给下层 Kit，根声明仍�
   expect(applied).toHaveBeenLastCalledWith('23px')
 })
 
-test('非受控 Button 从空 shadowProps 追加 size 应立即由当前层解释', () => {
-  const input = createState<Partial<ButtonProps>>({})
+test('非受控 Button 接收初值为空的补充 size 并持续跟随', () => {
+  const input = createState<Partial<ButtonProps>>({ size: undefined })
   const host = document.body.appendChild(document.createElement('main'))
   dispose = render(
     () => <Button shadowProps={val(input)}>动态声明</Button>,
@@ -369,8 +369,8 @@ test('非受控 Button 从空 shadowProps 追加 size 应立即由当前层解�
   expect(button.hasAttribute('data-size')).toBe(false)
 })
 
-test('受控 Button 从空声明追加 size 应切换到新的显式分组', () => {
-  const input = createState<Partial<ButtonProps>>({})
+test('受控 Button 持续消费首次声明的 size 分组', () => {
+  const input = createState<Partial<ButtonProps>>({ size: undefined })
   const host = document.body.appendChild(document.createElement('main'))
   let controller!: ButtonController
   dispose = render(
@@ -400,13 +400,13 @@ test('受控 Button 从空声明追加 size 应切换到新的显式分组', () 
 })
 
 for (const readBefore of [false, true]) {
-  test(`已有 label 的 Button 动态接入 htmlProps，${readBefore ? '事先取得缺省控制字段' : '不额外取得控制字段'}`, () => {
+  test(`已有 label 的 Button 更新已声明 htmlProps，${readBefore ? '事先取得缺省控制字段' : '不额外取得控制字段'}`, () => {
     const host = document.body.appendChild(document.createElement('main'))
     let controller!: ButtonController
     dispose = render(
       () => (
         <Button
-          label="动态宿主"
+          label="动态宿主" htmlProps={undefined}
           ref={next => {
             controller = next
           }}
@@ -419,24 +419,17 @@ for (const readBefore of [false, true]) {
     const button = host.querySelector('button')!
     expect(button.getAttribute('aria-label')).toBe('动态宿主')
     if (readBefore) controller.props.htmlProps
-    const capability = createInactivePlugin({
-      name: '动态说明',
-      pluginCore({ addProps }) {
-        addProps({ htmlProps: { title: '新说明' } })
-        return {}
-      },
-    })()
-    controller.props.is.set(capability)
+    controller.props.htmlProps?.set({ title: '新说明' })
     flush()
     expect(button.title).toBe('新说明')
   })
 }
 
-test('空补充声明新增与移除快捷样式，具体undefined仍清空快捷值', () => {
+test('首轮声明的快捷样式更新和清空，具体undefined仍清空快捷值', () => {
   const style = document.head.appendChild(document.createElement('style'))
   style.id = 'css-root'
   cssRoot.mount()
-  const input = createState<StyleConfigInputProps<Partial<ButtonProps>>>({})
+  const input = createState<StyleConfigInputProps<Partial<ButtonProps>>>({ $gap: undefined, $styleConfig: undefined })
   const host = document.body.appendChild(document.createElement('main'))
   try {
     dispose = render(
@@ -459,8 +452,8 @@ test('空补充声明新增与移除快捷样式，具体undefined仍清空快�
   }
 })
 
-test('状态的外部声明权限跟随新增与移除，显式undefined仍由外部掌握', () => {
-  const input = createState<Partial<ButtonProps>>({})
+test('初次声明的外部状态在值为空时仍由外部掌握', () => {
+  const input = createState<Partial<ButtonProps>>({ disabled: undefined })
   const host = document.body.appendChild(document.createElement('main'))
   let controller!: ButtonController
   dispose = render(
@@ -491,5 +484,5 @@ test('状态的外部声明权限跟随新增与移除，显式undefined仍由�
   flush()
   controller.setStatus('disabled', true)
   flush()
-  expect(button.disabled).toBe(true)
+  expect(button.disabled).toBe(false)
 })

@@ -36,10 +36,10 @@ test.each(['source', 'tracked-value', 'untracked-value'] as const)(
       return { upstream, controlled, props, dispose }
     })
     expect(val(props.class)).toEqual(['补充', '直接'])
-    controlled.states.class.set('干预')
+    controlled.states.class?.set('干预')
     flush()
     expect(val(props.class)).toEqual(['补充', '干预'])
-    controlled.states.class.set(undefined)
+    controlled.states.class?.set(undefined)
     flush()
     expect(val(props.class)).toBe('补充')
     upstream.set('恢复')
@@ -100,7 +100,7 @@ test('取得Source视图不提前读取输入，Controller首次指令仍在初�
   dispose()
 })
 
-test('缺省与当前声明持续切换，undefined阻止缺省且工厂仅构建一次', () => {
+test('初始缺省使用同一工厂，之后新增外部字段不接管该来源', () => {
   const current = createState<{ count?: Source<number | undefined> }>({})
   const fallback = createState<number | undefined>(3)
   const factory = vi.fn(() => fallback)
@@ -121,10 +121,10 @@ test('缺省与当前声明持续切换，undefined阻止缺省且工厂仅构�
   expect(val(props.count)).toBe(3)
   current.set({ count: 9 })
   flush()
-  expect(val(props.count)).toBe(9)
+  expect(val(props.count)).toBe(3)
   current.set({ count: undefined })
   flush()
-  expect(val(props.count)).toBeUndefined()
+  expect(val(props.count)).toBe(3)
   current.set({})
   flush()
   expect(val(props.count)).toBe(3)
@@ -174,9 +174,10 @@ test('仅通过Prop的接收器原样读取，不进入Controller类型或运行
   dispose()
 })
 
-test('缺省字段首次指令可写，输入声明和未读字段保持惰性', () => {
+test('已声明空值可被指令更新，未读字段保持惰性', () => {
   let reads = 0
   const raw: { active?: Source<boolean | undefined>; hidden?: string } = {
+    active: undefined,
     get hidden(): string {
       reads++
       throw new Error('不应读取')
@@ -189,11 +190,11 @@ test('缺省字段首次指令可写，输入声明和未读字段保持惰性',
     }),
     dispose,
   }))
-  expect('active' in props).toBe(false)
-  states.active.set(true)
+  expect('active' in props).toBe(true)
+  states.active?.set(true)
   flush()
   expect(val(props.active)).toBe(true)
-  expect('active' in raw).toBe(false)
+  expect(raw.active).toBeUndefined()
   expect(reads).toBe(0)
   dispose()
 })
@@ -230,7 +231,7 @@ test('首次消费缺省来源时构建工厂，输出投影不改变输入视�
   const raw: {
     group?: Source<string | undefined>
     candidate?: Source<boolean | undefined>
-  } = {}
+  } = { candidate: false }
   const { props, states, input, source, dispose } = createRoot(dispose => {
     let input!: {
       group?: Source<string | undefined>
@@ -261,13 +262,13 @@ test('首次消费缺省来源时构建工厂，输出投影不改变输入视�
   expect('group' in props).toBe(true)
   expect('candidate' in props).toBe(false)
   expect(Object.keys(props)).toEqual(['group'])
-  states.candidate.set(true)
+  states.candidate?.set(true)
   flush()
   expect(val(props.group)).toBe('选中')
-  states.group.set(undefined)
+  states.group?.set(undefined)
   flush()
   expect(val(props.group)).toBeUndefined()
-  expect('group' in input).toBe(true)
+  expect('group' in input).toBe(false)
   dispose()
 })
 
@@ -324,7 +325,7 @@ test('默认工厂捕获另一缺省字段的同一Source，首次写入及后�
   }))
   expect(val(props.label)).toBe('数量1')
   expect(props.count).toBe(states.count)
-  states.count.set(3)
+  states.count?.set(3)
   flush()
   expect(val(props.label)).toBe('数量3')
   expect(countSource).toHaveBeenCalledOnce()
@@ -354,7 +355,7 @@ test('首次从短命作用域读取的字段仍由输入控制原作用域释�
   })
   disposeReader()
   expect(cleanup).not.toHaveBeenCalled()
-  states.label.set('运行时')
+  states.label?.set('运行时')
   flush()
   expect(val(props.label)).toBe('运行时')
   dispose()

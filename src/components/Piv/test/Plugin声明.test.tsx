@@ -21,33 +21,35 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-test('draggable 随 is 动态接入与移除，节点身份保持', () => {
+test('draggable 首次声明后由 Controller 启停，节点身份保持', () => {
   const host = document.body.appendChild(document.createElement('div'))
-  const enabled = createState(false)
+  let control!: ReturnType<typeof draggable>['controller']
   dispose = render(() => {
-    const { plugin: letDraggable } = draggable({ payload: undefined })
-    return <Piv is={val(enabled) ? letDraggable : []} />
+    const capability = draggable({ disabled: true, payload: undefined })
+    control = capability.controller
+    return <Piv is={capability} />
   }, host)
   const element = host.firstElementChild as HTMLElement
-  expect(element.hasAttribute('data-plugin')).toBe(false)
+  expect(val(control.enabled)).toBe(false)
 
-  enabled.set(true)
+  control.enable()
   flush()
   expect(element.getAttribute('data-plugin')).toBe('draggable')
   expect(host.firstElementChild).toBe(element)
 
-  enabled.set(false)
+  control.disable()
   flush()
-  expect(element.hasAttribute('data-plugin')).toBe(false)
+  expect(val(control.enabled)).toBe(false)
   expect(host.firstElementChild).toBe(element)
 })
 
-test('droppable 随 is 动态登记与注销内部接收目标', () => {
+test('droppable 的启停值决定同一目标能否接收', () => {
   const host = document.body.appendChild(document.createElement('div'))
-  const enabled = createState(false)
+  let control!: ReturnType<typeof droppable>['controller']
   dispose = render(() => {
-    const { plugin: letDroppable } = droppable()
-    return <Piv is={val(enabled) ? letDroppable : []} />
+    const capability = droppable({ disabled: true })
+    control = capability.controller
+    return <Piv is={capability} />
   }, host)
   const element = host.firstElementChild as HTMLElement
   const dragSource = document.body.appendChild(document.createElement('div'))
@@ -59,13 +61,13 @@ test('droppable 随 is 动态登记与注销内部接收目标', () => {
   ).elementsFromPoint = () => [element]
   try {
     expect(findInternalDropTarget(drag, pointer)).toBeUndefined()
-    enabled.set(true)
+    control.enable()
     flush()
     expect(findInternalDropTarget(drag, pointer)?.target.target).toBe(element)
-    enabled.set(false)
+    control.disable()
     flush()
     expect(findInternalDropTarget(drag, pointer)).toBeUndefined()
-    expect(element.hasAttribute('data-plugin')).toBe(false)
+    expect(element.getAttribute('data-plugin')).toBe('droppable')
   } finally {
     delete (document as unknown as { elementsFromPoint?: () => Element[] })
       .elementsFromPoint
@@ -245,4 +247,34 @@ test('直接 is 与 Plugin 提交的嵌套 is 随来源变化', () => {
   enabled.set(true)
   flush()
   expect(titles()).toEqual(['已接入', '已接入'])
+})
+test('同形 Plugin 可整体替换，保留初次声明的字段和层位置', () => {
+  const host = document.body.appendChild(document.createElement('div'))
+  const changed = createState(false)
+  dispose = render(() => {
+    const original = createInactivePlugin({
+      name: '初始',
+      pluginCore({ addProps }) {
+        addProps({ htmlProps: { title: '初始' } })
+        return {}
+      },
+    })()
+    const replacement = createInactivePlugin({
+      name: '替换',
+      pluginCore({ addProps }) {
+        addProps({ htmlProps: { title: '替换' }, id: '迟到字段' })
+        addProps({ class: '迟到来源' })
+        return {}
+      },
+    })()
+    return <Piv is={val(changed) ? replacement : original} />
+  }, host)
+  const element = host.firstElementChild as HTMLElement
+  expect(element.title).toBe('初始')
+  changed.set(true)
+  flush()
+  expect(host.firstElementChild).toBe(element)
+  expect(element.title).toBe('替换')
+  expect(element.id).toBe('')
+  expect(element.className).toBe('')
 })

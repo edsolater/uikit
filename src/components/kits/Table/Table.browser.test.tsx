@@ -126,7 +126,7 @@ test('替换或清空渲染器更新原表头和单元格，不重建行列', ()
   flush()
   expect(cell.textContent).toBe('15')
 
-  controller.props.renderParts.set({
+  controller.props.renderParts?.set({
     tableHead: { name: nextHeading },
     tableCell: {
       name: (value, key, original, index) => `${key}:${value}:${original === row}:${index}`,
@@ -139,7 +139,7 @@ test('替换或清空渲染器更新原表头和单元格，不重建行列', ()
   expect(heading.textContent).toBe('新表头：name')
   expect(cell.textContent).toBe('name:甲:true:0')
 
-  controller.props.renderParts.set(undefined)
+  controller.props.renderParts?.set(undefined)
   flush()
   expect(host.querySelector('[role="columnheader"]')).toBe(heading)
   expect(host.querySelector('[role="cell"]')).toBe(cell)
@@ -363,7 +363,7 @@ test('默认列来自当前首行，示例实际呈现普通、合成与大数�
 
 test.each([false, true])('初始无配置的表格在启用ref=%s时，表头和正文跟随业务列宽的增删与替换', withRef => {
   const row = { name: '合同', amount: 100 }
-  const declarations = createState<{ $columnWidths?: Partial<Record<keyof typeof row, string>> }>({})
+  const declarations = createState<{ $columnWidths?: Partial<Record<keyof typeof row, string>> }>({ $columnWidths: undefined })
   dispose = render(
     () => <Table data={[row]} shadowProps={val(declarations)} ref={withRef ? () => {} : undefined} />,
     host,
@@ -447,14 +447,14 @@ test('统一配置按列绑定动态宽度，清空恢复根默认且保持原�
   expect(getComputedStyle(cells[0]!).getPropertyValue(widthName)).toBe('auto')
   expect(getComputedStyle(cells[1]!).getPropertyValue(widthName)).toBe('130px')
 
-  controller.props.$styleConfig.set({
+  controller.props.$styleConfig?.set({
     $columnWidths: { name: '75px' },
     $columnMinWidths: { name: 55 },
   })
   flush()
   expect(getComputedStyle(cells[0]!).getPropertyValue(widthName)).toBe('75px')
   expect(getComputedStyle(cells[0]!).minWidth).toBe('55px')
-  controller.props.$styleConfig.set(undefined)
+  controller.props.$styleConfig?.set(undefined)
   flush()
   expect(cells[0]!.style.getPropertyValue(widthName)).toBe('')
   expect(cells[1]!.style.getPropertyValue(widthName)).toBe('')
@@ -919,7 +919,7 @@ test('虚拟窗口只渲染视口附近内容，关闭后恢复完整渲染', as
   root.scrollTop = root.scrollHeight
   await expect.poll(() => root.textContent?.includes('值14')).toBe(true)
   await expect.poll(() => root.textContent?.includes('值0')).toBe(false)
-  controller.props.virtual.set(undefined)
+  controller.props.virtual?.set(undefined)
   flush()
   await expect.poll(() => root.textContent?.includes('值0')).toBe(true)
 })
@@ -960,7 +960,7 @@ test('列窗口保留完整滚宽与首列，滚到末列仍交付原始 key', a
     .poll(() => root.querySelectorAll('.Table-header [role="columnheader"]:not(.Table-column-spacer)').length)
     .toBe(3)
   expect(root.textContent).toContain('c1')
-  controller.props.virtual.set(undefined)
+  controller.props.virtual?.set(undefined)
   flush()
   expect(root.querySelectorAll('.Table-header [role="columnheader"]')).toHaveLength(3)
   expect(getComputedStyle(root.querySelector('[role="table"]')!).display).toBe('grid')
@@ -1020,34 +1020,60 @@ test('异步列来源完成时安全退出窗口', async () => {
 
 test('同 key 切换选择资格时保留单元格节点', async () => {
   const selectable = createState<string[]>(['value'])
+  const other = { name: 'other', value: 'c' }
+  const data = createState([{ name: 'a', value: 'b' }, other])
   const select = vi.fn()
-  dispose = render(
-    () => (
-      <Table
-        data={[{ name: 'a', value: 'b' }]}
-        keys={['name', 'value']}
-        selectableColumns={selectable}
-        onCellSelect={select}
-        virtual={{ key: 'selection-toggle-test', rowKey: row => row.name }}
-      />
-    ),
-    host,
-  )
-  await expect.poll(() => host.querySelector('.Table-body [role="cell"]:last-child')?.textContent).toBe('b')
-  const cell = host.querySelector<HTMLElement>('.Table-body [role="cell"]:last-child')!
-  expect(cell.tabIndex).toBe(0)
-  selectable.set([])
-  flush()
-  await expect.poll(() => cell.tabIndex).toBeLessThan(0)
-  expect(host.querySelector('.Table-body [role="cell"]:last-child')).toBe(cell)
-  cell.click()
-  expect(select).not.toHaveBeenCalled()
-  selectable.set(['value'])
-  flush()
-  await expect.poll(() => cell.tabIndex).toBe(0)
-  expect(host.querySelector('.Table-body [role="cell"]:last-child')).toBe(cell)
-  cell.click()
-  expect(select).toHaveBeenCalledTimes(1)
+  const added = vi.spyOn(EventTarget.prototype, 'addEventListener')
+  const removed = vi.spyOn(EventTarget.prototype, 'removeEventListener')
+  try {
+    dispose = render(
+      () => (
+        <Table
+          data={data}
+          keys={['name', 'value']}
+          selectableColumns={selectable}
+          onCellSelect={select}
+          virtual={{ key: 'selection-toggle-test', rowKey: row => row.name }}
+        />
+      ),
+      host,
+    )
+    await expect.poll(() => host.querySelector('.Table-body [role="cell"]:last-child')?.textContent).toBe('b')
+    const cell = host.querySelector<HTMLElement>('.Table-body [role="cell"]:last-child')!
+    /** 实际注册与解绑也要随资格变化，不能只是回调内部忽略点击。 */
+    const activationCalls = (calls: { 0: string }[], contexts: unknown[]) => calls.filter((call, index) =>
+      contexts[index] === cell && (call[0] === 'click' || call[0] === 'keyup')).length
+    const activeListeners = () => activationCalls(added.mock.calls, added.mock.contexts) - activationCalls(removed.mock.calls, removed.mock.contexts)
+    expect(cell.tabIndex).toBe(0)
+    expect(activeListeners()).toBe(2)
+    for (const key of ['Enter', ' ']) cell.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true }))
+    expect(select).toHaveBeenCalledTimes(2)
+
+    selectable.set([])
+    flush()
+    await expect.poll(() => cell.tabIndex).toBeLessThan(0)
+    expect(activeListeners()).toBe(0)
+    expect(host.querySelector('.Table-body [role="cell"]:last-child')).toBe(cell)
+    cell.click()
+    for (const key of ['Enter', ' ']) cell.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true }))
+    expect(cell.hasAttribute('data-plugin')).toBe(false)
+    expect(select).toHaveBeenCalledTimes(2)
+
+    const latest = { name: 'a', value: '更新' }
+    data.set([other, latest])
+    selectable.set(['value'])
+    flush()
+    await expect.poll(() => cell.tabIndex).toBe(0)
+    await expect.poll(() => cell.textContent).toBe('更新')
+    expect([...host.querySelectorAll('.Table-body [role="cell"]')]).toContain(cell)
+    expect(activeListeners()).toBe(2)
+    cell.click()
+    expect(select).toHaveBeenCalledTimes(3)
+    expect(select).toHaveBeenLastCalledWith({ row: latest, rowIndex: 1, columnKey: 'value' })
+  } finally {
+    added.mockRestore()
+    removed.mockRestore()
+  }
 })
 
 test.each([false, true])('首列重排保留同 key 节点（窗口 %s）', async enabled => {

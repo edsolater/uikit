@@ -140,7 +140,7 @@ export function createVariantInputRules(
 
 /**
  * 持续选择一组 Variant；显式分组接管候选，缺省分组模式只检查候选。
- * 构建时报告当前冲突，之后的声明变化仍参与选择。
+ * 构建时检查已声明的分组与候选。后续只读取这些字段的当前值。
  */
 function parseVariantGroup(
   props: object,
@@ -148,9 +148,10 @@ function parseVariantGroup(
   candidatesOnly = false,
 ): Source<string | undefined> {
   const propRecord = props as Record<string, unknown>
-  // 构建时只报告当前声明冲突；真正的选值分支在下面的持续派生中决定。
+  /** 显式分组接管候选。该归属在本实例存活期间保持不变。 */
   const hasGroupProp =
     !candidatesOnly && untrack(() => group.groupName in props)
+  /** 保留本次实际参与的候选及定义顺序，候选的开关继续跟随来源。 */
   const declaredCandidates = untrack(() =>
     group.candidates.filter(candidate => candidate in props),
   )
@@ -168,9 +169,9 @@ function parseVariantGroup(
 
   // 选值时即认领实际读取的字段；只访问显式分组或首个成立候选之前的输入。
   const selected = state(() => {
-    if (!candidatesOnly && group.groupName in propRecord)
+    if (hasGroupProp)
       return val(propRecord[group.groupName] as Source<string | undefined>)
-    return group.candidates.find(
+    return declaredCandidates.find(
       candidate => val(propRecord[candidate] as Source<boolean | undefined>) === true,
     )
   })

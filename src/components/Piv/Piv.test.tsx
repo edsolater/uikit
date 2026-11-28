@@ -1234,200 +1234,92 @@ test('实例label沿来源合并并转换根ARIA，显式原生名称优先且�
   }
 })
 
-test('未声明能力不建立消费链，动态声明逐项接入并在退出时撤销节点结果', () => {
-  const bindings = [
-    vi.spyOn(idBinding, 'consumeId'),
-    vi.spyOn(classBinding, 'consumeClassName'),
-    vi.spyOn(styleBinding, 'consumeStyle'),
-    vi.spyOn(htmlBinding, 'consumeHTMLProps'),
-    vi.spyOn(refBinding, 'consumeDomRefs'),
-    vi.spyOn(eventBinding, 'toEventListenersList'),
-  ]
+test('首次渲染缺席的字段不会因代理后续新增而建立绑定，已有字段持续更新', () => {
   const host = document.createElement('main')
-  const [readProps, setProps] = createSignal<PivProps>({})
-  const props = new Proxy<PivProps>(
-    {},
-    {
-      get: (_, key) => Reflect.get(readProps(), key),
-      has: (_, key) => key in readProps(),
-      ownKeys: () => Reflect.ownKeys(readProps()),
-      getOwnPropertyDescriptor: (_, key) =>
-        key in readProps()
-          ? { enumerable: true, configurable: true }
-          : undefined,
-    },
-  )
+  const [readProps, setProps] = createSignal<PivProps>({ id: undefined })
+  const props = new Proxy<PivProps>({}, {
+    get: (_, key) => Reflect.get(readProps(), key),
+    has: (_, key) => key in readProps(),
+    ownKeys: () => Reflect.ownKeys(readProps()),
+  })
+  const lateRef = vi.fn()
   const dispose = render(() => Piv(props), host)
   try {
-    for (const binding of bindings) expect(binding).not.toHaveBeenCalled()
     const element = host.firstElementChild!
-    const label = createState<string | undefined>(undefined)
-    const item = createState('收货地址')
-    const refCleanup = vi.fn()
-    const ref = vi.fn(() => refCleanup)
-    const onClick = vi.fn()
-    setProps({
-      id: 'active',
-      class: 'active',
-      style: { color: 'red' },
-      label: [label, item],
-      on: { click: onClick },
-      domRef: ref,
-      children: '已加入',
-    })
+    setProps({ id: '启用', label: '晚声明', domRef: lateRef })
     flush()
-    expect(element.getAttribute('aria-label')).toBe('收货地址')
-    label.set('筛选条件')
-    item.set('配送地址')
-    flush()
-    expect(element.getAttribute('aria-label')).toBe('筛选条件 配送地址')
-    expect(element.textContent).toBe('已加入')
-    expect(element.id).toBe('active')
-    element.dispatchEvent(new MouseEvent('click'))
-    expect(onClick).toHaveBeenCalledTimes(1)
-    expect(ref).toHaveBeenCalledTimes(1)
-    for (const binding of bindings) expect(binding).toHaveBeenCalledTimes(1)
-    setProps({})
+    expect(element.id).toBe('启用')
+    expect(element.hasAttribute('aria-label')).toBe(false)
+    expect(lateRef).not.toHaveBeenCalled()
+    setProps({ id: undefined })
     flush()
     expect(element.hasAttribute('id')).toBe(false)
-    expect(element.className).toBe('')
-    expect(element.getAttribute('aria-label')).toBeNull()
-    expect(element.textContent).toBe('')
-    expect((element as HTMLElement).style.color).toBe('')
-    expect(refCleanup).toHaveBeenCalledTimes(1)
-    element.dispatchEvent(new MouseEvent('click'))
-    expect(onClick).toHaveBeenCalledTimes(1)
-    setProps({ id: 'again', label: '' })
-    flush()
-    expect(element.id).toBe('again')
-    expect(element.getAttribute('aria-label')).toBe('')
     expect(host.firstElementChild).toBe(element)
-  } finally {
-    dispose()
-    for (const binding of bindings) binding.mockRestore()
-  }
+  } finally { dispose() }
 })
 
-test('控制入口只在显式写入后声明字段，空Source和晚加入结构来源保持响应', () => {
+test('Controller 只提供初始字段，设置或清空已声明 label 保持同一节点', () => {
   const host = document.createElement('main')
-  let controller!: ReturnType<
-    typeof createPropsController<PivProps, typeof pivPropsDefinition>
-  >['states']
-  const html = vi.spyOn(htmlBinding, 'consumeHTMLProps')
-  const dispose = render(() => {
-    const directed = createPropsController<PivProps, typeof pivPropsDefinition>(
-      {},
-      pivPropsDefinition,
-    )
-    controller = directed.states
-    // 结构查看的只读访问不等于声明。
-    val(directed.props.label)
-    return Piv(directed.props)
-  }, host)
-  try {
-    expect(html).not.toHaveBeenCalled()
-    controller.label.set(undefined)
-    flush()
-    expect(html).toHaveBeenCalledTimes(1)
-    controller.label.set(['筛选条件', createState('收货地址')])
-    flush()
-    expect(host.firstElementChild!.getAttribute('aria-label')).toBe(
-      '筛选条件 收货地址',
-    )
-    controller.shadowProps.set({ class: 'late-shadow' })
-    flush()
-    expect(host.firstElementChild!.className).toBe('late-shadow')
-    controller.shadowProps.set(undefined)
-    flush()
-    expect(host.firstElementChild!.className).toBe('')
-  } finally {
-    dispose()
-    html.mockRestore()
-  }
-})
-
-test('样式配置定义不制造实例style声明，动态配置形状接入与退出实际消费', () => {
-  const host = document.createElement('main')
-  const [readProps, setProps] = createSignal<{
-    $styleConfig?: { $gap?: string }
-  }>({})
-  const props = new Proxy(
-    {},
-    {
-      has: (_, key) => key in readProps(),
-      get: (_, key) => Reflect.get(readProps(), key),
-    },
+  const directed = createPropsController<PivProps, typeof pivPropsDefinition>(
+    { label: undefined }, pivPropsDefinition,
   )
-  const style = vi.spyOn(styleBinding, 'consumeStyle')
-  const dispose = render(
-    () => (
-      <ElementDeclarationsContext value={[bindStyleConfig({}, props)]}>
-        <Piv />
-      </ElementDeclarationsContext>
-    ),
-    host,
-  )
+  const dispose = render(() => Piv(directed.props), host)
   try {
-    expect(style).not.toHaveBeenCalled()
-    setProps({ $styleConfig: undefined })
+    expect('shadowProps' in directed.states).toBe(false)
+    const element = host.firstElementChild!
+    directed.states.label?.set('筛选条件')
     flush()
-    expect(style).toHaveBeenCalledTimes(1)
-    setProps({})
+    expect(element.getAttribute('aria-label')).toBe('筛选条件')
+    directed.states.label?.set(undefined)
     flush()
-    setProps({ $styleConfig: {} })
-    flush()
-    expect(style).toHaveBeenCalledTimes(2)
-  } finally {
-    dispose()
-    style.mockRestore()
-  }
+    expect(element.hasAttribute('aria-label')).toBe(false)
+    expect(host.firstElementChild).toBe(element)
+  } finally { dispose() }
 })
 
-test('继承声明参与固定字段入口，插件动态退出且无关字段更新不重置once与domRef', () => {
+test('样式配置定义不制造实例声明，初始空值的已声明配置可更新', () => {
   const host = document.createElement('main')
+  const config = createState<{ $gap?: string } | undefined>(undefined)
+  const consume = vi.spyOn(styleBinding, 'consumeStyle')
+  const dispose = render(() => <>
+    <ElementDeclarationsContext value={[bindStyleConfig({}, {})]}><Piv /></ElementDeclarationsContext>
+    <ElementDeclarationsContext value={[bindStyleConfig({}, { $styleConfig: config })]}><Piv /></ElementDeclarationsContext>
+  </>, host)
+  try {
+    expect(consume).toHaveBeenCalledTimes(1)
+    config.set({ $gap: '2rem' })
+    flush()
+    config.set(undefined)
+    flush()
+    expect(consume).toHaveBeenCalledTimes(1)
+  } finally { dispose(); consume.mockRestore() }
+})
+
+test('初次 Plugin 与继承声明参与绑定，其值更新不重置 once 或未变化的引用', () => {
+  const host = document.createElement('main')
+  const label = createState<string | undefined>(undefined)
   const onClick = vi.fn()
   const released = vi.fn()
   const attached = vi.fn(() => released)
-  const on = { click: { callback: onClick, once: true } }
-  const [active, setActive] = createSignal(false)
-  const [style, setStyle] = createSignal('red')
-  const props: PivProps = {
-    get is() {
-      return active()
-        ? testPlugin({
-            declarations: [{ label: '插件实例', domRef: attached }],
-          })
-        : undefined
-    },
-    get style() {
-      return { color: style() }
-    },
-    on,
-  }
+  const props: PivProps = { is: testPlugin({ declarations: [{ label, domRef: attached }] }), on: { click: { callback: onClick, once: true } } }
   Object.setPrototypeOf(props, { id: 'inherited-id', class: 'inherited-class' })
   const dispose = render(() => Piv(props), host)
-  try {
-    const element = host.firstElementChild!
-    expect(element.id).toBe('inherited-id')
-    expect(element.className).toBe('inherited-class')
-    setActive(true)
-    flush()
-    expect(element.getAttribute('aria-label')).toBe('插件实例')
-    expect(attached).toHaveBeenCalledTimes(1)
-    element.dispatchEvent(new MouseEvent('click'))
-    setStyle('blue')
-    flush()
-    element.dispatchEvent(new MouseEvent('click'))
-    expect(onClick).toHaveBeenCalledTimes(1)
-    expect(attached).toHaveBeenCalledTimes(1)
-    setActive(false)
-    flush()
-    expect(released).toHaveBeenCalledTimes(1)
-    expect(element.hasAttribute('aria-label')).toBe(false)
-    expect(host.firstElementChild).toBe(element)
-  } finally {
-    dispose()
-  }
+  const element = host.firstElementChild!
+  expect(element.id).toBe('inherited-id')
+  expect(element.className).toBe('inherited-class')
+  element.dispatchEvent(new MouseEvent('click'))
+  label.set('插件实例')
+  flush()
+  expect(element.getAttribute('aria-label')).toBe('插件实例')
+  element.dispatchEvent(new MouseEvent('click'))
+  expect(onClick).toHaveBeenCalledTimes(1)
+  label.set(undefined)
+  flush()
+  expect(element.hasAttribute('aria-label')).toBe(false)
+  expect(attached).toHaveBeenCalledTimes(1)
+  expect(released).not.toHaveBeenCalled()
+  dispose()
+  expect(released).toHaveBeenCalledTimes(1)
 })
 
 test('共同合并只读取每份来源实际声明的字段，不激活其它来源的同名getter', () => {
@@ -1462,4 +1354,57 @@ test('共同合并只读取每份来源实际声明的字段，不激活其它�
   } finally {
     dispose()
   }
+})
+test('首次隐藏时确定标签资格，随后新增的标签不能接管元素', () => {
+  const visible = createState(false)
+  const props: PivProps<'span'> = { if: visible }
+  const host = document.createElement('main')
+  const dispose = render(() => Piv(props), host)
+  expect(host.firstElementChild).toBeNull()
+  props.as = 'span'
+  visible.set(true)
+  flush()
+  expect(host.firstElementChild?.tagName).toBe('DIV')
+  dispose()
+})
+test('Kit 根字段已声明时仍只读取本元素初次提供的贡献', () => {
+  const host = document.createElement('main')
+  const title = createState('初始根说明')
+  const props: PivProps = {}
+  const dispose = render(() =>
+    <ElementDeclarationsContext value={[{ get htmlProps() { return { title: val(title) } } }]}>
+      {Piv(props)}
+    </ElementDeclarationsContext>,
+    host,
+  )
+  const element = host.firstElementChild as HTMLElement
+  expect(element.title).toBe('初始根说明')
+  props.htmlProps = { title: '迟到的直接声明' }
+  title.set('新根说明')
+  flush()
+  expect(element.title).toBe('新根说明')
+  expect(host.firstElementChild).toBe(element)
+  dispose()
+})
+test('label 的根投射保持响应，只合并首轮已声明的原生属性', () => {
+  const host = document.createElement('main')
+  const label = createState('初始用途')
+  const title = createState('初始标题')
+  const supplied = createState<{ htmlProps?: { title: string } }>({})
+  const absent = new Proxy<PivProps>({ label }, {
+    has: (target, key) => key in target || key in val(supplied),
+    get: (target, key) => key in target ? Reflect.get(target, key) : Reflect.get(val(supplied), key),
+  })
+  const present: PivProps = { label, get htmlProps() { return { title: val(title) } } }
+  const dispose = render(() => <>{Piv(absent)}{Piv(present)}</>, host)
+  supplied.set({ htmlProps: { title: '迟到的标题' } })
+  label.set('更新用途')
+  title.set('更新标题')
+  flush()
+  const [first, second] = Array.from(host.children)
+  expect(first.getAttribute('aria-label')).toBe('更新用途')
+  expect(first.hasAttribute('title')).toBe(false)
+  expect(second.getAttribute('aria-label')).toBe('更新用途')
+  expect(second.getAttribute('title')).toBe('更新标题')
+  dispose()
 })

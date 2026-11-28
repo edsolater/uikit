@@ -67,7 +67,7 @@ export const Flow: KitComponent<{
 
 ## 实例创建时固定字段
 
-同一个组件可以有不同的实例，每个实例在创建时按调用处的直接 Props、`shadowProps` 和 `is` 中各 Plugin 的声明确定输入。每份来源提供的字段名在该实例存活期间保持固定。类型定义列出可选字段，实例只拥有实际声明的字段。
+同一个组件可以有不同的实例，每个实例在创建时按调用处的直接 Props、`shadowProps` 和 `is` 中各 Plugin 的声明确定输入。首次渲染初始化收齐这些声明和组件生成的缺省字段后，字段名在该实例存活期间保持固定。类型定义列出可选字段，实例只拥有实际声明的字段。
 
 ```tsx
 const label = createState<string | undefined>(undefined)
@@ -80,7 +80,7 @@ label.set(undefined)
 
 字段携带的数据仍由业务决定。例如 Table 的 `data` 可以换成一批新记录，既有 `children` 可以换成新的 JSX。这个约束也不规定 `htmlProps`、`style` 等值内部的字段合并规则。
 
-当前实现仍可在创建后增删输入声明，原有测试也覆盖 Controller 首次写入新字段和动态补充声明。这部分实现与测试待按固定字段约束迁移。
+Controller 只为初次声明且可控的字段和定义提供的缺省来源交付 State。可选字段是否可写取决于该实例；批量操作可用 `forEach(field => field?.set(value))` 干预集合中已声明它的实例。
 
 ## 公共声明与逐层消费
 

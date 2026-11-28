@@ -15,7 +15,8 @@ import { getOwner, runWithOwner, untrack } from '@/foundation'
 import { cacheFn, getOrInsert } from '@edsolater/fnkit'
 import type {
   PropsDeclaration,
-  PropSource} from './propsDeclaration/shadowProps'
+  PropSource,
+} from './propsDeclaration/shadowProps'
 
 /**
  * 一个字段交给组件的形式，以及 Controller 能否修改它。
@@ -59,7 +60,7 @@ export type WritablePropStates<
     Key in keyof Props as Definition[Key] extends 'only-through-prop'
       ? never
       : Key
-  ]-?: State<Val<Props[Key]>>
+  ]: State<Val<Props[Key]>>
 }
 
 /** 核心实际取得的输入视图，字段按各自协议保留来源或读取当前值。 */
@@ -141,12 +142,23 @@ export function createPropsController<
   // 运行期可查询任意属性；未声明的键没有读取规则，公开 Props 类型保持原精度。
   const modes = definition as Partial<Record<PropertyKey, PropDefinition>>
   const declaration = options?.declaration
+  /** 记录全部自有输入键，包括符号和不可枚举字段；此处不读取值。 */
+  const ownInputKeys = untrack(() => Reflect.ownKeys(normalizedProps))
+  /** 声明资格包含继承字段；只有 ownInputKeys 中的自身字段参与属性枚举。 */
+  const declaredInputKeys = untrack(() => new Set(
+    [...ownInputKeys, ...Reflect.ownKeys(definition)]
+      .filter(key => key in normalizedProps),
+  ))
+  /** 累加字段分别保存直接声明资格；补充声明存在时也不能伪造直接值。 */
+  const directInputKeys = declaration && untrack(() =>
+    new Set([...declaredInputKeys].filter(key => key in declaration.directProps)),
+  )
   const fields = new Map<
     PropertyKey,
     { state?: State<unknown>; view?: State<unknown> }
   >()
-  // 记录显式写入的字段，让没有上游声明的字段也能显示；普通查询不计入。
-  const writtenKeys = createState<(string | symbol)[]>([])
+  /** 写入累加字段后，Controller 的值只接管该字段的直接贡献，补充来源继续参与。 */
+  const overriddenKeys = createState<(string | symbol)[]>([])
   /**
    * 取得该字段的共享记录，不因此读取上游或创建可写 State。
    */
@@ -158,8 +170,10 @@ export function createPropsController<
   const getState = (key: string | symbol) => {
     const field = getField(key)
     return (field.state ??= runWithOwner(owner, () => {
-      const source = declaration?.accumulates(key)
-        ? declaration.directProps
+      /** 累加字段的控制指令只替换本层直接贡献。 */
+      const accumulated = declaration?.accumulates(key)
+      const source = accumulated
+        ? declaration!.directProps
         : normalizedProps
       /**
        * 首次需要时取得缺省来源，后续复用该来源而非它的当前值。
@@ -171,27 +185,30 @@ export function createPropsController<
             : undefined,
         ),
       )
+      /** 首次归属决定跟随输入还是工厂结果，之后不再探测字段是否出现。 */
+      const declared = accumulated ? directInputKeys!.has(key) : declaredInputKeys.has(key)
       const state: State<unknown> = createState<unknown>(
-        () => (key in source ? Reflect.get(source, key) : fallback()),
+        () => (declared ? Reflect.get(source, key) : fallback()),
       )
+      if (!accumulated) return state
       const set = state.set
       /**
-       * 接受字段修改，并让原本缺失的字段进入当前视图。
+       * 首次写入时使合并层改用 Controller 的直接贡献。
        */
       state.set = value => {
         const result = set.call(state, value)
-        writtenKeys.set(keys => (keys.includes(key) ? keys : [...keys, key]))
+        overriddenKeys.set(keys => (keys.includes(key) ? keys : [...keys, key]))
         return result
       }
       return state
     }))
   }
   // 合并时仅替换 Controller 已写入的直接声明，由属性合并层处理字段值。
-  const writtenDirectProps: PropSource = {
+  const directOverrides: PropSource = {
     /**
      * 只报告已经显式写入的字段。
      */
-    has: key => val(writtenKeys).includes(key as string | symbol),
+    has: key => val(overriddenKeys).includes(key as string | symbol),
     /**
      * 读取 Controller 写入后本层的当前值，由字段合并规则处理空值。
      */
@@ -230,10 +247,10 @@ export function createPropsController<
       !Object.hasOwn(definition, key) ||
       modes[key] === 'only-through-prop'
     ) {
-      return Reflect.get(normalizedProps, key)
+      return declaredInputKeys.has(key as string | symbol) ? Reflect.get(normalizedProps, key) : undefined
     }
     return declaration?.accumulates(key)
-      ? declaration.read(key, writtenDirectProps)
+      ? declaration.read(key, directOverrides)
       : val(getState(key as string | symbol))
   }
   /**
@@ -241,14 +258,14 @@ export function createPropsController<
    */
   const read = (key: string | symbol) => {
     if (!Object.hasOwn(definition, key))
-      return Reflect.get(normalizedProps, key)
+      return declaredInputKeys.has(key) ? Reflect.get(normalizedProps, key) : undefined
     const mode = modes[key]
-    if (mode === 'only-through-prop') return Reflect.get(normalizedProps, key)
+    if (mode === 'only-through-prop') return declaredInputKeys.has(key) ? Reflect.get(normalizedProps, key) : undefined
     if (mode === 'source') {
       const field = getField(key)
       return (field.view ??= runWithOwner(owner, () =>
         declaration?.accumulates(key)
-          ? declaration.createAccumulatedSource(key, writtenDirectProps)
+          ? declaration.createAccumulatedSource(key, directOverrides)
           : getState(key),
       ))
     }
@@ -257,20 +274,24 @@ export function createPropsController<
       : readProp(key)
   }
   /**
-   * 创建动态字段视图，按参数加入缺省字段并隐藏指定字段。
+   * 按初次声明及缺省规则建立组件的字段视图。
    * 字段的值仍由读取约定决定，隐藏不改变 states 的控制能力。
    */
   const view = (
     defaults?: DefaultPropSources<Props, Definition>,
     projection?: PropsControllerOptions<Props, Definition>,
   ) => {
+    /** 缺省分组和调用方的声明一起确定实例可见的字段。 */
+    const keys = [...new Set([
+      ...ownInputKeys,
+      ...Reflect.ownKeys(defaults ?? {}).filter(key => !declaredInputKeys.has(key)),
+    ])]
     /**
-     * 判断字段在此视图是否可见，包括原声明、显式写入及缺省来源。
+     * 判断字段在此视图是否可见，由初始声明和缺省来源决定。
      */
     const has = (key: string | symbol) =>
       !projection?.omit?.(key as keyof Props) &&
-      (key in normalizedProps ||
-        (Object.hasOwn(definition, key) && val(writtenKeys).includes(key)) ||
+      (declaredInputKeys.has(key) ||
         Boolean(defaults && Object.hasOwn(defaults, key)))
     return new Proxy(
       {},
@@ -278,26 +299,14 @@ export function createPropsController<
         get: (_, key) =>
           projection?.omit?.(key as keyof Props) ? undefined : read(key),
         has: (_, key) => has(key),
-        ownKeys: () =>
-          [
-            ...new Set([
-              ...Reflect.ownKeys(normalizedProps),
-              ...val(writtenKeys),
-              ...(defaults
-                ? Reflect.ownKeys(defaults).filter(
-                    key => !(key in normalizedProps),
-                  )
-                : []),
-            ]),
-          ].filter(has),
+        ownKeys: () => keys.filter(has),
         getOwnPropertyDescriptor: (_, key) => {
-          if (projection?.omit?.(key as keyof Props)) return
+          if (!keys.includes(key) || !has(key)) return
           const descriptor =
             Object.getOwnPropertyDescriptor(normalizedProps, key) ??
-            (!(key in normalizedProps) && defaults
+            (!declaredInputKeys.has(key) && defaults
               ? Object.getOwnPropertyDescriptor(defaults, key)
               : undefined)
-          if (!descriptor && !val(writtenKeys).includes(key)) return
           return {
             enumerable: descriptor?.enumerable ?? true,
             configurable: true,
@@ -312,7 +321,10 @@ export function createPropsController<
   const states = {} as WritablePropStates<Props, Definition>
   // 只为允许控制的字段提供入口，实际访问时才取得 State。
   for (const key of Reflect.ownKeys(definition)) {
-    if (modes[key] === 'only-through-prop') continue
+    if (
+      modes[key] === 'only-through-prop' ||
+      (!declaredInputKeys.has(key) && !(defaultSources && Object.hasOwn(defaultSources, key)))
+    ) continue
     Object.defineProperty(states, key, {
       enumerable: true,
       get() {

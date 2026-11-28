@@ -28,7 +28,7 @@ import {
 import { consumeHTMLProps, type HTMLPropsList } from './html-props'
 import { consumeStyle, type StyleList } from './style-binding'
 import { consumeId } from './id'
-import { ElementDeclarationsContext } from './elementDeclarations'
+import { ElementDeclarationsContext, type ElementDeclarations } from './elementDeclarations'
 import {
   toEventListenersList,
   type EventListeners,
@@ -69,28 +69,51 @@ export type DodeDOMProps<Tag extends PivTag = 'div'> = {
 export function Dode<Tag extends PivTag>(
   props: DodeDOMProps<Tag>,
 ): JSX.Element {
-  if (!untrack(() => 'if' in props)) {
+  /** Kit 向这个真实根元素交付的声明；子元素有自己的声明范围。 */
+  const inheritedDeclarations = useContext(ElementDeclarationsContext)
+  /** 有同根交接时，一次确定两种累加字段各自由哪些声明提供。普通元素直接使用自己的 Props。 */
+  const inheritedAndLocalProps = inheritedDeclarations.length ? [...inheritedDeclarations, props] : undefined
+  /** 样式和原生属性分别保留自己的来源；只有这些声明可在之后更新对应值。 */
+  const styleSources = inheritedAndLocalProps &&
+    untrack(() => inheritedAndLocalProps.filter(source => 'style' in source))
+  /** HTML 合并顺序与样式相同，来源可以不同。 */
+  const htmlPropSources = inheritedAndLocalProps &&
+    untrack(() => inheritedAndLocalProps.filter(source => 'htmlProps' in source))
+
+  /** 首次渲染只确定需要绑定的字段。字段值留到首次创建元素时交给绑定。 */
+  const declaredFields = untrack(() => domFields.filter(field => {
+    if (field === 'style' && styleSources) return styleSources.length > 0
+    if (field === 'htmlProps' && htmlPropSources) return htmlPropSources.length > 0
+    return field in props
+  }))
+  /** 标签是否由调用者提供在初次渲染时确定，实际值留到首次显示。 */
+  const hasDeclaredTag = untrack(() => 'as' in props)
+  /**
+   * 首次显示才读取标签、创建元素，并接入初始化时已声明的字段。
+   */
+  function createAndBindElement() {
+    /** 未指定 as 的元素使用默认 div。 */
+    const tag = (hasDeclaredTag && props.as) || 'div'
     return createDodeElement(
-      domMap[
-        untrack(() => props.as ?? 'div') as PivSupportedElementTag
-      ] as CreatePivElement<Tag>,
+      domMap[tag as PivSupportedElementTag] as CreatePivElement<Tag>,
       props,
+      // 上层交给当前根元素的声明到此为止。
+      Boolean(inheritedAndLocalProps),
+      declaredFields,
+      styleSources,
+      htmlPropSources,
     )
   }
+
+  if (!untrack(() => 'if' in props)) return untrack(createAndBindElement)
+  /** 元素绑定随组件退出，显隐切换时保留。 */
   const owner = getOwner()
+  /** 首次显示创建的元素供后续显示复用。 */
   let element: JSX.Element
   /**
-   * 首次显示时将元素和绑定归入 Dode 的存活作用域，显隐不重建或清理它们。
+   * 首次显示时接入元素与绑定；隐藏后继续沿用同一元素和作用域。
    */
-  const getOrCreateElement = () =>
-    (element ??= runWithOwner(owner, () =>
-      createDodeElement(
-        domMap[
-          (props.as ?? 'div') as PivSupportedElementTag
-        ] as CreatePivElement<Tag>,
-        props,
-      ),
-    ))
+  const getOrCreateElement = () => (element ??= runWithOwner(owner, createAndBindElement))
   return <>{val(props.if) ? getOrCreateElement() : null}</>
 }
 
@@ -113,83 +136,71 @@ const ignoredChildrenTags = ['input', 'textarea', 'img', 'iframe']
 function createDodeElement<Tag extends PivTag>(
   createElement: CreatePivElement<Tag>,
   props: DodeDOMProps<Tag>,
+  hasInheritedDeclarations: boolean,
+  declaredFields: (typeof domFields)[number][],
+  styleSources?: (ElementDeclarations | DodeDOMProps<Tag>)[],
+  htmlPropSources?: (ElementDeclarations | DodeDOMProps<Tag>)[],
 ): JSX.Element {
-  const declarations = useContext(ElementDeclarationsContext)
   const element = createElement()
-  // 管理层声明在前、节点声明在后；消费时逐源检查字段，避免读取未声明的受控或 Token getter。
-  const rootSources = [...declarations, props]
-  const consumesChildren = !ignoredChildrenTags.includes(element.localName)
-  // 空输入仍会创建消费者的 memo／列表作用域；在共同入口按声明筛选，才能真正省去整条绑定链。
-  mapArray(
-    () =>
-      domFields.filter(field => {
-        if (field === 'children' && !consumesChildren) return false
-        return (
-          field in props ||
-          ((field === 'style' || field === 'htmlProps') &&
-            declarations.some(declaration => field in declaration))
+  for (const field of declaredFields) {
+    switch (field) {
+      case 'id':
+        consumeId(element, () => props.id)
+        break
+      case 'class':
+        consumeClassName(element, () => props.class)
+        break
+      case 'style':
+        consumeStyle(element, () =>
+          styleSources
+            ? styleSources.flatMap(source => toArray(val(source.style)))
+            : toArray(val(props.style)),
         )
-      }),
-    field => {
-      switch (field) {
-        case 'id':
-          consumeId(element, () => props.id)
-          break
-        case 'class':
-          consumeClassName(element, () => props.class)
-          break
-        case 'style':
-          consumeStyle(element, () =>
-            rootSources.flatMap(source =>
-              'style' in source ? toArray(val(source.style)) : [],
-            ),
-          )
-          break
-        case 'on':
-          // 原始声明身份拥有监听作用域，其他字段变化不重置 once 或提前清理监听。
-          mapArray(
-            () => toEventListenersList(props.on),
-            declaration => {
-              createRenderEffect(declaration, eventDeclaration =>
-                consumeEventListeners(element, eventDeclaration),
-              )
-              return declaration
-            },
-          )
-          break
-        case 'htmlProps':
-          consumeHTMLProps<Tag>(element, () =>
-            rootSources.flatMap(source =>
-              'htmlProps' in source ? toArray(val(source.htmlProps)) : [],
-            ),
-          )
-          break
-        case 'domRef':
-          consumeDomRefs(element, () => props.domRef)
-          break
-        case 'children': {
-          /**
-           * 在子内容所属的作用域读取 Source，保留异步交付、更新和卸载时的清理。
-           */
-          const readContent = () => normalizeJSXValue(val(props.children))
-          /** 上层根声明止于这个真实元素。没有根声明时，子内容可直接沿用当前上下文。 */
-          const resolved = declarations.length
-            ? children(() =>
-                createComponent(ElementDeclarationsContext, {
-                  value: [],
-                  get children() {
-                    return readContent()
-                  },
-                }),
-              )
-            : children(readContent)
-          onCleanup(() => element.replaceChildren())
-          insert(element, resolved)
-          break
-        }
+        break
+      case 'on':
+        // 原始声明身份拥有监听作用域，其他字段变化不重置 once 或提前清理监听。
+        mapArray(
+          () => toEventListenersList(props.on),
+          declaration => {
+            createRenderEffect(declaration, eventDeclaration =>
+              consumeEventListeners(element, eventDeclaration),
+            )
+            return declaration
+          },
+        )
+        break
+      case 'htmlProps':
+        consumeHTMLProps<Tag>(element, () =>
+          htmlPropSources
+            ? htmlPropSources.flatMap(source => toArray(val(source.htmlProps)))
+            : toArray(val(props.htmlProps)),
+        )
+        break
+      case 'domRef':
+        consumeDomRefs(element, () => props.domRef)
+        break
+      case 'children': {
+        if (ignoredChildrenTags.includes(element.localName)) break
+        /**
+         * 在子内容所属的作用域读取 Source，保留异步交付、更新和卸载时的清理。
+         */
+        const readContent = () => normalizeJSXValue(val(props.children))
+        /** 上层根声明止于这个真实元素。没有根声明时，子内容可直接沿用当前上下文。 */
+        const resolved = hasInheritedDeclarations
+          ? children(() =>
+              createComponent(ElementDeclarationsContext, {
+                value: [],
+                get children() {
+                  return readContent()
+                },
+              }),
+            )
+          : children(readContent)
+        onCleanup(() => element.replaceChildren())
+        insert(element, resolved)
+        break
       }
-      return field
-    },
-  )
+    }
+  }
   return element
 }

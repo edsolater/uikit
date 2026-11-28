@@ -203,12 +203,13 @@ test('if 显隐复用元素与已安装能力，作用域销毁才释放拖动',
   expect(current.hasAttribute('data-interacting')).toBe(false)
 })
 
-test('动态 is 中的 draggable 从关闭开启并在关闭时取消原元素的拖动', () => {
-  const enabled = createState(false)
+test('初次接入的 draggable 开启后可拖动，关闭时取消原元素的拖动', () => {
+  let controller!: ReturnType<typeof draggable>['controller']
   const host = document.body.appendChild(document.createElement('div'))
   dispose = render(() => {
-    const { plugin: letDraggable } = draggable({ payload: 'item', activationDistance: 0 })
-    return <Piv is={val(enabled) ? letDraggable : []} />
+    const capability = draggable({ payload: 'item', activationDistance: 0, disabled: true })
+    controller = capability.controller
+    return <Piv is={capability} />
   }, host)
   const element = host.firstElementChild as HTMLElement
   Object.assign(element, {
@@ -230,11 +231,11 @@ test('动态 is 中的 draggable 从关闭开启并在关闭时取消原元素�
     )
   start()
   expect(element.hasAttribute('data-interacting')).toBe(false)
-  enabled.set(true)
+  controller.enable()
   flush()
   start()
   expect(element.getAttribute('data-interacting')).toBe('true')
-  enabled.set(false)
+  controller.disable()
   flush()
   expect(element.hasAttribute('data-interacting')).toBe(false)
   expect(host.firstElementChild).toBe(element)

@@ -340,7 +340,7 @@ function verifyDefinitionContract() {
   >().toEqualTypeOf<never>()
   expectTypeOf<FlowPropDefinition['as']>().toEqualTypeOf<'untracked-value'>()
   expectTypeOf<FlowController['props']['as']>().toEqualTypeOf<
-    State<'div' | undefined>
+    State<'div' | undefined> | undefined
   >()
   expectTypeOf<
     keyof KitControllerProps<FlowController>
@@ -416,7 +416,7 @@ function verifyContextualRender() {
     props: FlowProps
     controller: FlowController
   }> = kit(
-    // @ts-expect-error 实际生成的控制器必须保留公开承诺的 children 控制字段。
+    // @ts-expect-error 核心不能取消公开 Controller 对已声明 children 的控制能力。
     {
       name: 'WrongMode',
       propDefinition: wrongMode,

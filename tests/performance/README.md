@@ -24,6 +24,8 @@
 
 数据源及宿主准备在计时外，阶段内只做操作与 `flush`。每阶段后检查最终 DOM 与节点身份；低层也清理本次接管字段和 children，释放后检查真实属性与来源迟到写入。它们只匹配此处的选定序列，没有实现完整 Piv 多来源、Plugin 等契约。报告 `PivAttribution` 用来定位差距出现的边界，差值不能相加为“必要成本”百分比分摊，也不能凭功能更多断言额外工作都必要。若补充 CPU profile，必须在 setup 后启动，只覆盖待分析阶段，停止后再断言和释放；profile 不混入普通耗时结果。
 
+归因矩阵的新旧实现对照可运行 `bun tests/performance/piv/attribution-run.ts analysis/归因基线.json`。驱动在同页顺序加载冻结基线和当前 API，要求 fixture 与构建 CSS 相同，各自创建来源和 owner；18 个组合的每轮再按 AB/BA 交替两个版本，共 180 个样本。`PivAttributionComparison` 保留两侧分布及同轮差；signal/原生层也保留，帮助识别环境波动，不把分布中位差与同轮差中位混称。
+
 Piv/State 的 `correctness.status` 是行为验证结果，`performance.acceptance = unassessed` 表示仅采集基线，没有统一耗时通过线。Table 的 `acceptance` 则是已有真实滚动验收。元数据在构建/采样前捕获，`workingTreeDirty` 包括统计产物等工作树事实，具体受测源码以有限文件哈希为准。
 
 ## 尚未独立覆盖

@@ -226,7 +226,7 @@ test('FormField普通children接受公共控制更新，根与字段身份不重
   )
   try {
     const root = host.querySelector('.FormField')!
-    field.props.children.set('新内容')
+    field.props.children?.set('新内容')
     flush()
     expect(host.querySelector('.FormField')).toBe(root)
     expect(root.textContent).toBe('新内容')

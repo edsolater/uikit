@@ -44,7 +44,7 @@ label 沿公共来源规则合并，接受 `MayArraySource<string | undefined>`�
 真实元素可用后，Dode 绑定最终 DOM 字段声明；直接声明保持高优先级位置。
 各字段继续使用原有合并规则，不统一改成覆盖或拼接。
 
-按组件编写约定，实例创建时确定直接 Props、shadowProps 和 Plugin 各自提供的字段集合，后续更新字段值。当前声明处理与测试仍支持旧的字段增删行为，尚待迁移。参见[实例创建时固定字段](../../../docs/guide/组件Props与Controller状态.md#实例创建时固定字段)。
+首次渲染初始化时，Piv 收齐直接 Props、shadowProps 和已构建 Plugin 提供的字段及来源位置。替换某一位置的声明对象时只读取初次登记的字段值。参见[实例创建时固定字段](../../../docs/guide/组件Props与Controller状态.md#实例创建时固定字段)。
 
 id 在消费作用域读取当前合并结果，持续跟随来源替换和多声明合并；合并层不提前为 id 或 label 创建派生 Source。
 id 消费者在原有 Effect 内读取字段 getter，列表按 JavaScript 字符串规则形成 DOM id；绑定释放时恢复原有 id。
@@ -77,7 +77,7 @@ if 接受可解析的 Source，包括 State。输入形式与使用意图分开�
 首次创建在该作用域下不跟踪旁读，因此 domRef 初始化中的读取不成为条件输出的依赖。父组件、父条件分支或整个渲染根退出时，原生作用域统一释放资源。
 
 声明形状决定字段是否参与，不根据当前值或真值判断。未声明字段不建立对应解析与绑定；已声明 Source 当前为 undefined 时，仍保留其动态消费。
-Dode 通过同一字段列表作用域接入实际声明的 id、class、style、on、htmlProps、domRef、children，包括继承声明及上层真实根声明。读取时只访问各来源实际声明的字段。
+Dode 在初始化时确定绑定字段，在元素首次显示时依次接入实际声明的 id、class、style、on、htmlProps、domRef、children，包括继承声明及上层真实根声明。读取时只访问各来源实际声明的字段。
 Kit 样式配置只有实例声明 styleConfig 时才投射根 style；配置定义本身不制造实例声明。Controller 可以干预实例已声明的字段值。
 
 初始化顺序为：创建裸元素 → id → class → style → on → htmlProps → domRef → children。

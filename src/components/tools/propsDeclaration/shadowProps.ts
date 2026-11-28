@@ -1,7 +1,7 @@
 /**
  * 组织组件的直接声明、shadowProps 与 is，并在读取时认领字段。
  *
- * 原始数据共享；只有自动交接携带消费状态。先读取者取得声明，同层重复读取仍可用。
+ * 首次渲染确定来源位置及各自提供的字段，后续从这些位置按需读取当前值。自动交接传递消费权：先读取者取得声明，同一读取者可重复使用。
  * 下层遵守本接口，不通过展开原始对象恢复已经消费的字段。
  */
 import { getOrInsert, isObjectLike, type MayArray } from '@edsolater/fnkit'
@@ -99,8 +99,8 @@ interface DeclarationScope {
 }
 
 interface DeclarationSource extends PropSource {
-  source: object
-  upstream?: DeclarationScope
+  keys: (string | symbol)[]
+  upstream(): DeclarationScope | undefined
 }
 
 // 只关联视图与其本次传递作用域；不把共享原对象标记成已消费。
@@ -189,61 +189,22 @@ export function createPropsDeclaration<Props extends object>(
    * 惰性 State 延迟读取原来源时，继续使用最初取得字段的读取者身份。
    */
   const fieldReader = (key: PropertyKey) => claims.get(key) ?? reader
-  /**
-   * 来源和读取适配器由同一 memo 持有；节点身份未变时不重建适配器。
-   */
-  const createSources = (containers: object = directProps) =>
-    createMemo<DeclarationSource[]>(previous => {
-      const declarations = collectSources(directProps, containers)
-      if (
-        previous &&
-        previous.length === declarations.length &&
-        previous.every((entry, index) => entry.source === declarations[index])
-      )
-        return previous
-      return declarations.map(source => {
-        const upstream = scopes.get(source)
-        return upstream
-          ? {
-              source,
-              upstream,
-              has: key =>
-                !isProtocolKey(key) &&
-                key !== 'children' &&
-                upstream.has(key, fieldReader(key)),
-              read: key => {
-                const next = fieldReader(key)
-                if (consuming) upstream.claim(key, next)
-                return upstream.read(key, next, consuming)
-              },
-              readContribution: key => {
-                const next = fieldReader(key)
-                if (consuming) upstream.claim(key, next)
-                return upstream.readContribution(key, next, consuming)
-              },
-            }
-          : {
-              source,
-              has: key => key in source,
-              read: key => Reflect.get(source, key),
-            }
-      })
-    })
-  let sources = createSources()
+  /** 初始化先收齐原始来源；启用输入控制的实例会在核心渲染前换接补充声明。 */
+  let sources = createDeclarationSources(directProps, directProps, fieldReader, () => consuming)
   /**
    * 探测实际来源的字段声明，不认领也不读取字段值。
    */
   const hasDeclaredProp = (key: PropertyKey) =>
     key === 'children' || isProtocolKey(key)
-      ? key in directProps
-      : sources().some(source => source.has(key))
+      ? sources[0].keys.includes(key as string | symbol)
+      : sources.some(source => source.has(key))
   /**
    * 按字段规则取得来源值；是否连带认领上游由当前读取状态决定。
    */
   const readMergedProp = (key: PropertyKey, direct?: PropSource) => {
     if (key === 'children' || isProtocolKey(key))
-      return Reflect.get(directProps, key)
-    const views = sources()
+      return hasDeclaredProp(key) ? Reflect.get(directProps, key) : undefined
+    const views = sources
     if (accumulates(key)) {
       const selection = accumulation!.collect(key, views, direct)
       const value = accumulation!.merge(selection.values)
@@ -256,17 +217,9 @@ export function createPropsDeclaration<Props extends object>(
   /**
    * 为 Kit 的样式归一等内部接线提供声明形状，不读取字段值。
    */
-  const keys = () => [
-    ...new Set(
-      sources().flatMap(({ source, upstream }) => {
-        return upstream
-          ? upstream
-              .keys()
-              .filter(key => !isProtocolKey(key) && key !== 'children')
-          : Reflect.ownKeys(source)
-      }),
-    ),
-  ]
+  let inputKeys: (string | symbol)[] | undefined
+  /** 多个读取者共享这份固定字段名单；每个读取者的消费权单独判断。 */
+  const keys = () => (inputKeys ??= [...new Set(sources.flatMap(source => source.keys))])
   const scope: DeclarationScope = {
     /**
      * 当前输入来源决定外部归属，本层输出包装不改变这份声明事实。
@@ -290,7 +243,7 @@ export function createPropsDeclaration<Props extends object>(
       // 输入控制 可能只交付惰性 State；先认领所选来源，不能等以后 val 时才决定消费权。
       if (!accumulates(key)) {
         const upstream = withReader(next, () =>
-          untrack(() => sources().find(({ has }) => has(key))?.upstream),
+          untrack(() => sources.find(({ has }) => has(key))?.upstream()),
         )
         if (upstream && !isProtocolKey(key)) upstream.claim(key, next)
       }
@@ -333,7 +286,9 @@ export function createPropsDeclaration<Props extends object>(
    * 只在核心创建前连接；memo 跟踪补充容器的变化，不读取或认领业务字段。
    */
   function connectSupplementalProps(props: object): void {
-    if (!Object.is(props, resolvedProps)) sources = createSources(props)
+    if (Object.is(props, resolvedProps) || !('shadowProps' in directProps || 'is' in directProps)) return
+    sources = createDeclarationSources(directProps, props, fieldReader, () => consuming)
+    inputKeys = undefined
   }
   /**
    * 为核心包装按读认领的输出；不改变 shadowProps/is 的来源。
@@ -397,7 +352,7 @@ export function createPropsDeclaration<Props extends object>(
     const participating = createMemo(() =>
       withReader(
         fieldReader(key),
-        () => accumulation!.collect(key, sources(), direct),
+        () => accumulation!.collect(key, sources, direct),
         claims.has(key),
       ),
     )
@@ -438,27 +393,132 @@ export function createPropsDeclaration<Props extends object>(
 }
 
 /**
- * 保留原优先级顺序，已经处理的上层视图作为完整交接单元，不重复展开其 is。
+ * 为终端元素选择输入。只有交接过的上游需要认领；终端不再把自己登记为下一层的声明来源。
  */
-function collectSources(
-  directProps: object,
-  containers: object = directProps,
-): object[] {
-  const result: object[] = []
-  const queue: object[] = [directProps]
-  while (queue.length) {
-    const source = queue.pop()!
-    result.push(source)
-    if (scopes.has(source)) continue
-    const props = (
-      source === directProps ? containers : source
-    ) as PropsDeclarationInput
-    if ('shadowProps' in props) {
-      const shadow = props.shadowProps
-      if (Array.isArray(shadow)) queue.push(...shadow)
-      else if (shadow) queue.push(shadow)
-    }
-    if ('is' in props) queue.push(...collectPluginDeclarations(props.is))
+export function readTerminalProps<Props extends object>(
+  props: Props,
+  accumulation: PropAccumulation,
+): Props {
+  if (!scopes.has(props) && !('shadowProps' in props) && !('is' in props)) return props
+  /** 让同一元素可重复消费上游，其他元素不能取回已经认领的贡献。 */
+  const elementReader = {}
+  /** 各层按声明优先顺序排列，同一字段的值保持惰性。 */
+  const sources = createDeclarationSources(props, props, () => elementReader, () => true)
+  /** DOM 终端只消费固定字段，不创建可向下交接的认领账本。 */
+  const terminalProps = {}
+  for (const key of new Set(sources.flatMap(source => source.keys))) {
+    if (isProtocolKey(key)) continue
+    /** 子内容属于直接调用者，普通声明可从多个来源贡献。 */
+    const fieldSources = key === 'children'
+      ? [sources[0]]
+      : sources.filter(source => source.keys.includes(key))
+    if (!untrack(() => fieldSources.some(source => source.has(key)))) continue
+    Object.defineProperty(terminalProps, key, {
+      enumerable: true,
+      get() {
+        if (accumulation.matches(key))
+          return accumulation.merge(accumulation.collect(key, fieldSources).values)
+        return fieldSources.find(source => source.has(key))?.read(key)
+      },
+    })
   }
-  return result
+  return terminalProps as Props
+}
+
+/**
+ * 在首次渲染中展开已构建 Plugin 与补充声明。每层只登记首次提供的键；
+ * 容器交付同形的新记录时，各字段继续从对应来源位置读取当前值。
+ */
+function createDeclarationSources(
+  directProps: object,
+  supplementalProps: object,
+  getReader: (key: PropertyKey) => object,
+  isConsuming: () => boolean,
+): DeclarationSource[] {
+  /** 高优先级在前，后续单字段读取按此顺序选出贡献者。 */
+  const sources: DeclarationSource[] = []
+  /**
+   * 记录初次遇到的字段并保留当前记录的读取入口。同位置更换记录无需重新发现字段。
+   */
+  function registerSource(
+    initialProps: object,
+    readCurrentProps: () => object | undefined,
+    isDirectSource: boolean,
+  ) {
+    /** 上层已接管其补充层时，只使用它交付的消费视图。 */
+    const initialUpstreamScope = scopes.get(initialProps)
+    /** 本层实际声明的键，同时承接 JavaScript 继承字段。 */
+    const declaredKeys = new Set<string | symbol>(
+      initialUpstreamScope ? initialUpstreamScope.keys() : Reflect.ownKeys(initialProps),
+    )
+    if (!initialUpstreamScope) {
+      /** 业务原型提供的声明可用，Object 的公共方法不作为组件输入。 */
+      let prototype = Object.getPrototypeOf(initialProps)
+      while (prototype && prototype !== Object.prototype) {
+        for (const key of Reflect.ownKeys(prototype)) declaredKeys.add(key)
+        prototype = Object.getPrototypeOf(prototype)
+      }
+    }
+    if (initialUpstreamScope) {
+      if (!isDirectSource) declaredKeys.delete('children')
+      declaredKeys.delete('shadowProps')
+      declaredKeys.delete('is')
+    }
+    /** 同一来源位置可以交付新的已处理视图，认领须落在当前视图上。 */
+    const upstream = () => {
+      const currentProps = readCurrentProps()
+      return currentProps && scopes.get(currentProps)
+    }
+    /** 形状查询不求值字段；只有取值才按当前读取者认领。 */
+    const source: DeclarationSource = {
+      keys: [...declaredKeys],
+      upstream,
+      has(key) {
+        return declaredKeys.has(key as string | symbol) && (upstream()?.has(key, getReader(key)) ?? true)
+      },
+      read(key) {
+        const currentProps = readCurrentProps()
+        if (isDirectSource && key === 'children') return Reflect.get(directProps, key)
+        const scope = currentProps && scopes.get(currentProps)
+        if (scope) {
+          const identity = getReader(key)
+          if (isConsuming()) scope.claim(key, identity)
+          return scope.read(key, identity, isConsuming())
+        }
+        return currentProps && Reflect.get(currentProps, key)
+      },
+    }
+    if (initialUpstreamScope) source.readContribution = key => {
+      const scope = upstream()
+      if (!scope) {
+        const value = source.read(key)
+        return { value, stopsLower: value === undefined }
+      }
+      const identity = getReader(key)
+      if (isConsuming()) scope.claim(key, identity)
+      return scope.readContribution(key, identity, isConsuming())
+    }
+    sources.push(source)
+    if (initialUpstreamScope) return
+    /** Plugin 高于普通补充声明，数组后项在前。只递归初次存在的位置。 */
+    const readContainer = isDirectSource ? () => supplementalProps : readCurrentProps
+    /** 只展开首次存在的声明入口。 */
+    const initialContainer = isDirectSource ? supplementalProps : initialProps
+    for (const kind of ['is', 'shadowProps'] as const) {
+      if (!(kind in initialContainer)) continue
+      /** 每个已登记位置共享同一容器的当前结果，避免重复调用容器 getter。 */
+      const readLayers = createMemo(() => {
+        const value = readContainer() as PropsDeclarationInput | undefined
+        if (kind === 'is') return collectPluginDeclarations(value?.is)
+        const shadow = value?.shadowProps
+        return Array.isArray(shadow) ? shadow : shadow ? [shadow] : []
+      })
+      /** 后续添加的位置没有初始字段，不加入这次实例的输入。 */
+      const initialLayers = readLayers()
+      for (let index = initialLayers.length - 1; index >= 0; index--)
+        registerSource(initialLayers[index], () => readLayers()[index], false)
+    }
+  }
+  untrack(() => registerSource(directProps, () => directProps, true))
+  return sources
 }

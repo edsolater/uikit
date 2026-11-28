@@ -56,7 +56,7 @@ IndexedDB 的存储能力归 [IndexedDB](src/capabilities/IndexedDB/createIndexe
               -> DOM
 ```
 
-Kit 与 Piv 共用 `tools/propsDeclaration`，在各自消费前组织直接声明、shadowProps 与 is 中已构建 Plugin 的声明。组件核心直接取得 Kit 处理后的 Props；本层读取认领字段，自动交接只提供尚未被认领的声明，已消费值由组件显式重新提供。原始数据共享，消费权属于本次传递链；下层遵守消费协议，不通过原对象枚举或展开恢复声明。Piv 保留节点字段的解释与合并，Dode 读取结果并执行 DOM 绑定。能力 core 在组件内配置调用时运行一次，返回完整 Controller 并收集声明；`is` 逐项接入声明，不重跑 core，也不让下层重复展开上层已接入的条目；节点接入与清理由 `domRef` 承担。组件编写约定要求实例在创建时确定各来源提供的字段。规范、示例与现有实现的迁移状态见[实例创建时固定字段](docs/guide/组件Props与Controller状态.md#实例创建时固定字段)。组件可以使用 hooks、构件工具和 Style System；渲染基础设施与插件运行机制不依赖具体用途组件；tooltip 等具体插件可消费共享浮层。
+Kit 与 Piv 共用 `tools/propsDeclaration`，在各自消费前组织直接声明、shadowProps 与 is 中已构建 Plugin 的声明。组件核心直接取得 Kit 处理后的 Props；本层读取认领字段，自动交接只提供尚未被认领的声明，已消费值由组件显式重新提供。原始数据共享，消费权属于本次传递链；下层遵守消费协议，不通过原对象枚举或展开恢复声明。Piv 保留节点字段的解释与合并，Dode 读取结果并执行 DOM 绑定。能力 core 在组件内配置调用时运行一次，返回完整 Controller 并收集声明；`is` 逐项接入声明，不重跑 core，也不让下层重复展开上层已接入的条目；节点接入与清理由 `domRef` 承担。首次渲染收齐各来源提供的字段。Kit 为层间交接记录消费身份，终端 Piv 只消费已交付的字段；Dode 为实际声明的原生字段安装绑定。规则与示例见[实例创建时固定字段](docs/guide/组件Props与Controller状态.md#实例创建时固定字段)。组件可以使用 hooks、构件工具和 Style System；渲染基础设施与插件运行机制不依赖具体用途组件；tooltip 等具体插件可消费共享浮层。
 
 ## 组件定位框
 

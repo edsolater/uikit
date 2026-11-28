@@ -8,10 +8,10 @@ import { createPropsController } from '../propDefinition'
 import { pivPropAccumulation } from '../../Piv/plugin/mergePivProps'
 
 describe('逐层声明消费', () => {
-  test('普通来源保持身份与惰性，缺省字段随声明新增、替换和删除更新', () => {
+  test('已声明来源保持身份与惰性，允许替换记录和清空值', () => {
     let reads = 0
     const scope = createRoot(dispose => {
-      const supplied = createState<Record<string, unknown>>({})
+      const supplied = createState<Record<string, unknown>>({ value: undefined })
       const declaration = createPropsDeclaration({
         get shadowProps() { return val(supplied) },
       }, { needsSource: key => key === 'value' }).markUsedOnRead()
@@ -29,10 +29,10 @@ describe('逐层声明消费', () => {
       flush()
       expect(Reflect.get(scope.declaration, 'value')).toBe(scope.source)
       expect(val(scope.source)).toBe('替换值')
-      scope.supplied.set({})
+      scope.supplied.set({ value: undefined })
       flush()
       expect(val(scope.source)).toBeUndefined()
-      expect('value' in scope.declaration).toBe(false)
+      expect('value' in scope.declaration).toBe(true)
     } finally { scope.dispose() }
   })
 
@@ -59,12 +59,12 @@ describe('逐层声明消费', () => {
       const declaration = createPropsDeclaration<{ disabled?: boolean }>({})
       const directed = createPropsController(declaration.resolvedProps, {
         disabled: 'source',
-      })
+      }, { defaultSources: { disabled: () => false } })
       declaration.connectSupplementalProps(directed.props)
       const props = declaration.markUsedOnRead(directed.props)
       return { props, directed, dispose }
     })
-    directed.states.disabled.set(true)
+    directed.states.disabled?.set(true)
     flush()
     expect('disabled' in props).toBe(true)
     expect(hasPropDeclaration(props, 'disabled')).toBe(false)
@@ -135,7 +135,7 @@ describe('逐层声明消费', () => {
       dispose()
     }))
 
-  test('动态补充来源增删保留声明形状，不提前读取未消费 getter', () => {
+  test('补充记录替换只交付初始字段，不提前读取未消费 getter', () => {
     let unusedReads = 0
     const { declaration, child, dispose } = createRoot(dispose => {
       const declaration = createState<object>({ value: '初值' })
@@ -158,10 +158,11 @@ describe('逐层声明消费', () => {
     declaration.set({ value: '新值', added: true })
     flush()
     expect(Reflect.get(child, 'value')).toBe('新值')
-    expect(Reflect.get(child, 'added')).toBe(true)
-    declaration.set({})
+    expect(Reflect.get(child, 'added')).toBeUndefined()
+    declaration.set({ value: undefined })
     flush()
-    expect('value' in child).toBe(false)
+    expect('value' in child).toBe(true)
+    expect(Reflect.get(child, 'value')).toBeUndefined()
     expect(unusedReads).toBe(0)
     dispose()
   })
