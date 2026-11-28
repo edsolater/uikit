@@ -5,6 +5,7 @@
  */
 import {
   createRenderEffect,
+  onCleanup,
   type JSX,
   val,
   type MayArraySource,
@@ -40,16 +41,14 @@ export function consumeStyle(
     return mergeStyleRecords(styles)
   })
 
-  // 字段按 key 复用所属作用域，换源时由同一 effect 先清理再提交，首次写入仍在 domRef 前完成。
+  // 字段作用域拥有退出清理；值更新只覆盖当前声明，首次写入仍在 domRef 前完成。
   mapArray(
     () => Object.keys(styleRecord()),
     key => {
+      onCleanup(() => element.style.removeProperty(key))
       createRenderEffect(
         () => val(styleRecord()[key]),
-        styleValue => {
-          setStyleProperty(element, key, styleValue)
-          return () => element.style.removeProperty(key)
-        },
+        styleValue => setStyleProperty(element, key, styleValue),
       )
       return key
     },

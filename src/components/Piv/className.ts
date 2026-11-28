@@ -5,6 +5,7 @@
  */
 import {
   createRenderEffect,
+  onCleanup,
   val,
   type MayArraySource,
   type Source,
@@ -36,16 +37,25 @@ export function consumeClassName(
   element: Element,
   readClassNameList: () => ClassNameList | undefined,
 ) {
+  /** 每个 token 当前由多少条声明持有，单条声明中的重复文字只算一次贡献。 */
   const tokenCounts = new Map<string, number>()
 
   mapArray(
     () => toArray(val(readClassNameList())).filter(isTruthy),
     atom => {
+      /** 这条声明已交付的贡献；等待新值期间继续保留，声明退出时统一释放。 */
+      let ownedTokens: Set<string> | undefined
+      onCleanup(() => {
+        if (ownedTokens) removeClassTokens(element, tokenCounts, ownedTokens)
+      })
       createRenderEffect(
         () => resolveClassTokens(val(atom)),
         tokens => {
-          addClassTokens(element, tokenCounts, tokens)
-          return () => removeClassTokens(element, tokenCounts, tokens)
+          /** 只调整实际增减的 token，不删除再添加仍然持有的类名。 */
+          const nextTokens = new Set(tokens)
+          if (ownedTokens) removeClassTokens(element, tokenCounts, ownedTokens, nextTokens)
+          addClassTokens(element, tokenCounts, nextTokens, ownedTokens)
+          ownedTokens = nextTokens
         },
       )
       return atom
@@ -78,14 +88,16 @@ function splitClassTokens(className: string) {
 }
 
 /**
- * 多个来源可能声明同一个 token，所以用计数维护真实 classList。
+ * 登记本来源新增的 token；其他来源已经持有时只增加计数，不重复写入 classList。
  */
 function addClassTokens(
   element: Element,
   tokenCounts: Map<string, number>,
-  tokens: string[],
+  tokens: Set<string>,
+  existingTokens?: Set<string>,
 ) {
   for (const token of tokens) {
+    if (existingTokens?.has(token)) continue
     const count = tokenCounts.get(token) ?? 0
     if (count === 0) {
       element.classList.add(token)
@@ -95,14 +107,16 @@ function addClassTokens(
 }
 
 /**
- * 只有最后一个来源释放 token 时，才从真实 DOM 上移除 class。
+ * 只释放本来源不再持有的 token；最后一个来源退出时才从 classList 移除。
  */
 function removeClassTokens(
   element: Element,
   tokenCounts: Map<string, number>,
-  tokens: string[],
+  tokens: Set<string>,
+  retainedTokens?: Set<string>,
 ) {
   for (const token of tokens) {
+    if (retainedTokens?.has(token)) continue
     const count = tokenCounts.get(token)
     if (count == null) {
       continue

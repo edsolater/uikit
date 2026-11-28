@@ -287,6 +287,12 @@ export function createPropsController<
     ) {
       return declaredInputKeys.has(key as string | symbol) ? Reflect.get(normalizedProps, key) : undefined
     }
+    return readControlledProp(key)
+  }
+  /**
+   * 读取已确认受控字段的当前贡献；入口各自确认模式，值读取不重复分类或缓存当前结果。
+   */
+  function readControlledProp(key: PropertyKey): unknown {
     return declaration?.accumulates(key)
       ? declaration.read(key, directOverrides)
       : val(getLocalState(key as string | symbol))
@@ -308,8 +314,8 @@ export function createPropsController<
       ))
     }
     return mode === 'untracked-value'
-      ? untrack(() => readProp(key))
-      : readProp(key)
+      ? untrack(() => readControlledProp(key))
+      : readControlledProp(key)
   }
   /**
    * 按初次声明及缺省规则建立组件的字段视图。

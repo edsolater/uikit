@@ -86,8 +86,10 @@ function shouldAvoidCleanup(
 export function consumeEventListeners(
   element: HTMLElement,
   eventListeners: NonNullable<EventListenerDeclaration>,
-) {
+): () => void {
   const discriptorPairs = toSingleListenerDiscriptorPairs(eventListeners)
+  // 单个监听器已经拥有完整清理，直接交回即可；只有多项才需要组合清理。
+  if (discriptorPairs.length === 1) return registerAEventListener(element, discriptorPairs[0])
   const cleanups = discriptorPairs.map(discriptor =>
     registerAEventListener(element, discriptor),
   )
