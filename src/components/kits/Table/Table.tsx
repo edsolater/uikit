@@ -9,7 +9,7 @@
  * TODO：大数据滚动已改善，但整帧 ≤8ms 目标仍未满足，真实 120Hz 效果仍待验证。
  * 示例入口：/examples/table，保留 1000 行 × 100 个指标列。
  */
-import { createEffect, createState, source, onCleanup, state, For, val, untrack, omitProps, withDefault, type State, type Val, type Source } from '@/foundation'
+import { createEffect, createState, source, onCleanup, state, For, val, untrack, omitProps, withDefault, type Val, type Source } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import { kit, type KitComponent, type KitProps, type KitController } from '../../tools/kit'
 import { bindStyleConfig } from '../../tools/styleConfig'
@@ -33,13 +33,11 @@ import {
 } from './Table.style'
 import { createTableAxis } from './tableAxis'
 import { createTableWorkScheduler } from './tableWorkScheduler'
+import { createTableMounts, type MountedTableRow, type TableDataRow } from './tableMounts'
 import { resolveTableColumnWidth, tableColumnTrack, allocateTableColumnWidth } from './tableColumnLayout'
 import { StableCell } from '../StableCell/StableCell'
 import { stableCellPropDefinition, type StableCellProps } from '../StableCell/StableCell.prop'
 import { createStableCellMemory } from '../StableCell/stableCellMemory'
-
-/** 内部记录视图，公开泛型入口仍保留字段关系。 */
-type TableDataRow = Record<TableColumnKey, unknown>
 
 /** 表格单元格只向尺寸容器提交记忆身份及就绪状态。 */
 type TableCellSizeProps = Pick<StableCellProps, 'identity' | 'memory' | 'scope' | 'ready'>
@@ -99,20 +97,6 @@ const TableCell: KitComponent<{ props: TableCellProps; controller: TableCellCont
     )
   },
 )
-
-/** 分片挂载的行及其已准备列。 */
-interface MountedRow {
-  /** 完整数据中的稳定行身份。 */
-  key: string
-  /** 本行已经构建的内容列。 */
-  columns: State<TableColumnKey[]>
-  /** 已准备列的同步成员索引，不依赖框架提交时机。 */
-  prepared: Set<TableColumnKey>
-  /** 当前完整原始记录，退出时保留最后一次有效快照。 */
-  record: State<TableDataRow>
-  /** 当前完整数据的绝对索引。 */
-  index: State<number>
-}
 
 /** 当前期望的二维窗口，终点不含。 */
 interface TableRange {
@@ -189,9 +173,7 @@ const tableComponent: KitComponent<{
      * 完整行身份。
      */
     const rowKeys = state(() => val(props.data).map(rowKey))
-    /**
-     * 当前记录的绝对索引。
-     */
+    /** 数据变更时用完整行序同步已挂载的记录和绝对位置。 */
     const rowIndexByKey = source(rowKeys, keys => new Map(keys.map((key, index) => [key, index])))
     /** 当前列的绝对索引。 */
     const columnIndexByKey = source(columnKeys, keys => new Map(keys.map((key, index) => [key, index])))
@@ -269,34 +251,14 @@ const tableComponent: KitComponent<{
           before.heights.every((size, index) => size === next.heights[index]),
       },
     )
-    /** 当前挂载的行，逐格发布而非一次构造整个窗口。 */
-    const mountedRows = createState<MountedRow[]>([], {
-      ownedWrite: true,
-      equals: (before, next) => before.length === next.length && before.every((entry, index) => entry === next[index]),
+    /** 视图和逐格调度共用同一份挂载身份。 */
+    const mounts = createTableMounts({
+      data: props.data,
+      rowOrder: rowIndexByKey,
+      columnKeys,
+      columnOrder: columnIndexByKey,
+      root,
     })
-    /**
-     * 已退出完整数据的行不继续占用视图；回收索引由后台独立清理。
-     */
-    const liveRows = state(() => {
-      const order = val(rowIndexByKey)
-      return val(mountedRows).filter(entry => order.has(entry.key)).sort((a, b) => order.get(a.key)! - order.get(b.key)!)
-    })
-    /** 当前挂载表头。 */
-    const mountedHeaders = createState<TableColumnKey[]>([], {
-      ownedWrite: true,
-      equals: (before, next) => before.length === next.length && before.every((key, index) => key === next[index]),
-    })
-    /**
-     * 数据定义退出的列立即退出视图，不等待离屏回收去释放已失效的列作用域。
-     */
-    const liveHeaders = state(() => {
-      const order = val(columnIndexByKey)
-      return val(mountedHeaders).filter(key => order.has(key)).sort((a, b) => order.get(a)! - order.get(b)!)
-    })
-    /** 已准备表头的同步成员索引。 */
-    const preparedHeaders = new Set<TableColumnKey>()
-    /** 已创建行的稳定条目，离屏回收后移除。 */
-    const entries = new Map<string, MountedRow>()
     /** 当前原生滚动位置。 */
     let top = 0
     /** 当前横向位置。 */
@@ -321,123 +283,6 @@ const tableComponent: KitComponent<{
     let scrollFrame = 0
     /** 几何更新前的轴与身份。 */
     let published: { geometry: Val<typeof geometry>; rows: string[]; columns: TableColumnKey[] } | undefined
-    /**
-     * 新行仅建立身份、记录和挂载成员；显示顺序由视图 State 派生。
-     */
-    const createRow = (key: string, index: number): MountedRow => ({
-      key,
-      columns: createState<TableColumnKey[]>([], {
-        ownedWrite: true,
-        equals: (before, next) => before.length === next.length && before.every((key, index) => key === next[index]),
-      }),
-      prepared: new Set(),
-      record: createState(val(props.data)[index], { ownedWrite: true }),
-      index: createState(index, { ownedWrite: true }),
-    })
-
-    /**
-     * 按目标列和行到视口的距离补一个缺失格，返回本次是否创建了内容。
-     */
-    const buildOne = (keys: TableColumnKey[], ids: string[], target: TableRange, visibleRowIndex: number) => {
-      for (const key of keys)
-        if (!preparedHeaders.has(key)) {
-          preparedHeaders.add(key)
-          mountedHeaders.set(current => [...current, key])
-          return true
-        }
-      /** 优先补视口内的行，再补上下两端预留的行。 */
-      const rowOrder = Array.from(
-        { length: target.rowEnd - target.rowStart },
-        (_, index) => target.rowStart + index,
-      ).sort((a, b) => Math.abs(a - visibleRowIndex) - Math.abs(b - visibleRowIndex))
-      for (const index of rowOrder) {
-        /** 当前原始行身份。 */
-        const key = ids[index]
-        /** 当前已经创建的行。 */
-        let entry = entries.get(key)
-        if (!entry) {
-          entry = createRow(key, index)
-          entries.set(key, entry)
-          mountedRows.set(current => [...current, entry!])
-        }
-        for (const column of keys)
-          if (!entry.prepared.has(column)) {
-            entry.prepared.add(column)
-            entry.columns.set(current => [...current, column])
-            return true
-          }
-      }
-      return false
-    }
-
-    /**
-     * 普通模式一次遍历完整行列，按 key 复用现有条目并直接发布成员。
-     */
-    const reconcileOrdinary = () =>
-      untrack(() => {
-        const keys = [...new Set(val(columnKeys))]
-        const ids = val(rowKeys)
-        const records = val(props.data)
-        const rowOrder = val(rowIndexByKey)
-        for (const [index, key] of ids.entries()) {
-          let entry = entries.get(key)
-          if (entry) {
-            entry.record.set(records[index])
-            entry.index.set(index)
-          } else {
-            entry = createRow(key, index)
-            entries.set(key, entry)
-          }
-          entry.prepared = new Set(keys)
-          entry.columns.set(keys)
-        }
-        for (const key of entries.keys()) if (!rowOrder.has(key)) entries.delete(key)
-        preparedHeaders.clear()
-        for (const key of keys) preparedHeaders.add(key)
-        mountedHeaders.set(keys)
-        mountedRows.set([...entries.values()])
-      })
-
-    /**
-     * 每次只退出一个内容作用域，避免最后集中销毁整片旧窗口。
-     */
-    const recycleOne = (columns: Set<TableColumnKey>, rows: Set<string>) => {
-      /** 焦点经过的当前表格格和行；嵌套内容向外追到本表格。 */
-      let focusedCell: Element | undefined
-      /** 焦点对应的当前表格行。 */
-      let focusedRow: Element | undefined
-      for (let element = document.activeElement; element && element !== val(root); element = element.parentElement) {
-        if (element.classList.contains('Table-cell')) focusedCell = element
-        if (element.classList.contains('Table-row')) focusedRow = element
-      }
-      /** 焦点格的完整列身份。 */
-      const focusedKey = focusedCell
-        ? val(columnKeys)[Number(focusedCell.getAttribute('aria-colindex')) - 1]
-        : undefined
-      for (const key of preparedHeaders)
-        if (!columns.has(key)) {
-          preparedHeaders.delete(key)
-          mountedHeaders.set(current => current.filter(value => value !== key))
-          return true
-        }
-      for (const entry of entries.values()) {
-        /** 该行是否仍属于目标或持有当前焦点。 */
-        const focused = focusedRow?.getAttribute('data-row-key') === entry.key && val(rowIndexByKey).has(entry.key)
-        for (const key of entry.prepared)
-          if (!(rows.has(entry.key) && columns.has(key)) && !(focused && key === focusedKey)) {
-            entry.prepared.delete(key)
-            entry.columns.set(current => current.filter(value => value !== key))
-            return true
-          }
-        if (!rows.has(entry.key) && !focused && entry.prepared.size === 0) {
-          entries.delete(entry.key)
-          mountedRows.set(current => current.filter(value => value !== entry))
-          return true
-        }
-      }
-      return false
-    }
-
     /**
      * 按此刻的滚动位置补一个缺失格或回收一个离屏单元。
      * 全部就绪才发布可安全滚动的像素边界；下一项任务重新读取窗口。
@@ -471,8 +316,14 @@ const tableComponent: KitComponent<{
         ...columns.slice(1 + range.columnStart, 1 + range.columnEnd)
           .sort((a, b) => Math.abs(order.get(a)! - visibleColumn) - Math.abs(order.get(b)! - visibleColumn)),
       ]
-      if (buildOne(wanted, rows, range, axes.rows.findIndexAt(top))) return 'built'
-      if (recycleOne(new Set(wanted), new Set(rows.slice(range.rowStart, range.rowEnd)))) return 'recycled'
+      /** 成员仍有变化时，下一项任务会按最新视口继续。 */
+      const result = mounts.updateWindowMember({
+        rowKeys: rows,
+        range,
+        visibleRowIndex: axes.rows.findIndexAt(top),
+        columnsByPriority: wanted,
+      })
+      if (result !== 'settled') return result
       // 只有目标内容全部就位并完成回收后，滚动采样才可依赖这四条安全边界。
       coverage = {
         top: axes.rows.offsets[range.rowStart] ?? 0,
@@ -532,19 +383,9 @@ const tableComponent: KitComponent<{
     }
 
     createEffect(
-      () =>
-        [val(rowKeys), val(columnIds), val(props.data), val(scope), val(rowIndexByKey), props.virtual] as const,
-      ([rows, columns, records, layoutScope, rowOrder, virtual]) => {
+      () => [val(rowKeys), val(columnIds), val(scope)] as const,
+      ([rows, columns, layoutScope]) => {
         memory.use(layoutScope)
-        if (virtual) {
-          for (const entry of entries.values()) {
-            const index = rowOrder.get(entry.key)
-            if (index !== undefined) {
-              entry.record.set(records[index])
-              entry.index.set(index)
-            }
-          }
-        }
         memory.retain(
           new Set(columns),
           new Set(rows),
@@ -687,7 +528,7 @@ const tableComponent: KitComponent<{
     /**
      * 原始记录及绝对索引始终从完整数据取得，不绑定窗口位置。
      */
-    const renderCell = <Key extends TableColumnKey,>(entry: MountedRow, key: Key) => {
+    const renderCell = <Key extends TableColumnKey,>(entry: MountedTableRow, key: Key) => {
       /**
        * 是否为业务声明的可选列。
        */
@@ -731,10 +572,14 @@ const tableComponent: KitComponent<{
 
     /** 普通表格同步挂载全部内容，虚拟模式由后台逐格补齐。 */
     createEffect(
-      () => [props.virtual, val(rowKeys), val(columnKeys)] as const,
-      ([virtual]) => {
-        if (virtual) windowWork.requestIdle()
-        else reconcileOrdinary()
+      () => [val(props.data), val(rowIndexByKey), val(columnKeys), props.virtual] as const,
+      ([records, order, columns, virtual]) => {
+        if (virtual) {
+          mounts.syncRows(records, order)
+          windowWork.requestIdle()
+        } else {
+          mounts.syncRows(records, order, columns)
+        }
       },
     )
 
@@ -761,12 +606,12 @@ const tableComponent: KitComponent<{
           }}
         >
           <Piv class="Table-header" htmlProps={{ 'role': 'row', 'aria-rowindex': 1 }}>
-            <For each={liveHeaders} keyed={key => key}>
+            <For each={mounts.readHeaderKeys()} keyed={key => key}>
               {key => renderHeader(untrack(key))}
             </For>
           </Piv>
           <Piv class="Table-body" htmlProps={{ role: 'rowgroup' }}>
-            <For each={liveRows}>
+            <For each={mounts.readRows()}>
               {entry => (
                 <Piv
                   class="Table-row"
@@ -776,12 +621,7 @@ const tableComponent: KitComponent<{
                     'aria-rowindex': val(entry.index) + 2,
                   }}
                 >
-                  <For
-                    each={val(entry.columns)
-                      .filter(key => val(columnIndexByKey).has(key))
-                      .sort((a, b) => val(columnIndexByKey).get(a)! - val(columnIndexByKey).get(b)!)}
-                    keyed={key => key}
-                  >
+                  <For each={entry.columns.readOrderedKeys()} keyed={key => key}>
                     {key => renderCell(entry, untrack(key))}
                   </For>
                 </Piv>
