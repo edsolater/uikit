@@ -16,6 +16,20 @@ import { rule, rules, type Rules } from '../rule'
 import type { JSSCompileContext } from '../content'
 import type { ASTController } from '../compiler/contracts'
 
+test('低等级连接规则的临时冲突被高等级贡献覆盖后不报错', () => {
+  /** 两个低等级贡献采用不同连接规则，但都不是最终胜者。 */
+  const first = { ...key('--selected-priority', { join: () => 'first' }), priority: 1 }
+  /** 同级的另一规则不能在扫描过程中提前触发冲突。 */
+  const second = { ...key('--selected-priority', { join: () => 'second' }), priority: 1 }
+  /** 后续高等级声明独占这次连接。 */
+  const selected = { ...key('--selected-priority', { join: () => 'selected' }), priority: 2 }
+  expect(compileRules([
+    [['.PrioritySelection'], first, 'a'],
+    [['.PrioritySelection'], second, 'b'],
+    [['.PrioritySelection'], selected, 'c'],
+  ])).toContain('--selected-priority: selected;')
+})
+
 test.each([20, 40])('同组 %s 项聚合保留全部贡献的输入顺序', count => {
   const target = key(`--ordered-contributions-${count}`)
   const input: Rules = Array.from({ length: count }, (_, index) => [

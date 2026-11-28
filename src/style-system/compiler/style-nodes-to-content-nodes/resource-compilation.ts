@@ -110,11 +110,8 @@ export class ResourceCompilation {
       : new Set([...(roles.get(role) ?? []), ...contents])
     roles.set(role, current)
     const retained = new Set([...roles.values()].flatMap(values => [...values]))
-    const retainedNodes = new Set(
-      [...retained].flatMap(
-        value => this.activatedContents.get(value)?.nodes ?? [],
-      ),
-    )
+    /** 仍被消费的内容共同保有这些节点与规则，释放旧内容不能误撤共享资源。 */
+    const { nodes: retainedNodes, records } = this.retainedResources(retained)
     for (const value of previous) {
       if (retained.has(value)) continue
       for (const node of this.activatedContents.get(value)?.nodes ?? []) {
@@ -122,14 +119,30 @@ export class ResourceCompilation {
       }
     }
     // 本波尚未发布的资源也必须撤回失效来源，避免发布后再留下孤儿产物。
-    const retainedRules = new Set(
-      [...retained].flatMap(
-        value => this.activatedContents.get(value)?.rules ?? [],
-      ),
-    )
+    /** 释放回调可能改变存活内容的规则，必须在释放旧节点之后读取。 */
+    const retainedRules = new Set<Rule>()
+    for (const record of records)
+      for (const rule of record.rules) retainedRules.add(rule)
     for (const [rule, pending] of this.pendingRules) {
       if (!retainedRules.has(rule)) pending.owners.delete(owner)
     }
+  }
+  /**
+   * 固定存活内容的激活记录及节点；规则留到旧节点释放后读取，尊重清理回调的变化。
+   */
+  private retainedResources(contents: Set<JSSContent>) {
+    /** 存活内容共同持有的已发布节点。 */
+    const nodes = new Set<JSSStyleNode>()
+    /** 保留原记录引用，后续仍能读取释放回调修改过的规则。 */
+    const records: ActivationRecord[] = []
+    for (const content of contents) {
+      /** 当前内容已经激活的那份资源记录。 */
+      const record = this.activatedContents.get(content)
+      if (!record) continue
+      records.push(record)
+      for (const node of record.nodes) nodes.add(node)
+    }
+    return { nodes, records }
   }
   /**
    * 按需资源记录每一个消费者，改写撤销不影响其他消费者。

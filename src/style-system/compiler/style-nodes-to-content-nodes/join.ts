@@ -111,20 +111,30 @@ function captureInputs(
         contentToCSSString(node.content, compiledContents(node)) !== undefined,
     })
   }
-  const priority = Math.max(
-    ...[...inputs.values()]
-      .filter(input => input.effective)
-      .map(input => input.priority),
-  )
-  const selected = new Map(
-    [...inputs].filter(
-      ([, input]) => input.effective && input.priority === priority,
-    ),
-  )
-  const joiners = new Set(
-    [...selected.values()].flatMap(input => (input.join ? [input.join] : [])),
-  )
-  const first = [...inputs.keys()][0]
+  /** 当前最高等级的有效贡献，只有最终胜出者参与连接规则核对。 */
+  const selected = new Map<JSSStyleNode, InputSnapshot>()
+  /** 获选贡献采用的连接规则；遇到更高等级时一同重选。 */
+  const joiners = new Set<NonNullable<JSSKeyObject['join']>>()
+  /** 尚无有效贡献时，任何有效等级都可以接管选择。 */
+  let priority = -Infinity
+  /** 所有输入的末位，无有效贡献时仍沿用原来的输出位置。 */
+  let last = inputs.keys().next().value!
+  /** 最后一个获选贡献的位置。 */
+  let anchor: JSSStyleNode | undefined
+  for (const [node, input] of inputs) {
+    last = node
+    if (!input.effective || input.priority < priority) continue
+    if (input.priority > priority) {
+      priority = input.priority
+      selected.clear()
+      joiners.clear()
+    }
+    selected.set(node, input)
+    anchor = node
+    if (input.join) joiners.add(input.join)
+  }
+  /** 冲突说明仍以首个输入的属性为准。 */
+  const first = inputs.keys().next().value!
   assert(
     joiners.size <= 1,
     `同名 JSSKey 的组合规则冲突：${propertyName(inputs.get(first)!.key!)}。`,
@@ -132,8 +142,8 @@ function captureInputs(
   return {
     inputs,
     selected,
-    anchor: [...selected.keys()].at(-1) ?? [...inputs.keys()].at(-1)!,
-    join: [...joiners][0],
+    anchor: anchor ?? last,
+    join: joiners.values().next().value,
   }
 }
 

@@ -3,6 +3,33 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { createState, flush, render, val } from '@/foundation'
 import { Piv } from '../Piv'
 
+test('多层样式的重复键保留后层优先与 undefined 回退，来源替换后清理退出字段', () => {
+  host = document.createElement('div')
+  document.body.append(host)
+  /** 字符串与对象共同声明同一字段，空值不会遮住较低层的有效声明。 */
+  const styles = createState<Array<string | { color?: string; 'background-color'?: string }>>([
+    { color: 'red' },
+    'color: green; background-color: black;',
+    { color: undefined },
+  ])
+  dispose = render(() => <Piv style={styles} />, host)
+  /** 更新前后应复用同一元素并正确维护字段绑定。 */
+  const element = host.firstElementChild as HTMLElement
+  expect(element.style.color).toBe('green')
+  expect(element.style.backgroundColor).toBe('black')
+
+  styles.set([{ color: 'blue' }, { color: undefined, 'background-color': 'white' }])
+  flush()
+  expect(host.firstElementChild).toBe(element)
+  expect(element.style.color).toBe('blue')
+  expect(element.style.backgroundColor).toBe('white')
+
+  styles.set([])
+  flush()
+  expect(element.style.color).toBe('')
+  expect(element.style.backgroundColor).toBe('')
+})
+
 let dispose: (() => void) | undefined
 let host: HTMLElement
 

@@ -277,6 +277,31 @@ test('未知项只用显式同类样本估计，分配宽度决定高度记录�
   memory.dispose()
 })
 
+test('同类均值保留零值与重复请求的样本次数，不混入其他类别', async () => {
+  /** 仅供本次尺寸估计的隔离作用域。 */
+  const identity = crypto.randomUUID()
+  /** 已有自然宽度，包含有效的零尺寸。 */
+  const widths = getElementSizeMemory(identity + '-w')
+  await widths.loaded
+  widths.restore({
+    [JSON.stringify(['zero', 'sample'])]: 0,
+    [JSON.stringify(['known', 'sample'])]: 90,
+    [JSON.stringify(['wide', 'sample'])]: 300,
+  })
+  /** 直接调用真实尺寸读取，不依赖挂载内容制造样本。 */
+  const memory = createStableCellMemory()
+  try {
+    memory.use({ width: identity + '-w', height: identity + '-h' })
+    expect(memory.read(
+      ['zero', 'known', 'known', 'new', 'wide', 'wide-new', 'empty'],
+      [],
+      { groups: ['small', 'small', 'small', 'small', 'large', 'large', 'none'] },
+    ).widths).toEqual([0, 90, 90, 60, 300, 300, 1])
+  } finally {
+    memory.dispose()
+  }
+})
+
 test('迟到 IndexedDB 历史按最新身份过滤，不恢复已退出来源的尺寸贡献', async () => {
   /** 尚未建立页面尺寸对象的新作用域。 */
   const key = crypto.randomUUID()

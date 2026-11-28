@@ -6,7 +6,7 @@
  * 统一公开渲染、根作用域与 props 能力；内部计算和 owner 接入另归 reactivity。
  */
 import { createMemo, omit as nativeOmit, type Merge } from 'solid-js'
-import { isFunction } from '@edsolater/fnkit'
+import { getKeys, isFunction } from '@edsolater/fnkit'
 
 /** 使用 Solid 的惰性过滤视图，支持 Props 对象及其 getter。 */
 export const omitProps = nativeOmit as typeof nativeOmit & {
@@ -35,9 +35,7 @@ export function mergeProps<T extends unknown[]>(...sources: T): Merge<T> {
     {
       get: (_, key) => readProperty(key),
       has: (_, key) => hasProperty(key),
-      ownKeys: () => [
-        ...new Set(readSources.flatMap(read => Reflect.ownKeys(read()))),
-      ],
+      ownKeys: () => getKeys(readSources, { read: read => read() }),
       getOwnPropertyDescriptor: (_, key) =>
         hasProperty(key)
           ? {

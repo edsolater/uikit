@@ -392,23 +392,27 @@ export function createStableCellMemory(onChange: () => void = () => {}, isPaused
         const target = kind === 'minimum' ? minimumWidths : widths
         target.set(key, Math.max(target.get(key) ?? 0, size))
       }
-      /** 消费者明确指定的同类宽度样本。 */
-      const groups = new Map<string, number[]>()
+      /** 同类样本只需总和与数量，避免复制样本及为每个未知项重复求和。 */
+      const groups = new Map<string, { sum: number; count: number }>()
       for (const [index, key] of widthKeys.entries())
         if (widths.has(key)) {
           /** 当前样本所属类别。 */
           const category = options.groups?.[index] ?? 'default'
-          groups.set(category, [...(groups.get(category) ?? []), widths.get(key)!])
+          /** 当前类别本次读取的累计样本。 */
+          let group = groups.get(category)
+          if (!group) groups.set(category, (group = { sum: 0, count: 0 }))
+          group.sum += widths.get(key)!
+          group.count++
         }
       /**
        * 本次完整宽度结果。
        */
       const $estimatedWidths = widthKeys.map((key, index) => {
         /** 当前未知项可用的同类样本。 */
-        const known = groups.get(options.groups?.[index] ?? 'default') ?? []
+        const known = groups.get(options.groups?.[index] ?? 'default')
         /** 本项自然尺寸或同类估计。 */
         const $estimatedWidth =
-          widths.get(key) ?? (known.length ? known.reduce((sum, size) => sum + size, 0) / known.length : $initialWidth)
+          widths.get(key) ?? (known ? known.sum / known.count : $initialWidth)
         return $estimatedWidth
       })
       /** 完整布局分配只影响占位及高度条件，不写回自然宽度记录。 */

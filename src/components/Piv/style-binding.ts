@@ -12,7 +12,7 @@ import {
 } from '@/foundation'
 import { mapArray } from '@/foundation'
 import { createMemo } from '@/foundation'
-import { isString, isTruthy, toArray } from '@edsolater/fnkit'
+import { isString, isTruthy, toArray, unionKeys } from '@edsolater/fnkit'
 
 type StyleValueAtom = string | number | null | undefined
 type StyleRecord = {
@@ -61,9 +61,8 @@ export function consumeStyle(
  */
 function mergeStyleRecords(styles: StyleAtom[]): ParsedStyleRecord {
   const styleRecords = styles.map(style => parseStyleRecord(style))
-  const styleKeys = new Set(
-    styleRecords.flatMap(styleRecord => Object.keys(styleRecord)),
-  )
+  /** 每个字段只选择一次最终来源，不先展开包含重复键的中间数组。 */
+  const styleKeys = unionKeys(styleRecords)
   const styleRecord: ParsedStyleRecord = {}
 
   for (const key of styleKeys) {

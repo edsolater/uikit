@@ -438,8 +438,8 @@ function refreshSteps(
     controller.move(step.fallback, {
       before: step.members.get(step.anchor)!.selection,
     })
-    for (const result of instance.results.values())
-      if (changed === step) publishStep(controller, step, result)
+    if (changed === step)
+      for (const result of instance.results.values()) publishStep(controller, step, result)
   }
   for (const result of instance.results.values()) {
     if (!result.alias)
