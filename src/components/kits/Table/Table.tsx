@@ -32,6 +32,7 @@ import {
   type TableHeaderStyleConfig,
 } from './Table.style'
 import { createTableAxis } from './tableAxis'
+import { createTableWorkScheduler } from './tableWorkScheduler'
 import { resolveTableColumnWidth, tableColumnTrack, allocateTableColumnWidth } from './tableColumnLayout'
 import { StableCell } from '../StableCell/StableCell'
 import { stableCellPropDefinition, type StableCellProps } from '../StableCell/StableCell.prop'
@@ -296,8 +297,6 @@ const tableComponent: KitComponent<{
     const preparedHeaders = new Set<TableColumnKey>()
     /** 已创建行的稳定条目，离屏回收后移除。 */
     const entries = new Map<string, MountedRow>()
-    /** 最新窗口需求；滚动只更新普通数字快照。 */
-    let target: TableRange = { rowStart: 0, rowEnd: 1, columnStart: 0, columnEnd: 1 }
     /** 当前原生滚动位置。 */
     let top = 0
     /** 当前横向位置。 */
@@ -318,90 +317,10 @@ const tableComponent: KitComponent<{
     let headerHeight = 0
     /** 当前固定首列遮挡。 */
     let firstWidth = 0
-    /** 唯一排队的空闲任务。 */
-    let idle = 0
-    /** 唯一排队的边界任务。 */
-    let urgent = false
-    /** 当前唯一待执行的真实内容任务。 */
-    let queued = false
-    /** 本片段的截止时间；后续任务开始时已包含前一格框架提交成本。 */
-    let sliceEnd = 0
-    /** 浏览器提供的当前空闲期限，累计使用不超过同帧 Table 的 3ms 预算。 */
-    let idleEnd = 0
-    /** 等待下一帧继续边界补建。 */
-    let sliceFrame = 0
     /** 合并原生 scroll 通知后的唯一位置采样帧。 */
     let scrollFrame = 0
-    /** 退出时取消浏览器任务，不向旧作用域发布。 */
-    const taskAbort = new AbortController()
-    /** 当前支持的浏览器原生任务调度器，不构造旧浏览器兼容路径。 */
-    const taskScheduler = (
-      globalThis as typeof globalThis & {
-        scheduler: {
-          postTask(
-            task: () => void,
-            options: { priority: 'user-blocking' | 'background'; signal: AbortSignal },
-          ): Promise<void>
-        }
-      }
-    ).scheduler
     /** 几何更新前的轴与身份。 */
     let published: { geometry: Val<typeof geometry>; rows: string[]; columns: TableColumnKey[] } | undefined
-    /** 组件当前仍然存活。 */
-    let active = true
-
-    /**
-     * 由完整几何计算当前预渲染目标，逐像素观察不运行本函数。
-     */
-    const updateTarget = () =>
-      untrack(() => {
-        /** 当前完整轴。 */
-        const axes = val(geometry)
-        /** 当前完整列。 */
-        const keys = val(columnKeys)
-        if (!memory.measured) {
-          target = {
-            rowStart: 0,
-            rowEnd: Math.min(1, val(props.data).length),
-            columnStart: 0,
-            columnEnd: Math.min(1, keys.length - 1),
-          }
-          return
-        }
-        target = {
-          rowStart: axes.rows.findIndexAt(Math.max(0, top - height - verticalLead)),
-          rowEnd: Math.min(val(props.data).length, axes.rows.findIndexAt(top + 2 * height + verticalLead) + 1),
-          columnStart: Math.max(
-            0,
-            axes.columns.findIndexAt(Math.max(0, left + firstWidth - width - horizontalLead)) - 1,
-          ),
-          columnEnd: Math.min(
-            keys.length - 1,
-            axes.columns.findIndexAt(left + firstWidth + 2 * width + horizontalLead),
-          ),
-        }
-      })
-
-    /**
-     * 读取本次目标列，首列始终保留。
-     */
-    const wantedColumns = () =>
-      untrack(() => {
-        /** 当前完整列。 */
-        const keys = val(columnKeys)
-        /** 当前可见首列，用于优先补可见内容再补离屏余量。 */
-        const visible = val(geometry).columns.findIndexAt(left + firstWidth)
-        return [
-          ...keys.slice(0, 1),
-          ...keys
-            .slice(1 + target.columnStart, 1 + target.columnEnd)
-            .sort(
-              (a, b) =>
-                Math.abs(val(columnIndexByKey).get(a)! - visible) - Math.abs(val(columnIndexByKey).get(b)! - visible),
-            ),
-        ]
-      })
-
     /**
      * 新行仅建立身份、记录和挂载成员；显示顺序由视图 State 派生。
      */
@@ -417,46 +336,39 @@ const tableComponent: KitComponent<{
     })
 
     /**
-     * 发布一个真实内容创建单元；返回是否仍有缺失.
+     * 按目标列和行到视口的距离补一个缺失格，返回本次是否创建了内容。
      */
-    const buildOne = () =>
-      untrack(() => {
-        /** 最新目标列。 */
-        const keys = wantedColumns()
-        for (const key of keys)
-          if (!preparedHeaders.has(key)) {
-            preparedHeaders.add(key)
-            mountedHeaders.set(current => [...current, key])
+    const buildOne = (keys: TableColumnKey[], ids: string[], target: TableRange, visibleRowIndex: number) => {
+      for (const key of keys)
+        if (!preparedHeaders.has(key)) {
+          preparedHeaders.add(key)
+          mountedHeaders.set(current => [...current, key])
+          return true
+        }
+      /** 优先补视口内的行，再补上下两端预留的行。 */
+      const rowOrder = Array.from(
+        { length: target.rowEnd - target.rowStart },
+        (_, index) => target.rowStart + index,
+      ).sort((a, b) => Math.abs(a - visibleRowIndex) - Math.abs(b - visibleRowIndex))
+      for (const index of rowOrder) {
+        /** 当前原始行身份。 */
+        const key = ids[index]
+        /** 当前已经创建的行。 */
+        let entry = entries.get(key)
+        if (!entry) {
+          entry = createRow(key, index)
+          entries.set(key, entry)
+          mountedRows.set(current => [...current, entry!])
+        }
+        for (const column of keys)
+          if (!entry.prepared.has(column)) {
+            entry.prepared.add(column)
+            entry.columns.set(current => [...current, column])
             return true
           }
-        /** 最新完整行身份。 */
-        const ids = val(rowKeys)
-        /** 行创建同样先覆盖当前可见范围，再补上方和下方预留。 */
-        const visible = val(geometry).rows.findIndexAt(top)
-        /** 当前目标内按可见距离排序的行。 */
-        const rowOrder = Array.from(
-          { length: target.rowEnd - target.rowStart },
-          (_, index) => target.rowStart + index,
-        ).sort((a, b) => Math.abs(a - visible) - Math.abs(b - visible))
-        for (const index of rowOrder) {
-          /** 当前原始行身份。 */
-          const key = ids[index]
-          /** 当前已经创建的行。 */
-          let entry = entries.get(key)
-          if (!entry) {
-            entry = createRow(key, index)
-            entries.set(key, entry)
-            mountedRows.set(current => [...current, entry!])
-          }
-          for (const column of keys)
-            if (!entry.prepared.has(column)) {
-              entry.prepared.add(column)
-              entry.columns.set(current => [...current, column])
-              return true
-            }
-        }
-        return false
-      })
+      }
+      return false
+    }
 
     /**
      * 普通模式一次遍历完整行列，按 key 复用现有条目并直接发布成员。
@@ -487,138 +399,94 @@ const tableComponent: KitComponent<{
       })
 
     /**
-     * 完整目标准备并回收后，仅发布安全像素边界，不批量重发内容。
-     */
-    const publishCoverage = () =>
-      untrack(() => {
-        /** 已准备范围的实际像素边界。 */
-        const axes = val(geometry)
-        coverage = {
-          top: axes.rows.offsets[target.rowStart] ?? 0,
-          bottom: axes.rows.offsets[target.rowEnd] ?? 0,
-          left: axes.columns.offsets[1 + target.columnStart] ?? 0,
-          right: axes.columns.offsets[1 + target.columnEnd] ?? 0,
-        }
-      })
-
-    /**
      * 每次只退出一个内容作用域，避免最后集中销毁整片旧窗口。
      */
-    const recycleOne = () =>
-      untrack(() => {
-        /** 当前目标列。 */
-        const columns = new Set(wantedColumns())
-        /** 最新目标行。 */
-        const rows = new Set(val(rowKeys).slice(target.rowStart, target.rowEnd))
-        /** 焦点经过的当前表格格和行；嵌套内容向外追到本表格。 */
-        let focusedCell: Element | undefined
-        /** 焦点对应的当前表格行。 */
-        let focusedRow: Element | undefined
-        for (let element = document.activeElement; element && element !== val(root); element = element.parentElement) {
-          if (element.classList.contains('Table-cell')) focusedCell = element
-          if (element.classList.contains('Table-row')) focusedRow = element
-        }
-        /** 焦点格的完整列身份。 */
-        const focusedKey = focusedCell
-          ? val(columnKeys)[Number(focusedCell.getAttribute('aria-colindex')) - 1]
-          : undefined
-        for (const key of preparedHeaders)
-          if (!columns.has(key)) {
-            preparedHeaders.delete(key)
-            mountedHeaders.set(current => current.filter(value => value !== key))
-            return true
-          }
-        for (const entry of entries.values()) {
-          /** 该行是否仍属于目标或持有当前焦点。 */
-          const focused = focusedRow?.getAttribute('data-row-key') === entry.key && val(rowIndexByKey).has(entry.key)
-          for (const key of entry.prepared)
-            if (!(rows.has(entry.key) && columns.has(key)) && !(focused && key === focusedKey)) {
-              entry.prepared.delete(key)
-              entry.columns.set(current => current.filter(value => value !== key))
-              return true
-            }
-          if (!rows.has(entry.key) && !focused && entry.prepared.size === 0) {
-            entries.delete(entry.key)
-            mountedRows.set(current => current.filter(value => value !== entry))
-            return true
-          }
-        }
-        return false
-      })
-
-    /**
-     * 在浏览器空闲预算内补一片，片间让出任务和绘制机会。
-     */
-    const fillIdle = (deadline: IdleDeadline) => {
-      idle = 0
-      if (!active || deadline.timeRemaining() < 0.3) {
-        requestIdle()
-        return
+    const recycleOne = (columns: Set<TableColumnKey>, rows: Set<string>) => {
+      /** 焦点经过的当前表格格和行；嵌套内容向外追到本表格。 */
+      let focusedCell: Element | undefined
+      /** 焦点对应的当前表格行。 */
+      let focusedRow: Element | undefined
+      for (let element = document.activeElement; element && element !== val(root); element = element.parentElement) {
+        if (element.classList.contains('Table-cell')) focusedCell = element
+        if (element.classList.contains('Table-row')) focusedRow = element
       }
-      sliceEnd = performance.now() + Math.min(1, deadline.timeRemaining())
-      idleEnd = performance.now() + Math.min(3, deadline.timeRemaining())
-      queueBuild()
+      /** 焦点格的完整列身份。 */
+      const focusedKey = focusedCell
+        ? val(columnKeys)[Number(focusedCell.getAttribute('aria-colindex')) - 1]
+        : undefined
+      for (const key of preparedHeaders)
+        if (!columns.has(key)) {
+          preparedHeaders.delete(key)
+          mountedHeaders.set(current => current.filter(value => value !== key))
+          return true
+        }
+      for (const entry of entries.values()) {
+        /** 该行是否仍属于目标或持有当前焦点。 */
+        const focused = focusedRow?.getAttribute('data-row-key') === entry.key && val(rowIndexByKey).has(entry.key)
+        for (const key of entry.prepared)
+          if (!(rows.has(entry.key) && columns.has(key)) && !(focused && key === focusedKey)) {
+            entry.prepared.delete(key)
+            entry.columns.set(current => current.filter(value => value !== key))
+            return true
+          }
+        if (!rows.has(entry.key) && !focused && entry.prepared.size === 0) {
+          entries.delete(entry.key)
+          mountedRows.set(current => current.filter(value => value !== entry))
+          return true
+        }
+      }
+      return false
     }
 
     /**
-     * 空闲触发独立于边界触发，始终只排一份最新待办。
+     * 按此刻的滚动位置补一个缺失格或回收一个离屏单元。
+     * 全部就绪才发布可安全滚动的像素边界；下一项任务重新读取窗口。
      */
-    const requestIdle = () => {
-      if (active && untrack(() => props.virtual) && !idle) idle = requestIdleCallback(fillIdle)
+    function advanceWindow() {
+      /** 用完整行身份交付记录，也用它判断离屏旧行。 */
+      const rows = val(rowKeys)
+      /** 列顺序包含当前尚未挂载的列。 */
+      const columns = val(columnKeys)
+      /** 本次目标和最后发布的覆盖边界须对应同一次尺寸分配。 */
+      const axes = val(geometry)
+      /** 冷启动只准备首批尺寸样本；之后在视口前后各预留一屏并计入滚动方向。 */
+      const range: TableRange = memory.measured ? {
+        rowStart: axes.rows.findIndexAt(Math.max(0, top - height - verticalLead)),
+        rowEnd: Math.min(rows.length, axes.rows.findIndexAt(top + 2 * height + verticalLead) + 1),
+        columnStart: Math.max(0, axes.columns.findIndexAt(Math.max(0, left + firstWidth - width - horizontalLead)) - 1),
+        columnEnd: Math.min(columns.length - 1, axes.columns.findIndexAt(left + firstWidth + 2 * width + horizontalLead)),
+      } : {
+        rowStart: 0,
+        rowEnd: Math.min(1, rows.length),
+        columnStart: 0,
+        columnEnd: Math.min(1, columns.length - 1),
+      }
+      /** 首列常驻；其他列先处理离当前视口最近的内容。 */
+      const visibleColumn = axes.columns.findIndexAt(left + firstWidth)
+      /** 复用业务列的绝对位置比较距离。 */
+      const order = val(columnIndexByKey)
+      /** 补建和回收共用同一组目标列。 */
+      const wanted = [
+        ...columns.slice(0, 1),
+        ...columns.slice(1 + range.columnStart, 1 + range.columnEnd)
+          .sort((a, b) => Math.abs(order.get(a)! - visibleColumn) - Math.abs(order.get(b)! - visibleColumn)),
+      ]
+      if (buildOne(wanted, rows, range, axes.rows.findIndexAt(top))) return 'built'
+      if (recycleOne(new Set(wanted), new Set(rows.slice(range.rowStart, range.rowEnd)))) return 'recycled'
+      // 只有目标内容全部就位并完成回收后，滚动采样才可依赖这四条安全边界。
+      coverage = {
+        top: axes.rows.offsets[range.rowStart] ?? 0,
+        bottom: axes.rows.offsets[range.rowEnd] ?? 0,
+        left: axes.columns.offsets[1 + range.columnStart] ?? 0,
+        right: axes.columns.offsets[1 + range.columnEnd] ?? 0,
+      }
+      return 'settled'
     }
-
-    /**
-     * 边界压力独立于 idle 推进；每个任务只建一格。
-     */
-    const queueBuild = () => {
-      if (!active || !untrack(() => props.virtual) || queued) return
-      queued = true
-      void taskScheduler
-        .postTask(
-          () => {
-            queued = false
-            if (!active || !props.virtual) return
-            updateTarget()
-            /** 创建和销毁都是实际框架工作，均在同一条分片链内。 */
-            const created = buildOne()
-            if (!created) urgent = false
-            if (!created && !recycleOne()) {
-              publishCoverage()
-              return
-            }
-            // 下一次任务在框架微任务提交之后运行，因此不会把最后一次大挂载藏在预算外。
-            void taskScheduler
-              .postTask(
-                () => {
-                  if (!active) return
-                  if (performance.now() < sliceEnd) queueBuild()
-                  else if (urgent) {
-                    if (!sliceFrame)
-                      sliceFrame = requestAnimationFrame(() => {
-                        sliceFrame = 0
-                        sliceEnd = performance.now() + 2
-                        queueBuild()
-                      })
-                  } else if (performance.now() < idleEnd - 0.3) {
-                    sliceEnd = Math.min(idleEnd, performance.now() + 1)
-                    queueBuild()
-                  } else requestIdle()
-                },
-                { priority: urgent ? 'user-blocking' : 'background', signal: taskAbort.signal },
-              )
-              .catch(handleTaskExit)
-          },
-          { priority: urgent ? 'user-blocking' : 'background', signal: taskAbort.signal },
-        )
-        .catch(handleTaskExit)
-    }
-
-    /**
-     * 正常退出取消尚未开始的任务，其他任务错误仍直接暴露。
-     */
-    const handleTaskExit = (error: unknown) => {
-      if (!taskAbort.signal.aborted) throw error
-    }
+    /** 当前表格的空闲预建和边界补建共用一个工作队列。 */
+    const windowWork = createTableWorkScheduler(
+      () => untrack(() => !!props.virtual),
+      () => untrack(advanceWindow),
+    )
 
     /**
      * 在合并采样帧取得位置，不把可能触发布局刷新的 scrollTop 读取放在 scroll 事件内。
@@ -642,28 +510,25 @@ const tableComponent: KitComponent<{
       left = nextLeft
       timestamp = now
       if (
-        !urgent &&
-        ((vertical < 0 && top < coverage.top + height / 2) ||
+        (vertical < 0 && top < coverage.top + height / 2) ||
           (vertical > 0 && top + height > coverage.bottom - height / 2) ||
           (horizontal < 0 && left + firstWidth < coverage.left + width / 2) ||
-          (horizontal > 0 && left + firstWidth + width > coverage.right - width / 2))
+          (horizontal > 0 && left + firstWidth + width > coverage.right - width / 2)
       ) {
-        urgent = true
-        sliceEnd = now + 2
-        queueBuild()
+        windowWork.requestUrgent(now)
       }
-      requestIdle()
+      windowWork.requestIdle()
     }
 
     /**
      * scroll 同步路径只合并通知，浏览器继续移动已有内容。
      */
-    const notifyScroll = (element: HTMLElement) => {
-      if (!scrollFrame)
-        scrollFrame = requestAnimationFrame(() => {
-          scrollFrame = 0
-          sampleScroll(element)
-        })
+    const notifyScroll = ({ element }: { element: HTMLElement }) => {
+      if (!props.virtual || scrollFrame) return
+      scrollFrame = requestAnimationFrame(() => {
+        scrollFrame = 0
+        sampleScroll(element)
+      })
     }
 
     createEffect(
@@ -685,7 +550,7 @@ const tableComponent: KitComponent<{
           new Set(rows),
           new Set([JSON.stringify(['header']), ...rows.map(key => JSON.stringify(['row', key]))]),
         )
-        requestIdle()
+        windowWork.requestIdle()
       },
     )
     createEffect(
@@ -729,7 +594,7 @@ const tableComponent: KitComponent<{
         firstWidth = stickyFirstColumn ? (next.widths[0] ?? 0) : 0
         width = Math.max(0, element.clientWidth - firstWidth)
         height = Math.max(0, element.clientHeight - (stickyHeader ? headerHeight : 0))
-        requestIdle()
+        windowWork.requestIdle()
       },
     )
     /** 业务可覆盖完整模板，测量与渲染必须消费同一份轨道声明。 */
@@ -766,7 +631,7 @@ const tableComponent: KitComponent<{
           $allocatedWidths.set($columnTracks)
           width = Math.max(0, element.clientWidth - firstWidth)
           height = Math.max(0, element.clientHeight - (val($styleConfig?.$stickyHeader) ? headerHeight : 0))
-          requestIdle()
+          windowWork.requestIdle()
         })
       }
       requestLayoutRead = scheduleLayoutRead
@@ -780,11 +645,8 @@ const tableComponent: KitComponent<{
       }
     })
     onCleanup(() => {
-      active = false
-      cancelIdleCallback(idle)
-      cancelAnimationFrame(sliceFrame)
+      windowWork.dispose()
       cancelAnimationFrame(scrollFrame)
-      taskAbort.abort()
       memory.dispose()
     })
 
@@ -870,14 +732,10 @@ const tableComponent: KitComponent<{
     /** 普通表格同步挂载全部内容，虚拟模式由后台逐格补齐。 */
     createEffect(
       () => [props.virtual, val(rowKeys), val(columnKeys)] as const,
-      ([virtual]) =>
-        untrack(() => {
-          if (virtual) {
-            requestIdle()
-            return
-          }
-          reconcileOrdinary()
-        }),
+      ([virtual]) => {
+        if (virtual) windowWork.requestIdle()
+        else reconcileOrdinary()
+      },
     )
 
     return (
@@ -888,11 +746,9 @@ const tableComponent: KitComponent<{
           root.set(element)
         }}
         on={{
-          scroll: ({ element }) => {
-            if (props.virtual) notifyScroll(element)
-          },
-          scrollend: requestIdle,
-          focusout: requestIdle,
+          scroll: notifyScroll,
+          scrollend: windowWork.requestIdle,
+          focusout: windowWork.requestIdle,
         }}
       >
         <Piv
