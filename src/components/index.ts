@@ -8,7 +8,16 @@
 import '@/style-system/pieces/native-controls.style'
 import '@/style-system/pieces/document.style'
 
-export * from './Piv/on/event-declarations'
+export {
+  createEventListenerDiscriptor,
+  toEventListenersList,
+  toListenerDiscriptorPairs,
+  type EventListenerInput,
+  type EventListenerPair,
+  type EventListenerDiscriptorPair,
+  type EventListenerDeclaration,
+  type EventListeners,
+} from './Piv/on/event-declarations'
 export * from './Piv/plugin/mergePivProps'
 export {
   createPropsDeclaration,

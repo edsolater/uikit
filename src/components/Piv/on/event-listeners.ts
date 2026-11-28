@@ -3,8 +3,8 @@
  * 它只处理监听器生命周期、cleanup 时序和 Web API 桥接，不负责声明形状解析。
  */
 import {
-  toListenerDiscriptorPairs,
-  type EventListeners,
+  toSingleListenerDiscriptorPairs,
+  type EventListenerDeclaration,
   type EventListenerDiscriptorPair,
 } from './event-declarations'
 
@@ -81,13 +81,13 @@ function shouldAvoidCleanup(
 }
 
 /**
- * 消费完整 on 声明，并逐条注册到目标 DOM。
+ * 消费 Dode 按身份交付的单条声明，注册监听并共同回收该声明的资源。
  */
 export function consumeEventListeners(
   element: HTMLElement,
-  eventListeners: EventListeners,
+  eventListeners: NonNullable<EventListenerDeclaration>,
 ) {
-  const discriptorPairs = toListenerDiscriptorPairs(eventListeners)
+  const discriptorPairs = toSingleListenerDiscriptorPairs(eventListeners)
   const cleanups = discriptorPairs.map(discriptor =>
     registerAEventListener(element, discriptor),
   )

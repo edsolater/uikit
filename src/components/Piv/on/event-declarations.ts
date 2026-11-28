@@ -106,33 +106,27 @@ function toBaseListenerDiscriptor<K extends EventKey>(
 /**
  * 只做声明形状归一，不触碰 DOM，也不处理 cleanup。
  */
-export function toListenerDiscriptorPairs(
-  eventListeners: EventListeners,
+export function toListenerDiscriptorPairs(eventListeners: EventListeners): EventListenerDiscriptorPair[] {
+  return toEventListenersList(eventListeners).flatMap(toSingleListenerDiscriptorPairs)
+}
+
+/** Dode 已按声明身份拆分列表；单条声明直接展开为监听参数，避免再次包装和遍历列表。 */
+export function toSingleListenerDiscriptorPairs(
+  eventListener: NonNullable<EventListenerDeclaration>,
 ): EventListenerDiscriptorPair[] {
-  const eventListenerList = toEventListenersList(eventListeners)
-  return eventListenerList.flatMap<EventListenerDiscriptorPair>(eventListener => {
-    if (!eventListener) return []
-    if (Array.isArray(eventListener)) {
-      const [event, discriptorsOrCallbacks] = eventListener
-      return toArray(discriptorsOrCallbacks).map(v => [
-        event,
-        toBaseListenerDiscriptor(v),
-      ])
-    } else if (isEventListenerDiscriptor(eventListener)) {
-      return [[eventListener.event, eventListener]]
-    } else {
-      const purePairs: EventListenerDiscriptorPair[] = []
-      for (const [event, discriptorsOrCallbacks] of Object.entries(
-        eventListener,
-      ) as EventListenerPair[]) {
-        const pairs: EventListenerDiscriptorPair[] = []
-        for (const discriptorOrCallback of toArray(discriptorsOrCallbacks)) {
-          if (!discriptorOrCallback) continue
-          pairs.push([event, toBaseListenerDiscriptor(discriptorOrCallback)])
-        }
-        purePairs.push(...pairs)
+  if (Array.isArray(eventListener)) {
+    const [event, discriptorsOrCallbacks] = eventListener
+    return toArray(discriptorsOrCallbacks).map(v => [event, toBaseListenerDiscriptor(v)])
+  } else if (isEventListenerDiscriptor(eventListener)) {
+    return [[eventListener.event, eventListener]]
+  } else {
+    const purePairs: EventListenerDiscriptorPair[] = []
+    for (const [event, discriptorsOrCallbacks] of Object.entries(eventListener) as EventListenerPair[]) {
+      for (const discriptorOrCallback of toArray(discriptorsOrCallbacks)) {
+        if (!discriptorOrCallback) continue
+        purePairs.push([event, toBaseListenerDiscriptor(discriptorOrCallback)])
       }
-      return purePairs
     }
-  })
+    return purePairs
+  }
 }
