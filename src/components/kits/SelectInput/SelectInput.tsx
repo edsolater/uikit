@@ -17,6 +17,7 @@ import {
 import { Piv } from '../../Piv/Piv'
 import { Button } from '../Button/Button'
 import { Flow } from '../Flow/Flow'
+import { Group } from '../Group/Group'
 import { Text } from '../Text/Text'
 import { createPopoverPlugins } from '../../plugins/kits/Popover/popover'
 import { tooltip } from '../../plugins/kits/tooltip/tooltip'
@@ -165,7 +166,7 @@ export const SelectInput: KitComponent<{
           </Piv>
         </Piv>
         <Piv class="SelectInput-options" is={popoverPlugins.body}>
-          <Show when={props.message}>{message => <Piv class="SelectInput-message">{message()}</Piv>}</Show>
+          <Piv if={Boolean(val(props.message))} class="SelectInput-message">{props.message}</Piv>
           <Piv class="SelectInput-list" id={optionsId} htmlProps={{ role: 'listbox' }}>
             <For each={props.options}>
               {(option, index) => (
@@ -188,10 +189,11 @@ export const SelectInput: KitComponent<{
           </Piv>
           <Show when={props.pagination}>
             {pagination => (
-              <Show
-                when={pagination().hideOnSinglePage === false || val(pagination().total) > val(pagination().pageSize)}
+              <Group
+                label="候选分页"
+                if={pagination().hideOnSinglePage === false || val(pagination().total) > val(pagination().pageSize)}
               >
-                <Flow $gap="0.5rem" htmlProps={{ 'role': 'group', 'aria-label': '候选分页' }}>
+                <Flow $gap="0.5rem">
                   <Button
                     small
                     plain
@@ -222,7 +224,7 @@ export const SelectInput: KitComponent<{
                     下一页
                   </Button>
                 </Flow>
-              </Show>
+              </Group>
             )}
           </Show>
         </Piv>

@@ -31,6 +31,7 @@ export { collectPluginDeclarations } from './tools/propsDeclaration/plugins'
 export * from './Piv/plugin/structure'
 export * from './Piv/Piv'
 export * from './Piv/type'
+export { Group, type GroupProps } from './kits/Group/Group'
 export {
   ComponentIdentityMarker,
   type ComponentIdentityMarkerProps,
