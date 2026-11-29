@@ -4,7 +4,7 @@
  */
 import { Button, Card, Article } from '@/components'
 import { source, createState, val } from '@/foundation'
-import { useDocumentTitle } from './useDocumentTitle'
+import { useDocumentTitle } from './hook'
 
 export function UseDocumentTitleExample() {
   const titles = ['UIKit Examples', 'Button Preview', 'Hook Preview']

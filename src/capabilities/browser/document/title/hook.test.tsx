@@ -10,7 +10,7 @@ import { state, createState, val, type State } from "@/foundation"
  */
 // @vitest-environment jsdom
 import { describe, expect, test } from 'vitest'
-import { useDocumentTitle } from './useDocumentTitle'
+import { useDocumentTitle } from './hook'
 
 describe('useDocumentTitle', () => {
   test('标题跟随 State 派生来源变化，空标题不覆盖当前标题', () => {

@@ -31,7 +31,7 @@ Style System 的样式名称、语义主体与 CSS 实现位置见 [Style System
 
 # Capabilities 的领域与适配
 
-IndexedDB 的存储能力归 [IndexedDB](src/capabilities/IndexedDB/createIndexedDBStore.ts)。核心只依赖浏览器与 JavaScript，负责异步按键读写，连接、事务和原生键范围均在内部处理。如果某个调用方需要把存储接入 Solid 状态或作用域，适配 Hook 与核心放在同一领域，由适配层依赖核心。调用其他 Hook 的入口也属于适配层，因为它承接了被调用 Hook 的框架约束。
+IndexedDB 的存储能力归 [IndexedDB](src/capabilities/browser/indexedDB/store.ts)。核心只依赖浏览器与 JavaScript，负责异步按键读写，连接、事务和原生键范围均在内部处理。如果某个调用方需要把存储接入 Solid 状态或作用域，适配 Hook 与核心放在同一领域，由适配层依赖核心。调用其他 Hook 的入口也属于适配层，因为它承接了被调用 Hook 的框架约束。
 
 [Stat](src/components/kits/Stat/Stat.tsx) 负责测量与保留组件高度。启用高度记忆时，Stat 用稳定位置键和当前宽度选择记录，协调异步读写与本次测量，并直接调用 IndexedDB 工具。调用方通过组件 Props 表达位置和内容是否就绪。
 

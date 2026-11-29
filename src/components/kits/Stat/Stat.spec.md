@@ -20,4 +20,4 @@ Stat 承载会异步到达或动态变化的界面信息。它为这些信息保
 </Stat>
 ```
 
-Stat 决定记住什么高度以及何时使用它。持久存储由 [IndexedDB](../../../capabilities/IndexedDB/SPEC.md) 提供。
+Stat 决定记住什么高度以及何时使用它。持久存储由 [IndexedDB](../../../capabilities/browser/indexedDB/SPEC.md) 提供。

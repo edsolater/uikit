@@ -12,7 +12,7 @@ import { StableCell } from './StableCell'
 import { Piv } from '../../Piv/Piv'
 import { createStableCellMemory } from './stableCellMemory'
 import { getElementSizeMemory } from '@/capabilities/sizeMemory/sizeMemory'
-import { createIndexedDBStore } from '@/capabilities/IndexedDB/createIndexedDBStore'
+import { createIndexedDBStore } from '@/capabilities/browser/indexedDB/store'
 import '@/css/all-base.css'
 
 /** 当前测试的挂载宿主。 */

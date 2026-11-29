@@ -1,6 +1,6 @@
 /** 验证尺寸实测优先于迟到历史，并写入持久存储。 */
 import { expect, test } from 'vitest'
-import { createIndexedDBStore } from '../IndexedDB/createIndexedDBStore'
+import { createIndexedDBStore } from '@/capabilities/browser/indexedDB/store'
 import { getElementSizeMemory } from './sizeMemory'
 
 test('迟到历史不覆盖本次实测，尺寸写入 IndexedDB', async () => {

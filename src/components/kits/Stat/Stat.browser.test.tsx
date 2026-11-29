@@ -2,7 +2,7 @@
 import { expect, test } from 'vitest'
 import { createState, render, val } from '@/foundation'
 import { cssRoot } from '@/style-system'
-import { createIndexedDBStore } from '@/capabilities/IndexedDB/createIndexedDBStore'
+import { createIndexedDBStore } from '@/capabilities/browser/indexedDB/store'
 import { Stat } from './Stat'
 
 test('Stat 无持久化位置时不等待 ready，记住高度峰值并随 fitContent 收放', async () => {

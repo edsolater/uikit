@@ -20,7 +20,11 @@
 - `naming.md`：hooks 与 primitive 的命名约定，重点是领域词怎么写。
 - `writing.md`：hooks 代码文件的写法约定，重点是职责注释、出口注释和同步要求。
 - `index.ts`：稳定 hook 出口汇总。
-- `IndexedDB/`：异步键值存储。核心封装浏览器读写，若需要 Solid Hook，由同领域适配核心。
+- `browser/document/`：标题、可见状态、焦点和文档工具注册；每项能力以 `hook.ts` 接入 Foundation。
+- `browser/window/animation-frame/`：浏览器帧调度。
+- `browser/element/attribute-marker/`：元素属性标记。
+- `browser/dom/registration/`：全局 DOM 节点注册与复用。
+- `browser/indexedDB/`：异步键值存储。普通对象核心封装浏览器读写，不强制使用 Hook。
 - `sizeMemory/`：按稳定作用域和身份记忆测量尺寸，内存优先并保存到 IndexedDB。
 - `snapshots.ts`：使用 State 的树形快照读取工具。
 - `value-state/`：ValueState 领域的一组状态型 hooks。

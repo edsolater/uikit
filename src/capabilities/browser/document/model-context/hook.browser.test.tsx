@@ -8,7 +8,7 @@
 import { flush } from 'solid-js'
 import { afterEach, expect, test } from 'vitest'
 import { createContext, createState, render, useContext, val } from '@/foundation'
-import { useWebMCP, type WebMCPTool } from './useWebMCP'
+import { useWebMCP, type WebMCPTool } from './hook'
 
 let dispose: (() => void) | undefined
 

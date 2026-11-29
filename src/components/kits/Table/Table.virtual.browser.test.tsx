@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test } from 'vitest'
 import { cssRoot } from '@/style-system'
 import '@/css/all-base.css'
 import { createState, flush, render, val } from '@/foundation'
-import { createIndexedDBStore } from '@/capabilities/IndexedDB/createIndexedDBStore'
+import { createIndexedDBStore } from '@/capabilities/browser/indexedDB/store'
 import { Table } from './Table'
 
 let dispose: (() => void) | undefined

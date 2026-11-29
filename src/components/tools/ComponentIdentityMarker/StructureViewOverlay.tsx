@@ -14,7 +14,7 @@ import {
   val,
   For,
 } from '@/foundation'
-import { useBrowserAnimationFrame } from '@/capabilities/useBrowserAnimationFrame'
+import { useBrowserAnimationFrame } from '@/capabilities/browser/window/animation-frame/hook'
 import { Piv } from '../../Piv/Piv'
 import {
   componentBoundaries,

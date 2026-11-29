@@ -3,8 +3,8 @@
  * 它只处理 light / dark / system 三态切换，不负责具体控件展示。
  */
 import { createEffect, onCleanup, onMount, createState } from '@/foundation'
-import { createElementAttributeMarker } from './createElementAttributeMarker'
-import { useDOMRegisterer } from './useDOMRegisterer'
+import { createElementAttributeMarker } from '@/capabilities/browser/element/attribute-marker/create'
+import { useDOMRegisterer } from '@/capabilities/browser/dom/registration/hook'
 
 export type UIThemeMode = 'light' | 'dark' | 'system'
 

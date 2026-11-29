@@ -5,7 +5,7 @@
  *
  * 同一作用域在多个使用位置共享内存和持久记录。
  */
-import { createIndexedDBStore } from '../IndexedDB/createIndexedDBStore'
+import { createIndexedDBStore } from '@/capabilities/browser/indexedDB/store'
 
 /** 稳定尺寸身份到像素值的映射。 */
 type Sizes = Record<string, number>
