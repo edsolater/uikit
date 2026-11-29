@@ -7,6 +7,7 @@
  */
 export * from './browser/document/title/hook' // Document 领域的浏览器标题同步 hook
 export * from './browser/document/visibility/hook' // Document 领域的 Page Visibility 状态
+export * from './browser/document/visibility/core' // 非组件消费者共用原生文档可见性
 export * from './browser/document/focus/hook' // Document 领域的浏览器焦点状态
 export * from './value-state/collection' // ValueState 领域的数据集合管理 hook
 export * from './value-state/count' // ValueState 领域的计数状态 hook

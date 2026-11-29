@@ -25,6 +25,11 @@
       "default": "./dist/index.js"
     },
     "./css/*": "./dist/css/*",
+    "./browser/document/visibility": {
+      "types": "./dist/capabilities/browser/document/visibility/core.d.ts",
+      "import": "./dist/capabilities/browser/document/visibility/core.js",
+      "default": "./dist/capabilities/browser/document/visibility/core.js"
+    },
     "./style-system": {
       "types": "./dist/style-system/index.d.ts",
       "import": "./dist/style-system/index.js",
