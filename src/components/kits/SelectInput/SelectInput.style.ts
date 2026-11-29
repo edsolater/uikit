@@ -19,6 +19,7 @@ import {
   oklch,
   createNewTokenGenerator,
   stateCondition,
+  token,
 } from '@/style-system'
 import { joinTokens } from '@/style-system/pieces/token-factory/list'
 
@@ -76,12 +77,20 @@ rules(['@layer uikit', '.SelectInput-tag'], {
 })
 // 候选列表与选中状态
 rules(['@layer uikit', '.SelectInput-options'], {
+  'display': token('none', { name: 'select-input-popup-display', state: [[stateCondition('&:popover-open'), 'flex']] }),
+  'flex-direction': 'column',
   'max-height': '50vh',
   'max-width': 'min(48rem, 90vw)',
-  'overflow': 'auto',
+  'overflow': 'hidden',
+  'border': '1px solid',
+  'border-color': colorMix([contentColorTheme, 0.18], 'transparent'),
   'border-radius': baseRadius,
   'background-color': oklch({ base: surfaceColorTheme, alpha: 1 }),
   'color': contentColorTheme,
+})
+rules(['@layer uikit', '.SelectInput-list'], {
+  'min-height': 0,
+  'overflow': 'auto',
 })
 const selectInputOptionAddress = ['@layer uikit', '.SelectInput-option']
 const selectInputOptionToken = createNewTokenGenerator({

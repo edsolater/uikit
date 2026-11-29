@@ -15,6 +15,9 @@ import {
   type SelectInputOption,
 } from './SelectInput.prop'
 import { Piv } from '../../Piv/Piv'
+import { Button } from '../Button/Button'
+import { Flow } from '../Flow/Flow'
+import { Text } from '../Text/Text'
 import { createPopoverPlugins } from '../../plugins/kits/Popover/popover'
 import { tooltip } from '../../plugins/kits/tooltip/tooltip'
 import { createFormFieldId, useFormFieldId } from '../FormField/FormField'
@@ -43,32 +46,31 @@ export const SelectInput: KitComponent<{
     // 查询结果变化后，所有交互与无障碍声明共用当前仍存在的活动项。
     const currentOptionIndex = srcResolveOptionIndex(props.options, activeOptionIndex)
     let inputElement: HTMLInputElement
-    const { plugins: popoverPlugins, controller: popoverController } =
-      createPopoverPlugins({
-        trigger: { triggerAction: false },
-        body: {
-          $anchorPosition: 'bottom',
-          $anchorGap: 'sm',
-          autoFocus: false,
-          onToggle: ({ open }) => {
-            if (!open) {
-              isEditing.set(false)
-              props.onClose?.()
-            }
-          },
+    const { plugins: popoverPlugins, controller: popoverController } = createPopoverPlugins({
+      trigger: { triggerAction: false },
+      body: {
+        $anchorPosition: 'bottom',
+        $anchorGap: 'sm',
+        autoFocus: false,
+        onToggle: ({ open }) => {
+          if (!open) {
+            isEditing.set(false)
+            props.onClose?.()
+          }
         },
-      })
+      },
+    })
     /**
      * 展开候选时请求完整列表。
      */
     const openOptions = () => {
       if (!val(popoverController.isOpen)) {
         activeOptionIndex.set(0)
-        props.onQuery('')
+        if (props.searchable !== false) props.onQuery?.('')
         popoverController.showPopover()
       }
     }
-    const displayValue = source(isEditing, editing => editing ? searchText : props.value)
+    const displayValue = source(isEditing, editing => (editing ? searchText : props.value))
     const activeDescendant = state(() => {
       if (!val(popoverController.isOpen)) return undefined
       const index = val(currentOptionIndex)
@@ -104,96 +106,125 @@ export const SelectInput: KitComponent<{
             }}
             htmlProps={{
               'value': displayValue,
+              'readOnly': props.searchable === false,
               'role': 'combobox',
-              'aria-autocomplete': 'list',
+              'aria-autocomplete': props.searchable === false ? 'none' : 'list',
               'aria-controls': optionsId,
               'aria-expanded': val(popoverController.isOpen) ? 'true' : 'false',
               'aria-activedescendant': activeDescendant,
             }}
             on={{
               input: ({ element }) => {
+                if (props.searchable === false) return
                 const value = (element as HTMLInputElement).value
                 searchText.set(value)
                 isEditing.set(true)
                 activeOptionIndex.set(0)
-                props.onQuery(value)
-                if (!val(popoverController.isOpen))
-                  popoverController.showPopover()
+                props.onQuery?.(value)
+                if (!val(popoverController.isOpen)) popoverController.showPopover()
               },
-              keydown: ({ event }) => {
-                const key = event.key,
-                  options = val(props.options),
-                  currentIndex = val(currentOptionIndex)
-                if (key === 'ArrowDown') {
-                  event.preventDefault()
-                  if (!val(popoverController.isOpen)) openOptions()
-                  else if (currentIndex !== undefined)
-                    activeOptionIndex.set(
-                      Math.min(currentIndex + 1, options.length - 1),
-                    )
-                }
-                if (key === 'ArrowUp') {
-                  event.preventDefault()
-                  if (currentIndex !== undefined)
-                    activeOptionIndex.set(Math.max(currentIndex - 1, 0))
-                }
-                if (
-                  key === 'Enter' &&
-                  val(popoverController.isOpen) &&
-                  currentIndex !== undefined
-                ) {
-                  event.preventDefault()
-                  selectOption(options[currentIndex]!)
-                }
-                if (key === 'Escape') {
-                  isEditing.set(false)
-                  popoverController.hidePopover()
-                }
+              keydown: {
+                passive: false,
+                callback: ({ event }) => {
+                  const key = event.key,
+                    options = val(props.options),
+                    currentIndex = val(currentOptionIndex)
+                  if (key === 'ArrowDown') {
+                    event.preventDefault()
+                    if (!val(popoverController.isOpen)) openOptions()
+                    else if (currentIndex !== undefined)
+                      activeOptionIndex.set(Math.min(currentIndex + 1, options.length - 1))
+                  }
+                  if (key === 'ArrowUp') {
+                    event.preventDefault()
+                    if (currentIndex !== undefined) activeOptionIndex.set(Math.max(currentIndex - 1, 0))
+                  }
+                  if (key === 'Enter' && val(popoverController.isOpen) && currentIndex !== undefined) {
+                    event.preventDefault()
+                    selectOption(options[currentIndex]!)
+                  }
+                  if (key === 'Escape') {
+                    isEditing.set(false)
+                    popoverController.hidePopover()
+                  }
+                },
               },
             }}
           />
           <Show when={!val(isEditing)}>
             <For each={val(props.tags)?.slice(0, 3)}>
               {tag => (
-                <Piv
-                  as="span"
-                  class="SelectInput-tag"
-                  is={tooltip({ content: tag.tooltip })}
-                >
+                <Piv as="span" class="SelectInput-tag" is={tooltip({ content: tag.tooltip })}>
                   {tag.label}
                 </Piv>
               )}
             </For>
           </Show>
+          <Piv as="span" htmlProps={{ 'aria-hidden': 'true' }}>
+            ▾
+          </Piv>
         </Piv>
-        <Piv
-          class="SelectInput-options"
-          is={popoverPlugins.body}
-          id={optionsId}
-          htmlProps={{ role: 'listbox' }}
-        >
-          <Show when={props.message}>
-            {message => <Piv class="SelectInput-message">{message()}</Piv>}
-          </Show>
-          <For each={props.options}>
-            {(option, index) => (
-              <Piv
-                as="button"
-                class="SelectInput-option"
-                id={`${optionsId}-${index()}`}
-                htmlProps={{
-                  'type': 'button',
-                  'role': 'option',
-                  'aria-selected':
-                    index() === val(currentOptionIndex) ? 'true' : 'false',
-                  'title': option.detail,
-                }}
-                on={{ click: () => selectOption(option) }}
+        <Piv class="SelectInput-options" is={popoverPlugins.body}>
+          <Show when={props.message}>{message => <Piv class="SelectInput-message">{message()}</Piv>}</Show>
+          <Piv class="SelectInput-list" id={optionsId} htmlProps={{ role: 'listbox' }}>
+            <For each={props.options}>
+              {(option, index) => (
+                <Piv
+                  as="button"
+                  class="SelectInput-option"
+                  id={`${optionsId}-${index()}`}
+                  htmlProps={{
+                    'type': 'button',
+                    'role': 'option',
+                    'aria-selected': index() === val(currentOptionIndex) ? 'true' : 'false',
+                    'title': option.detail,
+                  }}
+                  on={{ click: () => selectOption(option) }}
+                >
+                  {option.label}
+                </Piv>
+              )}
+            </For>
+          </Piv>
+          <Show when={props.pagination}>
+            {pagination => (
+              <Show
+                when={pagination().hideOnSinglePage === false || val(pagination().total) > val(pagination().pageSize)}
               >
-                {option.label}
-              </Piv>
+                <Flow $gap="0.5rem" htmlProps={{ 'role': 'group', 'aria-label': '候选分页' }}>
+                  <Button
+                    small
+                    plain
+                    htmlProps={{ type: 'button' }}
+                    disabled={val(pagination().page) <= 1}
+                    onClick={() => {
+                      activeOptionIndex.set(0)
+                      pagination().onPageChange(val(pagination().page) - 1)
+                      inputElement.focus()
+                    }}
+                  >
+                    上一页
+                  </Button>
+                  <Text
+                    small
+                  >{`${val(pagination().page)} / ${Math.max(1, Math.ceil(val(pagination().total) / val(pagination().pageSize)))} · 共 ${val(pagination().total)} 项`}</Text>
+                  <Button
+                    small
+                    plain
+                    htmlProps={{ type: 'button' }}
+                    disabled={val(pagination().page) * val(pagination().pageSize) >= val(pagination().total)}
+                    onClick={() => {
+                      activeOptionIndex.set(0)
+                      pagination().onPageChange(val(pagination().page) + 1)
+                      inputElement.focus()
+                    }}
+                  >
+                    下一页
+                  </Button>
+                </Flow>
+              </Show>
             )}
-          </For>
+          </Show>
         </Piv>
       </>
     )
@@ -201,7 +232,6 @@ export const SelectInput: KitComponent<{
 )
 
 /** 跟随候选列表收束活动位置，空列表没有活动项。 */
-const srcResolveOptionIndex = src(
-  (options: readonly SelectInputOption[], activeIndex: number) =>
-    options.length > 0 ? Math.min(activeIndex, options.length - 1) : undefined,
+const srcResolveOptionIndex = src((options: readonly SelectInputOption[], activeIndex: number) =>
+  options.length > 0 ? Math.min(activeIndex, options.length - 1) : undefined,
 )

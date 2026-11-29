@@ -47,19 +47,11 @@ test('点击展开、键盘选择和取消草稿，并限制标签数量', async
     expect(label.htmlFor).toBe(input.id)
     expect(host.querySelectorAll('.SelectInput-tag')).toHaveLength(3)
     await userEvent.hover(host.querySelector('.SelectInput-tag')!)
-    await expect
-      .poll(() => host.querySelector('[role=tooltip]')?.textContent)
-      .toBe('归属条件0')
-    expect(host.querySelector('[role=tooltip] strong')?.textContent).toBe(
-      '归属',
-    )
+    await expect.poll(() => host.querySelector('[role=tooltip]')?.textContent).toBe('归属条件0')
+    expect(host.querySelector('[role=tooltip] strong')?.textContent).toBe('归属')
     expect(host.querySelector('[role=tooltip] span')?.textContent).toBe('条件0')
     await userEvent.click(host.querySelector('.SelectInput-tag')!)
-    await expect
-      .poll(() =>
-        host.querySelector('[role=listbox]')!.matches(':popover-open'),
-      )
-      .toBe(true)
+    await expect.poll(() => host.querySelector('.SelectInput-options')!.matches(':popover-open')).toBe(true)
     expect(document.activeElement).toBe(input)
     expect(queries).toEqual([''])
     await userEvent.keyboard('{ArrowDown}{Enter}')
@@ -88,43 +80,23 @@ test('候选缩短后活动项仍指向现有选项，Enter选择同一项，空
     { value: 'three', label: '三' },
   ])
   const selected = vi.fn()
-  const dispose = render(
-    () => (
-      <SelectInput
-        value=""
-        options={options}
-        onQuery={() => {}}
-        onSelect={selected}
-      />
-    ),
-    host,
-  )
+  const dispose = render(() => <SelectInput value="" options={options} onQuery={() => {}} onSelect={selected} />, host)
   try {
     const input = host.querySelector<HTMLInputElement>('input')!
     await userEvent.click(input)
-    await expect
-      .poll(() =>
-        host.querySelector('[role=listbox]')!.matches(':popover-open'),
-      )
-      .toBe(true)
-    expect(document.getElementById(input.getAttribute('aria-controls')!)).toBe(
-      host.querySelector('[role=listbox]'),
-    )
+    await expect.poll(() => host.querySelector('.SelectInput-options')!.matches(':popover-open')).toBe(true)
+    expect(document.getElementById(input.getAttribute('aria-controls')!)).toBe(host.querySelector('[role=listbox]'))
     await userEvent.keyboard('{ArrowDown}{ArrowDown}')
-    expect(input.getAttribute('aria-activedescendant')).toBe(
-      host.querySelectorAll('[role=option]')[2]!.id,
+    expect(input.getAttribute('aria-activedescendant')).toBe(host.querySelectorAll('[role=option]')[2]!.id)
+    expect(document.getElementById(input.getAttribute('aria-activedescendant')!)).toBe(
+      host.querySelectorAll('[role=option]')[2],
     )
-    expect(
-      document.getElementById(input.getAttribute('aria-activedescendant')!),
-    ).toBe(host.querySelectorAll('[role=option]')[2])
     const remaining = { value: 'only', label: '仅剩' }
     options.set([remaining])
     flush()
     const current = host.querySelector('[role=option]')!
     expect(input.getAttribute('aria-activedescendant')).toBe(current.id)
-    expect(
-      document.getElementById(input.getAttribute('aria-activedescendant')!),
-    ).toBe(current)
+    expect(document.getElementById(input.getAttribute('aria-activedescendant')!)).toBe(current)
     expect(current.getAttribute('aria-selected')).toBe('true')
     await userEvent.keyboard('{Enter}')
     expect(selected).toHaveBeenCalledExactlyOnceWith(remaining)
@@ -135,5 +107,85 @@ test('候选缩短后活动项仍指向现有选项，Enter选择同一项，空
     dispose()
     host.remove()
     style.remove()
+  }
+})
+
+test('弹层内部翻页保持打开，只读不查询且分页不提交表单，单页可隐藏或显式显示', async () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  const page = createState(1),
+    total = createState(3),
+    hide = createState(true)
+  const options = createState([{ value: 'a', label: '甲' }])
+  const selected = vi.fn(),
+    query = vi.fn(),
+    submitted = vi.fn()
+  const dispose = render(
+    () => (
+      <form
+        onSubmit={event => {
+          event.preventDefault()
+          submitted()
+        }}
+      >
+        <SelectInput
+          value="当前选择"
+          searchable={false}
+          options={options}
+          onQuery={query}
+          onSelect={selected}
+          pagination={{
+            page,
+            pageSize: 1,
+            total,
+            hideOnSinglePage: val(hide),
+            onPageChange: next => {
+              page.set(next)
+              options.set([])
+            },
+          }}
+        />
+      </form>
+    ),
+    host,
+  )
+  try {
+    const input = host.querySelector('input')!
+    await userEvent.click(input)
+    expect(input.readOnly).toBe(true)
+    await userEvent.keyboard('x')
+    expect(query).not.toHaveBeenCalled()
+    expect(input.value).toBe('当前选择')
+    const popup = host.querySelector('.SelectInput-options')!
+    const pager = host.querySelector('[aria-label="候选分页"]')!
+    expect(popup.contains(pager)).toBe(true)
+    expect(host.querySelector('[role=listbox]')!.contains(pager)).toBe(false)
+    await userEvent.click(pager.querySelectorAll('button')[1]!)
+    expect(submitted).not.toHaveBeenCalled()
+    expect(val(page)).toBe(2)
+    expect(popup.matches(':popover-open')).toBe(true)
+    expect(host.querySelectorAll('[role=option]')).toHaveLength(0)
+    expect(input.hasAttribute('aria-activedescendant')).toBe(false)
+    options.set([{ value: 'b', label: '乙' }])
+    flush()
+    expect(host.querySelectorAll('[role=option]')).toHaveLength(1)
+    expect(input.getAttribute('aria-activedescendant')).toBe(host.querySelector('[role=option]')!.id)
+    expect(document.activeElement).toBe(input)
+    expect(popup.matches(':popover-open')).toBe(true)
+    await userEvent.keyboard('{ArrowDown}{Enter}')
+    expect(selected).toHaveBeenCalledExactlyOnceWith({ value: 'b', label: '乙' })
+    expect(submitted).not.toHaveBeenCalled()
+    await expect.poll(() => popup.matches(':popover-open')).toBe(false)
+    page.set(1)
+    total.set(1)
+    flush()
+    expect(host.querySelector('[aria-label="候选分页"]')).toBeNull()
+    hide.set(false)
+    flush()
+    const singlePage = host.querySelector('[aria-label="候选分页"]')!
+    expect(singlePage).not.toBeNull()
+    expect([...singlePage.querySelectorAll('button')].every(button => button.disabled)).toBe(true)
+  } finally {
+    dispose()
+    host.remove()
   }
 })

@@ -5,12 +5,7 @@
  *
  * 让公开契约独立于渲染实现，相关字段和控制声明在同一处维护。
  */
-import {
-  kitPropDefinition,
-  type KitProps,
-  type KitPropDefinition,
-  type KitController,
-} from '../../tools/kit'
+import { kitPropDefinition, type KitProps, type KitPropDefinition, type KitController } from '../../tools/kit'
 import type { Source } from '@/foundation'
 import type { TooltipOptions } from '../../plugins/kits/tooltip/tooltip'
 /** 组件统一身份，供创建声明和样式关联引用。 */
@@ -29,6 +24,16 @@ export type SelectInputTag = {
   tooltip: TooltipOptions['content']
 }
 
+/** 调用方持有当前页和总体数量；选择器只负责弹层内的翻页交互。 */
+export type SelectInputPagination = {
+  page: Source<number>
+  pageSize: Source<number>
+  total: Source<number>
+  onPageChange: (page: number) => void
+  /** 默认单页隐藏；显式 false 时保留页码及禁用的翻页按钮。 */
+  hideOnSinglePage?: boolean
+}
+
 /** SelectInput 的公共声明与自有业务输入。 */
 export type SelectInputProps = KitProps<{
   controller: SelectInputController
@@ -38,7 +43,11 @@ export type SelectInputProps = KitProps<{
   /** 已选值的附加说明，最多显示前三项。 */
   tags?: Source<SelectInputTag[] | undefined>
   message?: Source<string | undefined>
-  onQuery: (query: string) => void
+  /** 默认可输入搜索；false 时仅选择，不展示无效的搜索入口。 */
+  searchable?: boolean
+  pagination?: SelectInputPagination
+  /** 可搜索时交付查询；只读选择模式不调用。 */
+  onQuery?: (query: string) => void
   onSelect: (option: SelectInputOption) => void
   onClose?: () => void
 }
@@ -49,15 +58,15 @@ const selectInputOwnPropDefinition = {
   options: 'source',
   tags: 'source',
   message: 'source',
+  searchable: 'tracked-value',
+  pagination: 'only-through-prop',
   onQuery: 'only-through-prop',
   onSelect: 'only-through-prop',
   onClose: 'only-through-prop',
 } as const
 
 /** 自有读取方式与完整公共协议共同组成字段声明。 */
-export type SelectInputPropDefinition = KitPropDefinition<
-  typeof selectInputOwnPropDefinition
->
+export type SelectInputPropDefinition = KitPropDefinition<typeof selectInputOwnPropDefinition>
 
 /** SelectInput 的完整运行时字段协议。 */
 export const selectInputPropDefinition: SelectInputPropDefinition = {

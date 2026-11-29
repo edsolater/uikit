@@ -246,6 +246,7 @@ export type {
 export { SelectInput } from './kits/SelectInput/SelectInput'
 export type {
   SelectInputOption,
+  SelectInputPagination,
   SelectInputTag,
   SelectInputProps,
   SelectInputController,

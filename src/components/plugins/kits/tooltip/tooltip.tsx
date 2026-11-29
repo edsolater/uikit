@@ -19,8 +19,9 @@ import {
   createComponent,
   createEffect,
   check,
+  children,
   onCleanup,
-  Show,
+  untrack,
   state,
   withDefault,
   val,
@@ -29,6 +30,7 @@ import { createInactivePlugin } from '../../tools/createInactivePlugin'
 import { createPivStructure } from '../../../Piv/plugin/structure'
 import { Piv } from '../../../Piv/Piv'
 import type { PivProps } from '../../../Piv/Piv'
+import { toJSX } from '../../../tools/toJSX'
 import {
   createPopoverPlugins,
   type PopoverBodyOptions,
@@ -67,12 +69,20 @@ const tooltipIdGenerator = new IdGenerator('uikit-tooltip')
  * <Show when={hasContent}>补充说明</Show>
  */
 export function hasTooltipContent(source: TooltipOptions['content']) {
-  return check(source, content => (
-    content !== undefined &&
-    content !== null &&
-    !isBoolean(content) &&
-    content !== ''
+  return resolveTooltipContent(source).hasContent
+}
+
+/**
+ * 将内容来源解析成实际渲染结果及是否非空的来源。
+ * 子内容只解析一次，判空与浮层共用该结果，不另行构造模板。
+ */
+function resolveTooltipContent(source: TooltipOptions['content']) {
+  const resolved = children(() => toJSX(source))
+  const content = state(() => resolved())
+  const hasContent = check(content, value => (Array.isArray(value) ? value : [value]).some(item =>
+    item !== undefined && item !== null && !isBoolean(item) && item !== '',
   ))
+  return { content, hasContent }
 }
 
 /** 转交同一次显隐的结果和动作报告，保留底层异常。 */
@@ -111,8 +121,7 @@ export const tooltip = createInactivePlugin<TooltipOptions, TooltipController>({
     domProxy,
   }): TooltipController {
     const tooltipId = `uikit-tooltip-${tooltipIdGenerator.genID()}`
-    const content = state(() => options.content)
-    const hasContent = hasTooltipContent(content)
+    const { content, hasContent } = resolveTooltipContent(state(() => options.content))
     const { plugins, controller } = createPopoverPlugins({
       trigger: { triggerAction: false },
       body: {
@@ -163,6 +172,8 @@ export const tooltip = createInactivePlugin<TooltipOptions, TooltipController>({
       cancelClose()
       opening?.abort()
       opening = undefined
+      // 首次为空时正文尚未创建，不等待一个不存在的 DOM 配对。
+      if (!untrack(() => val(hasContent) || val(controller.isOpen))) return context.reportSuccess(false)
       return forwardPopoverAction(controller.hidePopover(), context)
     })
     onCleanup(cancelClose)
@@ -173,9 +184,10 @@ export const tooltip = createInactivePlugin<TooltipOptions, TooltipController>({
         if (!present) dismiss()
       },
     )
-    // 一次构建同一正文节点，内容清空只移出 document，恢复时仍使用原配对。
+    // 首次非空才创建正文 DOM；清空只移出 document，恢复时仍使用原配对。
     const body = createComponent<PivProps>(Piv, {
       is: plugins.body,
+      if: hasContent,
       id: tooltipId,
       class: 'Tooltip',
       htmlProps: { role: 'tooltip' },
@@ -183,10 +195,10 @@ export const tooltip = createInactivePlugin<TooltipOptions, TooltipController>({
       children: content,
     })
     const { insertAfter } = createPivStructure(domProxy)
-    insertAfter(<Show when={hasContent}>{body}</Show>)
+    insertAfter(body)
     addProps({
       is: plugins.trigger,
-      htmlProps: { 'aria-describedby': tooltipId },
+      htmlProps: { 'aria-describedby': state(hasContent, present => present ? tooltipId : undefined) },
       on: {
         pointerenter: enter,
         pointerleave: leave,

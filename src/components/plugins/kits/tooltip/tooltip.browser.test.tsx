@@ -1,7 +1,7 @@
 /** 真实宿主复用、Source更新、实例隔离与附属结构退出。 */
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { createState, render, val, type JSXElement } from '@/foundation'
+import { createState, render, Show, val, type JSXElement } from '@/foundation'
 import { cssRoot } from '@/style-system'
 import { Piv } from '../../../Piv/Piv'
 import { tooltip, type TooltipController } from './tooltip'
@@ -28,6 +28,60 @@ afterEach(() => {
   dispose?.()
   host.remove()
   style.remove()
+})
+
+test('空Show不创建正文，初空显隐任务完成，恢复时同一正文且模板只构造一次', async () => {
+  const visible = createState(false)
+  const created = vi.fn()
+  const Content = () => { created(); return <span>动态说明</span> }
+  let controller!: TooltipController
+  const elements = vi.spyOn(document, 'createElement')
+  try {
+    dispose = render(() => {
+      const result = tooltip({ content: <Show when={val(visible)}><Content /></Show> })
+      controller = result.controller
+      return <Piv as="button" is={result.plugin}>宿主</Piv>
+    }, host)
+    const trigger = host.querySelector('button')!
+    expect(host.querySelector('[role=tooltip]')).toBeNull()
+    expect(elements.mock.results.some(result => result.value?.getAttribute('role') === 'tooltip')).toBe(false)
+    expect(trigger.hasAttribute('aria-describedby')).toBe(false)
+    expect(await controller.showPopover().result).toBeUndefined()
+    expect(await controller.hidePopover().result).toBeUndefined()
+    expect(created).not.toHaveBeenCalled()
+    visible.set(true)
+    await expect.poll(() => host.querySelector('[role=tooltip]')?.textContent).toBe('动态说明')
+    const body = host.querySelector<HTMLElement>('[role=tooltip]')!
+    expect(created).toHaveBeenCalledTimes(1)
+    expect(trigger.getAttribute('aria-describedby')).toBe(body.id)
+    expect(await controller.showPopover().isSuccess).toBe(true)
+    visible.set(false)
+    await expect.poll(() => host.querySelector('[role=tooltip]')).toBeNull()
+    await expect.poll(controller.isOpen.accessor).toBe(false)
+    expect(trigger.hasAttribute('aria-describedby')).toBe(false)
+    visible.set(true)
+    await expect.poll(() => host.querySelector('[role=tooltip]')).toBe(body)
+    expect(created).toHaveBeenCalledTimes(2)
+    expect(await controller.showPopover().isSuccess).toBe(true)
+    expect(body.matches(':popover-open')).toBe(true)
+  } finally { elements.mockRestore() }
+})
+
+test('空数组及非渲染值不产生提示，数字零与无文字SVG仍是有效内容', async () => {
+  const content = createState<JSXElement>([undefined, null, false, true, '', [[], false]])
+  dispose = render(() => <Piv as="button" is={tooltip({ content })}>宿主</Piv>, host)
+  const trigger = host.querySelector('button')!
+  expect(host.querySelector('[role=tooltip]')).toBeNull()
+  expect(trigger.hasAttribute('aria-describedby')).toBe(false)
+  content.set([null, [false, 0]])
+  await expect.poll(() => host.querySelector('[role=tooltip]')?.textContent).toBe('0')
+  const body = host.querySelector('[role=tooltip]')!
+  content.set([])
+  await expect.poll(() => host.querySelector('[role=tooltip]')).toBeNull()
+  content.set(<svg aria-label="图标"><path d="M0 0h1v1" /></svg>)
+  await expect.poll(() => host.querySelector('[role=tooltip] svg')).not.toBeNull()
+  expect(host.querySelector('[role=tooltip]')).toBe(body)
+  expect(trigger.getAttribute('aria-describedby')).toBe(body.id)
 })
 
 test('非Label宿主保留id与自有描述，模板动态更新且实例互不影响', async () => {
