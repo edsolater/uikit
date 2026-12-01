@@ -9,7 +9,6 @@ import { componentName } from './Page.prop'
 import { rules } from '@/style-system'
 rules(`.${componentName}`, {
   'width': '100%',
-  'box-sizing': 'border-box',
   'max-width': '80rem',
   'margin-inline': 'auto',
   'padding': 'clamp(1rem, 3vw, 2.5rem)',

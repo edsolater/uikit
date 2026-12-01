@@ -57,6 +57,46 @@ function toggleView() {
 }
 
 describe('Text', () => {
+  test('$small 按实例切换相对字号，语气保持独立', () => {
+    expectTypeOf<'small'>().not.toExtend<keyof TextProps>()
+    if (false) {
+      // @ts-expect-error 旧的业务字段不再是 Text 的公开输入。
+      ;<Text small>旧名称</Text>
+    }
+    /** 当前实例的字号开关。 */
+    const small = createState<boolean | undefined>(true)
+    /** 包含两个文字实例的测试容器。 */
+    const host = document.body.appendChild(document.createElement('main'))
+    host.style.fontSize = '20px'
+    dispose = render(() => <>
+      <Text $small={small} tone="warning">可切换</Text>
+      <Text $small tone="muted">独立实例</Text>
+    </>, host)
+    /** 两个文字实例分别持有字号与语气。 */
+    const [first, second] = host.querySelectorAll<HTMLElement>('.Text')
+    expect(getComputedStyle(first!).fontSize).toBe('16px')
+    expect(getComputedStyle(second!).fontSize).toBe('16px')
+    /** 首个实例的语气颜色。 */
+    const firstColor = getComputedStyle(first!).color
+    /** 相邻实例的语气颜色。 */
+    const secondColor = getComputedStyle(second!).color
+    expect(first!.getAttribute('data-tone')).toBe('warning')
+    expect(second!.getAttribute('data-tone')).toBe('muted')
+    small.set(false)
+    flush()
+    expect(getComputedStyle(first!).fontSize).toBe('20px')
+    expect(getComputedStyle(second!).fontSize).toBe('16px')
+    expect(getComputedStyle(first!).color).toBe(firstColor)
+    expect(getComputedStyle(second!).color).toBe(secondColor)
+    small.set(true)
+    flush()
+    expect(getComputedStyle(first!).fontSize).toBe('16px')
+    small.set(undefined)
+    flush()
+    expect(getComputedStyle(first!).fontSize).toBe('20px')
+    expect(getComputedStyle(second!).fontSize).toBe('16px')
+  })
+
   test('已登记的组件样式不输出纯数字 CSS 变量名', () => {
     expect(styleHost.textContent).not.toMatch(/--\d+(?=\s*[:)])/)
   })

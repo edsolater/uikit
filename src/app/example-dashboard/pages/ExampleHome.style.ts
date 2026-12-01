@@ -69,7 +69,6 @@ rules('.example-home-kicker', {
   'text-transform': 'uppercase',
 })
 rules('.example-home-head h1', {
-  'margin': 0,
   'font-size': '40px',
   'line-height': 1,
 })
@@ -88,7 +87,6 @@ rules('.example-link', [
     'align-content': 'end',
     'background': surfaceColorTheme,
     'color': contentColorTheme,
-    'text-decoration': 'none',
   },
   boundary({
     border: [baseBorderWidth, 'solid', boundaryColorTheme],
@@ -136,7 +134,6 @@ rules('.example-link-copy', {
   'padding': copyPadding,
   'text-align': 'end',
 })
-rules('.example-link :is(h2, p)', { margin: 0, color: 'inherit' })
 rules('.example-link h2', {
   'overflow-wrap': 'anywhere',
   'font-size': '17px',

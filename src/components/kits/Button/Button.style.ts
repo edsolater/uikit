@@ -128,7 +128,6 @@ rules(buttonAddress, [
   size({ minHeight: buttonMinHeight }),
 
   contentText({
-    font: 'inherit',
     fontSize: buttonTextSize,
     emphasis: buttonFontWeight,
     leading: 1,

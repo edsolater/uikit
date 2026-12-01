@@ -7,14 +7,7 @@
  */
 import { render } from '@solidjs/web'
 import { flush } from 'solid-js'
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  expectTypeOf,
-  test,
-} from 'vitest'
+import { afterEach, beforeEach, describe, expect, expectTypeOf, test } from 'vitest'
 import { cssRoot } from '@/style-system'
 import { createState, For, Show, val } from '@/foundation'
 import {
@@ -122,10 +115,7 @@ describe('Heading', () => {
               </section>
             )}
           </For>
-          <Heading
-            level={2}
-            style={{ 'margin-block-start': '7px', 'margin-block-end': '9px' }}
-          >
+          <Heading level={2} style={{ 'margin-block-start': '7px', 'margin-block-end': '9px' }}>
             调用方留白
           </Heading>
         </>
@@ -133,11 +123,11 @@ describe('Heading', () => {
       host,
     )
 
-    const headings = [...host.querySelectorAll<HTMLElement>('section .Heading')]
+    const headings = [...host.querySelectorAll<HTMLElement>('section .HeadingRegion')]
     let previousStart = Infinity,
       previousEnd = Infinity
     for (const heading of headings) {
-      const computed = getComputedStyle(heading)
+      const computed = getComputedStyle(heading.querySelector('.Heading')!)
       const start = parseFloat(computed.marginBlockStart),
         end = parseFloat(computed.marginBlockEnd)
       expect(start).toBeGreaterThan(0)
@@ -145,19 +135,12 @@ describe('Heading', () => {
       expect(start).toBeLessThan(previousStart)
       expect(end).toBeLessThan(previousEnd)
       const rect = heading.getBoundingClientRect()
-      expect(
-        rect.top -
-          heading.previousElementSibling!.getBoundingClientRect().bottom,
-      ).toBeGreaterThan(0)
-      expect(
-        heading.nextElementSibling!.getBoundingClientRect().top - rect.bottom,
-      ).toBeGreaterThan(0)
+      expect(rect.top - heading.previousElementSibling!.getBoundingClientRect().bottom).toBeGreaterThan(0)
+      expect(heading.nextElementSibling!.getBoundingClientRect().top - rect.bottom).toBeGreaterThan(0)
       previousStart = start
       previousEnd = end
     }
-    const overridden = getComputedStyle(
-      host.querySelector<HTMLElement>(':scope > .Heading')!,
-    )
+    const overridden = getComputedStyle(host.querySelector<HTMLElement>(':scope > .HeadingRegion > .Heading')!)
     expect(overridden.marginBlockStart).toBe('7px')
     expect(overridden.marginBlockEnd).toBe('9px')
   })
@@ -178,11 +161,7 @@ describe('Heading', () => {
         <>
           <For each={levels}>
             {level => (
-              <Heading
-                level={level}
-                label={level === 2 ? description : undefined}
-                descriptionDisplay={val(display)}
-              >
+              <Heading level={level} label={level === 2 ? description : undefined} descriptionDisplay={val(display)}>
                 {content}
               </Heading>
             )}
@@ -193,24 +172,11 @@ describe('Heading', () => {
       host,
     )
     const headings = [...host.querySelectorAll<HTMLElement>('.Heading')]
-    expect(headings.map(element => element.tagName)).toEqual([
-      'H1',
-      'H2',
-      'H3',
-      'H4',
-    ])
+    expect(headings.map(element => element.tagName)).toEqual(['H1', 'H2', 'H3', 'H4'])
     expect(host.querySelector('.Text')).toBeNull()
-    expect(
-      headings.every(
-        element => getComputedStyle(element).visibility === 'visible',
-      ),
-    ).toBe(true)
-    const before = headings.map(element =>
-      element.getBoundingClientRect().toJSON(),
-    )
-    const control = host.querySelector<HTMLButtonElement>(
-      '.ComponentIdentityMarkerStructureViewTrigger',
-    )!
+    expect(headings.every(element => getComputedStyle(element).visibility === 'visible')).toBe(true)
+    const before = headings.map(element => element.getBoundingClientRect().toJSON())
+    const control = host.querySelector<HTMLButtonElement>('.ComponentIdentityMarkerStructureViewTrigger')!
     control.click()
     flush()
     await expect
@@ -221,70 +187,36 @@ describe('Heading', () => {
           ).length,
       )
       .toBe(0)
-    expect(
-      headings.every(
-        element => getComputedStyle(element).visibility === 'hidden',
-      ),
-    ).toBe(true)
-    expect(
-      headings.map(element => element.getBoundingClientRect().toJSON()),
-    ).toEqual(before)
+    expect(headings.every(element => getComputedStyle(element).visibility === 'hidden')).toBe(true)
+    expect(headings.map(element => element.getBoundingClientRect().toJSON())).toEqual(before)
     description.set('页面标题')
     content.set('更新后的标题')
     flush()
     await expect
-      .poll(() =>
-        [...document.querySelectorAll('.StructureViewOverlay .label')].map(
-          element => element.textContent,
-        ),
-      )
+      .poll(() => [...document.querySelectorAll('.StructureViewOverlay .label')].map(element => element.textContent))
       .toContain('页面标题')
-    expect(
-      headings.every(element => element.textContent === '更新后的标题'),
-    ).toBe(true)
-    await expect
-      .poll(() => headings.every(element => element.id === '更新后的标题'))
-      .toBe(true)
+    expect(headings.every(element => element.textContent === '更新后的标题')).toBe(true)
+    await expect.poll(() => headings.every(element => element.id === '更新后的标题')).toBe(true)
     display.set(false)
     flush()
     await expect
-      .poll(() =>
-        headings.every(element => getComputedStyle(element).opacity === '0'),
-      )
+      .poll(() => headings.every(element => getComputedStyle(element.parentElement!).opacity === '0'))
       .toBe(true)
-    await expect
-      .poll(
-        () => document.querySelectorAll('.StructureViewOverlay .label').length,
-      )
-      .toBe(0)
+    await expect.poll(() => document.querySelectorAll('.StructureViewOverlay .label').length).toBe(0)
     display.set(undefined)
     flush()
-    await expect
-      .poll(
-        () => document.querySelectorAll('.StructureViewOverlay .label').length,
-      )
-      .toBe(1)
+    await expect.poll(() => document.querySelectorAll('.StructureViewOverlay .label').length).toBe(1)
     expect(
-      [...document.querySelectorAll('.StructureViewOverlay .label')].some(
-        element => element.textContent?.startsWith('Text'),
+      [...document.querySelectorAll('.StructureViewOverlay .label')].some(element =>
+        element.textContent?.startsWith('Text'),
       ),
     ).toBe(false)
-    const updated = headings.map(element =>
-      element.getBoundingClientRect().toJSON(),
-    )
+    const updated = headings.map(element => element.getBoundingClientRect().toJSON())
     control.click()
     flush()
     expect([...host.querySelectorAll('.Heading')]).toEqual(headings)
-    expect(
-      headings.every(
-        element => getComputedStyle(element).visibility === 'visible',
-      ),
-    ).toBe(true)
-    expect(
-      headings.map(element => element.getBoundingClientRect().toJSON()),
-    ).toEqual(updated)
-    expect(
-      headings.every(element => element.textContent === '更新后的标题'),
-    ).toBe(true)
+    expect(headings.every(element => getComputedStyle(element).visibility === 'visible')).toBe(true)
+    expect(headings.map(element => element.getBoundingClientRect().toJSON())).toEqual(updated)
+    expect(headings.every(element => element.textContent === '更新后的标题')).toBe(true)
   })
 })

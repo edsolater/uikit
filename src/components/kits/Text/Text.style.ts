@@ -15,6 +15,26 @@ import {
   warnColorTheme,
   colorMix,
 } from '@/style-system'
+import type { StyleConfig } from '../../tools/styleConfig'
+
+/** 文字实例的相对字号配置。 */
+export interface TextStyleConfig {
+  /** 使用父级字号的 80%。 */
+  $small?: boolean
+}
+
+/** 未指定时继承父级字号。 */
+const textFontSize = token('inherit', { name: 'text-font-size' })
+
+/** 仅在开启时覆盖当前实例的字号。 */
+export const textStyleConfig = {
+  /**
+   * 开启时缩小当前实例的字号。
+   */
+  $small: value => {
+    if (value) textFontSize.set('0.8em')
+  },
+} satisfies StyleConfig<TextStyleConfig>
 
 rules(`.${componentName}`, {
   'visibility': token('inherit', {
@@ -37,10 +57,7 @@ rules(`.${componentName}`, {
       [stateCondition('&[data-tone="result"]'), contentColorTheme],
     ],
   }),
-  'font-size': token('inherit', {
-    name: 'text-font-size',
-    state: [[stateCondition('&[data-small="true"]'), '0.8em']],
-  }),
+  'font-size': textFontSize,
   'white-space': 'normal',
   'overflow-wrap': 'anywhere',
 })

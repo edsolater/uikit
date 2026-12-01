@@ -127,7 +127,6 @@ rules(targetAddress, {
   'background': targetBackground,
   'color': targetContentColor,
 })
-rules('.drag-drop-example-target-label', { color: 'inherit' })
 rules('.drag-drop-example-target-result', {
   'max-inline-size': '100%',
   'color': resultColor,
@@ -137,7 +136,6 @@ rules('.drag-drop-example-target-result', {
 })
 rules('.drag-drop-example-result', {
   'min-block-size': '24px',
-  'margin': 0,
   'color': contentColorTheme,
   'font-size': multiply(textSize, 0.75),
 })

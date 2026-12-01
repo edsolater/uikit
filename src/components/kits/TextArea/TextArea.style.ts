@@ -19,15 +19,12 @@ import {
 } from '@/style-system'
 rules(`.${componentName}`, [
   {
-    'box-sizing': 'border-box',
     'width': '100%',
     'min-width': '0',
-    'font': 'inherit',
     'padding': baseSpace,
     'color': contentColorTheme,
     'background': surfaceColorTheme,
     'min-height': '5rem',
-    'resize': 'vertical',
   },
   boundary({
     border: [baseBorderWidth, 'solid', boundaryColorTheme],

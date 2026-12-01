@@ -6,6 +6,7 @@
  * 渲染行为由同名组件实现，样式仍归所属样式文件。
  */
 import type { Source } from '@/foundation'
+import type { TextStyleConfig } from './Text.style'
 
 import {
   kitPropDefinition,
@@ -20,14 +21,13 @@ export const componentName = 'Text'
 /** Text 的公共输入与自有信息；引用接收器由 Kit 统一提供。 */
 export type TextProps = Omit<
   KitProps<{
+    $styleConfig: TextStyleConfig
     controller: TextController
     domTag: 'span' | 'div' | 'p' | 'strong'
   }>,
   'as' | 'children'
 > & {
   children?: Source<string | number | undefined>
-  /** 使用父级字号的80%，保持原文字语气。 */
-  small?: Source<boolean | undefined>
   /** 文字自身的语气，不改变其内容或字段状态。 */
   tone?: Source<'normal' | 'muted' | 'warning' | 'result' | undefined>
 } & (
@@ -45,7 +45,6 @@ const textOwnPropDefinition = {
   p: 'untracked-value',
   emphasis: 'untracked-value',
   tone: 'source',
-  small: 'source',
 } as const
 
 /** 自有读取模式与公共协议共同组成完整字段契约。 */

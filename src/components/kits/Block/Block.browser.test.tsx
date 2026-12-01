@@ -1,5 +1,5 @@
 /**
- * Group 的区域身份与存在条件验证。
+ * Block 的区域身份与存在条件验证。
  *
  * 检查首次延迟、节点复用、用途说明和输入边界的实际结果。
  *
@@ -10,7 +10,7 @@ import { userEvent } from 'vitest/browser'
 import { createState, flush, onCleanup, render } from '@/foundation'
 import { cssRoot } from '@/style-system'
 import { componentBoundaries } from '../../tools/ComponentIdentityMarker/ComponentIdentityMarker'
-import { Group } from './Group'
+import { Block } from './Block'
 import { NamedRegionExample } from './examples/named-region'
 import '@/css/all-base.css'
 
@@ -52,11 +52,11 @@ test('区域首次隐藏不创建子内容，恢复复用节点与输入状态�
     onCleanup(() => { cleaned += 1 })
     return <input aria-label="备注" />
   }
-  dispose = render(() => <Group label={label} if={visible}><Editor /></Group>, host)
+  dispose = render(() => <Block label={label} if={visible}><Editor /></Block>, host)
   expect(host.firstElementChild).toBeNull()
   expect(initialized).toBe(0)
   /** 结构查看仍能说明尚未出现的区域负责什么。 */
-  const boundary = [...componentBoundaries].find(value => value.componentName === 'Group')!
+  const boundary = [...componentBoundaries].find(value => value.componentName === 'Block')!
   expect(boundary.readLabel()).toBe('研究编辑区域')
   visible.set(true)
   flush()
@@ -91,9 +91,9 @@ test('省略条件显示、显式空条件隐藏，区域不转交额外节点�
   const click = vi.fn()
   const supplied = { label: '默认区域', onClick: click, on: { click }, style: { padding: '99px' }, htmlProps: { role: 'button', title: '不应出现' } }
   dispose = render(() => <>
-    <Group {...supplied}>内容</Group>
-    <Group label="空条件区域" if={undefined}>隐藏内容</Group>
-    <Group label="假条件区域" if={false}>隐藏内容</Group>
+    <Block {...supplied}>内容</Block>
+    <Block label="空条件区域" if={undefined}>隐藏内容</Block>
+    <Block label="假条件区域" if={false}>隐藏内容</Block>
   </>, host)
   /** 只有未声明条件的区域产生一个真实根。 */
   const regions = host.querySelectorAll<HTMLElement>('[role="group"]')

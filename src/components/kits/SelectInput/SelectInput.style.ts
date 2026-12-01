@@ -61,13 +61,13 @@ rules(selectInputAddress, {
 // 输入文字与已选标签
 rules(['@layer uikit', '.SelectInput-input'], {
   'field-sizing': 'content',
-  'min-width': '5ch',
+  'flex': '1 1 0',
+  'min-width': 0,
   'max-width': '100%',
   'border': 'none',
   'outline': 'none',
   'background': 'transparent',
   'color': contentColorTheme,
-  'font': 'inherit',
 })
 rules(['@layer uikit', '.SelectInput-tag'], {
   'font-size': '0.75em',
@@ -80,7 +80,8 @@ rules(['@layer uikit', '.SelectInput-options'], {
   'display': token('none', { name: 'select-input-popup-display', state: [[stateCondition('&:popover-open'), 'flex']] }),
   'flex-direction': 'column',
   'max-height': '50vh',
-  'max-width': 'min(48rem, 90vw)',
+  'width': 'anchor-size(width)',
+  'max-width': 'calc(100vw - 1rem)',
   'overflow': 'hidden',
   'border': '1px solid',
   'border-color': colorMix([contentColorTheme, 0.18], 'transparent'),
@@ -113,8 +114,6 @@ rules(selectInputOptionAddress, {
   'background': selectInputOptionBackground,
   'color': contentColorTheme,
   'text-align': 'left',
-  'font': 'inherit',
   'line-height': 1.4,
-  'cursor': 'pointer',
 })
 rules(['@layer uikit', '.SelectInput-message'], { padding: '0.4em 0.75em' })

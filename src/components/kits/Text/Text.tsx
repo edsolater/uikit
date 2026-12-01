@@ -14,7 +14,7 @@ import {
   type TextProps,
   type TextController,
 } from './Text.prop'
-import './Text.style'
+import { textStyleConfig } from './Text.style'
 
 /**
  * 显示纯文字，缺省使用span，block使用div，p使用段落，emphasis使用strong。
@@ -27,6 +27,7 @@ export const Text: KitComponent<{
   {
     name: componentName,
     propDefinition: textPropDefinition,
+    $styleConfig: textStyleConfig,
   },
   (props, { name }) => (
     <Piv<'span' | 'div' | 'p' | 'strong'>
@@ -35,7 +36,7 @@ export const Text: KitComponent<{
       }
       shadowProps={props}
       class={name}
-      htmlProps={{ 'data-tone': props.tone, 'data-small': props.small }}
+      htmlProps={{ 'data-tone': props.tone }}
     >
       {props.children}
     </Piv>

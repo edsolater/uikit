@@ -19,10 +19,8 @@ import {
 } from '@/style-system'
 rules(`.${componentName}`, [
   {
-    'box-sizing': 'border-box',
     'width': '100%',
     'min-width': '0',
-    'font': 'inherit',
     'padding': baseSpace,
     'color': contentColorTheme,
     'background': surfaceColorTheme,

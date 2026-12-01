@@ -318,7 +318,7 @@ export const exampleEntries: ExampleEntry[] = [
     level: 1,
     title: 'Heading',
     category: exampleCategories.component,
-    summary: '文档标题的层级关系。',
+    summary: '板块标题、正文标题与各自的说明。',
     thumbnail: new URL('../thumbnails/heading.webp', import.meta.url).href,
     content: HeadingLevelsExample,
   },

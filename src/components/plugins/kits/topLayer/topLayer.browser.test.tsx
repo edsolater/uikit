@@ -1,4 +1,7 @@
 import { render } from '@solidjs/web'
+import '@/css/all-base.css'
+import '@/style-system/pieces/native-controls.style'
+import '@/style-system/pieces/document.style'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { cssRoot } from '@/style-system'
 import { val } from '@/foundation'

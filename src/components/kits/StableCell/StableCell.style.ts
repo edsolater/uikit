@@ -50,7 +50,6 @@ export const stableCellSizeStyleConfig = {
 } satisfies StyleConfig<StableCellSizeStyleConfig>
 
 rules('.StableCell', {
-  'box-sizing': 'border-box',
   'min-width': '0',
   'width': stableCellWidth,
   'height': stableCellHeight,

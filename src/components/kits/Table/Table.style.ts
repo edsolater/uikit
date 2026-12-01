@@ -362,7 +362,6 @@ rules(address + ' > .Table-grid', {
   'min-width': '100%',
   'width': 'max-content',
   'justify-content': 'start',
-  'background': 'transparent',
   'color': contentColor,
 })
 rules(
@@ -388,7 +387,6 @@ rules(headCell, {
   'top': headerTop,
   'left': headerLeft,
   'z-index': headerLayer,
-  'background': 'transparent',
   'font-weight': 'bold',
   'container-type': 'scroll-state',
   'container-name': headerContainer,

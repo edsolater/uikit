@@ -78,7 +78,6 @@ const backgroundImage = token('none', { name: 'number-input-background-image', s
 rules(rootAddress, [
   {
     display: 'grid',
-    'box-sizing': 'border-box',
     'min-width': '0',
     'max-width': '100%',
     width: numberInputWidth,
@@ -101,14 +100,12 @@ export const numberInputCaretColor = token(colorMix([contentColorTheme, 0.5], 't
 })
 
 rules(editorAddress, {
-  'box-sizing': 'border-box',
   'min-width': '0',
   'min-height': numberInputMinHeight,
   width: '100%',
   'field-sizing': 'fixed',
   appearance: 'auto',
   'font-size': '1rem',
-  'font-family': 'inherit',
   color: numberInputContentColor,
   'caret-color': numberInputCaretColor,
   background: 'transparent',

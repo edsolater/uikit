@@ -31,7 +31,7 @@ export { collectPluginDeclarations } from './tools/propsDeclaration/plugins'
 export * from './Piv/plugin/structure'
 export * from './Piv/Piv'
 export * from './Piv/type'
-export { Group, type GroupProps } from './kits/Group/Group'
+export { Block, type BlockProps } from './kits/Block/Block'
 export {
   ComponentIdentityMarker,
   type ComponentIdentityMarkerProps,
@@ -117,6 +117,7 @@ export type {
 } from './kits/InputRange/InputRange.prop'
 export { Text } from './kits/Text/Text'
 export type { TextProps, TextController } from './kits/Text/Text.prop'
+export type { TextStyleConfig } from './kits/Text/Text.style'
 export { Numeric } from './kits/Numeric/Numeric'
 export type {
   NumericProps,
@@ -132,6 +133,10 @@ export type { LabelProps, LabelController } from './kits/Label/Label.prop'
 export { Help } from './kits/Help/Help'
 export type { HelpProps, HelpController } from './kits/Help/Help.prop'
 export { Heading } from './kits/Heading/Heading'
+export { Title } from './kits/Title/Title'
+export type { TitleProps, TitleController } from './kits/Title/Title.prop'
+export { Description } from './kits/Description/Description'
+export type { DescriptionProps, DescriptionController } from './kits/Description/Description.prop'
 export type {
   HeadingProps,
   HeadingController,

@@ -34,9 +34,11 @@ const buttons =
   ':where(button, input[type="button"], input[type="reset"], input[type="submit"])'
 const layer = '@layer controls'
 
-rules([layer, ':where(button, input, textarea, select, progress, meter)'], {
+rules([layer, ':where(progress, meter)'], {
   'font': 'inherit',
   'color': 'inherit',
+})
+rules([layer, ':where(button, input, textarea, select, progress, meter)'], {
   'accent-color': accentColorTheme,
 })
 rules([layer, textInputs], {
@@ -84,10 +86,6 @@ rules([layer, `${buttons}:where(:focus-visible)`], {
 rules([layer, ':where(input[type="checkbox"], input[type="radio"])'], {
   width: '1em',
   height: '1em',
-  margin: 0,
-})
-rules([layer, ':where(input[type="range"])'], {
-  'accent-color': accentColorTheme,
 })
 rules([layer, ':where(input[type="color"])'], {
   'width': '2.5em',

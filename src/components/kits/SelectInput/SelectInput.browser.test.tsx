@@ -1,12 +1,107 @@
 /** 可搜索选择使用真实输入与键盘交互。 */
 import { expect, test, vi } from 'vitest'
-import { userEvent } from 'vitest/browser'
+import '@/css/all-base.css'
+import '@/style-system/pieces/native-controls.style'
+import '@/style-system/pieces/document.style'
+import { page, userEvent } from 'vitest/browser'
 import { render } from '@solidjs/web'
 import { createState, flush, val } from '@/foundation'
 import { FormField } from '../FormField/FormField'
 import { Label } from '../Label/Label'
 import { SelectInput } from './SelectInput'
 import { cssRoot } from '@/style-system'
+
+test('选择器内容填满触发区，候选宽度跟随各自锚点并受视口限制', async () => {
+  await page.viewport(1800, 900)
+  /** 测试容器。 */
+  const host = document.body.appendChild(document.createElement('main'))
+  /** 样式宿主。 */
+  const style = document.head.appendChild(document.createElement('style'))
+  style.id = 'css-root'
+  cssRoot.mount()
+  /** 选择记录。 */
+  const selected = vi.fn()
+  /** 共用候选。 */
+  const options = [
+    { value: 'one', label: '第一项' },
+    { value: 'two', label: '第二项' },
+  ]
+  /** 不同宽度的独立实例。 */
+  const dispose = render(
+    () => (
+      <>
+        <div style={{ width: '220px' }}>
+          <SelectInput value="短选项" searchable={false} options={options} onSelect={selected} />
+        </div>
+        <div style={{ width: '440px' }}>
+          <SelectInput value="较宽的选择器" options={options} onSelect={selected} />
+        </div>
+        <div style={{ width: '1500px' }}>
+          <SelectInput value="超过旧限制" options={options} onSelect={selected} />
+        </div>
+        <div style={{ width: '120vw' }}>
+          <SelectInput value="超宽" options={options} onSelect={selected} />
+        </div>
+        <div style={{ width: '320px' }}>
+          <SelectInput value="窄屏" options={options} onSelect={selected} />
+        </div>
+      </>
+    ),
+    host,
+  )
+  try {
+    /** 各实例的触发区。 */
+    const triggers = [...host.querySelectorAll<HTMLElement>('.SelectInput')]
+    /** 各实例的输入区。 */
+    const inputs = [...host.querySelectorAll<HTMLInputElement>('.SelectInput-input')]
+    /** 各实例的浮层。 */
+    const popups = [...host.querySelectorAll<HTMLElement>('.SelectInput-options')]
+    for (let i = 0; i < 3; i++) {
+      /** 当前触发区。 */
+      const trigger = triggers[i]!.getBoundingClientRect()
+      /** 当前输入区。 */
+      const input = inputs[i]!.getBoundingClientRect()
+      /** 当前箭头。 */
+      const arrow = triggers[i]!.querySelector<HTMLElement>('[aria-hidden="true"]')!.getBoundingClientRect()
+      expect(input.right).toBeLessThanOrEqual(arrow.left)
+      expect(trigger.right - arrow.right).toBeLessThan(30)
+      await userEvent.click(inputs[i]!)
+      await expect.poll(() => popups[i]!.matches(':popover-open')).toBe(true)
+      /** 当前浮层。 */
+      const popup = popups[i]!.getBoundingClientRect()
+      expect(Math.abs(popup.width - trigger.width)).toBeLessThan(1)
+      expect(Math.abs((popup.left + popup.right - trigger.left - trigger.right) / 2)).toBeLessThan(4)
+      await userEvent.keyboard('{ArrowDown}{Enter}')
+      expect(selected).toHaveBeenLastCalledWith(options[1])
+    }
+    await page.viewport(360, 700)
+    await userEvent.click(inputs[3]!)
+    await expect.poll(() => popups[3]!.matches(':popover-open')).toBe(true)
+    /** 超出视口的浮层宽度。 */
+    const narrowPopup = popups[3]!.getBoundingClientRect()
+    expect(narrowPopup.width).toBeLessThanOrEqual(window.innerWidth - 15)
+    await userEvent.keyboard('{Escape}')
+    await expect.poll(() => popups[3]!.matches(':popover-open')).toBe(false)
+    window.scrollTo(0, 0)
+    await userEvent.click(inputs[4]!)
+    await expect.poll(() => popups[4]!.matches(':popover-open')).toBe(true)
+    /** 正常窄屏内的触发区。 */
+    const narrowTrigger = triggers[4]!.getBoundingClientRect()
+    /** 正常窄屏内的浮层。 */
+    const visiblePopup = popups[4]!.getBoundingClientRect()
+    expect(Math.abs(visiblePopup.width - narrowTrigger.width)).toBeLessThan(1)
+    expect(
+      Math.abs((visiblePopup.left + visiblePopup.right - narrowTrigger.left - narrowTrigger.right) / 2),
+    ).toBeLessThan(4)
+    expect(visiblePopup.left).toBeGreaterThanOrEqual(0)
+    expect(visiblePopup.right).toBeLessThanOrEqual(window.innerWidth)
+  } finally {
+    dispose()
+    host.remove()
+    style.remove()
+    await page.viewport(1024, 768)
+  }
+})
 
 test('点击展开、键盘选择和取消草稿，并限制标签数量', async () => {
   const host = document.body.appendChild(document.createElement('main'))

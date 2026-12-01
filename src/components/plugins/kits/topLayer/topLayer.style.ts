@@ -18,7 +18,6 @@ rules(['@layer uikit', '.top-layer-anchor', '&::after'], {
   'content': '""',
   'position': 'absolute',
   'inset': 0,
-  'box-sizing': 'border-box',
   'border-width': '2px',
   'border-style': 'dashed',
   'border-color': boundaryColorTheme,

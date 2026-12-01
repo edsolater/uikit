@@ -80,7 +80,6 @@ const shellBackground = createJSSContent(
 
 rules('.example-shell', {
   'min-block-size': '100svb',
-  'margin': 0,
   'display': 'grid',
   'align-content': 'start',
   'gap': multiply(baseSpace, 4),
@@ -212,7 +211,6 @@ rules('.structure-button', {
   'border-radius': multiply(baseRadius, 2),
   'background': '#ffffff',
   'color': '#111111',
-  'font': 'inherit',
 })
 rules('.structure-red-dot', {
   'position': 'absolute',

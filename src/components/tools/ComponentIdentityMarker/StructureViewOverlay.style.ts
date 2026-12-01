@@ -13,7 +13,6 @@ rules('.StructureViewOverlay', {
   'height': '100vh',
   'max-width': 'none',
   'max-height': 'none',
-  'margin': 0,
   'padding': 0,
   'border': 0,
   'background': 'transparent',
@@ -76,7 +75,6 @@ export const componentIdentityMarkerStructureViewLabelColor = token('#263645', {
 
 rules('.StructureViewOverlay .label', {
   'display': 'block',
-  'box-sizing': 'border-box',
   'max-width': '100%',
   'padding': '1px 6px',
   'color': componentIdentityMarkerStructureViewLabelColor,
