@@ -2,6 +2,8 @@
 
 Props 是组件的声明入口，负责初始界面与持续变化的来源。Controller 提供实例的业务操作，`.props(key)` 按字段名提供 State 视图；初始化仍通过 Props 表达。**实例创建时确定各来源提供的字段名，运行期间只更新这些字段的值。** 这同样适用于 `shadowProps` 和 Plugin 提供的字段。见[实例创建时固定字段](#实例创建时固定字段)。
 
+包根导入、定义选项和调用示例见 [Kit 使用参考](../reference/Kit.md)。
+
 ## 按目的聚合组件定义
 
 所有公开 Kit 组件先声明 Props、字段协议与 Controller，再让实现满足声明。公开类型不从组件实现反推。
@@ -187,7 +189,7 @@ Button、Board、Card 的互斥分类由同一份 `as const` 候选事实定义�
 
 `$` 标识样式配置，例如布局方向、间距和宽度。判断是否使用 `$`，看属性表达的职责，不能只看它最终是否影响外观，也不要求它与某个 CSS 属性一一对应。
 
-组件语义和分类保持普通名称。Button 的 `tone`、`emphasis`、`appearance`、`size` 及 `danger`、`strong`、`outlined`、`large` 等确定描述词，表达动作性质、信息重量或组件的呈现分类；这些含义通过样式呈现，但不因此变成 `$` 样式配置。已有确定描述词本身就是简写，不再为它们新增一组 `$` 别名。完整字段与简写的关系见 [Button 的 Variant 输入轮廓](Button基础组件.md#variant-输入轮廓)。
+组件语义和分类保持普通名称。Button 的 `tone`、`emphasis`、`appearance`、`size` 及 `danger`、`strong`、`outlined`、`large` 等确定描述词，表达动作性质、信息重量或组件的呈现分类；这些含义通过样式呈现，但不因此变成 `$` 样式配置。已有确定描述词本身就是简写，不再为它们新增一组 `$` 别名。完整字段见 [ButtonProps 定义](../../src/components/kits/Button/Button.prop.ts)。
 
 ```tsx
 <Button danger strong outlined>删除</Button>
@@ -249,4 +251,4 @@ Popover 等 Plugin 通过能力结果的 controller 使用，不接入组件 `.p
 
 函数输入按字段协议读取，不因读取而调用。通过 State 替换函数时，使用 `field.set(() => nextCallback)` 保留原可写计算协议。ref 使用 only-through-prop，`val(controller.props('ref'))` 读到原接收器，只有上游能替换它。
 
-公开组件只保留这一套声明方式，不提供 PropsOf、ControllerOf、自动输入补全、旧 Inputs 或 directorOptions 适配。具体机制见 [kit](../../src/components/tools/kit.ts)、[输入控制](../../src/components/tools/propDefinition.ts) 与 [Piv SPEC](../../src/components/Piv/SPEC.md)。
+公开组件只保留这一套声明方式，不提供 PropsOf、ControllerOf、自动输入补全、旧 Inputs 或 directorOptions 适配。节点字段见 [Piv 与通用 Props](../reference/Piv.md)，实现见 [kit](../../src/components/tools/kit.ts) 和 [输入控制](../../src/components/tools/propDefinition.ts)。

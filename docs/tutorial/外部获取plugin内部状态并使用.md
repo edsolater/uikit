@@ -47,7 +47,7 @@ Controller 的方法和状态在构建返回时已经存在，不使用 `Partial
 
 纯状态方法按其自身契约执行；依赖 DOM 的方法按目标和操作的就绪条件执行。资源的建立与清理由实际声明、工具和所属作用域负责，不能从 Controller 对象仍然存在推断其资源仍在运行。
 
-节点退出、`if` 重建或目标更换，不会重新运行同一次能力构建的 core；当前缓存首次 DOM 的代理也不会因此自动指向新对象。因此不能把“Controller 稳定”写成“节点随意更换后全部命令仍然正确”。
+同一节点随 `if` 暂时移出或重新接入文档时，保留节点和本次配置。宿主真正退出或更换时，此次构建的代理仍指向首次节点。下一次配置才建立新的代理。
 
 多个节点需要独立状态时分别调用插件创建函数；联合能力的角色从组合结果中分别取得 Controller：
 
@@ -86,6 +86,4 @@ popoverController.togglePopover === triggerController.togglePopover // true
 
 两端和整体入口的 `isOpen` 是同一个 State。快捷方法只复用已有函数，不包装转发；两端能力结果仍保留各自的 `plugin` 与 `controller`，整体入口只是直接引用同一个 Controller。组合的角色能力结果与 Controller 由工具统一汇集；Popover 不重复汇集。单元能力仍按原协议返回自身的 `{ plugin, controller }`。配置按 `trigger`、`body` 传入，见 [Popover SPEC](../../src/components/plugins/kits/Popover/SPEC.md)。
 
-## 尚未实现的能力
-
-- [if 显隐复用 DOM](../todo/261107_if显隐复用DOM.md)：显隐时复用同一元素尚未实现，当前不能假定已经做到。
+节点就绪与清理的接口见 [Plugin 使用参考](../reference/Plugin.md#controller节点与清理)。

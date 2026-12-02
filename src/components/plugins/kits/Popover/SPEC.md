@@ -150,9 +150,9 @@ await popoverController.hidePopover().result
 
 正文引用可能先于挂载就绪。`showPopover()` 通过正文代理的 `isReady()` 等到同一节点接入文档，再调用原生打开。等待期间取消任务会以原取消原因拒绝；所属作用域先退出时，动作正常结束并报告 `false`。实际打开前正文已移出文档时也报告 `false`。`hidePopover()` 和 `togglePopover()` 取得正文后直接尝试原生操作。
 
-- [Task 与 TaskResult](../../../../../../fnkit/src/task.ts)：提供本次执行的结果、取消和动作报告。
-- [Popover 正文挂载与 Task 就绪](../../../../../docs/todo/261119_Popover正文挂载与Task就绪.md)：记录取得元素与实际挂载的时序差。
-- [if 显隐复用 DOM](../../../../../docs/todo/261107_if显隐复用DOM.md)：当前不能假定条件重建已经复用原节点。
+- FNKit 的 `Task` 与 `TaskResult` 提供本次执行的结果、取消和动作报告。
+- [Plugin 节点就绪](../../../../../docs/reference/Plugin.md#controller节点与清理)说明取得元素、等待连接和退出的边界。
+- [Piv 的存在条件](../../../../../docs/reference/Piv.md#结构内容与外观)说明条件显隐时的节点复用。
 
 # Tooltip 的复用
 

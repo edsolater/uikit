@@ -15,7 +15,20 @@
   ],
   "files": [
     "dist",
-    "src"
+    "src",
+    "docs/README.md",
+    "docs/reference",
+    "docs/guide/JSX与State的简洁写法.md",
+    "docs/guide/Plugin命名习惯.md",
+    "docs/guide/保持无知.md",
+    "docs/guide/信息整合类泛型的设计准则.md",
+    "docs/guide/组件Props与Controller状态.md",
+    "docs/guide/组件嵌套.md",
+    "docs/guide/组件结构查看.md",
+    "docs/guide/语义组件.md",
+    "docs/style/CSS使用.md",
+    "docs/tutorial/什么时候应该使用hooks什么时候应该使用plugin.md",
+    "docs/tutorial/外部获取plugin内部状态并使用.md"
   ],
   "exports": {
     ".": {

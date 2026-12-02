@@ -1,0 +1,65 @@
+# 组件目录与示例
+
+以下组件与辅助函数都从 `@edsolater/uikit` 导入。先按信息职责选择组件，再从该组件的 Props 类型确认必填字段、动态来源和可用配置。示例链接指向随包提供的实际使用场景，应用中通过包根导入示例用到的公开能力。
+
+## 页面和内容
+
+| 要表达什么 | 组件及用法 | 示例或指南 |
+| --- | --- | --- |
+| 带标题、副标题、动作和正文的页面 | `Page` 接收 `title`、`subtitle`、`actions` 及正文 | [页面组合](../../src/components/kits/Page/examples/page-composition.tsx) |
+| 有名称和存在条件的内容区域 | `Block` 用 `label` 表达区域用途，按需提供 `if` | [具名区域](../../src/components/kits/Block/examples/named-region.tsx) |
+| 一维排列或二维网格 | `Flow` 用 `$row`／`$col` 选择方向，`Grid` 用 `$columns` 定义列结构。两者均可设置 `$gap`、`$rowRule` 和 `$columnRule` | [方向切换](../../src/components/kits/Flow/examples/direction-switching.tsx)、[等宽与自适应分栏](../../src/components/kits/Grid/examples/column-layout.tsx) |
+| 承载信息或一份独立正文 | `Card` 承载一个信息体，`Board` 是承载底层，`Article` 表达独立正文 | [语义组件](../guide/语义组件.md)、[正文边界](../../src/components/kits/Article/examples/content-boundary.tsx) |
+| 标题、说明与文字 | 一个内容块最多拥有一个 `Heading`，独立子块有自己的标题归属。`Title` 提取正文标题。两者都可传 `description` 取得所属 `Description`，`Text` 负责纯文字 | [标题与说明](../../src/components/kits/Heading/examples/heading-levels.tsx)、[文字来源](../../src/components/kits/Text/examples/text-sources.tsx) |
+| 同一正文中的显式断点 | `Divider` 标记确需表达的内容断点 | [场景转场](../../src/components/kits/Divider/examples/scene-transition.tsx) |
+| 按需展开阅读 | `Details` 提供原生展开语义 | [展开正文](../../src/components/kits/Details/examples/disclosure.tsx) |
+| Markdown 内容 | `Markdown` 渲染受支持的语法，可通过 `renderers` 变更指定节点的呈现 | [基础与自定义渲染](../../src/components/kits/Markdown/examples/basic-usage.tsx) |
+
+## 表单、动作与反馈
+
+| 要表达什么 | 组件及用法 | 示例 |
+| --- | --- | --- |
+| 执行动作或跳转 | `Button` 用 `onClick` 交付操作，`Link` 用 `href` 表达导航位置 | [按钮样式与状态](../../src/components/kits/Button/examples/appearance-and-state.tsx)、[导航目标](../../src/components/kits/Link/examples/navigation-targets.tsx) |
+| 关联标题、提示和一个控件 | `Field` 交付关联 ID 给内容函数。单独组合时可用 `Label`、`Help`，通过 `FormField` 和 `useFormFieldId` 共享字段身份 | [字段关联](../../src/components/kits/Field/examples/field-association.tsx) |
+| 文本或数值编辑 | `Input` 用于单行输入，`TextArea` 用于多行，`NumberInput` 用于数值，`InputRange` 用于连续范围 | [单行输入](../../src/components/kits/Input/examples/basic-usage.tsx)、[数值编辑](../../src/components/kits/NumberInput/examples/editing-and-scrubbing.tsx) |
+| 选项与确认 | 用 `Select` 选择有限选项，`SelectInput` 搜索并选择，`Checkbox` 表达二态确认 | [选择选项](../../src/components/kits/Select/examples/option-selection.tsx)、[关联标题的勾选](../../src/components/kits/Checkbox/examples/labeled-selection.tsx) |
+| 局部导航或状态反馈 | `NavigationRegion` 表达具名导航区域，`MessageBoard` 按 `tone` 呈现消息 | [章节导航](../../src/components/kits/NavigationRegion/examples/section-navigation.tsx)、[消息状态](../../src/components/kits/MessageBoard/examples/feedback-states.tsx) |
+
+字段标题为控件建立原生关联，按钮负责单独的操作。输入框以 `htmlProps` 提供原生字段。
+
+```tsx
+import { Button, Field, Flow, Input } from '@edsolater/uikit'
+
+export function ProjectFields(props: { onSave: () => void }) {
+  return (
+    <Flow $col>
+      <Field label="项目名称">
+        {id => <Input id={id} htmlProps={{ name: 'name', placeholder: '例如：季度规划' }} />}
+      </Field>
+      <Button onClick={props.onSave}>保存项目</Button>
+    </Flow>
+  )
+}
+```
+
+## 集合与数据展示
+
+| 要表达什么 | 组件及用法 | 示例或规格 |
+| --- | --- | --- |
+| 对一组数据重复渲染 | `Loop` 通过 `each` 提供集合，内容函数取得当前条目 | [响应式列表](../../src/components/kits/Loop/examples/reactive-list.tsx) |
+| 表格及数据库式列展示 | `Table` 按记录行、列和渲染配置显示表格，`Database` 按列定义展示并支持说明 | [记录表格](../../src/components/kits/Table/examples/record-table.tsx)、[数据列展示](../../src/components/kits/Database/examples/market-events.tsx) |
+| 保持尺寸稳定的动态单元格 | `StableCell` 按内容身份稳定尺寸，可配合 `createStableCellMemory` | [动态单元格](../../src/components/kits/StableCell/examples/stable-cell.tsx) |
+| 读数与指标 | `Numeric` 和 `Percent` 呈现数字与百分比，`Stat` 组织指标 | [指标规格](../../src/components/kits/Stat/Stat.spec.md) |
+
+## 状态与浏览器辅助能力
+
+| 要做什么 | 包根入口 |
+| --- | --- |
+| 持有值、传递来源或取一次结果 | `createState`、`state`、`source`、`val`、`slice`。见 [State 与 Source 指南](../guide/JSX与State的简洁写法.md) |
+| 按来源显示或遍历子内容 | `Show`、`For`。它们在渲染位置消费传入的 Source |
+| 同步或读取浏览器状态 | `useDocumentTitle` 同步标题，`useDocumentVisibility` 读取页面可见性，`useDocumentFocus` 读取文档焦点 |
+| 组织值状态 | `createCounter`、`createToggle`、`createCollection`、`createIdent`、`createMatcher` 分别组织计数、开关、集合、标识和匹配 |
+| 取得引用 | `createDomRef` 接收真实元素，`createRef` 接收组件控制对象。见 [Piv 的引用协议](Piv.md#html-属性事件和引用) |
+| 管理浏览器任务或调试结构 | `useBrowserAnimationFrame` 提供帧调度，`ComponentIdentityMarkerStructureViewTrigger` 开启 [结构查看](../guide/组件结构查看.md#使用入口) |
+
+底层节点绑定见 [Piv](Piv.md)。需要给现有节点加焦点、拖放和浮层时，到 [Plugin](Plugin.md#内置能力) 选择能力。更多公开组件和能力可从 [组件出口](../../src/components/index.ts)、[Foundation 出口](../../src/foundation/index.ts) 和 [浏览器与值状态出口](../../src/capabilities/index.ts) 查证。

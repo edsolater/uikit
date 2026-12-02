@@ -241,4 +241,4 @@ State 对象直接参与条件判断时，对象本身为真。当前 State 的�
 - 派生 State 是否承担共享、缓存、业务状态或副作用职责，还是仅把来源取出后重新包装。
 - JSX getter 是否一路保留到消费者，是否有提前保存的普通值中断了更新关系。
 
-这些写法的依据分别位于 [State SPEC](../../src/foundation/createState/SPEC.md)、[Props 与 Controller 状态](组件Props与Controller状态.md) 和 [Piv SPEC](../../src/components/Piv/SPEC.md)。真实浏览器验证见 [动态属性追踪测试](../../src/components/Piv/test/动态属性追踪.browser.test.tsx)。
+组件声明和运行期写入见 [Props 与 Controller 状态](组件Props与Controller状态.md)，节点可接收的来源见 [Piv 与通用 Props](../reference/Piv.md)。真实浏览器验证见 [动态属性追踪测试](../../src/components/Piv/test/动态属性追踪.browser.test.tsx)。

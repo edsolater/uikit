@@ -1,0 +1,148 @@
+# Kit 使用参考
+
+`kit` 定义一个具有独立界面身份的组件，接入结构标记、字段协议、根样式和实例控制。组件决定呈现什么，Piv 负责创建真实节点并消费节点声明。已有组件的节点能力可通过 [Plugin](Plugin.md) 接入。
+
+以下入口从包根 `@edsolater/uikit` 导入。组合现有组件时，按 [组件嵌套](../guide/组件嵌套.md) 选择内容和承载关系。
+
+## 定义组件
+
+在模块中调用 `kit(options, render)`，得到可在 JSX 中使用、带 `.controllers` 的组件。先声明公开类型，再用它约束定义，`render` 的两个参数由这份契约提供类型。
+
+| 公开入口 | 填写什么 | 得到什么 |
+| --- | --- | --- |
+| `KitProps<Config>` | 可选的 `$styleConfig`、`controller`、`domTag`。可以省略整个 Config（`KitPropsConfig`） | 公共 Piv 输入、结构查看选项、样式配置和组件 `ref`。缺省为无具体样式字段、通用控制形状和 `div` |
+| `KitPropDefinition<Own>` | 自有字段与读取模式，允许覆盖公共同名字段 | 完整字段表的类型。运行时以 `{ ...kitPropDefinition, ...ownDefinition }` 合成，包含可选字段 |
+| `KitController<Config>` | `props`、`propDefinition`，以及可选的 `controllerMembers`（`KitControllerConfig`） | 实例 `props(key)` 和组件主动交付的业务成员 |
+| `KitComponent<Config>` | `props`、`controller`，以及可选的 `$styleTokens`（`KitComponentConfig`） | 公开调用签名和受控实例集合，根样式配置字段也可直接作为同名属性传入 |
+| `KitInputProps<Props, Controller>` | 现有 Props，以及需要时显式指定的 Controller | 自定义泛型调用签名使用的公共输入模型。省略 Controller 时从 Props 的 `ref` 类型取得 |
+
+`KitOptions<Config>` 的具名类型输入为 `props`、`propDefinition` 和可选的 `$styleTokens`，见 `KitOptionsConfig`。实际传入 `kit` 的定义对象填写以下字段。
+
+| 定义字段 | 是否必填 | 用途 |
+| --- | --- | --- |
+| `name` | 必填 | 组件固定身份，交给结构查看和核心上下文 |
+| `propDefinition` | 必填 | 完整的字段读取表。`ref` 固定使用 `only-through-prop` |
+| `componentDescription` | 可选 | 定义端职责说明。实例业务名称用 `label`，由 Piv 转成原生无障碍名称 |
+| `variantGroups` | 可选 | 互斥分组的 `groupName` 和 `candidates`，供受控输入建立缺省分组来源 |
+| `$styleConfig` | 可选，须有对应的 Props 配置契约 | 解释当前根实际消费的样式字段，可以只提供根使用的子集 |
+| `$styleTokens` | 可选 | 将声明的 Token 集合原样交给 `Component.controllers.style` |
+
+实例创建时执行一次 `render(props, context)`。动态值在实际消费位置读取。`props` 已按定义归一，组件 `ref` 由 Kit 交付。上下文类型为 `KitComponentContext<Members>`。
+
+| 上下文成员 | 使用时机 | 结果 |
+| --- | --- | --- |
+| `name` | 核心需要引用定义身份时 | 可作为 Piv 根的 class，与结构查看共享同一个名称 |
+| `exposeController(members)` | 组件有自有业务能力时，在读取子内容前调用 | 业务成员与 Kit 提供的 `props(key)` 组成实例 Controller |
+| `onCleanup(cleanup)` | 建立归本实例所有的资源时 | 退出时执行清理。从事件回调登记时也归创建该上下文的实例 |
+
+### 示例
+
+保存状态由调用方声明，组件将状态来源交给 Piv 显示。此处用组件 ref 演示一次实例输入干预。
+
+```tsx
+import {
+  Button,
+  Piv,
+  createRef,
+  kit,
+  kitPropDefinition,
+  type KitComponent,
+  type KitController,
+  type KitPropDefinition,
+  type KitProps,
+  type Source,
+} from '@edsolater/uikit'
+
+type SaveStatusProps = KitProps<{ controller: SaveStatusController }> & {
+  status: Source<'待保存' | '已保存'>
+}
+
+const saveStatusPropDefinition = {
+  ...kitPropDefinition,
+  status: 'source',
+} satisfies KitPropDefinition<{ status: 'source' }>
+
+type SaveStatusController = KitController<{
+  props: SaveStatusProps
+  propDefinition: typeof saveStatusPropDefinition
+}>
+
+const SaveStatus: KitComponent<{
+  props: SaveStatusProps
+  controller: SaveStatusController
+}> = kit(
+  {
+    name: 'SaveStatus',
+    componentDescription: '显示保存状态',
+    propDefinition: saveStatusPropDefinition,
+  },
+  (props, { name }) => (
+    <Piv shadowProps={props} class={name}>
+      {props.status}
+    </Piv>
+  ),
+)
+
+function SaveStatusExample() {
+  const [status, receiveStatus] = createRef<SaveStatusController>()
+  return (
+    <>
+      <SaveStatus status="待保存" ref={receiveStatus} />
+      <Button onClick={() => { status.props?.('status').set('已保存') }}>
+        确认保存
+      </Button>
+    </>
+  )
+}
+```
+
+## 调用与字段消费
+
+| 调用入口 | 供应什么 | 由谁消费 |
+| --- | --- | --- |
+| 直接 Props | 业务输入、节点输入、`children` 和组件 `ref` | 组件核心消费业务字段，Kit 交付 ref，Piv 消费交接到根的节点字段 |
+| `shadowProps` | 对象或对象数组，补充组件或节点字段 | 组件与 Piv 共用声明交接，直接 Props 在合并中优先 |
+| `is` | 一个已配置 Plugin、含 `plugin` 的结果，或它们的数组 | 接入已收集的声明，Plugin core 已在配置时运行 |
+
+直接调用保留业务必填项。显式提供补充来源时，可以由该来源供应业务字段，调用方负责实际提供所需值。`children` 和组件 `ref` 仍由直接输入提供。
+
+第一次渲染确定字段名和来源位置，之后更新已经声明的字段值。显式 `undefined` 也算声明。核心读取字段后，同层可继续读取，下一层自动接收尚未消费的声明。需要下层继续使用该值时显式交付结果。通常以 `<Piv shadowProps={props}>` 转交公共节点输入，以 `{props.children}` 提供本组件渲染的内容。节点属性的累加与覆盖规则见 [Piv 的补充声明](Piv.md#补充声明与-plugin)。
+
+### 启用输入控制后的字段读取与写权限
+
+| 字段模式 | 核心取得 | Controller 查询已声明字段 |
+| --- | --- | --- |
+| `source` | 稳定的 State，交给实际消费点取值 | 可写 State |
+| `tracked-value` | 当前值，本次读取收集响应依赖 | 可写 State |
+| `untracked-value` | 当前值，本次读取不收集响应依赖 | 可写 State |
+| `only-through-prop` | 上游原声明，保留 Source 或回调本身 | 只读 State |
+
+普通声明路径直接消费归一后的声明。`source` 字段仍交付稳定 State，由终端取值。
+
+同一实例按键重复查询取得同一个 State。缺席且无缺省来源的字段读取为 `undefined`，对这类字段或只读字段写入会抛错。写入作用于当前实例，上游来源仍可继续更新。对于 class、style、htmlProps 等累加字段，写入改的是本层直接贡献，字段原有合并规则继续适用。公共类型 `PropDefinition`、`PropsDefinition<Props>`、`ControlledProps<Props, Definition>` 和 `ControllerProps<Props>` 对应模式、完整字段表、核心视图和按键访问器。
+
+## 实例、引用与集合
+
+| 获取方式 | 交付内容 | 生命周期 |
+| --- | --- | --- |
+| 创建时提供组件 `ref` | 当前实例的 Controller | 创建时启用输入控制。换接收器交付同一个对象。接收器返回的清理函数在换接、清空或退出时执行 |
+| 直接提供函数式 `children` | 消费子内容时传入同一个 Controller | 创建时启用输入控制。Field、Loop 等自有子内容工厂继续使用各自参数 |
+| `domRef` | 实际 HTMLElement 或对应标签类型的节点 | 由 Piv/Dode 在节点首次创建时接入，按节点声明和作用域清理 |
+| `Component.controllers` | 当前存活的受控实例，可遍历并访问共同成员 | 只有启用输入控制的实例进入集合，清空组件 ref 后仍在集合，卸载时退出 |
+
+实例在创建时选择是否启用输入控制，晚到的 ref 不会补建。普通声明式使用可以只传 Props，实例仍拥有组件身份。`ControllerRegistry<Config>` 描述集合形状，Config（`ControllerRegistryConfig`）的 `controller` 决定实例成员，`$styleTokens` 决定是否有 `.style`。
+
+用 `SaveStatus.controllers.length` 查看受控实例数，用 `SaveStatus.controllers.forEach(instance => instance.props('status').set('已保存'))` 批量更新所有受控示例实例。这些实例都已声明必填的 `status`。数组方法按本次访问的实例集合执行。泛型组件的集合只提供安全的公共成员，精确输入通过实例 ref 获取。详见 [受控输入与泛型集合](../guide/组件Props与Controller状态.md#泛型调用与实例集合)。
+
+## 样式配置
+
+| 使用位置 | API | 行为 |
+| --- | --- | --- |
+| 调用方 | `<Flow $col $gap="1rem">` | 直接表达通常的实例配置 |
+| 调用方 | `$styleConfig`（`KitStyleConfigProps<Config>`） | 支持整个配置及字段 Source，字段与直接属性同名。显式对象同名字段优先，即使该值为 `undefined` |
+| 组件定义 | `options.$styleConfig` | 根样式解释声明，按最终值调用 `Token.set`，交给真实根应用实例覆盖。清空撤销覆盖，共享默认值保持 |
+| 组件定义 | `options.$styleTokens` | 提供组件的 Token 命名空间，可从 `.controllers.style` 查询 |
+
+写组件样式时，值域由组件声明，用公共 `StyleConfig<Config>` 校验解释表。普通字段提供函数，静态布尔快捷可以提供目标映射。内部区域有自己的解释位置。见 [样式配置约定](../guide/组件Props与Controller状态.md#样式配置与原生样式)与 [结构查看](../guide/组件结构查看.md)。
+
+源码入口见 [Kit](../../src/components/tools/kit.ts) 和 [字段协议](../../src/components/tools/propDefinition.ts)。
