@@ -50,7 +50,7 @@ const defaultRenderers: Required<MarkdownRenderers> = {
       </Link>
     ),
   image: ({ src, alt, title }) => (
-    <Piv as="img" htmlProps={{ src, alt, title }} />
+    <Piv as="img" class="Markdown-image" htmlProps={{ src, alt, title }} />
   ),
   list: ({ ordered, start, content }) =>
     ordered ? (

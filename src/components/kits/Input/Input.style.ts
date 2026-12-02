@@ -23,6 +23,7 @@ import {
   motionDuration,
   motionEasing,
   boundary,
+  baseOpacity,
 } from '@/style-system'
 import { joinTokens } from '@/style-system/pieces/token-factory/list'
 import { transitionValue } from '@/style-system/pieces/token-factory/transition'
@@ -41,6 +42,8 @@ const invalidFocus = stateCondition('&[data-status~="invalid"]:focus-visible')
 
 export const inputMinHeight = inputToken(multiply(controlSize, 5 / 6))
 export const inputPaddingInline = inputToken(() => baseSpace)
+/** 单行编辑区域的纵向留白，由 Input 自身提供。 */
+export const inputPaddingBlock = inputToken('0.5em')
 export const inputRadius = inputToken(multiply(baseRadius, 2))
 export const inputBorderWidth = inputToken(baseBorderWidth)
 export const inputBackgroundColor = inputToken(
@@ -100,17 +103,22 @@ export const inputFocusShadow = inputToken('none', {
 export const inputCursor = inputToken('inherit', {
   state: { disabled: 'not-allowed' },
 })
+/** 禁用状态的整体淡化不依赖原生标签的全局皮肤。 */
+export const inputOpacity = inputToken(baseOpacity)
 
 rules(inputAddress, [
   {
     'width': '100%',
     'min-height': inputMinHeight,
     'padding-inline': inputPaddingInline,
+    'padding-block': inputPaddingBlock,
     'color': inputContentColor,
     'background-color': inputBackgroundColor,
     'box-shadow': inputFocusShadow,
     'outline': 'none',
     'cursor': inputCursor,
+    'opacity': inputOpacity,
+    'caret-color': brandColorTheme,
     'transition': transitionValue(
       ['border-color', multiply(motionDuration, 2 / 3), motionEasing],
       ['box-shadow', multiply(motionDuration, 2 / 3), motionEasing],

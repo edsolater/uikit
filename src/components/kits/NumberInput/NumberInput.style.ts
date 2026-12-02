@@ -110,6 +110,7 @@ rules(editorAddress, {
   'caret-color': numberInputCaretColor,
   background: 'transparent',
   'padding-inline': numberInputPaddingInline,
+  'padding-block': '0.5em',
   border: '0',
   outline: 'none',
   cursor: token('text', { name: 'number-input-editor-cursor', state: { disabled: 'not-allowed' } }),

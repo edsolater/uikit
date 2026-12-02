@@ -31,7 +31,7 @@ bun add @edsolater/uikit '@edsolater/fnkit@^0.2.14' solid-js@2.0.0-rc.15 @solidj
 `src/main.tsx`
 
 ```tsx
-import { Button, Flow, Text, createState, render } from '@edsolater/uikit'
+import { BasicUikitTheme, Button, Flow, Text, createState, render } from '@edsolater/uikit'
 import { cssRoot } from '@edsolater/uikit/style-system'
 
 function App() {
@@ -47,10 +47,10 @@ function App() {
 }
 
 cssRoot.mount()
-render(() => <App />, document.getElementById('app')!)
+render(() => <BasicUikitTheme><App /></BasicUikitTheme>, document.getElementById('app')!)
 ```
 
-包根导入会加载基础 CSS 并登记组件规则。`cssRoot.mount()` 在渲染前将已登记规则写入 HTML 中的样式节点。点击按钮后，`Text` 会显示新的计数。
+包根导入会加载浏览器 Reset 并登记组件规则。`BasicUikitTheme` 是显式采用的默认主题边界，为其中内容提供字体、行高、正文颜色和背景；也可以省略它，使用项目自己的主题组件。导入 UIKit 不会给整个文档或裸控件安装默认皮肤。`cssRoot.mount()` 在渲染前将已登记规则写入 HTML 中的样式节点。点击按钮后，`Text` 会显示新的计数。
 
 ## 按任务阅读
 

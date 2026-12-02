@@ -10,13 +10,17 @@ import {
 } from '@/components/kits/kitContext'
 import App from './pages/ExampleDashboard'
 import { cssRoot } from '@/style-system'
+import { BasicUikitTheme } from '@/components/kits/BasicUikitTheme/BasicUikitTheme'
+import '@/css/app-root.css'
 
 cssRoot.mount()
 render(() => {
   const rootNode: KitContextNode = { isRoot: true }
   return (
     <KitContextRoot value={rootNode}>
-      <App />
+      <BasicUikitTheme class="app-theme">
+        <App />
+      </BasicUikitTheme>
     </KitContextRoot>
   )
 }, document.getElementById('root')!)

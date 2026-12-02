@@ -16,7 +16,15 @@ import {
   boundaryColorTheme,
   multiply,
   boundary,
+  token,
+  stateCondition,
+  accentColorTheme,
+  colorMix,
+  baseOpacity,
 } from '@/style-system'
+import { focusOutline, focusOffset } from '@/style-system/pieces/tokens/focus'
+
+const supportsPicker = stateCondition('@supports (appearance: base-select)')
 rules(`.${componentName}`, [
   {
     'width': '100%',
@@ -24,9 +32,38 @@ rules(`.${componentName}`, [
     'padding': baseSpace,
     'color': contentColorTheme,
     'background': surfaceColorTheme,
+    'min-height': '2.25em',
+    'outline': focusOutline(accentColorTheme),
+    'outline-offset': focusOffset,
+    'cursor': token('pointer', { name: 'select-cursor', state: { disabled: 'not-allowed' } }),
+    'opacity': token(baseOpacity, { name: 'select-opacity', address: `.${componentName}` }),
+    'appearance': token('auto', { name: 'select-appearance', state: [[supportsPicker, 'base-select']] }),
   },
   boundary({
     border: [baseBorderWidth, 'solid', boundaryColorTheme],
     radius: multiply(baseRadius, 2),
   }),
 ])
+
+/** 选择面板属于 Select 的原生部分，不影响其他选择框。 */
+rules(
+  [supportsPicker, `.${componentName}::picker(select)`],
+  [
+    {
+      appearance: 'base-select',
+      background: surfaceColorTheme,
+      color: contentColorTheme,
+    },
+    boundary({
+      border: [baseBorderWidth, 'solid', boundaryColorTheme],
+      radius: multiply(baseRadius, 2),
+    }),
+  ],
+)
+rules('.Select-option', {
+  padding: '0.5em 0.75em',
+  background: token('transparent', {
+    name: 'select-option-background',
+    state: [[stateCondition('&:checked'), colorMix([accentColorTheme, 0.16], 'transparent')]],
+  }),
+})

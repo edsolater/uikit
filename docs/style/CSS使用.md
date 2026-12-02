@@ -6,6 +6,26 @@ UIKit 包根导入基础重置与样式层，并登记所用组件的规则。�
 
 只使用重置时可以导入 `@edsolater/uikit/css/all-base.css`。单独导入 `@edsolater/uikit/style-system` 不会登记 UIKit 组件规则。动态导入带样式的组件或更新规则登记后，再调用 `cssRoot.mount()` 提交当前规则。
 
+## 显式采用基础主题
+
+在需要默认设计的内容外包裹 `BasicUikitTheme`。它通过 Block 提供真实内容边界，在自身根节点设置背景，并提供可继承的字体、行高、正文颜色和色彩方案，不修改 html、body 或边界外内容。
+
+```tsx
+import { BasicUikitTheme, Page } from '@edsolater/uikit'
+
+export function App() {
+  return (
+    <BasicUikitTheme>
+      <Page title="项目概览">页面内容</Page>
+    </BasicUikitTheme>
+  )
+}
+```
+
+基础主题不会接管子组件的外观，也不统一添加裸控件皮肤、滚动条皮肤或过渡。Input、Select 等组件自有的尺寸与交互状态在主题外仍然可用。业务可以定义自己的主题组件，组合公开 Token 与自身根样式；应用根的视口高度和页面外背景由应用决定。
+
+主题颜色仍来自现有文档根 Token，BasicUikitTheme 不提供独立的局部明暗模式。只导入或挂载它的规则不会改变页面，必须实际渲染这个组件才会采用其外观。
+
 ## 调整组件实例
 
 | 想调整什么 | 使用入口 | 例子 |

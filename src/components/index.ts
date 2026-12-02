@@ -1,13 +1,10 @@
 /**
  * UIKit 组件、交互与构件工具的公开入口。
  *
- * 汇总所属领域的公开契约，并加载共同的原生控件和文档样式。
+ * 汇总所属领域的公开契约，各组件登记自己的样式。
  *
  * 让使用方从稳定入口取得能力，内部实现仍直接引用负责文件。
  */
-import '@/style-system/pieces/native-controls.style'
-import '@/style-system/pieces/document.style'
-
 export {
   createEventListenerDiscriptor,
   toEventListenersList,
@@ -32,6 +29,11 @@ export * from './Piv/plugin/structure'
 export * from './Piv/Piv'
 export * from './Piv/type'
 export { Block, type BlockProps } from './kits/Block/Block'
+export { BasicUikitTheme } from './kits/BasicUikitTheme/BasicUikitTheme'
+export type {
+  BasicUikitThemeProps,
+  BasicUikitThemeController,
+} from './kits/BasicUikitTheme/BasicUikitTheme.prop'
 export {
   ComponentIdentityMarker,
   type ComponentIdentityMarkerProps,

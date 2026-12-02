@@ -68,6 +68,7 @@ rules(['@layer uikit', '.SelectInput-input'], {
   'outline': 'none',
   'background': 'transparent',
   'color': contentColorTheme,
+  'padding': '0.5em 0.75em',
 })
 rules(['@layer uikit', '.SelectInput-tag'], {
   'font-size': '0.75em',
@@ -83,6 +84,7 @@ rules(['@layer uikit', '.SelectInput-options'], {
   'width': 'anchor-size(width)',
   'max-width': 'calc(100vw - 1rem)',
   'overflow': 'hidden',
+  'overscroll-behavior': 'contain',
   'border': '1px solid',
   'border-color': colorMix([contentColorTheme, 0.18], 'transparent'),
   'border-radius': baseRadius,
@@ -115,5 +117,6 @@ rules(selectInputOptionAddress, {
   'color': contentColorTheme,
   'text-align': 'left',
   'line-height': 1.4,
+  'cursor': 'pointer',
 })
 rules(['@layer uikit', '.SelectInput-message'], { padding: '0.4em 0.75em' })

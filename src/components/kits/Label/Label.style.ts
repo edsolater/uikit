@@ -18,7 +18,10 @@ rules(`.${componentName}`, {
   'color': '#64748b',
   'min-width': 0,
 })
-rules([`.${componentName}`, '> label'], { cursor: 'pointer' })
+rules([`.${componentName}`, '> label'], {
+  cursor: 'pointer',
+  'text-box': 'trim-both cap alphabetic',
+})
 rules(
   `body:has(.StructureViewOverlay:popover-open) .${componentName} > label`,
   {

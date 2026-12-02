@@ -6,10 +6,19 @@
  * 使选项组合直接具备可读的默认形态，标题和控件仍保留各自语义。
  */
 import { componentName } from './Checkbox.prop'
-import { rules } from '@/style-system'
+import { rules, token, accentColorTheme, baseOpacity } from '@/style-system'
 rules(`.${componentName}`, {
   'display': 'flex',
   'gap': '.5rem',
   'align-items': 'center',
   'cursor': 'pointer',
+})
+
+/** 勾选控件是 Checkbox 的内部部分，尺寸与禁用反馈由本组件拥有。 */
+rules('.Checkbox-input', {
+  'width': '1em',
+  'height': '1em',
+  'accent-color': accentColorTheme,
+  'cursor': token('pointer', { name: 'checkbox-input-cursor', state: { disabled: 'not-allowed' } }),
+  'opacity': token(baseOpacity, { name: 'checkbox-input-opacity', address: '.Checkbox-input' }),
 })

@@ -1136,7 +1136,7 @@ describe('Button styles', () => {
       state: buttonTextSize.state,
     })
     handles.push(
-      rules(['@layer controls', ':where(button[data-control="local"])'], {
+      rules(['@layer reset', ':where(button[data-control="local"])'], {
         'min-height': '24px',
       }),
       rules('.Button .PublicControlProbe', {

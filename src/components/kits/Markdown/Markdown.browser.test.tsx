@@ -35,6 +35,20 @@ afterEach(() => {
 })
 
 describe('Markdown', () => {
+  test('默认图片在主题外仍限制在正文宽度内，保留自己的阅读排版', () => {
+    const host = document.body.appendChild(document.createElement('main'))
+    host.style.width = '320px'
+    dispose = render(() => <Markdown>{'![示意图](about:blank)\n\n正文\n\n- 条目'}</Markdown>, host)
+    const image = host.querySelector('img')!
+    image.width = 1600
+    image.height = 800
+    expect(host.querySelector('.BasicUikitTheme')).toBeNull()
+    expect(getComputedStyle(image).display).toBe('block')
+    expect(image.getBoundingClientRect().width).toBeLessThanOrEqual(320)
+    expect(getComputedStyle(host.querySelector('p')!).textWrap).toBe('pretty')
+    expect(getComputedStyle(host.querySelector('li')!).textWrap).toBe('pretty')
+  })
+
   test('自有解析保留代码制表符、未知实体和未闭合文字，强调可递归嵌套', () => {
     const host = document.body.appendChild(document.createElement('main'))
     const source = [

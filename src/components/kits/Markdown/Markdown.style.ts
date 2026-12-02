@@ -11,13 +11,32 @@ import { baseSpace } from '@/style-system/pieces/tokens/space'
 /** Markdown 块内容之间的阅读间隔。 */
 export const markdownBlockSpace = token('1em', { name: 'markdown-block-space' })
 rules('.Markdown', { 'min-inline-size': 0 })
-rules('.Markdown-paragraph', { 'margin-block': markdownBlockSpace })
-rules('.Markdown-heading', { 'margin-block': markdownBlockSpace })
+rules('.Markdown-paragraph', {
+  'margin-block': markdownBlockSpace,
+  'overflow-wrap': 'break-word',
+  'text-wrap': 'pretty',
+})
+rules('.Markdown-heading', {
+  'margin-block': markdownBlockSpace,
+  'line-height': 1.1,
+  'text-box': 'trim-both cap alphabetic',
+  'text-wrap': 'balance',
+  'overflow-wrap': 'break-word',
+})
+rules('.Markdown-image', {
+  'display': 'block',
+  'max-inline-size': '100%',
+  'block-size': 'auto',
+})
 rules('.Markdown-list', {
   'margin-block': markdownBlockSpace,
   'padding-inline-start': '1.75em',
 })
-rules('.Markdown-list-item', { 'margin-block': '.25em' })
+rules('.Markdown-list-item', {
+  'margin-block': '.25em',
+  'overflow-wrap': 'break-word',
+  'text-wrap': 'pretty',
+})
 rules('.Markdown-quote', {
   'margin-block': markdownBlockSpace,
   'padding-inline-start': '1em',
@@ -44,6 +63,7 @@ rules('.Markdown-code-block', {
   'margin-block': markdownBlockSpace,
   'padding': baseSpace,
   'overflow-x': 'auto',
+  'overscroll-behavior': 'contain',
   'border': '1px solid currentColor',
 })
 rules('.Markdown-separator', { 'margin-block': markdownBlockSpace })

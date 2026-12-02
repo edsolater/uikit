@@ -1,8 +1,6 @@
 /** 文本输入插件接入后仍保留多行值来源与业务输入通知。 */
 import { afterEach, expect, test } from 'vitest'
 import '@/css/all-base.css'
-import '@/style-system/pieces/native-controls.style'
-import '@/style-system/pieces/document.style'
 import { createState, flush, render } from '@/foundation'
 import { TextArea } from './TextArea'
 

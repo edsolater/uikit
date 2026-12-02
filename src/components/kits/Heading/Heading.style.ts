@@ -45,6 +45,10 @@ rules('.HeadingRegion', {
 })
 rules(`.${componentName}`, {
   'font-size': 'inherit',
+  'line-height': 1.1,
+  'text-wrap': 'balance',
+  'overflow-wrap': 'break-word',
+  'text-box': 'trim-both cap alphabetic',
   'visibility': token('inherit', {
     name: 'heading-visibility',
     state: [[stateCondition('body:has(.StructureViewOverlay:popover-open) &'), 'hidden']],

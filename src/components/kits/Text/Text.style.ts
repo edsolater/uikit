@@ -59,5 +59,9 @@ rules(`.${componentName}`, {
   }),
   'font-size': textFontSize,
   'white-space': 'normal',
+  'text-wrap': token('inherit', {
+    name: 'text-wrap',
+    state: [[stateCondition('&:is(p)'), 'pretty']],
+  }),
   'overflow-wrap': 'anywhere',
 })

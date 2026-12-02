@@ -1,8 +1,6 @@
 /** 可搜索选择使用真实输入与键盘交互。 */
 import { expect, test, vi } from 'vitest'
 import '@/css/all-base.css'
-import '@/style-system/pieces/native-controls.style'
-import '@/style-system/pieces/document.style'
 import { page, userEvent } from 'vitest/browser'
 import { render } from '@solidjs/web'
 import { createState, flush, val } from '@/foundation'
@@ -10,6 +8,61 @@ import { FormField } from '../FormField/FormField'
 import { Label } from '../Label/Label'
 import { SelectInput } from './SelectInput'
 import { cssRoot } from '@/style-system'
+
+test('候选列表、说明与分页的滚轮不带动页面，选项保留可点击指针', async () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  host.style.minBlockSize = '300vh'
+  const outside = host.appendChild(document.createElement('div'))
+  outside.style.cssText = 'width:200px;height:40px'
+  const target = host.appendChild(document.createElement('div'))
+  const style = document.head.appendChild(document.createElement('style'))
+  style.id = 'css-root'
+  cssRoot.mount()
+  const options = Array.from({ length: 60 }, (_, index) => ({
+    value: String(index),
+    label: `候选 ${index}`,
+  }))
+  const dispose = render(() => <SelectInput
+    value="候选"
+    options={options}
+    message="搜索结果仅供参考"
+    pagination={{ page: 1, pageSize: 60, total: 120, onPageChange: () => {} }}
+    onSelect={() => {}}
+  />, target)
+  try {
+    window.scrollTo(0, 0)
+    // 先确认这份文档可被真实滚轮滚动，避免不可滚页面造成假通过。
+    await userEvent.wheel(outside, { delta: { y: 300 } })
+    await expect.poll(() => window.scrollY).toBeGreaterThan(0)
+    window.scrollTo(0, 0)
+    await userEvent.click(target.querySelector<HTMLInputElement>('.SelectInput-input')!)
+    const popup = target.querySelector<HTMLElement>('.SelectInput-options')!
+    const list = target.querySelector<HTMLElement>('.SelectInput-list')!
+    const message = target.querySelector<HTMLElement>('.SelectInput-message')!
+    const pagination = target.querySelector<HTMLElement>('[aria-label="候选分页"]')!
+    const lastOption = list.querySelector<HTMLElement>('.SelectInput-option:last-child')!
+    await expect.poll(() => popup.matches(':popover-open')).toBe(true)
+    await expect.poll(() => list.scrollHeight > list.clientHeight).toBe(true)
+    list.scrollTop = list.scrollHeight
+    await userEvent.wheel(lastOption, { delta: { y: 300 } })
+    // 真实滚轮由浏览器合成线程处理；等待其完成，不能在默认滚动前就断言位置。
+    await new Promise(resolve => setTimeout(resolve, 250))
+    expect(window.scrollY).toBe(0)
+    expect(list.scrollTop + list.clientHeight).toBeGreaterThanOrEqual(list.scrollHeight - 1)
+    expect(getComputedStyle(lastOption).cursor).toBe('pointer')
+    for (const region of [message, pagination]) {
+      expect(list.contains(region)).toBe(false)
+      await userEvent.wheel(region, { delta: { y: 300 } })
+      await new Promise(resolve => setTimeout(resolve, 250))
+      expect(window.scrollY).toBe(0)
+    }
+  } finally {
+    dispose()
+    host.remove()
+    style.remove()
+    window.scrollTo(0, 0)
+  }
+})
 
 test('选择器内容填满触发区，候选宽度跟随各自锚点并受视口限制', async () => {
   await page.viewport(1800, 900)

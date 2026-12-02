@@ -119,6 +119,7 @@ export const buttonOpacity = buttonToken(buttonOpacitySource, {
 })
 
 rules(buttonAddress, [
+  { 'text-box': 'trim-both cap alphabetic' },
   paint({ background: buttonSurfaceColor, content: buttonContentColor }),
   boundary({
     border: [buttonBorderWidth, 'solid', buttonBorderColor],

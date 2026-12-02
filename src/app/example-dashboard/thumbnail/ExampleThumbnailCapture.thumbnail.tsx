@@ -7,6 +7,7 @@ import '../pages/ExampleDashboard.style'
 import { exampleEntries } from '../pages/ExampleDashboard'
 import './ExampleThumbnailCapture.style'
 import { cssRoot } from '@/style-system'
+import { BasicUikitTheme } from '@/components/kits/BasicUikitTheme/BasicUikitTheme'
 import {
   KitContextRoot,
   type KitContextNode,
@@ -39,9 +40,9 @@ async function captureThumbnail(
     const rootNode: KitContextNode = { isRoot: true }
     return (
       <KitContextRoot value={rootNode}>
-        <div class="example-thumbnail-capture-stage">
+        <BasicUikitTheme class="example-thumbnail-capture-stage">
           <Content />
-        </div>
+        </BasicUikitTheme>
       </KitContextRoot>
     )
   }, host)

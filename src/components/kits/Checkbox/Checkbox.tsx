@@ -36,6 +36,7 @@ export const Checkbox: KitComponent<{
       <Piv shadowProps={props} class={name}>
         <Piv
           as="input"
+          class="Checkbox-input"
           id={id}
           htmlProps={{
             type: 'checkbox',

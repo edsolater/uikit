@@ -10,7 +10,7 @@ Foundation 将 Solid 的渲染、响应式计算、作用域和类型接入为 U
 
 # 当前系统组成
 
-`src/style-system` 接管组件样式及其材料，组件改造参照 Button；`reset.css` 只重置浏览器默认行为，`APP.css` 只定义作用于 App 全局或根节点的样式。组件内样式必须通过自身 `.style.ts` 接入 Style System，不能因首屏加载而改用组件 CSS；具体边界见[样式文件写法](docs/style/样式文件写法.md)。当前运行链见 [Style System 架构](src/style-system/architecture.md)。
+`src/style-system` 接管组件样式及其材料，组件改造参照 Button；`reset.css` 只重置浏览器默认行为，`app-root.css` 只定义作用于 App 全局或根节点的样式。本仓库的应用根样式位于 `src/css/app-root.css`，由示例应用入口显式导入。组件内样式必须通过自身 `.style.ts` 接入 Style System，不能因首屏加载而改用组件 CSS；具体边界见[样式文件写法](docs/style/样式文件写法.md)。当前运行链见 [Style System 架构](src/style-system/architecture.md)。
 
 组件样式文件的配置、命名、注释与组装约定见 [样式文件写法](docs/style/样式文件写法.md)。
 
@@ -24,7 +24,7 @@ Style System 的样式名称、语义主体与 CSS 实现位置见 [Style System
 - `src/capabilities`：按领域组织可供组件直接使用的能力，包括值匹配、快照和浏览器协作。领域入口和内部阅读路线见 [Capabilities SPEC](src/capabilities/SPEC.md)。
 - `src/color-system`：颜色信息与 JS 数值计算。材料先经过层级变换，再应用环境得到最终颜色；不依赖 JSS 或生成 CSS。
 - `src/style-system`：Rule、Token 样式定义领域（Token 为现役统一内容模型）。`rules()` 将 Key／Token 声明序列和 Mixin 组合转换为有序 Declaration，CSSRoot 持有源账本，编译器展开声明、状态与依赖，应用统一提交 CSS string；文件职责见 [Style System 架构](src/style-system/architecture.md)。
-- `src/css`：浏览器默认行为重置及 CSS 入口；原生控件、文档视觉策略与功能类由 Style System 登记，当前结构见 [CSS 架构](docs/style/CSS架构.md)。
+- `src/css`：浏览器默认行为重置及 CSS 入口；主题组件、各组件与功能类由各自样式通过 Style System 登记，当前结构见 [CSS 架构](docs/style/CSS架构.md)。
 - `src/app/example-dashboard`：本地 Example 浏览与浏览器验收入口，不是正式业务应用。
 - `src/types`：没有单一源码主体可归属的浏览器与 JSX 全局类型补丁。
 - `src/index.ts`：包根发布入口，只汇总现役公开能力和当前基础 CSS 入口。
@@ -160,7 +160,7 @@ src/index.ts
     -> reset
 ```
 
-组件和插件样式通过 Style System 登记；原生控件与文档视觉策略由组件聚合入口登记。`APP.css` 只用于作用于 App 全局或根节点的样式。
+组件和插件样式由各自通过 Style System 登记。BasicUikitTheme 通过 Kit 和 Block 提供显式主题边界；组件聚合入口不安装页面或裸控件皮肤。Pieces 只提供复用材料。`src/css/app-root.css` 只用于作用于 App 全局或根节点的样式，不由 `all-base.css` 或包根自动加载。
 
 ## Example 浏览
 

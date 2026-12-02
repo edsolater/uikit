@@ -16,7 +16,11 @@ import {
   boundaryColorTheme,
   multiply,
   boundary,
+  token,
+  accentColorTheme,
+  baseOpacity,
 } from '@/style-system'
+import { focusOutline, focusOffset } from '@/style-system/pieces/tokens/focus'
 rules(`.${componentName}`, [
   {
     'width': '100%',
@@ -25,6 +29,14 @@ rules(`.${componentName}`, [
     'color': contentColorTheme,
     'background': surfaceColorTheme,
     'min-height': '5rem',
+    'resize': 'vertical',
+    'field-sizing': 'content',
+    'overscroll-behavior': 'contain',
+    'caret-color': accentColorTheme,
+    'outline': focusOutline(accentColorTheme),
+    'outline-offset': focusOffset,
+    'cursor': token('text', { name: 'text-area-cursor', state: { disabled: 'not-allowed' } }),
+    'opacity': token(baseOpacity, { name: 'text-area-opacity', address: `.${componentName}` }),
   },
   boundary({
     border: [baseBorderWidth, 'solid', boundaryColorTheme],

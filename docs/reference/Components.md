@@ -6,6 +6,7 @@
 
 | 要表达什么 | 组件及用法 | 示例或指南 |
 | --- | --- | --- |
+| 显式采用默认字体、行高、正文颜色与背景 | `BasicUikitTheme` 包裹需要这套设计的内容，使用 Block 承载 | [主题边界示例](../../src/components/kits/BasicUikitTheme/examples/theme-boundary.tsx)、[应用样式与主题](../style/CSS使用.md#显式采用基础主题) |
 | 带标题、副标题、动作和正文的页面 | `Page` 接收 `title`、`subtitle`、`actions` 及正文 | [页面组合](../../src/components/kits/Page/examples/page-composition.tsx) |
 | 建立承载子结构的真实边界 | `Block` 用 `as` 选择原生语义，支持 `label` 和 `if`，并裁切触及块首尾的子项外边距 | [Block 规格](../../src/components/kits/Block/SPEC.md)、[具名编辑区域](../../src/components/kits/Block/examples/named-region.tsx) |
 | 一维排列或二维网格 | `Flow` 用 `$row`／`$col` 选择方向，`Grid` 用 `$columns` 定义列结构。两者均可设置 `$gap`、`$rowRule` 和 `$columnRule` | [方向切换](../../src/components/kits/Flow/examples/direction-switching.tsx)、[等宽与自适应分栏](../../src/components/kits/Grid/examples/column-layout.tsx) |

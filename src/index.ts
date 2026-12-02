@@ -5,10 +5,8 @@
 /// <reference path="./types/htmlElementViewTransition.d.ts" />
 /// <reference path="./foundation/types/htmlPopover.d.ts" />
 
-// 只要使用项目的本体，它就会引用CSS。也就是说，如果要单独使用，请使用这包下面的单独的CSS。
+// 包根加载浏览器 Reset 与样式层顺序；页面主题由业务显式选择。
 import './css/all-base.css'
-import './style-system/pieces/native-controls.style'
-import './style-system/pieces/document.style'
 import './components/plugins/is.style'
 
 export * from './components'

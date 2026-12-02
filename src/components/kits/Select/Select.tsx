@@ -51,7 +51,7 @@ export const Select: KitComponent<{
       >
         <For each={props.options}>
           {option => (
-            <Piv as="option" htmlProps={{ value: option.value, selected: val(props.value) === option.value }}>
+            <Piv as="option" class="Select-option" htmlProps={{ value: option.value, selected: val(props.value) === option.value }}>
               {option.label}
             </Piv>
           )}

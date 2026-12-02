@@ -6,10 +6,12 @@
  * 让范围编辑沿用共同控件尺度，同时保留浏览器的原生轨道和滑块行为。
  */
 import { componentName } from './InputRange.prop'
-import { rules, brandColorTheme, controlSize, multiply } from '@/style-system'
+import { rules, token, brandColorTheme, controlSize, multiply, baseOpacity } from '@/style-system'
 
 rules(['@layer uikit', `.${componentName}`], {
   'width': '100%',
   'min-height': multiply(controlSize, 5 / 6),
   'accent-color': brandColorTheme,
+  'cursor': token('pointer', { name: 'input-range-cursor', state: { disabled: 'not-allowed' } }),
+  'opacity': token(baseOpacity, { name: 'input-range-opacity', address: ['@layer uikit', `.${componentName}`] }),
 })

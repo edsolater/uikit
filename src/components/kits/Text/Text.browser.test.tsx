@@ -57,6 +57,18 @@ function toggleView() {
 }
 
 describe('Text', () => {
+  test('行内文字跟随父级换行方式，段落保留自身的阅读换行', () => {
+    const host = document.body.appendChild(document.createElement('main'))
+    host.style.textWrap = 'balance'
+    dispose = render(() => <><Text>行内文字</Text><Text p>段落正文</Text></>, host)
+    const [inline, paragraph] = host.querySelectorAll('.Text')
+    expect(getComputedStyle(inline!).textWrap).toBe('balance')
+    expect(getComputedStyle(paragraph!).textWrap).toBe('pretty')
+    host.style.textWrap = 'nowrap'
+    expect(getComputedStyle(inline!).textWrap).toBe('nowrap')
+    expect(getComputedStyle(paragraph!).textWrap).toBe('pretty')
+  })
+
   test('$small 按实例切换相对字号，语气保持独立', () => {
     expectTypeOf<'small'>().not.toExtend<keyof TextProps>()
     if (false) {
