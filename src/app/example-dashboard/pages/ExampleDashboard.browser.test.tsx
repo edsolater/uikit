@@ -219,7 +219,7 @@ describe('ExampleDashboard', () => {
     )
   })
 
-  test('语义组件导航只列出 Article', () => {
+  test('语义组件导航列出 Article 与 Divider', () => {
     window.history.replaceState(null, '', '/examples')
     const host = document.body.appendChild(document.createElement('div'))
     dispose = render(() => <ExampleDashboard />, host)
@@ -235,7 +235,7 @@ describe('ExampleDashboard', () => {
     )
     expect(
       semanticLinks.map(link => link.querySelector('h2')?.textContent),
-    ).toEqual(['Article'])
+    ).toEqual(['Article', 'Divider'])
   })
 
   test('Markdown 详情按场景展示代码原文与本地文件，切换原文不改变文件内容', () => {

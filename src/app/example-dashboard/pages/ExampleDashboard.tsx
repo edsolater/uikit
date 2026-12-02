@@ -38,6 +38,7 @@ import { AppearanceAndStateExample } from '@/components/kits/Button/examples/app
 import { Card, Flow } from '@/components'
 import { AppearanceAndSizeExample } from '@/components/kits/Card/examples/appearance-and-size'
 import { ContentBoundaryExample } from '@/components/kits/Article/examples/content-boundary'
+import { SceneTransitionExample } from '@/components/kits/Divider/examples/scene-transition'
 import { MarkdownExamples } from '@/components/kits/Markdown/examples/showcase'
 import { BasicUsageExample } from '@/components/kits/Input/examples/basic-usage'
 import { EditingAndScrubbingExample } from '@/components/kits/NumberInput/examples/editing-and-scrubbing'
@@ -113,6 +114,15 @@ export const exampleEntries: ExampleEntry[] = [
     summary: '无容器皮肤的独立正文语义。',
     thumbnail: new URL('../thumbnails/article.webp', import.meta.url).href,
     content: ContentBoundaryExample,
+  },
+  {
+    id: 'divider',
+    level: 1,
+    title: 'Divider',
+    category: exampleCategories.semantic,
+    summary: '标记同一篇故事从渡轮靠岸切到档案室的断点。',
+    thumbnail: new URL('../thumbnails/divider.webp', import.meta.url).href,
+    content: SceneTransitionExample,
   },
   {
     id: 'button',

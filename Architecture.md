@@ -66,7 +66,9 @@ App手动放入ComponentIdentityMarkerStructureViewTrigger，作为ComponentIden
 
 共同descriptionDisplay由Marker处理，显式值优先：false隐藏自身与后代范围；true允许显示自身范围，即使没有文字也不编造标注；未指定时仅有有效标注的范围显示，无说明返回undefined而不隐藏后代。Kit不再提供标注格式或默认显示配置。仅在Overlay挂载的受管消费中读取Source，帧循环不直接读取异步Source。false元素根及原生浮层根通过专属模式属性保持opacity为0；裸文字根以透明色Highlight保留原节点，Comment范围同时排除后代定位框。Overlay负责同步与清理，不另建开关、组件树或项目私有隐藏逻辑；普通样式及其Source持续更新，不用旧opacity快照覆盖。
 
-Text与Heading组成文字语义族：Text缺省使用span，互斥的block／p分别选择div／p，仍承载纯文字Source；Heading以必填level选择h1～h4，保留Piv的组合内容与动态来源能力。两者直接把原生节点交给Piv，不通过嵌套彼此实现。Heading自身观察最终DOM文本并同步为id，作为结构与导航定位节点，不自动变成Link；观察器随原生节点退出释放。各自的相邻.style.ts通过Style System感知既有Overlay的原生开启状态，仅隐藏文字显示，排版与Source更新保持；关闭或卸载FAB即恢复最新内容。它们不复制开关State，也不缓存或改写DOM文字；Marker及统一Overlay继续负责定位框与标注。两者沿用共同标注规则；没有组件职责与有效实例名称时自然不画自身框，无需专用选项。
+内容表述包含 Heading、Title、Description、Text 和 Divider，也可组合图片和小组件。每个内容块最多拥有一个 Heading，独立子块有各自的标题归属。Heading 以必填 level 选择 h1～h4，观察最终 DOM 文本并同步为导航定位 ID，观察器随原生节点退出释放。Title 提取正文标题。二者的 `description` 接收 Piv children 类型，由 Description 承担自身外观和外边距，标题单元裁剪边缘外边距。Divider 以原生 hr 表达同一块内的内容分割。Text 承载纯文字 Source，默认使用 span，互斥的 block／p 分别选择 div／p。
+
+Text 与 Heading 的 .style.ts 感知既有 Overlay 的原生开启状态，只隐藏文字显示并保留排版、身份和 Source 更新。关闭或卸载 FAB 即恢复最新内容。Marker 和统一 Overlay 负责定位框与标注。
 
 ## Popover 控制与接入
 
@@ -110,7 +112,7 @@ StyleConfig 独立声明配置值域，解释函数仅接受该契约校验。Ki
 
 kit 在输入控制前调用独立的 `components/tools/parseStyleConfigProps.ts`，所有组件统一使用 `$styleConfig`，Parser 按同名美元字段聚合，不再去掉前缀；显式 `$styleConfig` 的同名字段优先，包括值为 undefined 的字段。
 
-配置与解释字段统一使用美元前缀，通常直接写组件属性。Button 使用 `$gap`，Flow 使用 `$direction`、`$gap`、`$width`、`$grow`，Grid 使用 `$columns` 等布局字段，Table 使用 `$compact`、`$columnWidths`、`$columnMinWidths`。整组来源或显式覆盖时使用 `$styleConfig`，其中字段与直接属性同名。Parser 排除容器自身；Kit 与绑定层固定使用唯一入口，不保留字段名参数或双协议分支。
+配置与解释字段统一使用美元前缀，通常直接写组件属性。Flow 使用 `$direction` 表达顺序排列，Grid 用 `$columns` 等字段定义网格。两者都以 `$gap` 设置子项间距，以 `$rowRule` 和 `$columnRule` 绘制原生间隙线。整组来源或显式覆盖时使用 `$styleConfig`，其中字段与直接属性同名。Parser 排除容器自身；Kit 与绑定层固定使用唯一入口，不保留字段名参数或双协议分支。
 
 Parser 在消费时聚合已声明的样式快捷字段与显式配置，普通属性沿原来源读取。
 

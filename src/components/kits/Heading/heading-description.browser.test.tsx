@@ -5,17 +5,26 @@
  *
  * 确保辅助说明不影响主标题定位和节点身份。
  */
-import { expect, test } from 'vitest'
-import { createState, flush, render, type JSX } from '@/foundation'
+import { expect, expectTypeOf, test } from 'vitest'
+import { createState, flush, render } from '@/foundation'
 import { cssRoot } from '@/style-system'
+import { cssTokenName } from '@/style-system/token/css'
+import type { PivProps } from '../../Piv/Piv'
+import type { JSXable } from '../../tools/toJSX'
 import { Heading } from './Heading'
+import { headingSpaceAfter } from './Heading.style'
+import type { HeadingProps } from './Heading.prop'
 import { Title } from '../Title/Title'
+import { titleSpaceAfter } from '../Title/Title.style'
+import type { TitleProps } from '../Title/Title.prop'
 import { Text } from '../Text/Text'
 import { Block } from '../Block/Block'
 import { Flow } from '../Flow/Flow'
 import '@/css/all-base.css'
 
 test('板块与正文标题各自拥有说明，更新不改变主标题身份', async () => {
+  expectTypeOf<HeadingProps['description']>().toEqualTypeOf<PivProps['children']>()
+  expectTypeOf<TitleProps['description']>().toEqualTypeOf<PivProps['children']>()
   /** 挂载内容。 */
   const host = document.body.appendChild(document.createElement('main'))
   /** 挂载 UIKit 样式。 */
@@ -25,9 +34,9 @@ test('板块与正文标题各自拥有说明，更新不改变主标题身份',
   /** 板块标题内容。 */
   const title = createState('板块标题')
   /** 板块标题的说明。 */
-  const headingDescription = createState<JSX.Element>(undefined)
+  const headingDescription = createState<JSXable>(undefined)
   /** 正文标题的说明。 */
-  const titleDescription = createState('正文说明')
+  const titleDescription = createState<JSXable>('正文说明')
   /** 正文标题内容。 */
   const titleContentText = createState('正文标题')
   /** 当前渲染实例。 */
@@ -70,6 +79,13 @@ test('板块与正文标题各自拥有说明，更新不改变主标题身份',
     headingDescription.set(0)
     flush()
     expect(heading.parentElement!.querySelector('.Description')?.textContent).toBe('0')
+    headingDescription.set(9007199254740993n)
+    titleDescription.set(Symbol('附加说明'))
+    flush()
+    expect(heading.nextElementSibling?.textContent).toBe('9007199254740993')
+    expect(titleContent.nextElementSibling?.textContent).toBe('Symbol(附加说明)')
+    expect(heading.id).toBe('更新标题')
+    expect(host.querySelector('.Title-content')).toBe(titleContent)
     headingDescription.set(<strong>组合说明</strong>)
     flush()
     expect(heading.parentElement!.querySelector('.Description strong')?.textContent).toBe('组合说明')
@@ -84,7 +100,11 @@ test('板块与正文标题各自拥有说明，更新不改变主标题身份',
     expect(parseFloat(getComputedStyle(titleContent.parentElement!).fontSize)).toBeGreaterThan(
       parseFloat(getComputedStyle(titleContent.parentElement!.querySelector('.Description')!).fontSize),
     )
-    expect(getComputedStyle(heading.parentElement!).backgroundImage).not.toBe('none')
+    const headingRegionStyle = getComputedStyle(heading.parentElement!)
+    expect(headingRegionStyle.backgroundImage).toBe('none')
+    expect(headingRegionStyle.borderBlockEndWidth).toBe('0px')
+    expect(getComputedStyle(heading).paddingBlockEnd).toBe('0px')
+    expect(host.querySelector('hr, .Divider')).toBeNull()
   } finally {
     dispose()
     host.remove()
@@ -161,7 +181,7 @@ test('区域裁剪外边距时，标题与说明仍保有内部间距', () => {
   style.id = 'css-root'
   cssRoot.mount()
   /** 动态说明来源。 */
-  const description = createState<string | undefined>(undefined)
+  const description = createState<JSXable>(undefined)
   /** 当前组件渲染。 */
   const dispose = render(
     () => (
@@ -185,16 +205,27 @@ test('区域裁剪外边距时，标题与说明仍保有内部间距', () => {
     /** 没有说明时区域只包含标题，不产生空行。 */
     const initialHeight = region.getBoundingClientRect().height
     expect(region.children).toHaveLength(1)
-    expect(Math.abs(region.getBoundingClientRect().top - block.getBoundingClientRect().top)).toBeLessThan(1)
-    expect(Math.abs(region.getBoundingClientRect().bottom - block.getBoundingClientRect().bottom)).toBeLessThan(1)
-    description.set('补充说明')
+    expect(getComputedStyle(region).getPropertyValue('margin-trim')).toBe('block')
+    description.set(
+      <>
+        <p style={{ 'margin-block': '24px 6px' }}>补充说明</p>
+        <p style={{ 'margin-block': '8px 32px' }}>复查结果</p>
+      </>,
+    )
     flush()
     /** 说明出现后的实际间距。 */
     const detail = region.querySelector<HTMLElement>('.Description')!
     /** 标题底部到说明顶部的距离。 */
     const gap = detail.getBoundingClientRect().top - heading.getBoundingClientRect().bottom
-    expect(gap).toBeGreaterThan(0)
     expect(gap).toBeCloseTo(4, 1)
+    expect(detail.getBoundingClientRect().bottom).toBeCloseTo(region.getBoundingClientRect().bottom, 1)
+    expect(region.getBoundingClientRect().bottom).toBeCloseTo(block.getBoundingClientRect().bottom, 1)
+    const [first, second] = [...detail.children].map(child => child.getBoundingClientRect())
+    expect(first!.top).toBeCloseTo(detail.getBoundingClientRect().top, 1)
+    expect(second!.top - first!.bottom).toBeCloseTo(8, 1)
+    expect(second!.bottom).toBeCloseTo(detail.getBoundingClientRect().bottom, 1)
+    expect(detail.getBoundingClientRect().left).toBeCloseTo(heading.getBoundingClientRect().left, 1)
+    expect(detail.getBoundingClientRect().right).toBeCloseTo(heading.getBoundingClientRect().right, 1)
     expect(region.querySelector('h2')).toBe(heading)
     description.set(undefined)
     flush()
@@ -226,6 +257,9 @@ test('普通区域与顺序布局按各自边界保留组后留白', () => {
   cssRoot.mount()
   /** 标题说明的动态来源。 */
   const description = createState<string | undefined>('说明')
+  const root = document.documentElement
+  const previousTheme = root.getAttribute('data-theme')
+  root.removeAttribute('data-theme')
   /** 挂载普通区域和顺序布局。 */
   const dispose = render(
     () => (
@@ -254,11 +288,20 @@ test('普通区域与顺序布局按各自边界保留组后留白', () => {
     const heading = block.querySelector<HTMLElement>('.Heading')!
     const detail = block.querySelector<HTMLElement>('.Description')!
     const body = block.querySelector<HTMLElement>('p')!
+    const region = heading.parentElement!
     expect(detail.getBoundingClientRect().top - heading.getBoundingClientRect().bottom).toBeCloseTo(4, 1)
     expect(body.getBoundingClientRect().top - detail.getBoundingClientRect().bottom).toBeCloseTo(12, 1)
+    expect(getComputedStyle(heading).fontSize).toBe('40px')
+    expect(parseFloat(getComputedStyle(detail).fontSize)).toBeCloseTo(parseFloat(getComputedStyle(region).fontSize) * 0.75)
+    const lightColor = getComputedStyle(detail).color
+    root.setAttribute('data-theme', 'dark')
+    expect(getComputedStyle(detail).color).not.toBe(lightColor)
+    region.style.setProperty(cssTokenName(headingSpaceAfter), '20px')
+    expect(body.getBoundingClientRect().top - detail.getBoundingClientRect().bottom).toBeCloseTo(20, 1)
+    expect(detail.getBoundingClientRect().top - heading.getBoundingClientRect().bottom).toBeCloseTo(4, 1)
     description.set(undefined)
     flush()
-    expect(body.getBoundingClientRect().top - heading.getBoundingClientRect().bottom).toBeCloseTo(12, 1)
+    expect(body.getBoundingClientRect().top - heading.getBoundingClientRect().bottom).toBeCloseTo(20, 1)
     /** Flow 保留自己的布局边界与标题后留白。 */
     const flow = host.querySelector<HTMLElement>('.Flow')!
     const flowDetail = flow.querySelector<HTMLElement>('.HeadingRegion .Description')!
@@ -268,11 +311,18 @@ test('普通区域与顺序布局按各自边界保留组后留白', () => {
     const title = flow.querySelector<HTMLElement>('.Title')!
     const titleContent = title.querySelector<HTMLElement>('.Title-content')!
     const titleDetail = title.querySelector<HTMLElement>('.Description')!
+    expect(getComputedStyle(title).getPropertyValue('margin-trim')).toBe('block')
     expect(titleDetail.getBoundingClientRect().top - titleContent.getBoundingClientRect().bottom).toBeCloseTo(4, 1)
     expect(
       title.nextElementSibling!.getBoundingClientRect().top - titleDetail.getBoundingClientRect().bottom,
     ).toBeCloseTo(0, 1)
+    title.style.setProperty(cssTokenName(titleSpaceAfter), '10px')
+    expect(title.nextElementSibling!.getBoundingClientRect().top - titleDetail.getBoundingClientRect().bottom)
+      .toBeCloseTo(10, 1)
+    expect(titleDetail.getBoundingClientRect().top - titleContent.getBoundingClientRect().bottom).toBeCloseTo(4, 1)
   } finally {
+    if (previousTheme === null) root.removeAttribute('data-theme')
+    else root.setAttribute('data-theme', previousTheme)
     dispose()
     host.remove()
     style.remove()

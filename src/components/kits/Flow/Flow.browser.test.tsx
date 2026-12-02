@@ -33,6 +33,75 @@ afterEach(() => {
   style?.remove()
 })
 
+/**
+ * 从浏览器截图读取间隙中的实际绘制像素。
+ */
+async function readPaintedPixel(element: HTMLElement, x: number, y: number) {
+  const image = new Image()
+  image.src = `data:image/png;base64,${await page.screenshot({ element, save: false })}`
+  await image.decode()
+  const canvas = document.createElement('canvas')
+  canvas.width = element.clientWidth
+  canvas.height = element.clientHeight
+  const context = canvas.getContext('2d')!
+  context.drawImage(image, 0, 0, canvas.width, canvas.height)
+  return Array.from(context.getImageData(Math.floor(x), Math.floor(y), 1, 1).data)
+}
+
+test('Flow 在原生行列间隙绘线，清空各实例只移除线条', async () => {
+  style = document.head.appendChild(document.createElement('style'))
+  style.id = 'css-root'
+  cssRoot.mount()
+  host = document.body.appendChild(document.createElement('main'))
+  const rowRule = createState<string | undefined>('4px solid red')
+  const columnRule = createState<string | undefined>('4px solid blue')
+  dispose = render(
+    () => (
+      <>
+        <Flow $col $width="280px" $gap="20px" $rowRule={rowRule} style={{ 'background-color': 'white' }}>
+          <Button>配送</Button>
+          <Button>付款</Button>
+        </Flow>
+        <Flow $width="280px" $gap="20px" $columnRule={columnRule} style={{ 'background-color': 'white' }}>
+          <Button>收货</Button>
+          <Button>开票</Button>
+        </Flow>
+      </>
+    ),
+    host,
+  )
+
+  const column = host.querySelectorAll<HTMLElement>('.Flow')[0]!
+  const row = host.querySelectorAll<HTMLElement>('.Flow')[1]!
+  expect([...column.children].map(element => element.tagName)).toEqual(['BUTTON', 'BUTTON'])
+  expect([...row.children].map(element => element.tagName)).toEqual(['BUTTON', 'BUTTON'])
+  expect(getComputedStyle(column).getPropertyValue('column-rule-style')).toBe('none')
+  expect(getComputedStyle(row).getPropertyValue('row-rule-style')).toBe('none')
+
+  const delivery = column.children[0]!.getBoundingClientRect()
+  const payment = column.children[1]!.getBoundingClientRect()
+  const receipt = row.children[0]!.getBoundingClientRect()
+  const invoice = row.children[1]!.getBoundingClientRect()
+  expect(payment.top - delivery.bottom).toBeCloseTo(20)
+  expect(invoice.left - receipt.right).toBeCloseTo(20)
+  const rowGapCenter = (delivery.bottom + payment.top) / 2 - column.getBoundingClientRect().top
+  const columnGapCenter = (receipt.right + invoice.left) / 2 - row.getBoundingClientRect().left
+  expect(await readPaintedPixel(column, column.clientWidth / 2, rowGapCenter)).toEqual([255, 0, 0, 255])
+  expect(await readPaintedPixel(row, columnGapCenter, row.clientHeight / 2)).toEqual([0, 0, 255, 255])
+
+  rowRule.set(undefined)
+  await expect.poll(() => getComputedStyle(column).getPropertyValue('row-rule-style')).toBe('none')
+  expect(await readPaintedPixel(column, column.clientWidth / 2, rowGapCenter)).toEqual([255, 255, 255, 255])
+  expect(await readPaintedPixel(row, columnGapCenter, row.clientHeight / 2)).toEqual([0, 0, 255, 255])
+  columnRule.set(undefined)
+  await expect.poll(() => getComputedStyle(row).getPropertyValue('column-rule-style')).toBe('none')
+  expect(await readPaintedPixel(row, columnGapCenter, row.clientHeight / 2)).toEqual([255, 255, 255, 255])
+  expect([...column.children].map(element => element.getBoundingClientRect().toJSON()))
+    .toEqual([delivery.toJSON(), payment.toJSON()])
+  expect([...row.children].map(element => element.getBoundingClientRect().toJSON()))
+    .toEqual([receipt.toJSON(), invoice.toJSON()])
+})
+
 test('固定高度内容流保留区域尺寸并允许滚动阅读全部内容', () => {
   style = document.head.appendChild(document.createElement('style'))
   style.id = 'css-root'
@@ -40,10 +109,11 @@ test('固定高度内容流保留区域尺寸并允许滚动阅读全部内容',
   host = document.body.appendChild(document.createElement('main'))
   dispose = render(() => <DirectionSwitchingExample />, host)
   const region = host.querySelector<HTMLElement>(
-    '[aria-label="固定高度的内容流"]',
+    '[aria-label="交班记录"]',
   )!
   expect(region.getBoundingClientRect().height).toBe(128)
   expect(getComputedStyle(region).overflowY).toBe('auto')
+  expect(getComputedStyle(region).getPropertyValue('row-rule-style')).toBe('solid')
   expect(region.scrollHeight).toBeGreaterThan(region.clientHeight)
   region.scrollTop = region.scrollHeight
   expect(region.scrollTop).toBeGreaterThan(0)
@@ -420,6 +490,8 @@ test('不提供样式配置时直接采用组件默认效果，不写实例覆�
   expect(flow.hasAttribute('data-grow')).toBe(false)
   expect(computed.width).toBe('480px')
   expect(computed.gap).toBe('16px')
+  expect(computed.getPropertyValue('row-rule-style')).toBe('none')
+  expect(computed.getPropertyValue('column-rule-style')).toBe('none')
   expect(computed.flexDirection).toBe('row')
   expect(computed.flexWrap).toBe('wrap')
   expect(computed.alignItems).toBe('center')

@@ -13,6 +13,9 @@ import { componentName } from './Flow.prop'
 export interface FlowStyleConfig {
   /** 子项间距，接受 CSS gap 值。 */
   $gap?: string
+  /** 原生列、行间隙分隔线，默认不绘制。 */
+  $columnRule?: string
+  $rowRule?: string
   /** 容器自身宽度，省略时由父布局与内容决定。 */
   $width?: string
   /** 容器自身高度；固定阅读区域时可配合纵向滚动。 */
@@ -35,6 +38,14 @@ export const flowStyleConfig = {
    * 设置当前实例子项之间的间距。
    */
   $gap: value => flowGap.set(value),
+  /**
+   * 设置列间隙分隔线。
+   */
+  $columnRule: value => flowColumnRule.set(value),
+  /**
+   * 设置行间隙分隔线。
+   */
+  $rowRule: value => flowRowRule.set(value),
   /**
    * 设置当前实例自身宽度。
    */
@@ -73,6 +84,9 @@ const alignment = token('center', { name: 'flow-alignment' })
 const flex = token('initial', { name: 'flow-flex' })
 /** 子项的默认间距，实例配置只覆盖当前根的取值。 */
 export const flowGap = token('1rem', { name: 'flow-gap' })
+/** 列与行间隙各自的分隔材料。 */
+export const flowColumnRule = token('none', { name: 'flow-column-rule' })
+export const flowRowRule = token('none', { name: 'flow-row-rule' })
 /** 容器的默认自然宽度，实例配置清空后恢复此值。 */
 export const flowWidth = token('auto', { name: 'flow-width' })
 /** 容器默认随内容自然增高。 */
@@ -86,6 +100,8 @@ rules(`.${componentName}`, {
   'flex-wrap': wrap,
   'align-items': alignment,
   'gap': flowGap,
+  'column-rule': flowColumnRule,
+  'row-rule': flowRowRule,
   'min-width': '0',
   'width': flowWidth,
   'height': flowHeight,

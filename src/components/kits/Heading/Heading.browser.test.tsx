@@ -16,6 +16,8 @@ import {
   type HeadingProps,
   type HeadingController,
 } from '@/components'
+import { componentBoundaries } from '../../tools/ComponentIdentityMarker/ComponentIdentityMarker'
+import { HeadingLevelsExample } from './examples/heading-levels'
 import '@/css/all-base.css'
 
 let dispose: (() => void) | undefined
@@ -100,7 +102,7 @@ describe('Heading', () => {
     expect(element.id).toBe('')
   })
 
-  test('四级标题有递减的上下留白并允许调用方覆盖', () => {
+  test('四级标题单元有递减的上下留白，原生标题仍接收样式', () => {
     const levels: HeadingProps['level'][] = [1, 2, 3, 4]
     const host = document.body.appendChild(document.createElement('main'))
     dispose = render(
@@ -127,7 +129,7 @@ describe('Heading', () => {
     let previousStart = Infinity,
       previousEnd = Infinity
     for (const heading of headings) {
-      const computed = getComputedStyle(heading.querySelector('.Heading')!)
+      const computed = getComputedStyle(heading)
       const start = parseFloat(computed.marginBlockStart),
         end = parseFloat(computed.marginBlockEnd)
       expect(start).toBeGreaterThan(0)
@@ -140,9 +142,26 @@ describe('Heading', () => {
       previousStart = start
       previousEnd = end
     }
-    const overridden = getComputedStyle(host.querySelector<HTMLElement>(':scope > .HeadingRegion > .Heading')!)
-    expect(overridden.marginBlockStart).toBe('7px')
-    expect(overridden.marginBlockEnd).toBe('9px')
+    const overridden = host.querySelector<HTMLElement>(':scope > .HeadingRegion > .Heading')!
+    expect(overridden.style.marginBlockStart).toBe('7px')
+    expect(overridden.style.marginBlockEnd).toBe('9px')
+  })
+
+  test('示例的四级原生标题各归属一个具名内容块', () => {
+    const host = document.body.appendChild(document.createElement('main'))
+    dispose = render(() => <HeadingLevelsExample />, host)
+    const blocks = [...host.querySelectorAll('.Block[role="group"]')]
+    const headings = [...host.querySelectorAll<HTMLHeadingElement>('h1, h2, h3, h4')]
+    expect(blocks).toHaveLength(4)
+    expect(headings.map(heading => heading.tagName)).toEqual(['H1', 'H2', 'H3', 'H4'])
+    expect(headings.map(heading => heading.closest('.Block'))).toEqual(blocks)
+    expect(blocks.map(block => block.getAttribute('aria-label'))).toEqual(headings.map(heading => heading.textContent))
+    expect(blocks.slice(1).every((block, index) => blocks[index]!.contains(block))).toBe(true)
+    const boundaries = [...componentBoundaries].filter(boundary => host.contains(boundary.start))
+    expect(boundaries.filter(boundary => boundary.componentName === 'Heading')).toHaveLength(4)
+    expect(boundaries.filter(boundary => boundary.componentName === 'Block').map(boundary => boundary.readLabel()))
+      .toEqual(headings.map(heading => heading.textContent))
+    expect(host.querySelector('hr, .Divider')).toBeNull()
   })
 
   test('四种标题等级共用标注规则并恢复最新内容', async () => {

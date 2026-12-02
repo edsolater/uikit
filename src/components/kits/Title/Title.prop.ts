@@ -5,7 +5,7 @@
  *
  * 正文和标题的具体内容由调用方拥有。
  */
-import type { JSX, Source } from '@/foundation'
+import type { PivProps } from '../../Piv/Piv'
 import { kitPropDefinition, type KitProps, type KitPropDefinition, type KitController } from '../../tools/kit'
 
 /** 组件身份。 */
@@ -13,7 +13,7 @@ export const componentName = 'Title'
 /** 标题内容及其所属说明。 */
 export type TitleProps = KitProps<{ controller: TitleController }> & {
   /** 附属于本正文标题的补充说明。 */
-  description?: Source<JSX.Element>
+  description?: PivProps['children']
 }
 /** 说明保留响应来源。 */
 const titleOwnPropDefinition = { description: 'source' } as const

@@ -21,7 +21,7 @@ Props 与 Controller 的缓冲层约定见[组件 Props 与 Controller 状态](d
 
 ## 语义组件
 
-当前列表与组合方式见 [语义组件](docs/guide/语义组件.md)。目前只有 Article：声明独立正文，默认无容器皮肤；普通阅读卡片由外层 Card 承载 Article。其他组合先按 [组件嵌套](docs/guide/组件嵌套.md) 说明这次界面的实际关系。
+当前列表与组合方式见 [语义组件](docs/guide/语义组件.md)。Article 声明独立正文，Divider 表达信息内容的分割。普通阅读卡片由外层 Card 承载 Article。其他组合先按 [组件嵌套](docs/guide/组件嵌套.md) 说明这次界面的实际关系。
 
 ## 组件结构查看
 

@@ -1,11 +1,11 @@
 /**
  * 说明的辅助文字样式。
  *
- * 从所属标题继承字号，使用弱化的主题材料。
+ * 从所属标题继承字号，并拥有自身的间距和主题文字材料。
  *
  * 不接管标题自身的布局与外观。
  */
-import { colorMix, contentColorTheme, rules, stateCondition, surfaceColorTheme, token } from '@/style-system'
+import { baseSpace, colorMix, contentColorTheme, multiply, rules, surfaceColorTheme, token } from '@/style-system'
 
 /** 说明相对所属标题的字号。 */
 export const descriptionTextSize = token('0.75em', { name: 'description-text-size' })
@@ -16,26 +16,14 @@ export const descriptionColor = token(colorMix([contentColorTheme, 0.7], [surfac
   name: 'description-color',
 })
 
-/** 说明紧随所属标题时消费 owner 的根字号或像素间距。 */
-const followsTitle = stateCondition(':is(.Heading, .Title-content) + &')
-/** Heading 分隔线前的留白只由其所属说明承接。 */
-const followsHeading = stateCondition('.Heading + &')
+/** 说明在块方向两侧的留白，标题单元裁剪触及首尾的部分。 */
+export const descriptionBlockSpace = token(multiply(baseSpace, 0.5), { name: 'description-block-space' })
 
 rules('.Description', {
   'font-size': descriptionTextSize,
   'font-weight': descriptionFontWeight,
   'color': descriptionColor,
-  // 变量由 Heading 或 Title 提供；默认 after 为零或不小于 gap，使折叠结果为 gap。
-  'margin-block-start': token('0', {
-    name: 'description-space-before',
-    state: [[followsTitle, 'calc(var(--uikit-title-gap) - var(--uikit-title-space-after))']],
-  }),
-  'margin-block-end': token('0', {
-    name: 'description-space-after',
-    state: [[followsTitle, 'var(--uikit-title-space-after)']],
-  }),
-  'padding-block-end': token('0', {
-    name: 'description-divider-space',
-    state: [[followsHeading, 'var(--uikit-heading-divider-space)']],
-  }),
+  'margin-block': descriptionBlockSpace,
+  'margin-inline': 0,
+  'margin-trim': 'block',
 })

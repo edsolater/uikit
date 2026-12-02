@@ -7,7 +7,7 @@
  */
 
 import { kitPropDefinition, type KitProps, type KitPropDefinition, type KitController } from '../../tools/kit'
-import type { JSX, Source } from '@/foundation'
+import type { PivProps } from '../../Piv/Piv'
 
 /** 组件统一身份，供创建声明和样式关联引用。 */
 export const componentName = 'Heading'
@@ -22,7 +22,7 @@ export type HeadingTag = `h${HeadingLevel}`
 export type HeadingProps = Omit<KitProps<{ controller: HeadingController; domTag: HeadingTag }>, 'as' | 'id'> & {
   level: HeadingLevel
   /** 附属于本板块标题的补充说明。 */
-  description?: Source<JSX.Element>
+  description?: PivProps['children']
 }
 
 /** 固定根语义不公开的公共字段。 */

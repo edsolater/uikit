@@ -18,6 +18,8 @@ Block 表达一片独立区域，让阅读代码和组件结构的人先认出�
 - `if` 可选，放在 `label` 后。省略时显示；显式空条件或 `false` 时隐藏。
 - `children` 是区域中的相关内容。
 
+一个内容块最多拥有一个 Heading。独立的嵌套 Block 可以有自己的 Heading，该标题只归属子块。
+
 Block 不接受 `onClick`、`on`、`htmlProps`、`as`、`ref`、`style` 或布局属性。节点交互由 Button、Input 等真正承担操作的组件负责；排列由 Flow、Grid 等布局组件负责。
 
 ## 真实边界
