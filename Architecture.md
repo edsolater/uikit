@@ -106,7 +106,9 @@ Board、Card、Loop、Table 保留泛型调用与精确实例 ref；异构 `.con
 
 ### 根声明、样式与组件身份
 
-kit 的透明 ComponentIdentityMarker 建立身份与用途边界，`Piv/elementDeclarations.ts` 承接同根组合的实例样式与原生属性声明。组件把公共节点输入沿 shadowProps 交给真实根；Piv/Dode 消费后在子内容边界终止传递，不额外增加容器 DOM。Piv、Dode、ComponentIdentityMarker、StructureViewOverlay 与定位开关属于基础设施，不递归接入 kit。
+kit 的透明 ComponentIdentityMarker 建立身份与用途边界，`Piv/elementDeclarations.ts` 承接同根组合的实例样式与原生属性声明。组件把公共节点输入沿 shadowProps 交给真实根。Piv/Dode 消费后在子内容边界终止传递。Piv、Dode、ComponentIdentityMarker、StructureViewOverlay 与定位开关属于基础设施。
+
+承载子结构的组件在模板根组合 [Block](src/components/kits/Block/SPEC.md)。Article 选择原生 article 根，Flow 和 Grid 继续拥有各自的布局。Block 处理共用的首尾外边距，与定义它的业务组件均有透明 Marker，实际元素只由 Piv/Dode 创建一次。通过 Flow 或 Board 已取得承载根的组件沿该组合到达 Block。叶子保留自己的语义节点和私有呈现。
 
 StyleConfig 独立声明配置值域，解释函数仅接受该契约校验。KitComponent 的公开调用类型复用该契约中的 `$direction` 等同名样式属性；Table 的泛型入口复用相同类型规则，组件内部 Props、字段协议与 Controller 不新增别名字段。
 

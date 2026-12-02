@@ -1,14 +1,12 @@
 /**
- * Block 的区域边界样式。
+ * Block 的结构边界样式。
  *
- * 收住块方向首尾外边距，隔离叠放关系，并作为内部绝对定位的参照。
+ * 裁切触及承载节点块首尾的子内容外边距。
  *
- * 区域不预设排列、尺寸、留白或皮肤，也不隐含离屏渲染策略。
+ * 实际容器继续决定布局和外观。
  */
 import { rules } from '@/style-system'
 
 rules(['@layer uikit', '.Block'], {
-  'position': 'relative',
   'margin-trim': 'block',
-  'isolation': 'isolate',
 })

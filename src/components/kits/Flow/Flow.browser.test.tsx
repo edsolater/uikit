@@ -193,7 +193,8 @@ test('快捷Source和显式顺序持续更新，Controller替换或清空保持�
   const child = root.firstElementChild!
   expect(getComputedStyle(root).flexDirection).toBe('column')
   expect(getComputedStyle(child).flexDirection).toBe('row')
-  expect(componentBoundaries.size).toBe(boundaries + 2)
+  expect([...componentBoundaries].slice(boundaries).map(boundary => boundary.componentName))
+    .toEqual(['Flow', 'Block', 'Flow', 'Block'])
   column.set(false)
   await expect.poll(() => getComputedStyle(root).flexDirection).toBe('row')
   column.set(true)

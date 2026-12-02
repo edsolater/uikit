@@ -29,6 +29,8 @@
 
 实例创建时执行一次 `render(props, context)`。动态值在实际消费位置读取。`props` 已按定义归一，组件 `ref` 由 Kit 交付。上下文类型为 `KitComponentContext<Members>`。
 
+组件负责承载子结构时，以 [Block](../../src/components/kits/Block/SPEC.md#怎样组合) 作为模板根。Block 向同一个真实节点交付原生字段，Kit 仍负责当前组件的 Controller 和身份。下方 SaveStatus 只显示一个值，直接使用 Piv。
+
 | 上下文成员 | 使用时机 | 结果 |
 | --- | --- | --- |
 | `name` | 核心需要引用定义身份时 | 可作为 Piv 根的 class，与结构查看共享同一个名称 |

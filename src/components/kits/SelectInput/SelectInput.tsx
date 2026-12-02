@@ -192,6 +192,7 @@ export const SelectInput: KitComponent<{
               <Block
                 label="候选分页"
                 if={pagination().hideOnSinglePage === false || val(pagination().total) > val(pagination().pageSize)}
+                htmlProps={{ role: 'group' }}
               >
                 <Flow $gap="0.5rem">
                   <Button

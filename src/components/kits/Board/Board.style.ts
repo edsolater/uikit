@@ -83,7 +83,6 @@ const radius = token(multiply(baseRadius, 3), {
 })
 rules(`.${componentName}`, {
   'display': 'grid',
-  'margin-trim': 'none',
   gap,
   padding,
   'border': boardBorder,

@@ -244,7 +244,12 @@ test('美元样式与对象配置共用真实Flow效果，显式配置优先且�
       false,
     )
     expect(val(controller.props('$styleConfig'))).toHaveProperty('$direction')
-    expect(componentBoundaries.size).toBe(boundaries + 4)
+    const flowBoundaries = [...componentBoundaries].slice(boundaries)
+    for (const root of host.querySelectorAll('.Flow')) {
+      expect(flowBoundaries.filter(boundary => boundary.start.nextElementSibling === root)
+        .map(boundary => boundary.componentName))
+        .toEqual(['Flow', 'Block'])
+    }
 
     gap.set('20px')
     explicit.set({ $direction: 'row' })

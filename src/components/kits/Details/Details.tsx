@@ -7,6 +7,7 @@
  */
 import { withDefault } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
+import { Block } from '../Block/Block'
 import { kit, type KitComponent } from '../../tools/kit'
 import {
   componentName,
@@ -30,7 +31,7 @@ export const Details: KitComponent<{
   (props, { name }) => {
     const open = withDefault(props.open, true)
     return (
-      <Piv
+      <Block
         shadowProps={props}
         class={name}
         as="details"
@@ -43,7 +44,7 @@ export const Details: KitComponent<{
       >
         <Piv as="summary">{props.summary}</Piv>
         {props.children}
-      </Piv>
+      </Block>
     )
   },
 )

@@ -19,7 +19,7 @@ rules('.example-thumbnail-capture-stage > .example-card', {
   'min-block-size': '100%',
   'align-content': 'start',
 })
-rules('.example-thumbnail-capture-stage > section', {
+rules('.example-thumbnail-capture-stage > section:not(.Block)', {
   'min-block-size': '100%',
   'align-content': 'start',
   'padding': '28px',
@@ -30,6 +30,6 @@ rules('.example-thumbnail-capture-stage > section', {
   'background': surfaceColorTheme,
 })
 rules(
-  '.example-thumbnail-capture-stage > .example-card > :is(.example-card-head, p), .example-thumbnail-capture-stage > section > h2',
+  '.example-thumbnail-capture-stage > .example-card > :is(.example-card-head, p), .example-thumbnail-capture-stage > section:not(.Block) > h2',
   { display: 'none' },
 )

@@ -5,7 +5,7 @@
  *
  * 具体链接与导航内容由调用方组合。
  */
-import { Piv } from '../../Piv/Piv'
+import { Block } from '../Block/Block'
 import { kit, type KitComponent } from '../../tools/kit'
 import {
   componentName,
@@ -30,9 +30,9 @@ export const NavigationRegion: KitComponent<{
   },
   (props, { name }) => {
     return (
-      <Piv shadowProps={props} as="nav" class={name}>
+      <Block as="nav" shadowProps={props} class={name}>
         {props.children}
-      </Piv>
+      </Block>
     )
   },
 )

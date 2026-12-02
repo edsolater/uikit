@@ -6,7 +6,7 @@
  * 解析与显示保持分工，组件不强制独立正文或卡片语义。
  */
 import { source, val } from '@/foundation'
-import { Piv } from '../../Piv/Piv'
+import { Block } from '../Block/Block'
 import { kit, type KitComponent } from '../../tools/kit'
 import {
   componentName,
@@ -39,9 +39,9 @@ export const Markdown: KitComponent<{
   (props, { name }) => {
     const content = source(props.children, parseMarkdown)
     return (
-      <Piv shadowProps={props} class={name}>
+      <Block shadowProps={props} class={name}>
         {renderMarkdown(val(content), val(props.renderers))}
-      </Piv>
+      </Block>
     )
   },
 )

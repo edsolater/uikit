@@ -7,7 +7,7 @@
 | 要表达什么 | 组件及用法 | 示例或指南 |
 | --- | --- | --- |
 | 带标题、副标题、动作和正文的页面 | `Page` 接收 `title`、`subtitle`、`actions` 及正文 | [页面组合](../../src/components/kits/Page/examples/page-composition.tsx) |
-| 有名称和存在条件的内容区域 | `Block` 用 `label` 表达区域用途，按需提供 `if` | [具名区域](../../src/components/kits/Block/examples/named-region.tsx) |
+| 建立承载子结构的真实边界 | `Block` 用 `as` 选择原生语义，支持 `label` 和 `if`，并裁切触及块首尾的子项外边距 | [Block 规格](../../src/components/kits/Block/SPEC.md)、[具名编辑区域](../../src/components/kits/Block/examples/named-region.tsx) |
 | 一维排列或二维网格 | `Flow` 用 `$row`／`$col` 选择方向，`Grid` 用 `$columns` 定义列结构。两者均可设置 `$gap`、`$rowRule` 和 `$columnRule` | [方向切换](../../src/components/kits/Flow/examples/direction-switching.tsx)、[等宽与自适应分栏](../../src/components/kits/Grid/examples/column-layout.tsx) |
 | 承载信息或一份独立正文 | `Card` 承载一个信息体，`Board` 是承载底层，`Article` 表达独立正文 | [语义组件](../guide/语义组件.md)、[正文边界](../../src/components/kits/Article/examples/content-boundary.tsx) |
 | 标题、说明与文字 | 一个内容块最多拥有一个 `Heading`，独立子块有自己的标题归属。`Title` 提取正文标题。两者都可传 `description` 取得所属 `Description`，`Text` 负责纯文字 | [标题与说明](../../src/components/kits/Heading/examples/heading-levels.tsx)、[文字来源](../../src/components/kits/Text/examples/text-sources.tsx) |

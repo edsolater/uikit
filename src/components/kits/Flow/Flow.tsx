@@ -6,7 +6,7 @@
  * 排列样式由同名样式文件拥有，核心不解释样式值或子组件外观。
  */
 import { kit, type KitComponent } from '../../tools/kit'
-import { Piv } from '../../Piv/Piv'
+import { Block } from '../Block/Block'
 import { flowStyleConfig } from './Flow.style'
 import {
   componentName,
@@ -17,7 +17,7 @@ import {
 
 /**
  * 按默认横向排列组织顺序内容，自动换行并在交叉轴居中。
- * 必要的纵向排列通过配置表达，原生声明完整交给同一 Piv 根。
+ * 必要的纵向排列通过配置表达，子结构和节点声明交给同一 Block 根。
  */
 export const Flow: KitComponent<{
   props: FlowProps
@@ -30,8 +30,8 @@ export const Flow: KitComponent<{
     $styleConfig: flowStyleConfig,
   },
   (props, { name }) => (
-    <Piv shadowProps={props} class={name}>
+    <Block shadowProps={props} class={name}>
       {props.children}
-    </Piv>
+    </Block>
   ),
 )

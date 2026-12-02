@@ -150,16 +150,18 @@ describe('Heading', () => {
   test('示例的四级原生标题各归属一个具名内容块', () => {
     const host = document.body.appendChild(document.createElement('main'))
     dispose = render(() => <HeadingLevelsExample />, host)
-    const blocks = [...host.querySelectorAll('.Block[role="group"]')]
+    const blocks = [...host.querySelectorAll('section.Block')]
     const headings = [...host.querySelectorAll<HTMLHeadingElement>('h1, h2, h3, h4')]
     expect(blocks).toHaveLength(4)
     expect(headings.map(heading => heading.tagName)).toEqual(['H1', 'H2', 'H3', 'H4'])
-    expect(headings.map(heading => heading.closest('.Block'))).toEqual(blocks)
+    expect(headings.map(heading => heading.closest('section.Block'))).toEqual(blocks)
     expect(blocks.map(block => block.getAttribute('aria-label'))).toEqual(headings.map(heading => heading.textContent))
     expect(blocks.slice(1).every((block, index) => blocks[index]!.contains(block))).toBe(true)
     const boundaries = [...componentBoundaries].filter(boundary => host.contains(boundary.start))
     expect(boundaries.filter(boundary => boundary.componentName === 'Heading')).toHaveLength(4)
-    expect(boundaries.filter(boundary => boundary.componentName === 'Block').map(boundary => boundary.readLabel()))
+    expect(boundaries.filter(boundary =>
+      boundary.componentName === 'Block' && boundary.start.nextElementSibling?.matches('section.Block'),
+    ).map(boundary => boundary.readLabel()))
       .toEqual(headings.map(heading => heading.textContent))
     expect(host.querySelector('hr, .Divider')).toBeNull()
   })

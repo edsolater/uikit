@@ -7,6 +7,7 @@
  */
 import { createEffect, createState, source, onCleanup, state, For, val, untrack, omitProps, withDefault, type Val, type Source } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
+import { Block } from '../Block/Block'
 import type { HTMLPropsRecord } from '../../Piv/html-props'
 import { kit, type KitComponent, type KitProps, type KitController } from '../../tools/kit'
 import { bindStyleConfig } from '../../tools/styleConfig'
@@ -654,7 +655,7 @@ const tableComponent: KitComponent<{
     )
 
     return (
-      <Piv
+      <Block
         shadowProps={[props, rootStyle]}
         class={name}
         domRef={element => {
@@ -694,7 +695,7 @@ const tableComponent: KitComponent<{
             </For>
           </Piv>
         </Piv>
-      </Piv>
+      </Block>
     )
   },
 )

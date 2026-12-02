@@ -41,7 +41,7 @@ test('Board 使用系统材料并响应根主题', () => {
   }
 })
 
-test('Article和Card裁剪自身边界，不改裸标签和Board网格', () => {
+test('Article、Card 和 Board 共享 Block 裁切，裸标签和 Board 网格保持各自布局', () => {
   const host = document.body.appendChild(document.createElement('div'))
   const style = document.head.appendChild(document.createElement('style'))
   style.id = 'css-root'
@@ -138,7 +138,7 @@ test('Article和Card裁剪自身边界，不改裸标签和Board网格', () => {
     }
     const board = host.children[3]!
     expect(getComputedStyle(board).display).toBe('grid')
-    expect(getComputedStyle(board).getPropertyValue('margin-trim')).toBe('none')
+    expect(getComputedStyle(board).getPropertyValue('margin-trim')).toBe('block')
     expect(parseFloat(getComputedStyle(board).gap)).toBeGreaterThan(0)
     for (const plain of [...host.children].slice(4)) {
       expect(getComputedStyle(plain).getPropertyValue('margin-trim')).toBe(
@@ -186,10 +186,13 @@ test('两种方言保持单节点同材质，反馈语气更新不污染旁边�
   try {
     expect(host.children).toHaveLength(3)
     const [board, card, message] = [...host.children] as HTMLElement[]
-    const names = [...componentBoundaries]
-      .slice(before)
+    const boundaries = [...componentBoundaries].slice(before)
+    const identitiesFor = (root: HTMLElement) => boundaries
+      .filter(boundary => boundary.start.nextElementSibling === root)
       .map(boundary => boundary.componentName)
-    expect(names).toEqual(['Board', 'Card', 'MessageBoard', 'Board'])
+    expect(identitiesFor(board)).toEqual(['Board', 'Block'])
+    expect(identitiesFor(card)).toEqual(['Card', 'Block'])
+    expect(identitiesFor(message)).toEqual(['MessageBoard', 'Board', 'Block'])
     for (const property of [
       'background-color',
       'padding',

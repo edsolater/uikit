@@ -5,7 +5,7 @@
  *
  * 让正文语义独立于 Card 等承载组件的外观。
  */
-import { Piv } from '../../Piv/Piv'
+import { Block } from '../Block/Block'
 import { kit, type KitComponent } from '../../tools/kit'
 import {
   componentName,
@@ -14,10 +14,8 @@ import {
   type ArticleController,
 } from './Article.prop'
 
-import './Article.style'
-
 /**
- * 语义组件：以原生 article 表达独立正文，默认无容器皮肤，仅裁剪自身首尾块外边距。
+ * 用 Block 的原生 article 根表达独立正文，裁剪实际触及块首尾的外边距。
  *
  * 常规承载写成 <Card><Article>正文</Article></Card>；正文中的内容卡片也可放在 Article 内。
  */
@@ -31,8 +29,8 @@ export const Article: KitComponent<{
     propDefinition: articlePropDefinition,
   },
   (props, { name }) => (
-    <Piv as="article" shadowProps={props} class={name}>
+    <Block as="article" shadowProps={props} class={name}>
       {props.children}
-    </Piv>
+    </Block>
   ),
 )

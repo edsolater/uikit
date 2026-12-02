@@ -10,7 +10,7 @@ import { baseSpace } from '@/style-system/pieces/tokens/space'
 
 /** Markdown 块内容之间的阅读间隔。 */
 export const markdownBlockSpace = token('1em', { name: 'markdown-block-space' })
-rules('.Markdown', { 'min-inline-size': 0, 'margin-trim': 'block' })
+rules('.Markdown', { 'min-inline-size': 0 })
 rules('.Markdown-paragraph', { 'margin-block': markdownBlockSpace })
 rules('.Markdown-heading', { 'margin-block': markdownBlockSpace })
 rules('.Markdown-list', {

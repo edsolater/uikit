@@ -13,6 +13,7 @@ import {
   type Component,
 } from '@/foundation'
 import { DirectionSwitchingExample } from '@/components/kits/Flow/examples/direction-switching'
+import { NamedRegionExample } from '@/components/kits/Block/examples/named-region'
 import { ColumnLayoutExample } from '@/components/kits/Grid/examples/column-layout'
 import { FieldAssociationExample } from '@/components/kits/Field/examples/field-association'
 import { SectionNavigationExample } from '@/components/kits/NavigationRegion/examples/section-navigation'
@@ -211,6 +212,15 @@ export const exampleEntries: ExampleEntry[] = [
     thumbnail: new URL('../thumbnails/use-document-title.webp', import.meta.url)
       .href,
     content: UseDocumentTitleExample,
+  },
+  {
+    id: 'block',
+    level: 0.5,
+    title: 'Block',
+    category: exampleCategories.component,
+    summary: '承载具名子结构，裁切首尾外边距。',
+    thumbnail: new URL('../thumbnails/block.webp', import.meta.url).href,
+    content: NamedRegionExample,
   },
   {
     id: 'flow',

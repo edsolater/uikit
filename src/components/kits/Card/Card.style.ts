@@ -8,4 +8,4 @@
 import { componentName } from './Card.prop'
 import { rules } from '@/style-system'
 
-rules(`.${componentName}`, { 'display': 'flow-root', 'margin-trim': 'block' })
+rules(`.${componentName}`, { 'display': 'flow-root' })

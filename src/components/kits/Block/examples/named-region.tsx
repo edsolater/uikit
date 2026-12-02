@@ -1,29 +1,25 @@
 /**
- * 具名区域的存在条件示例。
+ * 具名编辑区域的子结构示例。
  *
- * 用区域外的按钮切换整组输入，观察恢复后仍保留编辑内容。
+ * 让同一个 Block 根承载标题、说明和输入字段。
  *
- * Block 只表达区域，操作与排列分别由 Button 和 Flow 承担。
+ * 使用 section 表达区域语义，Block 负责裁切标题触及首边缘的外边距。
  */
-import { createState } from '@/foundation'
-import { Button } from '../../Button/Button'
 import { Field } from '../../Field/Field'
-import { Flow } from '../../Flow/Flow'
+import { Heading } from '../../Heading/Heading'
 import { Input } from '../../Input/Input'
 import { Block } from '../Block'
 
 /**
- * 展示 label 在前、if 在后的区域声明，以及子内容跨显隐复用。
+ * 用一个真实的具名 section 组织编辑内容。
  */
 export function NamedRegionExample() {
-  /** 编辑区域当前是否存在。 */
-  const visible = createState(false)
   return (
-    <Flow $col>
-      <Button onClick={() => { visible.set(value => !value) }}>切换编辑区域</Button>
-      <Block label="研究备注编辑区域" if={visible}>
-        <Field label="研究备注">{id => <Input id={id} />}</Field>
-      </Block>
-    </Flow>
+    <Block as="section" label="研究备注编辑区域">
+      <Heading level={3} description="记录观察结果，稍后可补充证据。">研究备注</Heading>
+      <Field label="观察">
+        {id => <Input id={id} htmlProps={{ placeholder: '例如：晚间流量下降' }} />}
+      </Field>
+    </Block>
   )
 }
