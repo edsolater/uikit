@@ -26,7 +26,7 @@ import {
   type TextProps,
   type TextController,
 } from '../..'
-import '@/css/all-base.css'
+import '@/css/uikit-root.css'
 
 let dispose: (() => void) | undefined
 let styleHost: HTMLStyleElement

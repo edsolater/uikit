@@ -10,7 +10,7 @@ Foundation 将 Solid 的渲染、响应式计算、作用域和类型接入为 U
 
 # 当前系统组成
 
-`src/style-system` 接管组件样式及其材料，组件改造参照 Button；`reset.css` 只重置浏览器默认行为，`app-root.css` 只定义作用于 App 全局或根节点的样式。本仓库的应用根样式位于 `src/css/app-root.css`，由示例应用入口显式导入。组件内样式必须通过自身 `.style.ts` 接入 Style System，不能因首屏加载而改用组件 CSS；具体边界见[样式文件写法](docs/style/样式文件写法.md)。当前运行链见 [Style System 架构](src/style-system/architecture.md)。
+`src/style-system` 接管组件样式及其材料，组件改造参照 Button；`reset.css` 只重置浏览器默认行为，`uikit-root.css` 只汇总应用基础 CSS，根尺寸与主题归 `UIKitRoot.style.ts`。本仓库由 UIKitRoot 静态导入 `src/css/uikit-root.css`，统一提供根上下文、样式接入与默认主题；业务 App 组合页面，挂载入口只负责 render。组件内样式必须通过自身 `.style.ts` 接入 Style System，不能因首屏加载而改用组件 CSS；具体边界见[样式文件写法](docs/style/样式文件写法.md)。当前运行链见 [Style System 架构](src/style-system/architecture.md)。
 
 组件样式文件的配置、命名、注释与组装约定见 [样式文件写法](docs/style/样式文件写法.md)。
 
@@ -37,7 +37,7 @@ IndexedDB 的存储能力归 [IndexedDB](src/capabilities/browser/indexedDB/stor
 
 # 公开入口
 
-- `@edsolater/uikit` 从 `src/index.ts` 公开 components、foundation 和 capabilities；`@edsolater/uikit/style-system` 独立公开完整样式 API 与类型。Mixin 直接使用效果名称，样式入口的 `clickable` 与包根组件插件分别导入。包根仍会加载 `src/css/all-base.css`。
+- `@edsolater/uikit` 从 `src/index.ts` 公开 components、foundation 和 capabilities；`@edsolater/uikit/style-system` 独立公开完整样式 API 与类型。Mixin 直接使用效果名称，样式入口的 `clickable` 与包根组件插件分别导入。包根通过 UIKitRoot 的静态依赖接入基础 CSS，低层仍可显式导入公开的 `css/uikit-root.css`。
 - `src/components/index.ts`、`src/foundation/index.ts`、`src/capabilities/index.ts` 与 `src/style-system/index.ts` 聚合所属领域的本地模块；具体实现负责公开能力与内部机制的边界。
 - Example、测试和 spec 是相邻主体的验证或说明文件，不进入包发布入口。
 
@@ -138,37 +138,38 @@ FNKit 的 [createPathCollector](../fnkit/src/structure-path-collector.ts) 单独
 导入 Button.style.ts
   -> 模块顶层 rule() / rules() 登记到 CSSRoot 源账本
 
-App 入口执行 cssRoot.mount()
+渲染 UIKitRoot，在读取子内容前执行 cssRoot.mount({ createHost: true })
   -> 快照 CSSRoot 全部源 Rules
     -> 建立 JSSStyleNode 队列，按 JSSContent 的通用能力解析
     -> 生成 JSSContentNode 队列，再输出 CSS string
     -> 收集 onFirstScan 返回的本次派生 Rules
     -> 生成 CSS string
-  -> 完整提交到 style#css-root
-  -> render() 开始组件渲染
+  -> 完整提交到已有宿主，或编译成功后创建 style#css-root
+  -> 提供根上下文并创建子内容
 ```
 
-Button 静态导入自身样式模块，模块执行时只登记配置。CSSRoot 拥有内部账本、登记句柄和编译提交过程；应用提供 style#css-root，在所有静态样式登记后、render 前统一 mount。组件渲染不触发编译。字符串未变化时不改写节点，编译失败保留之前的成功结果；句柄修改后可以显式再次 mount。Button 的 selector、variant、tone、size 和 status 选择规则留在 Button.style.ts；Button 自身差异在首次使用前定义为 Token；组件选择来源、state 与 address，普通函数组合并返回新 Token。modify 在使用端修改目标，onFirstScan 可提供新的修改，坍缩前完成相关修改读取，不限定激活波数。Token 迁移已实现并通过本轮验证，设计依据见 [Token 设计](src/style-system/doc/Token设计.md)。Mixin 翻译完整效果。完整链路见 [Style System 架构](src/style-system/architecture.md)。
+Button 静态导入自身样式模块，模块执行时只登记配置。CSSRoot 拥有内部账本、登记句柄和文档级编译投影；UIKitRoot 在读取子内容前自动提交并按需创建宿主。Button 自身渲染不触发编译。字符串未变化时不改写节点，编译失败保留之前的成功结果；句柄修改后可以显式再次 mount。多个 Root 共用宿主，卸载 Root 不删除共享样式。Button 的 selector、variant、tone、size 和 status 选择规则留在 Button.style.ts；Button 自身差异在首次使用前定义为 Token；组件选择来源、state 与 address，普通函数组合并返回新 Token。modify 在使用端修改目标，onFirstScan 可提供新的修改，坍缩前完成相关修改读取，不限定激活波数。Token 迁移已实现并通过本轮验证，设计依据见 [Token 设计](src/style-system/doc/Token设计.md)。Mixin 翻译完整效果。完整链路见 [Style System 架构](src/style-system/architecture.md)。
 
-Example 入口静态导入全部 Example，再统一挂载。缩略图 runner 在渲染前建立宿主并挂载。懒加载组件的样式必须由应用样式清单提前导入。package.json 保留 `.style.ts` 与产物 `.style.js` 的副作用，防止静态登记被打包器删除。
+Example 入口静态导入全部 Example，由 UIKitRoot 接入样式；缩略图 runner 也使用 UIKitRoot 承载独立场景。懒加载组件的样式必须由应用样式清单提前导入。package.json 保留 `.style.ts` 与产物 `.style.js` 的副作用，防止静态登记被打包器删除。
 
 ## 当前静态 CSS
 
 ```txt
-src/index.ts
-  -> src/css/all-base.css
-    -> reset
+src/components/kits/UIKitRoot/UIKitRoot.tsx
+  -> src/css/uikit-root.css
+    -> src/css/reset.css
 ```
 
-组件和插件样式由各自通过 Style System 登记。BasicUikitTheme 通过 Kit 和 Block 提供显式主题边界；组件聚合入口不安装页面或裸控件皮肤。Pieces 只提供复用材料。`src/css/app-root.css` 只用于作用于 App 全局或根节点的样式，不由 `all-base.css` 或包根自动加载。
+组件和插件样式由各自通过 Style System 登记。UIKitRoot 通过 Kit 和 Block 提供真实应用根，根尺寸和主题由自身 `.style.ts` 拥有；组件聚合入口不安装裸控件皮肤。Pieces 只提供复用材料。`src/css/uikit-root.css` 只汇总基础 CSS，由 UIKitRoot 静态引用。
 
 ## Example 浏览
 
 ```txt
 src/app/example-dashboard/index.tsx
-  -> pages/ExampleDashboard.tsx
-    -> /examples 索引
-    -> /examples/<id> 对应的使用场景（组件场景位于自身 examples/）
+  -> App.tsx：UIKitRoot 与业务页面组合
+    -> pages/ExampleDashboard.tsx
+      -> /examples 索引
+      -> /examples/<id> 对应的使用场景（组件场景位于自身 examples/）
 ```
 
 Example Dashboard 只负责发现、导航和展示各主体旁边的 Example，不定义组件自身的业务能力。目录与截图生成共用示例登记；组件按零级、零点五级、一级和二级标识，不能通过依赖计数推算。Board 的承载角色在 MessageBoard 等消费示例中展示，不建立独立信息卡片入口。

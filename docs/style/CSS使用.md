@@ -1,30 +1,34 @@
 # 应用样式与主题
 
-## 接入默认样式
+## 通过 UIKitRoot 接入
 
-UIKit 包根导入基础重置与样式层，并登记所用组件的规则。在 HTML 提供 `<style id="css-root"></style>`，静态导入完成后、渲染前调用 `cssRoot.mount()`，完整例子见 [首次接入](../../README.md#首次接入)。
+从包根导入并渲染 `<UIKitRoot><App /></UIKitRoot>`，即可取得根上下文、基础 CSS 和默认主题，无需准备 HTML 样式宿主或手动调用 `cssRoot.mount()`。完整例子见 [首次接入](../../README.md#首次接入)。
 
-只使用重置时可以导入 `@edsolater/uikit/css/all-base.css`。单独导入 `@edsolater/uikit/style-system` 不会登记 UIKit 组件规则。动态导入带样式的组件或更新规则登记后，再调用 `cssRoot.mount()` 提交当前规则。
+UIKitRoot 静态加载 `uikit-root.css → reset.css`，在读取子内容前编译静态登记的规则，并创建或借用文档级 `style#css-root`。多个或嵌套的 Root 共用这一投影，各自拥有独立根上下文；宿主不随单个 Root 卸载删除。
 
-## 显式采用基础主题
+## 根边界与默认主题
 
-在需要默认设计的内容外包裹 `BasicUikitTheme`。它通过 Block 提供真实内容边界，在自身根节点设置背景，并提供可继承的字体、行高、正文颜色和色彩方案，不修改 html、body 或边界外内容。
+UIKitRoot 以 Block 承载业务内容，提供最小视口高度、默认字体、行高、正文颜色与背景。主题只声明根自身的外观，通过自然继承作用于内容，不修改 html、body 或边界外的节点，不通过后代选择器接管子组件。
 
 ```tsx
-import { BasicUikitTheme, Page } from '@edsolater/uikit'
+import { UIKitRoot, Page } from '@edsolater/uikit'
 
 export function App() {
   return (
-    <BasicUikitTheme>
+    <UIKitRoot>
       <Page title="项目概览">页面内容</Page>
-    </BasicUikitTheme>
+    </UIKitRoot>
   )
 }
 ```
 
-基础主题不会接管子组件的外观，也不统一添加裸控件皮肤、滚动条皮肤或过渡。Input、Select 等组件自有的尺寸与交互状态在主题外仍然可用。业务可以定义自己的主题组件，组合公开 Token 与自身根样式；应用根的视口高度和页面外背景由应用决定。
+颜色仍来自文档根的公开主题 Token，UIKitRoot 不建立独立局部明暗模式。Input、Select 等组件继续拥有自己的尺寸和状态；基础规则加载不等于给裸控件安装皮肤，也不强制全局动效或滚动条外观。
 
-主题颜色仍来自现有文档根 Token，BasicUikitTheme 不提供独立的局部明暗模式。只导入或挂载它的规则不会改变页面，必须实际渲染这个组件才会采用其外观。
+## 只使用底层样式能力
+
+单独导入 `@edsolater/uikit/style-system` 不登记 UIKit 组件规则。底层使用方自行安排基础 CSS 与规则登记，可以显式导入 `@edsolater/uikit/css/uikit-root.css`。`cssRoot.mount()` 默认要求已有有效的 `style#css-root`；明确调用 `cssRoot.mount({ createHost: true })` 才会在编译成功后创建缺失宿主。已有宿主的前缀保留；同名非 style 元素或不可用样式表会明确报错。
+
+动态导入带样式的组件或更新规则登记后，可以再次调用 `cssRoot.mount()` 提交当前源账本。文档中的静态规则仍应先于 UIKitRoot 渲染导入，不为每个子组件重复挂载。
 
 ## 调整组件实例
 

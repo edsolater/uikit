@@ -37,7 +37,7 @@
 | W7：未决不能默认同意 | 已批准基础 CSS 材料来源及标记禁用 0.56；不得将这两项裁决扩大为其他消费者视觉调整授权                          | 见末节裁决记录；遇到新的范围外变化只暂停依赖分支。事实查证不要求用户代做                                                                                  |
 | W8：完成必须逐项成立 | 每一个小项必须有实际结果与证据，不能由“全量测试通过”代替                                                      | 无证据记未满足并说明“未验证”；任一切换前必需项未满足，不得切正式入口；接入后验收未满足，不得宣称整项修复完成                                              |
 
-`src/css/tokens/*`、`controls.css`、`all-base.css`、历史 `Button.css` 是本次只读基准；不为配合新实现修改它们。Example 结构、其他组件、依赖版本、构建配置和其他文档不在改动范围。检查这些文件是取证，不是取得修改权限。
+`src/css/tokens/*`、`controls.css`、`uikit-root.css`、历史 `Button.css` 是本次只读基准；不为配合新实现修改它们。Example 结构、其他组件、依赖版本、构建配置和其他文档不在改动范围。检查这些文件是取证，不是取得修改权限。
 
 后文列出的源文件也不是整文件重构授权：只允许与对应监察点直接相关的声明、类型及必要职责说明变化。发现无关问题记录其位置即可；“维护完整性”“统一风格”“顺便修掉”均不能绕过 W2。
 
@@ -200,7 +200,7 @@ Example 的 Accent、Danger 行实际是 `solid + tone`。因此截图中的浅�
 
 推荐候选是复用项目已有的 `src/css/tokens/*` 定义。TS 材料用 `variable(name)` 引用这些语义 token，不再为同名 token 另发一套 `root` 配色；Button 仍然完全用 Style System 声明自身样式，不导入旧 Button CSS。**这项建议必须通过 W4 的消费者监察和 W7 的所有权裁决，不能直接全局替换材料。**
 
-这不是增加旧版兼容模式，而是消除当前已同时存在的两套颜色真相。当前应用和 Storybook 本来就引入 `all-base.css`；采用这一方案后，材料模块应明确它消费该基础样式的约定，测试入口也应加载同一套基础样式。
+这不是增加旧版兼容模式，而是消除当前已同时存在的两套颜色真相。当前应用和 Storybook 本来就引入 `uikit-root.css`；采用这一方案后，材料模块应明确它消费该基础样式的约定，测试入口也应加载同一套基础样式。
 
 主要对应关系如下，TS 导出名可保持业务可读性，不需要等于 CSS 变量拼写：
 
@@ -378,7 +378,7 @@ bun run test:browser
 ### 材料范围与责任审计
 
 - 全库生产导入检索：颜色与阴影材料的实际 TS 组件消费者只有 Button。材料内部仍有 `surface`、`toneSurface`、`edge` 等组合引用；本次不迁移这些未激活的配方，也不删除其出口。`palette` 基础色板、`brand`、`ink`、`surface` 及阴影几何等未消费导出保留。
-- Button 所用 `lowSurface/hoverSurface/activeSurface` 改为引用 `--dye-neutral-1/2/3`；`foreground/strongForeground` 引用 `--color-fg/--color-fg-strong`；action 角色引用 `--color-action*`；accent 引用 `--color-accent*`；danger 映射 `--color-bad*`；flat/low/raised/elevated 引用 `--shadow-0/1/2/3`。这些材料依赖已加载的基础 CSS，不再为 Button 生成替代色板根定义。入口 `src/index.ts` 与 Storybook 已加载 `all-base.css`，不新增入口机制。
+- Button 所用 `lowSurface/hoverSurface/activeSurface` 改为引用 `--dye-neutral-1/2/3`；`foreground/strongForeground` 引用 `--color-fg/--color-fg-strong`；action 角色引用 `--color-action*`；accent 引用 `--color-accent*`；danger 映射 `--color-bad*`；flat/low/raised/elevated 引用 `--shadow-0/1/2/3`。这些材料依赖已加载的基础 CSS，不再为 Button 生成替代色板根定义。入口 `src/index.ts` 与 Storybook 已加载 `uikit-root.css`，不新增入口机制。
 - 静态变量消费者包括 controls、Input、Popover、ExampleDashboard、ExampleHome、Article 与 DragAndDrop 示例。保护基准是本次开工时正在运行的旧 CSS 页面。T4 在 TS 挂载前后读取 16 组颜色、4 档阴影及实际 Input/Popover CSS 探针；两主题与品牌覆盖输入全部一致。未修改这些消费者或它们的测试期望。
 - 仅保留两个必要 Button 常态变量：`restSurface` 供常态显示、实心文字调和、禁用底色混合读取；`restForeground` 供常态显示和禁用文字淡化读取。它们不随 hover/active 改变，浏览器验证禁用来源不会意外读取悬停值；没有镜像所有 CSS 属性。
 - 结构审计：Button 样式 275 行，按默认、交互、声量、语气组合、尺寸和 loading 定义直接 Rule；3 个 Mixin 分别 68/41/43 行，保持原文件职责和旧默认。无私有 Mixin、编译器分支、全局加权、readonly 或无关重命名。T1 文件 512 行，只负责 Button 的隔离、材料与视觉验收；编译测试 529 行，沿用原位置。其余变更文件 7—113 行，均是各自领域的材料、属性、预置或验收；没有超过 1000 行文件，也没有为本次测试重组目录。

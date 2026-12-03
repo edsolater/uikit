@@ -19,7 +19,6 @@ bun add @edsolater/uikit '@edsolater/fnkit@^0.2.14' solid-js@2.0.0-rc.15 @solidj
 <html lang="zh-CN">
   <head>
     <meta charset="utf-8" />
-    <style id="css-root"></style>
   </head>
   <body>
     <div id="app"></div>
@@ -31,8 +30,7 @@ bun add @edsolater/uikit '@edsolater/fnkit@^0.2.14' solid-js@2.0.0-rc.15 @solidj
 `src/main.tsx`
 
 ```tsx
-import { BasicUikitTheme, Button, Flow, Text, createState, render } from '@edsolater/uikit'
-import { cssRoot } from '@edsolater/uikit/style-system'
+import { UIKitRoot, Button, Flow, Text, createState, render } from '@edsolater/uikit'
 
 function App() {
   const count = createState(0)
@@ -46,11 +44,10 @@ function App() {
   )
 }
 
-cssRoot.mount()
-render(() => <BasicUikitTheme><App /></BasicUikitTheme>, document.getElementById('app')!)
+render(() => <UIKitRoot><App /></UIKitRoot>, document.getElementById('app')!)
 ```
 
-包根导入会加载浏览器 Reset 并登记组件规则。`BasicUikitTheme` 是显式采用的默认主题边界，为其中内容提供字体、行高、正文颜色和背景；也可以省略它，使用项目自己的主题组件。导入 UIKit 不会给整个文档或裸控件安装默认皮肤。`cssRoot.mount()` 在渲染前将已登记规则写入 HTML 中的样式节点。点击按钮后，`Text` 会显示新的计数。
+使用 `UIKitRoot` 统一接入根上下文、基础 CSS 和默认主题，无需在 HTML 准备样式节点或手动挂载。它提供真实 Block 根，业务 App 继续组合页面内容。样式宿主由 CSSRoot 持有至文档结束，多个 Root 共用，卸载某个 Root 不删除共享样式。点击按钮后，`Text` 会显示新的计数。
 
 ## 按任务阅读
 

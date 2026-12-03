@@ -39,7 +39,7 @@ import { AppearanceAndStateExample } from '@/components/kits/Button/examples/app
 import { Card, Flow } from '@/components'
 import { AppearanceAndSizeExample } from '@/components/kits/Card/examples/appearance-and-size'
 import { ContentBoundaryExample } from '@/components/kits/Article/examples/content-boundary'
-import { ThemeBoundaryExample } from '@/components/kits/BasicUikitTheme/examples/theme-boundary'
+import { RootBoundaryExample } from '@/components/kits/UIKitRoot/examples/root-boundary'
 import { SceneTransitionExample } from '@/components/kits/Divider/examples/scene-transition'
 import { MarkdownExamples } from '@/components/kits/Markdown/examples/showcase'
 import { BasicUsageExample } from '@/components/kits/Input/examples/basic-usage'
@@ -83,13 +83,13 @@ const exampleCategories = {
 /** 目录和截图共用的真实示例登记，图片只展示同一条目的内容。 */
 export const exampleEntries: ExampleEntry[] = [
   {
-    id: 'basic-uikit-theme',
+    id: 'uikit-root',
     level: 0.5,
-    title: 'BasicUikitTheme',
+    title: 'UIKitRoot',
     category: exampleCategories.component,
-    summary: '显式采用基础排版与主题颜色，不改写边界外的页面。',
-    thumbnail: new URL('../thumbnails/basic-uikit-theme.webp', import.meta.url).href,
-    content: ThemeBoundaryExample,
+    summary: '统一接入根上下文、基础 CSS 与默认主题。',
+    thumbnail: new URL('../thumbnails/uikit-root.webp', import.meta.url).href,
+    content: RootBoundaryExample,
   },
   {
     id: 'markdown',

@@ -13,7 +13,7 @@ import { Table } from './Table'
 import type { TableController, TableProps } from './Table.prop'
 import { tableColumnWidth, tableColumnMinWidth } from './Table.style'
 import { RecordTableExample } from './examples/record-table'
-import '@/css/all-base.css'
+import '@/css/uikit-root.css'
 
 let host: HTMLElement
 let style: HTMLStyleElement

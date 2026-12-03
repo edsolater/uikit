@@ -29,11 +29,11 @@ export * from './Piv/plugin/structure'
 export * from './Piv/Piv'
 export * from './Piv/type'
 export { Block, type BlockProps } from './kits/Block/Block'
-export { BasicUikitTheme } from './kits/BasicUikitTheme/BasicUikitTheme'
+export { UIKitRoot } from './kits/UIKitRoot/UIKitRoot'
 export type {
-  BasicUikitThemeProps,
-  BasicUikitThemeController,
-} from './kits/BasicUikitTheme/BasicUikitTheme.prop'
+  UIKitRootProps,
+  UIKitRootController,
+} from './kits/UIKitRoot/UIKitRoot.prop'
 export {
   ComponentIdentityMarker,
   type ComponentIdentityMarkerProps,

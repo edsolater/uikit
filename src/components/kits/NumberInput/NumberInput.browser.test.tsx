@@ -7,7 +7,7 @@
  */
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
-import '@/css/all-base.css'
+import '@/css/uikit-root.css'
 import { createState, flush, render, val } from '@/foundation'
 import { cssRoot } from '@/style-system'
 import { ComponentIdentityMarkerStructureViewTrigger } from '../../tools/ComponentIdentityMarker/ComponentIdentityMarkerStructureViewTrigger'

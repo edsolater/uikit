@@ -22,7 +22,7 @@ import {
   Table,
 } from '@/components'
 import { createPopoverPlugins } from '@/components/plugins/kits/Popover/popover'
-import '@/css/all-base.css'
+import '@/css/uikit-root.css'
 
 let dispose: (() => void) | undefined
 let styleHost: HTMLStyleElement

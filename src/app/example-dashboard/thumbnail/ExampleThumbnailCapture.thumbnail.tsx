@@ -1,29 +1,13 @@
 /** 在固定样式宿主中渲染各个 Example 并生成缩略图。 */
 import { page, userEvent } from 'vitest/browser'
 import { type Component, render } from '@/foundation'
-import { afterAll, afterEach, beforeAll, test } from 'vitest'
-import '../../../css/all-base.css'
+import { afterEach, test } from 'vitest'
 import '../pages/ExampleDashboard.style'
 import { exampleEntries } from '../pages/ExampleDashboard'
 import './ExampleThumbnailCapture.style'
-import { cssRoot } from '@/style-system'
-import { BasicUikitTheme } from '@/components/kits/BasicUikitTheme/BasicUikitTheme'
-import {
-  KitContextRoot,
-  type KitContextNode,
-} from '@/components/kits/kitContext'
+import { UIKitRoot } from '@/components/kits/UIKitRoot/UIKitRoot'
 
 let dispose: (() => void) | undefined
-const style = document.createElement('style')
-style.id = 'css-root'
-beforeAll(() => {
-  document.head.append(style)
-  cssRoot.mount()
-})
-afterAll(() => {
-  style.remove()
-})
-
 const waitForLayout = () =>
   new Promise(resolve =>
     requestAnimationFrame(() => requestAnimationFrame(resolve)),
@@ -36,16 +20,11 @@ async function captureThumbnail(
 ) {
   await page.viewport(960, 540)
   const host = document.body.appendChild(document.createElement('div'))
-  dispose = render(() => {
-    const rootNode: KitContextNode = { isRoot: true }
-    return (
-      <KitContextRoot value={rootNode}>
-        <BasicUikitTheme class="example-thumbnail-capture-stage">
-          <Content />
-        </BasicUikitTheme>
-      </KitContextRoot>
-    )
-  }, host)
+  dispose = render(() => (
+    <UIKitRoot class="example-thumbnail-capture-stage">
+      <Content />
+    </UIKitRoot>
+  ), host)
   await document.fonts.ready
   await waitForLayout()
   await prepare?.()

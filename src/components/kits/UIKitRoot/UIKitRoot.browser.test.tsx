@@ -1,10 +1,11 @@
-/** 显式主题边界不污染页面，控件不依赖主题容器才能使用。 */
+/** 应用根自动接入样式与上下文，默认主题不越界，控件仍可独立使用。 */
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { createState, flush, render } from '@/foundation'
-import { cssRoot } from '@/style-system'
-import { BasicUikitTheme, Checkbox, Input, InputRange, Select, TextArea } from '@/index'
+import { createState, flush, render, useContext } from '@/foundation'
+import { cssRoot, rules } from '@/style-system'
+import { UIKitRoot, Checkbox, Input, InputRange, Select, TextArea } from '@/index'
 import { componentBoundaries } from '../../tools/ComponentIdentityMarker/ComponentIdentityMarker'
+import { KitContextRoot, type KitContextNode } from '../kitContext'
 
 let host: HTMLElement
 let style: HTMLStyleElement
@@ -23,7 +24,7 @@ afterEach(() => {
   dispose?.()
   dispose = undefined
   host.remove()
-  style.remove()
+  document.getElementById('css-root')?.remove()
   if (previousTheme === null) document.documentElement.removeAttribute('data-theme')
   else document.documentElement.setAttribute('data-theme', previousTheme)
 })
@@ -41,26 +42,28 @@ function readAppearance(element: Element) {
   }
 }
 
-test('挂载组件规则不附带页面皮肤，采用主题只影响真实边界，卸载不残留', () => {
+test('无手工宿主即可接入，根外观不越界，卸载保留文档级样式', () => {
+  style.remove()
+  expect(document.getElementById('css-root')).toBeNull()
   const outside = host.appendChild(document.createElement('input'))
   const baseline = [readAppearance(document.documentElement), readAppearance(document.body), readAppearance(outside)]
-  cssRoot.mount()
-  expect([readAppearance(document.documentElement), readAppearance(document.body), readAppearance(outside)]).toEqual(
-    baseline,
-  )
   const target = host.appendChild(document.createElement('div'))
   dispose = render(
     () => (
-      <BasicUikitTheme label="预览主题">
+      <UIKitRoot label="预览主题">
         <span>正文</span>
-      </BasicUikitTheme>
+      </UIKitRoot>
     ),
     target,
   )
-  const root = target.querySelector<HTMLElement>('.BasicUikitTheme')!
+  const root = target.querySelector<HTMLElement>('.UIKitRoot')!
+  const sharedStyle = document.querySelector<HTMLStyleElement>('style#css-root')!
+  expect(sharedStyle).not.toBeNull()
+  expect(sharedStyle.sheet!.cssRules.length).toBeGreaterThan(0)
   expect(root.classList.contains('Block')).toBe(true)
-  expect(target.querySelectorAll('.BasicUikitTheme')).toHaveLength(1)
+  expect(target.querySelectorAll('.UIKitRoot')).toHaveLength(1)
   expect(root.querySelector('.Block')).toBeNull()
+  expect(parseFloat(getComputedStyle(root).minBlockSize)).toBe(window.innerHeight)
   expect(getComputedStyle(root).fontFamily).toContain('system-ui')
   expect(getComputedStyle(root).lineHeight).toBe(`${parseFloat(getComputedStyle(root).fontSize) * 1.5}px`)
   expect(getComputedStyle(root.querySelector('span')!).fontFamily).toBe(getComputedStyle(root).fontFamily)
@@ -70,7 +73,7 @@ test('挂载组件规则不附带页面皮肤，采用主题只影响真实边�
     baseline,
   )
   const boundaries = [...componentBoundaries].filter(boundary => target.contains(boundary.start))
-  expect(boundaries.map(boundary => boundary.componentName)).toEqual(['BasicUikitTheme', 'Block'])
+  expect(boundaries.map(boundary => boundary.componentName)).toEqual(['UIKitRoot', 'Block'])
   const light = getComputedStyle(root).backgroundColor
   document.documentElement.dataset.theme = 'dark'
   expect(getComputedStyle(root).backgroundColor).not.toBe(light)
@@ -78,11 +81,55 @@ test('挂载组件规则不附带页面皮肤，采用主题只影响真实边�
   document.documentElement.dataset.theme = 'light'
   dispose()
   dispose = undefined
-  expect(target.querySelector('.BasicUikitTheme')).toBeNull()
+  expect(target.querySelector('.UIKitRoot')).toBeNull()
+  expect(document.querySelector('style#css-root')).toBe(sharedStyle)
   expect(boundaries.every(boundary => !componentBoundaries.has(boundary))).toBe(true)
   expect([readAppearance(document.documentElement), readAppearance(document.body), readAppearance(outside)]).toEqual(
     baseline,
   )
+})
+
+test('子内容初始化前已有样式与上下文，多根和嵌套根共用宿主但不共用上下文', () => {
+  style.textContent = '.borrowed-prefix { color: red }'
+  const measurements = new Map<string, { context: KitContextNode; width: string }>()
+  const probe = host.appendChild(document.createElement('div'))
+  probe.className = 'RootInitializationProbe'
+  const handle = rules('.RootInitializationProbe', { width: '62px' })
+  function Probe(props: { name: string }) {
+    measurements.set(props.name, {
+      context: useContext(KitContextRoot),
+      width: getComputedStyle(probe).width,
+    })
+    return <span>{props.name}</span>
+  }
+  try {
+    dispose = render(() => <>
+      <UIKitRoot>
+        <Probe name="outer-before" />
+        <UIKitRoot><Probe name="inner" /></UIKitRoot>
+        <Probe name="outer-after" />
+      </UIKitRoot>
+      <UIKitRoot><Probe name="sibling" /></UIKitRoot>
+    </>, host)
+    expect(document.querySelectorAll('style#css-root')).toHaveLength(1)
+    expect(document.getElementById('css-root')).toBe(style)
+    expect(style.textContent).toContain('.borrowed-prefix')
+    for (const measurement of measurements.values()) {
+      expect(measurement.context.isRoot).toBe(true)
+      expect(measurement.width).toBe('62px')
+    }
+    expect(measurements.size).toBe(4)
+    expect(measurements.get('outer-before')!.context).toBe(measurements.get('outer-after')!.context)
+    expect(measurements.get('inner')!.context).not.toBe(measurements.get('outer-before')!.context)
+    expect(measurements.get('sibling')!.context).not.toBe(measurements.get('outer-before')!.context)
+    expect(measurements.get('sibling')!.context).not.toBe(measurements.get('inner')!.context)
+    dispose()
+    dispose = undefined
+    expect(style.isConnected).toBe(true)
+    expect(style.textContent).toContain('.borrowed-prefix')
+  } finally {
+    handle.remove()
+  }
 })
 
 test('控件在主题外共用禁用淡化材料，状态恢复时撤回淡化', () => {
@@ -106,7 +153,7 @@ test('控件在主题外共用禁用淡化材料，状态恢复时撤回淡化',
     ),
   ]
   expect(controls).toHaveLength(5)
-  expect(host.querySelector('.BasicUikitTheme')).toBeNull()
+  expect(host.querySelector('.UIKitRoot')).toBeNull()
   for (const control of controls) {
     expect(control.disabled).toBe(true)
     expect(Number(getComputedStyle(control).opacity)).toBeCloseTo(0.48)
@@ -133,7 +180,7 @@ test('控件在主题外独立提供尺寸、多行行为、选择面板与键�
     ),
     host,
   )
-  expect(host.querySelector('.BasicUikitTheme')).toBeNull()
+  expect(host.querySelector('.UIKitRoot')).toBeNull()
   const input = host.querySelector<HTMLInputElement>('.Input')!
   const textarea = host.querySelector<HTMLTextAreaElement>('textarea')!
   const select = host.querySelector<HTMLSelectElement>('select')!

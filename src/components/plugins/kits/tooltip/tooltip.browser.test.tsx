@@ -12,7 +12,7 @@ import type {
 } from '@/components/plugins/kits/Popover/popover'
 import { Button } from '@/components/kits/Button/Button'
 import { Card } from '@/components/kits/Card/Card'
-import '@/css/all-base.css'
+import '@/css/uikit-root.css'
 
 let dispose: (() => void) | undefined
 let host: HTMLElement

@@ -316,7 +316,7 @@ F9 的内存复现：`lazyCopy([1, ,])` 的副本写入索引 0 后，来源长�
 
 完整追踪 Button 的 `Button.tsx`（113 行）、`Button.style.ts`（234 行）、`button.browser.test.tsx`（516 行）及 CSS 对照文件。样式与组件协议分工成立，当前测试的 `appearance()` 未包括 `transitionDuration`，无法阻止 F2；默认视觉一致不能证明主题调整入口一致。
 
-基础来源已读取 `src/css/all-base.css`、`tokens/index.css`、`tokens/color.css`、`tokens/dimension.css`、`tokens/typography.css`、`tokens/elevation.css`、`tokens/motion.css`、`color-utils.css`、`dimension-utils.css`、`reset.css`、`controls.css`、`traits.css`；并追踪 Input 与 Popover 对 line/fast 的既有消费。现役 CSS 是材料定义的另一端，不能把它当作无关历史；但本轮未把相邻 CSS 的全部视觉和命名纳入重写范围。
+基础来源已读取 `src/css/uikit-root.css`、`tokens/index.css`、`tokens/color.css`、`tokens/dimension.css`、`tokens/typography.css`、`tokens/elevation.css`、`tokens/motion.css`、`color-utils.css`、`dimension-utils.css`、`reset.css`、`controls.css`、`traits.css`；并追踪 Input 与 Popover 对 line/fast 的既有消费。现役 CSS 是材料定义的另一端，不能把它当作无关历史；但本轮未把相邻 CSS 的全部视觉和命名纳入重写范围。
 
 启动与发布核对根 `Architecture.md`、`src/index.ts`、`package.json`、Vite/TypeScript/Vitest 配置、Example 启动及静态导入、Storybook preview/宿主、缩略图 runner 与宿主。这里只审查它们与 Style System 的实际连接，不宣称整个 Example 应用和所有其他组件都完成全量审查。
 

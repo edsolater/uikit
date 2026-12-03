@@ -18,7 +18,7 @@ import {
 } from '@/components'
 import { componentBoundaries } from '../../tools/ComponentIdentityMarker/ComponentIdentityMarker'
 import { HeadingLevelsExample } from './examples/heading-levels'
-import '@/css/all-base.css'
+import '@/css/uikit-root.css'
 
 let dispose: (() => void) | undefined
 let styleHost: HTMLStyleElement

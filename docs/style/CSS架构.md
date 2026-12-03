@@ -1,23 +1,23 @@
 # CSS 架构
 
-UIKit 的手写 CSS 由 `reset.css` 负责浏览器默认行为重置，由应用自己的 `app-root.css` 负责全局或应用根样式，例如视口高度。本仓库的应用根样式位于 `src/css/app-root.css`，由示例应用入口显式导入，不并入 `all-base.css` 或包根自动入口。`all-base.css` 汇总 Reset 并声明样式层顺序，包根导入这一入口。
+UIKitRoot 是标准应用的统一接入组件，组合独立根上下文、样式接入与默认主题。业务渲染 `<UIKitRoot><App /></UIKitRoot>`，无需在 HTML 准备样式宿主或手动挂载。
 
-组件和插件通过各自的 `.style.ts` 登记自己拥有的外观、部分与状态；具体边界见 [样式文件写法](样式文件写法.md)。Style System 的 Pieces 提供 Token、Mixin、条件与计算材料，不放自动生效的页面或原生控件皮肤。
+静态 CSS 只有一条基础加载链：UIKitRoot 导入 `src/css/uikit-root.css`，由其声明层顺序并导入 `reset.css`。包根通过导出的 UIKitRoot 接入这条链。uikit-root 是基础 CSS 入口，不承载根组件的尺寸或主题规则；这些规则属于 `UIKitRoot.style.ts`。
 
-材料的独立性由领域决定：例如 `pieces/tokens/color/seeds.ts` 在 `:root` 提供不面向具体组件的主题颜色变量来源，并未给具体界面节点设置背景或边框，独立存在于 Style System。BasicUikitTheme 与控件如何消费这些材料，分别由自己的样式文件决定。
-
-`BasicUikitTheme` 是可选的 Kit 组件，以 Block 为真实根，为所包裹内容提供可继承的默认排版与主题外观。业务显式渲染它，或者建立自己的主题。其样式只匹配自身，不通过后代标签重写子组件；颜色材料仍使用现有文档根主题来源。
+组件和插件通过各自的 `.style.ts` 登记自己拥有的外观、部分与状态。Pieces 提供 Token、Mixin、条件与计算材料，不放自动生效的页面或裸控件皮肤。独立材料例如 `pieces/tokens/color/seeds.ts` 在 `:root` 提供颜色变量来源，并未给具体节点设置背景或边框；Root 和控件如何消费材料，由各自样式决定。
 
 ```mermaid
 flowchart TD
-    App[应用：选择主题与根样式] --> Theme[BasicUikitTheme：自身主题边界]
-    Theme --> Block[Block：真实承载边界]
-    App --> Components[组件与插件：各自外观和状态]
-    Theme --> Materials[Style System Pieces：复用材料]
-    Components --> Materials
-    Reset[reset.css：浏览器重置] --> Document[浏览器文档]
+    Root[UIKitRoot：根上下文与样式接入] --> Block[Block：真实承载边界]
+    Root --> RootStyle[UIKitRoot.style.ts：根尺寸与默认主题]
+    Root --> AppCSS[uikit-root.css：层顺序与 Reset 汇总]
+    AppCSS --> Reset[reset.css：浏览器重置]
+    RootStyle --> Materials[Style System Pieces：独立材料]
+    Components[组件与插件：各自外观和状态] --> Materials
 ```
 
-静态导入负责登记规则，应用在渲染前调用 `cssRoot.mount()`。登记组件规则不等于实际采用主题；没有对应组件节点时，规则不会给页面安装那套外观。单独导入 Style System 不登记组件规则。完整运行链见 [Style System 架构](../../src/style-system/architecture.md)。
+组件静态导入负责登记规则。UIKitRoot 在读取子内容前同步调用 `cssRoot.mount({ createHost: true })`，编译成功后才创建缺失的 `style#css-root`，已有有效宿主则复用并保留前缀。宿主是文档级源账本的投影，多个 Root 共用，组件卸载不删除。编译失败保留已有成功结果，不产生空宿主；同名非 style 元素或不可用样式表明确报错。
 
-UIKit 不再通过包入口给裸 HTML 控件设置统一皮肤，也不强制文档动效、dialog 动画或滚动条设计。这些旧全局策略退出；实际组件需要的表现由对应主体拥有。浏览器继续负责生成 CSS 的层叠、继承和渲染。
+只使用底层 Style System 的项目自行安排 CSS 与宿主：可单独导入公开的 `css/uikit-root.css`，使用默认要求已有宿主的 `cssRoot.mount()`，或明确选择 `createHost`。完整机制见 [Style System 架构](../../src/style-system/architecture.md)。
+
+Root 的主题只作用于自己的真实根，并通过自然继承影响内容；子组件继续拥有自己的外观。UIKit 不给裸 HTML 控件安装皮肤，不强制全局动效、dialog 动画或滚动条设计。

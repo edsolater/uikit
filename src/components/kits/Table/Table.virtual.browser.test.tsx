@@ -1,7 +1,7 @@
 /** 虚拟窗口移动时，仍在范围内的内容应保持同一实例。 */
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { cssRoot } from '@/style-system'
-import '@/css/all-base.css'
+import '@/css/uikit-root.css'
 import { createState, flush, render, val } from '@/foundation'
 import { createIndexedDBStore } from '@/capabilities/browser/indexedDB/store'
 import { Table } from './Table'

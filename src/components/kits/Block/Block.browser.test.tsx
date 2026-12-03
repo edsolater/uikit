@@ -15,7 +15,7 @@ import { Article } from '../Article/Article'
 import { Flow } from '../Flow/Flow'
 import { Grid } from '../Grid/Grid'
 import { NamedRegionExample } from './examples/named-region'
-import '@/css/all-base.css'
+import '@/css/uikit-root.css'
 
 /** 当前渲染实例的退出入口。 */
 let dispose: (() => void) | undefined

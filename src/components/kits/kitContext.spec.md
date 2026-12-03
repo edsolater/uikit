@@ -4,14 +4,14 @@ KitContext 在组件树中建立具名祖先链，供后代读取共享数据。
 
 ## 根与普通节点
 
-KitContextRoot 是无默认值的原生 Solid Context，直接保存 KitContextNode。宿主 App 提供的 value 本身就是唯一根，不在其下再插入 Root；每个应用实例独立创建自己的根。
+KitContextRoot 是无默认值的原生 Solid Context，直接保存 KitContextNode。UIKitRoot 在每个实例内部创建根节点，并将它作为 value 提供给后代；普通应用无需自行准备提供者。底层直接使用 KitContextRoot 时，传入的 value 本身就是根。嵌套 UIKitRoot 提供新的独立根，查询不跨越该边界。
 
 节点用 isRoot 区分：根只有 `isRoot: true`，没有 parent、业务 name 或 payloads；普通节点具有 `isRoot: false`、name、parent 和 payloads。缺少 Context 提供者时按原生契约抛错，不自动创建根或返回空值。
 
 ```mermaid
 flowchart LR
   Inner["普通节点 Inner"] -->|parent| Outer["普通节点 Outer"]
-  Outer -->|parent| App["App 提供的根节点"]
+  Outer -->|parent| App["UIKitRoot 提供的根节点"]
 ```
 
 ## 初始化与作用域
@@ -30,7 +30,7 @@ useKitContext 从当前可见节点向上查询，返回第一个匹配节点的
 | `useKitContext({ target })`     | name 与 target 相等           |
 | `useKitContext({ payloadKey })` | payloadKey 存在于 payloads 中 |
 
-查询到 App 根即停止；根不参与业务数据匹配，未找到返回 undefined。读取必须处于原生上下文作用域内；查询未命中与缺少提供者是不同情况。
+查询到当前根即停止；根不参与业务数据匹配，未找到返回 undefined。读取必须处于原生上下文作用域内；查询未命中与缺少提供者是不同情况。
 
 ## 父组件提供能力，子组件使用能力
 
@@ -39,13 +39,12 @@ useKitContext 从当前可见节点向上查询，返回第一个匹配节点的
 ```tsx
 import {
   KitContext,
-  KitContextRoot,
+  UIKitRoot,
   Piv,
   createEffect,
   createState,
   useKitContext,
   val,
-  type KitContextNode,
   type State,
 } from '@edsolater/uikit'
 
@@ -54,14 +53,13 @@ interface CardPayloads {
 }
 
 function App() {
-  const rootNode: KitContextNode = { isRoot: true }
   const text = createState('账户')
   return (
-    <KitContextRoot value={rootNode}>
+    <UIKitRoot>
       <Card>
         <Title text={text} />
       </Card>
-    </KitContextRoot>
+    </UIKitRoot>
   )
 }
 

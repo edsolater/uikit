@@ -6,4 +6,5 @@
 
 @layer reset, tokens, is, uikit;
 
+/** 应用基础 CSS 入口；根尺寸与主题由 UIKitRoot 自有样式提供。 */
 @import './reset.css';

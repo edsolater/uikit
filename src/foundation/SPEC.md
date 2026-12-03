@@ -14,6 +14,8 @@
 
 `createRoot` 从渲染入口公开，沿用原生根作用域契约；脱离组件生命周期管理资源时，调用方负责调用其 dispose。`flush` 留在响应式动作入口，测试或宿主需要观察已提交结果时可显式调用，不以此替代业务动作的正常调度。`createComponent` 同样从渲染入口公开，保留组件求值与作用域行为；不建立另一套组件或状态协议。
 
+UIKitRoot 属于组件层，组合根上下文、样式接入与默认主题；Foundation 的 `render`、`createRoot` 和原生 Context 继续只提供运行时接入。业务通常通过 UIKitRoot 启动，无需自行提供 Kit 根或 HTML 样式宿主。
+
 ## 来源渲染
 
 `For` 和 `Show` 从 [flow.ts](./flow.ts) 接收 Source，在渲染边界通过 `val` 读取完成值后交给原生 Solid。组件间继续传来源，不需要先读取成值。它们不额外创建 State，不拥有另一套分支、列表、调度或清理设施。
@@ -186,4 +188,4 @@ createRenderEffect(count, value => {
 
 ## Context
 
-Foundation 直接导出 Solid 2 的 createContext、useContext 与 Context 类型。Context 自身是 JSX 提供组件，用 `<Context value={value}>` 包围子树；读取最近提供者，离开该子树恢复外层上下文。没有提供者时使用显式默认值，没有可用默认值则抛错；无 owner 的读取同样抛错，不静默返回默认值。KitContextRoot 是无默认值的原生 Context，直接保存节点。宿主 App 每次渲染提供自己的唯一根节点（isRoot: true），根无父级、业务名称或 payload；普通 KitContext 节点在初始化时连接父级。祖先查询遇根结束，未命中返回 undefined，缺少根提供者则由原生抛错。
+Foundation 直接导出 Solid 2 的 createContext、useContext 与 Context 类型。Context 自身是 JSX 提供组件，用 `<Context value={value}>` 包围子树；读取最近提供者，离开该子树恢复外层上下文。没有提供者时使用显式默认值，没有可用默认值则抛错；无 owner 的读取同样抛错，不静默返回默认值。KitContextRoot 是无默认值的原生 Context，直接保存节点。UIKitRoot 每个实例提供自己的独立根节点（isRoot: true），根无父级、业务名称或 payload；普通 KitContext 节点在初始化时连接父级。祖先查询遇根结束，未命中返回 undefined，缺少根提供者则由原生抛错。

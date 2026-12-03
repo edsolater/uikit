@@ -5,7 +5,7 @@ import { cssRoot } from '@/style-system'
 import { componentBoundaries } from '../../tools/ComponentIdentityMarker/ComponentIdentityMarker'
 import { Database } from './Database'
 import type { DatabaseColumn, DatabaseWidth } from './Database.prop'
-import '@/css/all-base.css'
+import '@/css/uikit-root.css'
 
 let host: HTMLElement
 let style: HTMLStyleElement

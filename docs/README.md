@@ -28,7 +28,7 @@
 | --- | --- |
 | `@edsolater/uikit` | 组件与 Piv、Kit/Plugin、State/Source、浏览器渲染及 hooks |
 | `@edsolater/uikit/style-system` | `cssRoot`、规则登记、Token、条件、Mixin 和主题材料 |
-| `@edsolater/uikit/css/all-base.css` | 独立导入基础重置和样式层顺序时使用。包根已加载基础 CSS |
+| `@edsolater/uikit/css/uikit-root.css` | 独立导入基础重置和样式层顺序时使用。包根已加载基础 CSS |
 | `@edsolater/uikit/browser/document/visibility` | 非组件环境可单独取得 `documentVisibility` |
 
 组件和 hook 从公开入口导入。文档中的实现文件可以辅助查证契约，业务代码通过表中入口消费。

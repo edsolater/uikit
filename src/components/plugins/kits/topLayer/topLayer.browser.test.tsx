@@ -1,5 +1,5 @@
 import { render } from '@solidjs/web'
-import '@/css/all-base.css'
+import '@/css/uikit-root.css'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { cssRoot } from '@/style-system'
 import { val } from '@/foundation'

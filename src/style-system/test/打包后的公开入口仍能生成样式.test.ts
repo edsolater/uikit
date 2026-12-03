@@ -220,6 +220,8 @@ test('发布包根与样式子路径独立消费，区分点击插件与样式',
     const uikit = await import('@edsolater/uikit')
     const sharedRegistry = styles.compileCSS().includes('.Button')
     const globalStyles = styles.compileCSS()
+    // 同一根地址的声明可能分布在多个块；嵌套状态之外的片段才是根的默认声明。
+    const rootDeclarations = Array.from(globalStyles.matchAll(/^\\.UIKitRoot\\s*\\{([^{}]*)/gm), match => match[1]).join('\\n')
     const host = document.createElement('div')
     const unmount = uikit.render(() => uikit.Show({ when: true, children: () => uikit.For({ each: ['published'], children: text => document.createTextNode(text) }) }), host)
     const rendered = host.textContent === 'published'
@@ -235,7 +237,10 @@ test('发布包根与样式子路径独立消费，区分点击插件与样式',
       passiveImport,
       sharedRegistry,
       nativeControls: globalStyles.includes('--native-control-border'),
-      documentStyles: globalStyles.includes('text-autospace: ideograph-alpha ideograph-numeric'),
+      rootStyles: rootDeclarations.includes('text-autospace: ideograph-alpha ideograph-numeric') &&
+        rootDeclarations.includes('font-family: system-ui, sans-serif') &&
+        rootDeclarations.includes('min-block-size: 100svb'),
+      rootAvailable: typeof uikit.UIKitRoot === 'function' && !('BasicUikitTheme' in uikit),
       is: globalStyles.includes('--is-scroll-area-overflow'),
       separate: !('rules' in uikit) && !('cssRoot' in uikit),
       removed: !styles.compileCSS().includes('.PublishedProbe'),
@@ -254,8 +259,9 @@ test('发布包根与样式子路径独立消费，区分点击插件与样式',
     rendered: true,
     passiveImport: true,
     sharedRegistry: true,
-    nativeControls: true,
-    documentStyles: true,
+    nativeControls: false,
+    rootStyles: true,
+    rootAvailable: true,
     is: true,
     separate: true,
     removed: true,

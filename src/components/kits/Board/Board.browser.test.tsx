@@ -14,7 +14,7 @@ import { MessageBoard } from '../MessageBoard/MessageBoard'
 import { createState, render } from '@/foundation'
 import { cssRoot } from '@/style-system'
 import { componentBoundaries } from '@/components/tools/ComponentIdentityMarker/ComponentIdentityMarker'
-import '@/css/all-base.css'
+import '@/css/uikit-root.css'
 
 test('Board 使用系统材料并响应根主题', () => {
   const host = document.body.appendChild(document.createElement('div'))

@@ -1,11 +1,13 @@
 import { flush } from 'solid-js'
 import { render } from '@solidjs/web'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import '../../../css/all-base.css'
+import '../../../css/uikit-root.css'
 import ExampleDashboard, { exampleEntries } from './ExampleDashboard'
 import { cssRoot, accentColorTheme } from '@/style-system'
 import { cssTokenName } from '@/style-system/token/css'
 import { page } from 'vitest/browser'
+import App from '../App'
+import { componentBoundaries } from '@/components/tools/ComponentIdentityMarker/ComponentIdentityMarker'
 
 const runnerPath = `${window.location.pathname}${window.location.search}${window.location.hash}`
 let dispose: (() => void) | undefined
@@ -28,6 +30,26 @@ afterEach(() => {
 })
 
 describe('ExampleDashboard', () => {
+  test('App 与公共根、Block 共用一个真实根，业务组合保持完整身份', () => {
+    window.history.replaceState(null, '', '/examples')
+    const host = document.body.appendChild(document.createElement('div'))
+    dispose = render(() => <App />, host)
+    const root = host.querySelector<HTMLElement>('.UIKitRoot.Block')!
+    expect(host.children).toHaveLength(1)
+    expect(host.firstElementChild).toBe(root)
+    expect(root.querySelector('.example-shell')).not.toBeNull()
+    const boundaries = [...componentBoundaries].filter(boundary =>
+      host.contains(boundary.start) && ['App', 'UIKitRoot', 'Block'].includes(boundary.componentName),
+    )
+    expect(boundaries.map(boundary => boundary.componentName)).toEqual(['App', 'UIKitRoot', 'Block'])
+    for (const boundary of boundaries) {
+      const range = document.createRange()
+      range.setStartAfter(boundary.start)
+      range.setEndBefore(boundary.end)
+      expect(range.cloneContents().querySelectorAll('.UIKitRoot')).toHaveLength(1)
+    }
+  })
+
   test('主页的列数与类别颜色由系统样式和实例数据共同决定', async () => {
     window.history.replaceState(null, '', '/examples')
     const host = document.body.appendChild(document.createElement('div'))

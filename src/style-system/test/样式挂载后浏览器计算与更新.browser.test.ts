@@ -298,6 +298,38 @@ test('缺少宿主时不触发 Token；编译失败保留之前成功提交的 C
   expect(getComputedStyle(element).marginLeft).toBe('2px')
 })
 
+test('自动创建先完成编译，失败时不留下空宿主', () => {
+  style.remove()
+  const invalid: Rules = []
+  invalid.push([undefined, undefined, invalid])
+  handles.push(rule('.example', 'color', token('red', { onFirstScan: () => invalid })))
+  expect(() => root.mount({ createHost: true })).toThrow('递归引用')
+  expect(document.getElementById('css-root')).toBeNull()
+})
+
+test('自动接入明确拒绝同名非样式节点与不可用样式表，保留原节点内容', () => {
+  style.remove()
+  element.id = 'css-root'
+  const before = element.outerHTML
+  expect(() => root.mount({ createHost: true })).toThrow('非 style 元素占用')
+  expect(element.outerHTML).toBe(before)
+  expect(document.querySelectorAll('#css-root')).toHaveLength(1)
+  element.removeAttribute('id')
+  const unavailable = document.createElement('style')
+  unavailable.id = 'css-root'
+  unavailable.type = 'text/plain'
+  unavailable.textContent = '保留宿主原文'
+  document.head.append(unavailable)
+  try {
+    expect(unavailable.sheet).toBeNull()
+    expect(() => root.mount({ createHost: true })).toThrow('缺少可用的样式表')
+    expect(unavailable.textContent).toBe('保留宿主原文')
+    expect(document.querySelectorAll('#css-root')).toHaveLength(1)
+  } finally {
+    unavailable.remove()
+  }
+})
+
 test('局部 StateCondition 实际叠加、读取来源当前值并退出恢复', () => {
   handles.push(rule('.example', 'margin-left', '12px'))
   root.mount()

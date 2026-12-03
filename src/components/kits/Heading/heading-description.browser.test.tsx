@@ -20,7 +20,7 @@ import type { TitleProps } from '../Title/Title.prop'
 import { Text } from '../Text/Text'
 import { Block } from '../Block/Block'
 import { Flow } from '../Flow/Flow'
-import '@/css/all-base.css'
+import '@/css/uikit-root.css'
 
 test('板块与正文标题各自拥有说明，更新不改变主标题身份', async () => {
   expectTypeOf<HeadingProps['description']>().toEqualTypeOf<PivProps['children']>()

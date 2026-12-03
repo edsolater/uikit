@@ -13,7 +13,7 @@ export type KitContextNode =
       payloads: AnyRecord
     }
 
-/** 宿主 App 直接提供自己的根节点；未提供时沿用原生 Context 错误。 */
+/** UIKitRoot 为每个实例提供独立根节点；底层缺少提供者时沿用原生 Context 错误。 */
 export const KitContextRoot = createContext<KitContextNode>()
 
 /**

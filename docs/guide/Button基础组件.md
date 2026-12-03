@@ -99,7 +99,7 @@ Status 的初始声明来自 Props；有效组件 ref 或函数式子内容启�
 
 ## 边界
 
-浏览器宿主须在渲染 Button 前提供 `<style id="css-root"></style>`。Button 静态导入样式模块，模块加载时登记规则；应用在所有静态样式登记后、render 前调用 `cssRoot.mount()`。组件渲染不触发编译或重复登记，卸载组件不移除静态样式。样式组合与变量覆盖见 [Style System 架构](../../src/style-system/architecture.md#button-接入)。
+应用通过 UIKitRoot 接入基础样式与样式宿主。Button 静态导入样式模块，模块加载时登记规则；UIKitRoot 在读取子内容前统一提交。Button 自身渲染不重复登记或编译，卸载 Button 不移除文档级静态样式。只使用底层 Style System 时，由调用方安排宿主与挂载。样式组合与变量覆盖见 [Style System 架构](../../src/style-system/architecture.md#button-接入)。
 
 - Button 不内建 validator、validIf 或 enabled 判断协议。
 - Button 不提供 href、target 或导航语义。

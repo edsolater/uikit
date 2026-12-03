@@ -23,7 +23,7 @@ state 只接收静态预置字符串快捷名或 StateCondition；未定义字�
 
 计算工具按 [工具公约](pieces/functions/SPEC.md) 组织输入与结果，CSSFunction 保留独立的 CSS 函数定义职责。color 统一返回颜色 Token，colorMix 和着色 Mixin paint 复用这一入口；颜色描述直接交给 oklch，由其解释输入并构造最终颜色 Token，通道与格式转换不增加另一种内容实体。modify 表达使用端对同一 Token 的条件修改，普通函数表达新定义的产生。
 
-compileCSS 只返回字符串；cssRoot.mount 保留宿主前缀，内容未变不重写，编译或提交失败保留此前成功结果。
+compileCSS 只返回字符串；cssRoot.mount 默认要求已有有效的 style#css-root，保留宿主前缀，内容未变不重写，编译或提交失败保留此前成功结果。显式 createHost 模式先编译成功，再创建缺失宿主；同名非 style 元素、不可用样式表或缺少文档直接报错。UIKitRoot 在读取子内容前使用此模式接入，文档级宿主由多个 Root 共享，不随组件退出删除。
 
 ## 文件职责
 
@@ -192,7 +192,7 @@ Button.style.ts 拥有 Button 具体颜色、分类条件及公开控制点。�
 
 阴影公共材料按几何尺度提供档位，Button 自己选择外观与交互所用阴影。Button 的 padding 比例同样属于组件布局，不由公共间距材料代管；独立 Token 定义分别命名并引用，计算表达式仍可直接组合。
 
-组件分类仍通过 appearance、tone、size、status 等协议表达；组件的 Variant Props 不等于 Token 内置变体。布局、禁用反馈、按压和焦点由通用效果解释，视觉策略仍由组件选择。Button 静态导入样式，应用在渲染前统一 mount。
+组件分类仍通过 appearance、tone、size、status 等协议表达；组件的 Variant Props 不等于 Token 内置变体。布局、禁用反馈、按压和焦点由通用效果解释，视觉策略仍由组件选择。Button 静态导入样式，UIKitRoot 在读取子内容前同步 mount；底层使用方仍可显式提交源账本。
 
 ## 验证
 

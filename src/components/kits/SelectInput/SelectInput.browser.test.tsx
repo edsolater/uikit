@@ -1,6 +1,6 @@
 /** 可搜索选择使用真实输入与键盘交互。 */
 import { expect, test, vi } from 'vitest'
-import '@/css/all-base.css'
+import '@/css/uikit-root.css'
 import { page, userEvent } from 'vitest/browser'
 import { render } from '@solidjs/web'
 import { createState, flush, val } from '@/foundation'

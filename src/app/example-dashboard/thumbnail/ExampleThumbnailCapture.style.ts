@@ -10,6 +10,7 @@ import {
 rules('.example-thumbnail-capture-stage', {
   'inline-size': '800px',
   'block-size': '450px',
+  'min-block-size': 0,
   'overflow': 'hidden',
   'padding': '32px',
   'background':

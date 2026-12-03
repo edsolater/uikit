@@ -21,7 +21,7 @@ import {
   Piv,
   ComponentIdentityMarkerStructureViewTrigger,
 } from '@/components'
-import '@/css/all-base.css'
+import '@/css/uikit-root.css'
 
 let dispose: (() => void) | undefined
 let host: HTMLElement

@@ -36,7 +36,7 @@ import {
   textSize,
   baseOpacity,
 } from '@/style-system'
-import '../../../css/all-base.css'
+import '../../../css/uikit-root.css'
 import { render } from '@solidjs/web'
 import { afterEach, describe, expect, test } from 'vitest'
 import { userEvent } from 'vitest/browser'

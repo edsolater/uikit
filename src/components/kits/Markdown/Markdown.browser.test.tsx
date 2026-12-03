@@ -16,7 +16,7 @@ import {
   type MarkdownController,
 } from '@/components'
 import { cssRoot } from '@/style-system'
-import '@/css/all-base.css'
+import '@/css/uikit-root.css'
 
 let dispose: (() => void) | undefined
 let style: HTMLStyleElement
@@ -42,7 +42,7 @@ describe('Markdown', () => {
     const image = host.querySelector('img')!
     image.width = 1600
     image.height = 800
-    expect(host.querySelector('.BasicUikitTheme')).toBeNull()
+    expect(host.querySelector('.UIKitRoot')).toBeNull()
     expect(getComputedStyle(image).display).toBe('block')
     expect(image.getBoundingClientRect().width).toBeLessThanOrEqual(320)
     expect(getComputedStyle(host.querySelector('p')!).textWrap).toBe('pretty')

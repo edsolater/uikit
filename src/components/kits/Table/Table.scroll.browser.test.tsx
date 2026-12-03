@@ -2,7 +2,7 @@
 import { afterEach, expect, test } from 'vitest'
 import { createState, flush, Loading, render, val } from '@/foundation'
 import { cssRoot } from '@/style-system'
-import '@/css/all-base.css'
+import '@/css/uikit-root.css'
 import { Table } from './Table'
 
 let teardown: (() => void) | undefined

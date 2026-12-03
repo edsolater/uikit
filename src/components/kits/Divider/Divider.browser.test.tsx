@@ -12,7 +12,7 @@ import { ComponentIdentityMarkerStructureViewTrigger } from '@/components'
 import { componentBoundaries } from '@/components/tools/ComponentIdentityMarker/ComponentIdentityMarker'
 import { cssRoot } from '@/style-system'
 import { SceneTransitionExample } from './examples/scene-transition'
-import '@/css/all-base.css'
+import '@/css/uikit-root.css'
 
 test('原生分隔直接标记同一篇故事的场景转场', async () => {
   /** 浏览器的样式宿主。 */

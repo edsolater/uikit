@@ -45,6 +45,11 @@ interface MountedRules {
   css: string
 }
 
+/** 样式提交选项；常规低层调用仍要求调用方提供宿主。 */
+interface MountOptions {
+  createHost?: boolean
+}
+
 /** 宿主提交状态；编译始终读取共享源账本。 */
 class Root {
   private hosts = new WeakMap<HTMLStyleElement, MountedRules>()
@@ -59,17 +64,25 @@ class Root {
   /**
    * 提交到 `style#css-root`；保留宿主前缀，失败或未变化时不改 DOM。
    */
-  mount(): this {
-    const style =
-      typeof document === 'undefined'
-        ? null
-        : document.querySelector<HTMLStyleElement>('style#css-root')
-    assert(!!style?.sheet, '缺少样式挂载节点：<style id="css-root"></style>')
-    const mounted = this.hosts.get(style) ?? {
-      prefix: Array.from(style.sheet.cssRules, rule => rule.cssText).join('\n'),
+  mount(options: MountOptions = {}): this {
+    assert(typeof document !== 'undefined', '缺少浏览器文档，无法挂载样式')
+    const occupied = document.getElementById('css-root')
+    const host = document.querySelector<HTMLStyleElement>('style#css-root')
+    assert(!occupied || occupied === host, '样式宿主 id="css-root" 已被非 style 元素占用')
+    const sheet = host?.sheet
+    assert(!host || !!sheet, '已有样式宿主缺少可用的样式表，无法提交 CSS')
+    assert(host || options.createHost, '缺少样式挂载节点：<style id="css-root"></style>')
+    const mounted = (host && this.hosts.get(host)) ?? {
+      prefix: sheet ? Array.from(sheet.cssRules, rule => rule.cssText).join('\n') : '',
       css: '',
     }
+    // 先编译成功，再创建文档级宿主；失败时不留下空节点或改写已有结果。
     const css = this.compile()
+    const style = host ?? document.createElement('style')
+    if (!host) {
+      style.id = 'css-root'
+      document.head.append(style)
+    }
     if (css !== mounted.css)
       style.textContent = [mounted.prefix, css].filter(Boolean).join('\n')
     this.hosts.set(style, { prefix: mounted.prefix, css })
@@ -82,10 +95,10 @@ const root = new Root()
 /** 应用启动入口。 */
 export const cssRoot = {
   /**
-   * 在组件渲染前把已登记 Rules 提交到固定宿主。
+   * 提交已登记 Rules；createHost 允许编译成功后创建缺失的文档级宿主。
    */
-  mount() {
-    root.mount()
+  mount(options?: MountOptions) {
+    root.mount(options)
     return this
   },
 }
