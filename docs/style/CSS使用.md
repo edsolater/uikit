@@ -79,4 +79,4 @@ rules('.OrderNote', {
 })
 ```
 
-在渲染前导入该样式文件。使用该规则的项目内容可以写成 `<Text class="OrderNote" p>订单说明</Text>`。需要自己的材料时用 `token(value, { name })` 定义，再交给 `rules` 或其他 Token。可从 [Style System 公开出口](../../src/style-system/index.ts) 查到规则、Token、条件、Mixin 和基础材料。
+在渲染前导入该样式文件。使用该规则的项目内容可以写成 `<Text class="OrderNote">订单说明</Text>`。需要自己的材料时用 `token(value, { name })` 定义，再交给 `rules` 或其他 Token。可从 [Style System 公开出口](../../src/style-system/index.ts) 查到规则、Token、条件、Mixin 和基础材料。

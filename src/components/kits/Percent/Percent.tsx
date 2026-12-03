@@ -32,12 +32,12 @@ export const Percent: KitComponent<{
     const percentage = srcCalculatePercentage(props.numerator, props.denominator)
     return (
       <Piv as="span" shadowProps={props} class={name}>
-        <Show when={val(percentage) !== undefined} fallback={<Text>/</Text>}>
+        <Show when={val(percentage) !== undefined} fallback={<Text inline>/</Text>}>
           <Numeric
             value={percentage}
             significantDigits={props.significantDigits}
           />
-          <Text>%</Text>
+          <Text inline>%</Text>
         </Show>
       </Piv>
     )

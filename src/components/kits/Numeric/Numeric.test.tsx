@@ -16,6 +16,7 @@ test('固定有效位并响应位数及原值变化', () => {
   )
   try {
     expect(host.textContent).toBe('14.0')
+    expect(host.firstElementChild?.tagName).toBe('SPAN')
     digits.set(4)
     flush()
     expect(host.textContent).toBe('14.00')
@@ -28,6 +29,7 @@ test('固定有效位并响应位数及原值变化', () => {
     value.set(undefined)
     flush()
     expect(host.textContent).toBe('/')
+    expect(host.firstElementChild?.tagName).toBe('SPAN')
   } finally {
     dispose()
   }

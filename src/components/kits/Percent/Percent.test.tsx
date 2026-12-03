@@ -24,6 +24,9 @@ test('比值和有效位持续更新，零分母及缺值整项为斜杠', () =>
   try {
     expect(host.textContent).toBe('25.0%')
     expect(host.children).toHaveLength(1)
+    const root = host.firstElementChild!
+    expect(root.tagName).toBe('SPAN')
+    expect([...root.children].map(element => element.tagName)).toEqual(['SPAN', 'SPAN'])
     numerator.set(3)
     denominator.set(8)
     flush()
@@ -34,6 +37,7 @@ test('比值和有效位持续更新，零分母及缺值整项为斜杠', () =>
     denominator.set(0)
     flush()
     expect(host.textContent).toBe('/')
+    expect([...root.children].map(element => element.tagName)).toEqual(['SPAN'])
     denominator.set(8)
     numerator.set(undefined)
     flush()

@@ -41,7 +41,7 @@ export const Page: KitComponent<{
               <Heading level={1}>{props.title}</Heading>
             </Show>
             <Show when={props.subtitle}>
-              <Text p>{props.subtitle}</Text>
+              <Text>{props.subtitle}</Text>
             </Show>
             <Flow>{props.actions}</Flow>
           </Flow>

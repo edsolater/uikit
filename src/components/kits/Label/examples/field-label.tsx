@@ -26,7 +26,7 @@ export function FieldLabelExample() {
   return (
     <Flow $col>
       <Heading level={2}>Label · 项目名称</Heading>
-      <Text p>点击字段标题聚焦输入；悬停或聚焦问号查看帮助。</Text>
+      <Text>点击字段标题聚焦输入；悬停或聚焦问号查看帮助。</Text>
       <Label
         for={id}
         ref={receiveLabel}
@@ -40,8 +40,8 @@ export function FieldLabelExample() {
         tooltipTrigger="i"
         tooltip={
           <Flow $col>
-            <Text p>在团队列表中展示的名称。</Text>
-            <Text p>可随时修改，不改变项目身份。</Text>
+            <Text>在团队列表中展示的名称。</Text>
+            <Text>可随时修改，不改变项目身份。</Text>
           </Flow>
         }
       >

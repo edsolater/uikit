@@ -21,7 +21,7 @@ export function StableCellExample() {
   return (
     <Flow $col>
       <Heading level={2}>StableCell · 独立尺寸记忆</Heading>
-      <Text p>增加或减少段落可观察空间过渡。卸载后再次挂载，加载阶段先使用已记忆的尺寸；刷新页面也保留记录。</Text>
+      <Text>增加或减少段落可观察空间过渡。卸载后再次挂载，加载阶段先使用已记忆的尺寸；刷新页面也保留记录。</Text>
       <Flow>
         <Button
           onClick={() => {
@@ -69,7 +69,7 @@ export function StableCellExample() {
           <Show when={ready}>
             <Flow $col>
               <For each={Array.from({ length: val(paragraphCount) }, (_, index) => index + 1)}>
-                {index => <Text p>{'第 ' + index + ' 段：这段内容决定自然尺寸。'}</Text>}
+                {index => <Text>{'第 ' + index + ' 段：这段内容决定自然尺寸。'}</Text>}
               </For>
             </Flow>
           </Show>

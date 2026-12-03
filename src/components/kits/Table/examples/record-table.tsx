@@ -39,7 +39,7 @@ export function RecordTableExample() {
   return (
     <Flow $col>
       <Heading level={2}>Table · 项目进度</Heading>
-      <Text p>每行是一项记录，列顺序由 keys 明确指定。</Text>
+      <Text>每行是一项记录，列顺序由 keys 明确指定。</Text>
       <Table
         data={[
           { name: '组件示例', owner: '小林', progress: '已完成' },
@@ -57,7 +57,7 @@ export function RecordTableExample() {
           },
         }}
       />
-      <Text p>滚动表格可固定表头和首列；选择进度格可查看当前项目。</Text>
+      <Text>滚动表格可固定表头和首列；选择进度格可查看当前项目。</Text>
       {/* 表格位置 key 跨挂载不变，项目名在此示例中唯一标识行。 */}
       <Table
         data={Array.from({ length: 8 }, (_, index) => ({ name: `项目 ${index + 1}`, progress: `${(index + 1) * 10}%` }))}
@@ -69,7 +69,7 @@ export function RecordTableExample() {
         onCellSelect={({ rowIndex, columnKey }) => selected.set({ rowIndex, columnKey })}
       />
       <Text>{val(selected) ? `已选择项目 ${val(selected)!.rowIndex + 1}` : '尚未选择项目'}</Text>
-      <Text p>合成列可读取整行；紧凑表格保留提示、列宽和比例着色。</Text>
+      <Text>合成列可读取整行；紧凑表格保留提示、列宽和比例着色。</Text>
       <Table
         $compact
         $columnMinWidths={{ summary: 240 }}
@@ -94,7 +94,7 @@ export function RecordTableExample() {
         }}
       />
       <Heading level={2}>Table · 大数据</Heading>
-      <Text p>1000 行、100 个指标列，数值为模拟数据；选择单元格查看其行、列和值。</Text>
+      <Text>1000 行、100 个指标列，数值为模拟数据；选择单元格查看其行、列和值。</Text>
       <Table
         data={largeRows}
         keys={['name', ...metricKeys]}

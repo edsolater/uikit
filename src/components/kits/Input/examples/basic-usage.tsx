@@ -31,14 +31,14 @@ export function BasicUsageExample() {
             />
             <FormField id="default-input">
               <Label>普通字段</Label>
-              <Text id="default-input-description" tone="muted" $small>用于承载一个单行可编辑值。</Text>
+              <Text id="default-input-description" tone="hint">用于承载一个单行可编辑值。</Text>
               <Input
                 htmlProps={{ placeholder: '默认输入框', value: '默认输入值', 'aria-describedby': 'default-input-description' }}
               />
             </FormField>
             <FormField id="invalid-input">
               <Label>错误字段</Label>
-              <Text id="invalid-input-description" tone="muted" $small>当前值无法通过校验时，由上层 Field 组合展示说明。</Text>
+              <Text id="invalid-input-description" tone="hint">当前值无法通过校验时，由上层 Field 组合展示说明。</Text>
               <Input
                 invalid
                 htmlProps={{ placeholder: '无效输入框', value: 'invalid value', 'aria-describedby': 'invalid-input-description', 'aria-errormessage': 'invalid-input-error' }}

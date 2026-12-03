@@ -15,8 +15,8 @@ export function RootBoundaryExample() {
       <UIKitRoot label="阅读应用根">
         <Card>
           <Heading level={2}>本周阅读</Heading>
-          <Text p>应用根统一接入上下文、基础样式与默认主题。</Text>
-          <Text p>卡片与标题继续使用各自的样式，主题没有替它们添加外框或动效。</Text>
+          <Text>应用根统一接入上下文、基础样式与默认主题。</Text>
+          <Text>卡片与标题继续使用各自的样式，主题没有替它们添加外框或动效。</Text>
         </Card>
       </UIKitRoot>
     </ComponentIdentityMarker>

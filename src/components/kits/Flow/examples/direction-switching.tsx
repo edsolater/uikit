@@ -38,10 +38,10 @@ export function DirectionSwitchingExample() {
         $rowRule="1px solid color-mix(in oklab, currentColor 25%, transparent)"
         label="交班记录"
       >
-        <Text p>设备巡检：无待处理告警。</Text>
-        <Text p>工单交接：更换滤芯后复测压力。</Text>
-        <Text p>备件盘点：两套备用滤芯已入库。</Text>
-        <Text p>下班巡查：确认机房门禁和照明。</Text>
+        <Text>设备巡检：无待处理告警。</Text>
+        <Text>工单交接：更换滤芯后复测压力。</Text>
+        <Text>备件盘点：两套备用滤芯已入库。</Text>
+        <Text>下班巡查：确认机房门禁和照明。</Text>
       </Flow>
     </Flow>
   )

@@ -30,7 +30,7 @@ export function AppearanceAndStateExample() {
               Button
             </Heading>
           </div>
-          <Text p label="描述">
+          <Text label="描述">
             填充和轮廓按钮按尺寸提供留白。无边界按钮的内外边距和最小高度由页面布局决定。
           </Text>
 
@@ -78,23 +78,23 @@ export function AppearanceAndStateExample() {
           </div>
 
           <div class="button-example-grid">
-            <Text block class="button-example-head" label="列标题">
+            <Text class="button-example-head" label="列标题">
               类型
             </Text>
-            <Text block class="button-example-head" label="列标题">
+            <Text class="button-example-head" label="列标题">
               默认
             </Text>
-            <Text block class="button-example-head" label="列标题">
+            <Text class="button-example-head" label="列标题">
               悬停体验
             </Text>
-            <Text block class="button-example-head" label="列标题">
+            <Text class="button-example-head" label="列标题">
               按下体验
             </Text>
-            <Text block class="button-example-head" label="列标题">
+            <Text class="button-example-head" label="列标题">
               流程
             </Text>
 
-            <Text block class="button-example-label" label="行标题">
+            <Text class="button-example-label" label="行标题">
               普通
             </Text>
             <div>
@@ -111,7 +111,7 @@ export function AppearanceAndStateExample() {
               <Button disabled>Disabled</Button>
             </div>
 
-            <Text block class="button-example-label" label="行标题">
+            <Text class="button-example-label" label="行标题">
               filled 外观
             </Text>
             <div>
@@ -132,7 +132,7 @@ export function AppearanceAndStateExample() {
               </Button>
             </div>
 
-            <Text block class="button-example-label" label="行标题">
+            <Text class="button-example-label" label="行标题">
               较强强调
             </Text>
             <div>
@@ -159,7 +159,7 @@ export function AppearanceAndStateExample() {
               </Button>
             </div>
 
-            <Text block class="button-example-label" label="行标题">
+            <Text class="button-example-label" label="行标题">
               危险
             </Text>
             <div>
@@ -186,7 +186,7 @@ export function AppearanceAndStateExample() {
               </Button>
             </div>
 
-            <Text block class="button-example-label" label="行标题">
+            <Text class="button-example-label" label="行标题">
               plain 外观
             </Text>
             <div>
@@ -212,7 +212,7 @@ export function AppearanceAndStateExample() {
           </div>
 
           <div class="button-size-stack">
-            <Text block class="button-example-label" label="分组标题">
+            <Text class="button-example-label" label="分组标题">
               尺寸
             </Text>
             <div class="button-row">

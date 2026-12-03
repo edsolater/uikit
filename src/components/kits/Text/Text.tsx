@@ -17,7 +17,7 @@ import {
 import { textStyleConfig } from './Text.style'
 
 /**
- * 显示纯文字，缺省使用span，block使用div，p使用段落，emphasis使用strong。
+ * 显示纯文字，缺省使用段落，inline 使用 span，strong 表达原生重要性；显式 as 优先。
  * 定位框开启只改变可见性，关闭后显示来源的最新文字。
  */
 export const Text: KitComponent<{
@@ -30,10 +30,8 @@ export const Text: KitComponent<{
     $styleConfig: textStyleConfig,
   },
   (props, { name }) => (
-    <Piv<'span' | 'div' | 'p' | 'strong'>
-      as={
-        props.emphasis ? 'strong' : props.p ? 'p' : props.block ? 'div' : 'span'
-      }
+    <Piv
+      as={props.as ?? (props.strong ? 'strong' : props.inline ? 'span' : 'p')}
       shadowProps={props}
       class={name}
       htmlProps={{ 'data-tone': props.tone }}

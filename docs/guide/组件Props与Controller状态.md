@@ -169,7 +169,7 @@ Kit 的输入入口是 `prepareComponentProps(rawProps, options)`：返回的 `p
 
 `markerProps` 只提供 Marker 所需的 `label` 和 `descriptionDisplay`，通过 getter 借读当前显示内容；不会建立当前字段的新认领或预热核心的稳定 Source。已有认领沿原读取者身份继续解释来源。内部 `createPropsController` 返回核心读取视图 `props`、供 Controller 使用的 `getPropState(key)`，以及供 Marker 借读的 `readProp`。公开访问器类型为 `ControllerProps<Props>`。数据阶段分别用 `rawProps`（调用者提供）、`normalizedProps`（合并且完成样式归一）、`directProps`（只保留本层直接贡献）表达。底层声明工具的 `resolvedProps` 表达合并结果，`markUsedOnRead()` 为读取结果记录本次传递中的字段使用权，不修改原对象；同层可以重读，下层不能自动再取得已使用字段，显式重给则是新声明。
 
-组件核心只执行一次，输入干预不重放创建动作。原生 `as` 与 Text 的 block/p/emphasis、Heading 的 level 在创建时选择根标签；Piv 的 if 在字段存在时启用显隐，首次显示创建一次，之后保留同一元素。Loop.children 与 Field.children 是构建工厂，只有调用处能提供和替换。Controller 可以取得只读视图，读取交付工厂本身。Loop.each 保留列表来源，由精确实例 ref 控制；Table.keys 按当前值决定显式列或默认字段列。
+组件核心只执行一次，输入干预不重放创建动作。原生 `as`、Text 的 inline／strong、Heading 的 level 在创建时选择根标签；Piv 的 if 在字段存在时启用显隐，首次显示创建一次，之后保留同一元素。Loop.children 与 Field.children 是构建工厂，只有调用处能提供和替换。Controller 可以取得只读视图，读取交付工厂本身。Loop.each 保留列表来源，由精确实例 ref 控制；Table.keys 按当前值决定显式列或默认字段列。
 
 字段身份沿用 Piv 的 ID 值域与 `String` 规范。`createFormFieldId` 在 FormField 领域生成持续读取的身份 Source，消费后的 Props 直接交接其余声明；实际控件显式取得这份 ID，不再创建过滤转发视图。显式身份包括 undefined 时优先于字段上下文，ID 只路由给实际控件一次。FormField 和自带 Label 的 Checkbox 在需要关联时生成缺省身份；独立原生控件没有身份输入时保持无 ID。FormField 上下文传递身份 Source，标题与控件共同跟随更新。
 

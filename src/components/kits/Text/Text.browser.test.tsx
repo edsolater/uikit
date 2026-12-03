@@ -60,7 +60,7 @@ describe('Text', () => {
   test('行内文字跟随父级换行方式，段落保留自身的阅读换行', () => {
     const host = document.body.appendChild(document.createElement('main'))
     host.style.textWrap = 'balance'
-    dispose = render(() => <><Text>行内文字</Text><Text p>段落正文</Text></>, host)
+    dispose = render(() => <><Text inline>行内文字</Text><Text>段落正文</Text></>, host)
     const [inline, paragraph] = host.querySelectorAll('.Text')
     expect(getComputedStyle(inline!).textWrap).toBe('balance')
     expect(getComputedStyle(paragraph!).textWrap).toBe('pretty')
@@ -74,6 +74,8 @@ describe('Text', () => {
     if (false) {
       // @ts-expect-error 旧的业务字段不再是 Text 的公开输入。
       ;<Text small>旧名称</Text>
+      // @ts-expect-error 外观描述不再作为 Text 的信息语气。
+      ;<Text tone="muted">旧外观语气</Text>
     }
     /** 当前实例的字号开关。 */
     const small = createState<boolean | undefined>(true)
@@ -82,7 +84,7 @@ describe('Text', () => {
     host.style.fontSize = '20px'
     dispose = render(() => <>
       <Text $small={small} tone="warning">可切换</Text>
-      <Text $small tone="muted">独立实例</Text>
+      <Text tone="hint">独立实例</Text>
     </>, host)
     /** 两个文字实例分别持有字号与语气。 */
     const [first, second] = host.querySelectorAll<HTMLElement>('.Text')
@@ -93,7 +95,7 @@ describe('Text', () => {
     /** 相邻实例的语气颜色。 */
     const secondColor = getComputedStyle(second!).color
     expect(first!.getAttribute('data-tone')).toBe('warning')
-    expect(second!.getAttribute('data-tone')).toBe('muted')
+    expect(second!.getAttribute('data-tone')).toBe('hint')
     small.set(false)
     flush()
     expect(getComputedStyle(first!).fontSize).toBe('20px')
@@ -109,8 +111,103 @@ describe('Text', () => {
     expect(getComputedStyle(second!).fontSize).toBe('16px')
   })
 
+  test('hint 自带主题配色与相对字号，切换语气和字号逃生后恢复各自默认', () => {
+    const root = document.documentElement
+    const originalTheme = root.getAttribute('data-theme')
+    const tone = createState<'hint' | 'warning' | 'result' | 'normal' | undefined>('hint')
+    const small = createState<boolean | undefined>()
+    const host = document.body.appendChild(document.createElement('main'))
+    host.style.fontSize = '20px'
+    host.style.color = 'rgb(80, 90, 100)'
+    dispose = render(() => <>
+      <Text tone={tone} $small={small}>当前说明</Text>
+      <Text tone="hint">相邻提示</Text>
+      <Text>普通文字</Text>
+    </>, host)
+    const [current, neighbor, normal] = [...host.children] as HTMLElement[]
+    try {
+      root.dataset.theme = 'light'
+      const hintColor = getComputedStyle(current).color
+      expect(getComputedStyle(current).fontSize).toBe('16px')
+      expect(getComputedStyle(neighbor).fontSize).toBe('16px')
+      expect(getComputedStyle(normal).fontSize).toBe('20px')
+      expect(hintColor).not.toBe(getComputedStyle(normal).color)
+      small.set(true)
+      flush()
+      expect(getComputedStyle(current).fontSize).toBe('16px')
+      small.set(false)
+      flush()
+      expect(getComputedStyle(current).fontSize).toBe('16px')
+      for (const value of ['warning', 'result', 'normal', undefined] as const) {
+        tone.set(value)
+        flush()
+        expect(getComputedStyle(current).fontSize).toBe('20px')
+        expect(getComputedStyle(current).color).not.toBe(hintColor)
+        expect(getComputedStyle(neighbor).color).toBe(hintColor)
+        if (value === 'normal' || value === undefined) {
+          expect(getComputedStyle(current).color).toBe(getComputedStyle(normal).color)
+        }
+      }
+      small.set(true)
+      flush()
+      expect(getComputedStyle(current).fontSize).toBe('16px')
+      small.set(undefined)
+      flush()
+      expect(getComputedStyle(current).fontSize).toBe('20px')
+      root.dataset.theme = 'dark'
+      tone.set('hint')
+      flush()
+      expect(getComputedStyle(current).color).not.toBe(hintColor)
+      expect(getComputedStyle(current).color).toBe(getComputedStyle(neighbor).color)
+      expect(getComputedStyle(current).fontSize).toBe('16px')
+      host.style.fontSize = '30px'
+      flush()
+      expect(getComputedStyle(current).fontSize).toBe('24px')
+      expect(getComputedStyle(neighbor).fontSize).toBe('24px')
+      expect(getComputedStyle(normal).fontSize).toBe('30px')
+    } finally {
+      if (originalTheme === null) root.removeAttribute('data-theme')
+      else root.setAttribute('data-theme', originalTheme)
+    }
+  })
+
   test('已登记的组件样式不输出纯数字 CSS 变量名', () => {
     expect(styleHost.textContent).not.toMatch(/--\d+(?=\s*[:)])/)
+  })
+
+  test('显式as在创建时固定，后续来源更新文字而不替换根节点', () => {
+    const tag = createState<'em' | 'p'>('em')
+    const content = createState('原生着重语义')
+    if (false) {
+      // @ts-expect-error 默认已经是段落，不保留旧 p 字段。
+      ;<Text p>旧字段</Text>
+      // @ts-expect-error 默认已经是段落，不保留冗余 block 字段。
+      ;<Text block>旧字段</Text>
+      // @ts-expect-error emphasis 不再作为布尔原生标签开关。
+      ;<Text emphasis>旧字段</Text>
+      // @ts-expect-error 原生标签为创建配置，不接受 Source。
+      ;<Text as={tag}>来源</Text>
+    }
+    const host = document.body.appendChild(document.createElement('main'))
+    dispose = render(() => <>
+      <Text as={val(tag)}>{content}</Text>
+      <Text strong>快捷重要性</Text>
+      <Text strong={false}>默认段落</Text>
+      <Text strong as="p">显式段落</Text>
+      <Text inline>行内快捷</Text>
+      <Text inline={false}>默认段落</Text>
+      <Text inline as="p">覆盖行内快捷</Text>
+      <Text inline strong>重要性优先于普通行内</Text>
+    </>, host)
+    expect([...host.children].map(element => element.tagName)).toEqual(['EM', 'STRONG', 'P', 'P', 'SPAN', 'P', 'P', 'STRONG'])
+    const element = host.querySelector('.Text')!
+    expect(element.tagName).toBe('EM')
+    tag.set('p')
+    content.set('更新后的内容')
+    flush()
+    expect(host.querySelector('.Text')).toBe(element)
+    expect(element.tagName).toBe('EM')
+    expect(element.textContent).toBe('更新后的内容')
   })
 
   test('组件ref可修改缺省文字和用途，集合只收集受控实例，标签不重建', async () => {
@@ -119,7 +216,7 @@ describe('Text', () => {
     dispose = render(
       () => (
         <>
-          <Text block ref={receive} class={undefined} label={undefined} children={undefined} />
+          <Text ref={receive} class={undefined} label={undefined} children={undefined} />
           <Text>普通文字</Text>
           <ComponentIdentityMarkerStructureViewTrigger />
         </>
@@ -134,7 +231,7 @@ describe('Text', () => {
     flush()
     expect(element.textContent).toBe('运行期文字')
     expect(element.classList.contains('updated-text')).toBe(true)
-    expect(element.tagName).toBe('DIV')
+    expect(element.tagName).toBe('P')
     expect(host.querySelector('.Text')).toBe(element)
     toggleView()
     text.props!('label').set('运行期用途')
@@ -181,7 +278,7 @@ describe('Text', () => {
       host,
     )
     const text = host.querySelector<HTMLElement>('.Text')!
-    const reference = host.querySelectorAll('span')[1]
+    const reference = text.nextElementSibling!
     const button = host.querySelector('button')!
     const before = text.getBoundingClientRect().toJSON()
     expect(getComputedStyle(text).visibility).toBe('visible')
@@ -226,26 +323,23 @@ describe('Text', () => {
     expect(text.textContent).toBe('隐藏期间更新后的更长文字')
   })
 
-  test('缺省和false使用span，block与p互斥选择div和段落并保留说明协议', async () => {
-    expectTypeOf<{ block: true; p: true }>().not.toExtend<TextProps>()
-    expectTypeOf<{ block: false; p: false }>().not.toExtend<TextProps>()
-    expectTypeOf<'as'>().not.toExtend<keyof TextProps>()
+  test('默认段落，inline使用行内，显式as优先且保留说明协议', async () => {
     const description = createState<string | undefined>('当前说明')
     const host = document.body.appendChild(document.createElement('main'))
     dispose = render(
       () => (
         <>
-          <Text descriptionDisplay>行内文字</Text>
-          <Text block={false} descriptionDisplay>
-            行内说明
+          <Text descriptionDisplay>段落文字</Text>
+          <Text inline={false} descriptionDisplay>
+            段落说明
           </Text>
-          <Text p={false} descriptionDisplay>
-            行内段落说明
+          <Text as="strong" descriptionDisplay>
+            显式原生重要性
           </Text>
-          <Text block label={description}>
+          <Text inline label={description}>
             说明
           </Text>
-          <Text p descriptionDisplay>
+          <Text descriptionDisplay>
             {42}
           </Text>
           <ComponentIdentityMarkerStructureViewTrigger />
@@ -254,10 +348,10 @@ describe('Text', () => {
       host,
     )
     expect([...host.children].map(element => element.tagName)).toEqual([
+      'P',
+      'P',
+      'STRONG',
       'SPAN',
-      'SPAN',
-      'SPAN',
-      'DIV',
       'P',
       'BUTTON',
     ])
@@ -308,7 +402,7 @@ describe('Text', () => {
         element => getComputedStyle(element).visibility === 'hidden',
       ),
     ).toBe(true)
-    expect(host.querySelector('p.Text')?.textContent).toBe('42')
+    expect([...host.querySelectorAll('p.Text')].at(-1)?.textContent).toBe('42')
   })
 
   test('无名时默认无框，实例标签动态更新且显式开关优先', async () => {

@@ -24,10 +24,10 @@ export function PairedRolesExample() {
           <span>能力</span>
           <h2>Popover</h2>
         </div>
-        <Text p>按钮触发卡片，内容仍由使用方提供。</Text>
+        <Text>按钮触发卡片，内容仍由使用方提供。</Text>
         <Button is={popoverPlugins.trigger}>打开说明</Button>
         <Card is={popoverPlugins.body}>
-          <Text p>这是锚定到按钮的补充内容。</Text>
+          <Text>这是锚定到按钮的补充内容。</Text>
           <Button
             on={{
               click() {

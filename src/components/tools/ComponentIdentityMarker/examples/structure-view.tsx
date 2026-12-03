@@ -25,7 +25,7 @@ export function StructureViewExample() {
       <Heading level={2}>
         ComponentIdentityMarkerStructureViewTrigger · 组件结构查看
       </Heading>
-      <Text p>点击右下角开关检查组件边界，再关闭查看以继续操作。</Text>
+      <Text>点击右下角开关检查组件边界，再关闭查看以继续操作。</Text>
       <Card label="记录本次操作次数">
         <Flow>
           <Text>{`已操作 ${count} 次`}</Text>

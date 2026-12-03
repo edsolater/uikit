@@ -20,8 +20,8 @@ export function ContextualHelpExample() {
           label="统计口径说明"
           tooltip={
             <Flow $col>
-              <Text p>成立率＝成立点数 ÷ 有效点数。</Text>
-              <Text p>只统计双方都有数据的时间范围。</Text>
+              <Text>成立率＝成立点数 ÷ 有效点数。</Text>
+              <Text>只统计双方都有数据的时间范围。</Text>
             </Flow>
           }
         />

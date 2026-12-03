@@ -29,7 +29,7 @@ export const Numeric: KitComponent<{
   (props, { name }) => {
     const formatted = srcFormatNumber(props.value, props.significantDigits)
     return (
-      <Text shadowProps={props} class={name} is={tabularNum()}>
+      <Text inline shadowProps={props} class={name} is={tabularNum()}>
         {formatted}
       </Text>
     )

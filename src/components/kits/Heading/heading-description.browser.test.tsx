@@ -75,7 +75,7 @@ test('板块与正文标题各自拥有说明，更新不改变主标题身份',
     expect(heading.textContent).toBe('更新标题')
     expect(heading.parentElement!.querySelector('.Description')?.textContent).toBe('板块说明')
     expect(titleContent.parentElement!.querySelector('.Description')?.textContent).toBe('新的正文说明')
-    expect(host.querySelector('p')!.closest('.Description')).toBeNull()
+    expect(host.querySelector(':scope > p')!.closest('.Description')).toBeNull()
     headingDescription.set(0)
     flush()
     expect(heading.parentElement!.querySelector('.Description')?.textContent).toBe('0')

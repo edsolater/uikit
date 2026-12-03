@@ -61,7 +61,7 @@ test('无附加标题的页面保留正文，字段颜色输入、勾选帮助�
     () => (
       <Page>
         <Heading level={1}>原有标题</Heading>
-        <Text p>{message}</Text>
+        <Text>{message}</Text>
         <Field label={fieldLabel} tooltip="颜色说明">
           {id => (
             <Input
@@ -83,7 +83,7 @@ test('无附加标题的页面保留正文，字段颜色输入、勾选帮助�
           onChange={value => checked.set(value)}
         />
         <Details
-          summary={<Text emphasis>摘要模板</Text>}
+          summary={<Text strong>摘要模板</Text>}
           open={false}
           domRef={element => {
             detail = element as HTMLDetailsElement
