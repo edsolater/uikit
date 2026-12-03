@@ -18,6 +18,8 @@
     "src",
     "docs/README.md",
     "docs/reference",
+    "docs/guide/Kit公约.md",
+    "docs/guide/组件职责与样式归属.md",
     "docs/guide/JSX与State的简洁写法.md",
     "docs/guide/Plugin命名习惯.md",
     "docs/guide/保持无知.md",

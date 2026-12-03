@@ -187,22 +187,22 @@ Button、Board、Card 的互斥分类由同一份 `as const` 候选事实定义�
 
 ## 样式配置与原生样式
 
-`$` 标识样式配置，例如布局方向、间距和宽度。判断是否使用 `$`，看属性表达的职责，不能只看它最终是否影响外观，也不要求它与某个 CSS 属性一一对应。
+默认呈现和信息用途先按 [Kit 公约](Kit公约.md) 判断，本节说明样式输入与覆盖机制。`$` 标识样式配置，例如布局方向、间距和宽度；判断看属性表达的职责，不能只看它最终是否影响外观，也不要求它与某个 CSS 属性一一对应。
 
-组件语义和分类保持普通名称。Button 的 `tone`、`emphasis`、`appearance`、`size` 及 `danger`、`strong`、`outlined`、`large` 等确定描述词，表达动作性质、信息重量或组件的呈现分类；这些含义通过样式呈现，但不因此变成 `$` 样式配置。已有确定描述词本身就是简写，不再为它们新增一组 `$` 别名。完整字段见 [ButtonProps 定义](../../src/components/kits/Button/Button.prop.ts)。
+推荐名称及职责见 [Kit 公约](Kit公约.md#常用-props-的共同词汇)：`tone` 表达信息，`variant` 表达构成形态，`$size`、`$emphasis` 表达高层呈现选择。公约不代表现役 API 已迁移；Button 当前仍使用 `appearance`、`size`、`emphasis` 等字段，以及 `danger`、`strong`、`outlined`、`large` 等确定描述词简写。实际调用以 [ButtonProps 定义](../../src/components/kits/Button/Button.prop.ts) 为准，不为旧入口额外添加一组别名。
 
 ```tsx
 <Button danger strong outlined>删除</Button>
-<Flow $col $gap="1rem">内容</Flow>
+<Flow $col>内容</Flow>
 ```
 
 shortcut 表示更直接的写法，不决定是否加 `$`：组件语义的简写仍属于组件语义，样式配置的简写仍属于样式配置。
 
-编写组件调用时，优先使用组件已声明的 shortcut，能直观表达意图就用最短写法。例如纵排直接写 `$col`，不必写 `$direction="column"`，更不必包进 `$styleConfig`。没有合适的 shortcut 时，再使用 `$gap`、`$columns` 等直接样式属性；只有直接属性无法满足整组动态配置或统一覆盖需求时，才使用 `$styleConfig` 逃生舱。
+编写组件调用时，先使用默认和正确的语义组件，确有排列差异再选公开配置。已有 shortcut 能表达意图时用最短写法，例如纵排直接写 `$col`。Flow 的 `compact` 表达必要的紧密排列，`auto` 或清空恢复默认。直接要求较小文字的 `$small` 属于高级外观逃生入口，具体 CSS gap 字符串又是更底层的逃生入口，通常都不需要使用。`$styleConfig` 负责整组动态配置或统一覆盖，不替调用方决定哪些样式本来该由组件承担。
 
 ```tsx
 <Flow $col>纵排内容</Flow>
-<Flow $col $gap="2rem">带间距的纵排内容</Flow>
+<Flow $col $gap="compact">确需紧密排列的相关内容</Flow>
 <Grid $columns={3} $responsive={false}>内容</Grid>
 ```
 
