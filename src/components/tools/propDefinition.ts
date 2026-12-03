@@ -139,19 +139,19 @@ export function createPropsController<
   const declaration = options?.declaration
   /** 记录全部自有输入键，包括符号和不可枚举字段；此处不读取值。 */
   const ownInputKeys = untrack(() => Reflect.ownKeys(normalizedProps))
-  /** 声明资格包含继承字段；只有 ownInputKeys 中的自身字段参与属性枚举。 */
-  const declaredInputKeys = untrack(() => new Set(
-    [...ownInputKeys, ...Reflect.ownKeys(definition)]
-      .filter(key => key in normalizedProps),
-  ))
+  /** 声明图已把业务原型的输入登记成自己的键；直接接收对象时还要核对继承字段。 */
+  const declaredInputKeys = untrack(() => {
+    const candidateKeys = declaration ? ownInputKeys : [...ownInputKeys, ...Reflect.ownKeys(definition)]
+    return new Set(candidateKeys.filter(key => key in normalizedProps))
+  })
   /** 实例只接受创建时已有的缺省字段，工厂留到实际需要其来源时执行。 */
   const defaultKeys = defaultSources && untrack(() => new Set(Reflect.ownKeys(defaultSources)))
   /** 累加字段分别保存直接声明资格；补充声明存在时也不能伪造直接值。 */
   const directInputKeys = declaration && untrack(() =>
-    new Set([...declaredInputKeys].filter(key => key in declaration.directProps)),
+    new Set([...declaredInputKeys].filter(key => declaration.accumulates(key) && key in declaration.directProps)),
   )
   /** 同一字段复用本地写入节点和交给消费者的来源；普通 source 字段两者共享同一 State。 */
-  const nodesByKey = new Map<
+  let nodesByKey: Map<
     PropertyKey,
     {
       /** 本层可覆盖的值；累加字段只代表直接贡献。 */
@@ -159,13 +159,24 @@ export function createPropsController<
       /** 合并或透传后的读取视图；普通 source 字段可复用 localState。 */
       sourceView?: State<unknown>
     }
-  >()
-  /** 写入累加字段后，Controller 的值只接管该字段的直接贡献，补充来源继续参与。 */
-  const overriddenDirectKeys = createState<(string | symbol)[]>([])
+  > | undefined
+  /** 累加字段首次受控写入时，通知已连接的消费端。 */
+  let overriddenDirectKeys: State<(string | symbol)[]> | undefined
+  const getOverriddenDirectKeys = () =>
+    (overriddenDirectKeys ??= runWithOwner(owner, () => createState<(string | symbol)[]>([])))
+  /** JSX 子内容独立接管，写入其它字段不会重放子内容。 */
+  let childrenOverridden: State<boolean> | undefined
+  const getChildrenOverridden = () =>
+    (childrenOverridden ??= runWithOwner(owner, () => createState(false)))
+  /** 只有需要执行缺省工厂时才建立它的输入视图。 */
+  let propsForDefaults: ControlledProps<Props, Definition> | undefined
   /**
    * 取得该字段的共享记录，不因此读取上游或创建可写 State。
    */
-  const getFieldNodes = (key: string | symbol) => getOrInsert(nodesByKey, key, () => ({}))
+  const getFieldNodes = (key: string | symbol) =>
+    getOrInsert((nodesByKey ??= new Map()), key, () => ({}))
+  const isDeclared = (key: string | symbol) =>
+    declaredInputKeys.has(key) || defaultKeys?.has(key) === true
   /**
    * 取得本实例可写的字段节点。普通字段跟随解析后的输入；
    * 累加字段只跟随直接声明，写入后仍保留其他层的贡献。
@@ -180,22 +191,18 @@ export function createPropsController<
       const inputProps = accumulated
         ? declaration!.directProps
         : normalizedProps
-      /**
-       * 首次需要时取得缺省来源，后续复用该来源而非它的当前值。
-       */
-      const getDefaultSource = cacheFn(() =>
-        runWithOwner(owner, () =>
-          defaultSources && defaultKeys?.has(key)
-            ? defaultSources[key as keyof typeof defaultSources]?.(propsForDefaults)
-            : undefined,
-        ),
-      )
       /** 首次归属决定跟随输入还是工厂结果，之后不再探测字段是否出现。 */
       const hasInput = accumulated ? directInputKeys!.has(key) : declaredInputKeys.has(key)
+      /** 只为实际采用缺省来源的字段缓存工厂结果。 */
+      const readSource = hasInput
+        ? () => Reflect.get(inputProps, key)
+        : defaultSources && defaultKeys?.has(key)
+          ? cacheFn(() => runWithOwner(owner, () =>
+            defaultSources[key as keyof typeof defaultSources]?.(propsForDefaults ??= createInputView()),
+          ))
+          : () => undefined
       /** 节点持续跟随选定的输入来源，Controller 的写入留在该节点。 */
-      const localState: State<unknown> = createState<unknown>(
-        () => (hasInput ? Reflect.get(inputProps, key) : getDefaultSource()),
-      )
+      const localState = createState<unknown>(readSource)
       /** 即使核心此前没有消费这个字段，首次写入也要先接上它的来源。 */
       let preparedForWrite = false
       /** 来源接通后仍由 State 自身处理直接写入和相对更新。 */
@@ -209,7 +216,9 @@ export function createPropsController<
           preparedForWrite = true
         }
         const result = writeLocal.call(localState, value)
-        if (accumulated) overriddenDirectKeys.set(keys => (keys.includes(key) ? keys : [...keys, key]))
+        if (accumulated)
+          getOverriddenDirectKeys().set(keys => (keys.includes(key) ? keys : [...keys, key]))
+        if (key === 'children' && modes[key] === 'tracked-value') getChildrenOverridden().set(true)
         return result
       }
       return localState
@@ -224,8 +233,7 @@ export function createPropsController<
   function getPropState(name: PropertyKey): unknown {
     /** JavaScript 对象以字符串保存数字键，沿用首次登记的同一个字段。 */
     const key = typeof name === 'number' ? String(name) : name
-    if (!declaredInputKeys.has(key) && !defaultKeys?.has(key))
-      return undefinedState
+    if (!isDeclared(key)) return undefinedState
     if (Object.hasOwn(definition, key) && modes[key] !== 'only-through-prop')
       return getLocalState(key)
 
@@ -246,7 +254,7 @@ export function createPropsController<
     /**
      * 只报告已经显式写入的字段。
      */
-    has: key => val(overriddenDirectKeys).includes(key as string | symbol),
+    has: key => val(getOverriddenDirectKeys()).includes(key as string | symbol),
     /**
      * 读取 Controller 写入后本层的当前值，由字段合并规则处理空值。
      */
@@ -281,13 +289,14 @@ export function createPropsController<
   ): Definition[Key] extends 'only-through-prop' ? Props[Key] : Val<Props[Key]>
   function readProp(key: PropertyKey): unknown
   function readProp(key: PropertyKey): unknown {
+    key = typeof key === 'number' ? String(key) : key
     if (
       !Object.hasOwn(definition, key) ||
       modes[key] === 'only-through-prop'
     ) {
       return declaredInputKeys.has(key as string | symbol) ? Reflect.get(normalizedProps, key) : undefined
     }
-    return readControlledProp(key)
+    return isDeclared(key) ? readControlledProp(key) : undefined
   }
   /**
    * 读取已确认受控字段的当前贡献；入口各自确认模式，值读取不重复分类或缓存当前结果。
@@ -305,6 +314,7 @@ export function createPropsController<
       return declaredInputKeys.has(key) ? Reflect.get(normalizedProps, key) : undefined
     const mode = modes[key]
     if (mode === 'only-through-prop') return declaredInputKeys.has(key) ? Reflect.get(normalizedProps, key) : undefined
+    if (!isDeclared(key)) return mode === 'source' ? undefinedState : undefined
     if (mode === 'source') {
       const nodes = getFieldNodes(key)
       return (nodes.sourceView ??= runWithOwner(owner, () =>
@@ -313,9 +323,16 @@ export function createPropsController<
           : getLocalState(key),
       ))
     }
-    return mode === 'untracked-value'
-      ? untrack(() => readControlledProp(key))
-      : readControlledProp(key)
+    // 普通 JSX 子内容由实际渲染出口消费，以保留本地 Provider 与响应所有权。
+    if (key === 'children' && mode === 'tracked-value' && declaredInputKeys.has(key) &&
+      !val(getChildrenOverridden())) return Reflect.get(normalizedProps, key)
+    if (mode !== 'untracked-value') return readControlledProp(key)
+    return untrack(() => {
+      // 不跟踪的普通输入可直接读取，等控制查询或缺省来源实际需要时才建字段状态。
+      if (!declaration?.accumulates(key) && declaredInputKeys.has(key) && !nodesByKey?.get(key)?.localState)
+        return val(Reflect.get(normalizedProps, key))
+      return readControlledProp(key)
+    })
   }
   /**
    * 按初次声明及缺省规则建立组件的字段视图。
@@ -359,8 +376,6 @@ export function createPropsController<
       },
     ) as ControlledProps<Props, Definition>
   }
-  /** 缺省工厂可读取被核心视图隐藏的输入，用来推导缺省来源。 */
-  const propsForDefaults = createInputView()
   return {
     props: createInputView(defaultSources, options),
     getPropState,

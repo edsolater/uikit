@@ -85,9 +85,9 @@ Status 独立描述组件当前成立的情况，`loading` 与 `disabled` 可以
 </Button>
 ```
 
-Status 的初始声明来自 Props；有效组件 ref 或函数式子内容启用通用输入控制。已声明 loading 或 disabled 的实例可以通过 `button.props('loading').set(true)` 或 `button.props('disabled').set(true)` 临时干预。通用输入干预不因外部已声明而拒绝，也不回写上游；后续来源变化沿原生可写计算继续到达缓冲。Button 只翻译状态表现，不判断状态为什么成立。
+Status 的初始声明来自 Props。已声明 loading 或 disabled 的实例可以通过 `button.props('loading').set(true)` 或 `button.props('disabled').set(true)` 临时干预。通用输入干预不回写上游，后续来源变化沿原生可写计算继续到达缓冲。Button 负责呈现相应的状态。
 
-构建时必须通过 Props 表达初始界面，Controller 用于回调、生命周期中的特殊情况，或 Props 表达非常迂回的复杂需求。对已登记且均声明 loading 的实例，可用 `Button.controllers.forEach(button => button.props('loading').set(true))`。顶层 `loading`、`disabled` 提供组件状态读取，`setStatus` 和 `hasStatus` 提供组件自己的状态操作与判断；只有未由外部声明的状态接受 `setStatus` 修改。这两种机制彼此独立，输入来源通过计算图驱动状态，状态操作不回写输入。集合只包含当前存活且启用了 Controller 的实例。
+构建时必须通过 Props 表达初始界面，Controller 用于回调、生命周期中的特殊情况，或 Props 表达非常迂回的复杂需求。对已登记且均声明 loading 的实例，可用 `Button.controllers.forEach(button => button.props('loading').set(true))`。顶层 `loading`、`disabled` 提供组件状态读取，`setStatus` 和 `hasStatus` 提供组件自己的状态操作与判断；只有未由外部声明的状态接受 `setStatus` 修改。这两种机制彼此独立，输入来源通过计算图驱动状态，状态操作不回写输入。实例集合按 [Kit 交付契约](../reference/Kit.md#实例引用与集合)登记。
 
 ## 稳定输出
 

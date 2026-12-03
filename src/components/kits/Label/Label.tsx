@@ -20,7 +20,7 @@ import {
   type LabelController,
 } from './Label.prop'
 import './Label.style'
-import { useFormFieldId } from '../FormField/FormField'
+import { useFieldId } from '../Field/id'
 
 /**
  * 显示标题与说明，保持原生表单关联，浮层不参与字段布局。
@@ -31,8 +31,8 @@ export const Label: KitComponent<{
 }> = kit(
   { name: componentName, propDefinition: labelPropDefinition },
   (props, { name }) => {
-    const fieldId = useFormFieldId()
-    const targetId = withDefault(props.for, fieldId ?? undefined)
+    const fieldId = useFieldId()
+    const targetId = withDefault(props.for, fieldId)
     const hasTooltip = hasTooltipContent(props.tooltip)
     return (
       <Piv as="span" shadowProps={props} class={name}>

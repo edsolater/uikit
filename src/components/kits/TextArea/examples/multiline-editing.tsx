@@ -15,14 +15,11 @@ export function MultilineEditingExample() {
   return (
     <Flow $col>
       <Field label="检查依据">
-        {id => (
-          <TextArea
-            id={id}
-            value={text}
-            placeholder="说明检查了什么，以及得到的结果。"
-            onInput={text.set}
-          />
-        )}
+        <TextArea
+          value={text}
+          placeholder="说明检查了什么，以及得到的结果。"
+          onInput={text.set}
+        />
       </Field>
       <Text>{`已输入 ${val(text).length} 个字符`}</Text>
     </Flow>

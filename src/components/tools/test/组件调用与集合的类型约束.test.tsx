@@ -20,16 +20,21 @@ import {
   Table,
   Database,
   Piv,
+  useController,
+  useKitContext,
   type ArticleController,
   type ArticleProps,
   type BoardController,
   type CardController,
+  type FieldController,
 } from '@/components'
 
 /**
  * 编译期检查组件调用；不运行这些 JSX，避免给类型验收创建 DOM。
  */
 function verifyGenericCalls() {
+  expectTypeOf(useController(Field)).toEqualTypeOf<FieldController | undefined>()
+  expectTypeOf(useKitContext(Field)?.controller).toEqualTypeOf<FieldController | undefined>()
   const capability = createInactivePlugin({
     name: 'capability',
     pluginCore({ addProps }) {
@@ -105,11 +110,10 @@ function verifyGenericCalls() {
     <Field
       label="字段"
       ref={controller => {
-        // 内容工厂保持只读，统一视图仍保留 State 形状，写入在运行期拒绝。
-        controller.props('children').set(() => (_id: string) => null)
+        expectTypeOf(controller).toEqualTypeOf<FieldController>()
       }}
     >
-      {id => <Piv as="input" id={id} />}
+      {({ id }) => <Piv as="input" id={id} />}
     </Field>
   )
 

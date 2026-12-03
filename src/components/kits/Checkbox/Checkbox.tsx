@@ -14,7 +14,7 @@ import {
 } from './Checkbox.prop'
 import { Label } from '../Label/Label'
 import { Piv } from '../../Piv/Piv'
-import { createFormFieldId } from '../FormField/FormField'
+import { createFieldId } from '../Field/id'
 import './Checkbox.style'
 
 /**
@@ -30,7 +30,7 @@ export const Checkbox: KitComponent<{
     propDefinition: checkboxPropDefinition,
   },
   (props, { name }) => {
-    const id = createFormFieldId(props, crypto.randomUUID())
+    const id = createFieldId(props, crypto.randomUUID())
     const label = props.label
     return (
       <Piv shadowProps={props} class={name}>

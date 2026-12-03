@@ -7,7 +7,7 @@ import {
   Article,
   Card,
   Checkbox,
-  FormField,
+  Field,
   Help,
   Input,
   InputRange,
@@ -104,10 +104,10 @@ test('全部字段控件的补充原生声明与身份只路由到实际控件',
   dispose = render(
     () => (
       <>
-        <FormField shadowProps={{ id: '输入身份' }}>
+        <Field shadowProps={{ id: '输入身份' }}>
           <Label>输入</Label>
           <Input />
-        </FormField>
+        </Field>
         <InputRange shadowProps={{ id: '范围身份', htmlProps: { min: 2 } }} />
         <TextArea
           shadowProps={{
@@ -169,14 +169,14 @@ test('身份的显式undefined阻止上下文缺省，已声明身份可更新�
   let controller!: InputController
   dispose = render(
     () => (
-      <FormField id="上下文身份">
+      <Field id="上下文身份">
         <Input
           shadowProps={val(input)}
           ref={next => {
             controller = next
           }}
         />
-      </FormField>
+      </Field>
     ),
     host,
   )

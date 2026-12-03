@@ -5,9 +5,11 @@
  *
  * 字段关联与编排留在组件，输入值仍由调用方拥有。
  */
+import { Show, val, withDefault } from '@/foundation'
 import { Flow } from '../Flow/Flow'
 import { Label } from '../Label/Label'
 import { kit, type KitComponent } from '../../tools/kit'
+import { createFieldId } from './id'
 import {
   componentName,
   fieldPropDefinition,
@@ -27,15 +29,18 @@ export const Field: KitComponent<{
     componentDescription: '关联字段标题与单个控件',
     propDefinition: fieldPropDefinition,
   },
-  (props, { name }) => {
-    const id = crypto.randomUUID()
+  (props, { name, exposeController }) => {
+    const id = createFieldId(props, crypto.randomUUID())
     const label = props.label
+    exposeController({ id })
     return (
-      <Flow shadowProps={props} class={name} $col>
-        <Label for={id} tooltip={props.tooltip}>
-          {label}
-        </Label>
-        {props.children(id)}
+      <Flow shadowProps={props} class={name} $col $gap="compact">
+        <Show when={val(label) !== undefined}>
+          <Label for={id} tooltip={props.tooltip}>
+            {withDefault(label, '')}
+          </Label>
+        </Show>
+        {props.children}
       </Flow>
     )
   },

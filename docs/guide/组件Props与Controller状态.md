@@ -4,6 +4,32 @@ Props 是组件的声明入口，负责初始界面与持续变化的来源。Co
 
 包根导入、定义选项和调用示例见 [Kit 使用参考](../reference/Kit.md)。
 
+## Kit 实例上下文与 Controller 的共同契约
+
+**每个 Kit 实例只有一个 Controller。** 根据你在哪里需要它，选择对应入口。
+
+| 需要在哪里取得 Controller | 写法 | Kit 交付什么 |
+| --- | --- | --- |
+| 在创建组件的地方保存引用 | `<Field label="联系人" ref={receiveField}><Input /></Field>` | 交给 `receiveField` 的第一个参数 |
+| 在组件的子内容中直接使用 | `<Field label="联系人">{({ id }) => <Input id={id} />}</Field>` | 交给通用函数式 `children` 的第一个参数 |
+| 从独立的后代组件查找祖先 | `const field = useController(Field)` | 最近的 Field 实例的 Controller。没有匹配祖先时返回 `undefined` |
+
+```mermaid
+flowchart LR
+  subgraph instance[一个 Kit 实例]
+    Context[Kit 实例上下文]
+    Controller[controller：本实例唯一对象]
+    Context --> Controller
+  end
+  Ref[ref] -->|Kit 直接交付| Controller
+  Children[Kit 通用函数式 children] -->|Kit 直接交付| Controller
+  Descendant[后代组件] -->|useController 按组件定义查找| Context
+```
+
+Kit 自动提供 `context.controller`。需要整个实例上下文时，可调用 `useKitContext(Component)`；只需要 Controller 时，用 `useController(Component)`。手工 `KitContext` 的 `payloads` 继续承载自定义共享数据。组件自行声明的内容工厂沿用本身的参数，例如 Loop 的回调接收条目。
+
+只取得或转交 Controller 时，字段控制保持未启用。调用 `controller.props(key)` 才取得对应字段的控制视图，其写权限由原有字段协议决定。已经挂载的组件也通过同一字段来源响应之后的首次写入。这里的实例上下文供后代查询，`kit()` 传给核心渲染函数的 `KitComponentContext` 则继续服务组件自身的定义与渲染。
+
 ## 按目的聚合组件定义
 
 所有公开 Kit 组件先声明 Props、字段协议与 Controller，再让实现满足声明。公开类型不从组件实现反推。
@@ -107,40 +133,9 @@ flowchart LR
     Explicit --> Next
 ```
 
-## 创建时决定是否启用输入控制
+## Controller 的交付与实例集合
 
-创建时提供有效组件 ref，或直接传入函数式 children，都会在上游 Props 和核心之间启用输入控制。函数式 children 在子内容被消费时接收当前 Controller，并与 ref 共享同一个实例。JSX 中可直接写箭头函数或传入回调变量。Field、Loop 自有的函数子内容沿用各自的参数。
-
-两种启用条件都没有时，核心直接消费输入。domRef 只交付原生节点。
-
-```mermaid
-flowchart LR
-  subgraph Application[使用方]
-    P[声明式 Props]
-    R[组件 ref 接收器]
-  end
-  subgraph Component[组件实例]
-    H[输入控制]
-    K[组件核心]
-    C[最终 Controller]
-    D[真实根与子内容]
-    F[完整字段协议]
-    F --> H
-    H --> K
-    K --> D
-    H -->|可写输入 props| C
-    K -->|已声明业务能力| C
-  end
-  P -->|初始 ref 或函数式子内容启用| H
-  P -->|未启用| K
-  C --> R
-  C -->|注入函数式子内容| D
-  R -->|后续输入干预| H
-```
-
-kit 负责同一个 Controller 的组装、登记、ref 换接和透明 ComponentIdentityMarker；Piv/Dode 负责真实节点及原生声明的消费。样式和组件用途说明通过根声明上下文传递，在真实根处消费后停止向子内容传递，不增加容器 DOM。
-
-受控模式在实例存活期间保持不变。更换已声明 ref 的接收器会交付同一个 Controller，清空该值不注销实例，卸载才退出 `.controllers` 集合。组件 ref 与原生 domRef 各自独立。
+创建时提供有效组件 `ref`，或直接传入 Kit 通用函数式 `children`，会把该实例纳入 `.controllers` 批量入口。更换 `ref` 接收器会交付同一个 Controller，实例在卸载时退出集合。仅通过 Context 取得 Controller 不登记实例。组件 `ref` 交付 Controller，`domRef` 交付原生节点。
 
 ## 字段协议决定读取与控制入口
 
@@ -153,9 +148,9 @@ Controller 用 `props(key)` 查询字段，组件定义决定已声明字段的�
 | `untracked-value`   | 当前值，不收集本次外层响应依赖；再次读取仍取得当时值 | 可写 State       |
 | `only-through-prop` | 上游原声明，不解包、不缓存                           | 只读 State，写入抛错 |
 
-`source` 字段无论是否启用 Controller，都由声明拥有层交付稳定 State，普通字段跟随当前选中的声明，累加字段保留原合并规则。取得节点不求值。已声明字段的来源更新后，消费者继续读取同一节点。
+`source` 字段由声明拥有层交付稳定 State。普通字段跟随当前选中的声明，累加字段保留原合并规则。取得 State 不会求值，来源更新后，消费者仍读取同一个 State。
 
-公共 `children` 默认采用 `tracked-value`；未启用输入控制时，JSX 在实际渲染位置读取，使子组件创建时取得该位置的 Provider 上下文。启用 Controller 后仍可通过 `controller.props('children').set(...)` 替换内容。处理文本数据的组件可自行声明 `source`；Loop 与 Field 的内容工厂继续只由 Props 提供。
+Kit 的公共 `children` 默认采用 `tracked-value`。普通 JSX 在实际渲染位置读取，子组件因此能取得该位置的 Context。通过 `controller.props('children').set(...)` 可替换已声明的普通内容。将内容视为文字数据的组件可以声明 `source`。Loop 的条目工厂由上游 Props 提供，Controller 只读。
 
 字段状态、只读来源视图与默认来源工厂归输入控制创建时的实例作用域，按实际读取需要建立并缓存。只取得节点累加字段的核心来源视图时，不预建其直接贡献的可写 State；Controller 仍按需取得可写 State。缺省工厂在第一次实际需要缺省来源时构建一次，其交付的 Source 持续读取。查询只交付节点。首次指令写入尚未消费的可写字段时，State 接通该字段的来源，后续上游变化仍能传入。尚未完成的来源可以被本地值覆盖，透传或缺席字段的写入会在求值前抛错。
 
@@ -165,17 +160,15 @@ class 的每一层独立贡献类名，本层没有类名时仍使用补充层�
 
 class、style、id、htmlProps、on、domRef、label 等节点累加字段按来源层处理：Controller 只干预本层直接声明，核心与 Marker 取得该直接贡献和补充来源经原规则合并的结果。未干预时保留原始 Source 形态；对 class 以外的这些字段，直接 undefined 和 Controller 显式清空会截断补充来源，直接交给组件的 Source 当前为空时，仍保留它的声明身份。Controller 写入后，字段合并读取该层当前值来判定截断。各层读到的顶层 undefined 不贡献值。默认来源和本层干预不是本层外部输入声明；它们被上层显式交付后，会成为下一层的输入。
 
-Kit 的输入入口是 `prepareComponentProps(rawProps, options)`：返回的 `props` 交给组件核心，`getPropState` 供受控实例按键查询 State，`markerProps` 的惰性字段供 Marker 读取结构信息。补充输入展开、样式归一、Variant 缺省分组与候选省略、按读记录字段使用权，统一由该入口负责。核心渲染不再拼装声明解析器和控制视图。
+同一实例有三种读取用途。组件核心通过 Props 消费声明，同层可重复读取，下层自动接收尚未消费的字段。Controller 通过 `props(key)` 取得字段的控制视图。结构查看借读 `label` 和 `descriptionDisplay`，字段仍可在真实节点上正常消费。三者从同一份输入解释取得结果，由 [Props 准备入口](../../src/components/tools/prepareComponentProps.ts) 统一交付。
 
-`markerProps` 只提供 Marker 所需的 `label` 和 `descriptionDisplay`，通过 getter 借读当前显示内容；不会建立当前字段的新认领或预热核心的稳定 Source。已有认领沿原读取者身份继续解释来源。内部 `createPropsController` 返回核心读取视图 `props`、供 Controller 使用的 `getPropState(key)`，以及供 Marker 借读的 `readProp`。公开访问器类型为 `ControllerProps<Props>`。数据阶段分别用 `rawProps`（调用者提供）、`normalizedProps`（合并且完成样式归一）、`directProps`（只保留本层直接贡献）表达。底层声明工具的 `resolvedProps` 表达合并结果，`markUsedOnRead()` 为读取结果记录本次传递中的字段使用权，不修改原对象；同层可以重读，下层不能自动再取得已使用字段，显式重给则是新声明。
+组件核心只执行一次。原生 `as`、Text 的 `inline`／`strong`、Heading 的 `level` 在创建时选择根标签。Piv 的 `if` 在字段存在时启用显隐，首次显示创建元素，后续复用。`Loop.each` 保留列表来源，由精确实例 ref 控制。`Table.keys` 按当前值决定显式列或默认字段列。
 
-组件核心只执行一次，输入干预不重放创建动作。原生 `as`、Text 的 inline／strong、Heading 的 level 在创建时选择根标签；Piv 的 if 在字段存在时启用显隐，首次显示创建一次，之后保留同一元素。Loop.children 与 Field.children 是构建工厂，只有调用处能提供和替换。Controller 可以取得只读视图，读取交付工厂本身。Loop.each 保留列表来源，由精确实例 ref 控制；Table.keys 按当前值决定显式列或默认字段列。
-
-字段身份沿用 Piv 的 ID 值域与 `String` 规范。`createFormFieldId` 在 FormField 领域生成持续读取的身份 Source，消费后的 Props 直接交接其余声明；实际控件显式取得这份 ID，不再创建过滤转发视图。显式身份包括 undefined 时优先于字段上下文，ID 只路由给实际控件一次。FormField 和自带 Label 的 Checkbox 在需要关联时生成缺省身份；独立原生控件没有身份输入时保持无 ID。FormField 上下文传递身份 Source，标题与控件共同跟随更新。
+字段身份沿用 Piv 的 ID 值域与 `String` 规范。Field 生成持续读取的身份 Source，并通过 `FieldController.id` 提供。Label 与适配控件默认读取最近的 Field，标题与控件共同跟随更新。控件显式声明的 `id`（包括 `undefined`）优先于字段上下文。Field 和自带 Label 的 Checkbox 在需要关联时生成缺省身份，独立原生控件没有身份输入时保持无 ID。
 
 ## 业务能力与输入控制组合
 
-组件先声明最终 Controller 的业务成员，再在核心内通过 `exposeController` 提供实际对象。kit 在 render 返回后补上 `.props` 并交给 ref。没有业务成员时无需交付空对象，框架不推断或补造业务能力。
+Kit 创建实例时就提供带 `props(key)` 的 Controller。组件有自己的业务成员时，在读取子内容前调用 `exposeController(members)`，把成员加入同一个对象。没有自有成员的组件只需使用 Kit 的默认 Controller。
 
 Button 的状态能力、Input 的有效性能力继续由各自解析器拥有。`.props` 干预输入，顶层能力表达组件自己的状态和操作，两者按既有来源关系连接，不按同名自动关联。Input 的 invalid 输入与 validIf 仍经过有效性规则产生最终状态。
 

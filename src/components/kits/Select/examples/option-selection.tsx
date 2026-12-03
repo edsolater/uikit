@@ -20,18 +20,15 @@ export function OptionSelectionExample() {
   return (
     <Flow>
       <Field label="工作阶段">
-        {id => (
-          <Select
-            id={id}
-            value={value}
-            options={[
-              { value: 'pending', label: '待开始' },
-              { value: 'running', label: '进行中' },
-              { value: 'done', label: '已完成' },
-            ]}
-            onChange={value.set}
-          />
-        )}
+        <Select
+          value={value}
+          options={[
+            { value: 'pending', label: '待开始' },
+            { value: 'running', label: '进行中' },
+            { value: 'done', label: '已完成' },
+          ]}
+          onChange={value.set}
+        />
       </Field>
       <Text>{'当前阶段：' + labels[val(value)]}</Text>
     </Flow>

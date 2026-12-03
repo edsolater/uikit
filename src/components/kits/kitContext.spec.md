@@ -2,6 +2,12 @@
 
 KitContext 在组件树中建立具名祖先链，供后代读取共享数据。它不收集子节点，也不向父组件注册子组件。
 
+## Kit 自动提供的实例上下文
+
+每个 Kit 自动提供 `context.controller`，与通过 `ref` 或通用函数式 `children` 取得的是同一个对象。`useKitContext(Component)` 按组件定义查找最近的祖先实例，`useController(Component)` 读取该上下文的 `controller`。没有匹配的祖先时两者返回 `undefined`。独立 Kit 同样提供实例上下文，UIKitRoot 为其子树开启独立的查找范围。
+
+手工 `<KitContext>` 提供的 `payloads` 继续由无参、按名称或按属性的入口访问，其具名节点和原生缺根协议见下文。
+
 ## 根与普通节点
 
 KitContextRoot 是无默认值的原生 Solid Context，直接保存 KitContextNode。UIKitRoot 在每个实例内部创建根节点，并将它作为 value 提供给后代；普通应用无需自行准备提供者。底层直接使用 KitContextRoot 时，传入的 value 本身就是根。嵌套 UIKitRoot 提供新的独立根，查询不跨越该边界。

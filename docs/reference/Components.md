@@ -21,7 +21,7 @@
 | 要表达什么 | 组件及用法 | 示例 |
 | --- | --- | --- |
 | 执行动作或跳转 | `Button` 用 `onClick` 交付操作，`Link` 用 `href` 表达导航位置 | [按钮样式与状态](../../src/components/kits/Button/examples/appearance-and-state.tsx)、[导航目标](../../src/components/kits/Link/examples/navigation-targets.tsx) |
-| 关联标题、提示和一个控件 | `Field` 交付关联 ID 给内容函数。单独组合时可用 `Label`、`Help`，通过 `FormField` 和 `useFormFieldId` 共享字段身份 | [字段关联](../../src/components/kits/Field/examples/field-association.tsx) |
+| 关联标题、提示和一个控件 | `Field` 提供共同身份和紧密排列，适配控件默认关联。需要显式接线时可在函数式子内容中解构 Controller 的 `id` | [字段关联](../../src/components/kits/Field/examples/field-association.tsx) |
 | 文本或数值编辑 | `Input` 用于单行输入，`TextArea` 用于多行，`NumberInput` 用于数值，`InputRange` 用于连续范围 | [单行输入](../../src/components/kits/Input/examples/basic-usage.tsx)、[数值编辑](../../src/components/kits/NumberInput/examples/editing-and-scrubbing.tsx) |
 | 选项与确认 | 用 `Select` 选择有限选项，`SelectInput` 搜索并选择，`Checkbox` 表达二态确认 | [选择选项](../../src/components/kits/Select/examples/option-selection.tsx)、[关联标题的勾选](../../src/components/kits/Checkbox/examples/labeled-selection.tsx) |
 | 局部导航或状态反馈 | `NavigationRegion` 表达具名导航区域，`MessageBoard` 按 `tone` 呈现消息 | [章节导航](../../src/components/kits/NavigationRegion/examples/section-navigation.tsx)、[消息状态](../../src/components/kits/MessageBoard/examples/feedback-states.tsx) |
@@ -35,7 +35,7 @@ export function ProjectFields(props: { onSave: () => void }) {
   return (
     <Flow $col>
       <Field label="项目名称">
-        {id => <Input id={id} htmlProps={{ name: 'name', placeholder: '例如：季度规划' }} />}
+        <Input htmlProps={{ name: 'name', placeholder: '例如：季度规划' }} />
       </Field>
       <Button onClick={props.onSave}>保存项目</Button>
     </Flow>

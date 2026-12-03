@@ -213,10 +213,10 @@ test('Field 标题聚焦真实数字框，保留小数中间态并用原生有�
   const committed: string[] = []
   dispose = render(() => (
     <Field label="单价">
-      {id => <NumberInput id={id} value={value} step={0.01} max={1.02} showSlider={false} required commitOnBlur={false} onInput={(text, valid) => {
+      <NumberInput value={value} step={0.01} max={1.02} showSlider={false} required commitOnBlur={false} onInput={(text, valid) => {
         emitted.push([text, valid])
         value.set(text)
-      }} onCommit={text => committed.push(text)} />}
+      }} onCommit={text => committed.push(text)} />
     </Field>
   ), host)
   const input = host.querySelector('input')!

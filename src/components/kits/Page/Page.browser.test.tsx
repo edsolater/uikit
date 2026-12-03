@@ -63,18 +63,15 @@ test('无附加标题的页面保留正文，字段颜色输入、勾选帮助�
         <Heading level={1}>原有标题</Heading>
         <Text>{message}</Text>
         <Field label={fieldLabel} tooltip="颜色说明">
-          {id => (
-            <Input
-              id={id}
-              type="color"
-              htmlProps={{ value }}
-              on={{
-                input: ({ element }) => {
-                  value.set((element as HTMLInputElement).value)
-                },
-              }}
-            />
-          )}
+          <Input
+            type="color"
+            htmlProps={{ value }}
+            on={{
+              input: ({ element }) => {
+                value.set((element as HTMLInputElement).value)
+              },
+            }}
+          />
         </Field>
         <Checkbox
           label="确认"
@@ -146,16 +143,13 @@ test('零级不重复登记，一二级均有边界，查看关闭后保持节�
         >
           <Flow>
             <Field label="多行">
-              {id => <TextArea id={id} value="内容" />}
+              <TextArea value="内容" />
             </Field>
             <Field label="单选">
-              {id => (
-                <Select
-                  id={id}
-                  value="a"
-                  options={[{ value: 'a', label: '选项' }]}
-                />
-              )}
+              <Select
+                value="a"
+                options={[{ value: 'a', label: '选项' }]}
+              />
             </Field>
             <Checkbox label="确认" checked={false} />
             <Details summary="详情">正文</Details>

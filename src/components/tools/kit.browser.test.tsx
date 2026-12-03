@@ -26,6 +26,11 @@ import { Flow } from '../kits/Flow/Flow'
 import type { FlowController } from '../kits/Flow/Flow.prop'
 import { Button } from '../kits/Button/Button'
 import type { ButtonController } from '../kits/Button/Button.prop'
+import { Input } from '../kits/Input/Input'
+import type { InputController } from '../kits/Input/Input.prop'
+import { Card } from '../kits/Card/Card'
+import { UIKitRoot } from '../kits/UIKitRoot/UIKitRoot'
+import { KitContext, useController, useKitContext } from '../kits/kitContext'
 import { Grid } from '../kits/Grid/Grid'
 import type { GridController } from '../kits/Grid/Grid.prop'
 import {
@@ -84,14 +89,21 @@ test('函数子内容与ref和实例集合共享同一个Controller', () => {
   const host = document.body.appendChild(document.createElement('main'))
   const receive = vi.fn<(controller: ButtonController) => void>()
   let fromChildren!: ButtonController
+  let fromContext: ButtonController | undefined
+  function Descendant() {
+    fromContext = useController(Button)
+    expect(useKitContext(Button)?.controller).toBe(fromContext)
+    return '共享实例'
+  }
   dispose = render(() => (
     <Button disabled={false} ref={receive}>{controller => {
       fromChildren = controller
-      return '共享实例'
+      return <Descendant />
     }}</Button>
   ), host)
   expect(receive).toHaveBeenCalledOnce()
   expect(receive).toHaveBeenCalledWith(fromChildren)
+  expect(fromContext).toBe(fromChildren)
   expect(Button.controllers[0]).toBe(fromChildren)
   const original = fromChildren
   fromChildren.props('disabled').set(true)
@@ -101,7 +113,92 @@ test('函数子内容与ref和实例集合共享同一个Controller', () => {
   expect(Button.controllers[0]).toBe(original)
 })
 
-test('未消费的普通JSX子内容保持惰性且不创建受控实例', () => {
+test('普通后代按定义读取最近祖先，手工 payload 与应用根各自保留边界', () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  function defineSameName() {
+    const Fixture: KitComponent<{ props: FixtureProps; controller: FixtureController }> = kit(
+      { name: 'SameName', propDefinition: fixtureDefinition, $styleConfig: {} },
+      props => <Piv>{props.children}</Piv>,
+    )
+    return Fixture
+  }
+  const First = defineSameName()
+  const Second = defineSameName()
+  const manual = { title: '手工数据' }
+  const found: Array<FixtureController | undefined> = []
+  function Probe(props: { isolated?: boolean }) {
+    if (props.isolated) {
+      expect(useController(First)).toBeUndefined()
+      expect(useController(UIKitRoot)).toBeDefined()
+    } else {
+      found.push(useController(First))
+      expect(useController(Second)).toBeDefined()
+      expect(useController(Card)).toBeDefined()
+      expect(useKitContext({ target: 'SameName' })).toBe(manual)
+      expect(useKitContext()).toBe(manual)
+    }
+    return null
+  }
+  const style = host.ownerDocument.head.appendChild(document.createElement('style'))
+  style.id = 'css-root'
+  let outer: FixtureController | undefined
+  try {
+    dispose = render(() => (
+      <First ref={controller => { outer = controller }}>
+        <UIKitRoot><Probe isolated /></UIKitRoot>
+        <UIKitRoot>
+          <KitContext name="SameName" payloads={manual}>
+            <Card><First><Second><Probe /></Second></First></Card>
+          </KitContext>
+        </UIKitRoot>
+      </First>
+    ), host)
+    expect(found).toHaveLength(1)
+    expect(found[0]).toBeDefined()
+    expect(found[0]).not.toBe(outer)
+    expect(First.controllers).toHaveLength(1)
+    expect(Second.controllers).toHaveLength(0)
+  } finally {
+    dispose?.()
+    dispose = undefined
+    style.remove()
+  }
+})
+
+test('已挂载输入响应从 ref 和后代 Context 晚取得的字段写入', () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  let fromRef!: InputController
+  let fromContext!: FixtureController
+  const Fixture: KitComponent<{ props: FixtureProps; controller: FixtureController }> = kit(
+    { name: 'LateInput', propDefinition: fixtureDefinition, $styleConfig: {} },
+    props => <Piv><Input htmlProps={{ value: props.value }} />{props.children}</Piv>,
+  )
+  function Probe() {
+    fromContext = useController(Fixture)!
+    return null
+  }
+  dispose = render(() => (
+    <>
+      <Input type="text" ref={controller => { fromRef = controller }} />
+      <Fixture value="原值"><Probe /></Fixture>
+    </>
+  ), host)
+  const [refInput, contextInput] = host.querySelectorAll('input')
+  expect(refInput.type).toBe('text')
+  expect(contextInput.value).toBe('原值')
+  expect(Fixture.controllers).toHaveLength(0)
+  fromRef.props('type').set('color')
+  const value = fromContext.props('value')
+  value.set('后写的值')
+  flush()
+  expect(host.querySelectorAll('input')[0]).toBe(refInput)
+  expect(host.querySelectorAll('input')[1]).toBe(contextInput)
+  expect(refInput.type).toBe('color')
+  expect(contextInput.value).toBe('后写的值')
+  expect(fromContext.props('value')).toBe(value)
+})
+
+test('未消费的普通 JSX 子内容保持惰性，未提供交付入口的实例不登记', () => {
   const host = document.body.appendChild(document.createElement('main'))
   let reads = 0
   const Unread: KitComponent<{ props: FixtureProps; controller: FixtureController }> = kit(

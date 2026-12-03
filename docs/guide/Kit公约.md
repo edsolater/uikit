@@ -38,7 +38,7 @@ flowchart LR
 | `class` | 节点使用的技术类名 | 由 Piv 按来源合并，组件把声明交给自己承接的节点；不是业务名称，也不要求业务拆解组件样式再拼类名 |
 | `label` | 当前对象或实例的名称 | 表达“这是什么”，不是技术 ID；公共字段由 Piv 用于低优先级 `aria-label`，Kit 的结构查看也用它显示实例名 |
 | `children` | 组件承载的正文或子内容 | 调用方提供信息，组件决定内容槽怎样使用；不是实例名称的别名 |
-| `id` | 原生关联、定位使用的技术身份 | Piv 写入节点 ID；组合组件决定身份交给哪个对象，例如 FormField 将身份交给字段控件，不能一概理解成最外层节点 ID |
+| `id` | 原生关联、定位使用的技术身份 | Piv 写入节点 ID。Field 将身份交给字段控件，组件的语义决定哪个节点消费 ID |
 | `if` | 当前节点或组件的存在条件 | 由节点消费链控制首次创建及后续显隐复用；不是禁用状态，原生语义详见 Piv 参考 |
 | `ref`／`domRef` | 取得组件控制入口／真实节点 | Kit 的 `ref` 交付 Controller；Piv 的 `domRef` 交付 DOM 元素，不能把二者当作同一种引用 |
 | `is` | 给宿主接入已配置的 Plugin 能力 | Plugin 负责交互或其他宿主能力；组件仍保留自己的信息身份 |
@@ -94,24 +94,22 @@ Flow／Grid 中子项是否同行由容器负责，不需要为此给 Text 添�
 
 ## 先选承担信息的组件
 
-字段由标题、说明、控件和错误组成时，优先使用 FormField，让它统一承担字段身份与紧密排列。调用方不应为了拼出字段，在每层 Flow 上反复指定 gap。
+字段由标题、说明、控件和错误组成时，优先使用 Field，让它统一承担字段身份与紧密排列。调用方可以直接组织内容。
 
 ```tsx
-import { Flow, FormField, Input, Label } from '@edsolater/uikit'
+import { Field, Flow, Input } from '@edsolater/uikit'
 
 <Flow $col>
-  <FormField>
-    <Label>名称</Label>
+  <Field label="名称">
     <Input />
-  </FormField>
-  <FormField>
-    <Label>备注</Label>
+  </Field>
+  <Field label="备注">
     <Input />
-  </FormField>
+  </Field>
 </Flow>
 ```
 
-这里外层 Flow 组织两个字段，FormField 自己采用紧密排列，并关联 Label 和 Input。调用方无需提供间距或分别填写 `for` 与控件 `id`；需要固定字段身份时，在 FormField 提供 `id`。完整示例见 [Input 字段组合](../../src/components/kits/Input/examples/basic-usage.tsx)。
+外层 Flow 组织两个字段，Field 自己采用紧密排列，并关联 Label 和 Input。需要固定字段身份时，在 Field 提供 `id`。完整示例见 [Input 字段组合](../../src/components/kits/Input/examples/basic-usage.tsx)。
 
 Flow 的 `compact` 表达同组内容关联更紧密，具体值由 Flow 决定；默认或 `auto` 使用当前默认间距。业务确有排列差异时可以选择该语义，但不能仅把原来的数值换成关键词，再继续要求业务指挥每一层。已有字段组件能承担的关系，应交给字段组件。
 

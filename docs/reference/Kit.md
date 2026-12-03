@@ -15,7 +15,7 @@
 | `KitProps<Config>` | 可选的 `$styleConfig`、`controller`、`domTag`。可以省略整个 Config（`KitPropsConfig`） | 公共 Piv 输入、结构查看选项、样式配置和组件 `ref`。缺省为无具体样式字段、通用控制形状和 `div` |
 | `KitPropDefinition<Own>` | 自有字段与读取模式，允许覆盖公共同名字段 | 完整字段表的类型。运行时以 `{ ...kitPropDefinition, ...ownDefinition }` 合成，包含可选字段 |
 | `KitController<Config>` | `props`、`propDefinition`，以及可选的 `controllerMembers`（`KitControllerConfig`） | 实例 `props(key)` 和组件主动交付的业务成员 |
-| `KitComponent<Config>` | `props`、`controller`，以及可选的 `$styleTokens`（`KitComponentConfig`） | 公开调用签名和受控实例集合，根样式配置字段也可直接作为同名属性传入 |
+| `KitComponent<Config>` | `props`、`controller`，以及可选的 `$styleTokens`（`KitComponentConfig`） | 公开调用签名和已登记的实例集合，根样式配置字段也可直接作为同名属性传入 |
 | `KitInputProps<Props, Controller>` | 现有 Props，以及需要时显式指定的 Controller | 自定义泛型调用签名使用的公共输入模型。省略 Controller 时从 Props 的 `ref` 类型取得 |
 
 `KitOptions<Config>` 的具名类型输入为 `props`、`propDefinition` 和可选的 `$styleTokens`，见 `KitOptionsConfig`。实际传入 `kit` 的定义对象填写以下字段。
@@ -36,7 +36,7 @@
 | 上下文成员 | 使用时机 | 结果 |
 | --- | --- | --- |
 | `name` | 核心需要引用定义身份时 | 可作为 Piv 根的 class，与结构查看共享同一个名称 |
-| `exposeController(members)` | 组件有自有业务能力时，在读取子内容前调用 | 业务成员与 Kit 提供的 `props(key)` 组成实例 Controller |
+| `exposeController(members)` | 组件有自有业务能力时，在读取子内容前调用 | 把 `members` 自身声明的成员加入已有的实例 Controller |
 | `onCleanup(cleanup)` | 建立归本实例所有的资源时 | 退出时执行清理。从事件回调登记时也归创建该上下文的实例 |
 
 ### 示例
@@ -112,7 +112,7 @@ function SaveStatusExample() {
 
 第一次渲染确定字段名和来源位置，之后更新已经声明的字段值。显式 `undefined` 也算声明。核心读取字段后，同层可继续读取，下一层自动接收尚未消费的声明。需要下层继续使用该值时显式交付结果。通常以 `<Piv shadowProps={props}>` 转交公共节点输入，以 `{props.children}` 提供本组件渲染的内容。节点属性的累加与覆盖规则见 [Piv 的补充声明](Piv.md#补充声明与-plugin)。
 
-### 启用输入控制后的字段读取与写权限
+### 字段读取与写权限
 
 | 字段模式 | 核心取得 | Controller 查询已声明字段 |
 | --- | --- | --- |
@@ -129,14 +129,16 @@ function SaveStatusExample() {
 
 | 获取方式 | 交付内容 | 生命周期 |
 | --- | --- | --- |
-| 创建时提供组件 `ref` | 当前实例的 Controller | 创建时启用输入控制。换接收器交付同一个对象。接收器返回的清理函数在换接、清空或退出时执行 |
-| 直接提供函数式 `children` | 消费子内容时传入同一个 Controller | 创建时启用输入控制。Field、Loop 等自有子内容工厂继续使用各自参数 |
+| 创建时提供组件 `ref` | 当前实例的 Controller | 换接收器交付同一个对象。接收器返回的清理函数在换接、清空或退出时执行 |
+| 直接提供通用函数式 `children` | 消费子内容时传入同一个 Controller | Loop 等自有子内容工厂继续使用各自参数 |
+| `useKitContext(Component)` | 最近同定义祖先的实例上下文 | `controller` 是直接成员，未找到时返回 `undefined` |
+| `useController(Component)` | 最近同定义祖先的 Controller | 等价于 `useKitContext(Component)?.controller`，从包根导入 |
 | `domRef` | 实际 HTMLElement 或对应标签类型的节点 | 由 Piv/Dode 在节点首次创建时接入，按节点声明和作用域清理 |
-| `Component.controllers` | 当前存活的受控实例，可遍历并访问共同成员 | 只有启用输入控制的实例进入集合，清空组件 ref 后仍在集合，卸载时退出 |
+| `Component.controllers` | 当前登记的存活实例，可遍历并访问共同成员 | 创建时通过 ref 或通用函数式子内容登记。清空组件 ref 后仍在集合，卸载时退出 |
 
-实例在创建时选择是否启用输入控制，晚到的 ref 不会补建。普通声明式使用可以只传 Props，实例仍拥有组件身份。`ControllerRegistry<Config>` 描述集合形状，Config（`ControllerRegistryConfig`）的 `controller` 决定实例成员，`$styleTokens` 决定是否有 `.style`。
+每个 Kit 实例默认拥有 Controller。`props(key)` 按字段取得控制视图。用于 `ref` 和通用函数子内容的批量登记在创建时确定，晚到的 `ref` 不改变登记范围。`ControllerRegistry<Config>` 描述集合形状，Config（`ControllerRegistryConfig`）的 `controller` 决定实例成员，`$styleTokens` 决定是否有 `.style`。
 
-用 `SaveStatus.controllers.length` 查看受控实例数，用 `SaveStatus.controllers.forEach(instance => instance.props('status').set('已保存'))` 批量更新所有受控示例实例。这些实例都已声明必填的 `status`。数组方法按本次访问的实例集合执行。泛型组件的集合只提供安全的公共成员，精确输入通过实例 ref 获取。详见 [受控输入与泛型集合](../guide/组件Props与Controller状态.md#泛型调用与实例集合)。
+用 `SaveStatus.controllers.length` 查看已登记的实例数，用 `SaveStatus.controllers.forEach(instance => instance.props('status').set('已保存'))` 批量更新它们。这些实例都已声明必填的 `status`。泛型组件的集合只提供安全的公共成员，精确输入通过实例 `ref` 获取。详见[泛型调用与实例集合](../guide/组件Props与Controller状态.md#泛型调用与实例集合)。
 
 ## 样式配置
 

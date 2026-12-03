@@ -15,7 +15,7 @@ import {
 import { For, val } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import './Select.style'
-import { createFormFieldId, useFormFieldId } from '../FormField/FormField'
+import { createFieldId, useFieldId } from '../Field/id'
 
 /**
  * 有限选项的原生单选字段，持续消费值和选项来源。
@@ -30,7 +30,7 @@ export const Select: KitComponent<{
     propDefinition: selectPropDefinition,
   },
   (props, { name }) => {
-    const id = createFormFieldId(props, useFormFieldId())
+    const id = createFieldId(props, useFieldId())
     return (
       <Piv
         as="select"

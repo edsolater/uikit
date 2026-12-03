@@ -20,6 +20,7 @@ import {
 } from '@/foundation'
 import { getOwner, runWithOwner, untrack } from '@/foundation'
 import type { RefReceiver } from '@/capabilities/createRef'
+import { provideKitInstanceContext } from '../kits/kitContext'
 import type { PivProps } from '../Piv/Piv'
 import type { PivTag } from '../Piv/domMap'
 import type { Token } from '@/style-system'
@@ -53,7 +54,7 @@ import { prepareComponentProps } from './prepareComponentProps'
 
 /** 由上游接收当前实例的 Controller；ref 本身不属于可干预的输入。 */
 export interface KitControllerProps<Controller> {
-  /** 创建时提供才启用受控模式；之后替换接收器仍交付同一个 Controller。 */
+  /** 初始接入有效 ref 时登记实例。换接收器仍交付同一个 Controller。 */
   ref?: RefReceiver<Controller>
 }
 
@@ -175,10 +176,10 @@ export interface KitComponentContext<
    */
   onCleanup: (cleanup: () => void) => void
   /**
-   * 在核心读取 children 前提供完整业务能力，由 kit 补上 props 后交给子内容回调与 ref。
-   * 有业务能力的组件负责调用此方法；没有业务能力时无需交付空对象。
+   * 在核心读取 children 前，将自有业务成员加入当前实例的 Controller。
+   * 组件没有自有业务成员时，可直接使用 Kit 提供的 Controller。
    */
-  exposeController(controller: ControllerMembers & object): void
+  exposeController(members: ControllerMembers & object): void
 }
 
 /** 组件公开调用的输入、实例控制器与可选样式 Token 集合。 */
@@ -247,7 +248,7 @@ export type KitComponent<Config extends KitComponentConfig> = {
       ? KitInputProps<Config['props'], Config['controller']>
       : StyleConfigInputProps<Config['props']>,
   ): JSX.Element
-  /** 当前存活的受控实例集合；提供 StyleTokens 时，同一入口还保留样式 Token 集合。 */
+  /** 当前已登记且存活的实例。声明了样式 Token 时可通过 `style` 读取。 */
   controllers: ControllerRegistry<Config>
 }
 
@@ -279,12 +280,14 @@ export type KitOptions<
   propDefinition: Config['propDefinition']
   /** 所有实例共用的组件身份，同时交给 Marker 与核心上下文。 */
   name: string
+  /** 应用根开启独立的祖先查询范围。 */
+  contextRoot?: true
   /**
    * Component 本身使用的职责说明 componentDescription，属于 KitOptions；具体实例的 label 属于 PivProps。
    * 交给 ComponentIdentityMarker 呈现，与实例名称独立，不参与原生无障碍命名。
    */
   componentDescription?: string
-  /** 互斥分组及候选字段；启用输入控制时，为未声明的分组建立默认来源。 */
+  /** 互斥分组和候选字段，供未声明的分组取得默认来源。 */
   variantGroups?: readonly Pick<
     VariantPropsGroup<
       Extract<keyof Config['props'], string>,
@@ -299,18 +302,18 @@ export type KitOptions<
 } & StyleRequirement<Config['props']>
 
 /**
- * 将组件定义和核心渲染函数组合为组件入口，入口同时提供当前受控实例集合。
+ * 将组件定义和核心渲染函数组合为组件入口，并提供已登记的实例集合。
  *
  * 已声明的 KitComponent 提供 Props 与 Controller 上下文，render 两个参数无需再标注类型。
  * options 固定身份、字段读取与样式解释；render 创建实例内容，并在返回前交付已声明的业务能力。
  * render 的输入契约不包含 ref，引用交付由 kit 负责。
  *
- * 创建时提供 ref 或直接传入函数式 children 的实例会启用输入控制并进入 controllers。
- * 函数式 children 在子内容消费处取得当前 Controller，和 ref 共用同一实例。
- * 请直接传入回调，例如 JSX 中的箭头函数或回调变量。普通 JSX 保持惰性，Field、Loop 等
+ * 每个实例都有 Controller。创建时提供 ref 或通用函数式 children 的实例进入 controllers。
+ * 函数式 children 在子内容消费处取得当前 Controller，与 ref 和 useController 共用同一实例。
+ * 请直接传入回调，例如 JSX 中的箭头函数或回调变量。普通 JSX 保持惰性，Loop 等
  * 将 children 声明为 only-through-prop 的组件沿用自己的函数参数。
  * 组件若有专有 Controller 能力，需在读取 children 前调用 exposeController。
- * 之后替换 ref 会取得同一个 Controller；移除 ref 不退出受控模式，卸载才退出集合。
+ * 之后替换 ref 会取得同一个 Controller，卸载时退出实例集合。
  * render 在实例创建时执行一次，动态输入由实际消费点读取，不通过重跑 render 更新。
  * 样式配置作为根声明交给内部真实元素；实例名称由 Piv 负责节点语义，kit 与 Marker 不增加容器 DOM。
  *
@@ -371,111 +374,117 @@ export function kit<
 
   /**
    * 接收上游输入，创建带身份说明与根声明的实例内容。
-   * 初始 ref 与直接提供的子内容回调决定是否接入可写输入及实例集合。
+   * Controller 与组件实例同寿命，字段控制从具体字段入口取得。
    */
   const Component = (sourceInput: object) => {
-    // 入口接受公共补充声明；归一后以定义处的 Props 契约进入核心。
-    const rawProps = sourceInput as Props & KitControllerProps<Controller>
-    // JSX 子树通常由 getter 创建。只检查直接提供的函数，避免提前创建普通子内容。
-    const directChildren = Reflect.get(options.propDefinition, 'children') === 'only-through-prop'
-      ? undefined
-      : Object.getOwnPropertyDescriptor(rawProps, 'children')?.value
-    const renderChildren = isFunction(directChildren) ? directChildren : undefined
-    function bindChildren(renderChild: (controller: Controller) => unknown) {
-      return mergeProps(omitProps(rawProps, 'children' as keyof typeof rawProps), {
-        get children() { return renderChild(getController()) },
-      }) as typeof rawProps
-    }
-    const {
-      props: renderProps,
-      getPropState,
-      markerProps,
-    } = prepareComponentProps<Props, Definition>(renderChildren ? bindChildren(renderChildren) : rawProps, {
-      ...options,
-      enableController: Boolean(renderChildren || untrack(() => rawProps.ref)),
-    })
-    // 准备同根组合与本实例能力，资源仍绑定当前组件作用域。
-    const inheritedDeclarations = useContext(ElementDeclarationsContext)
-    const owner = getOwner()
-    let exposedMembers: Omit<Controller, 'props'> | undefined
-    let controller: Controller | undefined
-    function getController(): Controller {
-      return (controller ??= Object.defineProperty(exposedMembers ?? {}, 'props', {
-        value: getPropState,
-        enumerable: true,
-      }) as Controller)
-    }
-    const context: KitComponentContext<Omit<Controller, 'props'>> = {
-      name: options.name,
-      /**
-       * 将清理动作登记到本实例的创建作用域。
-       */
-      onCleanup: cleanup => runWithOwner(owner, () => onCleanup(cleanup)),
-      /**
-       * 接收核心提供的业务能力，供首次交付 Controller 时组合。
-       */
-      exposeController: controller => {
-        exposedMembers = controller
-      },
-    }
-    // Marker 只建立组件身份和说明边界；children 延迟创建，使核心处于此身份的作用域内。
-    return createComponent(ComponentIdentityMarker, {
-      componentName: options.name,
-      get label() {
-        // Marker只借读最终值，不预热核心的惰性合并Source或改变其认领时序。
-        return markerProps.label
-      },
-      get descriptionDisplay() {
-        return markerProps.descriptionDisplay
-      },
-      componentDescription: options.componentDescription,
-      get children() {
-        return createComponent(renderRoot, {})
-      },
-    })
+    /** 字段查询在当前实例上下文内准备，所有交付入口共用下面的 Controller。 */
+    let getControllerPropState: (key: keyof Props) => unknown
+    const controller = { props: (key: keyof Props) => getControllerPropState(key) } as Controller
+    return provideKitInstanceContext(Component, controller, renderInstance, options.contextRoot)
 
     /**
-     * 在 Marker 作用域内组合本实例的根声明，再创建共享这些声明的核心内容。
-     * 配置保持惰性，由真实根元素消费；声明在根元素处终止向子内容传递。
+     * 准备实例输入，再依次建立组件标记、根声明并渲染核心内容。
      */
-    function renderRoot() {
-      const declarations = [...inheritedDeclarations]
-      if (options.$styleConfig) {
-        // 样式配置由本层解释并显式交给根声明，不再自动交给下层 Kit 重复解释。
-        declarations.push(
-          bindStyleConfig(
-            options.$styleConfig,
-            renderProps as {
-              $styleConfig?: Source<Record<string, unknown> | undefined>
-            },
-          ),
-        )
+    function renderInstance() {
+      // 入口接受公共补充声明；归一后以定义处的 Props 契约进入核心。
+      const rawProps = sourceInput as Props & KitControllerProps<Controller>
+      // JSX 子树通常由 getter 创建。只检查直接提供的函数，避免提前创建普通子内容。
+      const directChildValue = Reflect.get(options.propDefinition, 'children') === 'only-through-prop'
+        ? undefined
+        : Object.getOwnPropertyDescriptor(rawProps, 'children')?.value
+      /** Kit 通用回调取得 Controller，业务自有的内容工厂沿用其字段协议。 */
+      const renderControllerChildren = isFunction(directChildValue) ? directChildValue : undefined
+      /** 登记只依赖创建时的交付入口，与字段是否被读取无关。 */
+      const includeInRegistry = Boolean(renderControllerChildren || untrack(() => rawProps.ref))
+      /**
+       * 为通用函数式子内容提供当前 Controller，等实际渲染子内容才调用回调。
+       */
+      function bindControllerToChildren(renderChild: (controller: Controller) => unknown) {
+        return mergeProps(omitProps(rawProps, 'children' as keyof typeof rawProps), {
+          get children() { return renderChild(controller) },
+        }) as typeof rawProps
       }
-      return createComponent(ElementDeclarationsContext, {
-        value: declarations,
+      const {
+        props: renderProps,
+        getPropState,
+        markerProps,
+      } = prepareComponentProps<Props, Definition>(
+        renderControllerChildren ? bindControllerToChildren(renderControllerChildren) : rawProps,
+        options,
+      )
+      getControllerPropState = getPropState
+      // 准备同根组合与本实例能力，资源仍绑定当前组件作用域。
+      const inheritedDeclarations = useContext(ElementDeclarationsContext)
+      const owner = getOwner()
+      const renderContext: KitComponentContext<Omit<Controller, 'props'>> = {
+        name: options.name,
+        /**
+         * 将清理动作登记到本实例的创建作用域。
+         */
+        onCleanup: cleanup => runWithOwner(owner, () => onCleanup(cleanup)),
+        /** 将核心业务能力合入已提供给实例作用域的同一个对象。 */
+        exposeController: members => {
+          Object.defineProperties(controller, Object.getOwnPropertyDescriptors(members))
+        },
+      }
+      // Marker 只建立组件身份和说明边界；children 延迟创建，使核心处于此身份的作用域内。
+      return createComponent(ComponentIdentityMarker, {
+        componentName: options.name,
+        get label() {
+          // Marker只借读最终值，不预热核心的惰性合并Source或改变其认领时序。
+          return markerProps.label
+        },
+        get descriptionDisplay() {
+          return markerProps.descriptionDisplay
+        },
+        componentDescription: options.componentDescription,
         get children() {
-          return createComponent(renderCore, {})
+          return createComponent(renderWithRootDeclarations, {})
         },
       })
-    }
 
-    /**
-     * 在根声明作用域内执行一次组件核心，接收业务能力并交付最终 Controller。
-     * 只有受控实例进入集合；后续 ref 换接复用同一个对象，卸载时取消登记。
-     */
-    function renderCore() {
-      // 定义端静态约束保证读取结果符合组件 Props；泛型函数体不保留这份条件类型证明。
-      const content = render(renderProps as KitRenderProps<Props, Definition>, context)
-      if (getPropState) {
-        const instance = getController()
-        onCleanup(registry.register(instance))
-        // 只跟踪接收器的替换，不重跑核心或重建 Controller。
-        createRenderEffect(
-          () => rawProps.ref,
-          receive => receive?.(instance),
-        )
+      /**
+       * 在 Marker 作用域内组合本实例的根声明，再创建共享这些声明的核心内容。
+       * 配置保持惰性，由真实根元素消费；声明在根元素处终止向子内容传递。
+       */
+      function renderWithRootDeclarations() {
+        const declarations = [...inheritedDeclarations]
+        if (options.$styleConfig) {
+          // 样式配置由本层解释并显式交给根声明，不再自动交给下层 Kit 重复解释。
+          declarations.push(
+            bindStyleConfig(
+              options.$styleConfig,
+              renderProps as {
+                $styleConfig?: Source<Record<string, unknown> | undefined>
+              },
+            ),
+          )
+        }
+        return createComponent(ElementDeclarationsContext, {
+          value: declarations,
+          get children() {
+            return createComponent(renderCore, {})
+          },
+        })
       }
-      return content
+
+      /**
+       * 渲染组件核心。需要登记的实例在此接通 ref，卸载时退出集合。
+       * ref 换接始终交付同一个 Controller。
+       */
+      function renderCore() {
+        // 定义端静态约束保证读取结果符合组件 Props；泛型函数体不保留这份条件类型证明。
+        const content = render(renderProps as KitRenderProps<Props, Definition>, renderContext)
+        if (includeInRegistry) {
+          onCleanup(registry.register(controller))
+          // 只跟踪接收器的替换，不重跑核心或重建 Controller。
+          createRenderEffect(
+            () => rawProps.ref,
+            receive => receive?.(controller),
+          )
+        }
+        return content
+      }
     }
   }
   return Object.assign(Component, { controllers })

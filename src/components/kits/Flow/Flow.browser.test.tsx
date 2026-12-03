@@ -20,7 +20,7 @@ import { cssRoot } from '@/style-system'
 import { DirectionSwitchingExample } from './examples/direction-switching'
 import { Flow } from './Flow'
 import { flowGap } from './Flow.style'
-import { FormField } from '../FormField/FormField'
+import { Field } from '../Field/Field'
 import { Label } from '../Label/Label'
 import { Input } from '../Input/Input'
 import type { FlowController, FlowProps } from './Flow.prop'
@@ -47,7 +47,7 @@ test('紧密字段由组件决定，间距切回自动或清空时恢复当前�
   dispose = render(() => <>
     <Flow $col $gap={gap}><span>第一项</span><span>第二项</span></Flow>
     <Flow $col><span>邻项一</span><span>邻项二</span></Flow>
-    <FormField id="semantic-field"><Label>字段</Label><Input /></FormField>
+    <Field id="semantic-field"><Label>字段</Label><Input /></Field>
   </>, host)
   const [first, neighbor, field] = [...host.children] as HTMLElement[]
   const defaultGap = getComputedStyle(neighbor).gap

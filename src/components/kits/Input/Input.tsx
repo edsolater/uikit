@@ -18,7 +18,7 @@ import {
 import { Piv } from '../../Piv/Piv'
 import { createStatusPropsParser } from '../utils/parseStatusProps'
 import './Input.style'
-import { createFormFieldId, useFormFieldId } from '../FormField/FormField'
+import { createFieldId, useFieldId } from '../Field/id'
 import { check, withDefault } from '@/foundation'
 import { createInputValidity } from './validity'
 
@@ -48,7 +48,7 @@ export const Input: KitComponent<{
   },
   (props, { name, exposeController }) => {
     // 取得表单关联标识，并把校验结果接为 invalid 来源。
-    const id = createFormFieldId(props, useFormFieldId())
+    const id = createFieldId(props, useFieldId())
     const validity = createInputValidity(props)
     const inputType = withDefault(props.type, 'text')
     const { effectResult: statusEffectResultProps, controller } =

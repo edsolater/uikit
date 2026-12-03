@@ -9,7 +9,7 @@ import { expect, test } from 'vitest'
 import { createState, flush, render, val } from '@/foundation'
 import {
   Checkbox,
-  FormField,
+  Field,
   Input,
   InputRange,
   Label,
@@ -17,7 +17,7 @@ import {
   SelectInput,
   TextArea,
 } from '@/components'
-import type { FormFieldController } from '../../kits/FormField/FormField.prop'
+import type { FieldController } from '../../kits/Field/Field.prop'
 
 test('Select 跟随值来源，候选对象替换后仍选中非首项', () => {
   const host = document.body.appendChild(document.createElement('main'))
@@ -76,9 +76,9 @@ test('公共声明落在各自真实根，来源更新沿用原节点，字段 i
           checked={false}
           label="选项"
         />
-        <FormField {...shared} id="shared-field">
+        <Field {...shared} id="shared-field">
           <Input />
-        </FormField>
+        </Field>
         <Input {...shared} id="input-field" />
         <InputRange {...shared} id="range-field" />
         <Select
@@ -102,7 +102,7 @@ test('公共声明落在各自真实根，来源更新沿用原节点，字段 i
   )
   try {
     expect(elements).toHaveLength(7)
-    expect(host.querySelector('.FormField')).toBe(elements[1])
+    expect(host.querySelector('.Field')).toBe(elements[1])
     for (const element of elements) {
       expect(element.classList.contains('initial-control')).toBe(true)
       expect(element.title).toBe('公共原生声明')
@@ -132,25 +132,25 @@ test('公共声明落在各自真实根，来源更新沿用原节点，字段 i
   }
 })
 
-test('FormField中的多行编辑与标题共享默认字段身份，显式id优先且不重复', () => {
+test('Field中的多行编辑与标题共享默认字段身份，显式id优先且不重复', () => {
   const host = document.body.appendChild(document.createElement('main'))
   const dispose = render(
     () => (
       <>
-        <FormField>
+        <Field>
           <Label>正文</Label>
           <TextArea value="初始内容" />
-        </FormField>
-        <FormField id="declared-field">
+        </Field>
+        <Field id="declared-field">
           <Label for="explicit-textarea">备注</Label>
           <TextArea id="explicit-textarea" value="备注内容" />
-        </FormField>
+        </Field>
       </>
     ),
     host,
   )
   try {
-    const fields = host.querySelectorAll('.FormField')
+    const fields = host.querySelectorAll('.Field')
     const label = fields[0]!.querySelector('label')!
     const textarea = fields[0]!.querySelector('textarea')!
     expect(textarea.id).not.toBe('')
@@ -172,11 +172,11 @@ test('字段身份共用Piv值域并持续更新，显式身份优先，独立�
   const dispose = render(
     () => (
       <>
-        <FormField id={fieldId}>
+        <Field id={fieldId}>
           <Label>关联字段</Label>
           <Input />
           <Input id={explicitId} />
-        </FormField>
+        </Field>
         <Input />
         <Checkbox id={[42, 'choice']} checked={false} label="选项" />
       </>
@@ -184,7 +184,7 @@ test('字段身份共用Piv值域并持续更新，显式身份优先，独立�
     host,
   )
   try {
-    const field = host.querySelector('.FormField')!
+    const field = host.querySelector('.Field')!
     const inputs = field.querySelectorAll('input')
     const label = field.querySelector('label')!
     expect(inputs[0]!.id).toBe('7')
@@ -208,27 +208,27 @@ test('字段身份共用Piv值域并持续更新，显式身份优先，独立�
   }
 })
 
-test('FormField普通children接受公共控制更新，根与字段身份不重建', () => {
+test('Field普通children接受公共控制更新，根与字段身份不重建', () => {
   const host = document.body.appendChild(document.createElement('main'))
-  let field!: FormFieldController
+  let field!: FieldController
   const dispose = render(
     () => (
-      <FormField
+      <Field
         id="stable-field"
         ref={current => {
           field = current
         }}
       >
         原内容
-      </FormField>
+      </Field>
     ),
     host,
   )
   try {
-    const root = host.querySelector('.FormField')!
+    const root = host.querySelector('.Field')!
     field.props('children').set('新内容')
     flush()
-    expect(host.querySelector('.FormField')).toBe(root)
+    expect(host.querySelector('.Field')).toBe(root)
     expect(root.textContent).toBe('新内容')
     expect(val(field.props('id'))).toBe('stable-field')
   } finally {

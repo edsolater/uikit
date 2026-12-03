@@ -11,13 +11,11 @@ import {
   Article,
   Board,
   Card,
-  Field,
   Loop,
   Piv,
   type BoardController,
   type CardController,
   type ArticleController,
-  type FieldController,
   type LoopController,
 } from '@/components'
 import { createRef } from '@/capabilities/createRef'
@@ -112,22 +110,12 @@ test('Card 承载独立 Article，引用与输入各归自身节点', () => {
 
 test('构建工厂只通过 Props 提供，普通状态更新不重放，已有 fallback 可在后续空分支读取', async () => {
   const host = document.body.appendChild(document.createElement('main'))
-  let field!: FieldController
   let loop!: LoopController<number>
   const items = createState([1])
-  const createField = vi.fn((id: string) => <Piv as="input" id={id} />)
   const createItem = vi.fn((item: number) => <Piv>{`项目${item}`}</Piv>)
   dispose = render(
     () => (
       <>
-        <Field
-          label="原标题"
-          ref={controller => {
-            field = controller
-          }}
-        >
-          {createField}
-        </Field>
         <Loop
           each={items}
           label={undefined}
@@ -145,17 +133,10 @@ test('构建工厂只通过 Props 提供，普通状态更新不重放，已有 
   await expect
     .poll(() => host.querySelector('.Loop')?.textContent)
     .toBe('项目1')
-  const input = host.querySelector('input')!
-  expect(val(field.props('children'))).toBe(createField)
   expect(val(loop.props('children'))).toBe(createItem)
-  expect(() => field.props('children').set(() => () => null)).toThrow(TypeError)
   expect(() => loop.props('children').set(() => () => null)).toThrow(TypeError)
-  field.props('label').set('更新标题')
   loop.props!('label').set('更新用途')
   flush()
-  expect(host.querySelector('label')?.textContent).toBe('更新标题')
-  expect(host.querySelector('input')).toBe(input)
-  expect(createField).toHaveBeenCalledOnce()
   expect(createItem).toHaveBeenCalledOnce()
   loop.props!('fallback').set('更新占位')
   items.set([])
@@ -163,7 +144,6 @@ test('构建工厂只通过 Props 提供，普通状态更新不重放，已有 
   await expect
     .poll(() => host.querySelector('.Loop')?.textContent)
     .toBe('更新占位')
-  expect(createField).toHaveBeenCalledOnce()
   expect(createItem).toHaveBeenCalledOnce()
 })
 

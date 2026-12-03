@@ -1,14 +1,19 @@
-/** 在组件树中提供具名节点，供后代读取最近或指定祖先的数据。 */
+/**
+ * Kit 的祖先上下文。
+ *
+ * 按组件定义查找实例，也支持按名称或属性查询手工共享的数据。
+ *
+ * 后代沿组件树取得所属实例或共享数据，查找范围由 UIKitRoot 隔离。
+ */
 import type { AnyRecord } from '@edsolater/fnkit'
-import { createContext, useContext } from '@/foundation'
+import { createComponent, createContext, useContext, type JSX } from '@/foundation'
 
-type KitName = string
-
+/** 手工共享数据的上下文节点。应用根只划定查找边界。 */
 export type KitContextNode =
   | { isRoot: true }
   | {
       isRoot: false
-      name: KitName
+      name: string
       parent: KitContextNode
       payloads: AnyRecord
     }
@@ -16,13 +21,62 @@ export type KitContextNode =
 /** UIKitRoot 为每个实例提供独立根节点；底层缺少提供者时沿用原生 Context 错误。 */
 export const KitContextRoot = createContext<KitContextNode>()
 
+/** 组件函数本身用于比较定义身份。 */
+type ComponentIdentity = (...args: never[]) => unknown
+
+/** 可据其公开实例集合推导 Controller 类型的 Kit 定义。 */
+type KitDefinition = ComponentIdentity & {
+  controllers: ReadonlyArray<unknown>
+}
+
+/** Kit 按组件定义提供的实例能力。 */
+export interface KitInstanceContext<Controller> {
+  /** 与组件 ref 和通用函数式子内容取得的是同一个实例对象。 */
+  readonly controller: Controller
+}
+
+/** 实例上下文在祖先链上的位置。 */
+type KitInstanceNode = KitInstanceContext<unknown> & {
+  component: ComponentIdentity
+  parent: KitInstanceNode | null
+}
+
+/** 独立 Kit 也可建立实例链，手工共享数据仍沿自己的根查询。 */
+const KitInstanceScope = createContext<KitInstanceNode | null>(null)
+
 /**
- * 为后代提供当前组件节点，初始化时连接父级。
- * 用法与设计见 [KitContext 规范](./kitContext.spec.md)。
+ * 在实例及子内容渲染时提供 Controller，使后代能按组件定义查找它。
+ * 作为应用根使用时，两种祖先查询都从当前实例重新开始。
+ */
+export function provideKitInstanceContext(
+  component: ComponentIdentity,
+  controller: unknown,
+  render: () => JSX.Element,
+  contextRoot?: true,
+): JSX.Element {
+  const parent = contextRoot ? null : useContext(KitInstanceScope)
+  const instance = { component, controller, parent }
+  /**
+   * 在当前应用范围内渲染实例，使子内容能够读取它的 Context。
+   */
+  const renderWithinInstance = () => createComponent(KitInstanceScope, {
+    value: instance,
+    get children() { return render() },
+  })
+  if (!contextRoot) return renderWithinInstance()
+  return createComponent(KitContextRoot, {
+    value: { isRoot: true },
+    get children() { return renderWithinInstance() },
+  })
+}
+
+/**
+ * 在已建立的手工上下文范围内共享 `payloads`，供后代按名称或属性读取。
+ * 必须位于 `KitContextRoot` 或另一个手工 `KitContext` 下。
  */
 export const KitContext = (props: {
   children?: any
-  name: KitName
+  name: string
   payloads: AnyRecord
 }) => {
   const parent = useContext(KitContextRoot)
@@ -36,12 +90,27 @@ export const KitContext = (props: {
 }
 
 /**
- * 读取最近的匹配祖先；遇到 App 根时结束，未找到返回 undefined。
- * 用法见 [祖先查询](./kitContext.spec.md#祖先查询)。
+ * 在当前可见范围内按组件定义读取最近的实例上下文，未找到时返回 undefined。
+ */
+export function useKitContext<Component extends KitDefinition>(
+  component: Component,
+): KitInstanceContext<Component['controllers'][number]> | undefined
+/**
+ * 读取最近匹配的手工 `payloads`。省略条件时取最近提供者，未找到时返回 undefined。
+ * 手工查询需要 `KitContextRoot`。
  */
 export function useKitContext<Payloads = AnyRecord>(
-  query?: { target: KitName } | { payloadKey: string },
-): Payloads | undefined {
+  query?: { target: string } | { payloadKey: string },
+): Payloads | undefined
+export function useKitContext(
+  query?: KitDefinition | { target: string } | { payloadKey: string },
+): unknown {
+  if (typeof query === 'function') {
+    for (let node = useContext(KitInstanceScope); node; node = node.parent) {
+      if (node.component === query) return node
+    }
+    return undefined
+  }
   let node = useContext(KitContextRoot)
   while (!node.isRoot) {
     if (
@@ -54,4 +123,14 @@ export function useKitContext<Payloads = AnyRecord>(
     }
     node = node.parent
   }
+}
+
+/**
+ * 读取当前可见范围内最近的同定义实例的 Controller，未找到时返回 undefined。
+ * 返回对象与该实例的 ref 和通用函数式子内容取得的是同一个对象。
+ */
+export function useController<Component extends KitDefinition>(
+  component: Component,
+): Component['controllers'][number] | undefined {
+  return useKitContext(component)?.controller
 }

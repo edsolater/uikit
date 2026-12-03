@@ -13,7 +13,7 @@ import {
   type TextAreaController,
 } from './TextArea.prop'
 import { Piv } from '../../Piv/Piv'
-import { createFormFieldId, useFormFieldId } from '../FormField/FormField'
+import { createFieldId, useFieldId } from '../Field/id'
 import './TextArea.style'
 import { typeable } from '../../plugins/kits/typeable/typeable'
 
@@ -30,7 +30,7 @@ export const TextArea: KitComponent<{
     propDefinition: textAreaPropDefinition,
   },
   (props, { name }) => {
-    const id = createFormFieldId(props, useFormFieldId())
+    const id = createFieldId(props, useFieldId())
     return (
       <Piv
         as="textarea"

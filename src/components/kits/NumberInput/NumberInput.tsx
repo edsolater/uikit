@@ -11,7 +11,7 @@ import { Piv } from '../../Piv/Piv'
 import { kit, type KitComponent } from '../../tools/kit'
 import { dragGesture, type DragGestureSample } from '../../plugins/kits/dragGesture/dragGesture'
 import { typeable } from '../../plugins/kits/typeable/typeable'
-import { createFormFieldId, useFormFieldId } from '../FormField/FormField'
+import { createFieldId, useFieldId } from '../Field/id'
 import {
   componentName,
   numberInputPropDefinition,
@@ -72,7 +72,7 @@ export const NumberInput: KitComponent<{
   },
   (props, { name }) => {
     /** Field 与实际获得焦点的原生输入使用同一身份。 */
-    const id = createFormFieldId(props, useFormFieldId())
+    const id = createFieldId(props, useFieldId())
     /** Piv 的名称声明保留在真实输入上。 */
     const label = props.label
     /** 输入能力持有原生节点与焦点，数字草稿和提交策略仍由本组件决定。 */

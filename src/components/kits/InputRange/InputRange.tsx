@@ -14,7 +14,7 @@ import {
 } from './InputRange.prop'
 import { Piv } from '../../Piv/Piv'
 import './InputRange.style'
-import { createFormFieldId, useFormFieldId } from '../FormField/FormField'
+import { createFieldId, useFieldId } from '../Field/id'
 
 /**
  * 使用原生 min、max、step 和 value 调整连续数值。
@@ -29,7 +29,7 @@ export const InputRange: KitComponent<{
     propDefinition: inputRangePropDefinition,
   },
   (props, { name }) => {
-    const id = createFormFieldId(props, useFormFieldId())
+    const id = createFieldId(props, useFieldId())
     return (
       <Piv
         as="input"

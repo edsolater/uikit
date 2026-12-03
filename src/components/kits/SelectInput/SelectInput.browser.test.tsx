@@ -4,7 +4,7 @@ import '@/css/uikit-root.css'
 import { page, userEvent } from 'vitest/browser'
 import { render } from '@solidjs/web'
 import { createState, flush, val } from '@/foundation'
-import { FormField } from '../FormField/FormField'
+import { Field } from '../Field/Field'
 import { Label } from '../Label/Label'
 import { SelectInput } from './SelectInput'
 import { cssRoot } from '@/style-system'
@@ -168,7 +168,7 @@ test('点击展开、键盘选择和取消草稿，并限制标签数量', async
     queries: string[] = []
   const dispose = render(
     () => (
-      <FormField>
+      <Field>
         <Label>事件名</Label>
         <SelectInput
           value={value}
@@ -188,7 +188,7 @@ test('点击展开、键盘选择和取消草稿，并限制标签数量', async
           onQuery={query => queries.push(query)}
           onSelect={option => value.set(option.label)}
         />
-      </FormField>
+      </Field>
     ),
     host,
   )

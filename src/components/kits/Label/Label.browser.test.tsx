@@ -7,7 +7,7 @@ import { Piv } from '@/components/Piv/Piv'
 import { cssRoot } from '@/style-system'
 import { Label } from './Label'
 import type { LabelController } from './Label.prop'
-import { FormField } from '../FormField/FormField'
+import { Field } from '../Field/Field'
 import { Input } from '../Input/Input'
 
 let dispose: (() => void) | undefined
@@ -30,7 +30,7 @@ test('显式关联来源缺省时跟随字段身份，恢复缺省后继续跟�
   const fieldId = createState('field-first')
   const explicit = createState<string | undefined>(undefined)
   dispose = render(
-    () => <FormField id={fieldId}><Label for={explicit}>字段</Label><Input /></FormField>,
+    () => <Field id={fieldId}><Label for={explicit}>字段</Label><Input /></Field>,
     host,
   )
   const label = host.querySelector('label')!

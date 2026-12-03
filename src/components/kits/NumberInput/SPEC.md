@@ -10,19 +10,11 @@ import { createState, Field, NumberInput } from '@edsolater/uikit'
 const price = createState('2.5')
 
 ;<Field label="单价">
-  {id => (
-    <NumberInput
-      id={id}
-      value={price}
-      min={0}
-      step={0.1}
-      onInput={text => price.set(text)}
-    />
-  )}
+  <NumberInput value={price} min={0} step={0.1} onInput={text => price.set(text)} />
 </Field>
 ```
 
-`value` 接受可持续更新的 `Source<string>`。`onInput(text, valid)` 交付编辑结果和真实原生控件的有效性，调用方可选择是否写回 State。空串表示未填写。通过 `id` 或 `FormField` 将标题关联到实际输入节点。`label` 还可作为实例的无障碍名称和定位框名称。
+`value` 接受可持续更新的 `Source<string>`。`onInput(text, valid)` 交付编辑结果和真实原生控件的有效性，调用方可选择是否写回 State。空串表示未填写。通过 `id` 或 `Field` 将标题关联到实际输入节点。`label` 还可作为实例的无障碍名称和定位框名称。
 
 键入期间保留小数中间态、尾零和超出范围的原文。回调交付原生输入能读取的字符串和有效性。调用方尚未写回，或写回同一次通知的值时，草稿继续显示。来源替换为不同的值时，输入框采用新值。`formatValue` 仅在未聚焦时改变显示，例如将 `2.5` 格式化为 `2.50`。它的返回值必须是原生数字框接受的数字串。
 

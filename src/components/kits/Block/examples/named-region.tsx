@@ -18,7 +18,7 @@ export function NamedRegionExample() {
     <Block as="section" label="研究备注编辑区域">
       <Heading level={3} description="记录观察结果，稍后可补充证据。">研究备注</Heading>
       <Field label="观察">
-        {id => <Input id={id} htmlProps={{ placeholder: '例如：晚间流量下降' }} />}
+        <Input htmlProps={{ placeholder: '例如：晚间流量下降' }} />
       </Field>
     </Block>
   )

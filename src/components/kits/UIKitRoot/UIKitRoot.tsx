@@ -3,7 +3,6 @@ import '@/css/uikit-root.css'
 import { cssRoot } from '@/style-system'
 import { kit, type KitComponent } from '../../tools/kit'
 import { Block } from '../Block/Block'
-import { KitContextRoot, type KitContextNode } from '../kitContext'
 import {
   componentName,
   uikitRootPropDefinition,
@@ -19,18 +18,16 @@ export const UIKitRoot: KitComponent<{
 }> = kit(
   {
     name: componentName,
+    contextRoot: true,
     componentDescription: '接入 UIKit 应用根',
     propDefinition: uikitRootPropDefinition,
   },
   (props, { name }) => {
-    const rootNode: KitContextNode = { isRoot: true }
     cssRoot.mount({ createHost: true })
     return (
-      <KitContextRoot value={rootNode}>
-        <Block shadowProps={props} class={name}>
-          {props.children}
-        </Block>
-      </KitContextRoot>
+      <Block shadowProps={props} class={name}>
+        {props.children}
+      </Block>
     )
   },
 )

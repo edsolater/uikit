@@ -22,7 +22,7 @@ import { Text } from '../Text/Text'
 import { createPopoverPlugins } from '../../plugins/kits/Popover/popover'
 import { tooltip } from '../../plugins/kits/tooltip/tooltip'
 import { focusable } from '../../plugins/kits/focusable/focusable'
-import { createFormFieldId, useFormFieldId } from '../FormField/FormField'
+import { createFieldId, useFieldId } from '../Field/id'
 import './SelectInput.style'
 
 /**
@@ -40,7 +40,7 @@ export const SelectInput: KitComponent<{
     propDefinition: selectInputPropDefinition,
   },
   (props, { name }) => {
-    const id = createFormFieldId(props, useFormFieldId())
+    const id = createFieldId(props, useFieldId())
     const optionsId = crypto.randomUUID()
     const searchText = createState(''),
       isEditing = createState(false),

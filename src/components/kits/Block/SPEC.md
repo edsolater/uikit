@@ -23,7 +23,7 @@ flowchart LR
     Piv --> Root[一个原生 article]
 ```
 
-Article、Flow、Grid、Page、NavigationRegion、Details、Loop、Markdown、Stat、StableCell、Table 和 Database 的承载根直接使用 Block。Board 和 Card 共用的承载模板也返回 Block。Field 与 FormField 通过 Flow、MessageBoard 通过 Board 到达同一承载根，原有容器继续负责布局或材质。
+Article、Flow、Grid、Page、NavigationRegion、Details、Loop、Markdown、Stat、StableCell、Table 和 Database 的承载根直接使用 Block。Board 和 Card 共用的承载模板也返回 Block。Field 通过 Flow、MessageBoard 通过 Board 到达同一承载根，原有容器继续负责布局或材质。
 
 Text、标题、说明、Divider、Button 和 Input 类控件是叶子。文字内容、辅助描述和控件的私有 DOM 继续服务于自身语义。布局 Block 可排布多个内容单元。一个内容块最多拥有一个 Heading，独立嵌套内容块的 Heading 归属子块。
 
