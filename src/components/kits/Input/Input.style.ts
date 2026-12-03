@@ -25,7 +25,7 @@ import {
   boundary,
   baseOpacity,
 } from '@/style-system'
-import { joinTokens } from '@/style-system/pieces/token-factory/list'
+import { shadowValue } from '@/style-system/pieces/token-factory/shadow'
 import { transitionValue } from '@/style-system/pieces/token-factory/transition'
 
 const inputAddress = ['@layer uikit', `.${componentName}`]
@@ -80,23 +80,21 @@ export const inputFocusShadow = inputToken('none', {
   state: [
     [
       'focus',
-      joinTokens([
-        0,
-        0,
-        0,
-        '0.2em',
-        colorMix([brandColorTheme, 0.25], 'transparent'),
-      ], 'in-sequence'),
+      shadowValue({
+        x: 0,
+        y: 0,
+        spread: '0.2em',
+        color: colorMix([brandColorTheme, 0.25], 'transparent'),
+      }),
     ],
     [
       invalidFocus,
-      joinTokens([
-        0,
-        0,
-        0,
-        '0.2em',
-        colorMix([badColorTheme, 0.25], 'transparent'),
-      ], 'in-sequence'),
+      shadowValue({
+        x: 0,
+        y: 0,
+        spread: '0.2em',
+        color: colorMix([badColorTheme, 0.25], 'transparent'),
+      }),
     ],
   ],
 })

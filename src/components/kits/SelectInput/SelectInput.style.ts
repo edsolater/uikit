@@ -20,6 +20,7 @@ import {
   createNewTokenGenerator,
   stateCondition,
   token,
+  boundary,
 } from '@/style-system'
 
 // 输入框及焦点反馈
@@ -32,19 +33,23 @@ const selectInputBorderColor = selectInputToken(
   colorMix([contentColorTheme, 0.18], 'transparent'),
   { state: { focusWithin: brandColorTheme } },
 )
-rules(selectInputAddress, {
-  'display': 'flex',
-  'align-items': 'center',
-  'gap': multiply(baseSpace, 0.35),
-  'width': '100%',
-  'min-width': 0,
-  'min-height': multiply(controlSize, 5 / 6),
-  'padding-inline': baseSpace,
-  'border-radius': multiply(baseRadius, 2),
-  'border': '1px solid',
-  'border-color': selectInputBorderColor,
-  'background-color': colorMix([contentColorTheme, 0.03], surfaceColorTheme),
-})
+rules(selectInputAddress, [
+  {
+    'display': 'flex',
+    'align-items': 'center',
+    'gap': multiply(baseSpace, 0.35),
+    'width': '100%',
+    'min-width': 0,
+    'min-height': multiply(controlSize, 5 / 6),
+    'padding-inline': baseSpace,
+    'background-color': colorMix([contentColorTheme, 0.03], surfaceColorTheme),
+  },
+  boundary({
+    border: '1px solid',
+    borderColor: selectInputBorderColor,
+    radius: multiply(baseRadius, 2),
+  }),
+])
 // 输入文字与已选标签
 rules(['@layer uikit', '.SelectInput-input'], {
   'field-sizing': 'content',
@@ -64,20 +69,30 @@ rules(['@layer uikit', '.SelectInput-tag'], {
   'white-space': 'nowrap',
 })
 // 候选列表与选中状态
-rules(['@layer uikit', '.SelectInput-options'], {
-  'display': token('none', { name: 'select-input-popup-display', state: [[stateCondition('&:popover-open'), 'flex']] }),
-  'flex-direction': 'column',
-  'max-height': '50vh',
-  'width': 'anchor-size(width)',
-  'max-width': 'calc(100vw - 1rem)',
-  'overflow': 'hidden',
-  'overscroll-behavior': 'contain',
-  'border': '1px solid',
-  'border-color': colorMix([contentColorTheme, 0.18], 'transparent'),
-  'border-radius': baseRadius,
-  'background-color': oklch({ base: surfaceColorTheme, alpha: 1 }),
-  'color': contentColorTheme,
-})
+rules(
+  ['@layer uikit', '.SelectInput-options'],
+  [
+    {
+      'display': token('none', {
+        name: 'select-input-popup-display',
+        state: [[stateCondition('&:popover-open'), 'flex']],
+      }),
+      'flex-direction': 'column',
+      'max-height': '50vh',
+      'width': 'anchor-size(width)',
+      'max-width': 'calc(100vw - 1rem)',
+      'overflow': 'hidden',
+      'overscroll-behavior': 'contain',
+      'background-color': oklch({ base: surfaceColorTheme, alpha: 1 }),
+      'color': contentColorTheme,
+    },
+    boundary({
+      border: '1px solid',
+      borderColor: colorMix([contentColorTheme, 0.18], 'transparent'),
+      radius: baseRadius,
+    }),
+  ],
+)
 rules(['@layer uikit', '.SelectInput-list'], {
   'min-height': 0,
   'overflow': 'auto',

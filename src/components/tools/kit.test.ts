@@ -561,3 +561,31 @@ function verifyProvidedInputs() {
   Board<'button'>({ shadowProps: { as: 'a' } })
 }
 void verifyProvidedInputs
+
+/** 公开调用应保留判别字段与业务值、分支专属字段的关联。 */
+function verifyUnionInputs(
+  Content: KitComponent<{
+    props: KitProps & (
+      | { kind: 'text'; entry: string; textOnly?: boolean }
+      | { kind: 'count'; entry: number; countOnly?: boolean }
+    )
+    controller: { props: object }
+  }>,
+  capability: NonNullable<KitProps['is']>,
+) {
+  Content({ kind: 'text', entry: '说明', textOnly: true })
+  Content({ kind: 'count', entry: 3, countOnly: true })
+  Content({ shadowProps: { kind: 'text', entry: '说明', textOnly: true } })
+  Content({ is: capability, kind: 'text', entry: '说明' })
+  // @ts-expect-error 文本分支不能接收数值。
+  Content({ kind: 'text', entry: 3 })
+  // @ts-expect-error 文本分支不能接收计数分支的专属字段。
+  Content({ kind: 'text', entry: '说明', countOnly: true })
+  // @ts-expect-error 补充来源不能解除直接字段之间的关联。
+  Content({ shadowProps: {}, kind: 'text', entry: 3 })
+  // @ts-expect-error 补充来源内部也保留判别字段与值的关联。
+  Content({ shadowProps: { kind: 'text', entry: 3 } })
+  // @ts-expect-error 插件补充入口不能解除直接字段之间的关联。
+  Content({ is: capability, kind: 'text', entry: 3 })
+}
+void verifyUnionInputs

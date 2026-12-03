@@ -149,7 +149,7 @@ variant 与 size 的默认解析结果都是 `undefined`，没有额外的默认
 
 Card 是一级独立信息体；Board 是零点五级承载角色。二者调用同一渲染实现，分别登记 Card 或 Board 身份，只创建一个原生节点，不互相套壳。Card默认块排版，Board保留网格和按尺寸变化的gap；margin trim只负责Card自己的块边界，不跨越内部Flow或Grid递归裁剪。
 
-材质唯一落在 `../Board/Board.style.ts`，Card自身的块排版与首尾裁剪归`Card.style.ts`。Card入口选择自己的身份样式类，共享节点本体只转交调用方的class，不识别Card语义或分支。背景、边界、阴影、内部空间按上述 variant 与 size 规则产生；不再维护旧 `--Card-*` CSS 变量。`boardBorder` 是可供信息主体派生的公开边界材料；MessageBoard 在同一承载根消费自己的反馈边界，不修改 Board 的后代或默认材质。业务调用方按公开组件协议组合，不传样式袋。
+材质唯一落在 `../Board/Board.style.ts`，Card 自身的块排版归 `Card.style.ts`；首尾块外边距裁剪由 `renderBoard` 组合的 Block 承担，样式归 `../Block/Block.style.ts`。Card入口选择自己的身份样式类，共享节点本体只转交调用方的class，不识别Card语义或分支。背景、边界、阴影、内部空间按上述 variant 与 size 规则产生；不再维护旧 `--Card-*` CSS 变量。`boardBorder` 是可供信息主体派生的公开边界材料；MessageBoard 在同一承载根消费自己的反馈边界，不修改 Board 的后代或默认材质。业务调用方按公开组件协议组合，不传样式袋。
 
 ## 交互边界
 

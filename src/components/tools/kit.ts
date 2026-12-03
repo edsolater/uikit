@@ -233,11 +233,12 @@ type WithKitChildren<Input, Controller> = {
     : Input[Key]
 }
 
-/** 直接调用保留必填字段；函数式子内容取得当前实例的 Controller。 */
-export type KitInputProps<Props extends object, Controller = KitRefController<Props>> = (
-  WithKitChildren<KitDirectInput<Props> | KitProvidedInput<Props>, Controller>
-) &
-  PropsDeclarationInput<StyleConfigInputProps<Props> & object>
+/** 逐分支保留业务字段关联与必填约束；函数式子内容取得当前实例的 Controller。 */
+export type KitInputProps<Props extends object, Controller = KitRefController<Props>> =
+  Props extends unknown
+    ? WithKitChildren<KitDirectInput<Props> | KitProvidedInput<Props>, Controller> &
+      PropsDeclarationInput<StyleConfigInputProps<Props> & object>
+    : never
 
 /** 组件预先声明的调用与控制契约；kit 据此为 render 提供上下文并校验实现。 */
 export type KitComponent<Config extends KitComponentConfig> = {
