@@ -5,14 +5,14 @@
  *
  * 分栏和子组件外观由各自主体负责。
  */
-import { rules, token } from '@/style-system'
+import { baseSpace, rules, token } from '@/style-system'
 import type { StyleConfig } from '../../tools/styleConfig'
 import { componentName } from './Flow.prop'
 
 /** Flow 的应用配置契约；省略字段沿用各 Token 自有默认。 */
 export interface FlowStyleConfig {
-  /** 子项间距，接受 CSS gap 值。 */
-  $gap?: string
+  /** 默认或 auto 沿用组件间距；compact 紧密关联内容，其他 CSS 值仅作逃生舱。 */
+  $gap?: 'auto' | 'compact' | (string & {})
   /** 原生列、行间隙分隔线，默认不绘制。 */
   $columnRule?: string
   $rowRule?: string
@@ -35,9 +35,11 @@ export interface FlowStyleConfig {
 /** 实例只提交差异，默认横排和自然宽度仍由各 Token 唯一拥有。 */
 export const flowStyleConfig = {
   /**
-   * 设置当前实例子项之间的间距。
+   * 常规由组件默认决定间距；紧密内容使用共享空间材料。
    */
-  $gap: value => flowGap.set(value),
+  $gap: value => {
+    if (value !== 'auto') flowGap.set(value === 'compact' ? baseSpace : value)
+  },
   /**
    * 设置列间隙分隔线。
    */

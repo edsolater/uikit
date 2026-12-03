@@ -6,15 +6,16 @@
  * 差异只作用当前根，不改动承载的内部布局或其他实例。
  */
 import { componentName } from './MessageBoard.prop'
-import { rules, stateCondition, token } from '@/style-system'
+import { baseBorderWidth, rules, stateCondition, token } from '@/style-system'
+import { joinTokens } from '@/style-system/pieces/token-factory/list'
 import { boardBorder } from '../Board/Board.style'
 
 const border = token(boardBorder, {
   name: 'message-board-border',
   state: [
-    [stateCondition('&[data-tone="error"]'), '1px solid #dc2626'],
-    [stateCondition('&[data-tone="success"]'), '1px solid #16a34a'],
-    [stateCondition('&[data-tone="warning"]'), '1px solid #d97706'],
+    [stateCondition('&[data-tone="error"]'), joinTokens([baseBorderWidth, 'solid', '#dc2626'], 'in-sequence')],
+    [stateCondition('&[data-tone="success"]'), joinTokens([baseBorderWidth, 'solid', '#16a34a'], 'in-sequence')],
+    [stateCondition('&[data-tone="warning"]'), joinTokens([baseBorderWidth, 'solid', '#d97706'], 'in-sequence')],
   ],
 })
 

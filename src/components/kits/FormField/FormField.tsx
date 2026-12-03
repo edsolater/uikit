@@ -64,7 +64,7 @@ export const FormField: KitComponent<{
     const id = createFormFieldId(props, crypto.randomUUID())
     return (
       <FormFieldIdContext value={id}>
-        <Flow shadowProps={props} class={name} $col>
+        <Flow shadowProps={props} class={name} $col $gap="compact">
           {props.children}
         </Flow>
       </FormFieldIdContext>

@@ -19,6 +19,10 @@ import { clickable } from '../../plugins/kits/clickable/clickable'
 import { cssRoot } from '@/style-system'
 import { DirectionSwitchingExample } from './examples/direction-switching'
 import { Flow } from './Flow'
+import { flowGap } from './Flow.style'
+import { FormField } from '../FormField/FormField'
+import { Label } from '../Label/Label'
+import { Input } from '../Input/Input'
 import type { FlowController, FlowProps } from './Flow.prop'
 import { MessageBoard } from '../MessageBoard/MessageBoard'
 import { Link } from '../Link/Link'
@@ -31,6 +35,47 @@ afterEach(() => {
   dispose?.()
   host?.remove()
   style?.remove()
+})
+
+test('紧密字段由组件决定，间距切回自动或清空时恢复当前共享默认且不污染邻项', async () => {
+  style = document.head.appendChild(document.createElement('style'))
+  style.id = 'css-root'
+  cssRoot.mount()
+  host = document.body.appendChild(document.createElement('main'))
+  const gap = createState<string | undefined>('23px')
+  const original = flowGap.default
+  dispose = render(() => <>
+    <Flow $col $gap={gap}><span>第一项</span><span>第二项</span></Flow>
+    <Flow $col><span>邻项一</span><span>邻项二</span></Flow>
+    <FormField id="semantic-field"><Label>字段</Label><Input /></FormField>
+  </>, host)
+  const [first, neighbor, field] = [...host.children] as HTMLElement[]
+  const defaultGap = getComputedStyle(neighbor).gap
+  const fieldGap = getComputedStyle(field).gap
+  try {
+    expect(getComputedStyle(first).gap).toBe('23px')
+    expect(parseFloat(fieldGap)).toBeLessThan(parseFloat(defaultGap))
+    gap.set('compact')
+    await expect.poll(() => getComputedStyle(first).gap).toBe(fieldGap)
+    expect(getComputedStyle(neighbor).gap).toBe(defaultGap)
+    gap.set('auto')
+    await expect.poll(() => getComputedStyle(first).gap).toBe(defaultGap)
+    expect(first.style.getPropertyValue(cssTokenName(flowGap))).toBe('')
+    flowGap.default = '2rem'
+    cssRoot.mount()
+    await expect.poll(() => getComputedStyle(first).gap).toBe(getComputedStyle(neighbor).gap)
+    expect(parseFloat(getComputedStyle(first).gap)).toBeGreaterThan(parseFloat(defaultGap))
+    expect(getComputedStyle(field).gap).toBe(fieldGap)
+    gap.set('compact')
+    await expect.poll(() => getComputedStyle(first).gap).toBe(fieldGap)
+    gap.set(undefined)
+    await expect.poll(() => getComputedStyle(first).gap).toBe(getComputedStyle(neighbor).gap)
+    expect(first.style.getPropertyValue(cssTokenName(flowGap))).toBe('')
+    await userEvent.click(field.querySelector('label')!)
+    expect(document.activeElement).toBe(field.querySelector('input'))
+  } finally {
+    flowGap.default = original
+  }
 })
 
 /**

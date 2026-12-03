@@ -12,7 +12,7 @@ import { Article } from '../Article/Article'
 import { Heading } from '../Heading/Heading'
 import { MessageBoard } from '../MessageBoard/MessageBoard'
 import { createState, render } from '@/foundation'
-import { cssRoot } from '@/style-system'
+import { baseBorderWidth, cssRoot } from '@/style-system'
 import { componentBoundaries } from '@/components/tools/ComponentIdentityMarker/ComponentIdentityMarker'
 import '@/css/uikit-root.css'
 
@@ -164,10 +164,12 @@ test('两种方言保持单节点同材质，反馈语气更新不污染旁边�
   const host = document.body.appendChild(document.createElement('div'))
   const style = document.head.appendChild(document.createElement('style'))
   style.id = 'css-root'
+  const previousBorderWidth = baseBorderWidth.default
+  baseBorderWidth.default = '3px'
   cssRoot.mount()
   const variant = createState<'soft' | 'solid' | undefined>(undefined)
   const size = createState<'small' | 'large'>('small')
-  const tone = createState<'info' | 'error' | 'success'>('info')
+  const tone = createState<'info' | 'error' | 'success' | 'warning' | undefined>('info')
   const before = componentBoundaries.size
   const dispose = render(
     () => (
@@ -220,18 +222,36 @@ test('两种方言保持单节点同材质，反馈语气更新不污染旁边�
       .not.toBe(originalShadow)
     expect(getComputedStyle(card).padding).toBe(getComputedStyle(board).padding)
     const border = getComputedStyle(card).borderTopColor
+    const messageBorder = getComputedStyle(message).borderTopColor
+    expect(getComputedStyle(message).borderTopWidth).toBe('3px')
+    expect(message.getAttribute('role')).toBe('status')
     tone.set('error')
     await expect
       .poll(() => getComputedStyle(message).borderTopColor)
       .toBe('rgb(220, 38, 38)')
     expect(message.getAttribute('role')).toBe('alert')
+    expect(getComputedStyle(message).borderTopWidth).toBe('3px')
+    expect(getComputedStyle(message).borderTopStyle).toBe('solid')
     expect(getComputedStyle(card).borderTopColor).toBe(border)
     tone.set('success')
     await expect
       .poll(() => getComputedStyle(message).borderTopColor)
       .toBe('rgb(22, 163, 74)')
     expect(message.getAttribute('role')).toBe('status')
+    expect(getComputedStyle(message).borderTopWidth).toBe('3px')
+    tone.set('warning')
+    await expect.poll(() => getComputedStyle(message).borderTopColor).toBe('rgb(217, 119, 6)')
+    expect(message.getAttribute('role')).toBe('status')
+    expect(getComputedStyle(message).borderTopWidth).toBe('3px')
+    expect(getComputedStyle(message).borderTopStyle).toBe('solid')
+    tone.set(undefined)
+    await expect.poll(() => getComputedStyle(message).borderTopColor).toBe(messageBorder)
+    expect(getComputedStyle(message).borderTopWidth).toBe('3px')
+    expect(message.getAttribute('role')).toBe('status')
+    expect(getComputedStyle(card).borderTopColor).toBe(border)
+    expect(getComputedStyle(card).borderTopWidth).toBe('3px')
   } finally {
+    baseBorderWidth.default = previousBorderWidth
     dispose()
     host.remove()
     style.remove()

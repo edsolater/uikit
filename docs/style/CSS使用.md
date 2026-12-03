@@ -35,11 +35,11 @@ export function App() {
 | 想调整什么 | 使用入口 | 例子 |
 | --- | --- | --- |
 | 组件的语义与状态 | 该组件的公开 Props | `<Button outlined danger>删除</Button>` |
-| 布局、宽度或间距 | 组件公开的 `$` 配置 | `<Flow $col $gap="1rem">`、`<Grid $columns={3}>` |
+| 布局、宽度或间距 | 组件默认及必要的语义配置 | `<Flow $col>`、`<Flow $gap="compact">`、`<Grid $columns={3}>` |
 | 整组来源或实例覆盖 | `$styleConfig` | `<Flow $styleConfig={{ $gap: gapSource }}>` |
 | 自有内容的样式与主题材料 | Style System 规则和 Token | 给项目自己的内容 class 登记规则，并引用公开主题颜色 |
 
-日常布局优先依靠组件的默认效果和公开配置。应用的全局背景归应用入口；组合已有组件时，由子组件继续拥有自己的样式。更多字段与优先级见 [样式配置](../guide/组件Props与Controller状态.md#样式配置与原生样式)。
+日常布局优先依靠组件的默认效果，由业务组织信息。例如 FormField 自行承担字段内部的紧密排列，不要求使用方逐层设置间距。Flow 的 `compact` 表达紧密关联，`auto` 或清空配置恢复组件默认；原始 CSS gap 字符串仅作为特殊需求的逃生舱。应用的全局背景归应用入口；组合已有组件时，由子组件继续拥有自己的样式。更多字段与优先级见 [样式配置](../guide/组件Props与Controller状态.md#样式配置与原生样式)。
 
 ## 控制明暗主题
 

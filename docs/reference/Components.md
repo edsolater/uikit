@@ -9,7 +9,7 @@
 | 接入根上下文、基础样式与默认主题 | `UIKitRoot` 包裹业务内容，使用 Block 承载 | [应用根示例](../../src/components/kits/UIKitRoot/examples/root-boundary.tsx)、[应用样式与主题](../style/CSS使用.md#通过-uikitroot-接入) |
 | 带标题、副标题、动作和正文的页面 | `Page` 接收 `title`、`subtitle`、`actions` 及正文 | [页面组合](../../src/components/kits/Page/examples/page-composition.tsx) |
 | 建立承载子结构的真实边界 | `Block` 用 `as` 选择原生语义，支持 `label` 和 `if`，并裁切触及块首尾的子项外边距 | [Block 规格](../../src/components/kits/Block/SPEC.md)、[具名编辑区域](../../src/components/kits/Block/examples/named-region.tsx) |
-| 一维排列或二维网格 | `Flow` 用 `$row`／`$col` 选择方向，`Grid` 用 `$columns` 定义列结构。两者均可设置 `$gap`、`$rowRule` 和 `$columnRule` | [方向切换](../../src/components/kits/Flow/examples/direction-switching.tsx)、[等宽与自适应分栏](../../src/components/kits/Grid/examples/column-layout.tsx) |
+| 一维排列或二维网格 | `Flow` 用 `$row`／`$col` 选择方向，`Grid` 用 `$columns` 定义列结构。优先使用默认间距；Flow 的紧密内容可用 `$gap="compact"`，`auto` 恢复默认，具体 CSS 值仅作逃生舱。两者均提供间隙线配置 | [方向切换](../../src/components/kits/Flow/examples/direction-switching.tsx)、[等宽与自适应分栏](../../src/components/kits/Grid/examples/column-layout.tsx) |
 | 承载信息或一份独立正文 | `Card` 承载一个信息体，`Board` 是承载底层，`Article` 表达独立正文 | [语义组件](../guide/语义组件.md)、[正文边界](../../src/components/kits/Article/examples/content-boundary.tsx) |
 | 标题、说明与文字 | 一个内容块最多拥有一个 `Heading`，独立子块有自己的标题归属。`Title` 提取正文标题。两者都可传 `description` 取得所属 `Description`，`Text` 负责纯文字 | [标题与说明](../../src/components/kits/Heading/examples/heading-levels.tsx)、[文字来源](../../src/components/kits/Text/examples/text-sources.tsx) |
 | 同一正文中的显式断点 | `Divider` 标记确需表达的内容断点 | [场景转场](../../src/components/kits/Divider/examples/scene-transition.tsx) |

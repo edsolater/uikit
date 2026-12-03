@@ -6,16 +6,13 @@ import {
   stateCondition,
   baseSpace,
   baseRadius,
-  baseBorderWidth,
   textSize,
   fontWeight,
   contentColorTheme,
   surfaceColorTheme,
-  boundaryColorTheme,
   accentColorTheme,
   brandColorTheme,
   canvasColorTheme,
-  badColorTheme,
   multiply,
   colorMix,
   boundary,
@@ -42,33 +39,10 @@ const shellPadding = token(
     ],
   },
 )
-const rowDirection = token('row', {
-  name: 'example-setting-direction',
-  state: [[narrow, 'column']],
-})
-const rowAlignment = token('center', {
-  name: 'example-setting-alignment',
-  state: [[narrow, 'flex-start']],
-})
-const rowGap = token(multiply(baseSpace, 2), {
-  name: 'example-setting-gap',
-  state: [[narrow, baseSpace]],
-})
 const buttonGap = token(() => baseSpace, {
   name: 'example-button-gap',
   state: [[narrow, multiply(baseSpace, 0.5)]],
 })
-const rowBorder = token(
-  joinTokens([
-    baseBorderWidth,
-    'solid',
-    colorMix([boundaryColorTheme, 0.2], 'transparent'),
-  ], 'in-sequence'),
-  {
-    name: 'example-setting-border',
-    state: [[stateCondition('&:first-child'), 0]],
-  },
-)
 const shellAccent = colorMix([accentColorTheme, 0.2], 'transparent')
 const shellBrand = colorMix([brandColorTheme, 0.14], 'transparent')
 const shellCanvas = colorMix([canvasColorTheme, 0.9], [accentColorTheme, 0.1])
@@ -126,36 +100,6 @@ rules('.button-example-head, .button-example-label', {
   'font-weight': semibold,
 })
 rules('.button-size-stack, .input-row', { display: 'grid', gap: baseSpace })
-rules('.setting-list', { display: 'grid' })
-rules('.setting-row', {
-  'min-block-size': '64px',
-  'display': 'flex',
-  'align-items': rowAlignment,
-  'flex-direction': rowDirection,
-  'justify-content': 'space-between',
-  'gap': rowGap,
-  'padding': joinTokens([multiply(baseSpace, 1.5), 0], 'in-sequence'),
-  'border-block-start': rowBorder,
-})
-rules('.setting-copy, .field-copy', {
-  'min-inline-size': 0,
-  'display': 'grid',
-  'gap': multiply(baseSpace, 0.25),
-})
-rules('.setting-copy strong, .field-copy label', {
-  'color': contentColorTheme,
-  'font-weight': semibold,
-})
-rules('.setting-copy span, .field-copy span', {
-  'color': muted,
-  'font-size': smallText,
-})
-rules('.field-row', {
-  'display': 'grid',
-  'align-items': 'stretch',
-  'grid-template-columns': '1fr',
-})
-rules('.field-error', { 'color': badColorTheme, 'font-size': smallText })
 rules('.example-stack', { display: 'grid', gap: multiply(baseSpace, 1.5) })
 rules('.example-detail, .example-missing', {
   'inline-size': 'min(100%, 1120px)',
