@@ -55,6 +55,8 @@ Enter、默认的失焦以及拖动松手都会尝试提交。提交调用原生
 
 ## 外观与结构查看
 
+原生 editor 通过 typeable 组合的 focusable 提供真实焦点轮廓，不再清除这项默认外观。根边框颜色和调值填充仍表达 NumberInput 自己的状态，不额外创建第二份焦点状态或私有光环。
+
 `size` 为 `standard`、`compact` 或 `fluid`，分别使用标准宽度、紧凑宽度或已分配的宽度。颜色、边界、圆角与间距由 UIKit 主题和 NumberInput 的公开样式 Token 提供。结构查看标记整个 NumberInput，开启时数字和光标暂时透明，实际值、身份和布局保留。
 
 运行 `bun run dev` 后打开 `/examples/number-input`，可体验普通小数、负数框内拖动和自定义校验。

@@ -40,6 +40,7 @@ import { Card, Flow } from '@/components'
 import { AppearanceAndSizeExample } from '@/components/kits/Card/examples/appearance-and-size'
 import { ContentBoundaryExample } from '@/components/kits/Article/examples/content-boundary'
 import { RootBoundaryExample } from '@/components/kits/UIKitRoot/examples/root-boundary'
+import { FocusFeedbackExample } from '@/components/plugins/kits/focusable/examples/focus-feedback'
 import { SceneTransitionExample } from '@/components/kits/Divider/examples/scene-transition'
 import { MarkdownExamples } from '@/components/kits/Markdown/examples/showcase'
 import { BasicUsageExample } from '@/components/kits/Input/examples/basic-usage'
@@ -82,6 +83,14 @@ const exampleCategories = {
 
 /** 目录和截图共用的真实示例登记，图片只展示同一条目的内容。 */
 export const exampleEntries: ExampleEntry[] = [
+  {
+    id: 'focusable',
+    title: 'Focusable',
+    category: exampleCategories.plugin,
+    summary: '导航焦点轮廓、$headless 与后代焦点范围。',
+    thumbnail: new URL('../thumbnails/focusable.webp', import.meta.url).href,
+    content: FocusFeedbackExample,
+  },
   {
     id: 'uikit-root',
     level: 0.5,

@@ -21,6 +21,7 @@ import { Block } from '../Block/Block'
 import { Text } from '../Text/Text'
 import { createPopoverPlugins } from '../../plugins/kits/Popover/popover'
 import { tooltip } from '../../plugins/kits/tooltip/tooltip'
+import { focusable } from '../../plugins/kits/focusable/focusable'
 import { createFormFieldId, useFormFieldId } from '../FormField/FormField'
 import './SelectInput.style'
 
@@ -85,12 +86,13 @@ export const SelectInput: KitComponent<{
       props.onSelect(option)
       popoverController.hidePopover()
     }
+    const { plugin: letFocusable } = focusable({ includeChildren: true })
     return (
       <>
         <Piv
           class={name}
           shadowProps={props}
-          is={popoverPlugins.trigger}
+          is={[popoverPlugins.trigger, letFocusable]}
           on={{
             click: () => {
               inputElement.focus()

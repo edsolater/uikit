@@ -119,6 +119,9 @@ test('选择器内容填满触发区，候选宽度跟随各自锚点并受视�
       expect(input.right).toBeLessThanOrEqual(arrow.left)
       expect(trigger.right - arrow.right).toBeLessThan(30)
       await userEvent.click(inputs[i]!)
+      expect(getComputedStyle(triggers[i]!).outlineStyle).toBe('solid')
+      expect(getComputedStyle(triggers[i]!).outlineOffset).toBe('2px')
+      expect(getComputedStyle(triggers[i]!).boxShadow).toBe('none')
       await expect.poll(() => popups[i]!.matches(':popover-open')).toBe(true)
       /** 当前浮层。 */
       const popup = popups[i]!.getBoundingClientRect()

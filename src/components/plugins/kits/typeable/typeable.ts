@@ -14,6 +14,8 @@ export interface TypeableSample<Element extends TypeableElement, EventType exten
 
 /** 文本传输与按键事件回调，不定义值同步、格式化或提交规则。 */
 export interface TypeableOptions<Element extends TypeableElement> {
+  /** 构建时固定；只控制 typeable 自己选择的外观。 */
+  $headless?: boolean
   onInput?: (text: string, sample: TypeableSample<Element>) => void
   onKeyDown?: (sample: TypeableSample<Element, KeyboardEvent>) => void
   onFocus?: (sample: TypeableSample<Element, FocusEvent>) => void
@@ -40,9 +42,14 @@ export function typeable<Element extends TypeableElement = HTMLInputElement>(opt
     pluginCore({ pluginOptions, addProps }) {
       const element = createState<TypeableElement | undefined>(undefined, { ownedWrite: true }) as State<Element | undefined>
       const { plugin: letFocusable, controller } = focusable({
+        $headless: true,
         onFocus: ({ element, event }) => pluginOptions.onFocus?.({ element: element as Element, event }),
         onBlur: ({ element, event }) => pluginOptions.onBlur?.({ element: element as Element, event }),
       })
+      // 内部只提供焦点行为；原生编辑节点由 typeable 自己选择共享外观。
+      if (!pluginOptions.$headless) {
+        addProps({ htmlProps: { 'data-focusable-appearance': 'self' } })
+      }
       addProps({
         is: letFocusable,
         domRef: node => {

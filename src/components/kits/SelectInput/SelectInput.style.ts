@@ -21,7 +21,6 @@ import {
   stateCondition,
   token,
 } from '@/style-system'
-import { joinTokens } from '@/style-system/pieces/token-factory/list'
 
 // 输入框及焦点反馈
 const selectInputAddress = ['@layer uikit', `.${componentName}`]
@@ -33,17 +32,6 @@ const selectInputBorderColor = selectInputToken(
   colorMix([contentColorTheme, 0.18], 'transparent'),
   { state: { focusWithin: brandColorTheme } },
 )
-const selectInputShadow = selectInputToken('none', {
-  state: {
-    focusWithin: joinTokens([
-      0,
-      0,
-      0,
-      '0.2em',
-      colorMix([brandColorTheme, 0.25], 'transparent'),
-    ], 'in-sequence'),
-  },
-})
 rules(selectInputAddress, {
   'display': 'flex',
   'align-items': 'center',
@@ -55,7 +43,6 @@ rules(selectInputAddress, {
   'border-radius': multiply(baseRadius, 2),
   'border': '1px solid',
   'border-color': selectInputBorderColor,
-  'box-shadow': selectInputShadow,
   'background-color': colorMix([contentColorTheme, 0.03], surfaceColorTheme),
 })
 // 输入文字与已选标签

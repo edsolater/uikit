@@ -4,7 +4,7 @@ Plugin 为已有节点声明交互、结构或样式能力。定义入口、公�
 
 `dragAndDrop` 的拖动与接收角色按同次构建的身份协作。页面内拖放使用 Pointer Events，浏览器外部材料由 droppable 接收。拖放实现和示例归 `kits/dragAndDrop`。
 
-[focusable](kits/focusable/focusable.spec.md) 持有焦点状态与真实焦点任务；clickable 组合它感知后代焦点。[typeable](kits/typeable/typeable.spec.md) 组合焦点能力并持有原生输入节点，统一交付文本和类型化键盘事件。组件通过 `is` 组合这些原生交互能力，保留自己的格式化、校验和提交策略，避免在 JSX 内重复接线。
+[focusable](kits/focusable/focusable.spec.md) 持有焦点状态与真实焦点任务，共享导航提示由浏览器 `:focus-visible` 决定。[clickable](kits/clickable/clickable.spec.md) 和 [typeable](kits/typeable/typeable.spec.md) 固定以无外观方式组合内部焦点行为，再各自选择共享外观。三者各自拥有构建时普通布尔 `$headless` 开关，不接受动态来源，也不逐层透传。组件通过 `is` 组合这些能力，保留自己的格式化、校验、提交和外观差异，避免在 JSX 内重复接线。
 
 [dragGesture](kits/dragGesture/dragGesture.spec.md) 在节点上识别拖动手势，向调用方交付指针位移和起止事件。
 

@@ -142,6 +142,10 @@ Plugin 的控制对象、宿主节点资源和创建作用域各有自己的生�
 
 ## 内置能力
 
+focusable、clickable 和 typeable 各自提供 `$headless?: boolean`：缺省 false，构建时固定，不接受 Source 或 State。只要能力、由宿主自行绘制时，在最外层传 `$headless: true`，不会清除用户或浏览器原有轮廓。外层自己决定复用哪些内部外观，不向内层机械透传配置；clickable 和 typeable 都固定以无外观方式复用内部焦点行为，再自行选择共享焦点样式。
+
+`focusable()` 的导航轮廓由浏览器 `:focus-visible` 决定，不因鼠标点击按钮或卡片附带的 focus 就画圈。容器传 `includeChildren: true` 时，仍感知所有后代焦点，但只在自身或后代具有可见焦点时提示。鼠标文本编辑可能仍需要可见焦点，不按输入设备一刀切隐藏；组件自有编辑边框和状态保持不变。见 [焦点反馈示例](../../src/components/plugins/kits/focusable/examples/focus-feedback.tsx)。
+
 | 公开入口 | 适用职责 | 详细契约 |
 | --- | --- | --- |
 | `clickable`、`focusable`、`hoverable` | 点按与键盘激活、焦点、悬停 | [clickable](../../src/components/plugins/kits/clickable/clickable.spec.md)、[focusable](../../src/components/plugins/kits/focusable/focusable.spec.md)、[hoverable](../../src/components/plugins/kits/hoverable/hoverable.spec.md) |

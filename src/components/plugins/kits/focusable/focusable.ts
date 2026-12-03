@@ -4,6 +4,7 @@ import type { State } from '@/foundation'
 import { task, type Task } from '@edsolater/fnkit'
 import { createInactivePlugin } from '../../tools/createInactivePlugin'
 import { taskDOMReady } from '../../tools/taskDOMReady'
+import './focusable.style'
 
 /** 本次焦点变化的原生节点与事件。 */
 export interface FocusableSample {
@@ -13,6 +14,8 @@ export interface FocusableSample {
 
 /** 焦点状态及业务通知；不改变节点原有的键盘导航顺序。 */
 export interface FocusableOptions {
+  /** 构建时固定的外观开关；true 只提供能力，不贡献或清除宿主外观。 */
+  $headless?: boolean
   initialFocused?: boolean
   /** 同时感知后代焦点，供 clickable 等容器能力组合。 */
   includeChildren?: boolean
@@ -56,6 +59,13 @@ export const focusable = createInactivePlugin<FocusableOptions, FocusableControl
         ? { focusin: onFocus, focusout: onBlur }
         : { focus: onFocus, blur: onBlur },
     })
+    if (!options.$headless) {
+      addProps({
+        htmlProps: {
+          'data-focusable-appearance': options.includeChildren ? 'within' : 'self',
+        },
+      })
+    }
     return {
       focused,
       focus: task(({ el }) => {

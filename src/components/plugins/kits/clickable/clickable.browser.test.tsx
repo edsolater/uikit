@@ -2,6 +2,7 @@
 import { render } from '@solidjs/web'
 import { createRoot } from 'solid-js'
 import { afterEach, describe, expect, test, vi } from 'vitest'
+import { userEvent } from 'vitest/browser'
 import { createState, val } from '@/foundation'
 import { Card } from '@/components/kits/Card/Card'
 import { createInactivePlugin } from '@/components/plugins/tools/createInactivePlugin'
@@ -28,14 +29,14 @@ describe('clickable', () => {
     expect(() => dispose?.()).not.toThrow()
     dispose = undefined
   })
-  test('真实 DOM 事件更新对应 Controller，且支持三种调用模式', async () => {
+  test.each([false, true])('真实 DOM 事件、焦点任务与键盘点击保留，$headless：%s', async $headless => {
     let firstController!: ClickableController
     let secondController!: ClickableController
     const host = document.body.appendChild(document.createElement('div'))
 
     dispose = render(() => {
-      const firstResult = clickable()
-      const secondResult = clickable()
+      const firstResult = clickable({ $headless })
+      const secondResult = clickable({ $headless })
       firstController = firstResult.controller
       secondController = secondResult.controller
 
@@ -49,9 +50,9 @@ describe('clickable', () => {
             is={secondResult}
             htmlProps={{ 'data-testid': 'second', 'role': 'button' }}
           />
-          <Piv is={clickable()} htmlProps={{ 'data-testid': 'direct' }} />
+          <Piv is={clickable({ $headless })} htmlProps={{ 'data-testid': 'direct' }} />
           <Piv
-            is={clickable({ tabIndex: 2 })}
+            is={clickable({ $headless, tabIndex: 2 })}
             htmlProps={{ 'data-testid': 'configured' }}
           />
         </>
@@ -93,9 +94,8 @@ describe('clickable', () => {
 
     const onClick = vi.fn()
     first.addEventListener('click', onClick)
-    first.dispatchEvent(
-      new KeyboardEvent('keyup', { key: 'Enter', bubbles: true }),
-    )
+    await firstController.focus().result
+    await userEvent.keyboard('{Enter}')
     expect(onClick).toHaveBeenCalledOnce()
   })
 })

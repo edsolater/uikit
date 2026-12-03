@@ -2,7 +2,9 @@
 
 ## 目标
 
-`clickable` 为一个 Piv 提供 hover、focus、pressed 和键盘点击能力。它没有界面，只管理交互协议。
+`clickable` 为一个 Piv 提供 hover、focus、pressed 和键盘点击能力，不创建独立 DOM。它默认为自身或后代的可见焦点选择共享导航轮廓，普通鼠标 focus 不触发该轮廓；宿主组件仍拥有自己的外观差异。
+
+`$headless?: boolean` 只控制 clickable 自己的外观选择，缺省 false，构建时固定，不接受 Source 或 State。true 时不贡献外观，也不清除用户或浏览器样式。内部 focusable 固定 `$headless: true`，负责原有状态与任务；clickable 自己选择是否接入现有焦点样式，不向内层透传用户配置。
 
 ## 调用方式
 

@@ -23,6 +23,8 @@ export const clickFromKeyboard: EventCallback<'keyup'> = ({ event, element }) =>
 
 /** 点击能力的配置。 */
 export interface ClickableOptions {
+  /** 构建时固定；只控制 clickable 自己选择的外观。 */
+  $headless?: boolean
   componentName?: string
   tabIndex?: number
   initialHovered?: boolean
@@ -74,9 +76,14 @@ export const clickable = createInactivePlugin<
       initialHovered: options.initialHovered,
     })
     const { plugin: letFocusable, controller: focusControl } = focusable({
+      $headless: true,
       initialFocused: options.initialFocused,
       includeChildren: true,
     })
+    // 内部只提供焦点行为；clickable 自己选择覆盖后代的共享外观。
+    if (!options.$headless) {
+      addProps({ htmlProps: { 'data-focusable-appearance': 'within' } })
+    }
     const [pressed, pressControl] = createToggle(
       options.initialPressed ?? false,
     )

@@ -1,7 +1,7 @@
 /** 在固定样式宿主中渲染各个 Example 并生成缩略图。 */
 import { page, userEvent } from 'vitest/browser'
 import { type Component, render } from '@/foundation'
-import { afterEach, test } from 'vitest'
+import { afterEach, expect, test } from 'vitest'
 import '../pages/ExampleDashboard.style'
 import { exampleEntries } from '../pages/ExampleDashboard'
 import './ExampleThumbnailCapture.style'
@@ -54,6 +54,12 @@ afterEach(() => {
 for (const entry of exampleEntries) {
   test(`生成 ${entry.title} 缩略图`, () =>
     captureThumbnail(entry.id, entry.content, async () => {
+      if (entry.id === 'focusable') {
+        await userEvent.tab()
+        const target = document.querySelector('.focusable-example-target')!
+        expect(document.activeElement).toBe(target)
+        expect(target.matches(':focus-visible')).toBe(true)
+      }
       if (entry.id === 'popover') {
         await userEvent.click(
           document.querySelector<HTMLButtonElement>('.popover-row button')!,
