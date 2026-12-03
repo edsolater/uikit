@@ -4,9 +4,9 @@ KitContext 在组件树中建立具名祖先链，供后代读取共享数据。
 
 ## Kit 自动提供的实例上下文
 
-每个 Kit 自动提供 `context.controller`，与通过 `ref` 或通用函数式 `children` 取得的是同一个对象。`useKitContext(Component)` 按组件定义查找最近的祖先实例，`useController(Component)` 读取该上下文的 `controller`。没有匹配的祖先时两者返回 `undefined`。独立 Kit 同样提供实例上下文，UIKitRoot 为其子树开启独立的查找范围。
+每个 Kit 自动提供 `context.controller`，与通过 `ref` 或通用函数式 `children` 取得的是同一个对象。`useKitContext()` 读取当前可见的最近 Kit 实例上下文，传入组件定义时沿祖先链找最近的匹配。`useController()` 和 `useController(Component)` 读取对应上下文的 `controller`。没有匹配实例时返回 `undefined`。需要组件特有的成员或字段类型时，传入组件定义。独立 Kit 同样提供实例上下文，UIKitRoot 为其子树开启独立的查找范围。
 
-手工 `<KitContext>` 提供的 `payloads` 继续由无参、按名称或按属性的入口访问，其具名节点和原生缺根协议见下文。
+手工 `<KitContext>` 提供的 `payloads` 通过名称或属性查询，其具名节点和原生缺根协议见下文。
 
 ## 根与普通节点
 
@@ -32,7 +32,6 @@ useKitContext 从当前可见节点向上查询，返回第一个匹配节点的
 
 | 调用                            | 匹配条件                      |
 | ------------------------------- | ----------------------------- |
-| `useKitContext()`               | 最近的普通节点                |
 | `useKitContext({ target })`     | name 与 target 相等           |
 | `useKitContext({ payloadKey })` | payloadKey 存在于 payloads 中 |
 
@@ -100,10 +99,9 @@ function Title(props: { text: State<string> }) {
 
 Effect 直接订阅 text 这一来源，在动作阶段调用父级能力；每轮新动作执行前清理上一轮；Title 卸载时执行本轮清理。
 
-组件与能力的关系决定查询方式。已知要操作 Card 时按 target 查找；只要求某种能力时按 payloadKey 查找；明确使用最近节点时不传 query：
+组件与能力的关系决定查询方式。已知要操作某个具名提供者时按 `target` 查找。只要求某种共享能力时按 `payloadKey` 查找。
 
 ```ts
-const nearest = useKitContext() // 最近节点的全部 payloads。
 const card = useKitContext<CardPayloads>({ target: 'Card' })
 const titleOwner = useKitContext<CardPayloads>({ payloadKey: 'setTitle' })
 ```

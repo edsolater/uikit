@@ -188,4 +188,4 @@ createRenderEffect(count, value => {
 
 ## Context
 
-Foundation 直接导出 Solid 2 的 createContext、useContext 与 Context 类型。Context 自身是 JSX 提供组件，用 `<Context value={value}>` 包围子树；读取最近提供者，离开该子树恢复外层上下文。没有提供者时使用显式默认值，没有可用默认值则抛错；无 owner 的读取同样抛错，不静默返回默认值。KitContextRoot 是无默认值的原生 Context，直接保存节点。UIKitRoot 每个实例提供自己的独立根节点（isRoot: true），根无父级、业务名称或 payload；普通 KitContext 节点在初始化时连接父级。祖先查询遇根结束，未命中返回 undefined，缺少根提供者则由原生抛错。
+Foundation 直接导出 Solid 2 的 createContext、useContext 与 Context 类型。Context 自身是 JSX 提供组件，用 `<Context value={value}>` 包围子树；读取最近提供者，离开该子树恢复外层上下文。没有提供者时使用显式默认值，没有可用默认值则抛错；无 owner 的读取同样抛错，不静默返回默认值。KitContextRoot 是无默认值的原生 Context，直接保存节点。UIKitRoot 每个实例提供自己的独立根节点（isRoot: true），根无父级、业务名称或 payload；手工 KitContext 节点在初始化时连接父级。按名称或属性查询手工数据时，遇根结束，未命中返回 undefined，缺少手工根提供者则由原生抛错。无参的 Kit 实例查询使用自动提供的实例上下文。

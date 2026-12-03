@@ -7,6 +7,7 @@
  */
 import type { AnyRecord } from '@edsolater/fnkit'
 import { createComponent, createContext, useContext, type JSX } from '@/foundation'
+import type { KitController } from '../tools/kit'
 
 /** 手工共享数据的上下文节点。应用根只划定查找边界。 */
 export type KitContextNode =
@@ -28,6 +29,9 @@ type ComponentIdentity = (...args: never[]) => unknown
 type KitDefinition = ComponentIdentity & {
   controllers: ReadonlyArray<unknown>
 }
+
+/** 未指定组件定义时只知道实例提供字段访问入口，具体字段由组件定义确定。 */
+type UnspecifiedKitController = KitController<{ props: object; propDefinition: {} }>
 
 /** Kit 按组件定义提供的实例能力。 */
 export interface KitInstanceContext<Controller> {
@@ -90,21 +94,27 @@ export const KitContext = (props: {
 }
 
 /**
+ * 读取当前可见范围内最近的 Kit 实例上下文，未找到时返回 undefined。
+ * 需要具体组件的 Controller 类型时，传入组件定义。
+ */
+export function useKitContext(): KitInstanceContext<UnspecifiedKitController> | undefined
+/**
  * 在当前可见范围内按组件定义读取最近的实例上下文，未找到时返回 undefined。
  */
 export function useKitContext<Component extends KitDefinition>(
   component: Component,
 ): KitInstanceContext<Component['controllers'][number]> | undefined
 /**
- * 读取最近匹配的手工 `payloads`。省略条件时取最近提供者，未找到时返回 undefined。
+ * 按名称或属性读取最近匹配的手工 `payloads`，未找到时返回 undefined。
  * 手工查询需要 `KitContextRoot`。
  */
 export function useKitContext<Payloads = AnyRecord>(
-  query?: { target: string } | { payloadKey: string },
+  query: { target: string } | { payloadKey: string },
 ): Payloads | undefined
 export function useKitContext(
   query?: KitDefinition | { target: string } | { payloadKey: string },
 ): unknown {
+  if (query === undefined) return useContext(KitInstanceScope) ?? undefined
   if (typeof query === 'function') {
     for (let node = useContext(KitInstanceScope); node; node = node.parent) {
       if (node.component === query) return node
@@ -113,12 +123,7 @@ export function useKitContext(
   }
   let node = useContext(KitContextRoot)
   while (!node.isRoot) {
-    if (
-      !query ||
-      ('target' in query
-        ? node.name === query.target
-        : query.payloadKey in node.payloads)
-    ) {
+    if ('target' in query ? node.name === query.target : query.payloadKey in node.payloads) {
       return node.payloads
     }
     node = node.parent
@@ -126,11 +131,17 @@ export function useKitContext(
 }
 
 /**
+ * 读取最近的 Kit 实例的 Controller，未找到时返回 undefined。
+ * 需要组件特有的成员或字段类型时，传入组件定义。
+ */
+export function useController(): UnspecifiedKitController | undefined
+/**
  * 读取当前可见范围内最近的同定义实例的 Controller，未找到时返回 undefined。
  * 返回对象与该实例的 ref 和通用函数式子内容取得的是同一个对象。
  */
 export function useController<Component extends KitDefinition>(
   component: Component,
-): Component['controllers'][number] | undefined {
-  return useKitContext(component)?.controller
+): Component['controllers'][number] | undefined
+export function useController(component?: KitDefinition): unknown {
+  return (component === undefined ? useKitContext() : useKitContext(component))?.controller
 }

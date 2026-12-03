@@ -26,7 +26,7 @@ flowchart LR
   Descendant[后代组件] -->|useController 按组件定义查找| Context
 ```
 
-Kit 自动提供 `context.controller`。需要整个实例上下文时，可调用 `useKitContext(Component)`；只需要 Controller 时，用 `useController(Component)`。手工 `KitContext` 的 `payloads` 继续承载自定义共享数据。组件自行声明的内容工厂沿用本身的参数，例如 Loop 的回调接收条目。
+Kit 自动提供 `context.controller`。从后代调用 `useKitContext()` 或 `useController()`，直接取得最近的上级 Kit 的上下文或 Controller。传入组件定义时，沿上级链找最近的匹配实例，并取得该组件的具体类型。手工 `KitContext` 的 `payloads` 可按名称或属性查询。组件自行声明的内容工厂沿用本身的参数，例如 Loop 的回调接收条目。
 
 只取得或转交 Controller 时，字段控制保持未启用。调用 `controller.props(key)` 才取得对应字段的控制视图，其写权限由原有字段协议决定。已经挂载的组件也通过同一字段来源响应之后的首次写入。这里的实例上下文供后代查询，`kit()` 传给核心渲染函数的 `KitComponentContext` 则继续服务组件自身的定义与渲染。
 

@@ -448,4 +448,4 @@ function App() {
 }
 ```
 
-普通 KitContext 初始化时连接当前父级并提供具名节点。useKitContext 读取最近或指定祖先的数据，遇根停止，未命中返回 undefined；未提供应用根时沿用原生 Context 错误，不自动创建根。
+手工 KitContext 初始化时连接当前父级并提供具名节点。使用 `useKitContext({ target })` 或 `useKitContext({ payloadKey })` 读取数据。查找遇根停止，未命中返回 `undefined`。缺少手工根时沿用原生 Context 错误。无参 `useKitContext()` 则读取当前可见的最近 Kit 实例上下文，无需手工根。

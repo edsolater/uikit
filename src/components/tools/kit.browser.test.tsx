@@ -130,12 +130,15 @@ test('普通后代按定义读取最近祖先，手工 payload 与应用根各�
     if (props.isolated) {
       expect(useController(First)).toBeUndefined()
       expect(useController(UIKitRoot)).toBeDefined()
+      expect(useController()).toBe(useController(UIKitRoot))
     } else {
       found.push(useController(First))
       expect(useController(Second)).toBeDefined()
+      expect(useController()).toBe(useController(Second))
+      expect(useKitContext()).toBe(useKitContext(Second))
+      expect(useController()).not.toBe(useController(First))
       expect(useController(Card)).toBeDefined()
       expect(useKitContext({ target: 'SameName' })).toBe(manual)
-      expect(useKitContext()).toBe(manual)
     }
     return null
   }

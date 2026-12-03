@@ -7,6 +7,7 @@ import { useContext } from '@/foundation'
 import {
   KitContext,
   KitContextRoot,
+  useController,
   useKitContext,
   type KitContextNode,
 } from './kitContext'
@@ -30,7 +31,9 @@ test('App 提供的节点就是根，后代可读取最近上下文及指定祖�
     )
   }
   function Consumer() {
-    expect(useKitContext()).toBe(inner)
+    expect(useKitContext()).toBeUndefined()
+    expect(useController()).toBeUndefined()
+    expect(useKitContext({ target: 'Inner' })).toBe(inner)
     expect(useKitContext({ target: 'Outer' })).toBe(outer)
     expect(useKitContext({ payloadKey: 'title' })).toBe(outer)
     expect(useKitContext({ target: 'Missing' })).toBeUndefined()
@@ -82,7 +85,9 @@ test('独立 App 根不共享节点，缺少提供者按原生契约报错', () 
     expect(roots[0]).not.toBe(roots[1])
     createRoot(dispose => {
       try {
-        expect(() => useKitContext()).toThrow()
+        expect(useKitContext()).toBeUndefined()
+        expect(useController()).toBeUndefined()
+        expect(() => useKitContext({ target: 'Missing' })).toThrow()
       } finally {
         dispose()
       }
