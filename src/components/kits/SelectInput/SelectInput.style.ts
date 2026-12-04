@@ -118,7 +118,6 @@ rules(selectInputOptionAddress, {
   'background': selectInputOptionBackground,
   'color': contentColorTheme,
   'text-align': 'left',
-  'line-height': 1.4,
   'cursor': 'pointer',
 })
 rules(['@layer uikit', '.SelectInput-message'], { padding: '0.4em 0.75em' })

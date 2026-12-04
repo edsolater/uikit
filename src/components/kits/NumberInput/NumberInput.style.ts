@@ -105,7 +105,6 @@ rules(editorAddress, {
   width: '100%',
   'field-sizing': 'fixed',
   appearance: 'auto',
-  'font-size': '1rem',
   color: numberInputContentColor,
   'caret-color': numberInputCaretColor,
   background: 'transparent',

@@ -48,6 +48,7 @@ test('无手工宿主即可接入，根外观不越界，卸载保留文档级�
   const outside = host.appendChild(document.createElement('input'))
   const baseline = [readAppearance(document.documentElement), readAppearance(document.body), readAppearance(outside)]
   const target = host.appendChild(document.createElement('div'))
+  target.style.lineHeight = '27px'
   dispose = render(
     () => (
       <UIKitRoot label="预览主题">
@@ -64,7 +65,7 @@ test('无手工宿主即可接入，根外观不越界，卸载保留文档级�
   expect(target.firstElementChild).toBe(root)
   expect(parseFloat(getComputedStyle(root).minBlockSize)).toBe(window.innerHeight)
   expect(getComputedStyle(root).fontFamily).toContain('system-ui')
-  expect(getComputedStyle(root).lineHeight).toBe(`${parseFloat(getComputedStyle(root).fontSize) * 1.5}px`)
+  expect(getComputedStyle(root).lineHeight).toBe(getComputedStyle(target).lineHeight)
   expect(getComputedStyle(root.querySelector('span')!).fontFamily).toBe(getComputedStyle(root).fontFamily)
   expect(getComputedStyle(root).colorScheme).toBe('light')
   expect(getComputedStyle(root).transitionDuration).toBe('0s')

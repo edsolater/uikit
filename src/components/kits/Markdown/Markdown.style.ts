@@ -18,8 +18,6 @@ rules('.Markdown-paragraph', {
 })
 rules('.Markdown-heading', {
   'margin-block': markdownBlockSpace,
-  'line-height': 1.1,
-  'text-box': 'trim-both cap alphabetic',
   'text-wrap': 'balance',
   'overflow-wrap': 'break-word',
 })

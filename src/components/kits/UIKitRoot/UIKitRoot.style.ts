@@ -14,7 +14,6 @@ rules(['@layer uikit', '.UIKitRoot'], {
   'color': contentColorTheme,
   'background-color': canvasColorTheme,
   'font-family': 'system-ui, sans-serif',
-  'line-height': 1.5,
   'font-synthesis': 'none',
   'text-rendering': 'optimizeLegibility',
   '-webkit-font-smoothing': 'antialiased',

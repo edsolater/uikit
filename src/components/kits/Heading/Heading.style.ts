@@ -6,7 +6,7 @@
  * 让标题与说明保持为一个内容单元。
  */
 import { componentName } from './Heading.prop'
-import { rules, token, stateCondition } from '@/style-system'
+import { rules, token, stateCondition, shrinkableText, shrinkableTextMinWidth } from '@/style-system'
 
 /** 板块标题层级对应的整体字号。 */
 export const headingTextSize = token('2em', {
@@ -21,15 +21,16 @@ export const headingTextSize = token('2em', {
 rules('.HeadingRegion', {
   'font-size': headingTextSize,
   'margin-trim': 'block',
+  'min-width': shrinkableTextMinWidth,
 })
-rules(`.${componentName}`, {
-  'font-size': 'inherit',
-  'line-height': 1.1,
-  'text-wrap': 'balance',
-  'overflow-wrap': 'break-word',
-  'text-box': 'trim-both cap alphabetic',
-  'visibility': token('inherit', {
-    name: 'heading-visibility',
-    state: [[stateCondition('body:has(.StructureViewOverlay:popover-open) &'), 'hidden']],
-  }),
-})
+rules(`.${componentName}`, [
+  shrinkableText,
+  {
+    'font-size': 'inherit',
+    'line-height': 'normal',
+    'visibility': token('inherit', {
+      name: 'heading-visibility',
+      state: [[stateCondition('body:has(.StructureViewOverlay:popover-open) &'), 'hidden']],
+    }),
+  },
+])
