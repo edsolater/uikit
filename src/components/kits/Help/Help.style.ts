@@ -6,7 +6,8 @@
  * 使辅助说明入口可以在字段与其他内容旁直接识别，提示正文由浮层设施呈现。
  */
 import { componentName } from './Help.prop'
-import { rules, token } from '@/style-system'
+import { accentColorTheme, rules } from '@/style-system'
+import { focusOffset, focusOutline } from '@/style-system/pieces/tokens/focus'
 
 rules(`.${componentName}`, {
   'display': 'inline-grid',
@@ -21,12 +22,6 @@ rules(`.${componentName}`, {
   'color': 'inherit',
   'font': '11px system-ui',
   'cursor': 'help',
-  'outline': token('none', {
-    name: 'help-outline',
-    state: { focus: '2px solid #93c5fd' },
-  }),
-  'outline-offset': token('0', {
-    name: 'help-outline-offset',
-    state: { focus: '2px' },
-  }),
+  'outline': focusOutline(accentColorTheme),
+  'outline-offset': focusOffset,
 })
