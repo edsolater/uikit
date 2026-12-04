@@ -8,7 +8,7 @@ UIKitRoot 是标准应用的统一接入组件，组合独立根上下文、样�
 
 ```mermaid
 flowchart TD
-    Root[UIKitRoot：根上下文与样式接入] --> Block[Block：真实承载边界]
+    Root[UIKitRoot：根上下文与样式接入] --> RootNode[Piv：真实应用根]
     Root --> RootStyle[UIKitRoot.style.ts：根尺寸与默认主题]
     Root --> AppCSS[uikit-root.css：层顺序与 Reset 汇总]
     AppCSS --> Reset[reset.css：浏览器重置]

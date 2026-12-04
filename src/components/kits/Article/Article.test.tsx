@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { render } from '@solidjs/web'
-import { afterEach, describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test, vi } from 'vitest'
 import { Card } from '../Card/Card'
 import { Article } from './Article'
 
@@ -14,10 +14,11 @@ afterEach(() => {
 })
 
 describe('Article', () => {
-  test('默认直接输出原生 article', () => {
+  test('在同一个原生 article 根承接语义和内容排版', () => {
     const host = document.body.appendChild(document.createElement('div'))
+    const receive = vi.fn()
     dispose = render(
-      () => <Article htmlProps={{ 'data-testid': 'article' }}>正文</Article>,
+      () => <Article ref={receive} htmlProps={{ 'data-testid': 'article' }}>正文</Article>,
       host,
     )
 
@@ -25,8 +26,12 @@ describe('Article', () => {
       '[data-testid="article"]',
     )!
     expect(article.tagName).toBe('ARTICLE')
+    expect(article.classList.contains('Article')).toBe(true)
+    expect(article.classList.contains('Content')).toBe(true)
     expect(article.textContent).toBe('正文')
     expect(host.children).toHaveLength(1)
+    expect(receive).toHaveBeenCalledOnce()
+    expect(receive.mock.lastCall?.[0]).toBe(Article.controllers[0])
   })
 
   test('Card 在外承载 Article，保留各自容器与语义边界', () => {

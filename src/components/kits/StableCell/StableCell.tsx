@@ -7,7 +7,6 @@
  */
 import { createEffect, createState, onCleanup, state, untrack, val } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
-import { Block } from '../Block/Block'
 import { kit, type KitComponent } from '../../tools/kit'
 import {
   componentName,
@@ -82,7 +81,7 @@ export const StableCell: KitComponent<{ props: StableCellProps; controller: Stab
       if (!sharedMemory) memory.dispose()
     })
     return (
-      <Block
+      <Piv
         shadowProps={$placeholderSizeStyle ? [props, $placeholderSizeStyle] : props}
         class={name}
         domRef={element => {
@@ -98,7 +97,7 @@ export const StableCell: KitComponent<{ props: StableCellProps; controller: Stab
         >
           {props.children}
         </Piv>
-      </Block>
+      </Piv>
     )
   },
 )

@@ -9,7 +9,7 @@ import { expect, test } from 'vitest'
 import { Board } from './Board'
 import { Card } from '../Card/Card'
 import { Article } from '../Article/Article'
-import { Heading } from '../Heading/Heading'
+import { Content } from '../Content/Content'
 import { MessageBoard } from '../MessageBoard/MessageBoard'
 import { createState, render } from '@/foundation'
 import { baseBorderWidth, cssRoot } from '@/style-system'
@@ -41,118 +41,38 @@ test('Board 使用系统材料并响应根主题', () => {
   }
 })
 
-test('Article、Card 和 Board 共享 Block 裁切，裸标签和 Board 网格保持各自布局', () => {
+test('Card 与 Board 拥有承载样式，文章只在自身节点裁边', () => {
   const host = document.body.appendChild(document.createElement('div'))
   const style = document.head.appendChild(document.createElement('style'))
   style.id = 'css-root'
   cssRoot.mount()
-  const children = () => (
-    <>
-      <Heading level={2}>首标题</Heading>
-      <p>中间正文</p>
-      <Heading level={2}>末标题</Heading>
-    </>
-  )
   const dispose = render(
     () => (
       <>
-        <Article style={{ display: 'flow-root' }}>{children()}</Article>
-        <Card>{children()}</Card>
-        <Card>
-          <Article>{children()}</Article>
-        </Card>
-        <Board as="section">{children()}</Board>
-        <article style={{ display: 'flow-root' }}>{children()}</article>
-        <section style={{ display: 'flow-root' }}>{children()}</section>
-        <div style={{ display: 'flow-root' }}>{children()}</div>
+        <Card><Article>独立正文</Article></Card>
+        <Board as="section"><Content>相关说明</Content></Board>
+        <article>原生文章</article>
       </>
     ),
     host,
   )
   try {
-    expect([...host.children].map(element => element.tagName)).toEqual([
-      'ARTICLE',
-      'DIV',
-      'DIV',
-      'SECTION',
-      'ARTICLE',
-      'SECTION',
-      'DIV',
-    ])
-    const nestedCard = host.children[2]!
-    const nestedArticle = nestedCard.firstElementChild!
-    expect(nestedArticle.classList.contains('Card')).toBe(false)
-    expect(nestedCard.classList.contains('Card')).toBe(true)
-    expect(getComputedStyle(nestedArticle).padding).toBe('0px')
-    expect(getComputedStyle(nestedArticle).backgroundColor).toBe(
-      'rgba(0, 0, 0, 0)',
-    )
-    expect(getComputedStyle(nestedArticle).borderTopWidth).toBe('0px')
-    expect(getComputedStyle(nestedArticle).boxShadow).toBe('none')
-    expect(getComputedStyle(nestedCard).padding).toBe(
-      getComputedStyle(host.children[1]!).padding,
-    )
-    for (const container of [
-      host.children[0],
-      host.children[1],
-      nestedArticle,
-    ] as HTMLElement[]) {
-      const first = container.firstElementChild!,
-        last = container.lastElementChild!
-      const content = first.nextElementSibling!
-      const computed = getComputedStyle(container),
-        rect = container.getBoundingClientRect()
-      const innerTop =
-        rect.top +
-        parseFloat(computed.paddingTop) +
-        parseFloat(computed.borderTopWidth)
-      const innerBottom =
-        rect.bottom -
-        parseFloat(computed.paddingBottom) -
-        parseFloat(computed.borderBottomWidth)
-      expect(getComputedStyle(container).getPropertyValue('margin-trim')).toBe(
-        'block',
-      )
-      expect(
-        first.getBoundingClientRect().top - innerTop,
-        `${container.tagName}.${container.className}首边界`,
-      ).toBeCloseTo(0, 2)
-      expect(
-        innerBottom - last.getBoundingClientRect().bottom,
-        `${container.tagName}.${container.className}末边界`,
-      ).toBeCloseTo(0, 2)
-      const firstBottomMargin = parseFloat(
-        getComputedStyle(first).marginBlockEnd,
-      )
-      const lastTopMargin = parseFloat(getComputedStyle(last).marginBlockStart)
-      expect(firstBottomMargin).toBeGreaterThan(0)
-      expect(lastTopMargin).toBeGreaterThan(0)
-      expect(
-        content.getBoundingClientRect().top -
-          first.getBoundingClientRect().bottom,
-      ).toBeGreaterThanOrEqual(firstBottomMargin)
-      expect(
-        last.getBoundingClientRect().top -
-          content.getBoundingClientRect().bottom,
-      ).toBeGreaterThanOrEqual(lastTopMargin)
-    }
-    const board = host.children[3]!
+    const [card, board, plainArticle] = host.children
+    const article = card.firstElementChild!
+    const content = board.firstElementChild!
+    expect(article.matches('article.Article.Content')).toBe(true)
+    expect(content.matches('div.Content')).toBe(true)
+    expect(getComputedStyle(article).getPropertyValue('margin-trim')).toBe('block')
+    expect(getComputedStyle(content).getPropertyValue('margin-trim')).toBe('block')
+    expect(getComputedStyle(card).getPropertyValue('margin-trim')).toBe('none')
+    expect(getComputedStyle(board).getPropertyValue('margin-trim')).toBe('none')
+    expect(getComputedStyle(plainArticle).getPropertyValue('margin-trim')).toBe('none')
     expect(getComputedStyle(board).display).toBe('grid')
-    expect(getComputedStyle(board).getPropertyValue('margin-trim')).toBe('block')
     expect(parseFloat(getComputedStyle(board).gap)).toBeGreaterThan(0)
-    for (const plain of [...host.children].slice(4)) {
-      expect(getComputedStyle(plain).getPropertyValue('margin-trim')).toBe(
-        'none',
-      )
-      expect(
-        plain.firstElementChild!.getBoundingClientRect().top -
-          plain.getBoundingClientRect().top,
-      ).toBeGreaterThan(0)
-      expect(
-        plain.getBoundingClientRect().bottom -
-          plain.lastElementChild!.getBoundingClientRect().bottom,
-      ).toBeGreaterThan(0)
-    }
+    expect(getComputedStyle(article).padding).toBe('0px')
+    expect(getComputedStyle(article).backgroundColor).toBe('rgba(0, 0, 0, 0)')
+    expect(getComputedStyle(article).borderTopWidth).toBe('0px')
+    expect(getComputedStyle(article).boxShadow).toBe('none')
   } finally {
     dispose()
     host.remove()
@@ -192,9 +112,9 @@ test('两种方言保持单节点同材质，反馈语气更新不污染旁边�
     const identitiesFor = (root: HTMLElement) => boundaries
       .filter(boundary => boundary.start.nextElementSibling === root)
       .map(boundary => boundary.componentName)
-    expect(identitiesFor(board)).toEqual(['Board', 'Block'])
-    expect(identitiesFor(card)).toEqual(['Card', 'Block'])
-    expect(identitiesFor(message)).toEqual(['MessageBoard', 'Board', 'Block'])
+    expect(identitiesFor(board)).toEqual(['Board'])
+    expect(identitiesFor(card)).toEqual(['Card'])
+    expect(identitiesFor(message)).toEqual(['MessageBoard', 'Board'])
     for (const property of [
       'background-color',
       'padding',

@@ -5,7 +5,7 @@
  *
  * 条目身份由列表维护，具体内容与行为由调用方决定。
  */
-import { Block } from '../Block/Block'
+import { Piv } from '../../Piv/Piv'
 import { kit, type KitComponent } from '../../tools/kit'
 import { mapArray, createEffect, createState } from '@/foundation'
 
@@ -54,12 +54,12 @@ const loopComponent: KitComponent<{
     })
 
     return (
-      <Block shadowProps={props} class={name} domRef={element => {
+      <Piv shadowProps={props} class={name} domRef={element => {
         container.set(element)
         return () => container.set(undefined)
       }}>
         {mapped()}
-      </Block>
+      </Piv>
     )
   },
 )

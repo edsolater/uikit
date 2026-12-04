@@ -47,7 +47,7 @@ function App() {
 render(() => <UIKitRoot><App /></UIKitRoot>, document.getElementById('app')!)
 ```
 
-使用 `UIKitRoot` 统一接入根上下文、基础 CSS 和默认主题，无需在 HTML 准备样式节点或手动挂载。它提供真实 Block 根，业务 App 继续组合页面内容。样式宿主由 CSSRoot 持有至文档结束，多个 Root 共用，卸载某个 Root 不删除共享样式。点击按钮后，`Text` 会显示新的计数。
+使用 `UIKitRoot` 统一接入根上下文、基础 CSS 和默认主题，无需在 HTML 准备样式节点或手动挂载。它提供应用根节点，业务 App 继续组合页面内容。样式宿主由 CSSRoot 持有至文档结束，多个 Root 共用，卸载某个 Root 不删除共享样式。点击按钮后，`Text` 会显示新的计数。
 
 ## 按任务阅读
 

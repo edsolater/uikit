@@ -102,13 +102,13 @@ Piv 将字段匹配、原始参与者选择和完成值累加作为一份 `pivPr
 
 业务核心提供自身能力后，kit 组合通用 `.props(key)`、登记并交付 Controller；没有业务成员时无需公开空对象。Button 状态解析器直接连接输入来源，Input 有效性能力沿原规则产生最终 invalid 状态。Button、Board、Card 通过 variantGroups 复用候选声明，由 kit 统一连接缺省分组与候选省略。
 
-Board、Card、Loop、Table 保留泛型调用与精确实例 ref；异构 `.controllers` 集合中的实例用 `props(key)` 查询共同安全字段，原生 Tag 相关输入、列表 each、表格行列和单元格配置留给精确 ref。Loop.children 是只由 Props 提供的条目工厂。Field 使用 Kit 的通用函数式子内容。Card 复用 Board 的字段与承载渲染行为，两者各有 Marker 和实例集合；Article 固定 article 语义根，与 Card 组合时保留各自实例，见[组件嵌套](docs/guide/组件嵌套.md)。
+Board、Card、Loop、Table 保留泛型调用与精确实例 ref；异构 `.controllers` 集合中的实例用 `props(key)` 查询共同安全字段，原生 Tag 相关输入、列表 each、表格行列和单元格配置留给精确 ref。Loop.children 是只由 Props 提供的条目工厂。Field 使用 Kit 的通用函数式子内容。Card 复用 Board 的字段与承载渲染行为，两者各有 Marker 和实例集合。Content 与 Card 组合时也各自保留实例，见[组件嵌套](docs/guide/组件嵌套.md)。
 
 ### 根声明、样式与组件身份
 
 kit 的透明 ComponentIdentityMarker 建立身份与用途边界，`Piv/elementDeclarations.ts` 承接同根组合的实例样式与原生属性声明。组件把公共节点输入沿 shadowProps 交给真实根。Piv/Dode 消费后在子内容边界终止传递。Piv、Dode、ComponentIdentityMarker、StructureViewOverlay 与定位开关属于基础设施。
 
-承载子结构的组件在模板根组合 [Block](src/components/kits/Block/SPEC.md)。Article 选择原生 article 根，Flow 和 Grid 继续拥有各自的布局。Block 处理共用的首尾外边距，与定义它的业务组件均有透明 Marker，实际元素只由 Piv/Dode 创建一次。通过 Flow 或 Board 已取得承载根的组件沿该组合到达 Block。叶子保留自己的语义节点和私有呈现。
+Kit 根据用途选择自己的语义根，或通过已有的承载组件取得真实根。Piv/Dode 创建元素，Kit 提供组件的透明 Marker。普通内容流由 [Content](src/components/kits/Content/SPEC.md) 维护同级内容留白和四周裁切。Flow 和 Grid 用各自的根 ID 限定直系子项的外边距清零规则，并由 `gap` 排列子项。
 
 StyleConfig 独立声明配置值域，解释函数仅接受该契约校验。KitComponent 的公开调用类型复用该契约中的 `$direction` 等同名样式属性；Table 的泛型入口复用相同类型规则，组件内部 Props、字段协议与 Controller 不新增别名字段。
 
@@ -160,7 +160,7 @@ src/components/kits/UIKitRoot/UIKitRoot.tsx
     -> src/css/reset.css
 ```
 
-组件和插件样式由各自通过 Style System 登记。UIKitRoot 通过 Kit 和 Block 提供真实应用根，根尺寸和主题由自身 `.style.ts` 拥有；组件聚合入口不安装裸控件皮肤。Pieces 只提供复用材料。`src/css/uikit-root.css` 只汇总基础 CSS，由 UIKitRoot 静态引用。
+组件和插件样式由各自通过 Style System 登记。UIKitRoot 通过 Kit 和 Piv 提供真实应用根，根尺寸和主题由自身 `.style.ts` 拥有；组件聚合入口不安装裸控件皮肤。Pieces 只提供复用材料。`src/css/uikit-root.css` 只汇总基础 CSS，由 UIKitRoot 静态引用。
 
 ## Example 浏览
 

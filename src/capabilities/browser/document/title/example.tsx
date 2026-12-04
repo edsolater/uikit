@@ -2,7 +2,7 @@
  * useDocumentTitle 的本地 Example。
  * 它只服务本地 HTML 验证，不参与 hooks 正式导出。
  */
-import { Button, Card, Article } from '@/components'
+import { Button, Card, Content } from '@/components'
 import { source, createState, val } from '@/foundation'
 import { useDocumentTitle } from './hook'
 
@@ -15,7 +15,7 @@ export function UseDocumentTitleExample() {
 
   return (
     <Card class="example-card">
-      <Article>
+      <Content>
         <div class="example-card-head">
           <span>Hook</span>
           <h2>useDocumentTitle</h2>
@@ -32,7 +32,7 @@ export function UseDocumentTitleExample() {
             Switch title
           </Button>
         </div>
-      </Article>
+      </Content>
     </Card>
   )
 }

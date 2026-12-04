@@ -11,15 +11,8 @@ import { rules, token } from '@/style-system'
 export const titleTextSize = token('1.25em', { name: 'title-text-size' })
 /** 正文标题文字的强调程度。 */
 export const titleFontWeight = token(600, { name: 'title-font-weight' })
-/** 标题单元之前的外部留白。 */
-export const titleSpaceBefore = token('0px', { name: 'title-space-before' })
-/** 标题单元之后的外部留白。 */
-export const titleSpaceAfter = token('0px', { name: 'title-space-after' })
-
 rules('.Title', {
   'font-size': titleTextSize,
   'font-weight': titleFontWeight,
-  'margin-block-start': titleSpaceBefore,
-  'margin-block-end': titleSpaceAfter,
   'margin-trim': 'block',
 })

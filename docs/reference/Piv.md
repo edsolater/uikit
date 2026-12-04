@@ -27,17 +27,17 @@
 | `domRef` | `domRef={element => { ... }}` | 初始节点字段绑定后交付真实元素。可返回清理函数，换接、清空或实例退出时调用。节点交付时不一定已连到文档 |
 | 组件的 `ref` | `<Button ref={receiveButton} />` | 交付组件 Controller。Piv 的 DOM 引用使用 `domRef`，组件引用的用法见 [Props 与 Controller](../guide/组件Props与Controller状态.md#正常使用与特殊干预) |
 
-以下例子用 [Block](../../src/components/kits/Block/SPEC.md) 承载查询区。Block 沿用 Piv 的通用字段，区内的原生按钮直接用 Piv 声明事件与节点引用。通常的业务按钮可以直接使用 Button。
+以下例子用 Piv 声明查询区的原生语义、关联 ID 和存在条件。区内的原生按钮直接用 Piv 声明事件与节点引用。通常的业务按钮可以直接使用 Button。
 
 ```tsx
-import { Block, Piv, createDomRef, createState, type Source } from '@edsolater/uikit'
+import { Piv, createDomRef, createState, type Source } from '@edsolater/uikit'
 
 export function TrackingPanel(props: { canRead: Source<boolean> }) {
   const count = createState(0)
   const [refresh, receiveRefresh] = createDomRef<HTMLButtonElement>()
 
   return (
-    <Block as="section" id="tracking" label="订单查询" if={props.canRead}>
+    <Piv as="section" id="tracking" label="订单查询" if={props.canRead}>
       <Piv
         as="button"
         htmlProps={{ type: 'button', 'aria-controls': 'refresh-count' }}
@@ -52,7 +52,7 @@ export function TrackingPanel(props: { canRead: Source<boolean> }) {
       <Piv as="button" htmlProps={{ type: 'button' }} on={{ click: () => refresh.focus?.() }}>
         聚焦查询按钮
       </Piv>
-    </Block>
+    </Piv>
   )
 }
 ```

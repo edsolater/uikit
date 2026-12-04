@@ -37,6 +37,47 @@ afterEach(() => {
   style?.remove()
 })
 
+test('Flow 与 Grid 清零直系子项的外边距，由 gap 决定子项距离', () => {
+  style = document.head.appendChild(document.createElement('style'))
+  style.id = 'css-root'
+  cssRoot.mount()
+  host = document.body.appendChild(document.createElement('main'))
+  host.appendChild(document.createElement('style')).textContent = `
+    .layout-item { margin-block: 3px; margin-inline: 5px }
+  `
+  const target = host.appendChild(document.createElement('div'))
+  dispose = render(() => (
+    <>
+      <div id="root">
+        <Flow id="custom-flow" $col $gap="13px">
+          <div class="layout-item"><div class="layout-item">内容内部</div></div>
+          <div class="layout-item">另一项</div>
+        </Flow>
+      </div>
+      <Grid id="custom-grid" $gap="19px">
+        <div class="layout-item"><div class="layout-item">内容内部</div></div>
+        <div class="layout-item">另一项</div>
+      </Grid>
+      <div class="layout-item">独立内容</div>
+    </>
+  ), target)
+
+  const flow = target.querySelector('#custom-flow')!
+  const grid = target.querySelector('#custom-grid')!
+  for (const [layout, gap] of [[flow, 13], [grid, 19]] as const) {
+    const [first, second] = layout.children
+    for (const item of [first!, second!]) {
+      const computed = getComputedStyle(item)
+      expect(computed.marginBlock).toBe('0px')
+      expect(computed.marginInline).toBe('0px')
+    }
+    expect(getComputedStyle(first!.firstElementChild!).marginBlock).toBe('3px')
+    expect(getComputedStyle(first!.firstElementChild!).marginInline).toBe('5px')
+    expect(second!.getBoundingClientRect().top - first!.getBoundingClientRect().bottom).toBeCloseTo(gap)
+  }
+  expect(getComputedStyle(target.lastElementChild!).marginBlock).toBe('3px')
+})
+
 test('紧密字段由组件决定，间距切回自动或清空时恢复当前共享默认且不污染邻项', async () => {
   style = document.head.appendChild(document.createElement('style'))
   style.id = 'css-root'
@@ -239,7 +280,7 @@ test('快捷Source和显式顺序持续更新，Controller替换或清空保持�
   expect(getComputedStyle(root).flexDirection).toBe('column')
   expect(getComputedStyle(child).flexDirection).toBe('row')
   expect([...componentBoundaries].slice(boundaries).map(boundary => boundary.componentName))
-    .toEqual(['Flow', 'Block', 'Flow', 'Block'])
+    .toEqual(['Flow', 'Flow'])
   column.set(false)
   await expect.poll(() => getComputedStyle(root).flexDirection).toBe('row')
   column.set(true)

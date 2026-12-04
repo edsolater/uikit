@@ -4,7 +4,7 @@
  */
 import { Input } from '../Input'
 import { Card } from '../../Card/Card'
-import { Article } from '../../Article/Article'
+import { Content } from '../../Content/Content'
 import { Flow } from '../../Flow/Flow'
 import { Field } from '../../Field/Field'
 import { Text } from '../../Text/Text'
@@ -15,7 +15,7 @@ export function BasicUsageExample() {
   return (
     <ComponentIdentityMarker componentName="InputBasicUsageExample" componentDescription="比较普通与错误输入字段">
       <Card class="example-card">
-        <Article>
+        <Content>
           <div class="example-card-head">
             <span>Component</span>
             <h2>Input</h2>
@@ -43,7 +43,7 @@ export function BasicUsageExample() {
               <Text id="invalid-input-error" class="input-example-error" $small>请输入合法值。</Text>
             </Field>
           </Flow>
-        </Article>
+        </Content>
       </Card>
     </ComponentIdentityMarker>
   )

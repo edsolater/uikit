@@ -7,7 +7,7 @@ import type { ButtonController } from '../Button.prop'
 import { createRef } from '@/capabilities/createRef'
 import { createDomRef } from '@/capabilities/createDomRef'
 import { Card } from '../../Card/Card'
-import { Article } from '../../Article/Article'
+import { Content } from '../../Content/Content'
 import { ComponentIdentityMarkerStructureViewTrigger } from '../../../tools/ComponentIdentityMarker/ComponentIdentityMarkerStructureViewTrigger'
 import { Text } from '../../Text/Text'
 import { Heading } from '../../Heading/Heading'
@@ -23,7 +23,7 @@ export function AppearanceAndStateExample() {
   return (
     <>
       <Card class="example-card">
-        <Article label="按钮外观与状态示例">
+        <Content label="按钮外观与状态示例">
           <div class="example-card-head">
             <Text label="类别">Component</Text>
             <Heading level={2} label="标题">
@@ -240,7 +240,7 @@ export function AppearanceAndStateExample() {
               <Button xlarge plain>XLarge</Button>
             </div>
           </div>
-        </Article>
+        </Content>
       </Card>
       <ComponentIdentityMarkerStructureViewTrigger />
     </>

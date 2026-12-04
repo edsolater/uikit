@@ -8,7 +8,6 @@
 import { IdGenerator, isBoolean } from '@edsolater/fnkit'
 import { check, For, Show, source, state, val, type JSX } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
-import { Block } from '../Block/Block'
 import { kit, type KitComponent } from '../../tools/kit'
 import {
   componentName,
@@ -54,7 +53,7 @@ const databaseComponent: KitComponent<{
 
     return (
       <Show when={props.columns.length}>
-        <Block
+        <Piv
           shadowProps={props}
           class={name}
           style={{ '--database-columns': tracks }}
@@ -97,7 +96,7 @@ const databaseComponent: KitComponent<{
               </Piv>
             )}
           </For>
-        </Block>
+        </Piv>
       </Show>
     )
   },

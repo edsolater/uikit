@@ -15,6 +15,8 @@ test('候选列表、说明与分页的滚轮不带动页面，选项保留可�
   const outside = host.appendChild(document.createElement('div'))
   outside.style.cssText = 'width:200px;height:40px'
   const target = host.appendChild(document.createElement('div'))
+  // 固定选择器，让滚轮能够命中候选区域，并单独观察页面是否被带动。
+  target.style.cssText = 'position:fixed;inset-block-start:48px;inset-inline:0'
   const style = document.head.appendChild(document.createElement('style'))
   style.id = 'css-root'
   cssRoot.mount()
@@ -30,31 +32,40 @@ test('候选列表、说明与分页的滚轮不带动页面，选项保留可�
     onSelect={() => {}}
   />, target)
   try {
-    window.scrollTo(0, 0)
-    // 先确认这份文档可被真实滚轮滚动，避免不可滚页面造成假通过。
-    await userEvent.wheel(outside, { delta: { y: 300 } })
-    await expect.poll(() => window.scrollY).toBeGreaterThan(0)
-    window.scrollTo(0, 0)
-    await userEvent.click(target.querySelector<HTMLInputElement>('.SelectInput-input')!)
+    const nextScrollEnd = () => new Promise<void>(resolve => {
+      document.addEventListener('scrollend', () => resolve(), { once: true })
+    })
+    if (window.scrollY !== 0) {
+      const reset = nextScrollEnd()
+      window.scrollTo({ top: 0, left: 0, behavior: 'instant' })
+      await reset
+    }
+    await userEvent.click(page.getByRole('combobox'))
     const popup = target.querySelector<HTMLElement>('.SelectInput-options')!
+    await expect.poll(() => popup.matches(':popover-open')).toBe(true)
+    // 用候选区外的真实滚轮确认页面可以滚动，再把滚动结果作为基线。
+    const scrolled = nextScrollEnd()
+    await userEvent.wheel(outside, { delta: { y: 300 } })
+    await scrolled
+    const pageScroll = window.scrollY
+    expect(pageScroll).toBeGreaterThan(0)
     const list = target.querySelector<HTMLElement>('.SelectInput-list')!
     const message = target.querySelector<HTMLElement>('.SelectInput-message')!
     const pagination = target.querySelector<HTMLElement>('[aria-label="候选分页"]')!
     const lastOption = list.querySelector<HTMLElement>('.SelectInput-option:last-child')!
-    await expect.poll(() => popup.matches(':popover-open')).toBe(true)
     await expect.poll(() => list.scrollHeight > list.clientHeight).toBe(true)
     list.scrollTop = list.scrollHeight
     await userEvent.wheel(lastOption, { delta: { y: 300 } })
     // 真实滚轮由浏览器合成线程处理；等待其完成，不能在默认滚动前就断言位置。
     await new Promise(resolve => setTimeout(resolve, 250))
-    expect(window.scrollY).toBe(0)
+    expect(window.scrollY).toBe(pageScroll)
     expect(list.scrollTop + list.clientHeight).toBeGreaterThanOrEqual(list.scrollHeight - 1)
     expect(getComputedStyle(lastOption).cursor).toBe('pointer')
     for (const region of [message, pagination]) {
       expect(list.contains(region)).toBe(false)
       await userEvent.wheel(region, { delta: { y: 300 } })
       await new Promise(resolve => setTimeout(resolve, 250))
-      expect(window.scrollY).toBe(0)
+      expect(window.scrollY).toBe(pageScroll)
     }
   } finally {
     dispose()

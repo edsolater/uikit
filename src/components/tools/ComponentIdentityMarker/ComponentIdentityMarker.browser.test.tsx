@@ -622,8 +622,8 @@ describe('组件结构查看', () => {
     expect(firstRoot.querySelectorAll('.label')).toHaveLength(1)
     expect(secondRoot.querySelectorAll('.label')).toHaveLength(0)
     const sharedLabels = [...shared.querySelectorAll('.label')].map(label => label.textContent)
-    expect(sharedLabels).toHaveLength(3)
-    expect(sharedLabels).toEqual(expect.arrayContaining(['汇总阅读信息', '组织独立信息', '承载子结构']))
+    expect(sharedLabels).toHaveLength(2)
+    expect(sharedLabels).toEqual(expect.arrayContaining(['汇总阅读信息', '组织独立信息']))
     for (const frame of frames) {
       const mask = getComputedStyle(frame, '::before')
       expect(getComputedStyle(frame).isolation).toBe('isolate')

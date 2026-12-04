@@ -348,7 +348,7 @@ test('美元样式与对象配置共用真实Flow效果，显式配置优先且�
     for (const root of host.querySelectorAll('.Flow')) {
       expect(flowBoundaries.filter(boundary => boundary.start.nextElementSibling === root)
         .map(boundary => boundary.componentName))
-        .toEqual(['Flow', 'Block'])
+        .toEqual(['Flow'])
     }
 
     gap.set('20px')

@@ -2,7 +2,7 @@
 import { createState, val } from '@/foundation'
 import { Piv } from '@/components/Piv/Piv'
 import { Card } from '@/components/kits/Card/Card'
-import { Article } from '@/components/kits/Article/Article'
+import { Content } from '@/components/kits/Content/Content'
 import './grouped-drag-and-drop.style'
 import { dragAndDrop } from '@/components/plugins/kits/dragAndDrop/dragAndDrop'
 
@@ -53,7 +53,7 @@ export function GroupedDragAndDropExample() {
 
   return (
     <Card class="example-card">
-      <Article>
+      <Content>
         <div class="example-card-head">
           <span>Plugin</span>
           <h2>Drag and Drop 分组</h2>
@@ -66,7 +66,7 @@ export function GroupedDragAndDropExample() {
           {renderGroup('A', groupA)}
           {renderGroup('B', groupB)}
         </div>
-      </Article>
+      </Content>
     </Card>
   )
 }

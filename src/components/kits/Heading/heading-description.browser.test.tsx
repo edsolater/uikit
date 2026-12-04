@@ -8,17 +8,14 @@
 import { expect, expectTypeOf, test } from 'vitest'
 import { createState, flush, render } from '@/foundation'
 import { cssRoot } from '@/style-system'
-import { cssTokenName } from '@/style-system/token/css'
 import type { PivProps } from '../../Piv/Piv'
 import type { JSXable } from '../../tools/toJSX'
 import { Heading } from './Heading'
-import { headingSpaceAfter } from './Heading.style'
 import type { HeadingProps } from './Heading.prop'
 import { Title } from '../Title/Title'
-import { titleSpaceAfter } from '../Title/Title.style'
 import type { TitleProps } from '../Title/Title.prop'
 import { Text } from '../Text/Text'
-import { Block } from '../Block/Block'
+import { Content } from '../Content/Content'
 import { Flow } from '../Flow/Flow'
 import '@/css/uikit-root.css'
 
@@ -185,17 +182,17 @@ test('区域裁剪外边距时，标题与说明仍保有内部间距', () => {
   /** 当前组件渲染。 */
   const dispose = render(
     () => (
-      <Block label="测试区域">
+      <Content label="测试区域">
         <Heading level={2} description={description}>
           标题
         </Heading>
-      </Block>
+      </Content>
     ),
     host,
   )
   try {
     /** 外层具名区域。 */
-    const block = host.querySelector<HTMLElement>('.Block')!
+    const block = host.querySelector<HTMLElement>('.Content')!
     /** 区域中的板块标题单元。 */
     const region = host.querySelector<HTMLElement>('.HeadingRegion')!
     /** 实际标题节点。 */
@@ -264,12 +261,12 @@ test('普通区域与顺序布局按各自边界保留组后留白', () => {
   const dispose = render(
     () => (
       <>
-        <Block label="普通区域">
+        <Content label="普通区域">
           <Heading level={4} description={description} style={{ 'font-size': '40px' }}>
             标题
           </Heading>
           <p>普通正文</p>
-        </Block>
+        </Content>
         <Flow $col $gap="0">
           <Heading level={4} description="说明">
             标题
@@ -284,7 +281,7 @@ test('普通区域与顺序布局按各自边界保留组后留白', () => {
   )
   try {
     /** 普通区域内的标题和正文。 */
-    const block = host.querySelector<HTMLElement>('.Block')!
+    const block = host.querySelector<HTMLElement>('.Content')!
     const heading = block.querySelector<HTMLElement>('.Heading')!
     const detail = block.querySelector<HTMLElement>('.Description')!
     const body = block.querySelector<HTMLElement>('p')!
@@ -296,17 +293,14 @@ test('普通区域与顺序布局按各自边界保留组后留白', () => {
     const lightColor = getComputedStyle(detail).color
     root.setAttribute('data-theme', 'dark')
     expect(getComputedStyle(detail).color).not.toBe(lightColor)
-    region.style.setProperty(cssTokenName(headingSpaceAfter), '20px')
-    expect(body.getBoundingClientRect().top - detail.getBoundingClientRect().bottom).toBeCloseTo(20, 1)
-    expect(detail.getBoundingClientRect().top - heading.getBoundingClientRect().bottom).toBeCloseTo(4, 1)
     description.set(undefined)
     flush()
-    expect(body.getBoundingClientRect().top - heading.getBoundingClientRect().bottom).toBeCloseTo(20, 1)
-    /** Flow 保留自己的布局边界与标题后留白。 */
+    expect(body.getBoundingClientRect().top - heading.getBoundingClientRect().bottom).toBeCloseTo(12, 1)
+    /** Flow 的间距只由其 gap 表达。 */
     const flow = host.querySelector<HTMLElement>('.Flow')!
     const flowDetail = flow.querySelector<HTMLElement>('.HeadingRegion .Description')!
     const flowBody = flow.querySelector<HTMLElement>(':scope > p')!
-    expect(flowBody.getBoundingClientRect().top - flowDetail.getBoundingClientRect().bottom).toBeCloseTo(12, 1)
+    expect(flowBody.getBoundingClientRect().top - flowDetail.getBoundingClientRect().bottom).toBeCloseTo(0, 1)
     /** Title 没有额外组后留白，说明仍与主内容保持间距。 */
     const title = flow.querySelector<HTMLElement>('.Title')!
     const titleContent = title.querySelector<HTMLElement>('.Title-content')!
@@ -316,10 +310,6 @@ test('普通区域与顺序布局按各自边界保留组后留白', () => {
     expect(
       title.nextElementSibling!.getBoundingClientRect().top - titleDetail.getBoundingClientRect().bottom,
     ).toBeCloseTo(0, 1)
-    title.style.setProperty(cssTokenName(titleSpaceAfter), '10px')
-    expect(title.nextElementSibling!.getBoundingClientRect().top - titleDetail.getBoundingClientRect().bottom)
-      .toBeCloseTo(10, 1)
-    expect(titleDetail.getBoundingClientRect().top - titleContent.getBoundingClientRect().bottom).toBeCloseTo(4, 1)
   } finally {
     if (previousTheme === null) root.removeAttribute('data-theme')
     else root.setAttribute('data-theme', previousTheme)

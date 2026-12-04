@@ -4,11 +4,11 @@ Heading 标识界面板块的主题和层级，为主标题提供定位 ID。一
 
 Description 是可选辅助内容，使用 `description` 明确归属于某个 Heading 或 Title。`description` 接受与 `Piv` 的 `children` 相同的内容和响应式来源。两者可以独立更新，说明不参与 Heading 的定位 ID；主体和说明作为一个布局单元，说明字号随所属标题自然继承。
 
-Heading 与 Title 都由标题单元拥有外部留白。Description 设置自己的外边距，单元以 `margin-trim: block` 裁切触及首尾的子项外边距，保留标题与说明之间的间距。Heading 通过层级与留白呈现主题，块间分隔由共同布局组件负责。
+Content 负责标题与相邻正文之间的阅读留白。Description 设置自己的外边距，单元以 `margin-trim: block` 裁切触及首尾的子项外边距，保留标题与说明之间的间距。Heading 通过层级与留白呈现主题，块间分隔由共同布局组件负责。
 
 ```tsx
-<Block label="任务">
+<Content label="任务">
   <Heading level={2} description="板块说明">任务</Heading>
   <Title description="内容说明">复核交接清单</Title>
-</Block>
+</Content>
 ```

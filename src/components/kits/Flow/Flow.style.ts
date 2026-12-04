@@ -110,3 +110,6 @@ rules(`.${componentName}`, {
   'overflow-y': flowOverflowY,
   flex,
 })
+
+/** 直接子项的间距统一交给 gap；文档根同时覆盖自有挂载点和单独渲染。 */
+rules(`:is(#root, :root) .${componentName} > *`, { margin: 'unset' })

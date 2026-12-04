@@ -6,7 +6,7 @@
 import { Loading, val } from '@/foundation'
 import { Piv } from '../Piv'
 import { Card } from '../../kits/Card/Card'
-import { Article } from '../../kits/Article/Article'
+import { Content } from '../../kits/Content/Content'
 import { createPivStructure } from '../plugin/structure'
 import { createInactivePlugin } from '@/components/plugins/tools/createInactivePlugin'
 
@@ -64,7 +64,7 @@ export function StructurePluginsExample() {
   const selfMeasure = selfMeasurePlugin()
   return (
     <Card class="example-card">
-      <Article>
+      <Content>
         <div class="example-card-head">
           <span>BasicPiv</span>
           <h2>Structure plugin</h2>
@@ -90,7 +90,7 @@ export function StructurePluginsExample() {
             element 参数用在插件需要读取当前 DOM 或继续组合端点 API 时。
           </Piv>
         </div>
-      </Article>
+      </Content>
     </Card>
   )
 }

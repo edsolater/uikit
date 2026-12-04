@@ -5,7 +5,7 @@
 import { createState, val } from '@/foundation'
 import { Piv } from '@/components/Piv/Piv'
 import { Card } from '@/components/kits/Card/Card'
-import { Article } from '@/components/kits/Article/Article'
+import { Content } from '@/components/kits/Content/Content'
 import '@/components/plugins/kits/dragAndDrop/examples/grouped-drag-and-drop.style'
 import { dragAndDrop } from '@/components/plugins/kits/dragAndDrop/dragAndDrop'
 import { droppable as createDroppable } from '@/components/plugins/kits/dragAndDrop/droppable/droppable'
@@ -37,7 +37,7 @@ export function InternalAndFileDropExample() {
 
   return (
     <Card class="example-card">
-      <Article>
+      <Content>
         <div class="example-card-head">
           <span>Plugin</span>
           <h2>Droppable</h2>
@@ -92,7 +92,7 @@ export function InternalAndFileDropExample() {
             </Piv>
           </div>
         </div>
-      </Article>
+      </Content>
     </Card>
   )
 }

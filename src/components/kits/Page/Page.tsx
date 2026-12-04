@@ -6,7 +6,7 @@
  * 页面编排使用基础组件，不接管它们的内部样式。
  */
 import { Show, val } from '@/foundation'
-import { Block } from '../Block/Block'
+import { Piv } from '../../Piv/Piv'
 import { Heading } from '../Heading/Heading'
 import { Text } from '../Text/Text'
 import { Flow } from '../Flow/Flow'
@@ -34,7 +34,7 @@ export const Page: KitComponent<{
   },
   (props, { name }) => {
     return (
-      <Block as="main" shadowProps={props} class={name}>
+      <Piv as="main" shadowProps={props} class={name}>
         <Show when={val(props.title) || val(props.subtitle) || props.actions}>
           <Flow $col>
             <Show when={props.title}>
@@ -47,7 +47,7 @@ export const Page: KitComponent<{
           </Flow>
         </Show>
         {props.children}
-      </Block>
+      </Piv>
     )
   },
 )

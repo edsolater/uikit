@@ -5,7 +5,7 @@
  *
  * 上层主体复用同一承载行为，并保留自己的语义身份。
  */
-import { Block } from '../Block/Block'
+import { Piv } from '../../Piv/Piv'
 import { kit, type KitComponent } from '../../tools/kit'
 
 import type { PivSupportedElementTag } from '../../Piv/domMap'
@@ -56,12 +56,12 @@ export function renderBoard<Tag extends PivSupportedElementTag>(
   const { effectResult: variantEffectResultProps } =
     parseBoardVariantProps(props)
   return (
-    <Block
+    <Piv
       as={props.as}
       shadowProps={[props, ...variantEffectResultProps]}
       class={className}
     >
       {props.children}
-    </Block>
+    </Piv>
   )
 }

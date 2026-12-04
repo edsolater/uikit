@@ -6,7 +6,7 @@
  * 示例保留各组件自己的语义和样式边界。
  */
 import { Card } from '../Card'
-import { Article } from '../../Article/Article'
+import { Content } from '../../Content/Content'
 import { Flow } from '../../Flow/Flow'
 import { clickable } from '../../../plugins/kits/clickable/clickable'
 import './appearance-and-size.style'
@@ -18,7 +18,7 @@ export function AppearanceAndSizeExample() {
   const { plugin: letCardClickable } = clickable()
   return (
     <Card class="example-card">
-      <Article>
+      <Content>
         <Flow $col>
           <div class="example-card-head">
             <span>组件</span>
@@ -68,7 +68,7 @@ export function AppearanceAndSizeExample() {
             </Card>
           </div>
         </Flow>
-      </Article>
+      </Content>
     </Card>
   )
 }

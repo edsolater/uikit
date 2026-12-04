@@ -1,12 +1,12 @@
 /**
- * Flow 是一组相关内容的顺序排列组件。
+ * Flow 沿单一主轴依次排列界面项，可以横排或纵排。
  *
  * 组织子内容并接入共同的说明、引用和样式输入。
  *
- * 排列样式由同名样式文件拥有，核心不解释样式值或子组件外观。
+ * 二维行列分配交给 Grid；段落、标题等内容保留在 Content 的普通文档流。
  */
 import { kit, type KitComponent } from '../../tools/kit'
-import { Block } from '../Block/Block'
+import { Piv } from '../../Piv/Piv'
 import { flowStyleConfig } from './Flow.style'
 import {
   componentName,
@@ -16,8 +16,8 @@ import {
 } from './Flow.prop'
 
 /**
- * 按默认横向排列组织顺序内容，自动换行并在交叉轴居中。
- * 必要的纵向排列通过配置表达，子结构和节点声明交给同一 Block 根。
+ * 按一维主轴排列界面项。默认横排、可换行并在交叉轴居中。
+ * 必要的纵向排列通过配置表达，子结构和节点声明交给同一布局根。
  */
 export const Flow: KitComponent<{
   props: FlowProps
@@ -30,8 +30,8 @@ export const Flow: KitComponent<{
     $styleConfig: flowStyleConfig,
   },
   (props, { name }) => (
-    <Block shadowProps={props} class={name}>
+    <Piv shadowProps={props} class={name}>
       {props.children}
-    </Block>
+    </Piv>
   ),
 )

@@ -28,7 +28,6 @@ export { collectPluginDeclarations } from './tools/propsDeclaration/plugins'
 export * from './Piv/plugin/structure'
 export * from './Piv/Piv'
 export * from './Piv/type'
-export { Block, type BlockProps } from './kits/Block/Block'
 export { UIKitRoot } from './kits/UIKitRoot/UIKitRoot'
 export type {
   UIKitRootProps,
@@ -184,6 +183,12 @@ export type {
 } from './kits/Board/Board.prop'
 export { boardBorder } from './kits/Board/Board.style'
 export { Article } from './kits/Article/Article'
+export { Content } from './kits/Content/Content'
+export type { ContentProps, ContentController } from './kits/Content/Content.prop'
+export { Section } from './kits/Section/Section'
+export type { SectionProps, SectionController } from './kits/Section/Section.prop'
+export { Panel } from './kits/Panel/Panel'
+export type { PanelProps, PanelController } from './kits/Panel/Panel.prop'
 export { Markdown } from './kits/Markdown/Markdown'
 export type {
   MarkdownProps,

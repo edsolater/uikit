@@ -1,14 +1,14 @@
 /** Draggable Example：验证原始元素移动不依赖 Droppable。 */
 import { Piv } from '@/components/Piv/Piv'
 import { Card } from '@/components/kits/Card/Card'
-import { Article } from '@/components/kits/Article/Article'
+import { Content } from '@/components/kits/Content/Content'
 import '@/components/plugins/kits/dragAndDrop/examples/grouped-drag-and-drop.style'
 import { draggable } from '../draggable'
 
 export function PointerDraggingExample() {
   return (
     <Card class="example-card">
-      <Article>
+      <Content>
         <div class="example-card-head">
           <span>Plugin</span>
           <h2>Draggable</h2>
@@ -24,7 +24,7 @@ export function PointerDraggingExample() {
         >
           拖动 Weather
         </Piv>
-      </Article>
+      </Content>
     </Card>
   )
 }

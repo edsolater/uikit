@@ -5,7 +5,7 @@
  *
  * 让正文语义独立于 Card 等承载组件的外观。
  */
-import { Block } from '../Block/Block'
+import { Content } from '../Content/Content'
 import { kit, type KitComponent } from '../../tools/kit'
 import {
   componentName,
@@ -15,7 +15,7 @@ import {
 } from './Article.prop'
 
 /**
- * 用 Block 的原生 article 根表达独立正文，裁剪实际触及块首尾的外边距。
+ * 用原生 article 根表达独立正文，正文的阅读排版由 Content 提供。
  *
  * 常规承载写成 <Card><Article>正文</Article></Card>；正文中的内容卡片也可放在 Article 内。
  */
@@ -29,8 +29,8 @@ export const Article: KitComponent<{
     propDefinition: articlePropDefinition,
   },
   (props, { name }) => (
-    <Block as="article" shadowProps={props} class={name}>
+    <Content as="article" shadowProps={props} class={name}>
       {props.children}
-    </Block>
+    </Content>
   ),
 )

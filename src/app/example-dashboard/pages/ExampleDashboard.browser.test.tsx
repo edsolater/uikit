@@ -30,18 +30,18 @@ afterEach(() => {
 })
 
 describe('ExampleDashboard', () => {
-  test('App 与公共根、Block 共用一个真实根，业务组合保持完整身份', () => {
+  test('App 与 UIKitRoot 共用一个真实根，业务组合保持完整身份', () => {
     window.history.replaceState(null, '', '/examples')
     const host = document.body.appendChild(document.createElement('div'))
     dispose = render(() => <App />, host)
-    const root = host.querySelector<HTMLElement>('.UIKitRoot.Block')!
+    const root = host.querySelector<HTMLElement>('.UIKitRoot')!
     expect(host.children).toHaveLength(1)
     expect(host.firstElementChild).toBe(root)
     expect(root.querySelector('.example-shell')).not.toBeNull()
     const boundaries = [...componentBoundaries].filter(boundary =>
-      host.contains(boundary.start) && ['App', 'UIKitRoot', 'Block'].includes(boundary.componentName),
+      host.contains(boundary.start) && ['App', 'UIKitRoot'].includes(boundary.componentName),
     )
-    expect(boundaries.map(boundary => boundary.componentName)).toEqual(['App', 'UIKitRoot', 'Block'])
+    expect(boundaries.map(boundary => boundary.componentName)).toEqual(['App', 'UIKitRoot'])
     for (const boundary of boundaries) {
       const range = document.createRange()
       range.setStartAfter(boundary.start)
@@ -241,14 +241,14 @@ describe('ExampleDashboard', () => {
     )
   })
 
-  test('语义组件导航列出 Article 与 Divider', () => {
+  test('目录区分通用内容容器与具有独立语义的组件', () => {
     window.history.replaceState(null, '', '/examples')
     const host = document.body.appendChild(document.createElement('div'))
     dispose = render(() => <ExampleDashboard />, host)
     expect(
-      host.querySelector('a[href="/examples/article"] .example-link-ribbon')
+      host.querySelector('a[href="/examples/content"] .example-link-ribbon')
         ?.textContent,
-    ).toContain('语义组件')
+    ).toContain('Component')
     const semanticLinks = [...host.querySelectorAll('.example-link')].filter(
       link =>
         link
@@ -257,7 +257,7 @@ describe('ExampleDashboard', () => {
     )
     expect(
       semanticLinks.map(link => link.querySelector('h2')?.textContent),
-    ).toEqual(['Article', 'Divider'])
+    ).toEqual(['Article', 'Section 与 Panel', 'Divider'])
   })
 
   test('Markdown 详情按场景展示代码原文与本地文件，切换原文不改变文件内容', () => {
@@ -293,34 +293,41 @@ describe('ExampleDashboard', () => {
     )
   })
 
-  test('Article 示例由外层 Card 承载，皮肤与正文语义各归自身', () => {
-    window.history.replaceState(null, '', '/examples/article')
+  test('Content 示例以通用根组织信息，Article 示例保留独立文章语义', () => {
+    window.history.replaceState(null, '', '/examples/content')
     const host = document.body.appendChild(document.createElement('div'))
     dispose = render(() => <ExampleDashboard />, host)
 
-    const card = document.querySelector<HTMLElement>('.Card.example-card')!
-    const article = card.firstElementChild!
-    expect(article.tagName).toBe('ARTICLE')
-    expect(article.querySelector('h2')?.textContent).toBe('Article')
-    expect(article.classList.contains('Card')).toBe(false)
-    expect(article.parentElement).toBe(card)
-    expect(card.tagName).toBe('DIV')
+    const content = host.querySelector('.example-detail div.Content')!
+    expect(content.querySelector('h2')?.textContent).toBe('本周研究结果')
+    window.history.pushState(null, '', '/examples/article')
+    window.dispatchEvent(new PopStateEvent('popstate'))
+    flush()
+    const article = host.querySelector('.example-detail article.Article')!
+    expect(article.querySelector('h2')?.textContent).toBe('复核记录')
+    expect(article.parentElement?.matches('.Card')).toBe(true)
+    expect(parseFloat(getComputedStyle(article.parentElement!).padding)).toBeGreaterThan(0)
     const articleStyle = getComputedStyle(article)
     expect(articleStyle.padding).toBe('0px')
     expect(articleStyle.backgroundColor).toBe('rgba(0, 0, 0, 0)')
     expect(articleStyle.borderTopStyle).toBe('none')
     expect(articleStyle.borderRadius).toBe('0px')
-    expect(parseFloat(getComputedStyle(card).padding)).toBeGreaterThan(0)
-    const articles = document.querySelectorAll('.example-detail article')
-    expect(articles).toHaveLength(2)
-    expect(article.querySelector('article')).toBeNull()
-    const nativeArticle = articles[0]
-    expect(nativeArticle.classList.contains('Card')).toBe(false)
-    expect(nativeArticle.querySelector('article')).toBeNull()
-    expect(nativeArticle.querySelector('h3')?.textContent).toBe(
-      '原生 Article 正文',
-    )
   })
+  test('研究结果示例区分具名主题章节与辅助区域', () => {
+    window.history.replaceState(null, '', '/examples/section-and-panel')
+    const host = document.body.appendChild(document.createElement('div'))
+    dispose = render(() => <ExampleDashboard />, host)
+
+    const section = host.querySelector('.example-detail section.Section.Content')
+    const panel = host.querySelector('.example-detail aside.Panel.Content')
+    expect(section?.getAttribute('aria-label')).toBe('复核结果')
+    expect(section?.querySelector('h2')?.textContent).toBe('复核结果')
+    expect(panel?.getAttribute('aria-label')).toBe('统计口径')
+    expect(panel?.querySelector('h3')?.textContent).toBe('统计口径')
+    expect(section?.parentElement?.matches('.Flow')).toBe(true)
+    expect(section?.parentElement).toBe(panel?.parentElement)
+  })
+
   test('详情 URL 可以直接打开并跟随浏览历史变化', () => {
     window.history.replaceState(null, '', '/examples/droppable')
     const host = document.body.appendChild(document.createElement('div'))

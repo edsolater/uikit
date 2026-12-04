@@ -17,7 +17,6 @@ import {
 import { Piv } from '../../Piv/Piv'
 import { Button } from '../Button/Button'
 import { Flow } from '../Flow/Flow'
-import { Block } from '../Block/Block'
 import { Text } from '../Text/Text'
 import { createPopoverPlugins } from '../../plugins/kits/Popover/popover'
 import { tooltip } from '../../plugins/kits/tooltip/tooltip'
@@ -191,7 +190,7 @@ export const SelectInput: KitComponent<{
           </Piv>
           <Show when={props.pagination}>
             {pagination => (
-              <Block
+              <Piv
                 label="候选分页"
                 if={pagination().hideOnSinglePage === false || val(pagination().total) > val(pagination().pageSize)}
                 htmlProps={{ role: 'group' }}
@@ -227,7 +226,7 @@ export const SelectInput: KitComponent<{
                     下一页
                   </Button>
                 </Flow>
-              </Block>
+              </Piv>
             )}
           </Show>
         </Piv>

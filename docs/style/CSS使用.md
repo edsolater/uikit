@@ -8,7 +8,7 @@ UIKitRoot 静态加载 `uikit-root.css → reset.css`，在读取子内容前编
 
 ## 根边界与默认主题
 
-UIKitRoot 以 Block 承载业务内容，提供最小视口高度、默认字体、行高、正文颜色与背景。主题只声明根自身的外观，通过自然继承作用于内容，不修改 html、body 或边界外的节点，不通过后代选择器接管子组件。
+UIKitRoot 以自己的根节点承载业务内容，提供最小视口高度、默认字体、行高、正文颜色与背景。主题只声明根自身的外观，通过自然继承作用于内容，不修改 html、body 或边界外的节点，不通过后代选择器接管子组件。
 
 ```tsx
 import { UIKitRoot, Page } from '@edsolater/uikit'

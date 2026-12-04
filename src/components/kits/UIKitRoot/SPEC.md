@@ -4,7 +4,7 @@ UIKitRoot 统一接入 UIKit 应用所需的根上下文、基础样式和默认
 
 ## 真实根与实例上下文
 
-Kit 创建 UIKitRoot 的组件身份，模板以 Block 为唯一真实根，公共节点输入与 children 交给该节点。Block 保留自身身份和首尾 margin 裁切，没有额外 DOM 包装。
+Kit 创建 UIKitRoot 的组件身份，模板以 Piv 建立唯一真实根，公共节点输入与子内容交给该节点。
 
 Kit 为每个 UIKitRoot 建立独立的实例上下文范围，并提供一个 `{ isRoot: true }` 作为手工 payload 查询根。两种查找都在当前根终止。兄弟或嵌套 Root 不共享节点，离开内层恢复外层上下文。根提供者先于子内容创建。
 

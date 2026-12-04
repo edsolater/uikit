@@ -2,7 +2,7 @@
 import '@/css/uikit-root.css'
 import { cssRoot } from '@/style-system'
 import { kit, type KitComponent } from '../../tools/kit'
-import { Block } from '../Block/Block'
+import { Piv } from '../../Piv/Piv'
 import {
   componentName,
   uikitRootPropDefinition,
@@ -25,9 +25,9 @@ export const UIKitRoot: KitComponent<{
   (props, { name }) => {
     cssRoot.mount({ createHost: true })
     return (
-      <Block shadowProps={props} class={name}>
+      <Piv shadowProps={props} class={name}>
         {props.children}
-      </Block>
+      </Piv>
     )
   },
 )

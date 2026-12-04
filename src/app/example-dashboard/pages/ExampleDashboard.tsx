@@ -13,7 +13,6 @@ import {
   type Component,
 } from '@/foundation'
 import { DirectionSwitchingExample } from '@/components/kits/Flow/examples/direction-switching'
-import { NamedRegionExample } from '@/components/kits/Block/examples/named-region'
 import { ColumnLayoutExample } from '@/components/kits/Grid/examples/column-layout'
 import { FieldAssociationExample } from '@/components/kits/Field/examples/field-association'
 import { SectionNavigationExample } from '@/components/kits/NavigationRegion/examples/section-navigation'
@@ -38,7 +37,9 @@ import { AsyncStateExample } from '@/foundation/createState/AsyncState.example'
 import { AppearanceAndStateExample } from '@/components/kits/Button/examples/appearance-and-state'
 import { Card, Flow } from '@/components'
 import { AppearanceAndSizeExample } from '@/components/kits/Card/examples/appearance-and-size'
-import { ContentBoundaryExample } from '@/components/kits/Article/examples/content-boundary'
+import { ContentBoundaryExample } from '@/components/kits/Content/examples/content-boundary'
+import { ArticleReadingExample } from '@/components/kits/Article/examples/article-reading'
+import { ResearchResultExample } from '@/components/kits/Section/examples/research-result'
 import { RootBoundaryExample } from '@/components/kits/UIKitRoot/examples/root-boundary'
 import { FocusFeedbackExample } from '@/components/plugins/kits/focusable/examples/focus-feedback'
 import { SceneTransitionExample } from '@/components/kits/Divider/examples/scene-transition'
@@ -127,13 +128,31 @@ export const exampleEntries: ExampleEntry[] = [
     content: AppearanceAndSizeExample,
   },
   {
+    id: 'content',
+    level: 0.5,
+    title: 'Content',
+    category: exampleCategories.component,
+    summary: '按阅读顺序组织标题、说明和其他内容，保留同级留白并裁切四周。',
+    thumbnail: new URL('../thumbnails/content.webp', import.meta.url).href,
+    content: ContentBoundaryExample,
+  },
+  {
     id: 'article',
     level: 1,
     title: 'Article',
     category: exampleCategories.semantic,
-    summary: '无容器皮肤的独立正文语义。',
+    summary: '用原生文章语义呈现可独立阅读的内容。',
     thumbnail: new URL('../thumbnails/article.webp', import.meta.url).href,
-    content: ContentBoundaryExample,
+    content: ArticleReadingExample,
+  },
+  {
+    id: 'section-and-panel',
+    level: 1,
+    title: 'Section 与 Panel',
+    category: exampleCategories.semantic,
+    summary: '用章节表达复核结果，用辅助区域说明统计口径。',
+    thumbnail: new URL('../thumbnails/section-and-panel.webp', import.meta.url).href,
+    content: ResearchResultExample,
   },
   {
     id: 'divider',
@@ -231,15 +250,6 @@ export const exampleEntries: ExampleEntry[] = [
     thumbnail: new URL('../thumbnails/use-document-title.webp', import.meta.url)
       .href,
     content: UseDocumentTitleExample,
-  },
-  {
-    id: 'block',
-    level: 0.5,
-    title: 'Block',
-    category: exampleCategories.component,
-    summary: '承载具名子结构，裁切首尾外边距。',
-    thumbnail: new URL('../thumbnails/block.webp', import.meta.url).href,
-    content: NamedRegionExample,
   },
   {
     id: 'flow',

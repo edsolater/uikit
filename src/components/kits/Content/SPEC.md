@@ -1,0 +1,14 @@
+# Content
+
+Content 在一个普通文档流里组织标题、文字、图片和组件，并保留相邻内容之间的阅读间距。首尾的块方向外边距裁掉，两侧的行内方向外边距归零。
+
+根节点默认为 `div`。[Article](../Article/Article.spec.md)、[Section](../Section/SPEC.md) 与 [Panel](../Panel/SPEC.md) 都直接复用 Content 的排版，分别通过 `as` 选择原生 `article`、`section` 与 `aside` 根。需要表达这三种内容身份时使用对应组件。Content 的节点声明、实例名称及 Controller 由 Kit 提供。
+
+```tsx
+<Content>
+  <Title>本周研究结果</Title>
+  <Text>已整理通过复核的样本。</Text>
+</Content>
+```
+
+Content 负责内容流内的间距。需要把多个内容区域并排或按网格组合时，由 Flow 或 Grid 管理这些区域之间的间隙。

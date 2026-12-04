@@ -60,9 +60,8 @@ test('无手工宿主即可接入，根外观不越界，卸载保留文档级�
   const sharedStyle = document.querySelector<HTMLStyleElement>('style#css-root')!
   expect(sharedStyle).not.toBeNull()
   expect(sharedStyle.sheet!.cssRules.length).toBeGreaterThan(0)
-  expect(root.classList.contains('Block')).toBe(true)
   expect(target.querySelectorAll('.UIKitRoot')).toHaveLength(1)
-  expect(root.querySelector('.Block')).toBeNull()
+  expect(target.firstElementChild).toBe(root)
   expect(parseFloat(getComputedStyle(root).minBlockSize)).toBe(window.innerHeight)
   expect(getComputedStyle(root).fontFamily).toContain('system-ui')
   expect(getComputedStyle(root).lineHeight).toBe(`${parseFloat(getComputedStyle(root).fontSize) * 1.5}px`)
@@ -73,7 +72,7 @@ test('无手工宿主即可接入，根外观不越界，卸载保留文档级�
     baseline,
   )
   const boundaries = [...componentBoundaries].filter(boundary => target.contains(boundary.start))
-  expect(boundaries.map(boundary => boundary.componentName)).toEqual(['UIKitRoot', 'Block'])
+  expect(boundaries.map(boundary => boundary.componentName)).toEqual(['UIKitRoot'])
   const light = getComputedStyle(root).backgroundColor
   document.documentElement.dataset.theme = 'dark'
   expect(getComputedStyle(root).backgroundColor).not.toBe(light)

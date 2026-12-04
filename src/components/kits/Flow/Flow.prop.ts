@@ -16,7 +16,7 @@ import type { FlowStyleConfig } from './Flow.style'
 /** 组件统一身份，供创建声明和样式关联引用。 */
 export const componentName = 'Flow'
 
-/** Flow 的公共输入与自有字段分别声明，空槽保留组件扩展位置。 */
+/** 一维界面排列的公开输入；横排和纵排均由 Flow 的样式配置指定。 */
 export type FlowProps = KitProps<{
   $styleConfig: FlowStyleConfig
   controller: FlowController

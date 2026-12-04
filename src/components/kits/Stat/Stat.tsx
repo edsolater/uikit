@@ -1,7 +1,6 @@
 /** 在内容频繁变化时保持信息单元的阅读位置。 */
 import { createEffect, createState, source, val } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
-import { Block } from '../Block/Block'
 import { kit, type KitComponent } from '../../tools/kit'
 import {
   componentName,
@@ -86,7 +85,7 @@ export const Stat: KitComponent<{
       },
     )
     return (
-      <Block
+      <Piv
         shadowProps={props}
         class={name}
         htmlProps={{
@@ -103,7 +102,7 @@ export const Stat: KitComponent<{
         >
           {props.children}
         </Piv>
-      </Block>
+      </Piv>
     )
   },
 )

@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, expectTypeOf, test } from 'vit
 import { cssRoot } from '@/style-system'
 import { createState, For, Show, val } from '@/foundation'
 import {
+  Content,
   Heading,
   ComponentIdentityMarkerStructureViewTrigger,
   type HeadingProps,
@@ -110,11 +111,11 @@ describe('Heading', () => {
         <>
           <For each={levels}>
             {level => (
-              <section>
+              <Content as="section">
                 <p>标题前内容</p>
                 <Heading level={level}>分级标题</Heading>
                 <p>标题后内容</p>
-              </section>
+              </Content>
             )}
           </For>
           <Heading level={2} style={{ 'margin-block-start': '7px', 'margin-block-end': '9px' }}>
@@ -150,17 +151,17 @@ describe('Heading', () => {
   test('示例的四级原生标题各归属一个具名内容块', () => {
     const host = document.body.appendChild(document.createElement('main'))
     dispose = render(() => <HeadingLevelsExample />, host)
-    const blocks = [...host.querySelectorAll('section.Block')]
+    const sections = [...host.querySelectorAll('section.Section.Content')]
     const headings = [...host.querySelectorAll<HTMLHeadingElement>('h1, h2, h3, h4')]
-    expect(blocks).toHaveLength(4)
+    expect(sections).toHaveLength(4)
     expect(headings.map(heading => heading.tagName)).toEqual(['H1', 'H2', 'H3', 'H4'])
-    expect(headings.map(heading => heading.closest('section.Block'))).toEqual(blocks)
-    expect(blocks.map(block => block.getAttribute('aria-label'))).toEqual(headings.map(heading => heading.textContent))
-    expect(blocks.slice(1).every((block, index) => blocks[index]!.contains(block))).toBe(true)
+    expect(headings.map(heading => heading.closest('section.Section'))).toEqual(sections)
+    expect(sections.map(section => section.getAttribute('aria-label'))).toEqual(headings.map(heading => heading.textContent))
+    expect(sections.slice(1).every((section, index) => sections[index]!.contains(section))).toBe(true)
     const boundaries = [...componentBoundaries].filter(boundary => host.contains(boundary.start))
     expect(boundaries.filter(boundary => boundary.componentName === 'Heading')).toHaveLength(4)
     expect(boundaries.filter(boundary =>
-      boundary.componentName === 'Block' && boundary.start.nextElementSibling?.matches('section.Block'),
+      boundary.componentName === 'Section' && boundary.start.nextElementSibling?.matches('section.Section'),
     ).map(boundary => boundary.readLabel()))
       .toEqual(headings.map(heading => heading.textContent))
     expect(host.querySelector('hr, .Divider')).toBeNull()
