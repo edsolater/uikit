@@ -29,6 +29,7 @@
     "docs/guide/组件结构查看.md",
     "docs/guide/语义组件.md",
     "docs/style/CSS使用.md",
+    "docs/style/Token使用方法.md",
     "docs/tutorial/什么时候应该使用hooks什么时候应该使用plugin.md",
     "docs/tutorial/外部获取plugin内部状态并使用.md"
   ],
