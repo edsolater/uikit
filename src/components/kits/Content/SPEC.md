@@ -4,6 +4,8 @@ Content 在一个普通文档流里组织标题、文字、图片和组件，并
 
 根节点默认为 `div`。[Article](../Article/Article.spec.md)、[Section](../Section/SPEC.md) 与 [Panel](../Panel/SPEC.md) 都直接复用 Content 的排版，分别通过 `as` 选择原生 `article`、`section` 与 `aside` 根。需要表达这三种内容身份时使用对应组件。Content 的节点声明、实例名称及 Controller 由 Kit 提供。
 
+无序列表可用 `as="ul"` 保留原生列表语义，并以 `li` 为直系子项。例如，[Group](../Group/SPEC.md) 可用 `as="li"` 表达同一主体的信息。
+
 ```tsx
 <Content>
   <Title>本周研究结果</Title>

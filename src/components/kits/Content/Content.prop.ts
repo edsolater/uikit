@@ -8,8 +8,8 @@ import {
 /** 组件身份，由 Kit 与样式共同使用。 */
 export const componentName = 'Content'
 
-/** 内容排版可用于无特定语义的根、文章、章节和辅助区域。 */
-export type ContentTag = 'div' | 'article' | 'section' | 'aside'
+/** 普通流可以承载文章、章节、辅助区域及无序列表。 */
+export type ContentTag = 'div' | 'article' | 'section' | 'aside' | 'ul'
 
 /** 普通内容容器及其原生节点输入。 */
 export type ContentProps = KitProps<{
