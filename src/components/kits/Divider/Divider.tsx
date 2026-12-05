@@ -6,7 +6,7 @@
  * 调用方按内容意义选择分隔位置。
  */
 import { Piv } from '../../Piv/Piv'
-import { kit, type KitComponent } from '../../tools/kit'
+import { kit } from '../../tools/kit'
 import {
   componentName,
   dividerPropDefinition,
@@ -18,7 +18,7 @@ import './Divider.style'
 /**
  * 在调用位置表达信息内容的分割。
  */
-export const Divider: KitComponent<{ props: DividerProps; controller: DividerController }> = kit(
+export const Divider = kit<DividerProps, DividerController, typeof dividerPropDefinition>(
   {
     name: componentName,
     componentDescription: '分割信息内容',

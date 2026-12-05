@@ -6,7 +6,7 @@
  * 条目身份由列表维护，具体内容与行为由调用方决定。
  */
 import { Piv } from '../../Piv/Piv'
-import { kit, type KitComponent } from '../../tools/kit'
+import { kit } from '../../tools/kit'
 import { mapArray, createEffect, createState } from '@/foundation'
 
 import {
@@ -20,10 +20,7 @@ import {
 /**
  * 创建列表实例，内容工厂在条目作用域消费原始条目。
  */
-const loopComponent: KitComponent<{
-  props: LoopProps<unknown>
-  controller: LoopController<unknown>
-}> = kit(
+const loopComponent = kit<LoopProps<unknown>, LoopController<unknown>, typeof loopPropDefinition>(
   {
     name: componentName,
     componentDescription: '排列重复内容',

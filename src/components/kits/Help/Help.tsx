@@ -9,7 +9,7 @@ import { Piv } from '../../Piv/Piv'
 import { withDefault } from '@/foundation'
 
 import { tooltip } from '../../plugins/kits/tooltip/tooltip'
-import { kit, type KitComponent } from '../../tools/kit'
+import { kit } from '../../tools/kit'
 import {
   componentName,
   helpPropDefinition,
@@ -21,10 +21,7 @@ import './Help.style'
 /**
  * 显示可独立使用的帮助入口，浮层定位与阅读交互交给 tooltip。
  */
-export const Help: KitComponent<{
-  props: HelpProps
-  controller: HelpController
-}> = kit(
+export const Help = kit<HelpProps, HelpController, typeof helpPropDefinition>(
   {
     name: componentName,
     componentDescription: '查看补充说明',

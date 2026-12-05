@@ -7,7 +7,7 @@
  */
 import { Show, val } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
-import { kit, type KitComponent } from '../../tools/kit'
+import { kit } from '../../tools/kit'
 import { Description } from '../Description/Description'
 import { componentName, titlePropDefinition, type TitleProps, type TitleController } from './Title.prop'
 import './Title.style'
@@ -15,7 +15,7 @@ import './Title.style'
 /**
  * 显示正文标题；标题内容可以包含图片或其他组件。
  */
-export const Title: KitComponent<{ props: TitleProps; controller: TitleController }> = kit(
+export const Title = kit<TitleProps, TitleController, typeof titlePropDefinition>(
   { name: componentName, componentDescription: '概括正文内容', propDefinition: titlePropDefinition },
   (props, { name }) => (
     <Piv shadowProps={props} class={name}>

@@ -10,7 +10,7 @@ import { Piv } from '../../Piv/Piv'
 import { Heading } from '../Heading/Heading'
 import { Text } from '../Text/Text'
 import { Flow } from '../Flow/Flow'
-import { kit, type KitComponent } from '../../tools/kit'
+import { kit } from '../../tools/kit'
 import {
   componentName,
   pagePropDefinition,
@@ -23,10 +23,7 @@ import './Page.style'
 /**
  * 页面根负责阅读范围；标题、说明与动作可省略，没有这些内容时保留原正文顺序。
  */
-export const Page: KitComponent<{
-  props: PageProps
-  controller: PageController
-}> = kit(
+export const Page = kit<PageProps, PageController, typeof pagePropDefinition>(
   {
     name: componentName,
     componentDescription: '组织页面标题、说明、动作与内容',

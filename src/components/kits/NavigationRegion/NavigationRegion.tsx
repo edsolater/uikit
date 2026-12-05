@@ -6,7 +6,7 @@
  * 具体链接与导航内容由调用方组合。
  */
 import { Piv } from '../../Piv/Piv'
-import { kit, type KitComponent } from '../../tools/kit'
+import { kit } from '../../tools/kit'
 import {
   componentName,
   navigationRegionPropDefinition,
@@ -19,10 +19,11 @@ import './NavigationRegion.style'
 /**
  * 组织具名导航区域。
  */
-export const NavigationRegion: KitComponent<{
-  props: NavigationRegionProps
-  controller: NavigationRegionController
-}> = kit(
+export const NavigationRegion = kit<
+  NavigationRegionProps,
+  NavigationRegionController,
+  typeof navigationRegionPropDefinition,
+>(
   {
     name: componentName,
     componentDescription: '组织具名导航区域',

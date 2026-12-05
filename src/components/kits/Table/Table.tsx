@@ -8,7 +8,7 @@
 import { createEffect, createState, source, onCleanup, state, For, val, untrack, omitProps, withDefault, type Val, type Source } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import type { HTMLPropsRecord } from '../../Piv/html-props'
-import { kit, type KitComponent, type KitProps, type KitController } from '../../tools/kit'
+import { kit, type KitProps, type KitController } from '../../tools/kit'
 import { bindStyleConfig } from '../../tools/styleConfig'
 import { clickFromKeyboard } from '../../plugins/kits/clickable/clickable'
 import { createInactivePlugin } from '../../plugins/tools/createInactivePlugin'
@@ -86,7 +86,7 @@ const selectableCell = createInactivePlugin<{
 })
 
 /** 表头格拥有列头语义与自身 Token 覆盖，保持在 Table 文件内部。 */
-const TableHeader: KitComponent<{ props: TableHeaderProps; controller: TableHeaderController }> = kit(
+const TableHeader = kit<TableHeaderProps, TableHeaderController, typeof stableCellPropDefinition>(
   {
     name: 'TableHeader',
     componentDescription: '表格列头',
@@ -101,7 +101,7 @@ const TableHeader: KitComponent<{ props: TableHeaderProps; controller: TableHead
 )
 
 /** 正文格拥有选择交互、单元格语义及自身 Token 覆盖。 */
-const TableCell: KitComponent<{ props: TableCellProps; controller: TableCellController }> = kit(
+const TableCell = kit<TableCellProps, TableCellController, typeof tableCellPropDefinition>(
   {
     name: 'TableCell',
     componentDescription: '表格单元格',
@@ -141,10 +141,11 @@ let tableSequence = 0
 /**
  * 以同一条尺寸、身份和发布链维护普通及虚拟模式。
  */
-const tableComponent: KitComponent<{
-  props: TableProps<TableDataRow, TableColumnKey>
-  controller: TableController<TableDataRow, TableColumnKey>
-}> = kit(
+const tableComponent = kit<
+  TableProps<TableDataRow, TableColumnKey>,
+  TableController<TableDataRow, TableColumnKey>,
+  typeof tablePropDefinition
+>(
   {
     name: componentName,
     componentDescription: '按列展示记录',

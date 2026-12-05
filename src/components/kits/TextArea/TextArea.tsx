@@ -5,7 +5,7 @@
  *
  * 把字段编辑与上层标题、校验编排分开。
  */
-import { kit, type KitComponent } from '../../tools/kit'
+import { kit } from '../../tools/kit'
 import {
   componentName,
   textAreaPropDefinition,
@@ -20,10 +20,7 @@ import { typeable } from '../../plugins/kits/typeable/typeable'
 /**
  * 带原生字段身份的多行编辑，保留受控值与表单校验。
  */
-export const TextArea: KitComponent<{
-  props: TextAreaProps
-  controller: TextAreaController
-}> = kit(
+export const TextArea = kit<TextAreaProps, TextAreaController, typeof textAreaPropDefinition>(
   {
     name: componentName,
     componentDescription: '编辑多行文字',

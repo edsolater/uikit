@@ -8,7 +8,7 @@
  * 组件选择规则见 [Button 设计规格](./Button.spec.md)。
  * 稳定语义见 [Button 基础组件 Guide](../../../../docs/guide/Button基础组件.md)。
  */
-import { kit, type KitComponent } from '../../tools/kit'
+import { kit } from '../../tools/kit'
 import { clickable } from '../../plugins/kits/clickable/clickable'
 import { Piv } from '../../Piv/Piv'
 import { createVariantPropsParser } from '../utils/parseVariantProps'
@@ -51,11 +51,7 @@ const parseStatusProps = createStatusPropsParser({
  * 呈现可执行动作，按外观和状态输入更新按钮。
  * 用户执行动作时交付 onClick，原生节点声明沿用 Piv 契约。
  */
-export const Button: KitComponent<{
-  props: ButtonProps
-  controller: ButtonController
-  $styleTokens: typeof buttonStyleTokens
-}> = kit(
+export const Button = kit<ButtonProps, ButtonController, typeof buttonPropDefinition, typeof buttonStyleTokens>(
   {
     name: componentName,
     componentDescription: '执行动作',

@@ -6,7 +6,7 @@
  * 让导航机制与调用方的链接内容各自独立。
  */
 import { Piv } from '../../Piv/Piv'
-import { kit, type KitComponent } from '../../tools/kit'
+import { kit } from '../../tools/kit'
 import {
   componentName,
   linkPropDefinition,
@@ -20,10 +20,7 @@ import './Link.style'
 /**
  * 保留原生导航、另开页面与当前项语义的链接。
  */
-export const Link: KitComponent<{
-  props: LinkProps
-  controller: LinkController
-}> = kit(
+export const Link = kit<LinkProps, LinkController, typeof linkPropDefinition>(
   {
     name: componentName,
     componentDescription: '导航到目标页面',

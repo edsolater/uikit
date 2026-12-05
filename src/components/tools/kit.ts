@@ -182,12 +182,10 @@ export interface KitComponentContext<
   exposeController(members: ControllerMembers & object): void
 }
 
-/** 组件的调用输入、实例控制器、可选集合成员视图与样式 Token 集合。 */
+/** 组件的调用输入、实例控制器与可选样式 Token 集合。 */
 export interface KitComponentConfig {
   props: unknown
   controller: unknown
-  /** 集合只暴露共同字段时，单独声明集合成员的控制入口。 */
-  registryController?: unknown
   $styleTokens?: unknown
 }
 
@@ -251,13 +249,7 @@ export type KitComponent<Config extends KitComponentConfig> = {
       : StyleConfigInputProps<Config['props']>,
   ): JSX.Element
   /** 当前已登记且存活的实例。声明了样式 Token 时可通过 `style` 读取。 */
-  controllers: ControllerRegistry<
-    Omit<Config, 'controller'> & {
-      controller: 'registryController' extends keyof Config
-        ? Config['registryController']
-        : Config['controller']
-    }
-  >
+  controllers: ControllerRegistry<Config>
 }
 
 // =============================================================================
@@ -312,7 +304,7 @@ export type KitOptions<
 /**
  * 将组件定义和核心渲染函数组合为组件入口，并提供已登记的实例集合。
  *
- * 已声明的 KitComponent 提供 Props 与 Controller 上下文，render 两个参数无需再标注类型。
+ * 调用时指定 Props、Controller 与字段定义，返回值自动取得 KitComponent 类型，render 参数随之推导。
  * options 固定身份、字段读取与样式解释；render 创建实例内容，并在返回前交付已声明的业务能力。
  * render 的输入契约不包含 ref，引用交付由 kit 负责。
  *
@@ -334,7 +326,7 @@ export type KitOptions<
  *   ...kitPropDefinition,
  * }
  * interface FlowController extends KitController<{ props: FlowProps; propDefinition: FlowPropDefinition }> {}
- * const Flow: KitComponent<{ props: FlowProps; controller: FlowController }> = kit(
+ * const Flow = kit<FlowProps, FlowController, FlowPropDefinition>(
  *   { name: 'Flow', propDefinition: flowPropDefinition, $styleConfig: flowStyleConfig },
  *   (props, { name }) => <Piv shadowProps={props} class={name}>{props.children}</Piv>,
  * )

@@ -1,7 +1,7 @@
 /** 在内容频繁变化时保持信息单元的阅读位置。 */
 import { createEffect, createState, source, val } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
-import { kit, type KitComponent } from '../../tools/kit'
+import { kit } from '../../tools/kit'
 import {
   componentName,
   statPropDefinition,
@@ -16,10 +16,7 @@ import './Stat.style'
  * 已呈现内容的最大高度。传入 heightKey 时，加载阶段可复用相近宽度的历史高度。
  * fitContent 使组件随当前内容收放。
  */
-export const Stat: KitComponent<{
-  props: StatProps
-  controller: StatController
-}> = kit(
+export const Stat = kit<StatProps, StatController, typeof statPropDefinition>(
   {
     name: componentName,
     componentDescription: '承载动态信息',

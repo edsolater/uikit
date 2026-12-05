@@ -11,7 +11,7 @@ import { Piv } from '../../Piv/Piv'
 
 import { hasTooltipContent } from '../../plugins/kits/tooltip/tooltip'
 
-import { kit, type KitComponent } from '../../tools/kit'
+import { kit } from '../../tools/kit'
 
 import {
   componentName,
@@ -25,10 +25,7 @@ import { useFieldId } from '../Field/id'
 /**
  * 显示标题与说明，保持原生表单关联，浮层不参与字段布局。
  */
-export const Label: KitComponent<{
-  props: LabelProps
-  controller: LabelController
-}> = kit(
+export const Label = kit<LabelProps, LabelController, typeof labelPropDefinition>(
   { name: componentName, propDefinition: labelPropDefinition },
   (props, { name }) => {
     const fieldId = useFieldId()

@@ -6,7 +6,7 @@
  * 消息意义与底层材质分离，不复制承载实现。
  */
 import { Board } from '../Board/Board'
-import { kit, type KitComponent } from '../../tools/kit'
+import { kit } from '../../tools/kit'
 import {
   componentName,
   messageBoardPropDefinition,
@@ -20,10 +20,7 @@ import './MessageBoard.style'
 /**
  * 面向操作结果的可访问反馈，不承担普通内容卡片职责。
  */
-export const MessageBoard: KitComponent<{
-  props: MessageBoardProps
-  controller: MessageBoardController
-}> = kit(
+export const MessageBoard = kit<MessageBoardProps, MessageBoardController, typeof messageBoardPropDefinition>(
   {
     name: componentName,
     componentDescription: '呈现操作结果反馈',

@@ -6,7 +6,7 @@
  * 让正文语义独立于 Card 等承载组件的外观。
  */
 import { Content } from '../Content/Content'
-import { kit, type KitComponent } from '../../tools/kit'
+import { kit } from '../../tools/kit'
 import {
   componentName,
   articlePropDefinition,
@@ -19,10 +19,7 @@ import {
  *
  * 常规承载写成 <Card><Article>正文</Article></Card>；正文中的内容卡片也可放在 Article 内。
  */
-export const Article: KitComponent<{
-  props: ArticleProps
-  controller: ArticleController
-}> = kit(
+export const Article = kit<ArticleProps, ArticleController, typeof articlePropDefinition>(
   {
     name: componentName,
     componentDescription: '承载独立正文',

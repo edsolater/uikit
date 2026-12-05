@@ -8,7 +8,7 @@
  * 组件选择规则见 [Input 设计规格](./Input.spec.md)。
  * 稳定语义见 [Input 基础组件 Guide](../../../../docs/guide/Input基础组件.md)。
  */
-import { kit, type KitComponent } from '../../tools/kit'
+import { kit } from '../../tools/kit'
 import {
   componentName,
   inputPropDefinition,
@@ -37,10 +37,7 @@ const parseInputStatusProps = createStatusPropsParser({
 /**
  * 编辑单行内容并呈现字段有效性，保持输入值与状态来源持续更新。
  */
-export const Input: KitComponent<{
-  props: InputProps
-  controller: InputController
-}> = kit(
+export const Input = kit<InputProps, InputController, typeof inputPropDefinition>(
   {
     name: componentName,
     componentDescription: '编辑单行内容',

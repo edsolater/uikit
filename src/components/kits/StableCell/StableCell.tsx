@@ -7,7 +7,7 @@
  */
 import { createEffect, createState, onCleanup, state, untrack, val } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
-import { kit, type KitComponent } from '../../tools/kit'
+import { kit } from '../../tools/kit'
 import {
   componentName,
   stableCellPropDefinition,
@@ -21,7 +21,7 @@ import { stableCellSizeStyleConfig, stableCellStyleConfig } from './StableCell.s
 /**
  * 按有效布局作用域观察自然内容，卸载只释放本次观察。
  */
-export const StableCell: KitComponent<{ props: StableCellProps; controller: StableCellController }> = kit(
+export const StableCell = kit<StableCellProps, StableCellController, typeof stableCellPropDefinition>(
   {
     name: componentName,
     componentDescription: '稳定内容尺寸',

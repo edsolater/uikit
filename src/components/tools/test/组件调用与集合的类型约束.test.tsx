@@ -184,14 +184,16 @@ function verifyGenericCalls() {
   Table.controllers.forEach(controller => controller.props('renderParts').set({}))
   // @ts-expect-error 混合原生节点集合不能改写节点专属引用。
   Board.controllers.forEach(controller => controller.props('domRef').set(() => (_element: HTMLButtonElement) => {}))
-  // @ts-expect-error Card 集合也不能向不同节点类型写入专属 HTML 字段。
-  Card.controllers.forEach(controller => controller.props('htmlProps').set({ type: 'submit' }))
+  Card.controllers.forEach(controller => {
+    expectTypeOf(controller).toEqualTypeOf<CardController>()
+    controller.props('as').set('button')
+    controller.props('htmlProps').set({ type: 'submit' })
+    controller.props('ref')
+  })
   // @ts-expect-error 插件也绑定原生节点类型，只通过精确实例 ref 操作。
   Board.controllers.forEach(controller => controller.props('plugin').set(() => {}))
   // @ts-expect-error 异构根的 ref 回调不能当成通用 Controller 接收器读取。
   Board.controllers.forEach(controller => controller.props('ref'))
-  // @ts-expect-error Card 的 ref 仍绑定其具体原生根。
-  Card.controllers.forEach(controller => controller.props('ref'))
   // @ts-expect-error Loop 的 ref 仍绑定其具体条目类型。
   Loop.controllers.forEach(controller => controller.props('ref'))
   // @ts-expect-error Table 的 ref 仍绑定其具体记录和列。

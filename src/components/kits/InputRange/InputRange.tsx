@@ -5,7 +5,7 @@
  *
  * 让数值调整复用浏览器行为，字段标题由上层组合提供。
  */
-import { kit, type KitComponent } from '../../tools/kit'
+import { kit } from '../../tools/kit'
 import {
   componentName,
   inputRangePropDefinition,
@@ -19,10 +19,7 @@ import { createFieldId, useFieldId } from '../Field/id'
 /**
  * 使用原生 min、max、step 和 value 调整连续数值。
  */
-export const InputRange: KitComponent<{
-  props: InputRangeProps
-  controller: InputRangeController
-}> = kit(
+export const InputRange = kit<InputRangeProps, InputRangeController, typeof inputRangePropDefinition>(
   {
     name: componentName,
     componentDescription: '调整范围内的数值',

@@ -7,7 +7,7 @@
  */
 import { withDefault } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
-import { kit, type KitComponent } from '../../tools/kit'
+import { kit } from '../../tools/kit'
 import {
   componentName,
   detailsPropDefinition,
@@ -18,10 +18,7 @@ import {
 /**
  * 保留原生键盘与展开语义的按需阅读区域。
  */
-export const Details: KitComponent<{
-  props: DetailsProps
-  controller: DetailsController
-}> = kit(
+export const Details = kit<DetailsProps, DetailsController, typeof detailsPropDefinition>(
   {
     name: componentName,
     componentDescription: '按需展开内容',

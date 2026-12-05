@@ -8,7 +8,7 @@
 import { check, createEffect, createState, src, source, val, withDefault, type Val } from '@/foundation'
 import { isFinite } from '@edsolater/fnkit'
 import { Piv } from '../../Piv/Piv'
-import { kit, type KitComponent } from '../../tools/kit'
+import { kit } from '../../tools/kit'
 import { dragGesture, type DragGestureSample } from '../../plugins/kits/dragGesture/dragGesture'
 import { typeable } from '../../plugins/kits/typeable/typeable'
 import { createFieldId, useFieldId } from '../Field/id'
@@ -61,10 +61,7 @@ const srcResolveNumberEditor = src((value: string, draft: NumberDraft | undefine
 /**
  * 编辑数字串，可在同一控件中查看范围和拖动调值。
  */
-export const NumberInput: KitComponent<{
-  props: NumberInputProps
-  controller: NumberInputController
-}> = kit(
+export const NumberInput = kit<NumberInputProps, NumberInputController, typeof numberInputPropDefinition>(
   {
     name: componentName,
     componentDescription: '编辑与调整数字',

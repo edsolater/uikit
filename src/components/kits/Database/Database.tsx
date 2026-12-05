@@ -8,7 +8,7 @@
 import { IdGenerator, isBoolean } from '@edsolater/fnkit'
 import { check, For, Show, source, state, val, type JSX } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
-import { kit, type KitComponent } from '../../tools/kit'
+import { kit } from '../../tools/kit'
 import {
   componentName,
   databasePropDefinition,
@@ -29,10 +29,7 @@ const widths = {
   wide: databaseWideWidth,
 }
 
-const databaseComponent: KitComponent<{
-  props: DatabaseProps<unknown>
-  controller: DatabaseController<unknown>
-}> = kit(
+const databaseComponent = kit<DatabaseProps<unknown>, DatabaseController<unknown>, typeof databasePropDefinition>(
   {
     name: componentName,
     componentDescription: '按声明列对齐信息和读数',

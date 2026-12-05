@@ -1,7 +1,7 @@
 /** UIKit 的应用根：接入基础样式、默认主题与独立根上下文。 */
 import '@/css/uikit-root.css'
 import { cssRoot } from '@/style-system'
-import { kit, type KitComponent } from '../../tools/kit'
+import { kit } from '../../tools/kit'
 import { Piv } from '../../Piv/Piv'
 import {
   componentName,
@@ -12,10 +12,7 @@ import {
 import './UIKitRoot.style'
 
 /** 在读取子内容前提交静态样式，文档级宿主不随组件卸载移除。 */
-export const UIKitRoot: KitComponent<{
-  props: UIKitRootProps
-  controller: UIKitRootController
-}> = kit(
+export const UIKitRoot = kit<UIKitRootProps, UIKitRootController, typeof uikitRootPropDefinition>(
   {
     name: componentName,
     contextRoot: true,

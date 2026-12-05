@@ -5,7 +5,7 @@
  *
  * 调用方提供选项和数据，组件保留原生选择语义。
  */
-import { kit, type KitComponent } from '../../tools/kit'
+import { kit } from '../../tools/kit'
 import {
   componentName,
   selectPropDefinition,
@@ -20,10 +20,7 @@ import { createFieldId, useFieldId } from '../Field/id'
 /**
  * 有限选项的原生单选字段，持续消费值和选项来源。
  */
-export const Select: KitComponent<{
-  props: SelectProps
-  controller: SelectController
-}> = kit(
+export const Select = kit<SelectProps, SelectController, typeof selectPropDefinition>(
   {
     name: componentName,
     componentDescription: '从有限选项中选择',

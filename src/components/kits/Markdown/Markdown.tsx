@@ -7,7 +7,7 @@
  */
 import { source, val } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
-import { kit, type KitComponent } from '../../tools/kit'
+import { kit } from '../../tools/kit'
 import {
   componentName,
   markdownPropDefinition,
@@ -27,10 +27,7 @@ import './Markdown.style'
  *   {'## 认识 **UIKit**'}
  * </Markdown>
  */
-export const Markdown: KitComponent<{
-  props: MarkdownProps
-  controller: MarkdownController
-}> = kit(
+export const Markdown = kit<MarkdownProps, MarkdownController, typeof markdownPropDefinition>(
   {
     name: componentName,
     componentDescription: '阅读 Markdown 内容',

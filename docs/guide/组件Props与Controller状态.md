@@ -71,10 +71,7 @@ export interface FlowController extends KitController<{
 }> {}
 
 // Flow.tsx
-export const Flow: KitComponent<{
-  props: FlowProps
-  controller: FlowController
-}> = kit(
+export const Flow = kit<FlowProps, FlowController, FlowPropDefinition>(
   {
     name: componentName,
     componentDescription: '组织内容方向',
@@ -89,7 +86,7 @@ export const Flow: KitComponent<{
 )
 ```
 
-`KitComponent<{ props: Props; controller: Controller }>` 为核心参数提供上下文，核心不再标注 props 或 Context 的类型。kit 检查完整字段表、读取后的输入、生成的 Controller 与 ref 接收协议；处理函数不参与公开契约的推导。无具体配置字段的组件使用 `KitProps<{ controller: Controller }>`，仍保留对象配置及其 Source 输入，允许 `{}` 和 `undefined` 清空，不接受原始字符串等值。根解释集合可以省略，也可以显式声明 `{}`。
+在 `kit<Props, Controller, PropDefinition>()` 调用处声明类型，组件类型由返回值推导，核心无需再标注 props 或 Context 的类型。字段定义也可以写成 `typeof propDefinition`；提供样式 Token 的组件在第四个类型参数声明 `typeof styleTokens`。kit 检查完整字段表、读取后的输入、生成的 Controller 与 ref 接收协议；处理函数不参与公开契约的推导。无具体配置字段的组件使用 `KitProps<{ controller: Controller }>`，仍保留对象配置及其 Source 输入，允许 `{}` 和 `undefined` 清空，不接受原始字符串等值。根解释集合可以省略，也可以显式声明 `{}`。
 
 每个组件的 `componentName` 统一定义在自身 `.prop.ts` 的元数据位置，组件实现与自有根样式引用同一身份。它不从包根汇总为同名出口，子部件和 Token 的独立名称保持各自含义。
 
@@ -226,11 +223,13 @@ Flow 默认横排，通常不必写 `$row`；需要明确覆盖方向时再使�
 
 Board、Loop、Table 的具体 ref 保留 Tag、条目或 Row/ColumnKey 的精确关联。Card 的 `as` 决定运行时原生根，所有根元素共用同一个 `CardController` 类型。
 
-`.controllers` 可同时包含不同类型的实例，只提供安全共同字段。Board、Card、Loop、Table 和 Database 的异构集合都不提供 ref 查询，单个实例通过 `props('ref')` 提供接收器的只读视图。以下字段也由单个实例提供：
+Card 的 `.controllers` 返回每个实例原有的 `CardController`，可以操作 `as`、`htmlProps` 等输入，也可以查询 `ref`。调用方根据目标实例决定怎样操作原生节点；单个实例和集合访问使用同一套控制协议。
+
+Board、Loop、Table 和 Database 的集合继续使用各自的泛型协议，并通过单个实例查询 `ref`。以下字段由这些组件的单个实例提供：
 
 | 组件集合     | 由精确实例 ref 操作的字段                         |
 | ------------ | ------------------------------------------------- |
-| Board / Card | as、htmlProps、on、domRef、shadowProps、is        |
+| Board        | as、htmlProps、on、domRef、shadowProps、is        |
 | Loop         | each、children（内容工厂只读）                    |
 | Table        | data、keys、renderParts、cellTitle、cellIntensity |
 

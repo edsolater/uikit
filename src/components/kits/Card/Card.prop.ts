@@ -9,7 +9,6 @@ import type { KitProps, KitController } from '../../tools/kit'
 import type { PivSupportedElementTag } from '../../Piv/domMap'
 import {
   boardPropDefinition,
-  type BoardControllerRegistry,
   type BoardPropDefinition,
   type BoardVariantProps,
   type BoardSizeProps,
@@ -43,6 +42,3 @@ export type CardController = KitController<{
   props: CardProps
   propDefinition: CardPropDefinition
 }>
-
-/** 批量控制多张 Card 时，沿用 Board 的共有字段范围。 */
-export type CardRegistryController = BoardControllerRegistry[number]

@@ -6,7 +6,7 @@
  * 单轴顺序排列交给 Flow；段落、标题等内容保留在 Content 的普通文档流。
  */
 import { Piv } from '../../Piv/Piv'
-import { kit, type KitComponent } from '../../tools/kit'
+import { kit } from '../../tools/kit'
 
 import {
   componentName,
@@ -19,10 +19,7 @@ import { gridStyleConfig } from './Grid.style'
 /**
  * 按二维轨道排列界面项，默认单列并自动适应窄屏。
  */
-export const Grid: KitComponent<{
-  props: GridProps
-  controller: GridController
-}> = kit(
+export const Grid = kit<GridProps, GridController, typeof gridPropDefinition>(
   {
     name: componentName,
     componentDescription: '按行列排列界面项',

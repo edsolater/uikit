@@ -8,7 +8,7 @@
 import { Text } from '../Text/Text'
 import { src } from '@/foundation'
 import { isFinite } from '@edsolater/fnkit'
-import { kit, type KitComponent } from '../../tools/kit'
+import { kit } from '../../tools/kit'
 
 import { tabularNum } from '../../plugins/kits/tabular-num/tabular-num'
 import {
@@ -21,10 +21,7 @@ import {
 /**
  * 固定显示指定有效位数（默认3）；缺值与非有限数显示斜杠，输入变化持续更新。
  */
-export const Numeric: KitComponent<{
-  props: NumericProps
-  controller: NumericController
-}> = kit(
+export const Numeric = kit<NumericProps, NumericController, typeof numericPropDefinition>(
   { name: componentName, propDefinition: numericPropDefinition },
   (props, { name }) => {
     const formatted = srcFormatNumber(props.value, props.significantDigits)

@@ -5,7 +5,7 @@
  *
  * 选项标题与字段状态属于组件，业务选择规则留给调用方。
  */
-import { kit, type KitComponent } from '../../tools/kit'
+import { kit } from '../../tools/kit'
 import {
   componentName,
   checkboxPropDefinition,
@@ -20,10 +20,7 @@ import './Checkbox.style'
 /**
  * 带可点击标题的二态表单选择。
  */
-export const Checkbox: KitComponent<{
-  props: CheckboxProps
-  controller: CheckboxController
-}> = kit(
+export const Checkbox = kit<CheckboxProps, CheckboxController, typeof checkboxPropDefinition>(
   {
     name: componentName,
     componentDescription: '切换二态选项',

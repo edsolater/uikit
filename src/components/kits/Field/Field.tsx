@@ -8,7 +8,7 @@
 import { Show, val, withDefault } from '@/foundation'
 import { Flow } from '../Flow/Flow'
 import { Label } from '../Label/Label'
-import { kit, type KitComponent } from '../../tools/kit'
+import { kit } from '../../tools/kit'
 import { createFieldId } from './id'
 import {
   componentName,
@@ -20,10 +20,7 @@ import {
 /**
  * 关联字段标题与单个控件。
  */
-export const Field: KitComponent<{
-  props: FieldProps
-  controller: FieldController
-}> = kit(
+export const Field = kit<FieldProps, FieldController, typeof fieldPropDefinition>(
   {
     name: componentName,
     componentDescription: '关联字段标题与单个控件',

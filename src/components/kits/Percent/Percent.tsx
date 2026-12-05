@@ -11,7 +11,7 @@ import { Numeric } from '../Numeric/Numeric'
 import { Text } from '../Text/Text'
 import { Piv } from '../../Piv/Piv'
 
-import { kit, type KitComponent } from '../../tools/kit'
+import { kit } from '../../tools/kit'
 
 import {
   componentName,
@@ -23,10 +23,7 @@ import {
 /**
  * 将分子与分母的比值呈现为百分数；缺值、非有限数或零分母整项显示斜杠。
  */
-export const Percent: KitComponent<{
-  props: PercentProps
-  controller: PercentController
-}> = kit(
+export const Percent = kit<PercentProps, PercentController, typeof percentPropDefinition>(
   { name: componentName, propDefinition: percentPropDefinition },
   (props, { name }) => {
     const percentage = srcCalculatePercentage(props.numerator, props.denominator)
