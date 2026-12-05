@@ -74,17 +74,17 @@ function verifyGenericCalls() {
     />
   )
   const card = (
-    <Card<'section'>
+    <Card
       as="section"
       ref={controller => {
-        expectTypeOf(controller).toEqualTypeOf<CardController<'section'>>()
+        expectTypeOf(controller).toEqualTypeOf<CardController>()
       }}
     />
   )
   // @ts-expect-error 原生节点泛型与 as 必须一致。
   Board<'button'>({ as: 'a' })
-  // @ts-expect-error Card 同样保留原生节点泛型约束。
-  Card<'section'>({ as: 'button' })
+  Card({ as: 'button', htmlProps: { type: 'button' } })
+  Card({ as: 'a', htmlProps: { href: '/' } })
 
   const loop = (
     <Loop

@@ -5,17 +5,11 @@
  *
  * 字段定义紧邻输入声明，组件实现按这份契约创建内容。
  */
-import {
-  type KitProps,
-  type KitController,
-  type KitInputProps,
-} from '../../tools/kit'
-import type { JSX } from '@/foundation'
+import type { KitProps, KitController } from '../../tools/kit'
 import type { PivSupportedElementTag } from '../../Piv/domMap'
-import type { ControllerProps } from '../../tools/propDefinition'
-import type { ControllerRegistry } from '../../tools/controllerRegistry'
 import {
   boardPropDefinition,
+  type BoardControllerRegistry,
   type BoardPropDefinition,
   type BoardVariantProps,
   type BoardSizeProps,
@@ -30,9 +24,9 @@ export type CardVariantProps = BoardVariantProps
 export type CardSizeProps = BoardSizeProps
 
 /** 独立信息体的原生根、材质及尺度。 */
-export type CardProps<Tag extends PivSupportedElementTag = 'div'> = KitProps<{
-  controller: CardController<Tag>
-  domTag: Tag
+export type CardProps = KitProps<{
+  controller: CardController
+  domTag: PivSupportedElementTag
 }> &
   CardVariantProps &
   CardSizeProps & {
@@ -44,25 +38,11 @@ export type CardPropDefinition = BoardPropDefinition
 /** Card 的字段定义，与自身实例控制配对。 */
 export const cardPropDefinition: CardPropDefinition = { ...boardPropDefinition }
 
-/** 保留 Card 原生根类型的实例输入控制。 */
-export interface CardController<
-  Tag extends PivSupportedElementTag = 'div',
-> extends KitController<{
-  props: CardProps<Tag>
+/** 控制一张 Card 的输入。 */
+export type CardController = KitController<{
+  props: CardProps
   propDefinition: CardPropDefinition
-}> {}
+}>
 
-/** 异构 Card 集合只公开共同安全的原生输入。 */
-export interface CardComponent {
-  <Tag extends PivSupportedElementTag = 'div'>(
-    props: KitInputProps<CardProps<Tag>>,
-  ): JSX.Element
-  controllers: ControllerRegistry<{
-    controller: {
-      props: ControllerProps<Omit<
-        CardProps<PivSupportedElementTag>,
-        'as' | 'htmlProps' | 'on' | 'domRef' | 'shadowProps' | 'is' | 'ref'
-      >>
-    }
-  }>
-}
+/** 批量控制多张 Card 时，沿用 Board 的共有字段范围。 */
+export type CardRegistryController = BoardControllerRegistry[number]

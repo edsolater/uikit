@@ -182,10 +182,12 @@ export interface KitComponentContext<
   exposeController(members: ControllerMembers & object): void
 }
 
-/** 组件公开调用的输入、实例控制器与可选样式 Token 集合。 */
+/** 组件的调用输入、实例控制器、可选集合成员视图与样式 Token 集合。 */
 export interface KitComponentConfig {
   props: unknown
   controller: unknown
+  /** 集合只暴露共同字段时，单独声明集合成员的控制入口。 */
+  registryController?: unknown
   $styleTokens?: unknown
 }
 
@@ -249,7 +251,13 @@ export type KitComponent<Config extends KitComponentConfig> = {
       : StyleConfigInputProps<Config['props']>,
   ): JSX.Element
   /** 当前已登记且存活的实例。声明了样式 Token 时可通过 `style` 读取。 */
-  controllers: ControllerRegistry<Config>
+  controllers: ControllerRegistry<
+    Omit<Config, 'controller'> & {
+      controller: 'registryController' extends keyof Config
+        ? Config['registryController']
+        : Config['controller']
+    }
+  >
 }
 
 // =============================================================================

@@ -7,7 +7,7 @@
 
 ## 组件定义
 
-`Card` 表达一个有边界、能够独立理解的信息单元。它把一组相互关联的标题、正文、状态或操作收在同一个可想象对象中。
+`Card` 给一个可独立辨认的对象提供视觉边界，例如项目、账户摘要或资料条目。用户可以把卡内的名称、说明、状态与操作作为同一个对象来理解。
 
 ```txt
 Card = 一个独立信息单元 + variant + size
@@ -26,14 +26,14 @@ Card = 一个独立信息单元 + variant + size
 
 ## 什么时候使用
 
-- 一组内容可以脱离周围内容，被独立理解或处理时使用 `Card`。
-- 标题、说明、状态和操作共同描述同一个对象或主题时使用 `Card`。
-- 同类信息单元需要以列表或网格并列展示时，每个单元可以使用一个 `Card`。
-- 需要调整 Card 的视觉声量或内部容纳尺度时，使用 `variant` 和 `size`。
+- 用户需要分别辨认、浏览或操作同类对象时，可以为列表或网格中的每个对象使用一个 `Card`。
+- 能独立阅读的账户摘要也可以使用 `Card`。是否可操作取决于对象的用途。
 
 ## 什么时候不使用
 
 - 只需要无视觉身份的 DOM 分组时，使用 `Piv` 或原生元素。
+- 只需把共同描述同一主体的内容排在一起时，使用 [Group](../Group/SPEC.md)。需要让主体本身以独立对象出现时，再选择 `Card`。
+- 页头的连接状态或登录提示属于附近内容的补充说明，使用 `Text tone="hint"`，或由相应的 `Heading`、`Title` 通过 `description` 承载。
 - 页面主区域、侧边栏、详情 Pane 或普通 Section 应按真实区域角色定义，不能因为它有背景就改叫 Card。
 - Popover、Dialog 和 Menu 拥有自己的交互与层级协议，不使用 Card 代替。
 - Card 不负责 Drag、Top Layer 提升、页面宽高、外部定位或周围布局。
@@ -61,7 +61,7 @@ Card 为一篇独立正文提供视觉承载时，在内部组合无皮肤的 Ar
 ### 选择视觉声量
 
 ```tsx
-<Card soft>低声量辅助信息</Card>
+<Card soft>归档项目摘要</Card>
 <Card>默认信息卡片</Card>
 <Card solid>需要稳定阅读对比的信息</Card>
 ```
@@ -77,14 +77,15 @@ Card 为一篇独立正文提供视觉承载时，在内部组合无皮肤的 Ar
 
 ## Props 总览
 
-`CardProps` 的公开调用签名等价于：
+`CardProps` 组合了公共输入、材质和尺寸：
 
 ```ts
-interface CardProps<Tag extends PivSupportedElementTag = 'div'>
-  extends
-    PivProps<Tag>,
-    VariantProps<'variant', 'soft' | 'solid'>,
-    VariantProps<'size', 'small' | 'large' | 'xlarge'> {}
+type CardProps = KitProps<{
+  controller: CardController
+  domTag: PivSupportedElementTag
+}> &
+  CardVariantProps &
+  CardSizeProps
 ```
 
 ### Card 自有属性
@@ -114,7 +115,7 @@ interface CardProps<Tag extends PivSupportedElementTag = 'div'>
 | `is`          | 注入稳定性质或能力。                                              |
 | `shadowProps` | 上层组件封装 Card 时转交低优先级 Piv props。                      |
 
-`as` 由 `PivSupportedElementTag` 约束，TypeScript 会根据所选标签检查 `htmlProps` 的原生属性类型。
+`as` 由 `PivSupportedElementTag` 约束。`htmlProps`、`ref` 和 `domRef` 按 Card 支持的原生标签范围检查类型。
 
 ## Variant
 
@@ -123,7 +124,7 @@ interface CardProps<Tag extends PivSupportedElementTag = 'div'>
 | 写法           | 表现                                     | 适用场景                 |
 | -------------- | ---------------------------------------- | ------------------------ |
 | 省略 `variant` | 半透明主题背景、柔和边界、基础卡片阴影   | 普通信息卡片。           |
-| `soft`         | 更透明的主题背景、更弱边界、更轻阴影     | 辅助信息、嵌套信息单元。 |
+| `soft`         | 更透明的主题背景、更弱边界、更轻阴影     | 低强调的独立信息单元。   |
 | `solid`        | 实体主题背景、完整柔和边界、基础卡片阴影 | 需要稳定文字对比的卡片。 |
 
 - 默认 variant 通过省略表达，不提供 `normal`。
@@ -153,10 +154,20 @@ Card 是一级独立信息体；Board 是零点五级承载角色。二者调用
 
 ## 交互边界
 
-- Card 默认不是按钮，也不因为注册 click 事件就自动获得按钮语义。
-- 整卡点击、选中状态、链接导航和复杂操作区需要先形成明确协议，再由具体组件或后续 Card 能力表达。
-- 不要把交互 Card 临时实现成带 `onClick` 的普通 `div`，同时缺少键盘和可访问性语义。
+- 整张卡片承担一个主操作时，使用 `as="button"`。整张卡片导航到已有地址时，使用 `as="a"` 和 `htmlProps={{ href }}`。这样键盘操作和辅助技术语义由原生元素提供。
+- 一张卡片有多个独立操作时，保留普通容器，各个操作使用自己的按钮或链接。整卡按钮或链接内部只呈现内容，独立操作放在外面。
 - Top Layer 的提升状态与提升阴影仍由 Top Layer 负责。
+
+例如，项目卡片触发启动操作：
+
+```tsx
+<Card as="button" htmlProps={{ type: 'button' }} on={{ click: launchProject }}>
+  <Text inline strong>
+    项目控制台
+  </Text>
+  <Text inline>启动并打开</Text>
+</Card>
+```
 
 ## 主题与性能
 

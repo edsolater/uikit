@@ -224,9 +224,9 @@ Flow 默认横排，通常不必写 `$row`；需要明确覆盖方向时再使�
 
 ## 泛型调用与实例集合
 
-Board、Card、Loop、Table 的公开泛型协议在各自 .prop.ts 中先行声明，具体 ref 保留 Tag、条目或 Row/ColumnKey 的精确关联。运行装配只连接一次 TypeScript 包装后的调用形状，不增加运行转发层。
+Board、Loop、Table 的具体 ref 保留 Tag、条目或 Row/ColumnKey 的精确关联。Card 的 `as` 决定运行时原生根，所有根元素共用同一个 `CardController` 类型。
 
-`.controllers` 可同时包含不同类型的实例，只提供安全共同字段。Board、Card、Loop、Table 和 Database 的异构集合都不提供 ref 查询，只有精确实例的 `props('ref')` 可以取得该接收器的只读视图。以下字段也留给精确实例：
+`.controllers` 可同时包含不同类型的实例，只提供安全共同字段。Board、Card、Loop、Table 和 Database 的异构集合都不提供 ref 查询，单个实例通过 `props('ref')` 提供接收器的只读视图。以下字段也由单个实例提供：
 
 | 组件集合     | 由精确实例 ref 操作的字段                         |
 | ------------ | ------------------------------------------------- |
