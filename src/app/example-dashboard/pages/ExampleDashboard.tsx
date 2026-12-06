@@ -25,6 +25,7 @@ import { DisclosureExample } from '@/components/kits/Details/examples/disclosure
 import { FeedbackStatesExample } from '@/components/kits/MessageBoard/examples/feedback-states'
 import { TextSourcesExample } from '@/components/kits/Text/examples/text-sources'
 import { ServiceStatusExample } from '@/components/kits/StatusLight/examples/service-status'
+import { IconVariantsExample } from '@/components/kits/Icon/examples/icon-variants'
 import { HeadingLevelsExample } from '@/components/kits/Heading/examples/heading-levels'
 import { FieldLabelExample } from '@/components/kits/Label/examples/field-label'
 import { ContextualHelpExample } from '@/components/kits/Help/examples/contextual-help'
@@ -145,6 +146,15 @@ export const exampleEntries: ExampleEntry[] = [
     summary: '在服务状态文字旁显示颜色和柔和光晕。',
     thumbnail: new URL('../thumbnails/status-light.webp', import.meta.url).href,
     content: ServiceStatusExample,
+  },
+  {
+    id: 'icon',
+    level: 0.5,
+    title: 'Icon',
+    category: exampleCategories.component,
+    summary: '在文字旁显示图形，比较轮廓和填充路径。',
+    thumbnail: new URL('../thumbnails/icon.webp', import.meta.url).href,
+    content: IconVariantsExample,
   },
   {
     id: 'article',

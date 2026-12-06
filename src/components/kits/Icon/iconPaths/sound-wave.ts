@@ -1,0 +1,12 @@
+/**
+ * Google Material Symbols Outlined 的 graphic_eq，24px，Apache-2.0。
+ * https://fonts.gstatic.com/s/i/short-term/release/materialsymbolsoutlined/graphic_eq/{default|fill1}/24px.svg
+ */
+import type { IconShape } from '../Icon.prop'
+
+// 两种官方预设共用路径。
+export const soundWave: IconShape = {
+  viewBox: '0 -960 960 960',
+  outline:
+    'M280-240v-480h80v480h-80ZM440-80v-800h80v800h-80ZM120-400v-160h80v160h-80Zm480 160v-480h80v480h-80Zm160-160v-160h80v160h-80Z',
+}

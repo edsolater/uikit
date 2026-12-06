@@ -1,0 +1,91 @@
+/** 检查单路径 SVG 绘制、响应式图形及其真实组件边界。 */
+import { expect, test } from 'vitest'
+import { Flow, Grid, Icon, Title, UIKitRoot, settings, type IconShape } from '@/components'
+import { componentBoundaries } from '@/components/tools/ComponentIdentityMarker/ComponentIdentityMarker'
+import { createState, flush, render } from '@/foundation'
+
+test('按照文字字号和颜色绘制单条路径，并随图形和填充选择更新', () => {
+  const host = document.body.appendChild(document.createElement('div'))
+  host.style.fontSize = '20px'
+  host.style.color = 'rgb(25, 65, 105)'
+  const shape = createState<IconShape>(settings)
+  const filled = createState(false)
+  const dispose = render(() => <Icon shape={shape} filled={filled} />, host)
+  const boundary = [...componentBoundaries].find(entry => entry.componentName === 'Icon' && host.contains(entry.start))
+
+  try {
+    const wrapper = host.firstElementChild!
+    const svg = wrapper.querySelector('svg')!
+    const path = svg.querySelector('path')!
+    expect(wrapper).toBeInstanceOf(HTMLSpanElement)
+    expect(wrapper.children).toHaveLength(1)
+    expect(svg.parentElement).toBe(wrapper)
+    expect(svg).toBeInstanceOf(SVGSVGElement)
+    expect(path).toBeInstanceOf(SVGPathElement)
+    expect(svg.children).toHaveLength(1)
+    expect(svg.getAttribute('viewBox')).toBe(settings.viewBox)
+    expect(svg.getAttribute('aria-hidden')).toBe('true')
+    expect(svg.getBoundingClientRect().width).toBe(20)
+    expect(svg.getBoundingClientRect().height).toBe(20)
+    expect(getComputedStyle(path).fill).toBe('rgb(25, 65, 105)')
+    expect(path.getAttribute('d')).toBe(settings.outline)
+    expect(boundary?.start.nextSibling).toBe(wrapper)
+    expect(boundary?.end.previousSibling).toBe(wrapper)
+
+    filled.set(true)
+    flush()
+    expect(path.getAttribute('d')).toBe(settings.filled)
+
+    shape.set({ viewBox: '0 0 10 10', outline: 'M1 1 H9 V9 Z' })
+    flush()
+    expect(svg.getAttribute('viewBox')).toBe('0 0 10 10')
+    expect(path.getAttribute('d')).toBe('M1 1 H9 V9 Z')
+    expect(host.firstElementChild).toBe(wrapper)
+    expect(wrapper.firstElementChild).toBe(svg)
+    expect(host.querySelector('svg path')).toBe(path)
+  } finally {
+    dispose()
+    host.remove()
+  }
+
+  expect([...componentBoundaries]).not.toContain(boundary)
+})
+
+test('Icon 继承标题的行内排版，在 Flow 和 Grid 中回到块级', () => {
+  const host = document.body.appendChild(document.createElement('div'))
+  const dispose = render(
+    () => (
+      <UIKitRoot>
+        <Icon shape={settings} />
+        <Title>
+          <Icon shape={settings} />
+          项目设置
+          {[Flow, Grid].map(Layout => (
+            <Layout>
+              {/* 绕开 flex/grid 对直接子项的块级化，检查变量实际控制的 display。 */}
+              <div><Icon shape={settings} /></div>
+              <Title><Icon shape={settings} />高级设置</Title>
+            </Layout>
+          ))}
+        </Title>
+      </UIKitRoot>
+    ),
+    host,
+  )
+
+  try {
+    const icons = [...host.querySelectorAll('.Icon')]
+    expect(icons.map(icon => getComputedStyle(icon).display)).toEqual([
+      'block', 'inline-block', 'block', 'inline-block', 'block', 'inline-block',
+    ])
+    expect(icons.map(icon => getComputedStyle(icon).getPropertyValue('--special-variable'))).toEqual([
+      '', 'inline-block', 'block', 'inline-block', 'block', 'inline-block',
+    ])
+    expect(icons.every(icon => getComputedStyle(icon.firstElementChild!).display === 'block')).toBe(true)
+    const title = host.querySelector('.Title')!
+    expect(getComputedStyle(title).getPropertyValue('--special-variable')).toBe('inline-block')
+  } finally {
+    dispose()
+    host.remove()
+  }
+})

@@ -55,7 +55,10 @@ export type DodeDOMProps<Tag extends PivTag = 'div'> = {
   style?: StyleList
   /** 原生 HTML 字段和 attr:/prop:；不接管专用 class/style/on/domRef/children。 */
   htmlProps?: HTMLPropsList<Tag>
-  /** DOM 事件声明，按原始声明身份拥有监听生命周期。 */
+  /**
+   * 订阅 DOM 事件，监听生命周期归原始声明。`on.click` 也可接收后代冒泡的点击。
+   * 组件自身的交互能力由 Piv 的 `is` 声明。
+   */
   on?: EventListeners
   /** 初始化字段后取得真实 DOM 的命令式入口。 */
   domRef?: PivDomRef<Tag>

@@ -119,6 +119,11 @@ export type {
 export { Text } from './kits/Text/Text'
 export type { TextProps, TextController } from './kits/Text/Text.prop'
 export type { TextStyleConfig } from './kits/Text/Text.style'
+export { Icon } from './kits/Icon/Icon'
+export type { IconShape } from './kits/Icon/Icon.prop'
+export { navigationLink } from './kits/Icon/iconPaths/navigation-link'
+export { settings } from './kits/Icon/iconPaths/settings'
+export { soundWave } from './kits/Icon/iconPaths/sound-wave'
 export { StatusLight } from './kits/StatusLight/StatusLight'
 export type {
   StatusLightAppearance,

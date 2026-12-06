@@ -14,8 +14,8 @@ import { focusable } from '../focusable/focusable'
 import type { EventCallback } from '../../../Piv/on/event-listeners'
 
 /**
- * Enter／空格释放时触发事件当前元素的原生 click，复用其鼠标激活路径。
- * 接收标准 keyup 处理上下文；Button 的键盘激活交给浏览器，避免重复点击。
+ * 接入 Enter 和空格激活。原生按钮由浏览器产生一次 click，Clickable 直接接收。
+ * 其他当前支持的宿主由本函数生成 click，键盘与鼠标共用同一激活路径。
  */
 export const clickFromKeyboard: EventCallback<'keyup'> = ({ event, element }) => {
   if (element.nodeName !== 'BUTTON' && (event.key === 'Enter' || event.key === ' ')) element.click()
@@ -53,7 +53,9 @@ export interface ClickableController {
 }
 
 /**
- * 配置点击能力；悬停与焦点子能力在同一节点执行并提供同一份功能成员。
+ * 组件声明可点击的唯一插件。一并接入 Focusable，使点击目标也能聚焦。
+ * `on.click` 用于订阅事件。组件具备完整点击能力时，通过 `is={clickable(...)}` 声明。
+ * 对原生按钮，插件接收浏览器已有的激活，同样通过此入口交付点击。
  * DOM 任务等待节点首次挂载，每次调用返回独立 TaskResult。
  * 命名与结果解构见 [Plugin 命名习惯](../../../../../docs/guide/Plugin命名习惯.md)。
  * @example
