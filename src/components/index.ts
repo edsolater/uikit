@@ -119,6 +119,12 @@ export type {
 export { Text } from './kits/Text/Text'
 export type { TextProps, TextController } from './kits/Text/Text.prop'
 export type { TextStyleConfig } from './kits/Text/Text.style'
+export { StatusLight } from './kits/StatusLight/StatusLight'
+export type {
+  StatusLightAppearance,
+  StatusLightProps,
+  StatusLightController,
+} from './kits/StatusLight/StatusLight.prop'
 export { Numeric } from './kits/Numeric/Numeric'
 export type {
   NumericProps,

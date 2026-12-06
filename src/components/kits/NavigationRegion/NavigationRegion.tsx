@@ -22,7 +22,7 @@ import './NavigationRegion.style'
 export const NavigationRegion = kit<
   NavigationRegionProps,
   NavigationRegionController,
-  typeof navigationRegionPropDefinition,
+  typeof navigationRegionPropDefinition
 >(
   {
     name: componentName,

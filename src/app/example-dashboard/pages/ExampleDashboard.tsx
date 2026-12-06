@@ -24,6 +24,7 @@ import { LabeledSelectionExample } from '@/components/kits/Checkbox/examples/lab
 import { DisclosureExample } from '@/components/kits/Details/examples/disclosure'
 import { FeedbackStatesExample } from '@/components/kits/MessageBoard/examples/feedback-states'
 import { TextSourcesExample } from '@/components/kits/Text/examples/text-sources'
+import { ServiceStatusExample } from '@/components/kits/StatusLight/examples/service-status'
 import { HeadingLevelsExample } from '@/components/kits/Heading/examples/heading-levels'
 import { FieldLabelExample } from '@/components/kits/Label/examples/field-label'
 import { ContextualHelpExample } from '@/components/kits/Help/examples/contextual-help'
@@ -135,6 +136,15 @@ export const exampleEntries: ExampleEntry[] = [
     summary: '按阅读顺序组织标题、说明和其他内容，保留同级留白并裁切四周。',
     thumbnail: new URL('../thumbnails/content.webp', import.meta.url).href,
     content: ContentBoundaryExample,
+  },
+  {
+    id: 'status-light',
+    level: 0.5,
+    title: 'StatusLight',
+    category: exampleCategories.component,
+    summary: '在服务状态文字旁显示颜色和柔和光晕。',
+    thumbnail: new URL('../thumbnails/status-light.webp', import.meta.url).href,
+    content: ServiceStatusExample,
   },
   {
     id: 'article',
