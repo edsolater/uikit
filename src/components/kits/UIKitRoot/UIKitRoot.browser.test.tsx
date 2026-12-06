@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { createState, flush, render, useContext } from '@/foundation'
 import { cssRoot, rules } from '@/style-system'
-import { UIKitRoot, Checkbox, Input, InputRange, Select, TextArea } from '@/index'
+import { UIKitRoot, Checkbox, Input, InputRange, NumberInput, Select, TextArea } from '@/index'
 import { componentBoundaries } from '../../tools/ComponentIdentityMarker/ComponentIdentityMarker'
 import { KitContextRoot, type KitContextNode } from '../kitContext'
 
@@ -130,6 +130,84 @@ test('子内容初始化前已有样式与上下文，多根和嵌套根共用�
   } finally {
     handle.remove()
   }
+})
+
+test('根内普通鼠标拖动不选字，Alt 拖选与根外原生选字可用', async () => {
+  const firstRoot = createState(true)
+  const outside = host.appendChild(document.createElement('span'))
+  outside.textContent = '根外原生选字'
+  const target = host.appendChild(document.createElement('div'))
+
+  dispose = render(() => (
+    <>
+      <UIKitRoot if={firstRoot}><span>第一个应用根</span></UIKitRoot>
+      <UIKitRoot><span>需要按住 Alt 拖选的文字</span></UIKitRoot>
+    </>
+  ), target)
+  const first = target.querySelectorAll('span')[0]!
+  const second = target.querySelectorAll('span')[1]!
+
+  function drag(element: HTMLElement) {
+    const selection = document.getSelection()!
+    selection.removeAllRanges()
+    const rect = element.getBoundingClientRect()
+    return userEvent.dragAndDrop(element, element, {
+      sourcePosition: { x: 1, y: rect.height / 2 },
+      targetPosition: { x: rect.width - 1, y: rect.height / 2 },
+    })
+  }
+
+  await drag(first)
+  expect(document.getSelection()?.toString()).toBe('')
+  firstRoot.set(false)
+  flush()
+  await drag(second)
+  expect(document.getSelection()?.toString()).toBe('')
+
+  await userEvent.keyboard('{Alt>}')
+  await drag(second)
+  await userEvent.keyboard('{/Alt}')
+  expect(document.getSelection()?.toString()).toContain('拖选')
+  await drag(second)
+  expect(document.getSelection()?.toString()).toBe('')
+  await drag(outside)
+  expect(document.getSelection()?.toString()).toContain('原生')
+})
+
+test('输入框禁止普通鼠标选字，仍可定位、键入、用键盘或按住 Alt 选字', async () => {
+  dispose = render(() => (
+    <UIKitRoot>
+      <Input htmlProps={{ value: 'abcd' }} />
+      <NumberInput value="5212" showSlider={false} onInput={() => {}} />
+    </UIKitRoot>
+  ), host)
+  const [input, numberInput] = host.querySelectorAll<HTMLInputElement>('input')
+
+  function dragText(element: HTMLInputElement) {
+    const layout = getComputedStyle(element)
+    const y = element.getBoundingClientRect().height / 2
+    const x = Number.parseFloat(layout.paddingLeft) + Number.parseFloat(layout.borderLeftWidth) + 1
+    return userEvent.dragAndDrop(element, element, {
+      sourcePosition: { x, y },
+      targetPosition: { x: x + 100, y },
+    })
+  }
+
+  await dragText(input!)
+  expect(input!.selectionStart).toBe(input!.selectionEnd)
+  expect(document.activeElement).toBe(input)
+  await userEvent.keyboard('e')
+  expect(input!.value).toBe('abcde')
+  await userEvent.keyboard('{Control>}a{/Control}')
+  expect([input!.selectionStart, input!.selectionEnd]).toEqual([0, 5])
+
+  await dragText(numberInput!)
+  await userEvent.keyboard('3')
+  expect(numberInput!.value).toBe('52123')
+  await userEvent.keyboard('{Alt>}')
+  await dragText(numberInput!)
+  await userEvent.keyboard('{/Alt}6')
+  expect(numberInput!.value).toBe('6')
 })
 
 test('控件在主题外共用禁用淡化材料，状态恢复时撤回淡化', () => {
