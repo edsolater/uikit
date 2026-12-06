@@ -2,7 +2,7 @@
 import { rules } from '@/style-system'
 
 rules('.Icon', {
-  // 黑魔法：读取最近的排版领域。Title 内为行内块，无变量或经 Flow、Grid 重置时为块级。
+  // 黑魔法：读取最近的排版领域。Title 内为行内块，无变量或经 Flex、Grid 重置时为块级。
   display: 'var(--special-variable, block)',
 })
 

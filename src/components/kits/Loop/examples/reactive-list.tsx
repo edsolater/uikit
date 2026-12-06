@@ -5,7 +5,7 @@
  *
  * 让使用者直接观察 Loop 对重复内容的维护。
  */
-import { Button, Loop, Flow, Heading, Text } from '../../..'
+import { Button, Loop, Flex, Heading, Text } from '../../..'
 import { createState } from '@/foundation'
 
 /**
@@ -14,9 +14,9 @@ import { createState } from '@/foundation'
 export function ReactiveListExample() {
   const items = createState(['核对结构', '检查输入输出'])
   return (
-    <Flow $col>
+    <Flex $col>
       <Heading level={2}>Loop · 审核队列</Heading>
-      <Flow>
+      <Flex>
         <Button
           onClick={() => {
             items.set(previous => [...previous, `新增检查 ${previous.length + 1}`])
@@ -31,10 +31,10 @@ export function ReactiveListExample() {
         >
           清空队列
         </Button>
-      </Flow>
+      </Flex>
       <Loop each={items} fallback={<Text>暂无检查项</Text>}>
         {item => <Text>{item}</Text>}
       </Loop>
-    </Flow>
+    </Flex>
   )
 }

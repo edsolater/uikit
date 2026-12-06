@@ -5,7 +5,7 @@
  *
  * 让使用者观察列数与窄屏退列的实际效果。
  */
-import { Button, Card, Flow, Grid, Heading, Text } from '../../..'
+import { Button, Card, Flex, Grid, Heading, Text } from '../../..'
 import { createState } from '@/foundation'
 /**
  * 选择列数，观察等宽分栏及窄屏自动收为单列。
@@ -13,9 +13,9 @@ import { createState } from '@/foundation'
 export function ColumnLayoutExample() {
   const columns = createState<1 | 2 | 3>(2)
   return (
-    <Flow $col>
+    <Flex $col>
       <Text>窄屏自动回到单列，内容顺序保持不变。</Text>
-      <Flow>
+      <Flex>
         <Button
           onClick={() => {
             columns.set(1)
@@ -37,7 +37,7 @@ export function ColumnLayoutExample() {
         >
           三列
         </Button>
-      </Flow>
+      </Flex>
       <Grid $columns={columns}>
         <Card>
           <Heading level={3}>待处理</Heading>
@@ -67,6 +67,6 @@ export function ColumnLayoutExample() {
         <Text>自动填充二</Text>
         <Text>自动填充三</Text>
       </Grid>
-    </Flow>
+    </Flex>
   )
 }

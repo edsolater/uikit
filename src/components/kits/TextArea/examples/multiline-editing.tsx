@@ -5,7 +5,7 @@
  *
  * 让使用者验证控件值的持续更新和独立字段组织。
  */
-import { Field, Flow, Text, TextArea } from '../../..'
+import { Field, Flex, Text, TextArea } from '../../..'
 import { createState, val } from '@/foundation'
 /**
  * 编辑多行内容并显示当前字数。
@@ -13,7 +13,7 @@ import { createState, val } from '@/foundation'
 export function MultilineEditingExample() {
   const text = createState('')
   return (
-    <Flow $col>
+    <Flex $col>
       <Field label="检查依据">
         <TextArea
           value={text}
@@ -22,6 +22,6 @@ export function MultilineEditingExample() {
         />
       </Field>
       <Text>{`已输入 ${val(text).length} 个字符`}</Text>
-    </Flow>
+    </Flex>
   )
 }

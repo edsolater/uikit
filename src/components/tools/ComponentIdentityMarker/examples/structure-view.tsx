@@ -8,7 +8,7 @@
 import {
   Button,
   Card,
-  Flow,
+  Flex,
   Heading,
   ComponentIdentityMarkerStructureViewTrigger,
   Text,
@@ -21,13 +21,13 @@ import { createState } from '@/foundation'
 export function StructureViewExample() {
   const count = createState(0)
   return (
-    <Flow $col>
+    <Flex $col>
       <Heading level={2}>
         ComponentIdentityMarkerStructureViewTrigger · 组件结构查看
       </Heading>
       <Text>点击右下角开关检查组件边界，再关闭查看以继续操作。</Text>
       <Card label="记录本次操作次数">
-        <Flow>
+        <Flex>
           <Text>{`已操作 ${count} 次`}</Text>
           <Button
             onClick={() => {
@@ -36,9 +36,9 @@ export function StructureViewExample() {
           >
             增加一次
           </Button>
-        </Flow>
+        </Flex>
       </Card>
       <ComponentIdentityMarkerStructureViewTrigger />
-    </Flow>
+    </Flex>
   )
 }

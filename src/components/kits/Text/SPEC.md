@@ -1,6 +1,6 @@
 # Text
 
-Text 表达独立纯文字，默认使用原生 p 组织段落；需要行内语义或参与正常行内格式的片段使用 `inline` 选择 span，原生重要性使用 `strong` 选择 strong。Flow／Grid 直接子项由容器排列，放在同一排不构成添加 inline 的理由。段落的块级行为由浏览器提供，不另补 display 或外边距规则。文字支持 Source，更新不重建根节点；组件结构查看沿公共 Marker 契约显示身份。
+Text 表达独立纯文字，默认使用原生 p 组织段落；需要行内语义或参与正常行内格式的片段使用 `inline` 选择 span，原生重要性使用 `strong` 选择 strong。Flex／Grid 直接子项由容器排列，放在同一排不构成添加 inline 的理由。段落的块级行为由浏览器提供，不另补 display 或外边距规则。文字支持 Source，更新不重建根节点；组件结构查看沿公共 Marker 契约显示身份。
 
 通常使用默认或快捷即可。需要其他明确的原生语义时，公共 `as` 是标签逃生入口。选择顺序为显式 as、strong、inline、默认 p；快捷为 false 或 undefined 时不启用，两快捷并用自然选择 strong。as 与两快捷都是普通创建配置，首次创建后标签固定，后续内容来源变化只更新内容。旧 block、p 和布尔 emphasis 字段不再提供。
 

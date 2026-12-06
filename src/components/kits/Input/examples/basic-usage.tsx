@@ -5,7 +5,7 @@
 import { Input } from '../Input'
 import { Card } from '../../Card/Card'
 import { Content } from '../../Content/Content'
-import { Flow } from '../../Flow/Flow'
+import { Flex } from '../../Flex/Flex'
 import { Field } from '../../Field/Field'
 import { Text } from '../../Text/Text'
 import { ComponentIdentityMarker } from '../../../tools/ComponentIdentityMarker/ComponentIdentityMarker'
@@ -23,7 +23,7 @@ export function BasicUsageExample() {
           <p>
             Input 承载一个单行可编辑值；字段名、说明和错误文案放到更上层组件。
           </p>
-          <Flow $col>
+          <Flex $col>
             <Input
               type="color"
               htmlProps={{ 'aria-label': '示例颜色', 'value': '#496a91' }}
@@ -42,7 +42,7 @@ export function BasicUsageExample() {
               />
               <Text id="invalid-input-error" class="input-example-error" $small>请输入合法值。</Text>
             </Field>
-          </Flow>
+          </Flex>
         </Content>
       </Card>
     </ComponentIdentityMarker>

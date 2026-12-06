@@ -16,7 +16,7 @@ import {
 } from './SelectInput.prop'
 import { Piv } from '../../Piv/Piv'
 import { Button } from '../Button/Button'
-import { Flow } from '../Flow/Flow'
+import { Flex } from '../Flex/Flex'
 import { Text } from '../Text/Text'
 import { createPopoverPlugins } from '../../plugins/kits/Popover/popover'
 import { tooltip } from '../../plugins/kits/tooltip/tooltip'
@@ -192,7 +192,7 @@ export const SelectInput = kit<SelectInputProps, SelectInputController, typeof s
                 if={pagination().hideOnSinglePage === false || val(pagination().total) > val(pagination().pageSize)}
                 htmlProps={{ role: 'group' }}
               >
-                <Flow $gap="0.5rem">
+                <Flex $gap="0.5rem">
                   <Button
                     small
                     plain
@@ -222,7 +222,7 @@ export const SelectInput = kit<SelectInputProps, SelectInputController, typeof s
                   >
                     下一页
                   </Button>
-                </Flow>
+                </Flex>
               </Piv>
             )}
           </Show>

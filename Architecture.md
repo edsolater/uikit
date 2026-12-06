@@ -108,23 +108,23 @@ Board、Card、Loop、Table 保留泛型调用与精确实例 ref；异构 `.con
 
 kit 的透明 ComponentIdentityMarker 建立身份与用途边界，`Piv/elementDeclarations.ts` 承接同根组合的实例样式与原生属性声明。组件把公共节点输入沿 shadowProps 交给真实根。Piv/Dode 消费后在子内容边界终止传递。Piv、Dode、ComponentIdentityMarker、StructureViewOverlay 与定位开关属于基础设施。
 
-Kit 根据用途选择自己的语义根，或通过已有的承载组件取得真实根。Piv/Dode 创建元素，Kit 提供组件的透明 Marker。普通内容流由 [Content](src/components/kits/Content/SPEC.md) 维护同级内容留白和四周裁切。Flow 和 Grid 用各自的根 ID 限定直系子项的外边距清零规则，并由 `gap` 排列子项。
+Kit 根据用途选择自己的语义根，或通过已有的承载组件取得真实根。Piv/Dode 创建元素，Kit 提供组件的透明 Marker。普通内容流由 [Content](src/components/kits/Content/SPEC.md) 维护同级内容留白和四周裁切。Flex 和 Grid 用各自的根 ID 限定直系子项的外边距清零规则，并由 `gap` 排列子项。
 
 StyleConfig 独立声明配置值域，解释函数仅接受该契约校验。KitComponent 的公开调用类型复用该契约中的 `$direction` 等同名样式属性；Table 的泛型入口复用相同类型规则，组件内部 Props、字段协议与 Controller 不新增别名字段。
 
 kit 在输入控制前调用独立的 `components/tools/parseStyleConfigProps.ts`，所有组件统一使用 `$styleConfig`，Parser 按同名美元字段聚合，不再去掉前缀；显式 `$styleConfig` 的同名字段优先，包括值为 undefined 的字段。
 
-配置与解释字段统一使用美元前缀，通常直接写组件属性。Flow 使用 `$direction` 表达顺序排列，Grid 用 `$columns` 等字段定义网格。两者都以 `$gap` 设置子项间距，以 `$rowRule` 和 `$columnRule` 绘制原生间隙线。整组来源或显式覆盖时使用 `$styleConfig`，其中字段与直接属性同名。Parser 排除容器自身；Kit 与绑定层固定使用唯一入口，不保留字段名参数或双协议分支。
+配置与解释字段统一使用美元前缀，通常直接写组件属性。Flex 使用 `$direction` 表达顺序排列，Grid 用 `$columns` 等字段定义网格。两者都以 `$gap` 设置子项间距，以 `$rowRule` 和 `$columnRule` 绘制原生间隙线。整组来源或显式覆盖时使用 `$styleConfig`，其中字段与直接属性同名。Parser 排除容器自身；Kit 与绑定层固定使用唯一入口，不保留字段名参数或双协议分支。
 
 Parser 在消费时聚合已声明的样式快捷字段与显式配置，普通属性沿原来源读取。
 
 新聚合配置以非枚举元信息保留每个有效字段的来源与同来源输入顺序，不改写原配置。绑定层在原 Token 收集作用域中委托独立解释工具，实际效果函数仍只接收最终字段值。
 
-`components/tools/styleConfigShortcuts.ts` 的 `interpretStyleConfig` 直接解释平铺定义：函数是实际效果，布尔快捷使用一层目标对象。Flow 在自身样式文件写 `$row: { $direction: 'row' }`、`$col: { $direction: 'column' }`，`$direction` 保留原函数效果。工具为每个目标先选唯一值，再按原函数定义顺序调用一次，不生成第二份 handler 表。显式配置来源高于直接输入；同来源实际字段优先，快捷之间按输入出现顺序后者优先。显式实际字段 undefined 清空该组，Controller 写入的普通对象按当前对象自身顺序作为一层来源消费。
+`components/tools/styleConfigShortcuts.ts` 的 `interpretStyleConfig` 直接解释平铺定义：函数是实际效果，布尔快捷使用一层目标对象。Flex 在自身样式文件写 `$row: { $direction: 'row' }`、`$col: { $direction: 'column' }`，`$direction` 保留原函数效果。工具为每个目标先选唯一值，再按原函数定义顺序调用一次，不生成第二份 handler 表。显式配置来源高于直接输入；同来源实际字段优先，快捷之间按输入出现顺序后者优先。显式实际字段 undefined 清空该组，Controller 写入的普通对象按当前对象自身顺序作为一层来源消费。
 
 整体与字段 Source 在消费时读取，Controller 通过 `props('$styleConfig')` 取得 State 并 干预最终配置，写入清空不会再补回入口别名。
 
-kit 同步调用原有解释函数，Token.set 收集当前实例的 CSS 标量覆盖，Piv 应用与清理；共享 Token 默认值保持不变。无配置时直接采用默认效果，无配置字段的组件不创建空解释对象。Flow 的方向与排列差异、Grid 的列结构均归 `.style.ts`，原生 style 由 Piv 保留为不推荐的底层逃生舱。
+kit 同步调用原有解释函数，Token.set 收集当前实例的 CSS 标量覆盖，Piv 应用与清理；共享 Token 默认值保持不变。无配置时直接采用默认效果，无配置字段的组件不创建空解释对象。Flex 的方向与排列差异、Grid 的列结构均归 `.style.ts`，原生 style 由 Piv 保留为不推荐的底层逃生舱。
 
 Text 的纯文字及标签选择、Heading 的标题层级与定位 ID、Label 的字段关联和 Help 组合由各自组件维护。组件样式归同名 `.style.ts`，父组件不接管子组件外观。Popover 等 Plugin 通过能力结果的 controller 使用，实际 Button/Card 继续拥有组件 Controller、Marker 与样式。
 

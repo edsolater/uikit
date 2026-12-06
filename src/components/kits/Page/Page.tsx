@@ -9,7 +9,7 @@ import { Show, val } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import { Heading } from '../Heading/Heading'
 import { Text } from '../Text/Text'
-import { Flow } from '../Flow/Flow'
+import { Flex } from '../Flex/Flex'
 import { kit } from '../../tools/kit'
 import {
   componentName,
@@ -33,15 +33,15 @@ export const Page = kit<PageProps, PageController, typeof pagePropDefinition>(
     return (
       <Piv as="main" shadowProps={props} class={name}>
         <Show when={val(props.title) || val(props.subtitle) || props.actions}>
-          <Flow $col>
+          <Flex $col>
             <Show when={props.title}>
               <Heading level={1}>{props.title}</Heading>
             </Show>
             <Show when={props.subtitle}>
               <Text>{props.subtitle}</Text>
             </Show>
-            <Flow>{props.actions}</Flow>
-          </Flow>
+            <Flex>{props.actions}</Flex>
+          </Flex>
         </Show>
         {props.children}
       </Piv>

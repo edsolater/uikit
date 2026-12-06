@@ -18,12 +18,12 @@ import { createState, render, type Val } from '@/foundation'
 import { clickable } from '../../plugins/kits/clickable/clickable'
 import { cssRoot } from '@/style-system'
 import { DirectionSwitchingExample } from './examples/direction-switching'
-import { Flow } from './Flow'
-import { flowGap } from './Flow.style'
+import { Flex } from './Flex'
+import { flexGap } from './Flex.style'
 import { Field } from '../Field/Field'
 import { Label } from '../Label/Label'
 import { Input } from '../Input/Input'
-import type { FlowController, FlowProps } from './Flow.prop'
+import type { FlexController, FlexProps } from './Flex.prop'
 import { MessageBoard } from '../MessageBoard/MessageBoard'
 import { Link } from '../Link/Link'
 import { componentBoundaries } from '../../tools/ComponentIdentityMarker/ComponentIdentityMarker'
@@ -37,7 +37,7 @@ afterEach(() => {
   style?.remove()
 })
 
-test('Flow 与 Grid 清零直系子项的外边距，由 gap 决定子项距离', () => {
+test('Flex 与 Grid 清零直系子项的外边距，由 gap 决定子项距离', () => {
   style = document.head.appendChild(document.createElement('style'))
   style.id = 'css-root'
   cssRoot.mount()
@@ -49,10 +49,10 @@ test('Flow 与 Grid 清零直系子项的外边距，由 gap 决定子项距离'
   dispose = render(() => (
     <>
       <div id="root">
-        <Flow id="custom-flow" $col $gap="13px">
+        <Flex id="custom-flex" $col $gap="13px">
           <div class="layout-item"><div class="layout-item">内容内部</div></div>
           <div class="layout-item">另一项</div>
-        </Flow>
+        </Flex>
       </div>
       <Grid id="custom-grid" $gap="19px">
         <div class="layout-item"><div class="layout-item">内容内部</div></div>
@@ -62,9 +62,9 @@ test('Flow 与 Grid 清零直系子项的外边距，由 gap 决定子项距离'
     </>
   ), target)
 
-  const flow = target.querySelector('#custom-flow')!
+  const flex = target.querySelector('#custom-flex')!
   const grid = target.querySelector('#custom-grid')!
-  for (const [layout, gap] of [[flow, 13], [grid, 19]] as const) {
+  for (const [layout, gap] of [[flex, 13], [grid, 19]] as const) {
     const [first, second] = layout.children
     for (const item of [first!, second!]) {
       const computed = getComputedStyle(item)
@@ -84,10 +84,10 @@ test('紧密字段由组件决定，间距切回自动或清空时恢复当前�
   cssRoot.mount()
   host = document.body.appendChild(document.createElement('main'))
   const gap = createState<string | undefined>('23px')
-  const original = flowGap.default
+  const original = flexGap.default
   dispose = render(() => <>
-    <Flow $col $gap={gap}><span>第一项</span><span>第二项</span></Flow>
-    <Flow $col><span>邻项一</span><span>邻项二</span></Flow>
+    <Flex $col $gap={gap}><span>第一项</span><span>第二项</span></Flex>
+    <Flex $col><span>邻项一</span><span>邻项二</span></Flex>
     <Field id="semantic-field"><Label>字段</Label><Input /></Field>
   </>, host)
   const [first, neighbor, field] = [...host.children] as HTMLElement[]
@@ -101,8 +101,8 @@ test('紧密字段由组件决定，间距切回自动或清空时恢复当前�
     expect(getComputedStyle(neighbor).gap).toBe(defaultGap)
     gap.set('auto')
     await expect.poll(() => getComputedStyle(first).gap).toBe(defaultGap)
-    expect(first.style.getPropertyValue(cssTokenName(flowGap))).toBe('')
-    flowGap.default = '2rem'
+    expect(first.style.getPropertyValue(cssTokenName(flexGap))).toBe('')
+    flexGap.default = '2rem'
     cssRoot.mount()
     await expect.poll(() => getComputedStyle(first).gap).toBe(getComputedStyle(neighbor).gap)
     expect(parseFloat(getComputedStyle(first).gap)).toBeGreaterThan(parseFloat(defaultGap))
@@ -111,11 +111,11 @@ test('紧密字段由组件决定，间距切回自动或清空时恢复当前�
     await expect.poll(() => getComputedStyle(first).gap).toBe(fieldGap)
     gap.set(undefined)
     await expect.poll(() => getComputedStyle(first).gap).toBe(getComputedStyle(neighbor).gap)
-    expect(first.style.getPropertyValue(cssTokenName(flowGap))).toBe('')
+    expect(first.style.getPropertyValue(cssTokenName(flexGap))).toBe('')
     await userEvent.click(field.querySelector('label')!)
     expect(document.activeElement).toBe(field.querySelector('input'))
   } finally {
-    flowGap.default = original
+    flexGap.default = original
   }
 })
 
@@ -134,7 +134,7 @@ async function readPaintedPixel(element: HTMLElement, x: number, y: number) {
   return Array.from(context.getImageData(Math.floor(x), Math.floor(y), 1, 1).data)
 }
 
-test('Flow 在原生行列间隙绘线，清空各实例只移除线条', async () => {
+test('Flex 在原生行列间隙绘线，清空各实例只移除线条', async () => {
   style = document.head.appendChild(document.createElement('style'))
   style.id = 'css-root'
   cssRoot.mount()
@@ -144,21 +144,21 @@ test('Flow 在原生行列间隙绘线，清空各实例只移除线条', async 
   dispose = render(
     () => (
       <>
-        <Flow $col $width="280px" $gap="20px" $rowRule={rowRule} style={{ 'background-color': 'white' }}>
+        <Flex $col $width="280px" $gap="20px" $rowRule={rowRule} style={{ 'background-color': 'white' }}>
           <Button>配送</Button>
           <Button>付款</Button>
-        </Flow>
-        <Flow $width="280px" $gap="20px" $columnRule={columnRule} style={{ 'background-color': 'white' }}>
+        </Flex>
+        <Flex $width="280px" $gap="20px" $columnRule={columnRule} style={{ 'background-color': 'white' }}>
           <Button>收货</Button>
           <Button>开票</Button>
-        </Flow>
+        </Flex>
       </>
     ),
     host,
   )
 
-  const column = host.querySelectorAll<HTMLElement>('.Flow')[0]!
-  const row = host.querySelectorAll<HTMLElement>('.Flow')[1]!
+  const column = host.querySelectorAll<HTMLElement>('.Flex')[0]!
+  const row = host.querySelectorAll<HTMLElement>('.Flex')[1]!
   expect([...column.children].map(element => element.tagName)).toEqual(['BUTTON', 'BUTTON'])
   expect([...row.children].map(element => element.tagName)).toEqual(['BUTTON', 'BUTTON'])
   expect(getComputedStyle(column).getPropertyValue('column-rule-style')).toBe('none')
@@ -213,16 +213,16 @@ test('显式方向快捷保持来源优先级和实际输入顺序，横排不�
   dispose = render(
     () => (
       <>
-        <Flow $direction="column" $row />
-        <Flow $direction="row" $styleConfig={{ $col: true }} />
-        <Flow $col $row />
-        <Flow $row $col />
-        <Flow $col $row $styleConfig={{ $row: true, $col: true }} />
-        <Flow $row $col $styleConfig={{ $col: true, $row: true }} />
-        <Flow $col $styleConfig={{ $col: false }} />
-        <Flow $direction="column" $styleConfig={{ $row: false }} />
-        <Flow $col $styleConfig={{ $direction: undefined }} />
-        <Flow $styleConfig={{ $col: true, $row: true }} />
+        <Flex $direction="column" $row />
+        <Flex $direction="row" $styleConfig={{ $col: true }} />
+        <Flex $col $row />
+        <Flex $row $col />
+        <Flex $col $row $styleConfig={{ $row: true, $col: true }} />
+        <Flex $row $col $styleConfig={{ $col: true, $row: true }} />
+        <Flex $col $styleConfig={{ $col: false }} />
+        <Flex $direction="column" $styleConfig={{ $row: false }} />
+        <Flex $col $styleConfig={{ $direction: undefined }} />
+        <Flex $styleConfig={{ $col: true, $row: true }} />
       </>
     ),
     host,
@@ -258,20 +258,20 @@ test('快捷Source和显式顺序持续更新，Controller替换或清空保持�
   cssRoot.mount()
   host = document.body.appendChild(document.createElement('main'))
   const column = createState<boolean | undefined>(true)
-  const explicit = createState<Val<FlowProps['$styleConfig']>>()
+  const explicit = createState<Val<FlexProps['$styleConfig']>>()
   const boundaries = componentBoundaries.size
-  let controller!: FlowController
+  let controller!: FlexController
   dispose = render(
     () => (
-      <Flow
+      <Flex
         $col={column}
         $styleConfig={explicit}
         ref={value => {
           controller = value
         }}
       >
-        <Flow>后代内容</Flow>
-      </Flow>
+        <Flex>后代内容</Flex>
+      </Flex>
     ),
     host,
   )
@@ -280,7 +280,7 @@ test('快捷Source和显式顺序持续更新，Controller替换或清空保持�
   expect(getComputedStyle(root).flexDirection).toBe('column')
   expect(getComputedStyle(child).flexDirection).toBe('row')
   expect([...componentBoundaries].slice(boundaries).map(boundary => boundary.componentName))
-    .toEqual(['Flow', 'Flow'])
+    .toEqual(['Flex', 'Flex'])
   column.set(false)
   await expect.poll(() => getComputedStyle(root).flexDirection).toBe('row')
   column.set(true)
@@ -357,17 +357,17 @@ test('顺序流与独立分栏可组合，窄屏收为单列且嵌套方向不�
   dispose = render(
     () => (
       <Grid $columns={columns}>
-        <Flow $direction={direction}>
-          <Flow>内层内容</Flow>
-          <Flow>第二项</Flow>
-        </Flow>
-        <Flow>另一列</Flow>
+        <Flex $direction={direction}>
+          <Flex>内层内容</Flex>
+          <Flex>第二项</Flex>
+        </Flex>
+        <Flex>另一列</Flex>
       </Grid>
     ),
     host,
   )
   const grid = host.querySelector<HTMLElement>('.Grid')!
-  const [outer, inner] = host.querySelectorAll<HTMLElement>('.Flow')
+  const [outer, inner] = host.querySelectorAll<HTMLElement>('.Flex')
   expect(getComputedStyle(grid).gridTemplateColumns.split(' ')).toHaveLength(2)
   expect(getComputedStyle(outer!).flexDirection).toBe('column')
   expect(getComputedStyle(outer!).flexWrap).toBe('nowrap')
@@ -440,21 +440,21 @@ test('固定列、内容列和自动填充持续消费来源，内层布局不�
   const columns = createState<number | string>(3)
   dispose = render(
     () => (
-      <Flow>
-        <Flow label={label} $direction="column" $width={width} $grow={grow}>
+      <Flex>
+        <Flex label={label} $direction="column" $width={width} $grow={grow}>
           <Grid $columns={columns} $responsive={false} label="内容列">
             <Grid>
-              <Flow>嵌套一列</Flow>
+              <Flex>嵌套一列</Flex>
             </Grid>
-            <Flow>第二项</Flow>
-            <Flow>第三项</Flow>
+            <Flex>第二项</Flex>
+            <Flex>第三项</Flex>
           </Grid>
-        </Flow>
-      </Flow>
+        </Flex>
+      </Flex>
     ),
     host,
   )
-  const [outer, container, inner] = host.querySelectorAll<HTMLElement>('.Flow')
+  const [outer, container, inner] = host.querySelectorAll<HTMLElement>('.Flex')
   const [grid, nested] = host.querySelectorAll<HTMLElement>('.Grid')
   expect(getComputedStyle(container!).width).toBe('420px')
   expect(getComputedStyle(nested!).gridTemplateColumns.split(' ')).toHaveLength(
@@ -483,12 +483,12 @@ test('固定列、内容列和自动填充持续消费来源，内层布局不�
   expect(container!.hasAttribute('data-grow')).toBe(false)
   grow.set(false)
   await expect.poll(() => getComputedStyle(container!).flexGrow).toBe('0')
-  expect(container!.style.getPropertyValue('--flow-flex')).toBe('')
+  expect(container!.style.getPropertyValue('--flex-flex')).toBe('')
   grow.set(true)
   await expect.poll(() => getComputedStyle(container!).flexGrow).toBe('1')
   grow.set(undefined)
   await expect.poll(() => getComputedStyle(container!).flexGrow).toBe('0')
-  expect(container!.style.getPropertyValue('--flow-flex')).toBe('')
+  expect(container!.style.getPropertyValue('--flex-flex')).toBe('')
   expect(getComputedStyle(outer!).flexWrap).toBe('wrap')
   await page.viewport(1024, 768)
 })
@@ -521,25 +521,25 @@ test('样式配置可整体替换，字段来源持续更新且不会泄漏到�
   cssRoot.mount()
   host = document.body.appendChild(document.createElement('main'))
   const gap = createState('12px')
-  const input = createState<Val<FlowProps['$styleConfig']>>({
+  const input = createState<Val<FlexProps['$styleConfig']>>({
     $gap: gap,
     $direction: 'column',
   })
-  let controller: FlowController
+  let controller: FlexController
   dispose = render(
     () => (
-      <Flow
+      <Flex
         $styleConfig={input}
         ref={value => {
           controller = value
         }}
       >
-        <Flow>内部内容</Flow>
-      </Flow>
+        <Flex>内部内容</Flex>
+      </Flex>
     ),
     host,
   )
-  const [outer, inner] = host.querySelectorAll<HTMLElement>('.Flow')
+  const [outer, inner] = host.querySelectorAll<HTMLElement>('.Flex')
   expect(getComputedStyle(outer!).gap).toBe('12px')
   expect(getComputedStyle(outer!).flexDirection).toBe('column')
   expect(getComputedStyle(inner!).flexDirection).toBe('row')
@@ -569,12 +569,12 @@ test('不提供样式配置时直接采用组件默认效果，不写实例覆�
   cssRoot.mount()
   host = document.body.appendChild(document.createElement('main'))
   host.style.width = '480px'
-  dispose = render(() => <Flow>默认内容</Flow>, host)
-  const flow = host.querySelector<HTMLElement>('.Flow')!
-  const computed = getComputedStyle(flow)
-  expect(flow.style.length).toBe(0)
-  expect(flow.hasAttribute('data-direction')).toBe(false)
-  expect(flow.hasAttribute('data-grow')).toBe(false)
+  dispose = render(() => <Flex>默认内容</Flex>, host)
+  const flex = host.querySelector<HTMLElement>('.Flex')!
+  const computed = getComputedStyle(flex)
+  expect(flex.style.length).toBe(0)
+  expect(flex.hasAttribute('data-direction')).toBe(false)
+  expect(flex.hasAttribute('data-grow')).toBe(false)
   expect(computed.width).toBe('480px')
   expect(computed.gap).toBe('16px')
   expect(computed.getPropertyValue('row-rule-style')).toBe('none')
@@ -592,7 +592,7 @@ test('示例切换动作方向并保留原有组件节点', async () => {
   cssRoot.mount()
   host = document.body.appendChild(document.createElement('main'))
   dispose = render(() => <DirectionSwitchingExample />, host)
-  const actions = host.querySelectorAll<HTMLElement>('.Flow')[1]!
+  const actions = host.querySelectorAll<HTMLElement>('.Flex')[1]!
   const button = actions.querySelector('button')
   expect(getComputedStyle(actions).flexDirection).toBe('row')
   await userEvent.click(page.getByRole('button', { name: '切换排列方向' }))
@@ -645,21 +645,21 @@ test('按钮间距配置支持来源与控制器替换，清空不修改共享�
   expect(buttonGap.default).toBe(original)
 })
 
-/** Flow 继承的原生声明必须到达同一根，不只存在于类型。 */
-test('声明式 Flow 转交 Piv 字段与能力，来源和控制器沿原消费链更新', async () => {
+/** Flex 继承的原生声明必须到达同一根，不只存在于类型。 */
+test('声明式 Flex 转交 Piv 字段与能力，来源和控制器沿原消费链更新', async () => {
   style = document.head.appendChild(document.createElement('style'))
   style.id = 'css-root'
   cssRoot.mount()
   host = document.body.appendChild(document.createElement('main'))
-  const id = createState('flow-native-first')
-  const className = createState('flow-native-first-class')
+  const id = createState('flex-native-first')
+  const className = createState('flex-native-first-class')
   const title = createState('初始标题')
   const click = vi.fn()
   let element!: HTMLDivElement
-  let controller!: FlowController
+  let controller!: FlexController
   dispose = render(
     () => (
-      <Flow
+      <Flex
         as="div"
         id={id}
         class={className}
@@ -667,7 +667,7 @@ test('声明式 Flow 转交 Piv 字段与能力，来源和控制器沿原消费
         style={{ 'padding-left': '7px' }}
         on={{ click }}
         shadowProps={{
-          class: 'flow-native-shadow',
+          class: 'flex-native-shadow',
           htmlProps: { 'data-shadow': '补充' },
         }}
         is={clickable({ tabIndex: 4 })}
@@ -679,33 +679,33 @@ test('声明式 Flow 转交 Piv 字段与能力，来源和控制器沿原消费
         }}
       >
         原生内容
-      </Flow>
+      </Flex>
     ),
     host,
   )
   expect(element).toBe(host.firstElementChild)
   expect(element.tagName).toBe('DIV')
-  expect(element.id).toBe('flow-native-first')
-  expect(element.classList.contains('Flow')).toBe(true)
-  expect(element.classList.contains('flow-native-shadow')).toBe(true)
-  expect(element.classList.contains('flow-native-first-class')).toBe(true)
+  expect(element.id).toBe('flex-native-first')
+  expect(element.classList.contains('Flex')).toBe(true)
+  expect(element.classList.contains('flex-native-shadow')).toBe(true)
+  expect(element.classList.contains('flex-native-first-class')).toBe(true)
   expect(element.title).toBe('初始标题')
   expect(element.getAttribute('data-shadow')).toBe('补充')
   expect(element.style.paddingLeft).toBe('7px')
   expect(element.tabIndex).toBe(4)
   element.click()
   expect(click).toHaveBeenCalledTimes(1)
-  id.set('flow-native-next')
-  className.set('flow-native-next-class')
+  id.set('flex-native-next')
+  className.set('flex-native-next-class')
   title.set('更新标题')
-  await expect.poll(() => element.id).toBe('flow-native-next')
+  await expect.poll(() => element.id).toBe('flex-native-next')
   await expect
-    .poll(() => element.classList.contains('flow-native-next-class'))
+    .poll(() => element.classList.contains('flex-native-next-class'))
     .toBe(true)
   await expect.poll(() => element.title).toBe('更新标题')
-  controller.props('id').set('flow-native-controlled')
+  controller.props('id').set('flex-native-controlled')
   controller.props('children').set('控制器内容')
-  await expect.poll(() => element.id).toBe('flow-native-controlled')
+  await expect.poll(() => element.id).toBe('flex-native-controlled')
   await expect.poll(() => element.textContent).toBe('控制器内容')
   expect(element).toBe(host.firstElementChild)
   expect(Object.hasOwn(controller.props, 'ref')).toBe(false)

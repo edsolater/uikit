@@ -5,7 +5,7 @@
  *
  * 让使用者验证选项的点击范围和状态反馈。
  */
-import { Checkbox, Flow, Text } from '@/components'
+import { Checkbox, Flex, Text } from '@/components'
 import { createState, val } from '@/foundation'
 /**
  * 切换确认选项并显示确认状态。
@@ -13,7 +13,7 @@ import { createState, val } from '@/foundation'
 export function LabeledSelectionExample() {
   const checked = createState(false)
   return (
-    <Flow>
+    <Flex>
       <Checkbox
         label="已核对原始资料"
         tooltip="核对完成后勾选；标题与方框属于同一个选项。"
@@ -23,6 +23,6 @@ export function LabeledSelectionExample() {
       <Text>
         {val(checked) ? '核对已确认' : '等待确认核对结果'}
       </Text>
-    </Flow>
+    </Flex>
   )
 }

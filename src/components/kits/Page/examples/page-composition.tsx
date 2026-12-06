@@ -5,7 +5,7 @@
  *
  * 让使用者观察页面阅读范围及独立组件的组织关系。
  */
-import { Button, Card, Flow, Heading, Page, Text, Checkbox } from '../../..'
+import { Button, Card, Flex, Heading, Page, Text, Checkbox } from '../../..'
 import { createState, val } from '@/foundation'
 /**
  * 组合页面标题、正文和刷新动作，显示已刷新次数。
@@ -27,7 +27,7 @@ export function PageCompositionExample() {
         </Button>
       }
     >
-      <Flow $col>
+      <Flex $col>
         <Checkbox
           label="显示内建页标题"
           checked={showTitle}
@@ -35,12 +35,12 @@ export function PageCompositionExample() {
         />
         <Text>{`已刷新 ${count} 次`}</Text>
         <Card>
-          <Flow $col>
+          <Flex $col>
             <Heading level={2}>当前目标</Heading>
             <Text>让页面结构清晰，组件职责独立。</Text>
-          </Flow>
+          </Flex>
         </Card>
-      </Flow>
+      </Flex>
     </Page>
   )
 }

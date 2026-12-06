@@ -318,16 +318,16 @@ export type KitOptions<
  * 样式配置作为根声明交给内部真实元素；实例名称由 Piv 负责节点语义，kit 与 Marker 不增加容器 DOM。
  *
  * @example
- * type FlowProps = KitProps<{ $styleConfig: FlowStyleConfig; controller: FlowController }> & {
+ * type FlexProps = KitProps<{ $styleConfig: FlexStyleConfig; controller: FlexController }> & {
  *   // 自有输入
  * }
- * type FlowPropDefinition = KitPropDefinition<{}>
- * const flowPropDefinition: FlowPropDefinition = {
+ * type FlexPropDefinition = KitPropDefinition<{}>
+ * const flexPropDefinition: FlexPropDefinition = {
  *   ...kitPropDefinition,
  * }
- * interface FlowController extends KitController<{ props: FlowProps; propDefinition: FlowPropDefinition }> {}
- * const Flow = kit<FlowProps, FlowController, FlowPropDefinition>(
- *   { name: 'Flow', propDefinition: flowPropDefinition, $styleConfig: flowStyleConfig },
+ * interface FlexController extends KitController<{ props: FlexProps; propDefinition: FlexPropDefinition }> {}
+ * const Flex = kit<FlexProps, FlexController, FlexPropDefinition>(
+ *   { name: 'Flex', propDefinition: flexPropDefinition, $styleConfig: flexStyleConfig },
  *   (props, { name }) => <Piv shadowProps={props} class={name}>{props.children}</Piv>,
  * )
  *

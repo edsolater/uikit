@@ -6,7 +6,7 @@ import { cssRoot } from '@/style-system'
 import { componentBoundaries } from '@/components/tools/ComponentIdentityMarker/ComponentIdentityMarker'
 import {
   Page,
-  Flow,
+  Flex,
   TextArea,
   Select,
   Checkbox,
@@ -141,7 +141,7 @@ test('零级不重复登记，一二级均有边界，查看关闭后保持节�
           subtitle="可见副标题"
           actions={<Button>页面动作</Button>}
         >
-          <Flow>
+          <Flex>
             <Field label="多行">
               <TextArea value="内容" />
             </Field>
@@ -158,7 +158,7 @@ test('零级不重复登记，一二级均有边界，查看关闭后保持节�
             <Label for="help-target" tooltip="字段帮助">
               字段
             </Label>
-          </Flow>
+          </Flex>
         </Page>
         <ComponentIdentityMarkerStructureViewTrigger />
       </>
@@ -189,7 +189,7 @@ test('零级不重复登记，一二级均有边界，查看关闭后保持节�
   const names = [...componentBoundaries].map(boundary => boundary.componentName)
   for (const name of [
     'Page',
-    'Flow',
+    'Flex',
     'Field',
     'TextArea',
     'Select',

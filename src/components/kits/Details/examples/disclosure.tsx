@@ -5,18 +5,18 @@
  *
  * 让使用者验证鼠标和键盘展开，不混入容器皮肤。
  */
-import { Details, Flow, Text } from '../../..'
+import { Details, Flex, Text } from '../../..'
 /**
  * 通过摘要展开或收起补充阅读内容。
  */
 export function DisclosureExample() {
   return (
     <Details summary={<Text strong>展开检查说明</Text>}>
-      <Flow $col>
+      <Flex $col>
         <Text>先检查输入是否完整。</Text>
         <Text>再核对输出与验证依据。</Text>
         <Text>摘要可以通过鼠标或键盘展开。</Text>
-      </Flow>
+      </Flex>
     </Details>
   )
 }

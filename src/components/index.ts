@@ -47,14 +47,14 @@ export {
 } from './tools/ComponentIdentityMarker/StructureViewOverlay.style'
 export { Loop } from './kits/Loop/Loop'
 export type { LoopProps, LoopController } from './kits/Loop/Loop.prop'
-export { Flow } from './kits/Flow/Flow'
+export { Flex } from './kits/Flex/Flex'
 export {
-  flowPropDefinition,
-  type FlowProps,
-  type FlowController,
-  type FlowPropDefinition,
-} from './kits/Flow/Flow.prop'
-export type { FlowStyleConfig } from './kits/Flow/Flow.style'
+  flexPropDefinition,
+  type FlexProps,
+  type FlexController,
+  type FlexPropDefinition,
+} from './kits/Flex/Flex.prop'
+export type { FlexStyleConfig } from './kits/Flex/Flex.style'
 export { Page } from './kits/Page/Page'
 export type { PageProps, PageController } from './kits/Page/Page.prop'
 export { TextArea } from './kits/TextArea/TextArea'

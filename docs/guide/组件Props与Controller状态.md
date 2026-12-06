@@ -49,34 +49,34 @@ Kit 的信息整合类型统一接收具名配置对象。`KitProps` 的 $styleC
 
 `KitPropDefinition<OwnDefinition>` 只接收自有字段模式，并在内部覆盖同名公共模式。公开 `kitPropDefinition` 完整组合各字段拥有者的定义；私有 `kitCommonPropDefinition` 只拥有 ref 与 $styleConfig。组件无自有字段时，Props 和自有模式仍保留明确的空槽。
 
-以 Flow 的现役声明为例，以下内容分别归对应文件：
+以 Flex 的现役声明为例，以下内容分别归对应文件：
 
 ```tsx
-// Flow.prop.ts
-export const componentName = 'Flow'
+// Flex.prop.ts
+export const componentName = 'Flex'
 
-export type FlowProps = KitProps<{
-  $styleConfig: FlowStyleConfig
-  controller: FlowController
+export type FlexProps = KitProps<{
+  $styleConfig: FlexStyleConfig
+  controller: FlexController
 }> & {
   // 自有输入
 }
-export type FlowPropDefinition = KitPropDefinition<{}>
-export const flowPropDefinition: FlowPropDefinition = {
+export type FlexPropDefinition = KitPropDefinition<{}>
+export const flexPropDefinition: FlexPropDefinition = {
   ...kitPropDefinition,
 }
-export interface FlowController extends KitController<{
-  props: FlowProps
-  propDefinition: FlowPropDefinition
+export interface FlexController extends KitController<{
+  props: FlexProps
+  propDefinition: FlexPropDefinition
 }> {}
 
-// Flow.tsx
-export const Flow = kit<FlowProps, FlowController, FlowPropDefinition>(
+// Flex.tsx
+export const Flex = kit<FlexProps, FlexController, FlexPropDefinition>(
   {
     name: componentName,
     componentDescription: '组织内容方向',
-    propDefinition: flowPropDefinition,
-    $styleConfig: flowStyleConfig,
+    propDefinition: flexPropDefinition,
+    $styleConfig: flexStyleConfig,
   },
   (props, { name }) => (
     <Piv shadowProps={props} class={name}>
@@ -183,16 +183,16 @@ Button、Board、Card 的互斥分类由同一份 `as const` 候选事实定义�
 
 ```tsx
 <Button danger strong outlined>删除</Button>
-<Flow $col>内容</Flow>
+<Flex $col>内容</Flex>
 ```
 
 shortcut 表示更直接的写法，不决定是否加 `$`：组件语义的简写仍属于组件语义，样式配置的简写仍属于样式配置。
 
-编写组件调用时，先使用默认和正确的语义组件，确有排列差异再选公开配置。已有 shortcut 能表达意图时用最短写法，例如纵排直接写 `$col`。Flow 的 `compact` 表达必要的紧密排列，`auto` 或清空恢复默认。直接要求较小文字的 `$small` 属于高级外观逃生入口，具体 CSS gap 字符串又是更底层的逃生入口，通常都不需要使用。`$styleConfig` 负责整组动态配置或统一覆盖，不替调用方决定哪些样式本来该由组件承担。
+编写组件调用时，先使用默认和正确的语义组件，确有排列差异再选公开配置。已有 shortcut 能表达意图时用最短写法，例如纵排直接写 `$col`。Flex 的 `compact` 表达必要的紧密排列，`auto` 或清空恢复默认。直接要求较小文字的 `$small` 属于高级外观逃生入口，具体 CSS gap 字符串又是更底层的逃生入口，通常都不需要使用。`$styleConfig` 负责整组动态配置或统一覆盖，不替调用方决定哪些样式本来该由组件承担。
 
 ```tsx
-<Flow $col>纵排内容</Flow>
-<Flow $col $gap="compact">确需紧密排列的相关内容</Flow>
+<Flex $col>纵排内容</Flex>
+<Flex $col $gap="compact">确需紧密排列的相关内容</Flex>
 <Grid $columns={3} $responsive={false}>内容</Grid>
 ```
 
@@ -204,11 +204,11 @@ StyleConfig 类型由组件样式文件独立声明，平铺定义以 `satisfies
 
 Table 的紧凑模式和列宽配置共同位于 `TableStyleConfig`。根作用域解释紧凑模式，表头和单元格按当前列读取同一配置中的宽度、最小宽度，在自身样式作用域中解释，不把每列 CSS 的单位转换放进组件装配。
 
-Flow 默认横排，通常不必写 `$row`；需要明确覆盖方向时再使用。`$row`、`$col` 是布尔快捷，false 或 undefined 不启用快捷。推荐顺序与冲突优先级是两件事：日常调用优先写 shortcut；多个写法同时存在时，显式 `$styleConfig` 来源高于直接 `$direction`，直接 `$direction` 高于直接快捷。同来源内主字段优先，同来源多个快捷按输入出现顺序后者胜出。下面仅说明冲突结果：
+Flex 默认横排，通常不必写 `$row`；需要明确覆盖方向时再使用。`$row`、`$col` 是布尔快捷，false 或 undefined 不启用快捷。推荐顺序与冲突优先级是两件事：日常调用优先写 shortcut；多个写法同时存在时，显式 `$styleConfig` 来源高于直接 `$direction`，直接 `$direction` 高于直接快捷。同来源内主字段优先，同来源多个快捷按输入出现顺序后者胜出。下面仅说明冲突结果：
 
 ```tsx
-<Flow $col $direction="row">横排内容</Flow>
-<Flow $direction="row" $styleConfig={{ $col: true }}>纵排内容</Flow>
+<Flex $col $direction="row">横排内容</Flex>
+<Flex $direction="row" $styleConfig={{ $col: true }}>纵排内容</Flex>
 ```
 
 快捷直接写在同一份定义中：`$row: { $direction: 'row' }`、`$col: { $direction: 'column' }`，`$direction` 仍是原来的函数效果。对象只能指向字符串值字段，值沿目标字段的原契约校验；不能形成快捷链或从枚举自动生成。

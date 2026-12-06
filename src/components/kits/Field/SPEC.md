@@ -6,6 +6,6 @@ Field 为标题和一个控件提供共同身份。UIKit 的相应标题和控�
 
 需要向原生或第三方控件交付身份时，通用函数式 `children` 可从 Field 的 Controller 解构 `id`。`ref` 与 `useController(Field)` 可取得同一个 Controller。`id` 是可持续读取的来源，字段身份变化时，标题与控件会跟随更新。
 
-字段内部默认紧密排列。业务只提供信息关系，具体间距由 Field 组合的 Flow 决定。控件继续自行负责输入和校验，说明及错误文字的原生辅助属性关联由调用方声明。
+字段内部默认紧密排列。业务只提供信息关系，具体间距由 Field 组合的 Flex 决定。控件继续自行负责输入和校验，说明及错误文字的原生辅助属性关联由调用方声明。
 
 见 [字段关联示例](examples/field-association.tsx) 与 [Input 字段示例](../Input/examples/basic-usage.tsx)。

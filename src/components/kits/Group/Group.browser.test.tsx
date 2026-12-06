@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { render } from '@/foundation'
 import { cssRoot } from '@/style-system'
 import { Content } from '../Content/Content'
-import { Flow } from '../Flow/Flow'
+import { Flex } from '../Flex/Flex'
 import { Grid } from '../Grid/Grid'
 import { Group } from './Group'
 import '@/css/uikit-root.css'
@@ -22,10 +22,10 @@ test('信息组独立留白，也能交给外层内容流或排列容器管理',
           <Group as="li">模型一</Group>
           <Group as="li">模型二</Group>
         </Content>
-        <Flow id="inline" $row $gap="7px">
+        <Flex id="inline" $row $gap="7px">
           <Group>模型一</Group>
           <Group>模型二</Group>
-        </Flow>
+        </Flex>
         <Grid id="stack" $gap="11px">
           <Group>模型一</Group>
           <Group>模型二</Group>
@@ -58,12 +58,12 @@ test('信息组独立留白，也能交给外层内容流或排列容器管理',
     expect(last.bottom).toBeCloseTo(listRect.bottom, 1)
     expect(last.top - first.bottom).toBeCloseTo(margin, 1)
 
-    const flow = host.querySelector('#inline')!
+    const flex = host.querySelector('#inline')!
     const grid = host.querySelector('#stack')!
-    const flowItems = Array.from(flow.children, item => item.getBoundingClientRect())
+    const flexItems = Array.from(flex.children, item => item.getBoundingClientRect())
     const gridItems = Array.from(grid.children, item => item.getBoundingClientRect())
-    expect(flowItems[0]!.left).toBeCloseTo(flow.getBoundingClientRect().left, 1)
-    expect(flowItems[1]!.left - flowItems[0]!.right).toBeCloseTo(7, 1)
+    expect(flexItems[0]!.left).toBeCloseTo(flex.getBoundingClientRect().left, 1)
+    expect(flexItems[1]!.left - flexItems[0]!.right).toBeCloseTo(7, 1)
     expect(gridItems[0]!.top).toBeCloseTo(grid.getBoundingClientRect().top, 1)
     expect(gridItems[1]!.top - gridItems[0]!.bottom).toBeCloseTo(11, 1)
   } finally {

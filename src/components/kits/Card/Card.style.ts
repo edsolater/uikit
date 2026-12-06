@@ -1,7 +1,7 @@
 /**
  * Card 的默认块排版。
  *
- * 内部结构按内容职责组合 Content、Flow 或 Grid。
+ * 内部结构按内容职责组合 Content、Flex 或 Grid。
  *
  * 复用Board材质，不重复定义背景、padding或边界。
  */

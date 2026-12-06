@@ -7,10 +7,10 @@
  */
 import { baseSpace, rules, token } from '@/style-system'
 import type { StyleConfig } from '../../tools/styleConfig'
-import { componentName } from './Flow.prop'
+import { componentName } from './Flex.prop'
 
-/** Flow 的应用配置契约；省略字段沿用各 Token 自有默认。 */
-export interface FlowStyleConfig {
+/** Flex 的应用配置契约；省略字段沿用各 Token 自有默认。 */
+export interface FlexStyleConfig {
   /** 默认或 auto 沿用组件间距；compact 紧密关联内容，其他 CSS 值仅作逃生舱。 */
   $gap?: 'auto' | 'compact' | (string & {})
   /** 原生列、行间隙分隔线，默认不绘制。 */
@@ -33,33 +33,33 @@ export interface FlowStyleConfig {
 }
 
 /** 实例只提交差异，默认横排和自然宽度仍由各 Token 唯一拥有。 */
-export const flowStyleConfig = {
+export const flexStyleConfig = {
   /**
    * 常规由组件默认决定间距；紧密内容使用共享空间材料。
    */
   $gap: value => {
-    if (value !== 'auto') flowGap.set(value === 'compact' ? baseSpace : value)
+    if (value !== 'auto') flexGap.set(value === 'compact' ? baseSpace : value)
   },
   /**
    * 设置列间隙分隔线。
    */
-  $columnRule: value => flowColumnRule.set(value),
+  $columnRule: value => flexColumnRule.set(value),
   /**
    * 设置行间隙分隔线。
    */
-  $rowRule: value => flowRowRule.set(value),
+  $rowRule: value => flexRowRule.set(value),
   /**
    * 设置当前实例自身宽度。
    */
-  $width: value => flowWidth.set(value),
+  $width: value => flexWidth.set(value),
   /**
    * 设置当前实例自身高度。
    */
-  $height: value => flowHeight.set(value),
+  $height: value => flexHeight.set(value),
   /**
    * 设置当前实例纵向溢出的呈现方式。
    */
-  $overflowY: value => flowOverflowY.set(value),
+  $overflowY: value => flexOverflowY.set(value),
   /**
    * 纵排统一安排方向、换行与交叉轴；横排沿用 Token 默认。
    */
@@ -78,38 +78,38 @@ export const flowStyleConfig = {
   $grow: value => {
     if (value) flex.set('1')
   },
-} satisfies StyleConfig<FlowStyleConfig>
+} satisfies StyleConfig<FlexStyleConfig>
 
-const direction = token('row', { name: 'flow-direction' })
-const wrap = token('wrap', { name: 'flow-wrap' })
-const alignment = token('center', { name: 'flow-alignment' })
-const flex = token('initial', { name: 'flow-flex' })
+const direction = token('row', { name: 'flex-direction' })
+const wrap = token('wrap', { name: 'flex-wrap' })
+const alignment = token('center', { name: 'flex-alignment' })
+const flex = token('initial', { name: 'flex-flex' })
 /** 子项的默认间距，实例配置只覆盖当前根的取值。 */
-export const flowGap = token('1rem', { name: 'flow-gap' })
+export const flexGap = token('1rem', { name: 'flex-gap' })
 /** 列与行间隙各自的分隔材料。 */
-export const flowColumnRule = token('none', { name: 'flow-column-rule' })
-export const flowRowRule = token('none', { name: 'flow-row-rule' })
+export const flexColumnRule = token('none', { name: 'flex-column-rule' })
+export const flexRowRule = token('none', { name: 'flex-row-rule' })
 /** 容器的默认自然宽度，实例配置清空后恢复此值。 */
-export const flowWidth = token('auto', { name: 'flow-width' })
+export const flexWidth = token('auto', { name: 'flex-width' })
 /** 容器默认随内容自然增高。 */
-export const flowHeight = token('auto', { name: 'flow-height' })
+export const flexHeight = token('auto', { name: 'flex-height' })
 /** 默认完整呈现超出容器的内容，实例可选择内部滚动。 */
-export const flowOverflowY = token('visible', { name: 'flow-overflow-y' })
+export const flexOverflowY = token('visible', { name: 'flex-overflow-y' })
 
 rules(`.${componentName}`, {
-  // 黑魔法：Flow 建立自己的排版领域，覆盖从 Title 继承的值，供后代读取块级值。
+  // 黑魔法：Flex 建立自己的排版领域，覆盖从 Title 继承的值，供后代读取块级值。
   '--special-variable': 'block',
   'display': 'flex',
   'flex-direction': direction,
   'flex-wrap': wrap,
   'align-items': alignment,
-  'gap': flowGap,
-  'column-rule': flowColumnRule,
-  'row-rule': flowRowRule,
+  'gap': flexGap,
+  'column-rule': flexColumnRule,
+  'row-rule': flexRowRule,
   'min-width': '0',
-  'width': flowWidth,
-  'height': flowHeight,
-  'overflow-y': flowOverflowY,
+  'width': flexWidth,
+  'height': flexHeight,
+  'overflow-y': flexOverflowY,
   flex,
 })
 

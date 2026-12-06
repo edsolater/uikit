@@ -5,7 +5,7 @@
  *
  * 让使用者验证选择结果，而非只看到静态控件。
  */
-import { Field, Flow, Select, Text } from '@/components'
+import { Field, Flex, Select, Text } from '@/components'
 import { createState, val } from '@/foundation'
 /**
  * 选择工作阶段并显示当前结果。
@@ -18,7 +18,7 @@ export function OptionSelectionExample() {
     done: '已完成',
   }
   return (
-    <Flow>
+    <Flex>
       <Field label="工作阶段">
         <Select
           value={value}
@@ -31,6 +31,6 @@ export function OptionSelectionExample() {
         />
       </Field>
       <Text>{'当前阶段：' + labels[val(value)]}</Text>
-    </Flow>
+    </Flex>
   )
 }

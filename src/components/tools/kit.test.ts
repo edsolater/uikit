@@ -20,12 +20,12 @@ import {
   type ControllerRegistry,
 } from '@/index'
 import {
-  type FlowProps,
-  type FlowController,
-  type FlowPropDefinition,
-  flowPropDefinition,
-} from '../kits/Flow/Flow.prop'
-import { Flow } from '../kits/Flow/Flow'
+  type FlexProps,
+  type FlexController,
+  type FlexPropDefinition,
+  flexPropDefinition,
+} from '../kits/Flex/Flex.prop'
+import { Flex } from '../kits/Flex/Flex'
 import { Table } from '../kits/Table/Table'
 import { Grid } from '../kits/Grid/Grid'
 import { Loop } from '../kits/Loop/Loop'
@@ -34,7 +34,7 @@ import { createInactivePlugin } from '../plugins/tools/createInactivePlugin'
 import { Button } from '../kits/Button/Button'
 import type { ButtonProps, ButtonController } from '../kits/Button/Button.prop'
 import { buttonPropDefinition } from '../kits/Button/Button.prop'
-import { flowStyleConfig, type FlowStyleConfig } from '../kits/Flow/Flow.style'
+import { flexStyleConfig, type FlexStyleConfig } from '../kits/Flex/Flex.style'
 import * as buttonStyle from '../kits/Button/Button.style'
 import {
   helpPropDefinition,
@@ -101,65 +101,65 @@ function verifyNamedAggregateContracts() {
   >().toEqualTypeOf<KitProps>()
   interface NamedRoles {
     domTag?: 'button'
-    controller?: FlowController
-    $styleConfig?: FlowStyleConfig
+    controller?: FlexController
+    $styleConfig?: FlexStyleConfig
   }
   const named: KitProps<NamedRoles> = {
     as: 'button',
     $styleConfig: { $direction: 'row' },
   }
-  expectTypeOf<KitProps<NamedRoles>['ref']>().toEqualTypeOf<FlowProps['ref']>()
+  expectTypeOf<KitProps<NamedRoles>['ref']>().toEqualTypeOf<FlexProps['ref']>()
   type ButtonInput = KitProps<{ domTag?: 'button' }>
   const button: ButtonInput = { as: 'button' }
   // @ts-expect-error 命名的可选标签声明仍限制原生标签。
   const wrongTag: ButtonInput = { as: 'div' }
-  type NamedStyle = KitProps<{ $styleConfig?: FlowStyleConfig }>
+  type NamedStyle = KitProps<{ $styleConfig?: FlexStyleConfig }>
   const styled: NamedStyle = { $styleConfig: { $direction: 'row' } }
   // @ts-expect-error 样式角色独立选择后仍校验字段值域。
   const wrongStyle: NamedStyle = { $styleConfig: { $direction: 'diagonal' } }
-  type NamedController = KitProps<{ controller?: FlowController }>
-  expectTypeOf<NamedController['ref']>().toEqualTypeOf<FlowProps['ref']>()
-  interface NamedOptions extends KitOptionsConfig<FlowProps> {
-    propDefinition: FlowPropDefinition
+  type NamedController = KitProps<{ controller?: FlexController }>
+  expectTypeOf<NamedController['ref']>().toEqualTypeOf<FlexProps['ref']>()
+  interface NamedOptions extends KitOptionsConfig<FlexProps> {
+    propDefinition: FlexPropDefinition
     $styleTokens?: typeof buttonTokens
   }
   const options: KitOptions<NamedOptions> = {
-    name: 'Flow',
-    propDefinition: flowPropDefinition,
+    name: 'Flex',
+    propDefinition: flexPropDefinition,
     $styleTokens: buttonTokens,
   }
   expectTypeOf<
     ControllerRegistry<{
-      controller: FlowController
+      controller: FlexController
       $styleTokens?: typeof buttonTokens
     }>
   >().toEqualTypeOf<
-    | ControllerRegistry<{ controller: FlowController }>
+    | ControllerRegistry<{ controller: FlexController }>
     | ControllerRegistry<{
-        controller: FlowController
+        controller: FlexController
         $styleTokens: typeof buttonTokens
       }>
   >()
   expectTypeOf<
-    ControllerRegistry<{ controller: FlowController }>
+    ControllerRegistry<{ controller: FlexController }>
   >().not.toHaveProperty('style')
   expectTypeOf<
-    ControllerRegistry<{ controller: FlowController; $styleTokens: undefined }>
+    ControllerRegistry<{ controller: FlexController; $styleTokens: undefined }>
   >().not.toHaveProperty('style')
   // 这里只声明集合角色，不额外收窄原有调用输入与集合成员的值域。
   type PrimitiveComponent = KitComponent<{ props: string; controller: number }>
   expectTypeOf<Parameters<PrimitiveComponent>[0]>().toEqualTypeOf<string>()
   type PrimitiveRegistry = ControllerRegistry<{ controller: number }>
   // @ts-expect-error 组件契约必须声明控制器角色。
-  type MissingComponentController = KitComponent<{ props: FlowProps }>
+  type MissingComponentController = KitComponent<{ props: FlexProps }>
   // @ts-expect-error 创建契约必须声明字段协议。
-  type MissingOptionsDefinition = KitOptions<{ props: FlowProps }>
+  type MissingOptionsDefinition = KitOptions<{ props: FlexProps }>
   // @ts-expect-error 控制协议必须声明字段协议。
-  type MissingControllerDefinition = KitController<{ props: FlowProps }>
+  type MissingControllerDefinition = KitController<{ props: FlexProps }>
   // @ts-expect-error 集合契约必须声明实例成员。
   type MissingRegistryController = ControllerRegistry<{}>
   // @ts-expect-error 已改为具名配置，不保留旧位置参数。
-  type PositionalProps = KitProps<{}, FlowController>
+  type PositionalProps = KitProps<{}, FlexController>
   void [named, button, wrongTag, styled, wrongStyle, options]
 }
 void verifyNamedAggregateContracts
@@ -187,8 +187,8 @@ void verifyEmptyStyleContract
  * 样式别名只扩充公开调用输入，不改变业务 Props、字段协议或 Controller。
  */
 function verifyStyleConfigInputProps() {
-  type FlowInput = Parameters<typeof Flow>[0]
-  const direct: FlowInput = {
+  type FlexInput = Parameters<typeof Flex>[0]
+  const direct: FlexInput = {
     $direction: createState<'row' | 'column'>('column'),
     $gap: '2rem',
     $grow: false,
@@ -196,26 +196,26 @@ function verifyStyleConfigInputProps() {
     $styleConfig: { $direction: 'row' },
   }
   // @ts-expect-error 方向别名沿用配置值域。
-  const wrongDirection: FlowInput = { $direction: 'diagonal' }
+  const wrongDirection: FlexInput = { $direction: 'diagonal' }
   // @ts-expect-error 快捷字段只接收布尔值，不接收方向字符串。
-  const wrongShortcut: FlowInput = { $col: 'column' }
+  const wrongShortcut: FlexInput = { $col: 'column' }
   // @ts-expect-error 纵排快捷只使用 $col，不保留旧拼法。
-  const oldShortcut: FlowInput = { $column: true }
+  const oldShortcut: FlexInput = { $column: true }
   void oldShortcut
   // @ts-expect-error 未声明的配置字段不会成为任意样式输入。
-  const wrongField: FlowInput = { $unknown: 'value' }
+  const wrongField: FlexInput = { $unknown: 'value' }
   // @ts-expect-error Button 未声明方向样式字段。
   const empty: Parameters<typeof Button>[0] = { $direction: 'column' }
-  expectTypeOf<FlowProps>().not.toHaveProperty('$direction')
-  expectTypeOf<Extract<Parameters<FlowController['props']>[0], '$direction'>>().toEqualTypeOf<never>()
-  expectTypeOf<Extract<Parameters<FlowController['props']>[0], '$styleConfig'>>().toEqualTypeOf<'$styleConfig'>()
-  expectTypeOf<Extract<Parameters<FlowController['props']>[0], 'styleConfig'>>().toEqualTypeOf<never>()
-  // @ts-expect-error Flow 整组配置入口也使用美元前缀。
-  const oldFlow: FlowInput = { styleConfig: { direction: 'column' } }
-  // @ts-expect-error Flow 配置中的字段与直接属性同名。
-  const oldFlowDirection: FlowInput = { $styleConfig: { direction: 'column' } }
-  // @ts-expect-error Flow 已有美元字段不能再次添加美元符号。
-  const doubledFlow: FlowInput = { $$direction: 'column' }
+  expectTypeOf<FlexProps>().not.toHaveProperty('$direction')
+  expectTypeOf<Extract<Parameters<FlexController['props']>[0], '$direction'>>().toEqualTypeOf<never>()
+  expectTypeOf<Extract<Parameters<FlexController['props']>[0], '$styleConfig'>>().toEqualTypeOf<'$styleConfig'>()
+  expectTypeOf<Extract<Parameters<FlexController['props']>[0], 'styleConfig'>>().toEqualTypeOf<never>()
+  // @ts-expect-error Flex 整组配置入口也使用美元前缀。
+  const oldFlex: FlexInput = { styleConfig: { direction: 'column' } }
+  // @ts-expect-error Flex 配置中的字段与直接属性同名。
+  const oldFlexDirection: FlexInput = { $styleConfig: { direction: 'column' } }
+  // @ts-expect-error Flex 已有美元字段不能再次添加美元符号。
+  const doubledFlex: FlexInput = { $$direction: 'column' }
   type ButtonInput = Parameters<typeof Button>[0]
   const button: ButtonInput = { $gap: '1rem', $styleConfig: { $gap: '2rem' } }
   // @ts-expect-error Button 的整体配置入口也使用美元前缀。
@@ -259,9 +259,9 @@ function verifyStyleConfigInputProps() {
     oldGap,
     doubledGap,
     numericGap,
-    oldFlow,
-    oldFlowDirection,
-    doubledFlow,
+    oldFlex,
+    oldFlexDirection,
+    doubledFlex,
     grid,
     oldGrid,
     oldGridColumns,
@@ -303,8 +303,8 @@ test('各组件保留统一children输入与控制字段，不按当前业务呈
   }
 })
 
-test('完整公共定义复用各拥有者事实，Flow空自有槽不改变读取模式', () => {
-  expect(flowPropDefinition).toEqual(kitPropDefinition)
+test('完整公共定义复用各拥有者事实，Flex空自有槽不改变读取模式', () => {
+  expect(flexPropDefinition).toEqual(kitPropDefinition)
   expect(kitPropDefinition.children).toBe('tracked-value')
   expect(kitPropDefinition.as).toBe('untracked-value')
   expect(kitPropDefinition.ref).toBe('only-through-prop')
@@ -327,7 +327,7 @@ test('Button只补业务模式，候选声明和值域共享同一份事实', ()
 /**
  * 自有模式真正替换公共模式，系统引用仍不能进入可写状态。
  */
-function verifyDefinitionContract(flow: FlowController) {
+function verifyDefinitionContract(flow: FlexController) {
   type Override = KitPropDefinition<{ children: 'only-through-prop' }>
   type Props = KitProps<{ $styleConfig: {}; controller: Controller }> & {}
   interface Controller extends KitController<{
@@ -338,15 +338,15 @@ function verifyDefinitionContract(flow: FlowController) {
   expectTypeOf<
     Extract<Parameters<Controller['props']>[0], 'children' | 'ref'>
   >().toEqualTypeOf<'children' | 'ref'>()
-  expectTypeOf<FlowPropDefinition['as']>().toEqualTypeOf<'untracked-value'>()
+  expectTypeOf<FlexPropDefinition['as']>().toEqualTypeOf<'untracked-value'>()
   expectTypeOf(flow.props('as')).toEqualTypeOf<State<'div' | undefined>>()
   expectTypeOf<
-    keyof KitControllerProps<FlowController>
+    keyof KitControllerProps<FlexController>
   >().toEqualTypeOf<'ref'>()
   // @ts-expect-error 系统 ref 不能覆盖为可写模式。
   type WritableRef = KitPropDefinition<{ ref: 'tracked-value' }>
   // @ts-expect-error 必须提供完整公共字段事实。
-  const incomplete: FlowPropDefinition = { ref: 'only-through-prop' }
+  const incomplete: FlexPropDefinition = { ref: 'only-through-prop' }
   const button: ButtonProps = {
     as: 'button',
     domRef: (_element: HTMLButtonElement) => {},
@@ -370,7 +370,7 @@ function verifyDefinitionContract(flow: FlowController) {
       return null
     },
   )
-  const invalid: FlowProps = {
+  const invalid: FlexProps = {
     // @ts-expect-error 公开方向来自显式配置契约。
     $styleConfig: { $direction: 'diagonal' },
   }
@@ -387,17 +387,17 @@ void verifyDefinitionContract
  */
 function verifyContextualRender() {
   const RenderDeclared: KitComponent<{
-    props: FlowProps
-    controller: FlowController
+    props: FlexProps
+    controller: FlexController
   }> = kit(
     {
       name: 'Declared',
-      propDefinition: flowPropDefinition,
-      $styleConfig: flowStyleConfig,
+      propDefinition: flexPropDefinition,
+      $styleConfig: flexStyleConfig,
     },
     (props, { name }) => {
-      expectTypeOf(props.class).toEqualTypeOf<State<Val<FlowProps['class']>> | undefined>()
-      expectTypeOf(props.$styleConfig).toEqualTypeOf<State<Val<FlowProps['$styleConfig']>> | undefined>()
+      expectTypeOf(props.class).toEqualTypeOf<State<Val<FlexProps['class']>> | undefined>()
+      expectTypeOf(props.$styleConfig).toEqualTypeOf<State<Val<FlexProps['$styleConfig']>> | undefined>()
       expectTypeOf(name).toEqualTypeOf<string>()
       // @ts-expect-error 核心不能取得交付系统独占的 ref。
       props.ref
@@ -407,17 +407,17 @@ function verifyContextualRender() {
     },
   )
   const forwardedChildren = {
-    ...flowPropDefinition,
+    ...flexPropDefinition,
     children: 'only-through-prop',
   } as const
   const RenderForwardedChildren: KitComponent<{
-    props: FlowProps
-    controller: FlowController
+    props: FlexProps
+    controller: FlexController
   }> = kit(
     {
       name: 'ForwardedChildren',
       propDefinition: forwardedChildren,
-      $styleConfig: flowStyleConfig,
+      $styleConfig: flexStyleConfig,
     },
     () => null,
   )
@@ -425,14 +425,14 @@ function verifyContextualRender() {
     props: (key: 'missing') => State<number>
   }
   const RenderExtra: KitComponent<{
-    props: FlowProps
+    props: FlexProps
     controller: ExtraController
   }> = kit(
     // @ts-expect-error 字段协议不能生成声明中虚构的状态。
     {
       name: 'Extra',
-      propDefinition: flowPropDefinition,
-      $styleConfig: flowStyleConfig,
+      propDefinition: flexPropDefinition,
+      $styleConfig: flexStyleConfig,
     },
     () => null,
   )
@@ -440,46 +440,46 @@ function verifyContextualRender() {
     props: (key: 'label') => State<'fixed'>
   }
   const RenderNarrow: KitComponent<{
-    props: FlowProps
+    props: FlexProps
     controller: NarrowController
   }> = kit(
     // @ts-expect-error 实际来源值域不能冒充公开声明的更窄 State。
     {
       name: 'Narrow',
-      propDefinition: flowPropDefinition,
-      $styleConfig: flowStyleConfig,
+      propDefinition: flexPropDefinition,
+      $styleConfig: flexStyleConfig,
     },
     () => null,
   )
-  interface WrongRefController extends FlowController {
+  interface WrongRefController extends FlexController {
     missing(): void
   }
   type WrongRefProps = KitProps<{
-    $styleConfig: FlowStyleConfig
+    $styleConfig: FlexStyleConfig
     controller: WrongRefController
   }> & {}
   const RenderWrongRef: KitComponent<{
     props: WrongRefProps
-    controller: FlowController
+    controller: FlexController
   }> = kit(
     // @ts-expect-error 交付的实际 Controller 必须满足公开 ref 接收方声明的全部能力。
     {
       name: 'WrongRef',
-      propDefinition: flowPropDefinition,
-      $styleConfig: flowStyleConfig,
+      propDefinition: flexPropDefinition,
+      $styleConfig: flexStyleConfig,
     },
     () => null,
   )
-  type NumericRefProps = Omit<FlowProps, 'ref'> & { ref?: number }
+  type NumericRefProps = Omit<FlexProps, 'ref'> & { ref?: number }
   const RenderNumericRef: KitComponent<{
     props: NumericRefProps
-    controller: FlowController
+    controller: FlexController
   }> = kit(
     // @ts-expect-error ref 必须是 Controller 接收器，不能声明为数值。
     {
       name: 'NumericRef',
-      propDefinition: flowPropDefinition,
-      $styleConfig: flowStyleConfig,
+      propDefinition: flexPropDefinition,
+      $styleConfig: flexStyleConfig,
     },
     () => null,
   )

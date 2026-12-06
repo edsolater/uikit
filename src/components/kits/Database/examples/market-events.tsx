@@ -3,7 +3,7 @@ import { createState, val } from '@/foundation'
 import {
   Button,
   Database,
-  Flow,
+  Flex,
   Heading,
   Percent,
   type DatabaseWidth,
@@ -36,9 +36,9 @@ const events = [
 export function MarketEventsExample() {
   const defaultItemWidth = createState<DatabaseWidth>('auto')
   return (
-    <Flow $col>
+    <Flex $col>
       <Heading level={2}>市场事件记录</Heading>
-      <Flow label="描述列宽度">
+      <Flex label="描述列宽度">
         {widths.map(option => (
           <Button
             small
@@ -53,7 +53,7 @@ export function MarketEventsExample() {
             {option.label}
           </Button>
         ))}
-      </Flow>
+      </Flex>
       <Database
         label="市场事件"
         caption="以下出现率均以同一批 200 个观察窗口为分母。"
@@ -69,6 +69,6 @@ export function MarketEventsExample() {
           },
         ]}
       />
-    </Flow>
+    </Flex>
   )
 }

@@ -1,5 +1,5 @@
 /**
- * Flow 沿单一主轴依次排列界面项，可以横排或纵排。
+ * Flex 沿单一主轴依次排列界面项，可以横排或纵排。
  *
  * 组织子内容并接入共同的说明、引用和样式输入。
  *
@@ -7,24 +7,24 @@
  */
 import { kit } from '../../tools/kit'
 import { Piv } from '../../Piv/Piv'
-import { flowStyleConfig } from './Flow.style'
+import { flexStyleConfig } from './Flex.style'
 import {
   componentName,
-  flowPropDefinition,
-  type FlowProps,
-  type FlowController,
-} from './Flow.prop'
+  flexPropDefinition,
+  type FlexProps,
+  type FlexController,
+} from './Flex.prop'
 
 /**
  * 按一维主轴排列界面项。默认横排、可换行并在交叉轴居中。
  * 必要的纵向排列通过配置表达，子结构和节点声明交给同一布局根。
  */
-export const Flow = kit<FlowProps, FlowController, typeof flowPropDefinition>(
+export const Flex = kit<FlexProps, FlexController, typeof flexPropDefinition>(
   {
     name: componentName,
     componentDescription: '组织内容方向',
-    propDefinition: flowPropDefinition,
-    $styleConfig: flowStyleConfig,
+    propDefinition: flexPropDefinition,
+    $styleConfig: flexStyleConfig,
   },
   (props, { name }) => (
     <Piv shadowProps={props} class={name}>

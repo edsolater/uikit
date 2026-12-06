@@ -3,7 +3,7 @@
  *
  * 组织字段内容，由同一 ID 连接标题和控件。
  *
- * 字段实现组合 Flow 与 Label，各基础组件保留自己的布局和样式。
+ * 字段实现组合 Flex 与 Label，各基础组件保留自己的布局和样式。
  */
 import type { Source } from '@/foundation'
 

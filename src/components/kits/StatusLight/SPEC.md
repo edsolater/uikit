@@ -3,10 +3,10 @@
 `StatusLight` 在状态文字旁显示一颗小圆点。界面提供状态的文字说明，圆点及光晕给读者额外的视觉提示。组件渲染为不带内容的行内 `span`，默认对辅助技术隐藏。
 
 ```tsx
-<Flow>
+<Flex>
   <StatusLight status={true} />
   <Text inline>服务已连接</Text>
-</Flow>
+</Flex>
 ```
 
 `status` 接收布尔值或字符串，也可传递响应式来源。默认布尔值 `true` 显示带柔和光晕的绿点，`false` 显示浅灰色圆点。未配置颜色的字符串状态也显示浅灰色圆点。

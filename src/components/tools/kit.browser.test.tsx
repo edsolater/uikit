@@ -3,14 +3,14 @@
  *
  * 覆盖引用门控、实例身份与配置解释的来源消费。
  *
- * 测试模板与 Flow/Button 一样先声明公共输入及完整字段协议。
+ * 测试模板与 Flex/Button 一样先声明公共输入及完整字段协议。
  */
 import { afterEach, expect, test, vi } from 'vitest'
 import { createContext, createState, flush, onCleanup, render, Show, useContext, val, type Source } from '@/foundation'
 import type { RefReceiver } from '@/capabilities/createRef'
 import { Piv } from '../Piv/Piv'
-import { flowGap } from '../kits/Flow/Flow.style'
-import type { FlowStyleConfig } from '../kits/Flow/Flow.style'
+import { flexGap } from '../kits/Flex/Flex.style'
+import type { FlexStyleConfig } from '../kits/Flex/Flex.style'
 import { cssRoot } from '@/style-system'
 import {
   kit,
@@ -22,8 +22,8 @@ import {
 } from './kit'
 import { componentBoundaries } from './ComponentIdentityMarker/ComponentIdentityMarker'
 import type { StyleConfig } from './styleConfig'
-import { Flow } from '../kits/Flow/Flow'
-import type { FlowController } from '../kits/Flow/Flow.prop'
+import { Flex } from '../kits/Flex/Flex'
+import type { FlexController } from '../kits/Flex/Flex.prop'
 import { Button } from '../kits/Button/Button'
 import type { ButtonController } from '../kits/Button/Button.prop'
 import { Input } from '../kits/Input/Input'
@@ -292,7 +292,7 @@ test('空配置保留对象及Source入口，空解释对象可显式提供并�
   expect(host.firstElementChild).toBe(element)
 })
 
-test('美元样式与对象配置共用真实Flow效果，显式配置优先且受控清空不重建根', () => {
+test('美元样式与对象配置共用真实Flex效果，显式配置优先且受控清空不重建根', () => {
   const style = document.head.appendChild(document.createElement('style'))
   style.id = 'css-root'
   cssRoot.mount()
@@ -300,16 +300,16 @@ test('美元样式与对象配置共用真实Flow效果，显式配置优先且�
     const host = document.body.appendChild(document.createElement('main'))
     const direction = createState<'row' | 'column'>('column')
     const gap = createState('12px')
-    const explicit = createState<FlowStyleConfig | undefined>()
-    let controller!: FlowController
+    const explicit = createState<FlexStyleConfig | undefined>()
+    let controller!: FlexController
     const boundaries = componentBoundaries.size
     dispose = render(
       () => (
         <>
-          <Flow $direction={direction} $gap={gap} $styleConfig={explicit}>
-            <Flow>子内容</Flow>
-          </Flow>
-          <Flow
+          <Flex $direction={direction} $gap={gap} $styleConfig={explicit}>
+            <Flex>子内容</Flex>
+          </Flex>
+          <Flex
             $direction={direction}
             $gap={gap}
             $styleConfig={explicit}
@@ -317,7 +317,7 @@ test('美元样式与对象配置共用真实Flow效果，显式配置优先且�
               controller = next
             }}
           />
-          <Flow $styleConfig={{ $direction: 'column', $gap: '12px' }} />
+          <Flex $styleConfig={{ $direction: 'column', $gap: '12px' }} />
         </>
       ),
       host,
@@ -344,11 +344,11 @@ test('美元样式与对象配置共用真实Flow效果，显式配置优先且�
       false,
     )
     expect(val(controller.props('$styleConfig'))).toHaveProperty('$direction')
-    const flowBoundaries = [...componentBoundaries].slice(boundaries)
-    for (const root of host.querySelectorAll('.Flow')) {
-      expect(flowBoundaries.filter(boundary => boundary.start.nextElementSibling === root)
+    const flexBoundaries = [...componentBoundaries].slice(boundaries)
+    for (const root of host.querySelectorAll('.Flex')) {
+      expect(flexBoundaries.filter(boundary => boundary.start.nextElementSibling === root)
         .map(boundary => boundary.componentName))
-        .toEqual(['Flow'])
+        .toEqual(['Flex'])
     }
 
     gap.set('20px')
@@ -387,7 +387,7 @@ test('美元配置沿同根声明顺序合并，真实根自己的配置优先�
   cssRoot.mount()
   try {
     /**
-     * 为同一真实根提供上层间距声明，保留实际 Flow 自己的配置所有权。
+     * 为同一真实根提供上层间距声明，保留实际 Flex 自己的配置所有权。
      */
     const Parent: KitComponent<{
       props: FixtureProps
@@ -396,15 +396,15 @@ test('美元配置沿同根声明顺序合并，真实根自己的配置优先�
       {
         name: 'Parent',
         propDefinition: fixtureDefinition,
-        $styleConfig: { $gap: (value: string) => flowGap.set(value) },
+        $styleConfig: { $gap: (value: string) => flexGap.set(value) },
       },
-      props => <Flow $gap="8px">{props.children}</Flow>,
+      props => <Flex $gap="8px">{props.children}</Flex>,
     )
     const host = document.body.appendChild(document.createElement('main'))
     dispose = render(
       () => (
         <Parent $gap="30px">
-          <Flow>后代</Flow>
+          <Flex>后代</Flex>
         </Parent>
       ),
       host,
@@ -470,7 +470,7 @@ test('受控实例持续消费补充声明、能力和DOM引用换接，根元�
   const firstRef = vi.fn(() => firstCleanup)
   const secondRef = vi.fn(() => secondCleanup)
   const pluginCleanup = vi.fn()
-  let controller!: FlowController
+  let controller!: FlexController
   let capability!: PluginResult<{}>
   dispose = render(() => {
     capability = createInactivePlugin({
@@ -484,7 +484,7 @@ test('受控实例持续消费补充声明、能力和DOM引用换接，根元�
       },
     })()
     return (
-      <Flow
+      <Flex
         is={capability}
         shadowProps={{ htmlProps: { title: '原说明' } }}
         domRef={firstRef}
@@ -493,7 +493,7 @@ test('受控实例持续消费补充声明、能力和DOM引用换接，根元�
         }}
       >
         内容
-      </Flow>
+      </Flex>
     )
   }, host)
   const element = host.firstElementChild as HTMLElement
@@ -550,7 +550,7 @@ test('创建时ref门控控制，换接保留实例，迟到ref不补建，卸�
     {
       name: 'Fixture',
       propDefinition: fixtureDefinition,
-      $styleConfig: { $gap: (value: string) => flowGap.set(value) },
+      $styleConfig: { $gap: (value: string) => flexGap.set(value) },
     },
     (props, context) => {
       creations++

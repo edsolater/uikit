@@ -6,7 +6,7 @@
  * 让读者从页面操作理解数值编辑与发布的时机。
  */
 import { createState, val } from '@/foundation'
-import { Field, Flow, Heading, NumberInput, Text } from '@/components'
+import { Field, Flex, Heading, NumberInput, Text } from '@/components'
 
 /**
  * 展示简单绑定、负数范围和自定义验证。
@@ -22,7 +22,7 @@ export function EditingAndScrubbingExample() {
   const batch = createState('8')
 
   return (
-    <Flow $col>
+    <Flex $col>
       <Heading level={2}>NumberInput</Heading>
       <Text>点击数字框后可键入，也可用滚轮或上下方向键调值。在框内拖动时先预览，松手后提交。</Text>
       <Text>右拖、上拖增加，左拖、下拖减少。纵向速度是横向的 10 倍，斜拖合并两轴变化。</Text>
@@ -53,6 +53,6 @@ export function EditingAndScrubbingExample() {
           onInput={batch.set}
         />
       </Field>
-    </Flow>
+    </Flex>
   )
 }

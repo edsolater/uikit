@@ -12,7 +12,7 @@ export const titleTextSize = token('1.25em', { name: 'title-text-size' })
 /** 正文标题文字的强调程度。 */
 export const titleFontWeight = token(600, { name: 'title-font-weight' })
 rules('.Title', {
-  // 黑魔法：Title 根打开行内排版领域，供后代读取行内块值。Flow 或 Grid 可重置该值。
+  // 黑魔法：Title 根打开行内排版领域，供后代读取行内块值。Flex 或 Grid 可重置该值。
   '--special-variable': 'inline-block',
   'font-size': titleTextSize,
   'font-weight': titleFontWeight,

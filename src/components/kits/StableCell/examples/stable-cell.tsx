@@ -5,7 +5,7 @@
  *
  * 不使用 Table，直接证明尺寸能力可由其他布局消费。
  */
-import { Button, Flow, Heading, StableCell, Text } from '../../..'
+import { Button, Flex, Heading, StableCell, Text } from '../../..'
 import { createState, For, Show, val } from '@/foundation'
 
 /**
@@ -19,10 +19,10 @@ export function StableCellExample() {
   /** 内容段落数量直接决定自然空间，不为容器手填宽高。 */
   const paragraphCount = createState(2)
   return (
-    <Flow $col>
+    <Flex $col>
       <Heading level={2}>StableCell · 独立尺寸记忆</Heading>
       <Text>增加或减少段落可观察空间过渡。卸载后再次挂载，加载阶段先使用已记忆的尺寸；刷新页面也保留记录。</Text>
-      <Flow>
+      <Flex>
         <Button
           onClick={() => {
             paragraphCount.set(6)
@@ -59,7 +59,7 @@ export function StableCellExample() {
         >
           内容就绪
         </Button>
-      </Flow>
+      </Flex>
       <Show when={mounted}>
         <StableCell
           identity={{ widthKey: 'example', source: 'content' }}
@@ -67,14 +67,14 @@ export function StableCellExample() {
           ready={ready}
         >
           <Show when={ready}>
-            <Flow $col>
+            <Flex $col>
               <For each={Array.from({ length: val(paragraphCount) }, (_, index) => index + 1)}>
                 {index => <Text>{'第 ' + index + ' 段：这段内容决定自然尺寸。'}</Text>}
               </For>
-            </Flow>
+            </Flex>
           </Show>
         </StableCell>
       </Show>
-    </Flow>
+    </Flex>
   )
 }

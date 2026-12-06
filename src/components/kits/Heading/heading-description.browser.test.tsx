@@ -16,7 +16,7 @@ import { Title } from '../Title/Title'
 import type { TitleProps } from '../Title/Title.prop'
 import { Text } from '../Text/Text'
 import { Content } from '../Content/Content'
-import { Flow } from '../Flow/Flow'
+import { Flex } from '../Flex/Flex'
 import '@/css/uikit-root.css'
 
 test('板块与正文标题各自拥有说明，更新不改变主标题身份', async () => {
@@ -267,14 +267,14 @@ test('普通区域与顺序布局按各自边界保留组后留白', () => {
           </Heading>
           <p>普通正文</p>
         </Content>
-        <Flow $col $gap="0">
+        <Flex $col $gap="0">
           <Heading level={4} description="说明">
             标题
           </Heading>
           <p>顺序正文</p>
           <Title description="内容说明">正文标题</Title>
           <p>标题后的正文</p>
-        </Flow>
+        </Flex>
       </>
     ),
     host,
@@ -296,13 +296,13 @@ test('普通区域与顺序布局按各自边界保留组后留白', () => {
     description.set(undefined)
     flush()
     expect(body.getBoundingClientRect().top - heading.getBoundingClientRect().bottom).toBeCloseTo(12, 1)
-    /** Flow 的间距只由其 gap 表达。 */
-    const flow = host.querySelector<HTMLElement>('.Flow')!
-    const flowDetail = flow.querySelector<HTMLElement>('.HeadingRegion .Description')!
-    const flowBody = flow.querySelector<HTMLElement>(':scope > p')!
-    expect(flowBody.getBoundingClientRect().top - flowDetail.getBoundingClientRect().bottom).toBeCloseTo(0, 1)
+    /** Flex 的间距只由其 gap 表达。 */
+    const flex = host.querySelector<HTMLElement>('.Flex')!
+    const flexDetail = flex.querySelector<HTMLElement>('.HeadingRegion .Description')!
+    const flexBody = flex.querySelector<HTMLElement>(':scope > p')!
+    expect(flexBody.getBoundingClientRect().top - flexDetail.getBoundingClientRect().bottom).toBeCloseTo(0, 1)
     /** Title 没有额外组后留白，说明仍与主内容保持间距。 */
-    const title = flow.querySelector<HTMLElement>('.Title')!
+    const title = flex.querySelector<HTMLElement>('.Title')!
     const titleContent = title.querySelector<HTMLElement>('.Title-content')!
     const titleDetail = title.querySelector<HTMLElement>('.Description')!
     expect(getComputedStyle(title).getPropertyValue('margin-trim')).toBe('block')

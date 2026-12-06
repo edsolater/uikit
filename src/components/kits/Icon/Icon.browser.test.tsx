@@ -1,6 +1,6 @@
 /** 检查单路径 SVG 绘制、响应式图形及其真实组件边界。 */
 import { expect, test } from 'vitest'
-import { Flow, Grid, Icon, Title, UIKitRoot, settings, type IconShape } from '@/components'
+import { Flex, Grid, Icon, Title, UIKitRoot, settings, type IconShape } from '@/components'
 import { componentBoundaries } from '@/components/tools/ComponentIdentityMarker/ComponentIdentityMarker'
 import { createState, flush, render } from '@/foundation'
 
@@ -51,7 +51,7 @@ test('按照文字字号和颜色绘制单条路径，并随图形和填充选�
   expect([...componentBoundaries]).not.toContain(boundary)
 })
 
-test('Icon 继承标题的行内排版，在 Flow 和 Grid 中回到块级', () => {
+test('Icon 继承标题的行内排版，在 Flex 和 Grid 中回到块级', () => {
   const host = document.body.appendChild(document.createElement('div'))
   const dispose = render(
     () => (
@@ -60,7 +60,7 @@ test('Icon 继承标题的行内排版，在 Flow 和 Grid 中回到块级', () 
         <Title>
           <Icon shape={settings} />
           项目设置
-          {[Flow, Grid].map(Layout => (
+          {[Flex, Grid].map(Layout => (
             <Layout>
               {/* 绕开 flex/grid 对直接子项的块级化，检查变量实际控制的 display。 */}
               <div><Icon shape={settings} /></div>

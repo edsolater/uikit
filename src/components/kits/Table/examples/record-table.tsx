@@ -5,7 +5,7 @@
  *
  * 帮助使用者在保留原生表格语义时自定义内容。
  */
-import { Flow, Heading, Table, Text } from '../../..'
+import { Flex, Heading, Table, Text } from '../../..'
 import { createState, source, val } from '@/foundation'
 
 /**
@@ -37,7 +37,7 @@ export function RecordTableExample() {
   const metricHeaders = Object.fromEntries(metricKeys.map((key, index) => [key, () => `指标 ${index + 1}`]))
   const metricLabels = Object.fromEntries(metricKeys.map((key, index) => [key, (row: { name: string }) => `查看${row.name}的指标 ${index + 1}`]))
   return (
-    <Flow $col>
+    <Flex $col>
       <Heading level={2}>Table · 项目进度</Heading>
       <Text>每行是一项记录，列顺序由 keys 明确指定。</Text>
       <Table
@@ -107,6 +107,6 @@ export function RecordTableExample() {
         renderParts={{ tableHead: { name: () => '记录', ...metricHeaders } }}
       />
       <Text>{largeSelectionDescription}</Text>
-    </Flow>
+    </Flex>
   )
 }

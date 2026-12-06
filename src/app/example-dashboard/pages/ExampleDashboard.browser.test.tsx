@@ -191,10 +191,10 @@ describe('ExampleDashboard', () => {
 
   test('新增组件详情可直达、返回目录，并保留单一主要区域', async () => {
     const host = document.body.appendChild(document.createElement('div'))
-    window.history.replaceState(null, '', '/examples/flow')
+    window.history.replaceState(null, '', '/examples/flex')
     dispose = render(() => <ExampleDashboard />, host)
     for (const id of [
-      'flow',
+      'flex',
       'grid',
       'field',
       'navigation-region',
@@ -324,7 +324,7 @@ describe('ExampleDashboard', () => {
     expect(section?.querySelector('h2')?.textContent).toBe('复核结果')
     expect(panel?.getAttribute('aria-label')).toBe('统计口径')
     expect(panel?.querySelector('h3')?.textContent).toBe('统计口径')
-    expect(section?.parentElement?.matches('.Flow')).toBe(true)
+    expect(section?.parentElement?.matches('.Flex')).toBe(true)
     expect(section?.parentElement).toBe(panel?.parentElement)
   })
 

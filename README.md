@@ -1,6 +1,6 @@
 # UIKit
 
-`@edsolater/uikit` 为 SolidJS 浏览器应用提供界面组件、响应式状态和样式能力。可以直接用 Button、Flow、Table 等组件搭建页面，也可以在需要原生节点时用 Piv 声明标签、属性和交互。
+`@edsolater/uikit` 为 SolidJS 浏览器应用提供界面组件、响应式状态和样式能力。可以直接用 Button、Flex、Table 等组件搭建页面，也可以在需要原生节点时用 Piv 声明标签、属性和交互。
 
 ## 首次接入
 
@@ -30,17 +30,17 @@ bun add @edsolater/uikit '@edsolater/fnkit@^0.2.14' solid-js@2.0.0-rc.15 @solidj
 `src/main.tsx`
 
 ```tsx
-import { UIKitRoot, Button, Flow, Text, createState, render } from '@edsolater/uikit'
+import { UIKitRoot, Button, Flex, Text, createState, render } from '@edsolater/uikit'
 
 function App() {
   const count = createState(0)
   return (
-    <Flow $col>
+    <Flex $col>
       <Text>{count}</Text>
       <Button onClick={() => { count.set(value => value + 1) }}>
         增加
       </Button>
-    </Flow>
+    </Flex>
   )
 }
 

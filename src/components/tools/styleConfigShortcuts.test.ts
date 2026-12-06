@@ -180,7 +180,7 @@ test('快捷字段来源的false与undefined不复活旧值，替换普通配置
   expect(interpret).toHaveBeenCalledExactlyOnceWith('row')
 })
 
-test('工具复用显式映射的其他值域，不拥有Flow方向知识', () => {
+test('工具复用显式映射的其他值域，不拥有Flex方向知识', () => {
   const interpret = vi.fn((_value: 'left' | 'right') => {})
   const definition = {
     $align: interpret,

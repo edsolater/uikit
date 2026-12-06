@@ -5,7 +5,7 @@
  *
  * 文件读取由应用构建工具承担，组件只接收字符串。
  */
-import { Flow, Heading, Markdown, Text } from '../../..'
+import { Flex, Heading, Markdown, Text } from '../../..'
 import readingGuide from './reading-guide.md?raw'
 
 /**
@@ -13,12 +13,12 @@ import readingGuide from './reading-guide.md?raw'
  */
 export function MarkdownFileExample() {
   return (
-    <Flow $col>
+    <Flex $col>
       <Heading level={2}>渲染 Markdown 文件</Heading>
       <Text>
         相邻的 reading-guide.md 通过 ?raw 导入，作为 children 交给 Markdown。
       </Text>
       <Markdown>{readingGuide}</Markdown>
-    </Flow>
+    </Flex>
   )
 }

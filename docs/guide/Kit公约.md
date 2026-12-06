@@ -27,7 +27,7 @@ flowchart LR
 
 组件样式归自己的 `.style.ts`，共享材料仍归 Style System。组合组件优先使用子组件已有的能力，不能接管子组件内部样式，也不能把日常样式决定推给调用方。边界判据见[组件职责与样式归属](组件职责与样式归属.md)。
 
-普通内容流用 Content，独立成篇的内容用 Article，页面或文章中的主题章节用 Section，可单独查阅的辅助信息用 Panel。共同描述同一主体的信息用 [Group](../../src/components/kits/Group/SPEC.md)，例如一个模型的名称、用途与指标。界面项的一维排列用 Flow，二维行列用 Grid。Flow 和 Grid 用自己的 `gap` 控制直系子项之间的距离。Content 保留同级文档内容的留白，并让容器四周收齐。
+普通内容流用 Content，独立成篇的内容用 Article，页面或文章中的主题章节用 Section，可单独查阅的辅助信息用 Panel。共同描述同一主体的信息用 [Group](../../src/components/kits/Group/SPEC.md)，例如一个模型的名称、用途与指标。界面项的一维排列用 Flex，二维行列用 Grid。Flex 和 Grid 用自己的 `gap` 控制直系子项之间的距离。Content 保留同级文档内容的留白，并让容器四周收齐。
 
 ## 常用 Props 的共同词汇
 
@@ -77,7 +77,7 @@ flowchart LR
 | --- | --- | --- |
 | 组件通常承载的信息 | 选择正确组件，提供内容 | 提供适合该用途的默认呈现 |
 | 信息用途或业务状态 | 组件自己的语义 Props，例如错误反馈 | 将该含义映射为结构、外观与必要的可访问语义 |
-| 明确的排列关系 | 布局组件的语义配置，例如 Flow `$col`、必要时的 `compact` | 决定排列和具体空间材料 |
+| 明确的排列关系 | 布局组件的语义配置，例如 Flex `$col`、必要时的 `compact` | 决定排列和具体空间材料 |
 | 上下文需要的呈现尺度或注意力差异 | 组件已提供的高层呈现配置，优先按 `$size`、`$emphasis` 命名 | 将语义选择转化为具体呈现，不要求调用方计算样式值 |
 | 特殊的外观差异 | 已公开的外观配置，例如 Text `$small` | 在当前实例处理明确的外观请求 |
 | 上述入口仍不能表达的特殊样式 | 原始 CSS 值等更底层逃生入口 | 保持覆盖范围和清理边界明确 |
@@ -92,7 +92,7 @@ flowchart LR
 
 Text 使用 `tone="hint"` 表达辅助说明或操作提示，自行提供适当字号与柔和配色，调用方无需用较小、变淡等外观指令拼出提示。具体支持见 [Text 契约](../../src/components/kits/Text/SPEC.md)。文字的 `level`、`secondary` 若只让读者再翻译成信息用途，也没有解决这一问题。
 
-Flow／Grid 中子项是否同行由容器负责，不需要为此给 Text 添加 inline。调用方表达内容关系，组件提供对应默认；具体段落、行内语义与标签逃生入口见 [Text 契约](../../src/components/kits/Text/SPEC.md)。
+Flex／Grid 中子项是否同行由容器负责，不需要为此给 Text 添加 inline。调用方表达内容关系，组件提供对应默认；具体段落、行内语义与标签逃生入口见 [Text 契约](../../src/components/kits/Text/SPEC.md)。
 
 各组件根据自身用途定义语义集合，不要求所有组件使用同一组 `tone`。名称也要看所在领域：Heading 的 `level` 表达真实标题层级，Grid 的列数表达布局结构，都有直接含义。这里不禁止层级或数字，而是要求输入表达它真正负责的事实。
 
@@ -101,27 +101,27 @@ Flow／Grid 中子项是否同行由容器负责，不需要为此给 Text 添�
 字段由标题、说明、控件和错误组成时，优先使用 Field，让它统一承担字段身份与紧密排列。调用方可以直接组织内容。
 
 ```tsx
-import { Field, Flow, Input } from '@edsolater/uikit'
+import { Field, Flex, Input } from '@edsolater/uikit'
 
-<Flow $col>
+<Flex $col>
   <Field label="名称">
     <Input />
   </Field>
   <Field label="备注">
     <Input />
   </Field>
-</Flow>
+</Flex>
 ```
 
-外层 Flow 组织两个字段，Field 自己采用紧密排列，并关联 Label 和 Input。需要固定字段身份时，在 Field 提供 `id`。完整示例见 [Input 字段组合](../../src/components/kits/Input/examples/basic-usage.tsx)。
+外层 Flex 组织两个字段，Field 自己采用紧密排列，并关联 Label 和 Input。需要固定字段身份时，在 Field 提供 `id`。完整示例见 [Input 字段组合](../../src/components/kits/Input/examples/basic-usage.tsx)。
 
-Flow 的 `compact` 表达同组内容关联更紧密，具体值由 Flow 决定；默认或 `auto` 使用当前默认间距。业务确有排列差异时可以选择该语义，但不能仅把原来的数值换成关键词，再继续要求业务指挥每一层。已有字段组件能承担的关系，应交给字段组件。
+Flex 的 `compact` 表达同组内容关联更紧密，具体值由 Flex 决定；默认或 `auto` 使用当前默认间距。业务确有排列差异时可以选择该语义，但不能仅把原来的数值换成关键词，再继续要求业务指挥每一层。已有字段组件能承担的关系，应交给字段组件。
 
 ## 按职责判断 `$`
 
 `$` 标识呈现与样式配置，不按“最终是否产生视觉变化”判定。`tone` 的信息表达和 `variant` 的构成形态会改变外观，仍然表达组件含义；`$size`、`$emphasis` 和布局方向等则属于呈现配置。
 
-同有 `$` 前缀也不代表入口层次或使用频率相同。`$size`、`$emphasis` 表达高层呈现选择；Flow `$col` 表达排列关系，`$gap="compact"` 表达必要的紧密布局。Text `$small` 单独要求缩小字号，属于外观逃生入口；给 `$gap` 提供具体 CSS 值又更底层。选择取决于调用方实际知道的事实，不能把所有 `$` 一概视为逃生舱，也不能把外观逃生选项写成业务必填项。
+同有 `$` 前缀也不代表入口层次或使用频率相同。`$size`、`$emphasis` 表达高层呈现选择；Flex `$col` 表达排列关系，`$gap="compact"` 表达必要的紧密布局。Text `$small` 单独要求缩小字号，属于外观逃生入口；给 `$gap` 提供具体 CSS 值又更底层。选择取决于调用方实际知道的事实，不能把所有 `$` 一概视为逃生舱，也不能把外观逃生选项写成业务必填项。
 
 字段与覆盖机制见 [Props 与 Controller 的样式配置](组件Props与Controller状态.md#样式配置与原生样式)，实例调用优先级与信息职责分别判断。
 

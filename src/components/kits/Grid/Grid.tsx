@@ -3,7 +3,7 @@
  *
  * 将内容与区域名称交给同一真实根，样式配置由同名样式文件解释。
  *
- * 单轴顺序排列交给 Flow；段落、标题等内容保留在 Content 的普通文档流。
+ * 单轴顺序排列交给 Flex；段落、标题等内容保留在 Content 的普通文档流。
  */
 import { Piv } from '../../Piv/Piv'
 import { kit } from '../../tools/kit'

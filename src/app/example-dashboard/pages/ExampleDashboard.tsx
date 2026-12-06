@@ -12,7 +12,7 @@ import {
   Show,
   type Component,
 } from '@/foundation'
-import { DirectionSwitchingExample } from '@/components/kits/Flow/examples/direction-switching'
+import { DirectionSwitchingExample } from '@/components/kits/Flex/examples/direction-switching'
 import { ColumnLayoutExample } from '@/components/kits/Grid/examples/column-layout'
 import { FieldAssociationExample } from '@/components/kits/Field/examples/field-association'
 import { SectionNavigationExample } from '@/components/kits/NavigationRegion/examples/section-navigation'
@@ -37,7 +37,7 @@ import { BoundaryRegistrationExample } from '@/components/tools/ComponentIdentit
 import { StructureViewExample } from '@/components/tools/ComponentIdentityMarker/examples/structure-view'
 import { AsyncStateExample } from '@/foundation/createState/AsyncState.example'
 import { AppearanceAndStateExample } from '@/components/kits/Button/examples/appearance-and-state'
-import { Card, Flow } from '@/components'
+import { Card, Flex } from '@/components'
 import { AppearanceAndSizeExample } from '@/components/kits/Card/examples/appearance-and-size'
 import { ContentBoundaryExample } from '@/components/kits/Content/examples/content-boundary'
 import { ArticleReadingExample } from '@/components/kits/Article/examples/article-reading'
@@ -272,12 +272,12 @@ export const exampleEntries: ExampleEntry[] = [
     content: UseDocumentTitleExample,
   },
   {
-    id: 'flow',
+    id: 'flex',
     level: 0.5,
-    title: 'Flow',
+    title: 'Flex',
     category: exampleCategories.component,
     summary: '方向切换与顺序排列。',
-    thumbnail: new URL('../thumbnails/flow.webp', import.meta.url).href,
+    thumbnail: new URL('../thumbnails/flex.webp', import.meta.url).href,
     content: DirectionSwitchingExample,
   },
   {
@@ -586,7 +586,7 @@ function ExampleMissing(props: {
   return (
     <section class="example-missing">
       <Card class="example-card">
-        <Flow $col>
+        <Flex $col>
           <div class="example-card-head">
             <span>Not Found</span>
             <h1>没有这个 Example</h1>
@@ -595,7 +595,7 @@ function ExampleMissing(props: {
           <a class="example-back" href="/examples" onClick={props.onNavigate}>
             返回主页
           </a>
-        </Flow>
+        </Flex>
       </Card>
     </section>
   )

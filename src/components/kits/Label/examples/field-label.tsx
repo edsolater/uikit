@@ -6,7 +6,7 @@
  * 使字段关联及帮助入口能在真实界面中试用。
  */
 import {
-  Flow,
+  Flex,
   Heading,
   Input,
   Label,
@@ -24,7 +24,7 @@ export function FieldLabelExample() {
   const id = crypto.randomUUID()
   const [label, receiveLabel] = createRef<LabelController>()
   return (
-    <Flow $col>
+    <Flex $col>
       <Heading level={2}>Label · 项目名称</Heading>
       <Text>点击字段标题聚焦输入；悬停或聚焦问号查看帮助。</Text>
       <Label
@@ -39,10 +39,10 @@ export function FieldLabelExample() {
         for={id}
         tooltipTrigger="i"
         tooltip={
-          <Flow $col>
+          <Flex $col>
             <Text>在团队列表中展示的名称。</Text>
             <Text>可随时修改，不改变项目身份。</Text>
-          </Flow>
+          </Flex>
         }
       >
         模板说明
@@ -56,6 +56,6 @@ export function FieldLabelExample() {
       >
         保存
       </Button>
-    </Flow>
+    </Flex>
   )
 }

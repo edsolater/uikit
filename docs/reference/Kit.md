@@ -145,7 +145,7 @@ function SaveStatusExample() {
 
 | 使用位置 | API | 行为 |
 | --- | --- | --- |
-| 调用方 | `<Flow $col $gap="1rem">` | 直接表达通常的实例配置 |
+| 调用方 | `<Flex $col $gap="1rem">` | 直接表达通常的实例配置 |
 | 调用方 | `$styleConfig`（`KitStyleConfigProps<Config>`） | 支持整个配置及字段 Source，字段与直接属性同名。显式对象同名字段优先，即使该值为 `undefined` |
 | 组件定义 | `options.$styleConfig` | 根样式解释声明，按最终值调用 `Token.set`，交给真实根应用实例覆盖。清空撤销覆盖，共享默认值保持 |
 | 组件定义 | `options.$styleTokens` | 提供组件的 Token 命名空间，可从 `.controllers.style` 查询 |

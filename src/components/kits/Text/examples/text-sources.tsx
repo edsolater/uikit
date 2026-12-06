@@ -5,7 +5,7 @@
  *
  * 让使用者比较文字语义并观察来源更新。
  */
-import { Button, Flow, Heading, Text, type TextController } from '../../..'
+import { Button, Flex, Heading, Text, type TextController } from '../../..'
 import { createState } from '@/foundation'
 import { createRef } from '@/capabilities/createRef'
 
@@ -16,7 +16,7 @@ export function TextSourcesExample() {
   const count = createState(1)
   const [progress, receiveProgress] = createRef<TextController>()
   return (
-    <Flow $col>
+    <Flex $col>
       <Heading level={2}>Text · 阅读进度</Heading>
       <Text>说明按段落呈现，阅读进度由内容流组织。</Text>
       <Text strong>重要结果</Text>
@@ -26,10 +26,10 @@ export function TextSourcesExample() {
       <Text tone="warning">
         注意核对尚未确认的信息。
       </Text>
-      <Flow>
+      <Flex>
         <Text>已阅读章节</Text>
         <Text ref={receiveProgress}>{count}</Text>
-      </Flow>
+      </Flex>
       <Button
         onClick={() => {
           count.set(previous => previous + 1)
@@ -45,6 +45,6 @@ export function TextSourcesExample() {
       >
         标记本次完成
       </Button>
-    </Flow>
+    </Flex>
   )
 }

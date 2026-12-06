@@ -6,7 +6,7 @@
  * 字段关联与编排留在组件，输入值仍由调用方拥有。
  */
 import { Show, val, withDefault } from '@/foundation'
-import { Flow } from '../Flow/Flow'
+import { Flex } from '../Flex/Flex'
 import { Label } from '../Label/Label'
 import { kit } from '../../tools/kit'
 import { createFieldId } from './id'
@@ -31,14 +31,14 @@ export const Field = kit<FieldProps, FieldController, typeof fieldPropDefinition
     const label = props.label
     exposeController({ id })
     return (
-      <Flow shadowProps={props} class={name} $col $gap="compact">
+      <Flex shadowProps={props} class={name} $col $gap="compact">
         <Show when={val(label) !== undefined}>
           <Label for={id} tooltip={props.tooltip}>
             {withDefault(label, '')}
           </Label>
         </Show>
         {props.children}
-      </Flow>
+      </Flex>
     )
   },
 )

@@ -3,7 +3,7 @@
  *
  * 以独立信息体身份复用 Board 材质，默认块排版并裁剪首尾外边距。
  *
- * 内容排列由调用方组合 Flow 或 Grid，承载材质保持同源。
+ * 内容排列由调用方组合 Flex 或 Grid，承载材质保持同源。
  */
 import { kit } from '../../tools/kit'
 import { renderBoard } from '../Board/Board'

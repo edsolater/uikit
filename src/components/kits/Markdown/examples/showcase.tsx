@@ -5,7 +5,7 @@
  *
  * 示例目录只需登记一个入口，各场景仍在自己的文件中说明用法。
  */
-import { Flow, Heading } from '../../..'
+import { Flex, Heading } from '../../..'
 import { BasicUsageExample } from './basic-usage'
 import { MarkdownFileExample } from './markdown-file'
 
@@ -14,10 +14,10 @@ import { MarkdownFileExample } from './markdown-file'
  */
 export function MarkdownExamples() {
   return (
-    <Flow $col>
+    <Flex $col>
       <Heading level={1}>Markdown 阅读与定制</Heading>
       <BasicUsageExample />
       <MarkdownFileExample />
-    </Flow>
+    </Flex>
   )
 }

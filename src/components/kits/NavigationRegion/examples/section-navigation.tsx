@@ -5,7 +5,7 @@
  *
  * 让使用者区分区域地标和链接导航各自的职责。
  */
-import { Flow, Heading, NavigationRegion, Link, Text } from '../../..'
+import { Flex, Heading, NavigationRegion, Link, Text } from '../../..'
 /**
  * 用章节链接定位同页内容，呈现具名导航区域。
  */
@@ -13,7 +13,7 @@ export function SectionNavigationExample() {
   const purpose = '用途',
     boundary = '边界'
   return (
-    <Flow $col>
+    <Flex $col>
       <NavigationRegion label="示例章节">
         <Link href={'#' + encodeURIComponent(purpose)}>{purpose}</Link>
         <Link href={'#' + encodeURIComponent(boundary)}>{boundary}</Link>
@@ -22,6 +22,6 @@ export function SectionNavigationExample() {
       <Text>链接负责导航，区域负责表达这组链接的用途。</Text>
       <Heading level={3}>{boundary}</Heading>
       <Text>业务调用方决定链接内容与排列顺序。</Text>
-    </Flow>
+    </Flex>
   )
 }
