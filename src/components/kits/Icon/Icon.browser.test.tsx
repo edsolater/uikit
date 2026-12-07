@@ -1,6 +1,6 @@
 /** 检查单路径 SVG 绘制、响应式图形及其真实组件边界。 */
 import { expect, test } from 'vitest'
-import { Flex, Grid, Icon, Title, UIKitRoot, settings, type IconShape } from '@/components'
+import { Flex, Grid, Icon, Text, Title, UIKitRoot, settings, type IconShape } from '@/components'
 import { componentBoundaries } from '@/components/tools/ComponentIdentityMarker/ComponentIdentityMarker'
 import { createState, flush, render } from '@/foundation'
 
@@ -49,6 +49,29 @@ test('按照文字字号和颜色绘制单条路径，并随图形和填充选�
   }
 
   expect([...componentBoundaries]).not.toContain(boundary)
+})
+
+test('Text 内的 Icon 继承行内排版与提示语气', () => {
+  const host = document.body.appendChild(document.createElement('div'))
+  const portLabel = createState('端口 500')
+  const dispose = render(
+    () => <UIKitRoot><Text tone="hint">{portLabel}<Icon shape={settings} /></Text></UIKitRoot>,
+    host,
+  )
+  try {
+    const text = host.querySelector('.Text')!
+    const icon = text.querySelector(':scope > .Icon')!
+    expect(text.firstChild?.textContent?.trim()).toBe('端口 500')
+    expect(getComputedStyle(icon).display).toBe('inline-block')
+    expect(getComputedStyle(icon.querySelector('path')!).fill).toBe(getComputedStyle(text).color)
+    portLabel.set('端口 501')
+    flush()
+    expect(text.textContent).toBe('端口 501')
+    expect(text.querySelector(':scope > .Icon')).toBe(icon)
+  } finally {
+    dispose()
+    host.remove()
+  }
 })
 
 test('Icon 继承标题的行内排版，在 Flex 和 Grid 中回到块级', () => {

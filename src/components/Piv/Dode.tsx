@@ -35,7 +35,7 @@ import {
 } from './on/event-declarations'
 import { consumeEventListeners } from './on/event-listeners'
 import { consumeDomRefs, type PivDomRef } from './domRef'
-import { normalizeJSXValue, type JSXable } from '../tools/toJSX'
+import { normalizeJSXChildren, normalizeJSXValue, type JSXable } from '../tools/toJSX'
 
 /** 底层 DOM 声明契约；Piv 组合该契约，不重复定义或解析字段。 */
 export type DodeDOMProps<Tag extends PivTag = 'div'> = {
@@ -200,7 +200,8 @@ function createDodeElement<Tag extends PivTag>(
             )
           : children(readContent)
         onCleanup(() => element.replaceChildren())
-        insert(element, resolved)
+        // 在子项作用域绑定后读取组内来源，单项变化时保留相邻节点。
+        insert(element, () => normalizeJSXChildren(resolved()))
         break
       }
     }

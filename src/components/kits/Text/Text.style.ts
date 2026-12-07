@@ -43,6 +43,8 @@ export const textStyleConfig = {
 } satisfies StyleConfig<TextStyleConfig>
 
 rules(`.${componentName}`, {
+  // 黑魔法：向行内内容提供排版上下文，Icon 继承后跟文字同行。
+  '--special-variable': 'inline-block',
   'visibility': token('inherit', {
     name: 'text-visibility',
     state: [

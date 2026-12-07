@@ -20,15 +20,11 @@ import {
 export const componentName = 'Text'
 
 /** Text 的公共输入与自有信息；引用接收器由 Kit 统一提供。 */
-export type TextProps = Omit<
-  KitProps<{
-    $styleConfig: TextStyleConfig
-    controller: TextController
-    domTag: PivSupportedElementTag
-  }>,
-  'children'
-> & {
-  children?: Source<string | number | undefined>
+export type TextProps = KitProps<{
+  $styleConfig: TextStyleConfig
+  controller: TextController
+  domTag: PivSupportedElementTag
+}> & {
   /** 文字用途与语气；hint 为辅助说明和操作提示，自带字号与配色。 */
   tone?: Source<'normal' | 'hint' | 'warning' | 'result' | undefined>
   /** 行内文字使用原生 span，省略时为段落。 */

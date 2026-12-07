@@ -12,12 +12,26 @@ export type JSXable = JSXElement | bigint | symbol
 
 /**
  * Dode 在 children 的消费位置传入已读取的整体值。
- * bigint 和 symbol 显示为文本，已有节点、数组及空值原样传给渲染器。
+ * bigint 和 symbol 显示为文本，已有 JSX 内容保持原样。
  */
 export function normalizeJSXValue(value: JSXable): JSXElement {
   return typeof value === 'bigint' || typeof value === 'symbol'
     ? String(value)
     : value
+}
+
+/** 读取已建立作用域的子内容中的来源，保留节点和无需转换的数组。 */
+export function normalizeJSXChildren(value: JSXElement): JSXElement {
+  if (!Array.isArray(value)) return value
+
+  let normalizedChildren: JSXElement[] | undefined
+  for (const [index, child] of value.entries()) {
+    const normalized = normalizeJSXChildren(normalizeJSXValue(val(child)))
+    if (Object.is(child, normalized)) continue
+    normalizedChildren ??= value.slice()
+    normalizedChildren[index] = normalized
+  }
+  return normalizedChildren ?? value
 }
 
 /**
@@ -28,5 +42,5 @@ export function normalizeJSXValue(value: JSXable): JSXElement {
  * const text = toJSX(12n) // '12'
  */
 export function toJSX(source: Source<JSXable>): JSX.Element {
-  return normalizeJSXValue(val(source)) ?? ''
+  return normalizeJSXChildren(normalizeJSXValue(val(source))) ?? ''
 }
