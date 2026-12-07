@@ -8,10 +8,10 @@
 
 ## 项目阅读顺序
 
-- 设计或修改 Kit 组件、编写组件调用与示例前，先读 [Kit 公约](docs/guide/Kit公约.md)，确认信息组织、组件默认和外观逃生入口的职责。
+- 设计或修改 Kit 组件、编写组件调用与示例前，必须读取并遵守 [Kit 公约](docs/guide/Kit公约.md)，先按其中“从用户用途确认组件契约”核对需求依据。UIKit 面向用户自己的持续用途；第三方惯例、已有调用、Agent 撰写的 SPEC 和测试都须接受这项核对。发现调用方正在承担组件应有的呈现、交互或性能责任时，按公约停止依赖该假设的实现并修正契约。
 
 - 新增或修改组件及其样式前，先读本项目的 [样式文件写法](docs/style/样式文件写法.md)，再决定样式落点；组件样式只能写入 `.style.ts`，`.css` 仅限 App 背景、reset 等根级职责，不能承载组件规则。
-- 新增或修改 UI 组件前，同时读 [组件职责与样式归属](docs/guide/组件职责与样式归属.md) 和 [组件结构查看](docs/guide/组件结构查看.md)。验收必须核对各层组件的 `ComponentIdentityMarker`、实际组件依赖与样式所有权，不能以类型或页面运行通过代替。
+- 新增或修改 UI 组件前，同时读 [组件职责与样式归属](docs/guide/组件职责与样式归属.md) 和 [组件结构查看](docs/guide/组件结构查看.md)。组件统一通过公开 `kit()` 定义，由 Kit 接管身份边界；`ComponentIdentityMarker` 仅供 Kit 内部使用，组件作者和使用方不得直接导入或手工包裹。验收核对 Kit 的统一接入、实际组件依赖与样式所有权，不能以类型或页面运行通过代替。
 - 查当前仓库结构、模块边界和调用链时读 [Architecture.md](Architecture.md)。
 - 编写或审查 JSX 属性与响应式数据传递时，先读 [JSX 与 State 的简洁写法](docs/guide/JSX与State的简洁写法.md)，判断 Source 直接传递、终端自动取值、必要运算及派生 State 的边界。
 - 写 Guide 或 Plan 时读 [Guide 写法](docs/how-to-write-guide.md) 和 [Plan 写法](docs/how-to-write-plan.md)。

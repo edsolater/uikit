@@ -1,9 +1,10 @@
 /**
- * ComponentIdentityMarker 为组件提供透明的结构查看边界。
+ * ComponentIdentityMarker 是 kit 内部使用的透明结构查看边界。
  *
  * 按实例名称、组件定义职责的顺序选取标注，并保留真实节点范围，组件卸载时释放边界。
  *
  * 标记不增加原生元素，使表格、选项与多根内容保持原有关系。
+ * 组件作者和使用方通过公开 kit() 定义组件，不得直接导入、调用或手工包裹本组件。
  */
 import { resolvePivLabel } from '../../Piv/label'
 import { createContext, onCleanup, useContext, type JSX } from '@/foundation'
@@ -20,7 +21,7 @@ export interface ComponentIdentityMarkerProps extends ComponentIdentityMarkerDis
   componentName: string
   /**
    * 组件定义提供的固定职责，说明 Component 本身，不作为具体实例名称或原生无障碍名称。
-   * Kit 组件从 KitOptions.componentDescription 转交，手写标记在定义处提供。
+   * 由 kit 从 KitOptions.componentDescription 转交，组件定义端不直接接入标记器。
    */
   componentDescription?: string
   /**
