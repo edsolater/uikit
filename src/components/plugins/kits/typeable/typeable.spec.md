@@ -11,7 +11,7 @@ const { plugin: letTypeable } = typeable({
     if (event.key === 'Enter') event.preventDefault()
   },
 })
-<Piv as="input" is={letTypeable} />
+<Piv as="input" use={letTypeable} />
 ```
 
 默认节点类型为 `HTMLInputElement`；多行输入使用 `typeable<HTMLTextAreaElement>(...)`，回调中的 `element` 随之确定。调用者将能力交给相应原生节点，不在业务回调中重复转换元素类型或提取 `.value`。

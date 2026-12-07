@@ -23,7 +23,7 @@ Plugin 把交互、结构或样式能力交给已有宿主。调用者提供宿�
 | core 上下文成员 | 输入或输出的含义 | 使用时机 |
 | --- | --- | --- |
 | `pluginOptions` | 本次调用的配置 | 构建状态、业务操作和声明时读取 |
-| `addProps(declaration)` | `PluginAddProps<Props>`，将一份补充声明纳入 Plugin。可以提交多份 | 构建时声明 `as`、`if`、class、事件、`domRef` 或嵌套的 `is` |
+| `addProps(declaration)` | `PluginAddProps<Props>`，将一份补充声明纳入 Plugin。可以提交多份 | 构建时声明 `as`、`if`、class、事件、`domRef` 或嵌套的 `use` |
 | `domProxy` | 首次实际 DOM 的异步引用，同一次构建中重复读取取得同一个代理 | 构建时读取以登记首次节点引用，之后按需等待或检查节点 |
 | `id` | 同次组合构建共享的内部身份。单独构建时为 `undefined` | 仅由需要角色协作的 core 读取，调用者按角色提供配置即可 |
 
@@ -67,7 +67,7 @@ function PinExample() {
   const { plugin: letPinnable, controller } = pinnable({ initiallyPinned: false })
   return (
     <>
-      <Button is={letPinnable}>固定订单</Button>
+      <Button use={letPinnable}>固定订单</Button>
       <Button onClick={controller.clear}>清除固定</Button>
     </>
   )
@@ -101,8 +101,8 @@ function TransferExample() {
   })
   return (
     <>
-      <Card is={plugins.draggable}>拖动订单凭据</Card>
-      <Card is={plugins.droppable}>{message}</Card>
+      <Card use={plugins.draggable}>拖动订单凭据</Card>
+      <Card use={plugins.droppable}>{message}</Card>
       <Button onClick={() => controller.draggable.disable()}>停止拖动</Button>
     </>
   )
@@ -113,7 +113,7 @@ UIKit 的 `dragAndDrop` 已提供同一角色组合。Popover 提供 `trigger`�
 
 ## 宿主接入与字段消费
 
-| `is` 输入 | 接入结果 |
+| `use` 输入 | 接入结果 |
 | --- | --- |
 | 带标识的 `Plugin` | 展开其中已经提交的声明 |
 | 含有效 `plugin` 的对象，如完整的单元或角色结果 | 只展开其中的 Plugin，忽略 Controller 等附加成员 |
@@ -122,9 +122,9 @@ UIKit 的 `dragAndDrop` 已提供同一角色组合。Popover 提供 `trigger`�
 
 `isPlugin(value)` 识别带 `pluginMarker` 的 Plugin 对象。`readPlugin(input)` 从有效 PluginInput 取得 Plugin。框架内部的声明展开沿同一协议完成。保存已经配置的 Plugin 时使用 `let` 前缀，详见 [Plugin 命名习惯](../guide/Plugin命名习惯.md)。
 
-Plugin 可以通过 `addProps({ is: childResult })` 接入子能力。同一次构建结果可以交给多个节点，各节点消费其声明，但共享这次构建的状态和 Controller。需要独立状态或指向各自节点的控制入口时，应分别配置。
+Plugin 可以通过 `addProps({ use: childResult })` 接入子能力。同一次构建结果可以交给多个节点，各节点消费其声明，但共享这次构建的状态和 Controller。需要独立状态或指向各自节点的控制入口时，应分别配置。
 
-`is` 接入声明，不重跑 core，也不把业务成员加入宿主的 Controller。上层 Kit 接入过的 Plugin 条目不会在 Piv 重复展开，未消费的字段仍可转交。直接 Props 有更高优先级，声明的节点字段及其累加以宿主契约为准。首次渲染登记字段，之后更新声明值。`children` 和 Kit 的组件 `ref` 由调用方直接提供。详见 [Piv 的补充声明](Piv.md#补充声明与-plugin)。
+`use` 接入声明，不重跑 core，也不把业务成员加入宿主的 Controller。上层 Kit 接入过的 Plugin 条目不会在 Piv 重复展开，未消费的字段仍可转交。直接 Props 有更高优先级，声明的节点字段及其累加以宿主契约为准。首次渲染登记字段，之后更新声明值。`children` 和 Kit 的组件 `ref` 由调用方直接提供。详见 [Piv 的补充声明](Piv.md#补充声明与-plugin)。
 
 ## Controller、节点与清理
 

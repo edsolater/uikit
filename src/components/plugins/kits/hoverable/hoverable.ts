@@ -27,7 +27,7 @@ export interface HoverableController {
  * 命名与结果解构见 [Plugin 命名习惯](../../../../../docs/guide/Plugin命名习惯.md)。
  * @example
  * const { plugin: letHoverable } = hoverable()
- * <Piv is={letHoverable}>感知悬停</Piv>
+ * <Piv use={letHoverable}>感知悬停</Piv>
  */
 export const hoverable = createInactivePlugin<
   HoverableOptions,

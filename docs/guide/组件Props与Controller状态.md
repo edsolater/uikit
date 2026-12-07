@@ -92,7 +92,7 @@ export const Flex = kit<FlexProps, FlexController, FlexPropDefinition>(
 
 ## 实例创建时固定字段
 
-同一个组件可以有不同的实例，每个实例在创建时按调用处的直接 Props、`shadowProps` 和 `is` 中各 Plugin 的声明确定输入。首次渲染初始化收齐这些声明和组件生成的缺省字段后，字段名在该实例存活期间保持固定。类型定义列出可选字段，实例只拥有实际声明的字段。
+同一个组件可以有不同的实例，每个实例在创建时按调用处的直接 Props、`shadowProps` 和 `use` 中各 Plugin 的声明确定输入。首次渲染初始化收齐这些声明和组件生成的缺省字段后，字段名在该实例存活期间保持固定。类型定义列出可选字段，实例只拥有实际声明的字段。
 
 ```tsx
 const label = createState<string | undefined>(undefined)
@@ -109,19 +109,19 @@ label.set(undefined)
 
 ## 公共声明与逐层消费
 
-- Kit 统一处理 `shadowProps` 和 `is`，组件核心直接使用处理后的 Props。业务组件通过公共调用契约获得这两个入口，不在自身 Props 重复声明，也不从 context 取解析工具。
-- `shadowProps` 补充当前组件字段；`is` 接入已构建 Plugin 的声明，不重跑 core。公共工具位于 `src/components/tools/propsDeclaration`，Piv 也使用它们，节点字段语义仍由 Piv/Dode 负责。
+- Kit 统一处理 `shadowProps` 和 `use`，组件核心直接使用处理后的 Props。业务组件通过公共调用契约获得这两个入口，不在自身 Props 重复声明，也不从 context 取解析工具。
+- `shadowProps` 补充当前组件字段；`use` 接入已构建 Plugin 的声明，不重跑 core。公共工具位于 `src/components/tools/propsDeclaration`，Piv 也使用它们，节点字段语义仍由 Piv/Dode 负责。
 - 当前层读取字段即认领。自动下传只交接尚未消费的声明；需要下层继续使用已消费值时，当前组件显式提供该值或转换结果。同层重复读取保留动态来源，独立实例不共享消费状态。
 - Plugin 条目的认领与注入字段的消费分开：上层已经接入的条目不在下层再次展开，其尚未消费的字段仍可继续交接。
 - 显式 `undefined` 是已声明的值，高优先级声明覆盖低优先级；具体配置同名字段优于快捷方式，包括 `undefined`。
 - 原始数据可以共享。下层遵守正常消费和交接协议，不直接枚举、展开原对象来恢复已消费声明；框架内部探测和接线不算业务消费。
-- 普通组件与泛型入口统一使用 `KitInputProps` 扩充调用契约：没有补充来源时保留原必填字段；显式提供非空类型的 shadowProps 或 is 容器时，可由该来源提供业务字段。children、ref 维持原直接调用契约，补充字段的值域与泛型关联不放宽；来源是否实际提供所需字段由调用方负责。
+- 普通组件与泛型入口统一使用 `KitInputProps` 扩充调用契约：没有补充来源时保留原必填字段；显式提供非空类型的 shadowProps 或 use 容器时，可由该来源提供业务字段。children、ref 维持原直接调用契约，补充字段的值域与泛型关联不放宽；来源是否实际提供所需字段由调用方负责。
 
 ```mermaid
 flowchart LR
     Direct[直接 Props] -->|创建时提供字段| Kit[实例的声明字段]
     Shadow[shadowProps] -->|创建时提供字段| Kit
-    Plugin[Plugin 通过 is 接入] -->|创建时提供字段| Kit
+    Plugin[Plugin 通过 use 接入] -->|创建时提供字段| Kit
     Values[字段的当前值] -->|随来源更新| Core
     Kit --> Core[组件核心读取并认领]
     Core --> Remaining[尚未消费的声明]
@@ -229,7 +229,7 @@ Board、Loop、Table 和 Database 的集合继续使用各自的泛型协议，�
 
 | 组件集合     | 由精确实例 ref 操作的字段                         |
 | ------------ | ------------------------------------------------- |
-| Board        | as、htmlProps、on、domRef、shadowProps、is        |
+| Board        | as、htmlProps、on、domRef、shadowProps、use        |
 | Loop         | each、children（内容工厂只读）                    |
 | Table        | data、keys、renderParts、cellTitle、cellIntensity |
 

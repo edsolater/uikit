@@ -108,7 +108,7 @@ function SaveStatusExample() {
 | --- | --- | --- |
 | 直接 Props | 业务输入、节点输入、`children` 和组件 `ref` | 组件核心消费业务字段，Kit 交付 ref，Piv 消费交接到根的节点字段 |
 | `shadowProps` | 对象或对象数组，补充组件或节点字段 | 组件与 Piv 共用声明交接，直接 Props 在合并中优先 |
-| `is` | 一个已配置 Plugin、含 `plugin` 的结果，或它们的数组 | 接入已收集的声明，Plugin core 已在配置时运行 |
+| `use` | 一个已配置 Plugin、含 `plugin` 的结果，或它们的数组 | 接入已收集的声明，Plugin core 已在配置时运行 |
 
 直接调用保留业务必填项。显式提供补充来源时，可以由该来源供应业务字段，调用方负责实际提供所需值。`children` 和组件 `ref` 仍由直接输入提供。
 

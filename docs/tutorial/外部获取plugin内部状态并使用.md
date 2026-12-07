@@ -1,6 +1,6 @@
 # 怎样使用 Plugin 的控制入口
 
-每次在组件内调用插件创建函数，都会同步得到一份完整能力结果：`plugin` 交给 `is`，`controller` 直接使用。控制入口不需要额外的 `usePlugin`、组件 ref 注入或 Controller Receiver。
+每次在组件内调用插件创建函数，都会同步得到一份完整能力结果：`plugin` 交给 `use`，`controller` 直接使用。控制入口不需要额外的 `usePlugin`、组件 ref 注入或 Controller Receiver。
 
 ```tsx
 function Example() {
@@ -8,7 +8,7 @@ function Example() {
 
   return (
     <>
-      <Card is={letClickable}>信息</Card>
+      <Card use={letClickable}>信息</Card>
       <Text>{val(focused) ? '已聚焦' : '未聚焦'}</Text>
       <Button
         on={{
@@ -32,7 +32,7 @@ const didFocus = await focus().result
 
 ## Controller 完整，不等于节点已经就绪
 
-Controller 的方法和状态在构建返回时已经存在，不使用 `Partial` 或可选调用来表达节点是否接入。`is` 只展开 Plugin 声明，不重建 Controller，也不会自动把这些成员挂到组件自身的 Controller。
+Controller 的方法和状态在构建返回时已经存在，不使用 `Partial` 或可选调用来表达节点是否接入。`use` 只展开 Plugin 声明，不重建 Controller，也不会自动把这些成员挂到组件自身的 Controller。
 
 ```text
 组件内调用 clickable(options)
@@ -66,7 +66,7 @@ disable()
 enable()
 ```
 
-不需要控制时直接写 `is={clickable(options)}`。父 Plugin 也可以通过 `child.controller` 使用子能力，组件自身的 ref 继续只承担组件原有的控制协议。
+不需要控制时直接写 `use={clickable(options)}`。父 Plugin 也可以通过 `child.controller` 使用子能力，组件自身的 ref 继续只承担组件原有的控制协议。
 
 ## Popover 分开返回节点能力与控制入口
 
@@ -77,7 +77,7 @@ const { plugins: popoverPlugins, controller: popoverController } = createPopover
 const { trigger: { plugin: letPopoverTrigger }, body: { plugin: letPopoverBody } } = popoverPlugins
 const { trigger: triggerController, body: bodyController } = popoverController
 
-<><Button is={letPopoverTrigger}>打开</Button><Card is={letPopoverBody}>正文</Card></>
+<><Button use={letPopoverTrigger}>打开</Button><Card use={letPopoverBody}>正文</Card></>
 
 popoverController.showPopover === triggerController.showPopover // true
 popoverController.hidePopover === bodyController.hidePopover   // true

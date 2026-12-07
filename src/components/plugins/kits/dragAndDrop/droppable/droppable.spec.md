@@ -17,9 +17,9 @@ function Example() {
   })
   return (
     <>
-      <Piv is={letDraggable}>拖动材料</Piv>
-      <Piv is={letDroppable}>接收材料</Piv>
-      <Piv is={droppable({ onDrop: receive })}>独立接收</Piv>
+      <Piv use={letDraggable}>拖动材料</Piv>
+      <Piv use={letDroppable}>接收材料</Piv>
+      <Piv use={droppable({ onDrop: receive })}>独立接收</Piv>
     </>
   )
 }

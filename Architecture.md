@@ -19,7 +19,7 @@ Style System 的样式名称、语义主体与 CSS 实现位置见 [Style System
 - `src/components/Piv`：基础 DOM 原子。对外 Piv 管理元素身份、显示、声明来源及公共拖放能力；内部 Dode 定义和处理 id、class、style、HTML props、事件、domRef 与 children。两者共用一个真实元素，不承载具体 kit 的业务语义；职责与生命周期见 [SPEC.md](src/components/Piv/SPEC.md)。
 - `src/components/kits`：可供组合的界面构件，包括基础承载与完整用途组件。Popover 与 Tooltip 的浮层能力归 plugins，旧 `kits/Popover` 的 Surface／显隐生产设施已退出；物理残留清理状态见[本轮实施详情](agents/运行方案/261106_Popover与Tooltip能力重构_实施详情.md#旧设施退出与清理受阻)。组件在各自目录内维护主体、样式、测试与 Example；语义层级区分组织承载能力、独立信息体与常用信息聚合模式，具体契约见 [组件职责与样式归属](docs/guide/组件职责与样式归属.md#零级零点五级一级与二级组件)。Card 与 Board 共享承载实现，以不同名称表达独立信息体和底层承载角色；MessageBoard 使用 Board，公共库不提供 Form。
 - `src/components/plugins`：可挂接到 `Piv` 的交互和结构能力。`plugins/tools` 负责 Plugin 定义入口；每次在组件内调用插件创建函数 只构建一次，返回 `{ plugin, controller }`，单元的 `plugin` 在创建前提交已准备声明，`controller` 直接使用；组合工具统一返回角色能力结果集合 `plugins` 与对应的 `controller` 集合，各端能力通过 `plugins.role` 交给节点。拖放组合能力、draggable、droppable 及其示例归 `plugins/kits/dragAndDrop`；成对浮层能力 `createPopoverPlugins` 归 `plugins/kits/Popover`，只处理显隐、关联、状态和功能定位。
-- `src/components/tools`：服务构件定义、控制与检查的工具，包括 `kit` 创建入口、Props 干预、Controller 登记与 `ComponentIdentityMarker`。`tools/propsDeclaration` 由 Kit 和 Piv 共用，组织 shadowProps、is 与逐层消费；各构件直接交接消费视图，字段身份与业务值由当前层显式路由。`tools/ComponentIdentityMarker` 为 Kit 构件及使用方组合提供透明边界、用途说明和手动结构查看，不改变原主体或自动挂载开关。
+- `src/components/tools`：服务构件定义、控制与检查的工具，包括 `kit` 创建入口、Props 干预、Controller 登记与 `ComponentIdentityMarker`。`tools/propsDeclaration` 由 Kit 和 Piv 共用，组织 shadowProps、use 与逐层消费；各构件直接交接消费视图，字段身份与业务值由当前层显式路由。`tools/ComponentIdentityMarker` 为 Kit 构件及使用方组合提供透明边界、用途说明和手动结构查看，不改变原主体或自动挂载开关。
 - `src/foundation`：基础状态、Effect、Context 契约及 Solid 运行时接入。它拥有 UIKit 对框架的唯一导入边界，向其余领域提供项目自己的能力契约。状态工具 `state` 的实现位于 [createState/tools/](src/foundation/createState/tools/)，行为契约见 [State 规范](src/foundation/createState/SPEC.md)。允许直接引用 Solid 的实现边界见 [Foundation SPEC](src/foundation/SPEC.md)。
 - `src/capabilities`：按领域组织可供组件直接使用的能力，包括值匹配、快照和浏览器协作。领域入口和内部阅读路线见 [Capabilities SPEC](src/capabilities/SPEC.md)。
 - `src/color-system`：颜色信息与 JS 数值计算。材料先经过层级变换，再应用环境得到最终颜色；不依赖 JSS 或生成 CSS。
@@ -56,7 +56,7 @@ IndexedDB 的存储能力归 [IndexedDB](src/capabilities/browser/indexedDB/stor
               -> DOM
 ```
 
-Kit 与 Piv 共用 `tools/propsDeclaration`，在各自消费前组织直接声明、shadowProps 与 is 中已构建 Plugin 的声明。组件核心直接取得 Kit 处理后的 Props；本层读取认领字段，自动交接只提供尚未被认领的声明，已消费值由组件显式重新提供。原始数据共享，消费权属于本次传递链；下层遵守消费协议，不通过原对象枚举或展开恢复声明。Piv 保留节点字段的解释与合并，Dode 读取结果并执行 DOM 绑定。能力 core 在组件内配置调用时运行一次，返回完整 Controller 并收集声明；`is` 逐项接入声明，不重跑 core，也不让下层重复展开上层已接入的条目；节点接入与清理由 `domRef` 承担。首次渲染收齐各来源提供的字段。Kit 为层间交接记录消费身份，终端 Piv 只消费已交付的字段；Dode 为实际声明的原生字段安装绑定。规则与示例见[实例创建时固定字段](docs/guide/组件Props与Controller状态.md#实例创建时固定字段)。组件可以使用 hooks、构件工具和 Style System；渲染基础设施与插件运行机制不依赖具体用途组件；tooltip 等具体插件可消费共享浮层。
+Kit 与 Piv 共用 `tools/propsDeclaration`，在各自消费前组织直接声明、shadowProps 与 use 中已构建 Plugin 的声明。组件核心直接取得 Kit 处理后的 Props；本层读取认领字段，自动交接只提供尚未被认领的声明，已消费值由组件显式重新提供。原始数据共享，消费权属于本次传递链；下层遵守消费协议，不通过原对象枚举或展开恢复声明。Piv 保留节点字段的解释与合并，Dode 读取结果并执行 DOM 绑定。能力 core 在组件内配置调用时运行一次，返回完整 Controller 并收集声明；`use` 逐项接入声明，不重跑 core，也不让下层重复展开上层已接入的条目；节点接入与清理由 `domRef` 承担。首次渲染收齐各来源提供的字段。Kit 为层间交接记录消费身份，终端 Piv 只消费已交付的字段；Dode 为实际声明的原生字段安装绑定。规则与示例见[实例创建时固定字段](docs/guide/组件Props与Controller状态.md#实例创建时固定字段)。组件可以使用 hooks、构件工具和 Style System；渲染基础设施与插件运行机制不依赖具体用途组件；tooltip 等具体插件可消费共享浮层。
 
 ## 组件定位框
 
@@ -88,7 +88,7 @@ tooltip 插件继续负责简短辅助信息的悬停／焦点／Escape、延迟
 
 KitProps、KitComponent、KitController、KitOptions 与 ControllerRegistry 以具名配置表达所整合的信息，各字段职责在使用处直接可见。KitProps 的三个字段及整份配置可省略；样式配置默认为无具体字段，controller 默认为通用输入控制形状，domTag 默认为 div。业务 Table 的 Row/ColumnKey、元素变换工具及插件配置仍沿自身契约表达，见[信息整合类泛型的设计准则](docs/guide/信息整合类泛型的设计准则.md)。
 
-KitInputProps 统一普通与泛型组件的调用输入。没有补充来源时保留必填字段，显式 shadowProps/is 可提供业务必填字段，children/ref 保持原直接契约。节点累加字段的 Controller State 只持本层直接贡献，最终只读来源沿同一声明图与补充贡献合并。Field 的有效身份由 `FieldController.id` 提供，实际控件领取身份后继续直接交接其余 Props。
+KitInputProps 统一普通与泛型组件的调用输入。没有补充来源时保留必填字段，显式 shadowProps/use 可提供业务必填字段，children/ref 保持原直接契约。节点累加字段的 Controller State 只持本层直接贡献，最终只读来源沿同一声明图与补充贡献合并。Field 的有效身份由 `FieldController.id` 提供，实际控件领取身份后继续直接交接其余 Props。
 
 Piv 将字段匹配、原始参与者选择和完成值累加作为一份 `pivPropAccumulation` 策略交给声明工具。Kit 通过 `prepareComponentProps(rawProps, options)` 一次取得核心 `props`、字段查询函数 `getPropState` 和结构查看字段 `markerProps`。`prepareComponentProps.ts` 负责补充输入展开、样式归一与按读记录字段使用权。Variant 缺省分组和候选省略由一份规则共同生成。实例准备先连接补充声明，再取得核心消费视图。内部 `propDefinition.ts` 统一处理直接贡献与字段读取模式，惰性累加来源由声明工具构建并由字段记录缓存。
 

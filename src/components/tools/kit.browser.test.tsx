@@ -485,7 +485,7 @@ test('受控实例持续消费补充声明、能力和DOM引用换接，根元�
     })()
     return (
       <Flex
-        is={capability}
+        use={capability}
         shadowProps={{ htmlProps: { title: '原说明' } }}
         domRef={firstRef}
         ref={current => {
@@ -504,11 +504,11 @@ test('受控实例持续消费补充声明、能力和DOM引用换接，根元�
   flush()
   expect(host.firstElementChild).toBe(element)
   expect(element.title).toBe('新说明')
-  controller.props('is').set(capability)
+  controller.props('use').set(capability)
   flush()
   expect(host.firstElementChild).toBe(element)
   expect(element.dataset.probe).toBe('attached')
-  controller.props('is').set(undefined)
+  controller.props('use').set(undefined)
   flush()
   expect(element.hasAttribute('data-probe')).toBe(false)
   expect(pluginCleanup).toHaveBeenCalledOnce()

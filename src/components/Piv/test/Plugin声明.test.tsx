@@ -27,7 +27,7 @@ test('draggable 首次声明后由 Controller 启停，节点身份保持', () =
   dispose = render(() => {
     const capability = draggable({ disabled: true, payload: undefined })
     control = capability.controller
-    return <Piv is={capability} />
+    return <Piv use={capability} />
   }, host)
   const element = host.firstElementChild as HTMLElement
   expect(val(control.enabled)).toBe(false)
@@ -49,7 +49,7 @@ test('droppable 的启停值决定同一目标能否接收', () => {
   dispose = render(() => {
     const capability = droppable({ disabled: true })
     control = capability.controller
-    return <Piv is={capability} />
+    return <Piv use={capability} />
   }, host)
   const element = host.firstElementChild as HTMLElement
   const dragSource = document.body.appendChild(document.createElement('div'))
@@ -95,8 +95,8 @@ test('同一能力结果可交给多个节点，各节点接入自己的元素�
     })()
     return (
       <>
-        <Piv is={capability} htmlProps={{ 'data-testid': 'first' }} />
-        <Piv is={capability} htmlProps={{ 'data-testid': 'second' }} />
+        <Piv use={capability} htmlProps={{ 'data-testid': 'first' }} />
+        <Piv use={capability} htmlProps={{ 'data-testid': 'second' }} />
       </>
     )
   }, host)
@@ -134,8 +134,8 @@ test('两次构建的 Controller 状态独立，节点接入各自元素', () =>
     second = secondCapability.controller
     return (
       <>
-        <Piv is={firstCapability} htmlProps={{ 'data-testid': 'first' }} />
-        <Piv is={secondCapability} htmlProps={{ 'data-testid': 'second' }} />
+        <Piv use={firstCapability} htmlProps={{ 'data-testid': 'first' }} />
+        <Piv use={secondCapability} htmlProps={{ 'data-testid': 'second' }} />
       </>
     )
   }, host)
@@ -156,14 +156,32 @@ test('能力结果中的 controller 不进入节点属性合并', () => {
   const host = document.body.appendChild(document.createElement('div'))
   dispose = render(() => {
     const draggableResult = draggable({ payload: 'shared' })
-    return <Piv is={draggableResult} />
+    return <Piv use={draggableResult} />
   }, host)
   const element = host.firstElementChild as HTMLElement
   expect(element.hasAttribute('controller')).toBe(false)
   expect(element.getAttribute('data-plugin')).toBe('draggable')
 })
 
-test('动态 is 按声明接入和释放，重复引用各执行一次，旁读更新不重接', () => {
+test('use 消费 Plugin，原生 htmlProps.is 仍作为 HTML 属性保留', () => {
+  const host = document.body.appendChild(document.createElement('div'))
+  dispose = render(() => {
+    const capability = createInactivePlugin({
+      name: 'native-is',
+      pluginCore({ addProps }) {
+        addProps({ htmlProps: { title: '插件已接入' } })
+        return {}
+      },
+    })()
+    return <Piv use={capability} htmlProps={{ is: 'native-element' }} />
+  }, host)
+  const element = host.firstElementChild!
+  expect(element.getAttribute('title')).toBe('插件已接入')
+  expect(element.getAttribute('is')).toBe('native-element')
+  expect(element.hasAttribute('use')).toBe(false)
+})
+
+test('动态 use 按声明接入和释放，重复引用各执行一次，旁读更新不重接', () => {
   const host = document.body.appendChild(document.createElement('div'))
   const enabled = createState(true)
   const incidental = createState(0)
@@ -185,7 +203,7 @@ test('动态 is 按声明接入和释放，重复引用各执行一次，旁读�
       },
     })()
     const declaration = {
-      get is() {
+      get use() {
         return val(enabled) ? [capability, capability] : []
       },
     }
@@ -209,7 +227,7 @@ test('动态 is 按声明接入和释放，重复引用各执行一次，旁读�
   expect(events.filter(event => event === '内部清理')).toHaveLength(4)
 })
 
-test('直接 is 与 Plugin 提交的嵌套 is 随来源变化', () => {
+test('直接 use 与 Plugin 提交的嵌套 use 随来源变化', () => {
   const host = document.body.appendChild(document.createElement('div'))
   const enabled = createState(true)
   dispose = render(() => {
@@ -224,7 +242,7 @@ test('直接 is 与 Plugin 提交的嵌套 is 随来源变化', () => {
       name: 'parent',
       pluginCore({ addProps }) {
         addProps({
-          get is() {
+          get use() {
             return val(enabled) ? child : []
           },
         })
@@ -233,8 +251,8 @@ test('直接 is 与 Plugin 提交的嵌套 is 随来源变化', () => {
     })()
     return (
       <>
-        <Piv is={val(enabled) ? child : []} />
-        <Piv is={parent} />
+        <Piv use={val(enabled) ? child : []} />
+        <Piv use={parent} />
       </>
     )
   }, host)
@@ -267,7 +285,7 @@ test('同形 Plugin 可整体替换，保留初次声明的字段和层位置', 
         return {}
       },
     })()
-    return <Piv is={val(changed) ? replacement : original} />
+    return <Piv use={val(changed) ? replacement : original} />
   }, host)
   const element = host.firstElementChild as HTMLElement
   expect(element.title).toBe('初始')

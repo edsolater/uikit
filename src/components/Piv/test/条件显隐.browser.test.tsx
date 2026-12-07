@@ -141,7 +141,7 @@ test('条件显隐保留同一节点、响应更新和资源，卸载时清理�
         <Piv
           as="div"
           if={visible}
-          is={instance}
+          use={instance}
           htmlProps={{ 'data-state': val(text) }}
           domRef={element => {
             attached(element)

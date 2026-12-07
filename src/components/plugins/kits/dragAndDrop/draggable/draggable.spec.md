@@ -9,9 +9,9 @@ function Example() {
   const { plugin: letDraggable, controller: { disable } } = draggable({ payload: weather })
   return (
     <>
-      <Piv is={draggable({ payload: weather })}>Weather</Piv>
+      <Piv use={draggable({ payload: weather })}>Weather</Piv>
       <Piv
-        is={letDraggable}
+        use={letDraggable}
         on={{ click: () => disable() }}
       >
         由 Controller 控制
@@ -40,7 +40,7 @@ source 位于 Top Layer，Anchor 留在普通页面层；二者不再依靠 `z-i
 
 ```tsx
 <Piv
-  is={draggable({
+  use={draggable({
     payload: weather,
     activationDistance: 6,
     activationJump: false,

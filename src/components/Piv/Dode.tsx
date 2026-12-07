@@ -57,7 +57,7 @@ export type DodeDOMProps<Tag extends PivTag = 'div'> = {
   htmlProps?: HTMLPropsList<Tag>
   /**
    * 订阅 DOM 事件，监听生命周期归原始声明。`on.click` 也可接收后代冒泡的点击。
-   * 组件自身的交互能力由 Piv 的 `is` 声明。
+   * 组件自身的交互能力由 Piv 的 `use` 声明。
    */
   on?: EventListeners
   /** 初始化字段后取得真实 DOM 的命令式入口。 */

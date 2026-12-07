@@ -67,7 +67,7 @@ export type InactivePlugins<
  * 按角色组织单元算法，返回可在组件内调用的组合入口。
  * 每次组合调用创建共享身份，并返回角色能力结果与完整 Controller 集合。
  * 共享身份不返回给调用者，也不加入公开 Options；角色按单元流程构建。
- * plugins.role 可交给 is，controller.role 引用该角色原 Controller。
+ * plugins.role 可交给 use，controller.role 引用该角色原 Controller。
  * 第二参数的 controller 回调在角色汇集后追加组合快捷入口，不改变角色构建。
  * 角色字段保持原名，具名保存各角色 Plugin 时使用 let 前缀。
  * 命名与结果解构见 [Plugin 命名习惯](../../../../docs/guide/Plugin命名习惯.md)。
@@ -76,7 +76,7 @@ export type InactivePlugins<
  * const { plugins: { draggable: { plugin: letDraggable } } } = dragAndDrop({
  *   draggable: { payload: item }, droppable: { onDrop: receive },
  * })
- * <Card is={letDraggable}>拖动材料</Card>
+ * <Card use={letDraggable}>拖动材料</Card>
  */
 export function createInactivePlugins<
   const Definitions extends Record<string, AnyPluginCore>,

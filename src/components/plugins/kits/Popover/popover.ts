@@ -189,7 +189,7 @@ export interface PopoverOptions {
   body?: PopoverBodyOptions
 }
 
-/** 两端的能力结果集合；各端可直接交给实际节点的 is。 */
+/** 两端的能力结果集合；各端可直接交给实际节点的 use。 */
 export interface PopoverPlugins {
   /**
    * 安装到触发节点的能力声明。
@@ -201,7 +201,7 @@ export interface PopoverPlugins {
   body: PluginResult<PopoverBodyController>
 }
 
-/** 成对能力及其控制入口；集合本身不作为单个 Plugin 交给 is。 */
+/** 成对能力及其控制入口；集合本身不作为单个 Plugin 交给 use。 */
 export interface PopoverResult {
   /**
    * 两端的能力结果，分别安装到实际节点。
@@ -469,7 +469,7 @@ function findFirstFocusableElement(body: HTMLElement): HTMLElement | undefined {
  * @example
  * const { plugins, controller: { hidePopover } } = createPopoverPlugins()
  * const { trigger: { plugin: letPopoverTrigger }, body: { plugin: letPopoverBody } } = plugins
- * <><Button is={letPopoverTrigger}>打开</Button><Card is={letPopoverBody}>说明</Card></>
+ * <><Button use={letPopoverTrigger}>打开</Button><Card use={letPopoverBody}>说明</Card></>
  * await hidePopover().result
  */
 export const createPopoverPlugins: (options?: PopoverOptions) => PopoverResult =

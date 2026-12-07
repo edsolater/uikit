@@ -45,7 +45,7 @@ export type PluginCoreContext<
   /** 本次能力构建的配置；声明消费时保留其动态读取契约。 */
   pluginOptions: Options
 
-  /** 收集统一 ShadowProps；包含 as、if、domRef 和 is。 */
+  /** 收集统一 ShadowProps；包含 as、if、domRef 和 use。 */
   addProps: PluginAddProps<Props>
 
   /** 同步构建时读取以准备首次节点获取；重复读取返回同一代理。 */
@@ -62,7 +62,7 @@ export type PluginCore<
   Props extends object = ShadowProps<PivTag>,
 > = (context: PluginCoreContext<Options, Props>) => Members
 
-/** is 只关心 plugin；能力结果中的附加字段不参加节点属性合并。 */
+/** use 只关心 plugin；能力结果中的附加字段不参加节点属性合并。 */
 export type PluginInput =
   | Plugin
   | {
@@ -121,7 +121,7 @@ export function readPlugin(input: PluginInput): Plugin {
  * })
  * // 在组件内配置并取得插件。
  * const { plugin: letHighlight } = highlight({ color: 'red' })
- * <Card is={letHighlight}>高亮信息</Card>
+ * <Card use={letHighlight}>高亮信息</Card>
  */
 export function createInactivePlugin<
   Options extends object,

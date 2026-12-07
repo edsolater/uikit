@@ -40,8 +40,8 @@ test('触发与正文使用实际节点，正文自定义 id 仍可关联', asyn
     capability = createPopoverPlugins()
     return (
       <>
-        <Button is={capability.plugins.trigger}>打开</Button>
-        <Card id="自定义浮层" is={capability.plugins.body}>
+        <Button use={capability.plugins.trigger}>打开</Button>
+        <Card id="自定义浮层" use={capability.plugins.body}>
           说明
         </Card>
       </>
@@ -98,10 +98,10 @@ test('不同组合不串联，取消打开保持关闭', async () => {
     })
     return (
       <>
-        <Button is={first.plugins.trigger}>第一项</Button>
-        <Card is={first.plugins.body}>第一正文</Card>
-        <Button is={second.plugins.trigger}>第二项</Button>
-        <Card is={second.plugins.body}>第二正文</Card>
+        <Button use={first.plugins.trigger}>第一项</Button>
+        <Card use={first.plugins.body}>第一正文</Card>
+        <Button use={second.plugins.trigger}>第二项</Button>
+        <Card use={second.plugins.body}>第二正文</Card>
       </>
     )
   }, host)
@@ -127,8 +127,8 @@ test('动态方向和间距读取当前值并在空值时回退', async () => {
     })
     return (
       <>
-        <Button is={popoverTrigger}>打开</Button>
-        <Card is={popoverBody}>说明</Card>
+        <Button use={popoverTrigger}>打开</Button>
+        <Card use={popoverBody}>说明</Card>
       </>
     )
   }, host)
@@ -164,7 +164,7 @@ test('触发节点移动时，浮层跟随锚点', async () => {
     return (
       <>
         <Button
-          is={popoverTrigger}
+          use={popoverTrigger}
           style={{
             position: 'fixed',
             get left() {
@@ -175,7 +175,7 @@ test('触发节点移动时，浮层跟随锚点', async () => {
         >
           目标
         </Button>
-        <Card is={popoverBody}>内容</Card>
+        <Card use={popoverBody}>内容</Card>
       </>
     )
   }, host)
@@ -210,10 +210,10 @@ test('滚动时浮层跟随锚点，锚点离开滚动区域后隐藏', async ()
           }}
         >
           <div style={{ height: '600px', padding: '100px 20px' }}>
-            <Button is={popoverTrigger}>目标</Button>
+            <Button use={popoverTrigger}>目标</Button>
           </div>
         </div>
-        <Card is={popoverBody} style={{ width: '120px' }}>
+        <Card use={popoverBody} style={{ width: '120px' }}>
           正文
         </Card>
       </>
@@ -286,7 +286,7 @@ test('翻向条件作用于正文后代和伪元素，不作用于容器自身',
       return (
         <>
           <Button
-            is={popoverTrigger}
+            use={popoverTrigger}
             style={{
               position: 'fixed',
               get top() {
@@ -299,7 +299,7 @@ test('翻向条件作用于正文后代和伪元素，不作用于容器自身',
           >
             目标
           </Button>
-          <Card is={popoverBody} class="FlipBody" style={{ width: '120px' }}>
+          <Card use={popoverBody} class="FlipBody" style={{ width: '120px' }}>
             <span class="FlipChild">正文</span>
           </Card>
         </>
@@ -351,8 +351,8 @@ test('Popover 不改变调用者的内容与材料样式', () => {
     }
     return (
       <>
-        <Button is={popoverTrigger}>目标</Button>
-        <Card is={popoverBody} style={style}>
+        <Button use={popoverTrigger}>目标</Button>
+        <Card use={popoverBody} style={style}>
           正文
         </Card>
         <Card style={style}>对照</Card>
@@ -381,8 +381,8 @@ test('默认打开与原生 toggle 事件共享打开状态', async () => {
     capability = createPopoverPlugins({ body: { defaultOpen: true, onToggle } })
     return (
       <>
-        <Button is={capability.plugins.trigger}>目标</Button>
-        <Card is={capability.plugins.body}>正文</Card>
+        <Button use={capability.plugins.trigger}>目标</Button>
+        <Card use={capability.plugins.body}>正文</Card>
       </>
     )
   }, host)
@@ -408,8 +408,8 @@ test('默认打开只读取首次完成值，后续状态改变不再打开', as
     } = createPopoverPlugins({ body: { defaultOpen: initial } })
     return (
       <>
-        <Button is={popoverTrigger}>目标</Button>
-        <Card is={popoverBody}>正文</Card>
+        <Button use={popoverTrigger}>目标</Button>
+        <Card use={popoverBody}>正文</Card>
       </>
     )
   }, host)
@@ -431,8 +431,8 @@ test('默认打开等待异步来源的首次值', async () => {
     } = createPopoverPlugins({ body: { defaultOpen: initial.promise } })
     return (
       <>
-        <Button is={popoverTrigger}>目标</Button>
-        <Card is={popoverBody}>正文</Card>
+        <Button use={popoverTrigger}>目标</Button>
+        <Card use={popoverBody}>正文</Card>
       </>
     )
   }, host)
@@ -541,8 +541,8 @@ function renderTransitionBody(options: PopoverBodyOptions, css = '') {
     })
     return (
       <>
-        <Button is={plugins.trigger}>触发</Button>
-        <Card class="TransitionSubject" is={plugins.body}>
+        <Button use={plugins.trigger}>触发</Button>
+        <Card class="TransitionSubject" use={plugins.body}>
           <span>内容</span>
         </Card>
       </>
@@ -823,8 +823,8 @@ test('默认聚焦正文内第一个可聚焦节点，卸载时恢复原有 auto
     } = createPopoverPlugins()
     return (
       <>
-        <Button is={popoverTrigger}>目标</Button>
-        <Card is={popoverBody}>
+        <Button use={popoverTrigger}>目标</Button>
+        <Card use={popoverBody}>
           <button disabled>禁用</button>
           <div hidden>
             <button>隐藏</button>
@@ -868,8 +868,8 @@ test('createDomRef 指定正文中的焦点目标，关闭由浏览器恢复焦�
     capability = createPopoverPlugins({ body: { autoFocus: focusTarget } })
     return (
       <>
-        <Button is={capability.plugins.trigger}>打开</Button>
-        <Card is={capability.plugins.body}>
+        <Button use={capability.plugins.trigger}>打开</Button>
+        <Card use={capability.plugins.body}>
           <button autofocus>第一项</button>
           <Button domRef={receiveTarget}>指定目标</Button>
         </Card>
@@ -905,8 +905,8 @@ test('可以直接指定正文内的 HTMLElement 作为焦点目标', async () =
     } = createPopoverPlugins({ body: { autoFocus: target } })
     return (
       <>
-        <Button is={popoverTrigger}>打开</Button>
-        <Card is={popoverBody}>
+        <Button use={popoverTrigger}>打开</Button>
+        <Card use={popoverBody}>
           <button>首项</button>
           {target}
         </Card>
@@ -928,8 +928,8 @@ test('默认焦点跳过关闭 details 的内容，并允许子节点恢复可�
     } = createPopoverPlugins()
     return (
       <>
-        <Button is={popoverTrigger}>打开</Button>
-        <Card is={popoverBody}>
+        <Button use={popoverTrigger}>打开</Button>
+        <Card use={popoverBody}>
           <details>
             <summary hidden>折叠标题</summary>
             <input data-closed />
@@ -960,8 +960,8 @@ test('默认打开同样聚焦正文首项', async () => {
     } = createPopoverPlugins({ body: { defaultOpen: true } })
     return (
       <>
-        <Button is={popoverTrigger}>打开</Button>
-        <Card is={popoverBody}>
+        <Button use={popoverTrigger}>打开</Button>
+        <Card use={popoverBody}>
           <button>首项</button>
           <button>后项</button>
         </Card>
@@ -981,8 +981,8 @@ test('后续监听取消打开不移动焦点，卸载时恢复原有 autofocus'
     } = createPopoverPlugins()
     return (
       <>
-        <Button is={popoverTrigger}>打开</Button>
-        <Card is={popoverBody}>
+        <Button use={popoverTrigger}>打开</Button>
+        <Card use={popoverBody}>
           <button>首项</button>
           <button autofocus>原目标</button>
         </Card>
@@ -1017,8 +1017,8 @@ for (const step of ['挂载', '取消', '退出作用域'] as const) {
       request = controller.showPopover()
       return (
         <>
-          <Button is={plugins.trigger}>打开</Button>
-          <Card is={plugins.body}>正文</Card>
+          <Button use={plugins.trigger}>打开</Button>
+          <Card use={plugins.body}>正文</Card>
         </>
       )
     }, host)
@@ -1067,8 +1067,8 @@ test('显隐指令同步返回 TaskResult，支持等待和取消未执行的操
     capability = createPopoverPlugins()
     return (
       <>
-        <Button is={capability.plugins.trigger}>打开</Button>
-        <Card is={capability.plugins.body}>说明</Card>
+        <Button use={capability.plugins.trigger}>打开</Button>
+        <Card use={capability.plugins.body}>说明</Card>
       </>
     )
   }, host)

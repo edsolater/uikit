@@ -34,7 +34,7 @@ export const TextArea = kit<TextAreaProps, TextAreaController, typeof textAreaPr
         shadowProps={props}
         class={name}
         id={id}
-        is={typeable<HTMLTextAreaElement>({ onInput: text => props.onInput?.(text) })}
+        use={typeable<HTMLTextAreaElement>({ onInput: text => props.onInput?.(text) })}
         htmlProps={{
           name: props.name,
           value: props.value,

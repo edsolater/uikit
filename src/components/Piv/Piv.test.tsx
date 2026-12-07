@@ -141,7 +141,7 @@ describe('Piv 生命周期', () => {
       get class(): string {
         throw new Error('不应解析隐藏字段')
       },
-      is: testPlugin({
+      use: testPlugin({
         onElement: () => {
           throw new Error('不应接入隐藏插件元素')
         },
@@ -335,7 +335,7 @@ describe('Piv 生命周期', () => {
         <Context value="provided">
           <Piv
             if={visible}
-            is={plugin}
+            use={plugin}
             domRef={element => {
               val(incidental)
               observations.push(`domRef:${element.childElementCount}`)
@@ -499,7 +499,7 @@ describe('Piv 生命周期', () => {
         <Piv
           shadowProps={{ if: visible }}
           class={className}
-          is={plugin}
+          use={plugin}
           on={{
             click: () => {
               clicks += 1
@@ -655,7 +655,7 @@ describe('Piv Source 属性', () => {
           return readSource().source
         },
         shadowProps: { id: shadow },
-        is: testPlugin({ declarations: [{ id: pluginId }] }),
+        use: testPlugin({ declarations: [{ id: pluginId }] }),
       }),
       dispose,
     }))
@@ -725,12 +725,12 @@ describe('Piv Source 属性', () => {
     const dispose = render(
       () => (
         <>
-          <Piv is={plugin} />
+          <Piv use={plugin} />
           <Piv shadowProps={{ id: 'from-shadow-props' }} />
           <Piv
             id="from-direct"
             shadowProps={{ id: 'from-shadow-props' }}
-            is={plugin}
+            use={plugin}
           />
           <Piv id={['first', 'second']} />
         </>
@@ -836,7 +836,7 @@ describe('Piv Source 属性', () => {
       declarations: [{ class: 'from-nested-plugin' }],
     })
     const plugin = testPlugin({
-      declarations: [{ class: 'from-plugin', is: nestedPlugin }],
+      declarations: [{ class: 'from-plugin', use: nestedPlugin }],
     })
 
     function LayeredClass() {
@@ -844,7 +844,7 @@ describe('Piv Source 属性', () => {
       setValue = updateValue
       return (
         <Piv
-          is={plugin}
+          use={plugin}
           shadowProps={{ class: 'from-shadow-props' }}
           class={`direct-${value()}`}
         />
@@ -913,7 +913,7 @@ describe('Piv style 属性', () => {
       Array<{ 'color'?: string; 'border-color'?: string }>
     >([{ color: 'red' }])
     const plugin = testPlugin({ declarations: [{ style: pluginStyles }] })
-    const dispose = render(() => <Piv is={plugin} style={directStyles} />, host)
+    const dispose = render(() => <Piv use={plugin} style={directStyles} />, host)
     const element = host.firstElementChild as HTMLElement
 
     expect(element.style.color).toBe('red')
@@ -1095,7 +1095,7 @@ describe('Piv htmlProps 属性', () => {
       ],
     })
     const dispose = render(
-      () => <Piv is={plugin} htmlProps={{ 'data-value': directValue }} />,
+      () => <Piv use={plugin} htmlProps={{ 'data-value': directValue }} />,
       host,
     )
     const element = host.firstElementChild!
@@ -1302,7 +1302,7 @@ test('初次 Plugin 与继承声明参与绑定，其值更新不重置 once 或
   const onClick = vi.fn()
   const released = vi.fn()
   const attached = vi.fn(() => released)
-  const props: PivProps = { is: testPlugin({ declarations: [{ label, domRef: attached }] }), on: { click: { callback: onClick, once: true } } }
+  const props: PivProps = { use: testPlugin({ declarations: [{ label, domRef: attached }] }), on: { click: { callback: onClick, once: true } } }
   Object.setPrototypeOf(props, { id: 'inherited-id', class: 'inherited-class' })
   const dispose = render(() => Piv(props), host)
   const element = host.firstElementChild!

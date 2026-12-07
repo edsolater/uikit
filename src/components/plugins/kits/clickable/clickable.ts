@@ -54,13 +54,13 @@ export interface ClickableController {
 
 /**
  * 组件声明可点击的唯一插件。一并接入 Focusable，使点击目标也能聚焦。
- * `on.click` 用于订阅事件。组件具备完整点击能力时，通过 `is={clickable(...)}` 声明。
+ * `on.click` 用于订阅事件。组件具备完整点击能力时，通过 `use={clickable(...)}` 声明。
  * 对原生按钮，插件接收浏览器已有的激活，同样通过此入口交付点击。
  * DOM 任务等待节点首次挂载，每次调用返回独立 TaskResult。
  * 命名与结果解构见 [Plugin 命名习惯](../../../../../docs/guide/Plugin命名习惯.md)。
  * @example
  * const { plugin: letClickable, controller: { focus } } = clickable()
- * <Card is={letClickable}>信息</Card>
+ * <Card use={letClickable}>信息</Card>
  * const didFocus = await focus().result
  */
 export const clickable = createInactivePlugin<
@@ -109,7 +109,7 @@ export const clickable = createInactivePlugin<
         return true
       }, { plugin: [afterDomMount] }),
     }
-    addProps({ is: [letHoverable, letFocusable] })
+    addProps({ use: [letHoverable, letFocusable] })
     addProps({
       htmlProps: {
         'tabIndex': options.tabIndex ?? 0,

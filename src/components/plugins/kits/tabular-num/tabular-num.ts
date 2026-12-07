@@ -10,7 +10,7 @@
  * ```tsx
  * import { Piv, tabularNum } from '@edsolater/uikit'
  *
- * <Piv class="timer" is={tabularNum()}>
+ * <Piv class="timer" use={tabularNum()}>
  *   {elapsedTime()}
  * </Piv>
  *
@@ -26,7 +26,7 @@ import './tabular-num.style'
  * 命名与结果解构见 [Plugin 命名习惯](../../../../../docs/guide/Plugin命名习惯.md)。
  * @example
  * const { plugin: letTabularNum } = tabularNum()
- * <Text is={letTabularNum}>123.45</Text>
+ * <Text use={letTabularNum}>123.45</Text>
  */
 export const tabularNum = createInactivePlugin({
   name: 'tabularNum',

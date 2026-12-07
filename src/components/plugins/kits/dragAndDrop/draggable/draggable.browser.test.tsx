@@ -67,7 +67,7 @@ describe('draggable', () => {
       controller = draggableController
       return (
         <Piv
-          is={letDraggable}
+          use={letDraggable}
           style={{
             width: '160px',
             height: '80px',
@@ -140,7 +140,7 @@ describe('draggable', () => {
     dispose = render(
       () => (
         <Piv
-          is={draggable({ payload: 'weather' })}
+          use={draggable({ payload: 'weather' })}
           htmlProps={{ 'data-testid': 'source' }}
         />
       ),
@@ -165,7 +165,7 @@ describe('draggable', () => {
     dispose = render(
       () => (
         <Piv
-          is={draggable({ payload: 'weather', activationDistance: 6 })}
+          use={draggable({ payload: 'weather', activationDistance: 6 })}
           htmlProps={{ 'data-testid': 'source' }}
         />
       ),
@@ -197,7 +197,7 @@ describe('draggable', () => {
     dispose = render(
       () => (
         <Piv
-          is={draggable({
+          use={draggable({
             payload: 'weather',
             activationDistance: 6,
             activationJump: false,
@@ -230,7 +230,7 @@ describe('draggable', () => {
     dispose = render(
       () => (
         <Piv
-          is={draggable({ payload: 'weather', activationDistance: 0 })}
+          use={draggable({ payload: 'weather', activationDistance: 0 })}
           htmlProps={{ 'data-testid': 'source' }}
         />
       ),

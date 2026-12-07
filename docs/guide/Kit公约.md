@@ -63,12 +63,12 @@ flowchart LR
 | `id` | 原生关联、定位使用的技术身份 | Piv 写入节点 ID。Field 将身份交给字段控件，组件的语义决定哪个节点消费 ID |
 | `if` | 当前节点或组件的存在条件 | 由节点消费链控制首次创建及后续显隐复用；不是禁用状态，原生语义详见 Piv 参考 |
 | `ref`／`domRef` | 取得组件控制入口／真实节点 | Kit 的 `ref` 交付 Controller；Piv 的 `domRef` 交付 DOM 元素，不能把二者当作同一种引用 |
-| `is` | 给宿主接入已配置的 Plugin 能力 | Plugin 负责交互或其他宿主能力；组件仍保留自己的信息身份 |
+| `use` | 给宿主接入已配置的 Plugin 能力 | Plugin 负责交互或其他宿主能力；组件仍保留自己的信息身份 |
 | `shadowProps` | 上层转交的一份或多份补充声明 | 承接已有输入，按字段规则合并；当前调用明确知道的字段通常直接写 Props |
 
 `label` 命名与可见内容的呈现分开判断。公共 Piv／Kit `label` 不自动生成一段可见标题；Field、Checkbox 则明确把自己的 `label` 渲染为可见 Label，这仍是在为当前字段或选项命名。Label 组件负责可见字段标题与控件关联，Heading 负责板块标题，不能因都出现文字就混为同一种输入。具体类型、合并与生命周期见 [Piv 与通用 Props](../reference/Piv.md)；能力接入见 [Plugin 参考](../reference/Plugin.md)。
 
-交互能力通过对应的 Plugin 声明。组件本身是点击目标时，`is={clickable()}` 是唯一入口。即使宿主是 `as="button"`，实现也须接入 Clickable，由插件复用浏览器的原生激活。Clickable 已包含 Focusable，独立的焦点能力用 `focusable()`，拖动能力用 `draggable()`。使用已内置插件的 Kit 组件时，由组件实现完成声明。`on.click` 只订阅事件，例如监听后代冒泡的点击。这是组件实现和代码审查共同遵循的约定。
+交互能力通过对应的 Plugin 声明。组件本身是点击目标时，`use={clickable()}` 是唯一入口。即使宿主是 `as="button"`，实现也须接入 Clickable，由插件复用浏览器的原生激活。Clickable 已包含 Focusable，独立的焦点能力用 `focusable()`，拖动能力用 `draggable()`。使用已内置插件的 Kit 组件时，由组件实现完成声明。`on.click` 只订阅事件，例如监听后代冒泡的点击。这是组件实现和代码审查共同遵循的约定。
 
 ### 组件自己的语义与呈现分类
 

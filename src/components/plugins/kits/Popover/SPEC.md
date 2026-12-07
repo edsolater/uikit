@@ -4,7 +4,7 @@
 
 # 构建与使用
 
-组合工具统一汇集两端的能力结果和 Controller；Popover 直接声明两端 core，并通过组合工具的 controller 配置补充快捷操作。在组件内调用一次 `createPopoverPlugins`，得到 `{ plugins, controller }`。`plugins` 的 `trigger`、`body` 是保留自身 `plugin` 和 `controller` 的原始能力结果，可直接交给 `is`；`controller` 集中提供两端控制入口。集合 `plugins` 本身不交给 `is`。无需外传共享 id、Scope 或组件 ref：
+组合工具统一汇集两端的能力结果和 Controller；Popover 直接声明两端 core，并通过组合工具的 controller 配置补充快捷操作。在组件内调用一次 `createPopoverPlugins`，得到 `{ plugins, controller }`。`plugins` 的 `trigger`、`body` 是保留自身 `plugin` 和 `controller` 的原始能力结果，可直接交给 `use`；`controller` 集中提供两端控制入口。集合 `plugins` 本身不交给 `use`。无需外传共享 id、Scope 或组件 ref：
 
 ```tsx
 function Example() {
@@ -20,8 +20,8 @@ function Example() {
 
   return (
     <>
-      <Button is={popoverPlugins.trigger}>打开说明</Button>
-      <Card is={popoverPlugins.body}>
+      <Button use={popoverPlugins.trigger}>打开说明</Button>
+      <Card use={popoverPlugins.body}>
         <Text>正文由调用者提供。</Text>
         <Button
           domRef={receiveInitialFocus}
@@ -160,7 +160,7 @@ await popoverController.hidePopover().result
 
 ```tsx
 <Text
-  is={tooltip({
+  use={tooltip({
     content: '补充说明',
     $anchorPosition: 'top',
     $anchorGap: 'md',

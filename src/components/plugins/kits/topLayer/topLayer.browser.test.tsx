@@ -89,7 +89,7 @@ describe('topLayer', () => {
       const { plugin: letTopLayer, controller: topLayerController } = topLayer()
       controller = topLayerController
       expect(controller.enter).toBeDefined()
-      return <Piv is={letTopLayer} htmlProps={{ 'data-testid': 'source' }} />
+      return <Piv use={letTopLayer} htmlProps={{ 'data-testid': 'source' }} />
     }, host)
     const source = host.querySelector<HTMLElement>('[data-testid="source"]')!
     expect(source.matches(':popover-open')).toBe(true)
@@ -109,7 +109,7 @@ describe('topLayer', () => {
     const host = document.body.appendChild(document.createElement('div'))
 
     dispose = render(
-      () => <Piv is={topLayer()} htmlProps={{ 'data-testid': 'source' }} />,
+      () => <Piv use={topLayer()} htmlProps={{ 'data-testid': 'source' }} />,
       host,
     )
 
@@ -135,7 +135,7 @@ describe('topLayer', () => {
     dispose = render(() => {
       const { plugin: letTopLayer, controller: topLayerController } = topLayer()
       controller = topLayerController
-      return <Piv is={letTopLayer} htmlProps={{ 'data-testid': 'source' }} />
+      return <Piv use={letTopLayer} htmlProps={{ 'data-testid': 'source' }} />
     }, host)
 
     const source = document.querySelector<HTMLElement>(

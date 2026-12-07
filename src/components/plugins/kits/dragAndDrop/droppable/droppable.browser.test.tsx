@@ -38,14 +38,14 @@ describe('droppable', () => {
       () => (
         <div style={{ display: 'grid', gap: '32px', padding: '20px' }}>
           <Piv
-            is={draggable({ payload: 'weather', activationDistance: 0 })}
+            use={draggable({ payload: 'weather', activationDistance: 0 })}
             style={{ width: '120px', height: '60px' }}
             htmlProps={{ 'data-testid': 'source' }}
           >
             Weather
           </Piv>
           <Piv
-            is={droppable({
+            use={droppable({
               onDrop: ({ payload }) => {
                 receivedPayload = payload
               },
@@ -133,11 +133,11 @@ describe('droppable', () => {
       () => (
         <>
           <Piv
-            is={draggable({ payload, activationDistance: 0 })}
+            use={draggable({ payload, activationDistance: 0 })}
             htmlProps={{ 'data-testid': 'source' }}
           />
           <Piv
-            is={droppable({
+            use={droppable({
               onDrop: context => {
                 receivedPayload = context.payload
               },
@@ -145,7 +145,7 @@ describe('droppable', () => {
             htmlProps={{ 'data-testid': 'payload-target' }}
           />
           <Piv
-            is={droppable({
+            use={droppable({
               accepts: ({ kind, files }) =>
                 kind === 'external' && files.length > 0,
               onDrop: context => {
@@ -237,21 +237,21 @@ describe('droppable', () => {
         <>
           <div data-testid="container-a">
             <Piv
-              is={groupA.plugins.draggable}
+              use={groupA.plugins.draggable}
               htmlProps={{ 'data-testid': 'group-source' }}
             />
             <Piv
-              is={groupB.plugins.droppable}
+              use={groupB.plugins.droppable}
               htmlProps={{ 'data-testid': 'group-b' }}
             />
             <Piv
-              is={letUngroupedDroppable}
+              use={letUngroupedDroppable}
               htmlProps={{ 'data-testid': 'ungrouped' }}
             />
           </div>
           <div data-testid="container-b">
             <Piv
-              is={groupA.plugins.droppable}
+              use={groupA.plugins.droppable}
               htmlProps={{ 'data-testid': 'group-a' }}
             />
           </div>
@@ -301,11 +301,11 @@ describe('droppable', () => {
       () => (
         <>
           <Piv
-            is={droppable({ disabled: true, onDrop })}
+            use={droppable({ disabled: true, onDrop })}
             htmlProps={{ 'data-testid': 'disabled-file' }}
           />
           <Piv
-            is={droppable({ accepts: () => false, onDrop })}
+            use={droppable({ accepts: () => false, onDrop })}
             htmlProps={{ 'data-testid': 'rejected-file' }}
           />
         </>
@@ -336,11 +336,11 @@ describe('droppable', () => {
       () => (
         <>
           <Piv
-            is={draggable({ payload: 'weather', activationDistance: 0 })}
+            use={draggable({ payload: 'weather', activationDistance: 0 })}
             htmlProps={{ 'data-testid': 'source' }}
           />
           <Piv
-            is={droppable({
+            use={droppable({
               accepts: ({ kind }) => kind === 'internal',
               onDrop: context => {
                 if (context.kind !== 'internal') return
@@ -424,8 +424,8 @@ test('相同角色分别构建后，两个宿主的成员和启停状态独立',
     second = secondDroppableController
     return (
       <>
-        <Card is={letFirstDroppable} />
-        <Card is={letSecondDroppable} />
+        <Card use={letFirstDroppable} />
+        <Card use={letSecondDroppable} />
       </>
     )
   }, host)
@@ -442,7 +442,7 @@ test('拖动控制影响真实拖动并能取消正在进行的拖动', () => {
   dispose = render(() => {
     const { plugin: letDraggable, controller: draggableController } = draggable({ payload: '材料' })
     members = draggableController
-    return <Card is={letDraggable} />
+    return <Card use={letDraggable} />
   }, host)
   const source = host.firstElementChild as HTMLElement
   expect(getComputedStyle(source).touchAction).toBe('none')

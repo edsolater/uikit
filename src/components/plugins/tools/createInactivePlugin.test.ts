@@ -29,7 +29,7 @@ test('定义不运行 pluginCore；每次配置构建运行一次 pluginCore 并
     expect(first.plugin[pluginMarker]).toBe('sample')
 
     const host = document.createElement('div')
-    const unmount = render(() => createComponent(Piv, { is: first }), host)
+    const unmount = render(() => createComponent(Piv, { use: first }), host)
     expect(pluginCore).toHaveBeenCalledOnce()
     expect(host.firstElementChild).not.toBeNull()
     unmount()
@@ -61,7 +61,7 @@ test('addProps 提交的 domRef 在节点接入前不调用', () => {
 
     expect(received).toEqual([])
     const host = document.createElement('div')
-    const unmount = render(() => createComponent(Piv, { is: letDom }), host)
+    const unmount = render(() => createComponent(Piv, { use: letDom }), host)
     const element = host.firstElementChild as HTMLElement
     expect(element.classList.contains('sample')).toBe(true)
     expect(received).toEqual([element])

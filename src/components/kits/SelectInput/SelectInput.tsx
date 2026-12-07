@@ -88,7 +88,7 @@ export const SelectInput = kit<SelectInputProps, SelectInputController, typeof s
         <Piv
           class={name}
           shadowProps={props}
-          is={[popoverPlugins.trigger, letFocusable]}
+          use={[popoverPlugins.trigger, letFocusable]}
           on={{
             click: () => {
               inputElement.focus()
@@ -153,7 +153,7 @@ export const SelectInput = kit<SelectInputProps, SelectInputController, typeof s
           <Show when={!val(isEditing)}>
             <For each={val(props.tags)?.slice(0, 3)}>
               {tag => (
-                <Piv as="span" class="SelectInput-tag" is={tooltip({ content: tag.tooltip })}>
+                <Piv as="span" class="SelectInput-tag" use={tooltip({ content: tag.tooltip })}>
                   {tag.label}
                 </Piv>
               )}
@@ -163,7 +163,7 @@ export const SelectInput = kit<SelectInputProps, SelectInputController, typeof s
             ▾
           </Piv>
         </Piv>
-        <Piv class="SelectInput-options" is={popoverPlugins.body}>
+        <Piv class="SelectInput-options" use={popoverPlugins.body}>
           <Piv if={Boolean(val(props.message))} class="SelectInput-message">{props.message}</Piv>
           <Piv class="SelectInput-list" id={optionsId} htmlProps={{ role: 'listbox' }}>
             <For each={props.options}>

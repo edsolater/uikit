@@ -42,8 +42,13 @@ function verifyGenericCalls() {
       return {}
     },
   })()
+  Piv({ use: capability })
+  Piv({ use: [capability, capability] })
+  Piv({ htmlProps: { is: 'native-element' } })
+  // @ts-expect-error Plugin 只通过 use 接入，不保留原 is 入口。
   Piv({ is: capability })
-  Piv({ is: [capability, capability] })
+  // @ts-expect-error Kit 同样不保留原 is 入口。
+  Card({ is: capability })
   // @ts-expect-error id 使用专用入口，不能被 htmlProps 静默忽略。
   Piv({ htmlProps: { id: '错误入口' } })
   // @ts-expect-error style 使用专用入口，不能混入普通原生字段。
@@ -52,7 +57,7 @@ function verifyGenericCalls() {
   Piv({ htmlProps: { onclick: () => {} } })
   Piv({ htmlProps: { 'data-custom': '自定义字段', 'attr:id': '显式逃生入口' } })
   // @ts-expect-error 未调用的定义不能作为 Plugin。
-  Piv({ is: createInactivePlugin })
+  Piv({ use: createInactivePlugin })
   // @ts-expect-error 原 trait 入口已经退出。
   Piv({ trait: capability })
   // @ts-expect-error plugin 不再作为 Props。
@@ -168,7 +173,7 @@ function verifyGenericCalls() {
   // @ts-expect-error Article 不接收 Card 的视觉分类。
   Article({ solid: true })
   // @ts-expect-error Card 不提供内容身份模式。
-  Card({ is: 'article' })
+  Card({ use: 'article' })
   // @ts-expect-error Article ref 接收自有 Controller。
   Article({ ref: (_controller: number) => {} })
 
@@ -206,8 +211,8 @@ function verifyGenericCalls() {
   } = createPopoverPlugins({ body: { defaultOpen: true } })
   const floating = (
     <>
-      <Button is={popoverTrigger}>打开</Button>
-      <Card is={popoverBody}>正文</Card>
+      <Button use={popoverTrigger}>打开</Button>
+      <Card use={popoverBody}>正文</Card>
     </>
   )
   popoverController.body.togglePopover({ force: true })

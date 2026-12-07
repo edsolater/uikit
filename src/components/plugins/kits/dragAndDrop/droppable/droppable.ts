@@ -127,7 +127,7 @@ export function droppablePluginCore({
  * 命名与结果解构见 [Plugin 命名习惯](../../../../../../docs/guide/Plugin命名习惯.md)。
  * @example
  * const { plugin: letDroppable } = droppable({ onDrop: receive })
- * <Card is={letDroppable}>接收材料</Card>
+ * <Card use={letDroppable}>接收材料</Card>
  */
 export const droppable = createInactivePlugin({
   name: 'droppable',

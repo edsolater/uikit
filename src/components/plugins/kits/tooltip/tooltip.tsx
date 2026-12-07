@@ -111,7 +111,7 @@ async function forwardPopoverAction(
  * 命名与结果解构见 [Plugin 命名习惯](../../../../../docs/guide/Plugin命名习惯.md)。
  * @example
  * const { plugin: letTooltip } = tooltip({ content: '补充说明' })
- * <Text is={letTooltip}>正文</Text>
+ * <Text use={letTooltip}>正文</Text>
  */
 export const tooltip = createInactivePlugin<TooltipOptions, TooltipController>({
   name: 'tooltip',
@@ -186,7 +186,7 @@ export const tooltip = createInactivePlugin<TooltipOptions, TooltipController>({
     )
     // 首次非空才创建正文 DOM；清空只移出 document，恢复时仍使用原配对。
     const body = createComponent<PivProps>(Piv, {
-      is: plugins.body,
+      use: plugins.body,
       if: hasContent,
       id: tooltipId,
       class: 'Tooltip',
@@ -197,7 +197,7 @@ export const tooltip = createInactivePlugin<TooltipOptions, TooltipController>({
     const { insertAfter } = createPivStructure(domProxy)
     insertAfter(body)
     addProps({
-      is: plugins.trigger,
+      use: plugins.trigger,
       htmlProps: { 'aria-describedby': state(hasContent, present => present ? tooltipId : undefined) },
       on: {
         pointerenter: enter,

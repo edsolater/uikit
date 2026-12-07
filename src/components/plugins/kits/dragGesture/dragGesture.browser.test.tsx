@@ -13,7 +13,7 @@ test('短按保留默认点击，越过阈值才建立节点拖动', async () =>
   let clicks = 0
   const dispose = render(() => (
     <Piv as="button" style={{ width: '140px', height: '32px' }}
-      is={dragGesture({
+      use={dragGesture({
         activationDistance: 8,
         onStart: event => starts.push(event.deltaX),
         onMove: event => moves.push(event.deltaX),

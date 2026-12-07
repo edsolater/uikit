@@ -31,7 +31,7 @@ test.each([false, true])('输入与多行输入、键盘取消及实例隔离保
     })
     first = inputController
     second = multilineController
-    return <><Piv as="input" is={letTypeable} /><Piv as="textarea" is={letMultilineTypeable} /></>
+    return <><Piv as="input" use={letTypeable} /><Piv as="textarea" use={letMultilineTypeable} /></>
   }, host)
   const input = host.querySelector('input')!
   const textarea = host.querySelector('textarea')!
@@ -67,7 +67,7 @@ test('节点分支退出时清空节点，能力本身仍由外层作用域持�
   dispose = render(() => {
     const { plugin: letTypeable, controller: inputController } = typeable()
     controller = inputController
-    return <Show when={visible}><Piv as="input" is={letTypeable} /></Show>
+    return <Show when={visible}><Piv as="input" use={letTypeable} /></Show>
   }, host)
   expect(val(controller.element)).toBe(host.querySelector('input'))
   visible.set(false)

@@ -192,7 +192,7 @@ export interface KitComponentConfig {
 /** 已归入当前组件字段的直接调用输入，公共容器由调用入口另行提供。 */
 type KitDirectInput<Props extends object> = Omit<
   StyleConfigInputProps<Props>,
-  'shadowProps' | 'is'
+  'shadowProps' | 'use'
 >
 
 /** 调用方明确提供补充来源时，业务字段可由来源提供；children/ref仍沿直接输入契约。 */
@@ -212,8 +212,8 @@ type KitProvidedInput<Props extends object> = Partial<
         >
       }
     | {
-        is: NonNullable<
-          PropsDeclarationInput<StyleConfigInputProps<Props> & object>['is']
+        use: NonNullable<
+          PropsDeclarationInput<StyleConfigInputProps<Props> & object>['use']
         >
       }
   )

@@ -17,13 +17,13 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-test('is 的能力未变时不重建插件或中断拖动', () => {
+test('use 的能力未变时不重建插件或中断拖动', () => {
   const incidental = createState(0)
   const options = { payload: 'stable' }
   const host = document.body.appendChild(document.createElement('div'))
   dispose = render(() => {
     const { plugin: letDraggable } = draggable(options)
-    return <Piv is={(val(incidental), letDraggable)} />
+    return <Piv use={(val(incidental), letDraggable)} />
   }, host)
   const element = host.firstElementChild as HTMLElement
   Object.assign(element, {
@@ -53,7 +53,7 @@ test('配置 disabled 沿原插件契约创建，普通 domRef 读取已提交�
     const { plugin: letDraggable } = draggable({ payload: 'item', disabled: true })
     return (
       <Piv
-        is={letDraggable}
+        use={letDraggable}
         domRef={element => {
           initialDraggable = element.draggable
         }}
@@ -66,7 +66,7 @@ test('配置 disabled 沿原插件契约创建，普通 domRef 读取已提交�
   ).toBe('draggable')
 })
 
-test('动态 is 不重置未变化的 once 事件与注册级清理', () => {
+test('动态 use 不重置未变化的 once 事件与注册级清理', () => {
   const enabled = createState(false)
   const callback = vi.fn()
   const cleanup = vi.fn()
@@ -75,7 +75,7 @@ test('动态 is 不重置未变化的 once 事件与注册级清理', () => {
     const { plugin: letDraggable } = draggable({ payload: undefined })
     return (
       <Piv
-        is={val(enabled) ? letDraggable : []}
+        use={val(enabled) ? letDraggable : []}
         on={{
           click: { once: true, callback },
           mouseenter: { callback() {}, cleanup },
@@ -104,7 +104,7 @@ test('两种能力同元素共存，drop 关闭注销并可重新接收外部文
   dispose = render(() => {
     const { plugin: letDraggable } = draggable({ payload: undefined })
     const { plugin: letDroppable } = droppable({ onDrop })
-    return <Piv is={val(enabled) ? [letDraggable, letDroppable] : [letDraggable]} />
+    return <Piv use={val(enabled) ? [letDraggable, letDroppable] : [letDraggable]} />
   }, host)
   const element = host.firstElementChild as HTMLElement
   const source = document.body.appendChild(document.createElement('div'))
@@ -167,7 +167,7 @@ test('if 显隐复用元素与已安装能力，作用域销毁才释放拖动',
   const host = document.body.appendChild(document.createElement('div'))
   dispose = render(() => {
     const { plugin: letDraggable } = draggable({ payload: undefined })
-    return <Piv if={visible} is={letDraggable} />
+    return <Piv if={visible} use={letDraggable} />
   }, host)
   const oldElement = host.firstElementChild as HTMLElement
   Object.assign(oldElement, {
@@ -209,7 +209,7 @@ test('初次接入的 draggable 开启后可拖动，关闭时取消原元素的
   dispose = render(() => {
     const capability = draggable({ payload: 'item', activationDistance: 0, disabled: true })
     controller = capability.controller
-    return <Piv is={capability} />
+    return <Piv use={capability} />
   }, host)
   const element = host.firstElementChild as HTMLElement
   Object.assign(element, {

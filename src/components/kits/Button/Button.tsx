@@ -77,7 +77,7 @@ export const Button = kit<ButtonProps, ButtonController, typeof buttonPropDefini
           ...statusEffectResultProps,
         ]}
         class={name}
-        is={clickable({ componentName: name })}
+        use={clickable({ componentName: name })}
         on={{ click: props.onClick }}
       >
         {props.children}

@@ -39,9 +39,9 @@ test.each([undefined, false, true])('三入口独立选择外观，默认与 fal
     const results = [focusable(options), clickable(options), typeable(options)]
     controllers.push(...results.map(result => result.controller))
     return <>
-      <Piv as="input" is={results[0].plugin} style={$headless ? userStyle : undefined} />
-      <Piv is={results[1].plugin} style={$headless ? userStyle : undefined}>点击目标</Piv>
-      <Piv as="input" is={results[2].plugin} style={$headless ? userStyle : undefined} />
+      <Piv as="input" use={results[0].plugin} style={$headless ? userStyle : undefined} />
+      <Piv use={results[1].plugin} style={$headless ? userStyle : undefined}>点击目标</Piv>
+      <Piv as="input" use={results[2].plugin} style={$headless ? userStyle : undefined} />
     </>
   }, host)
   const elements = [...host.children] as HTMLElement[]
@@ -69,8 +69,8 @@ test.each([undefined, false, true])('三入口独立选择外观，默认与 fal
 test('鼠标聚焦按钮或可点击卡片不画导航轮廓，Tab 到同一节点才提示', async () => {
   const host = document.body.appendChild(document.createElement('div'))
   dispose = render(() => <>
-    <Piv as="button" is={focusable()}>普通操作</Piv>
-    <Card is={clickable()}>可点击卡片</Card>
+    <Piv as="button" use={focusable()}>普通操作</Piv>
+    <Card use={clickable()}>可点击卡片</Card>
     <Piv as="button">导航中转</Piv>
   </>, host)
   const targets = [host.querySelector('button')!, host.querySelector<HTMLElement>('.Card')!]
@@ -90,9 +90,9 @@ test('鼠标聚焦按钮或可点击卡片不画导航轮廓，Tab 到同一节�
 test('容器只提示内部可见焦点，鼠标编辑文本仍按浏览器判定反馈', async () => {
   const host = document.body.appendChild(document.createElement('div'))
   dispose = render(() => <>
-    <Piv is={focusable({ includeChildren: true })} class="button-group"><Piv as="button">内部操作</Piv></Piv>
+    <Piv use={focusable({ includeChildren: true })} class="button-group"><Piv as="button">内部操作</Piv></Piv>
     <Piv as="button">导航中转</Piv>
-    <Piv is={focusable({ includeChildren: true })} class="text-group"><Piv as="input" /></Piv>
+    <Piv use={focusable({ includeChildren: true })} class="text-group"><Piv as="input" /></Piv>
   </>, host)
   const group = host.querySelector<HTMLElement>('.button-group')!
   const button = group.querySelector('button')!
@@ -123,7 +123,7 @@ test('三个外层的 $headless 在构建时固定，不因后来改写配置而
     const second = clickable(options)
     const third = typeable(options)
     options.$headless = false
-    return <><Piv as="input" is={first.plugin} /><Piv is={second.plugin} /><Piv as="input" is={third.plugin} /></>
+    return <><Piv as="input" use={first.plugin} /><Piv use={second.plugin} /><Piv as="input" use={third.plugin} /></>
   }, host)
   expect(host.querySelector('[data-focusable-appearance]')).toBeNull()
 })
@@ -141,7 +141,7 @@ test.each([false, true])('等待挂载的焦点任务与原生失焦保留通知
     })
     controller = focusController
     pending = controller.focus()
-    return <Piv as="input" is={letFocusable} />
+    return <Piv as="input" use={letFocusable} />
   }, host)
   const input = host.querySelector('input')!
   expect(await pending.result).toBe(true)
@@ -161,10 +161,10 @@ test.each([false, true])('等待挂载的焦点任务与原生失焦保留通知
 test('默认可见焦点有轮廓，headless 保留用户设计与浏览器原有焦点提示', async () => {
   const host = document.body.appendChild(document.createElement('div'))
   dispose = render(() => <>
-    <Piv as="input" is={focusable()} style={{ 'box-shadow': 'rgb(20, 40, 60) 1px 2px 3px' }} />
-    <Piv as="input" is={focusable({ $headless: true })}
+    <Piv as="input" use={focusable()} style={{ 'box-shadow': 'rgb(20, 40, 60) 1px 2px 3px' }} />
+    <Piv as="input" use={focusable({ $headless: true })}
       style={{ outline: '3px dotted rgb(90, 20, 150)', 'box-shadow': 'rgb(30, 50, 70) 2px 3px 4px' }} />
-    <Piv as="input" is={focusable({ $headless: true })} />
+    <Piv as="input" use={focusable({ $headless: true })} />
     <Piv as="input" />
   </>, host)
   const [defaultInput, customHeadless, nativeHeadless, nativeInput] = host.querySelectorAll('input')
@@ -200,7 +200,7 @@ test('初始状态与失败焦点任务不会制造聚焦外观', async () => {
   dispose = render(() => {
     const result = focusable({ initialFocused: true })
     controller = result.controller
-    return <Piv is={result.plugin}>非原生焦点节点</Piv>
+    return <Piv use={result.plugin}>非原生焦点节点</Piv>
   }, host)
   const element = host.firstElementChild as HTMLElement
   expect(val(controller.focused)).toBe(true)
@@ -220,9 +220,9 @@ test.each([false, true])('真实 Tab 焦点按自身与容器范围反馈，强�
     })
     expect(matchMedia('(forced-colors: active)').matches).toBe(forced)
     dispose = render(() => <>
-      <Piv is={focusable()} htmlProps={{ 'data-testid': 'self' }}><Piv as="input" /></Piv>
-      <Piv is={focusable({ includeChildren: true })} htmlProps={{ 'data-testid': 'within' }}><Piv as="input" /></Piv>
-      <Piv as="input" is={focusable({ $headless: true })} style={{ outline: '3px dotted currentColor' }} />
+      <Piv use={focusable()} htmlProps={{ 'data-testid': 'self' }}><Piv as="input" /></Piv>
+      <Piv use={focusable({ includeChildren: true })} htmlProps={{ 'data-testid': 'within' }}><Piv as="input" /></Piv>
+      <Piv as="input" use={focusable({ $headless: true })} style={{ outline: '3px dotted currentColor' }} />
       <Piv style={{ outline: '2px solid Highlight' }} htmlProps={{ 'data-testid': 'system-color' }} />
     </>, host)
     const self = host.querySelector<HTMLElement>('[data-testid="self"]')!
@@ -256,8 +256,8 @@ test.each([false, true])('真实 Tab 焦点按自身与容器范围反馈，强�
 test('clickable 与 typeable 继承默认提示，Button 保留自身层级和宿主阴影', async () => {
   const host = document.body.appendChild(document.createElement('div'))
   dispose = render(() => <>
-    <Piv is={clickable()}>可点击节点</Piv>
-    <Piv as="input" is={typeable()} />
+    <Piv use={clickable()}>可点击节点</Piv>
+    <Piv as="input" use={typeable()} />
     <Button style={{ outline: '4px dashed rgb(30, 90, 50)', 'box-shadow': 'rgb(10, 30, 70) 1px 2px 4px' }}>组件按钮</Button>
   </>, host)
   const clickableElement = host.querySelector<HTMLElement>('[data-plugin~="clickable"]')!
@@ -288,7 +288,7 @@ test('后代焦点只进入显式选择容器语义的实例', () => {
     const { plugin: letOwnFocusable, controller: ownController } = focusable()
     container = withinController
     self = ownController
-    return <><Piv is={letWithinFocusable}><Piv as="input" /></Piv><Piv is={letOwnFocusable}><Piv as="input" /></Piv></>
+    return <><Piv use={letWithinFocusable}><Piv as="input" /></Piv><Piv use={letOwnFocusable}><Piv as="input" /></Piv></>
   }, host)
   const [first, second] = host.querySelectorAll('input')
   first.focus()

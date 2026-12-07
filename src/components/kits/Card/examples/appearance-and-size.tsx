@@ -30,7 +30,7 @@ export function AppearanceAndSizeExample() {
           </p>
 
           <div class="card-example-grid">
-            <Card class="card-example-item" small is={letCardClickable}>
+            <Card class="card-example-item" small use={letCardClickable}>
               <Flex $col>
                 <strong>紧凑</strong>
                 <span>紧凑信息单元</span>

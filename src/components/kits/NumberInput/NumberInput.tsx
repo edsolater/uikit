@@ -356,7 +356,7 @@ export const NumberInput = kit<NumberInputProps, NumberInputController, typeof n
           class="NumberInput-editor"
           label={label}
           id={id}
-          is={[letTypeable, letDragGesture]}
+          use={[letTypeable, letDragGesture]}
           htmlProps={{
             'type': 'number',
             'attr:min': bounds.minimum,

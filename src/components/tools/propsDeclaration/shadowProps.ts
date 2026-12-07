@@ -1,5 +1,5 @@
 /**
- * 组织组件的直接声明、shadowProps 与 is，并在读取时认领字段。
+ * 组织组件的直接声明、shadowProps 与 use，并在读取时认领字段。
  *
  * 首次渲染确定来源位置及各自提供的字段，后续从这些位置按需读取当前值。自动交接传递消费权：先读取者取得声明，同一读取者可重复使用。
  * 下层遵守本接口，不通过展开原始对象恢复已经消费的字段。
@@ -18,10 +18,10 @@ import type { PluginInput } from '../../plugins/tools/createInactivePlugin'
 /** 组件共同拥有的补充声明入口，具体字段来自接收层的 Props。 */
 export interface PropsDeclarationInput<Props extends object = object> {
   shadowProps?: MayArray<
-    Partial<Omit<Props, 'children' | 'ref' | 'shadowProps' | 'is'>> &
+    Partial<Omit<Props, 'children' | 'ref' | 'shadowProps' | 'use'>> &
       PropsDeclarationInput<Props>
   >
-  is?: MayArray<PluginInput>
+  use?: MayArray<PluginInput>
 }
 
 /** 单字段的来源保留惰性，普通字段不执行 Source。 */
@@ -70,7 +70,7 @@ export interface PropsDeclaration<Props extends object> {
   /** 已合并的输入，供设施解释；读取不会开始当前层的字段认领。 */
   readonly resolvedProps: Props
   accumulates(key: PropertyKey): boolean
-  /** 核心读取前连接处理后的 shadowProps/is 容器；不读取其它字段，也不建立消费视图。 */
+  /** 核心读取前连接处理后的 shadowProps/use 容器；不读取其它字段，也不建立消费视图。 */
   connectSupplementalProps(props: object): void
   markUsedOnRead(): Props
   markUsedOnRead<View extends object>(view: View): View
@@ -116,7 +116,7 @@ export function hasPropDeclaration(props: object, key: PropertyKey): boolean {
  * 解析入口由本层接管，不作为普通字段在层间重复展开。
  */
 const isProtocolKey = (key: PropertyKey) =>
-  key === 'is' || key === 'shadowProps'
+  key === 'use' || key === 'shadowProps'
 
 /**
  * 建立本层的声明读取与消费入口。
@@ -282,16 +282,16 @@ export function createPropsDeclaration<Props extends object>(
     keys: () => (output ? Reflect.ownKeys(output) : keys()),
   }
   /**
-   * 接入处理后的补充声明容器，使 Controller 对 shadowProps/is 的修改参与原来源图。
+   * 接入处理后的补充声明容器，使 Controller 对 shadowProps/use 的修改参与原来源图。
    * 只在核心创建前连接；memo 跟踪补充容器的变化，不读取或认领业务字段。
    */
   function connectSupplementalProps(props: object): void {
-    if (Object.is(props, resolvedProps) || !('shadowProps' in directProps || 'is' in directProps)) return
+    if (Object.is(props, resolvedProps) || !('shadowProps' in directProps || 'use' in directProps)) return
     sources = createDeclarationSources(directProps, props, fieldReader, () => consuming)
     inputKeys = undefined
   }
   /**
-   * 为核心包装按读认领的输出；不改变 shadowProps/is 的来源。
+   * 为核心包装按读认领的输出；不改变 shadowProps/use 的来源。
    */
   function markUsedOnRead(): Props
   function markUsedOnRead<View extends object>(view: View): View
@@ -399,7 +399,7 @@ export function readTerminalProps<Props extends object>(
   props: Props,
   accumulation: PropAccumulation,
 ): Props {
-  if (!scopes.has(props) && !('shadowProps' in props) && !('is' in props)) return props
+  if (!scopes.has(props) && !('shadowProps' in props) && !('use' in props)) return props
   /** 让同一元素可重复消费上游，其他元素不能取回已经认领的贡献。 */
   const elementReader = {}
   /** 各层按声明优先顺序排列，同一字段的值保持惰性。 */
@@ -467,7 +467,7 @@ function createDeclarationSources(
     if (initialUpstreamScope) {
       if (!isDirectSource) declaredKeys.delete('children')
       declaredKeys.delete('shadowProps')
-      declaredKeys.delete('is')
+      declaredKeys.delete('use')
     }
     /** 同一来源位置可以交付新的已处理视图，认领须落在当前视图上。 */
     const upstream = () => {
@@ -509,12 +509,12 @@ function createDeclarationSources(
     const readContainer = isDirectSource ? () => supplementalProps : readCurrentProps
     /** 只展开首次存在的声明入口。 */
     const initialContainer = isDirectSource ? supplementalProps : initialProps
-    for (const kind of ['is', 'shadowProps'] as const) {
+    for (const kind of ['use', 'shadowProps'] as const) {
       if (!(kind in initialContainer)) continue
       /** 每个已登记位置共享同一容器的当前结果，避免重复调用容器 getter。 */
       const readLayers = createMemo(() => {
         const value = readContainer() as PropsDeclarationInput | undefined
-        if (kind === 'is') return collectPluginDeclarations(value?.is)
+        if (kind === 'use') return collectPluginDeclarations(value?.use)
         const shadow = value?.shadowProps
         return Array.isArray(shadow) ? shadow : shadow ? [shadow] : []
       })

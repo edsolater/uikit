@@ -88,8 +88,8 @@ describe('组件结构查看', () => {
           >
             <Piv style={{ opacity }}>
               <Button descriptionDisplay>子动作</Button>
-              <Button is={popoverTrigger}>原生浮层</Button>
-              <Card is={popoverBody}>浮层内容</Card>
+              <Button use={popoverTrigger}>原生浮层</Button>
+              <Card use={popoverBody}>浮层内容</Card>
             </Piv>
             <ComponentIdentityMarker
               componentName="裸子"
@@ -246,8 +246,8 @@ describe('组件结构查看', () => {
               <Button disabled>禁止</Button>
               <Input htmlProps={{ value: '保留草稿' }} />
               <Table data={[{ 名称: '记录' }]} />
-              <Button is={popoverTrigger}>补充</Button>
-              <Card is={popoverBody}>浮层正文</Card>
+              <Button use={popoverTrigger}>补充</Button>
+              <Card use={popoverBody}>浮层正文</Card>
               <Loop each={['一项']}>{item => <p>{item}</p>}</Loop>
             </Article>
           </Card>
@@ -361,8 +361,8 @@ describe('组件结构查看', () => {
       } = createPopoverPlugins({})
       return (
         <>
-          <Button is={popoverTrigger}>打开补充</Button>
-          <Card is={popoverBody} label="原生浮层">
+          <Button use={popoverTrigger}>打开补充</Button>
+          <Card use={popoverBody} label="原生浮层">
             真实浮层内容
           </Card>
           <ComponentIdentityMarkerStructureViewTrigger />

@@ -78,7 +78,7 @@ describe('逐层声明消费', () => {
     })
     dispose()
   })
-  test('独立工具的显式 Props 泛型自动获得 shadowProps 与 is 入口', () =>
+  test('独立工具的显式 Props 泛型自动获得 shadowProps 与 use 入口', () =>
     createRoot(dispose => {
       type Props = { disabled?: boolean }
       const capability = createInactivePlugin<{}, {}, Props>({
@@ -90,7 +90,7 @@ describe('逐层声明消费', () => {
       })()
       const props = createPropsDeclaration<Props>({
         shadowProps: { disabled: false },
-        is: capability,
+        use: capability,
       }).markUsedOnRead()
       expectTypeOf(props.disabled).toEqualTypeOf<boolean | undefined>()
       expect(props.disabled).toBe(true)
@@ -297,14 +297,14 @@ describe('逐层声明消费', () => {
         },
       })()
       const parent = createPropsDeclaration({
-        is: [capability, other],
+        use: [capability, other],
       }).markUsedOnRead()
       const child = createPropsDeclaration({
         shadowProps: parent,
       }).markUsedOnRead()
       expect(Reflect.get(child, 'class')).toBe('能力声明')
       expect(Reflect.get(child, 'id')).toBe('剩余')
-      expect('is' in child).toBe(false)
+      expect('use' in child).toBe(false)
       expect(builds).toBe(1)
       dispose()
     }))

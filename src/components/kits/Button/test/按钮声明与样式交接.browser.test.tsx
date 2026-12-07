@@ -193,7 +193,7 @@ test('shadowProps 提供 Button 自有尺寸、状态和动作，直接 undefine
   expect(clicked).toHaveBeenCalledOnce()
 })
 
-test('is 注入 Button 字段与节点能力，构建、事件、节点接入及清理都只发生一次', () => {
+test('use 注入 Button 字段与节点能力，构建、事件、节点接入及清理都只发生一次', () => {
   const host = document.body.appendChild(document.createElement('main'))
   const clicked = vi.fn()
   const attached = vi.fn()
@@ -217,7 +217,7 @@ test('is 注入 Button 字段与节点能力，构建、事件、节点接入及
         return {}
       },
     })()
-    return <Button is={capability}>能力声明</Button>
+    return <Button use={capability}>能力声明</Button>
   }, host)
   const button = host.querySelector('button')!
   expect(button.dataset.size).toBe('large')

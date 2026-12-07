@@ -18,7 +18,7 @@ flowchart LR
   Factory[能力配置入口 typeable] -->|传入配置| Result[配置结果]
   Result --> Plugin[Plugin letTypeable]
   Result --> Controller[Controller]
-  Plugin -->|交给 is| Host[宿主节点]
+  Plugin -->|交给 use| Host[宿主节点]
   Controller -->|提供状态与操作| Consumer[当前组件或下游消费者]
 ```
 
@@ -33,14 +33,14 @@ const {
   controller: { element: input, focused },
 } = typeable({ onInput: text => save(text) })
 
-<Piv as="input" is={letTypeable} />
+<Piv as="input" use={letTypeable} />
 ```
 
 非 `…able` 的入口同样使用 `let` 前缀：
 
 ```tsx
 const { plugin: letTooltip } = tooltip({ content: '补充说明' })
-<Button is={letTooltip}>查看</Button>
+<Button use={letTooltip}>查看</Button>
 ```
 
 需要将完整 Controller 上抛或传给下层时，保留完整对象，让接收方决定使用哪些控制能力。
@@ -48,11 +48,11 @@ const { plugin: letTooltip } = tooltip({ content: '补充说明' })
 ```tsx
 const { plugin: letClickable, controller } = clickable()
 exposeController(controller)
-<Card is={letClickable}>信息</Card>
+<Card use={letClickable}>信息</Card>
 ```
 
-直接临时调用无需为了命名新增变量，`is={clickable()}` 仍然合法。
-完整配置结果是包含 `plugin` 与 `controller` 的容器，`is` 也支持直接消费这种结果；这个接口保持不变。
+直接临时调用无需为了命名新增变量，`use={clickable()}` 仍然合法。
+完整配置结果是包含 `plugin` 与 `controller` 的容器，`use` 也支持直接消费这种结果；这个接口保持不变。
 `let` 前缀标记的是其中的已配置 Plugin，不用于把完整结果、Controller 或角色集合伪装成单个 Plugin。
 
 ## 组合能力保留公开角色
@@ -70,7 +70,7 @@ const {
   droppable: { onDrop: receive },
 })
 
-<><Card is={letDraggable}>材料</Card><Card is={letDroppable}>接收</Card></>
+<><Card use={letDraggable}>材料</Card><Card use={letDroppable}>接收</Card></>
 ```
 
 `plugins.draggable`、`plugins.droppable` 等字段没有改名；需要整体传递角色集合时，也无需为了局部命名把所有角色拆开。

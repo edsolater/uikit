@@ -22,7 +22,7 @@ test('能力通过异步目标读取节点，按顺序插入并在释放时清�
   })
   const dispose = render(
     () => (
-      <Piv as="button" is={adjacent()}>
+      <Piv as="button" use={adjacent()}>
         主体
       </Piv>
     ),
@@ -52,7 +52,7 @@ test('Piv作为渲染根时同层附属节点进入实际宿主，卸载同步�
   })
   const dispose = render(
     () => (
-      <Piv as="button" is={adjacent()}>
+      <Piv as="button" use={adjacent()}>
         主体
       </Piv>
     ),

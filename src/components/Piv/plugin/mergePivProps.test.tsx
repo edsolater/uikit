@@ -125,7 +125,7 @@ describe('配置插件消费', () => {
                 clicks += 1
               },
             },
-            is: nested,
+            use: nested,
           })
           addProps({
             domRef: () => {
@@ -138,7 +138,7 @@ describe('配置插件消费', () => {
           return {}
         },
       })()
-      return <Piv is={injected} />
+      return <Piv use={injected} />
     }, host)
     const element = host.firstElementChild as HTMLElement
     expect([builds, nestedBuilds]).toEqual([1, 1])
@@ -175,7 +175,7 @@ describe('配置插件消费', () => {
           return {}
         },
       })()
-      return <Piv is={capability}>内容</Piv>
+      return <Piv use={capability}>内容</Piv>
     }, host)
     expect(host.firstElementChild).toBeNull()
     expect(attached).toEqual([])
@@ -200,7 +200,7 @@ describe('配置插件消费', () => {
     expect(released).toEqual([button])
   })
 
-  test('is 数组后项优先，与 shadowProps 数组后项优先一致', () => {
+  test('use 数组后项优先，与 shadowProps 数组后项优先一致', () => {
     const host = document.createElement('div')
     const first = createInactivePlugin({
       name: 'first',
@@ -219,8 +219,8 @@ describe('配置插件消费', () => {
     const dispose = render(
       () => (
         <>
-          <Piv is={[first(), second()]} />
-          <Piv is={[second(), first()]} />
+          <Piv use={[first(), second()]} />
+          <Piv use={[second(), first()]} />
           <Piv shadowProps={[{ as: 'span' }, { as: 'p' }]} />
         </>
       ),
@@ -245,7 +245,7 @@ describe('配置插件消费', () => {
       /**
        * 在错误边界内挂载声明，使非法 Plugin 的拒绝不终止整个响应式调度器。
        */
-      const mount = (is: Parameters<typeof Piv>[0]['is']) => {
+      const mount = (use: Parameters<typeof Piv>[0]['use']) => {
         let error: unknown
         const release = render(
           () => (
@@ -255,7 +255,7 @@ describe('配置插件消费', () => {
                 return null
               }}
             >
-              <Piv is={is} />
+              <Piv use={use} />
             </Errored>
           ),
           document.createElement('div'),
@@ -292,7 +292,7 @@ describe('配置插件消费', () => {
       })()
       return (
         <>
-          <Piv is={capability} />
+          <Piv use={capability} />
           <Piv shadowProps={[first, second]} />
         </>
       )

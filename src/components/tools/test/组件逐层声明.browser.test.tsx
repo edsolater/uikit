@@ -80,7 +80,7 @@ test('字段控件直接交接消费视图，Plugin事件和domRef仅接入一�
   const active = createState(true)
   const host = document.body.appendChild(document.createElement('main'))
   dispose = render(
-    () => <Input is={val(active) ? capability : undefined} />,
+    () => <Input use={val(active) ? capability : undefined} />,
     host,
   )
   const input = host.querySelector('input')!
@@ -518,6 +518,6 @@ test('泛型表格的必填记录可全部来自当前层Plugin', () => {
     },
   })()
   const host = document.body.appendChild(document.createElement('main'))
-  dispose = render(() => <Table<{ amount: number }> is={capability} />, host)
+  dispose = render(() => <Table<{ amount: number }> use={capability} />, host)
   expect(host.querySelector('[role="table"] [role="cell"]')?.textContent).toBe('7')
 })

@@ -56,7 +56,7 @@ Card 为一篇独立正文提供视觉承载时，在内部组合无皮肤的 Ar
 </Card>
 ```
 
-外层 Card 保留容器根节点与材质，内层 Article 通过 Content 呈现原生 `article`；两者各自拥有实例。若 Card 是正文中的资料卡片，也可以放在 Article 内。嵌套顺序按实际含义决定，见 [组件嵌套](../../../../docs/guide/组件嵌套.md)。Card 不提供 `is` 内容模式；语义组件当前列表见 [语义组件](../../../../docs/guide/语义组件.md)。
+外层 Card 保留容器根节点与材质，内层 Article 通过 Content 呈现原生 `article`；两者各自拥有实例。若 Card 是正文中的资料卡片，也可以放在 Article 内。嵌套顺序按实际含义决定，见 [组件嵌套](../../../../docs/guide/组件嵌套.md)。Card 不提供 `use` 内容模式；语义组件当前列表见 [语义组件](../../../../docs/guide/语义组件.md)。
 
 ### 选择视觉声量
 
@@ -112,7 +112,7 @@ type CardProps = KitProps<{
 | `htmlProps`   | 设置原生 HTML、ARIA、`data-*` 或 DOM property。                   |
 | `on`          | 注册根元素原生事件；Card 本身不增加点击协议。                     |
 | `domRef`      | 取得根 DOM，作为命令式逃生口。                                    |
-| `is`          | 注入稳定性质或能力。                                              |
+| `use`          | 注入稳定性质或能力。                                              |
 | `shadowProps` | 上层组件封装 Card 时转交低优先级 Piv props。                      |
 
 `as` 由 `PivSupportedElementTag` 约束。`htmlProps`、`ref` 和 `domRef` 按 Card 支持的原生标签范围检查类型。

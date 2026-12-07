@@ -28,11 +28,11 @@ describe('hoverable', () => {
 
       return (
         <>
-          <Piv is={firstResult} htmlProps={{ 'data-testid': 'first' }} />
-          <Piv is={secondResult} htmlProps={{ 'data-testid': 'second' }} />
-          <Piv is={hoverable()} htmlProps={{ 'data-testid': 'direct' }} />
+          <Piv use={firstResult} htmlProps={{ 'data-testid': 'first' }} />
+          <Piv use={secondResult} htmlProps={{ 'data-testid': 'second' }} />
+          <Piv use={hoverable()} htmlProps={{ 'data-testid': 'direct' }} />
           <Piv
-            is={hoverable({ initialHovered: true })}
+            use={hoverable({ initialHovered: true })}
             htmlProps={{ 'data-testid': 'configured' }}
           />
         </>

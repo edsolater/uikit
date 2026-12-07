@@ -114,7 +114,7 @@ const TableCell = kit<TableCellProps, TableCellController, typeof tableCellPropD
       <StableCell
         shadowProps={omitProps(props, '$styleConfig')}
         class={name}
-        is={selection}
+        use={selection}
         htmlProps={{ role: 'cell' }}
       >
         {props.children}

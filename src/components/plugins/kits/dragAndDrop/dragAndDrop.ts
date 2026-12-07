@@ -11,7 +11,7 @@ import { droppablePluginCore } from './droppable/droppable'
  * const { plugins: { draggable: { plugin: letDraggable }, droppable: { plugin: letDroppable } } } = dragAndDrop({
  *   draggable: { payload: item }, droppable: { onDrop: receive },
  * })
- * <><Card is={letDraggable}>材料</Card><Card is={letDroppable}>接收</Card></>
+ * <><Card use={letDraggable}>材料</Card><Card use={letDroppable}>接收</Card></>
  */
 export const dragAndDrop = createInactivePlugins({
   draggable: draggablePluginCore,

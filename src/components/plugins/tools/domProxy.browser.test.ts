@@ -32,7 +32,7 @@ test('同步读取时准备一次代理，节点接入后执行此前的命令',
     expect(isPromiseResultProxy(capability.controller.first)).toBe(true)
     const pending = capability.controller.focus()
     expect(focus).not.toHaveBeenCalled()
-    unmount = render(() => createComponent(Piv, { is: capability }), host)
+    unmount = render(() => createComponent(Piv, { use: capability }), host)
     await pending
     await pending
     expect(focus).toHaveBeenCalledOnce()
@@ -76,7 +76,7 @@ test('计算重跑后首次查询旧代理也应失效，即使原节点仍在�
   })
   const original = current()
   const dom = original.controller.dom
-  const unmount = render(() => createComponent(Piv, { is: original }), host)
+  const unmount = render(() => createComponent(Piv, { use: original }), host)
   try {
     const element = await dom
     expect(dom.isAttached(element)).toBe(true)
@@ -108,7 +108,7 @@ test('代理先交付未连接的原节点，isReady 等到节点进入指定影
     settled = true
   })
   const unmount = render(
-    () => createComponent(Piv, { is: capability }),
+    () => createComponent(Piv, { use: capability }),
     staging,
   )
   try {
@@ -139,7 +139,7 @@ for (const delivered of [false, true]) {
     const dom = capability.controller.dom
     const ready = dom.isReady()
     const unmount = delivered
-      ? render(() => createComponent(Piv, { is: capability }), host)
+      ? render(() => createComponent(Piv, { use: capability }), host)
       : undefined
     try {
       if (delivered) expect(await dom).toBe(host.firstElementChild)

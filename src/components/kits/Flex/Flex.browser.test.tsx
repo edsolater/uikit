@@ -670,7 +670,7 @@ test('声明式 Flex 转交 Piv 字段与能力，来源和控制器沿原消费
           class: 'flex-native-shadow',
           htmlProps: { 'data-shadow': '补充' },
         }}
-        is={clickable({ tabIndex: 4 })}
+        use={clickable({ tabIndex: 4 })}
         domRef={value => {
           element = value
         }}

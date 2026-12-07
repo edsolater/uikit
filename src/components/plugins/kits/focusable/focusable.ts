@@ -37,7 +37,7 @@ export interface FocusableController {
  * 命名与结果解构见 [Plugin 命名习惯](../../../../../docs/guide/Plugin命名习惯.md)。
  * @example
  * const { plugin: letFocusable, controller: { focus } } = focusable()
- * <Piv as="input" is={letFocusable} />
+ * <Piv as="input" use={letFocusable} />
  * await focus().result
  */
 export const focusable = createInactivePlugin<FocusableOptions, FocusableController>({

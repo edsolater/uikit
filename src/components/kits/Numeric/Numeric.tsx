@@ -26,7 +26,7 @@ export const Numeric = kit<NumericProps, NumericController, typeof numericPropDe
   (props, { name }) => {
     const formatted = srcFormatNumber(props.value, props.significantDigits)
     return (
-      <Text inline shadowProps={props} class={name} is={tabularNum()}>
+      <Text inline shadowProps={props} class={name} use={tabularNum()}>
         {formatted}
       </Text>
     )

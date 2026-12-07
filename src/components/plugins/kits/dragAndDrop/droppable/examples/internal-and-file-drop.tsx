@@ -46,11 +46,11 @@ export function InternalAndFileDropExample() {
 
         <div class="drag-drop-example-grid">
           <div class="drag-drop-example-stack">
-            <Piv is={draggable} class="drag-drop-example-card">
+            <Piv use={draggable} class="drag-drop-example-card">
               拖动 Widget payload
             </Piv>
             <Piv
-              is={droppable}
+              use={droppable}
               class="drag-drop-example-target"
               htmlProps={
                 val(payloadResult) ? { 'data-drop-received': 'true' } : {}
@@ -72,7 +72,7 @@ export function InternalAndFileDropExample() {
 
           <div class="drag-drop-example-stack">
             <Piv
-              is={fileDroppable}
+              use={fileDroppable}
               class="drag-drop-example-target"
               htmlProps={
                 val(fileResult) ? { 'data-drop-received': 'true' } : {}

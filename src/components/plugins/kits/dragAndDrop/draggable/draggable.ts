@@ -103,7 +103,7 @@ export function draggablePluginCore({
  * 命名与结果解构见 [Plugin 命名习惯](../../../../../../docs/guide/Plugin命名习惯.md)。
  * @example
  * const { plugin: letDraggable } = draggable({ payload: item })
- * <Card is={letDraggable}>拖动材料</Card>
+ * <Card use={letDraggable}>拖动材料</Card>
  */
 export const draggable = createInactivePlugin({
   name: 'draggable',

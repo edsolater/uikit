@@ -40,7 +40,7 @@ test('空Show不创建正文，初空显隐任务完成，恢复时同一正文�
     dispose = render(() => {
       const result = tooltip({ content: <Show when={val(visible)}><Content /></Show> })
       controller = result.controller
-      return <Piv as="button" is={result.plugin}>宿主</Piv>
+      return <Piv as="button" use={result.plugin}>宿主</Piv>
     }, host)
     const trigger = host.querySelector('button')!
     expect(host.querySelector('[role=tooltip]')).toBeNull()
@@ -69,7 +69,7 @@ test('空Show不创建正文，初空显隐任务完成，恢复时同一正文�
 
 test('空数组及非渲染值不产生提示，数字零与无文字SVG仍是有效内容', async () => {
   const content = createState<JSXElement>([undefined, null, false, true, '', [[], false]])
-  dispose = render(() => <Piv as="button" is={tooltip({ content })}>宿主</Piv>, host)
+  dispose = render(() => <Piv as="button" use={tooltip({ content })}>宿主</Piv>, host)
   const trigger = host.querySelector('button')!
   expect(host.querySelector('[role=tooltip]')).toBeNull()
   expect(trigger.hasAttribute('aria-describedby')).toBe(false)
@@ -102,7 +102,7 @@ test('非Label宿主保留id与自有描述，模板动态更新且实例互不�
         <Piv
           as="span"
           id="own-id"
-          is={letFirstTooltip}
+          use={letFirstTooltip}
           htmlProps={{
             'tabIndex': 0,
             'aria-describedby': 'existing-description',
@@ -110,7 +110,7 @@ test('非Label宿主保留id与自有描述，模板动态更新且实例互不�
         >
           任意宿主
         </Piv>
-        <Piv as="span" id="another" is={letSecondTooltip} htmlProps={{ tabIndex: 0 }}>
+        <Piv as="span" id="another" use={letSecondTooltip} htmlProps={{ tabIndex: 0 }}>
           另一个
         </Piv>
       </>
@@ -142,7 +142,7 @@ test('内容清空移除浮层并关闭状态，卸载释放附属结构和延�
     const { plugin: letTooltip, controller: tooltipController } = tooltip({ content })
     controller = tooltipController
     return (
-      <Piv as="button" is={letTooltip}>
+      <Piv as="button" use={letTooltip}>
         宿主
       </Piv>
     )
@@ -175,7 +175,7 @@ test('内容getter替换来源后继续跟随新来源并控制浮层显隐', as
   dispose = render(() => {
     const { plugin: letTooltip, controller: tooltipController } = tooltip({ get content() { return val(useSecond) ? second : first } })
     controller = tooltipController
-    return <Piv as="button" is={letTooltip}>宿主</Piv>
+    return <Piv as="button" use={letTooltip}>宿主</Piv>
   }, host)
   await userEvent.hover(host.querySelector('button')!)
   await expect.poll(controller.isOpen.accessor).toBe(true)
@@ -198,7 +198,7 @@ test('零内容在边缘翻面，程序关闭保留焦点且新显示取消旧�
     return (
       <Piv
         as="button"
-        is={letTooltip}
+        use={letTooltip}
         style={{ position: 'fixed', top: '8px', left: '200px' }}
       >
         零值说明
@@ -237,13 +237,13 @@ test('提示局部材料不改变按钮Popover，原触发与关闭仍可操作'
     } = createPopoverPlugins({})
     return (
       <>
-        <Button is={popoverTrigger} htmlProps={{ 'data-purpose': '补充' }}>
+        <Button use={popoverTrigger} htmlProps={{ 'data-purpose': '补充' }}>
           打开补充内容
         </Button>
-        <Card is={popoverBody}>
+        <Card use={popoverBody}>
           <h2>标题</h2>原浮层正文
         </Card>
-        <Piv as="button" is={tooltip({ content: '简短提示' })}>
+        <Piv as="button" use={tooltip({ content: '简短提示' })}>
           提示目标
         </Piv>
       </>
@@ -282,12 +282,12 @@ test('横向浮层在右边缘翻到左侧', async () => {
     return (
       <>
         <Button
-          is={popoverTrigger}
+          use={popoverTrigger}
           style={{ position: 'fixed', right: '8px', top: '180px' }}
         >
           边缘目标
         </Button>
-        <Card is={popoverBody}>横向补充说明</Card>
+        <Card use={popoverBody}>横向补充说明</Card>
       </>
     )
   }, host)
@@ -312,7 +312,7 @@ test('滚动时提示正文与背景随同一浮层跟随锚点', async () => {
         <div style={{ height: '600px', padding: '100px 20px' }}>
           <Piv
             as="button"
-            is={tooltip({ content: <strong>完整提示正文</strong> })}
+            use={tooltip({ content: <strong>完整提示正文</strong> })}
           >
             目标
           </Piv>
@@ -342,7 +342,7 @@ test('滚动时提示正文与背景随同一浮层跟随锚点', async () => {
 test('提示按钮不接入原生点击切换，也不把焦点移入提示正文', async () => {
   dispose = render(
     () => (
-      <Button is={tooltip({ content: <a href="#details">补充说明</a> })}>
+      <Button use={tooltip({ content: <a href="#details">补充说明</a> })}>
         查看
       </Button>
     ),
@@ -369,7 +369,7 @@ test('定位来源持续更新，完成值为空时回到 top 与 md 默认值',
   dispose = render(
     () => (
       <Button
-        is={tooltip({
+        use={tooltip({
           content: '说明',
           $anchorPosition: position,
           $anchorGap: gap,
@@ -404,7 +404,7 @@ for (const stop of ['清空内容', '取消请求'] as const) {
       const { plugin: letTooltip, controller: tooltipController } = tooltip({ content })
       controller = tooltipController
       return (
-        <Piv as="button" is={letTooltip}>
+        <Piv as="button" use={letTooltip}>
           宿主
         </Piv>
       )
@@ -447,7 +447,7 @@ test('提示的显示关闭保留 Task 等待与取消，空内容不显示', as
     const { plugin: letTooltip, controller: tooltipController } = tooltip({ content })
     controller = tooltipController
     return (
-      <Piv as="button" is={letTooltip}>
+      <Piv as="button" use={letTooltip}>
         宿主
       </Piv>
     )

@@ -27,8 +27,8 @@ function TransferExample() {
   })
   return (
     <>
-      <Card is={letDraggable}>拖动材料</Card>
-      <Card is={letDroppable}>接收材料</Card>
+      <Card use={letDraggable}>拖动材料</Card>
+      <Card use={letDroppable}>接收材料</Card>
     </>
   )
 }
@@ -42,7 +42,7 @@ function TransferExample() {
 function ControlledDraggableExample() {
   const { plugin: letDraggable, controller: { disable } } = draggable({ payload: item })
   return (
-    <Card is={letDraggable} on={{ click: () => disable() }}>
+    <Card use={letDraggable} on={{ click: () => disable() }}>
       拖动材料
     </Card>
   )

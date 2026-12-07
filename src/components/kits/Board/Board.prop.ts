@@ -83,7 +83,7 @@ export type BoardControllerRegistry = ControllerRegistry<{
   controller: {
     props: ControllerProps<Omit<
       BoardProps<PivSupportedElementTag>,
-      'as' | 'htmlProps' | 'on' | 'domRef' | 'shadowProps' | 'is' | 'ref'
+      'as' | 'htmlProps' | 'on' | 'domRef' | 'shadowProps' | 'use' | 'ref'
     >>
   }
 }>

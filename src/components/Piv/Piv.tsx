@@ -32,7 +32,7 @@ export interface PivProps<
    * 对应插件是交互能力的唯一声明入口。点击用 `clickable()`，独立焦点用 `focusable()`，拖动用 `draggable()`。
    * `as` 只选择宿主。`as="button"` 也须接入 Clickable，由它复用原生激活。这是组件实现约定。
    */
-  is?: MayArray<PluginInput>
+  use?: MayArray<PluginInput>
 }
 
 /**

@@ -71,22 +71,22 @@ export function StructurePluginsExample() {
         </div>
 
         <div class="example-stack">
-          <Piv class="structure-case" is={beforeLabel}>
+          <Piv class="structure-case" use={beforeLabel}>
             before 用于在主体前方挂辅助标记。
           </Piv>
 
-          <Piv as="button" class="structure-button" is={appendRedDot}>
+          <Piv as="button" class="structure-button" use={appendRedDot}>
             appendChild 红点
           </Piv>
 
-          <Piv class="structure-editor" is={wrapManager}>
+          <Piv class="structure-editor" use={wrapManager}>
             <Piv class="structure-editor-title">wrap 管理器</Piv>
             <Piv class="structure-editor-body">
               主体仍然是这个 Piv，外层由插件接管布局边界。
             </Piv>
           </Piv>
 
-          <Piv class="structure-case" is={selfMeasure}>
+          <Piv class="structure-case" use={selfMeasure}>
             element 参数用在插件需要读取当前 DOM 或继续组合端点 API 时。
           </Piv>
         </div>

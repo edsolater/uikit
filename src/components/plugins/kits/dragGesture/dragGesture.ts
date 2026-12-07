@@ -49,7 +49,7 @@ interface PointerGesture {
  * 命名与结果解构见 [Plugin 命名习惯](../../../../../docs/guide/Plugin命名习惯.md)。
  * @example
  * const { plugin: letDragGesture } = dragGesture({ onMove: ({ deltaX }) => preview(deltaX) })
- * <Piv is={letDragGesture}>感知拖动</Piv>
+ * <Piv use={letDragGesture}>感知拖动</Piv>
  */
 export const dragGesture = createInactivePlugin<DragGestureOptions, DragGestureController>({
   name: 'dragGesture',

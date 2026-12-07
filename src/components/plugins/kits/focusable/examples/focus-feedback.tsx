@@ -19,11 +19,11 @@ export function FocusFeedbackExample() {
         <Flex $col>
           <Heading level={2}>焦点反馈</Heading>
           <Text>按 Tab 查看导航轮廓；鼠标操作不额外画圈，文本编辑仍由浏览器判断。</Text>
-          <Piv as="button" class="focusable-example-target" is={letFocusable}
+          <Piv as="button" class="focusable-example-target" use={letFocusable}
             htmlProps={{ type: 'button' }}>默认焦点轮廓</Piv>
-          <Piv as="button" class="focusable-example-headless" is={letHeadlessFocusable}
+          <Piv as="button" class="focusable-example-headless" use={letHeadlessFocusable}
             htmlProps={{ type: 'button' }}>headless：保留紫色虚线</Piv>
-          <Flex is={letWithinFocusable} class="focusable-example-group">
+          <Flex use={letWithinFocusable} class="focusable-example-group">
             <Text>后代焦点范围</Text>
             <Piv as="button" class="focusable-example-target" htmlProps={{ type: 'button' }}>内部操作一</Piv>
             <Piv as="button" class="focusable-example-target" htmlProps={{ type: 'button' }}>内部操作二</Piv>

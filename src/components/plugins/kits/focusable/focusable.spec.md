@@ -1,10 +1,10 @@
 # Focusable Plugin
 
-`focusable` 为节点持有独立的焦点状态和真实 DOM 焦点操作，并在浏览器判定需要可见焦点时提供导航轮廓。它不添加 `tabIndex` 或点击语义。配置在组件内执行，结果交给节点的 `is`。
+`focusable` 为节点持有独立的焦点状态和真实 DOM 焦点操作，并在浏览器判定需要可见焦点时提供导航轮廓。它不添加 `tabIndex` 或点击语义。配置在组件内执行，结果交给节点的 `use`。
 
 ```tsx
 const { plugin: letFocusable, controller: { focus } } = focusable({ onBlur: () => saveDraft() })
-<Piv as="input" is={letFocusable} />
+<Piv as="input" use={letFocusable} />
 await focus().result
 ```
 
@@ -18,7 +18,7 @@ await focus().result
 
 ## 默认外观与 $headless
 
-默认轮廓由相邻 `focusable.style.ts` 定义，使用现有品牌色、边框宽度和间距材料，放在 `is` 层；组件自有外观可以通过正常层叠接管。插件不改宿主边框、背景或 box-shadow。
+默认轮廓由相邻 `focusable.style.ts` 定义，使用现有品牌色、边框宽度和间距材料，放在 `use` 层；组件自有外观可以通过正常层叠接管。插件不改宿主边框、背景或 box-shadow。
 
 导航轮廓使用 `:focus-visible`，鼠标点击非文本按钮或卡片即使获得真实焦点，也不因此画圈。`includeChildren: true` 的外观在自身匹配 `:focus-visible` 或存在匹配后代时提示，使用 `:has(:focus-visible)`，不能因任意 `:focus-within` 画圈。轮廓和外移距离使用同一条件，强制颜色模式使用系统高亮色。
 
@@ -28,7 +28,7 @@ await focus().result
 
 ```tsx
 const { plugin: letHeadlessFocusable } = focusable({ $headless: true })
-<Piv as="input" is={letHeadlessFocusable} />
+<Piv as="input" use={letHeadlessFocusable} />
 ```
 
 `$headless?: boolean` 是本 Plugin 自己的外观配置，缺省 false，在构建时固定，不接受 Source 或 State。true 时不提交自身外观标记，保留同一份状态、事件与 Task；既不设置轮廓，也不清除用户或浏览器已有的轮廓，不改变导航顺序。模块静态登记的规则不匹配该节点。旧 `headless` 字段不再支持。

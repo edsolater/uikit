@@ -541,7 +541,7 @@ function verifyProvidedInputs() {
       return {}
     },
   })()
-  Table<{ amount: number }>({ is: capability })
+  Table<{ amount: number }>({ use: capability })
   Loop({
     shadowProps: { each: [1, 2] },
     children(item) {
@@ -571,12 +571,12 @@ function verifyUnionInputs(
     )
     controller: { props: object }
   }>,
-  capability: NonNullable<KitProps['is']>,
+  capability: NonNullable<KitProps['use']>,
 ) {
   Content({ kind: 'text', entry: '说明', textOnly: true })
   Content({ kind: 'count', entry: 3, countOnly: true })
   Content({ shadowProps: { kind: 'text', entry: '说明', textOnly: true } })
-  Content({ is: capability, kind: 'text', entry: '说明' })
+  Content({ use: capability, kind: 'text', entry: '说明' })
   // @ts-expect-error 文本分支不能接收数值。
   Content({ kind: 'text', entry: 3 })
   // @ts-expect-error 文本分支不能接收计数分支的专属字段。
@@ -586,6 +586,6 @@ function verifyUnionInputs(
   // @ts-expect-error 补充来源内部也保留判别字段与值的关联。
   Content({ shadowProps: { kind: 'text', entry: 3 } })
   // @ts-expect-error 插件补充入口不能解除直接字段之间的关联。
-  Content({ is: capability, kind: 'text', entry: 3 })
+  Content({ use: capability, kind: 'text', entry: 3 })
 }
 void verifyUnionInputs

@@ -21,7 +21,7 @@ describe('clickable', () => {
   test('普通点击通知的返回值不会成为事件清理函数', () => {
     const host = document.body.appendChild(document.createElement('div'))
     const results: number[] = []
-    dispose = render(() => <Piv is={clickable({ onClick: () => results.push(1) })} />, host)
+    dispose = render(() => <Piv use={clickable({ onClick: () => results.push(1) })} />, host)
     const node = host.firstElementChild as HTMLElement
     node.click()
     node.click()
@@ -43,16 +43,16 @@ describe('clickable', () => {
       return (
         <>
           <Piv
-            is={firstResult}
+            use={firstResult}
             htmlProps={{ 'data-testid': 'first', 'role': 'button' }}
           />
           <Piv
-            is={secondResult}
+            use={secondResult}
             htmlProps={{ 'data-testid': 'second', 'role': 'button' }}
           />
-          <Piv is={clickable({ $headless })} htmlProps={{ 'data-testid': 'direct' }} />
+          <Piv use={clickable({ $headless })} htmlProps={{ 'data-testid': 'direct' }} />
           <Piv
-            is={clickable({ $headless, tabIndex: 2 })}
+            use={clickable({ $headless, tabIndex: 2 })}
             htmlProps={{ 'data-testid': 'configured' }}
           />
         </>
@@ -110,7 +110,7 @@ const child = createInactivePlugin({
 const parent = createInactivePlugin({
   name: 'parent',
   pluginCore({ addProps }) {
-    addProps({ is: child() })
+    addProps({ use: child() })
     addProps({ htmlProps: { title: '父声明' } })
     return {}
   },
@@ -121,8 +121,8 @@ test('用户声明优先于父能力，父能力优先于子能力', () => {
   dispose = render(
     () => (
       <>
-        <Card is={parent()} />
-        <Card is={parent()} htmlProps={{ title: '用户声明' }} />
+        <Card use={parent()} />
+        <Card use={parent()} htmlProps={{ title: '用户声明' }} />
       </>
     ),
     host,
@@ -145,11 +145,11 @@ test('能力结果直接使用，控制独立节点，卸载后清理声明事�
     return (
       <>
         <Card
-          is={firstCapabilityResult}
+          use={firstCapabilityResult}
           htmlProps={{ 'data-testid': 'first', 'tabIndex': 7 }}
         />
-        <Card is={secondCapabilityResult} htmlProps={{ 'data-testid': 'second' }} />
-        <Card is={clickable()} htmlProps={{ 'data-testid': 'raw' }} />
+        <Card use={secondCapabilityResult} htmlProps={{ 'data-testid': 'second' }} />
+        <Card use={clickable()} htmlProps={{ 'data-testid': 'raw' }} />
       </>
     )
   }, host)
@@ -184,7 +184,7 @@ test('条件隐藏时元素方法等待首次接入', async () => {
   dispose = render(() => {
     const { plugin: letClickable, controller: clickableController } = clickable({ onClick })
     controller = clickableController
-    return <Card if={visible} is={letClickable} />
+    return <Card if={visible} use={letClickable} />
   }, host)
   expect(controller.focus).toBeDefined()
   const pending = controller.focus()
@@ -209,7 +209,7 @@ test.each([0, 3])('恢复任务前后释放 Clickable 时，节点仍挂载也�
     capability: clickable({ onClick }),
     release,
   }))
-  dispose = render(() => <Piv as="button" is={letClickable} />, host)
+  dispose = render(() => <Piv as="button" use={letClickable} />, host)
   const idle = Promise.withResolvers<IdleRequestCallback>()
   const requestIdle = vi
     .spyOn(window, 'requestIdleCallback')

@@ -11,8 +11,8 @@ function Example() {
   const { plugin: letHoverable, controller: { hover } } = hoverable()
   return (
     <>
-      <Piv is={hoverable({ initialHovered: true })} />
-      <Piv is={letHoverable}>受控 hover</Piv>
+      <Piv use={hoverable({ initialHovered: true })} />
+      <Piv use={letHoverable}>受控 hover</Piv>
       <Button on={{ click: () => hover() }}>
         进入 hover
       </Button>
@@ -21,7 +21,7 @@ function Example() {
 }
 ```
 
-配置调用在组件内完成并立即构建状态与 Controller；`plugin` 交给 `is`，`controller` 直接使用。需要读取状态或执行操作时使用 `controller`。
+配置调用在组件内完成并立即构建状态与 Controller；`plugin` 交给 `use`，`controller` 直接使用。需要读取状态或执行操作时使用 `controller`。
 
 ## Controller
 

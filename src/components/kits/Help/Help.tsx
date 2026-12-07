@@ -35,7 +35,7 @@ export const Help = kit<HelpProps, HelpController, typeof helpPropDefinition>(
         shadowProps={props}
         as="button"
         class={name}
-        is={tooltip({ content: props.tooltip })}
+        use={tooltip({ content: props.tooltip })}
         label={label}
         htmlProps={{ type: 'button' }}
       >

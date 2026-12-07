@@ -188,7 +188,7 @@ function restoreInlineDeclarations(
  * 命名与结果解构见 [Plugin 命名习惯](../../../../../docs/guide/Plugin命名习惯.md)。
  * @example
  * const { plugin: letTopLayer, controller: { leave } } = topLayer()
- * <Piv is={letTopLayer} on={{ click: () => leave() }}>浮层内容</Piv>
+ * <Piv use={letTopLayer} on={{ click: () => leave() }}>浮层内容</Piv>
  */
 export const topLayer = createInactivePlugin({
   name: 'topLayer',

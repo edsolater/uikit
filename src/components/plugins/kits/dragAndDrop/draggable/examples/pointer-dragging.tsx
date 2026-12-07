@@ -19,7 +19,7 @@ export function PointerDraggingExample() {
         </p>
 
         <Piv
-          is={draggable({ payload: 'Weather payload' })}
+          use={draggable({ payload: 'Weather payload' })}
           class="drag-drop-example-card"
         >
           拖动 Weather

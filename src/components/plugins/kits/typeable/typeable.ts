@@ -34,7 +34,7 @@ export interface TypeableController<Element extends TypeableElement> extends Foc
  * 命名与结果解构见 [Plugin 命名习惯](../../../../../docs/guide/Plugin命名习惯.md)。
  * @example
  * const { plugin: letTypeable } = typeable({ onInput: text => save(text) })
- * <Piv as="input" is={letTypeable} />
+ * <Piv as="input" use={letTypeable} />
  */
 export function typeable<Element extends TypeableElement = HTMLInputElement>(options: TypeableOptions<Element> = {}) {
   return createInactivePlugin<TypeableOptions<Element>, TypeableController<Element>>({
@@ -51,7 +51,7 @@ export function typeable<Element extends TypeableElement = HTMLInputElement>(opt
         addProps({ htmlProps: { 'data-focusable-appearance': 'self' } })
       }
       addProps({
-        is: letFocusable,
+        use: letFocusable,
         domRef: node => {
           element.set(node as Element)
           return () => {

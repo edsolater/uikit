@@ -9,8 +9,8 @@ function Example() {
   const { plugin: letTopLayer, controller: { leave } } = topLayer()
   return (
     <>
-      <Piv is={topLayer()}>始终位于 Top Layer</Piv>
-      <Piv is={letTopLayer} on={{ click: () => leave() }}>
+      <Piv use={topLayer()}>始终位于 Top Layer</Piv>
+      <Piv use={letTopLayer} on={{ click: () => leave() }}>
         由 Controller 控制
       </Piv>
     </>
@@ -25,7 +25,7 @@ controller.leave()
 
 `createTopLayerController(element)` 是不依赖 Piv 的原子入口，供 Draggable 等能力直接控制一个已经取得的元素。领域模块静态导入 `topLayer.style`，只有调用 `enter()` 才改变目标元素。
 
-`topLayer` 是同一能力的 Piv Plugin 包装。直接安装 `<Piv is={topLayer()}>` 时，元素从挂载到清理始终位于 Top Layer；使用能力结果的 `controller` 时，可以有条件地调用 `enter()` 和 `leave()`。Plugin 在配置时创建状态与 Controller，在元素接入后建立提升事务；节点卸载后方法保留但为 no-op。Plugin 不重新实现提升，只处理元素何时可用以及组件清理。
+`topLayer` 是同一能力的 Piv Plugin 包装。直接安装 `<Piv use={topLayer()}>` 时，元素从挂载到清理始终位于 Top Layer；使用能力结果的 `controller` 时，可以有条件地调用 `enter()` 和 `leave()`。Plugin 在配置时创建状态与 Controller，在元素接入后建立提升事务；节点卸载后方法保留但为 no-op。Plugin 不重新实现提升，只处理元素何时可用以及组件清理。
 
 ## 提升事务
 
