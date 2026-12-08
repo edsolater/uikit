@@ -1,7 +1,7 @@
 /**
  * Heading的真实浏览器行为验收。
  *
- * 验证四级标题、内容定位身份及隐藏期间的最新文字恢复。
+ * 验证标题层级、内容定位身份及隐藏期间的最新文字恢复。
  *
  * 通过正式FAB确认标题不依赖Text或另一份查看状态。
  */
@@ -167,16 +167,41 @@ describe('Heading', () => {
     expect(host.querySelector('hr, .Divider')).toBeNull()
   })
 
-  test('四种标题等级共用标注规则并恢复最新内容', async () => {
-    expectTypeOf<{ children: string }>().not.toExtend<HeadingProps>()
-    expectTypeOf<{ level: 5 }>().not.toExtend<HeadingProps>()
-    expectTypeOf<{ level: 6 }>().not.toExtend<HeadingProps>()
+  test('自动层级只继承上级 Heading，由手动层级起算并止于六级', () => {
+    const host = document.body.appendChild(document.createElement('main'))
+    dispose = render(() => (
+      <Content>
+        <Heading>根标题</Heading>
+        <Heading level={4} description={
+          <Heading level="auto" description={
+            <Heading description={<Heading>仍为六级</Heading>}>六级标题</Heading>
+          }>五级标题</Heading>
+        }>四级标题</Heading>
+        <Heading level="auto">另一个根标题</Heading>
+      </Content>
+    ), host)
+
+    const headings = [...host.querySelectorAll('h1, h4, h5, h6')]
+    expect(headings.map(heading => heading.tagName)).toEqual(['H1', 'H4', 'H5', 'H6', 'H6', 'H1'])
+    expect(headings.map(heading => heading.parentElement?.getAttribute('data-level')))
+      .toEqual(['1', '4', '5', '6', '6', '1'])
+    expect(headings.map(heading => heading.textContent))
+      .toEqual(['根标题', '四级标题', '五级标题', '六级标题', '仍为六级', '另一个根标题'])
+    expect(headings.every(heading => heading.querySelector('.Heading') === null)).toBe(true)
+  })
+
+  test('六种标题等级共用标注规则并恢复最新内容', async () => {
+    expectTypeOf<{ children: string }>().toExtend<HeadingProps>()
+    expectTypeOf<{ level: 'auto' }>().toExtend<HeadingProps>()
+    expectTypeOf<{ level: 5 }>().toExtend<HeadingProps>()
+    expectTypeOf<{ level: 6 }>().toExtend<HeadingProps>()
+    expectTypeOf<{ level: 7 }>().not.toExtend<HeadingProps>()
     expectTypeOf<'as'>().not.toExtend<keyof HeadingProps>()
     expectTypeOf<'id'>().not.toExtend<keyof HeadingProps>()
     const content = createState('标题原文')
     const description = createState<string | undefined>()
     const display = createState<boolean | undefined>()
-    const levels: HeadingProps['level'][] = [1, 2, 3, 4]
+    const levels: NonNullable<HeadingProps['level']>[] = [1, 2, 3, 4, 5, 6]
     const host = document.body.appendChild(document.createElement('main'))
     dispose = render(
       () => (
@@ -194,7 +219,8 @@ describe('Heading', () => {
       host,
     )
     const headings = [...host.querySelectorAll<HTMLElement>('.Heading')]
-    expect(headings.map(element => element.tagName)).toEqual(['H1', 'H2', 'H3', 'H4'])
+    expect(headings.map(element => element.tagName)).toEqual(['H1', 'H2', 'H3', 'H4', 'H5', 'H6'])
+    expect(new Set(headings.slice(3).map(element => getComputedStyle(element).fontSize)).size).toBe(1)
     expect(host.querySelector('.Text')).toBeNull()
     expect(headings.every(element => getComputedStyle(element).visibility === 'visible')).toBe(true)
     const before = headings.map(element => element.getBoundingClientRect().toJSON())

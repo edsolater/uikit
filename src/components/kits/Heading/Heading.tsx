@@ -12,24 +12,20 @@ import {
   headingPropDefinition,
   type HeadingProps,
   type HeadingController,
+  type HeadingLevel,
   type HeadingTag,
 } from './Heading.prop'
 import { onMount, Show, untrack, val } from '@/foundation'
 import { Description } from '../Description/Description'
+import { useNestingLevel } from '../kitContext'
 
 import './Heading.style'
 
 /**
- * Heading 是界面板块的 H1 至 H4 结构与导航定位节点。
+ * Heading 是界面板块的 H1 至 H6 结构与导航定位节点。
  *
- * 四层限制用于保持结构可扫读。更细内容交给Text、列表或表格，不因字号或细节增加标题层级。
- *
- * | 层级 | 职能与例子 |
- * | --- | --- |
- * | H1 | 页面主体板块，例如“市场研究” |
- * | H2 | 主要职责或领域分区，例如“数据准备” |
- * | H3 | 可独立讨论的具体议题，例如“有效样本判定” |
- * | H4 | 最小可定位引用子主题，例如“缺失值处理” |
+ * 默认在最近的上级 Heading 层级上加一，独立使用为一级，最高六级。
+ * 显式层级同时决定当前标题和下方自动标题的起点。
  *
  * 标题和可选说明同属一个单元，单元与周边内容的距离由所在的 Content、Flex 或 Grid 决定。
  * 主标题允许组合或动态更新，最终渲染文字同步为id，说明不参与定位身份。
@@ -40,14 +36,18 @@ export const Heading = kit<HeadingProps, HeadingController, typeof headingPropDe
   {
     name: componentName,
     propDefinition: headingPropDefinition,
+    maxNestingLevel: 6,
   },
   (props, { name }) => {
+    /** 原生标签与样式共用的层级，也是下方 Heading 的自动推导基准。 */
+    const level = useNestingLevel(Heading, props.level) as HeadingLevel
+
     /** 是否声明存在条件在创建时确定。 */
     const hasCondition = untrack(() => 'if' in props)
     return (
-      <Piv class="HeadingRegion" if={hasCondition ? props.if : true} htmlProps={{ 'data-level': props.level }}>
+      <Piv class="HeadingRegion" if={hasCondition ? props.if : true} htmlProps={{ 'data-level': level }}>
         <Piv<HeadingTag>
-          as={`h${props.level}`}
+          as={`h${level}`}
           shadowProps={props}
           if={true}
           class={name}

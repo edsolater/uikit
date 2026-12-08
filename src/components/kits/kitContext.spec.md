@@ -8,6 +8,12 @@ KitContext 在组件树中建立具名祖先链，供后代读取共享数据。
 
 手工 `<KitContext>` 提供的 `payloads` 通过名称或属性查询，其具名节点和原生缺根协议见下文。
 
+## 组件的嵌套层级
+
+`useNestingLevel(Component, level)` 在该 Kit 的渲染函数中调用。`level` 可以是数字或 `auto`，省略时按 `auto` 处理。自动值从当前实例的父节点起查找最近一个同定义、已登记层级的祖先，在它的最终层级上加一。没有这样的祖先时从 1 开始。
+
+Hook 在返回数字之前把结果登记到当前 Kit 实例，后代因此读取的是解析后的层级。组件可以用 `KitOptions.maxNestingLevel` 为自己的层级设置上限。登记只随当前实例及其子树存在，查找沿用 UIKitRoot 划定的边界。
+
 ## 根与普通节点
 
 KitContextRoot 是无默认值的原生 Solid Context，直接保存 KitContextNode。UIKitRoot 在每个实例内部创建根节点，并将它作为 value 提供给后代；普通应用无需自行准备提供者。底层直接使用 KitContextRoot 时，传入的 value 本身就是根。嵌套 UIKitRoot 提供新的独立根，查询不跨越该边界。

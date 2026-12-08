@@ -229,7 +229,16 @@ export type {
   DatabaseWidth,
   DatabaseController,
 } from './kits/Database/Database.prop'
-export { KitContext, KitContextRoot, useKitContext, useController, type KitContextNode, type KitInstanceContext } from './kits/kitContext'
+export {
+  KitContext,
+  KitContextRoot,
+  useKitContext,
+  useController,
+  useNestingLevel,
+  type KitContextNode,
+  type KitInstanceContext,
+  type NestingLevel,
+} from './kits/kitContext'
 export {
   createVariantPropsParser,
   type VariantProps,

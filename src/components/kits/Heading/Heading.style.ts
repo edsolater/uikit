@@ -14,7 +14,7 @@ export const headingTextSize = token('2em', {
   state: [
     [stateCondition('&[data-level="2"]'), '1.5em'],
     [stateCondition('&[data-level="3"]'), '1.17em'],
-    [stateCondition('&[data-level="4"]'), '1em'],
+    [stateCondition('&:is([data-level="4"], [data-level="5"], [data-level="6"])'), '1em'],
   ],
 })
 

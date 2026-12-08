@@ -30,6 +30,9 @@ type KitDefinition = ComponentIdentity & {
   controllers: ReadonlyArray<unknown>
 }
 
+/** 由同定义祖先推导，或显式指定当前层级。 */
+export type NestingLevel<Explicit extends number = number> = 'auto' | Explicit
+
 /** 未指定组件定义时只知道实例提供字段访问入口，具体字段由组件定义确定。 */
 type UnspecifiedKitController = KitController<{ props: object; propDefinition: {} }>
 
@@ -43,6 +46,8 @@ export interface KitInstanceContext<Controller> {
 type KitInstanceNode = KitInstanceContext<unknown> & {
   component: ComponentIdentity
   parent: KitInstanceNode | null
+  maxNestingLevel?: number
+  nestingLevel?: number
 }
 
 /** 独立 Kit 也可建立实例链，手工共享数据仍沿自己的根查询。 */
@@ -56,10 +61,10 @@ export function provideKitInstanceContext(
   component: ComponentIdentity,
   controller: unknown,
   render: () => JSX.Element,
-  contextRoot?: true,
+  { contextRoot, maxNestingLevel }: { contextRoot?: true; maxNestingLevel?: number },
 ): JSX.Element {
   const parent = contextRoot ? null : useContext(KitInstanceScope)
-  const instance = { component, controller, parent }
+  const instance: KitInstanceNode = { component, controller, parent, maxNestingLevel }
   /**
    * 在当前应用范围内渲染实例，使子内容能够读取它的 Context。
    */
@@ -72,6 +77,28 @@ export function provideKitInstanceContext(
     value: { isRoot: true },
     get children() { return renderWithinInstance() },
   })
+}
+
+/** 在同定义的 Kit 核心中读取并登记最终层级，供后代自动推导。 */
+export function useNestingLevel(component: KitDefinition, level: NestingLevel = 'auto'): number {
+  const current = useContext(KitInstanceScope)
+  if (current?.component !== component) {
+    throw new Error('useNestingLevel 必须在传入的 Kit 组件自身的渲染中调用。')
+  }
+
+  const resolvedLevel = level === 'auto' ? nextNestingLevel(current) : level
+  current.nestingLevel = Math.min(resolvedLevel, current.maxNestingLevel ?? Infinity)
+  return current.nestingLevel
+}
+
+/** 从当前实例的父级开始，只查询已经登记的同定义祖先。 */
+function nextNestingLevel(current: KitInstanceNode): number {
+  for (let node = current.parent; node; node = node.parent) {
+    if (node.component === current.component && node.nestingLevel !== undefined) {
+      return node.nestingLevel + 1
+    }
+  }
+  return 1
 }
 
 /**

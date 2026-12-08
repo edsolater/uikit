@@ -20,7 +20,7 @@ const headingBlockMargin = token('4.5rem 2.25rem', {
   state: [
     [stateCondition('&[data-level="2"]'), '3rem 1.5rem'],
     [stateCondition('&[data-level="3"]'), '2rem 1rem'],
-    [stateCondition('&[data-level="4"]'), '1.5rem 0.75rem'],
+    [stateCondition('&:is([data-level="4"], [data-level="5"], [data-level="6"])'), '1.5rem 0.75rem'],
   ],
 })
 

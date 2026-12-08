@@ -138,6 +138,7 @@ function SaveStatusExample() {
 | `useKitContext(Component)` | 最近同定义祖先的实例上下文 | `controller` 是直接成员，未找到时返回 `undefined` |
 | `useController(Component)` | 最近同定义祖先的 Controller | 等价于 `useKitContext(Component)?.controller`，从包根导入 |
 | `useKitContext()` / `useController()` | 最近的 Kit 实例上下文或 Controller | 找不到 Kit 实例时返回 `undefined`。需要组件特有的成员或字段类型时，传入组件定义 |
+| `useNestingLevel(Component, level)` | 当前实例解析后的数字层级 | 在渲染函数中登记。省略或传 `auto` 时继承同定义祖先的层级并加一，见[组件的嵌套层级](../../src/components/kits/kitContext.spec.md#组件的嵌套层级) |
 | `domRef` | 实际 HTMLElement 或对应标签类型的节点 | 由 Piv/Dode 在节点首次创建时接入，按节点声明和作用域清理 |
 | `Component.controllers` | 当前登记的存活实例，可遍历并访问共同成员 | 创建时通过 ref 或通用函数式子内容登记。清空组件 ref 后仍在集合，卸载时退出 |
 

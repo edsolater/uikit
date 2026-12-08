@@ -282,6 +282,8 @@ export type KitOptions<
   name: string
   /** 应用根开启独立的祖先查询范围。 */
   contextRoot?: true
+  /** 当前定义使用嵌套层级时的上限。 */
+  maxNestingLevel?: number
   /**
    * Component 本身使用的职责说明 componentDescription，属于 KitOptions；具体实例的 label 属于 PivProps。
    * 交给 ComponentIdentityMarker 呈现，与实例名称独立，不参与原生无障碍命名。
@@ -380,7 +382,7 @@ export function kit<
     /** 字段查询在当前实例上下文内准备，所有交付入口共用下面的 Controller。 */
     let getControllerPropState: (key: keyof Props) => unknown
     const controller = { props: (key: keyof Props) => getControllerPropState(key) } as Controller
-    return provideKitInstanceContext(Component, controller, renderInstance, options.contextRoot)
+    return provideKitInstanceContext(Component, controller, renderInstance, options)
 
     /**
      * 准备实例输入，再依次建立组件标记、根声明并渲染核心内容。

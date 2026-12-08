@@ -8,19 +8,21 @@
 
 import { kitPropDefinition, type KitProps, type KitPropDefinition, type KitController } from '../../tools/kit'
 import type { PivProps } from '../../Piv/Piv'
+import type { NestingLevel } from '../kitContext'
 
 /** 组件统一身份，供创建声明和样式关联引用。 */
 export const componentName = 'Heading'
 
 /** 标题的语义层级。 */
-export type HeadingLevel = 1 | 2 | 3 | 4
+export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6
 
 /** 标题的原生根标签。 */
 export type HeadingTag = `h${HeadingLevel}`
 
 /** Heading 的公共输入与自有信息；引用接收器由 Kit 统一提供。 */
 export type HeadingProps = Omit<KitProps<{ controller: HeadingController; domTag: HeadingTag }>, 'as' | 'id'> & {
-  level: HeadingLevel
+  /** 自动层级继承最近的上级 Heading，数字指定本实例的层级。 */
+  level?: NestingLevel<HeadingLevel>
   /** 附属于本板块标题的补充说明。 */
   description?: PivProps['children']
 }
