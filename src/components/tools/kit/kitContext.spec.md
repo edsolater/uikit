@@ -47,7 +47,7 @@ useKitContext 从当前可见节点向上查询，返回第一个匹配节点的
 
 ## 父组件提供能力，子组件使用能力
 
-以下 Card 和 Title 是演示组件。Card 将修改标题的能力放入 payloads，Title 按名称找到它，用 Effect 同步标题来源，结束本轮动作时清空标题。数据变化来自显式调用 setTitle；读取上下文本身不会登记 Title，也不会让 Card 自动获知子组件是否存在。
+以下 Card 和 CardHeading 是演示组件。Card 将修改标题的能力放入 payloads，CardHeading 按名称找到它，用 Effect 同步标题来源，结束本轮动作时清空标题。数据变化来自显式调用 setTitle；读取上下文本身不会登记 CardHeading，也不会让 Card 自动获知子组件是否存在。
 
 ```tsx
 import {
@@ -70,7 +70,7 @@ function App() {
   return (
     <UIKitRoot>
       <Card>
-        <Title text={text} />
+        <CardHeading text={text} />
       </Card>
     </UIKitRoot>
   )
@@ -93,7 +93,7 @@ function Card(props: { children?: any }) {
   )
 }
 
-function Title(props: { text: State<string> }) {
+function CardHeading(props: { text: State<string> }) {
   const card = useKitContext<CardPayloads>({ target: 'Card' })
   createEffect(props.text, text => {
     card?.setTitle(text.trim())
@@ -105,7 +105,7 @@ function Title(props: { text: State<string> }) {
 }
 ```
 
-Effect 直接订阅 text 这一来源，在动作阶段调用父级能力；每轮新动作执行前清理上一轮；Title 卸载时执行本轮清理。
+Effect 直接订阅 text 这一来源，在动作阶段调用父级能力；每轮新动作执行前清理上一轮；CardHeading 卸载时执行本轮清理。
 
 组件与能力的关系决定查询方式。已知要操作某个具名提供者时按 `target` 查找。只要求某种共享能力时按 `payloadKey` 查找。
 

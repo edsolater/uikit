@@ -8,7 +8,7 @@ Content 在一个普通文档流里组织标题、文字、图片和组件，并
 
 ```tsx
 <Content>
-  <Title>本周研究结果</Title>
+  <Heading>本周研究结果</Heading>
   <Text>已整理通过复核的样本。</Text>
 </Content>
 ```

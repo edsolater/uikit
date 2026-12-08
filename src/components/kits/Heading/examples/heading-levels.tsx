@@ -5,7 +5,7 @@
  *
  * 让使用者按内容结构选择标题，而非把字号当作层级。
  */
-import { Heading, Section, Text, Title } from '../../..'
+import { Heading, Section, Text } from '../../..'
 
 /**
  * 呈现指南、章节和小节的标题关系。
@@ -16,7 +16,7 @@ export function HeadingLevelsExample() {
       <Heading level={1} description="了解如何按内容组织标题。">
         使用指南
       </Heading>
-      <Title description="这段说明补充的是正文标题。">先找内容块的主题</Title>
+      <Text strong>先找内容块的主题</Text>
       <Text>H1 是整篇页面或文档的主题总入口。</Text>
       <Section label="标题结构">
         <Heading level={2}>标题结构</Heading>

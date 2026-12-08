@@ -16,6 +16,9 @@ import {
   ComponentIdentityMarkerStructureViewTrigger,
   type HeadingProps,
   type HeadingController,
+  Title,
+  type TitleProps,
+  type TitleController,
 } from '@/components'
 import { componentBoundaries } from '../../tools/kit'
 import { HeadingLevelsExample } from './examples/heading-levels'
@@ -267,4 +270,10 @@ describe('Heading', () => {
     expect(headings.map(element => element.getBoundingClientRect().toJSON())).toEqual(updated)
     expect(headings.every(element => element.textContent === '更新后的标题')).toBe(true)
   })
+})
+
+test('弃用的 Title 是 Heading 同一个公开定义', () => {
+  expect(Title).toBe(Heading)
+  expectTypeOf<TitleProps>().toEqualTypeOf<HeadingProps>()
+  expectTypeOf<TitleController>().toEqualTypeOf<HeadingController>()
 })

@@ -1,5 +1,5 @@
 /** 在文字旁比较三种图形，并展示设置图标的两种画法。 */
-import { Flex, Icon, Text, Title, kit, kitPropDefinition, type KitProps, navigationLink, settings, soundWave } from '@/components'
+import { Flex, Icon, Text, Heading, kit, kitPropDefinition, type KitProps, navigationLink, settings, soundWave } from '@/components'
 
 export const IconVariantsExample = kit<KitProps, { props: object }, typeof kitPropDefinition>(
   {
@@ -9,7 +9,7 @@ export const IconVariantsExample = kit<KitProps, { props: object }, typeof kitPr
   },
   () => (
     <Flex $col>
-      <Title><Icon shape={settings} /> 项目设置</Title>
+      <Heading><Icon shape={settings} /> 项目设置</Heading>
       <Flex $gap="compact">
         <Icon shape={navigationLink} />
         <Text>打开项目</Text>

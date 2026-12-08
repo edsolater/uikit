@@ -1,6 +1,6 @@
 /** 检查单路径 SVG 绘制、响应式图形及其真实组件边界。 */
 import { expect, test } from 'vitest'
-import { Flex, Grid, Icon, Text, Title, UIKitRoot, settings, type IconShape } from '@/components'
+import { Flex, Grid, Icon, Text, Heading, UIKitRoot, settings, type IconShape } from '@/components'
 import { componentBoundaries } from '@/components/tools/kit'
 import { createState, flush, render } from '@/foundation'
 import { cssRoot } from '@/style-system'
@@ -108,17 +108,14 @@ test('Icon 继承标题的行内排版，在 Flex 和 Grid 中回到块级', () 
     () => (
       <UIKitRoot>
         <Icon shape={settings} />
-        <Title>
-          <Icon shape={settings} />
-          项目设置
-          {[Flex, Grid].map(Layout => (
-            <Layout>
-              {/* 绕开 flex/grid 对直接子项的块级化，检查变量实际控制的 display。 */}
-              <div><Icon shape={settings} /></div>
-              <Title><Icon shape={settings} />高级设置</Title>
-            </Layout>
-          ))}
-        </Title>
+        <Heading><Icon shape={settings} />项目设置</Heading>
+        {[Flex, Grid].map(Layout => (
+          <Layout>
+            {/* 普通图标在布局环境中保持块级，标题内的图标重新参与行内排版。 */}
+            <div><Icon shape={settings} /></div>
+            <Heading><Icon shape={settings} />高级设置</Heading>
+          </Layout>
+        ))}
       </UIKitRoot>
     ),
     host,
@@ -133,7 +130,7 @@ test('Icon 继承标题的行内排版，在 Flex 和 Grid 中回到块级', () 
       '', 'inline-block', 'block', 'inline-block', 'block', 'inline-block',
     ])
     expect(icons.every(icon => getComputedStyle(icon.firstElementChild!).display === 'block')).toBe(true)
-    const title = host.querySelector('.Title')!
+    const title = host.querySelector('.Heading')!
     expect(getComputedStyle(title).getPropertyValue('--special-variable')).toBe('inline-block')
   } finally {
     dispose()

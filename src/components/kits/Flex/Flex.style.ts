@@ -97,7 +97,7 @@ export const flexHeight = token('auto', { name: 'flex-height' })
 export const flexOverflowY = token('visible', { name: 'flex-overflow-y' })
 
 rules(`.${componentName}`, {
-  // 黑魔法：Flex 建立自己的排版领域，覆盖从 Title 继承的值，供后代读取块级值。
+  // 黑魔法：Flex 建立自己的排版领域，覆盖从 Heading 继承的值，供后代读取块级值。
   '--special-variable': 'block',
   'display': 'flex',
   'flex-direction': direction,

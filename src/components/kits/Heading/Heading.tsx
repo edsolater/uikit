@@ -79,3 +79,6 @@ export const Heading = kit<HeadingProps, HeadingController, typeof headingPropDe
     )
   },
 )
+
+/** @deprecated 使用 Heading。 */
+export const Title = Heading

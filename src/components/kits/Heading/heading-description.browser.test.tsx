@@ -12,16 +12,13 @@ import type { PivProps } from '../../Piv/Piv'
 import type { JSXable } from '../../tools/toJSX'
 import { Heading } from './Heading'
 import type { HeadingProps } from './Heading.prop'
-import { Title } from '../Title/Title'
-import type { TitleProps } from '../Title/Title.prop'
 import { Text } from '../Text/Text'
 import { Content } from '../Content/Content'
 import { Flex } from '../Flex/Flex'
 import '@/css/uikit-root.css'
 
-test('板块与正文标题各自拥有说明，更新不改变主标题身份', async () => {
+test('相邻 Heading 各自拥有说明，更新不改变标题身份', async () => {
   expectTypeOf<HeadingProps['description']>().toEqualTypeOf<PivProps['children']>()
-  expectTypeOf<TitleProps['description']>().toEqualTypeOf<PivProps['children']>()
   /** 挂载内容。 */
   const host = document.body.appendChild(document.createElement('main'))
   /** 挂载 UIKit 样式。 */
@@ -43,10 +40,10 @@ test('板块与正文标题各自拥有说明，更新不改变主标题身份',
         <Heading level={2} description={headingDescription}>
           {title}
         </Heading>
-        <Title description={titleDescription}>
+        <Heading description={titleDescription}>
           <img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///ywAAAAAAQABAAACAUwAOw==" alt="图示" />
-          <Text>{titleContentText}</Text>
-        </Title>
+          <Text inline>{titleContentText}</Text>
+        </Heading>
         <p>正文与页脚不属于说明</p>
       </>
     ),
@@ -56,7 +53,7 @@ test('板块与正文标题各自拥有说明，更新不改变主标题身份',
     /** 板块标题真实节点。 */
     const heading = host.querySelector('h2')!
     /** 正文标题真实内容节点。 */
-    const titleContent = host.querySelector('.Title-content')!
+    const titleContent = host.querySelector('h1')!
     expect(host.querySelectorAll('.Description')).toHaveLength(1)
     expect(heading.id).toBe('板块标题')
     expect(titleContent.querySelector('img')?.alt).toBe('图示')
@@ -67,7 +64,7 @@ test('板块与正文标题各自拥有说明，更新不改变主标题身份',
     flush()
     await expect.poll(() => heading.id).toBe('更新标题')
     expect(host.querySelector('h2')).toBe(heading)
-    expect(host.querySelector('.Title-content')).toBe(titleContent)
+    expect(host.querySelector('h1')).toBe(titleContent)
     expect(titleContent.textContent).toBe('更新正文标题')
     expect(heading.textContent).toBe('更新标题')
     expect(heading.parentElement!.querySelector('.Description')?.textContent).toBe('板块说明')
@@ -82,7 +79,7 @@ test('板块与正文标题各自拥有说明，更新不改变主标题身份',
     expect(heading.nextElementSibling?.textContent).toBe('9007199254740993')
     expect(titleContent.nextElementSibling?.textContent).toBe('Symbol(附加说明)')
     expect(heading.id).toBe('更新标题')
-    expect(host.querySelector('.Title-content')).toBe(titleContent)
+    expect(host.querySelector('h1')).toBe(titleContent)
     headingDescription.set(<strong>组合说明</strong>)
     flush()
     expect(heading.parentElement!.querySelector('.Description strong')?.textContent).toBe('组合说明')
@@ -272,7 +269,7 @@ test('普通区域与顺序布局按各自边界保留组后留白', () => {
             标题
           </Heading>
           <p>顺序正文</p>
-          <Title description="内容说明">正文标题</Title>
+          <Heading description="内容说明">正文标题</Heading>
           <p>标题后的正文</p>
         </Flex>
       </>
@@ -301,9 +298,9 @@ test('普通区域与顺序布局按各自边界保留组后留白', () => {
     const flexDetail = flex.querySelector<HTMLElement>('.HeadingRegion .Description')!
     const flexBody = flex.querySelector<HTMLElement>(':scope > p')!
     expect(flexBody.getBoundingClientRect().top - flexDetail.getBoundingClientRect().bottom).toBeCloseTo(0, 1)
-    /** Title 没有额外组后留白，说明仍与主内容保持间距。 */
-    const title = flex.querySelector<HTMLElement>('.Title')!
-    const titleContent = title.querySelector<HTMLElement>('.Title-content')!
+    /** 第二个 Heading 也遵循 Flex 的组后间距。 */
+    const title = flex.querySelectorAll<HTMLElement>('.HeadingRegion')[1]!
+    const titleContent = title.querySelector<HTMLElement>('.Heading')!
     const titleDetail = title.querySelector<HTMLElement>('.Description')!
     expect(getComputedStyle(title).getPropertyValue('margin-trim')).toBe('block')
     expect(titleDetail.getBoundingClientRect().top - titleContent.getBoundingClientRect().bottom).toBeCloseTo(4, 1)

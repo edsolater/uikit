@@ -144,16 +144,16 @@ export { Label } from './kits/Label/Label'
 export type { LabelProps, LabelController } from './kits/Label/Label.prop'
 export { Help } from './kits/Help/Help'
 export type { HelpProps, HelpController } from './kits/Help/Help.prop'
-export { Heading } from './kits/Heading/Heading'
+export { Heading, Title } from './kits/Heading/Heading'
 export { Divider } from './kits/Divider/Divider'
 export type { DividerProps, DividerController } from './kits/Divider/Divider.prop'
-export { Title } from './kits/Title/Title'
-export type { TitleProps, TitleController } from './kits/Title/Title.prop'
 export { Description } from './kits/Description/Description'
 export type { DescriptionProps, DescriptionController } from './kits/Description/Description.prop'
 export type {
   HeadingProps,
   HeadingController,
+  TitleProps,
+  TitleController,
 } from './kits/Heading/Heading.prop'
 export {
   createPopoverPlugins,

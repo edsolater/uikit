@@ -50,3 +50,9 @@ export interface HeadingController extends KitController<{
   props: HeadingProps
   propDefinition: HeadingPropDefinition
 }> {}
+
+/** @deprecated 使用 HeadingProps。 */
+export type TitleProps = HeadingProps
+
+/** @deprecated 使用 HeadingController。 */
+export type TitleController = HeadingController

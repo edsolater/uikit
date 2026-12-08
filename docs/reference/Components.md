@@ -14,7 +14,7 @@
 | 为主体提供可独立查阅的辅助信息 | `Panel` 提供原生 `aside` 语义，摆放位置由外层布局决定 | [Panel 规格](../../src/components/kits/Panel/SPEC.md)、[研究结果示例](../../src/components/kits/Section/examples/research-result.tsx) |
 | 一维排列或二维网格 | `Flex` 用 `$row`／`$col` 选择方向，`Grid` 用 `$columns` 定义列结构。两者直接管理子项外边距和间隙。优先使用默认间距，Flex 的紧密内容可用 `$gap="compact"`，`auto` 恢复默认，具体 CSS 值仅作逃生舱。两者均提供间隙线配置 | [方向切换](../../src/components/kits/Flex/examples/direction-switching.tsx)、[等宽与自适应分栏](../../src/components/kits/Grid/examples/column-layout.tsx) |
 | 为一个信息体提供视觉承载 | `Card` 承载一个信息体，`Board` 是承载底层 | [组件嵌套](../guide/组件嵌套.md)、[卡片外观与大小](../../src/components/kits/Card/examples/appearance-and-size.tsx) |
-| 标题、说明与文字 | 一个内容块最多拥有一个 `Heading`，独立子块有自己的标题归属。`Title` 提取正文标题。两者都可传 `description` 取得所属 `Description`。`Text` 默认段落，`inline` 用于真实行内语义或正常行内格式，排版容器同行无需额外指定；`strong` 表达原生重要性。辅助提示使用 `tone="hint"` | [标题与说明](../../src/components/kits/Heading/examples/heading-levels.tsx)、[文字来源](../../src/components/kits/Text/examples/text-sources.tsx) |
+| 标题、说明与文字 | 一个内容块最多拥有一个 `Heading`，独立子块有自己的标题归属。`Heading` 可传 `description` 取得所属 `Description`。旧的 `Title` 导出已弃用，是同一个组件。`Text` 默认段落，`inline` 用于真实行内语义或正常行内格式，排版容器同行无需额外指定；`strong` 表达原生重要性。辅助提示使用 `tone="hint"` | [标题与说明](../../src/components/kits/Heading/examples/heading-levels.tsx)、[文字来源](../../src/components/kits/Text/examples/text-sources.tsx) |
 | 同一正文中的显式断点 | `Divider` 标记确需表达的内容断点 | [场景转场](../../src/components/kits/Divider/examples/scene-transition.tsx) |
 | 按需展开阅读 | `Details` 提供原生展开语义 | [展开正文](../../src/components/kits/Details/examples/disclosure.tsx) |
 | Markdown 内容 | `Markdown` 渲染受支持的语法，可通过 `renderers` 变更指定节点的呈现 | [基础与自定义渲染](../../src/components/kits/Markdown/examples/basic-usage.tsx) |

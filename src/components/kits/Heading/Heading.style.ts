@@ -26,6 +26,8 @@ rules('.HeadingRegion', {
 rules(`.${componentName}`, [
   shrinkableText,
   {
+    // 特殊 Variable：向标题里的图标提供行内排版上下文。
+    '--special-variable': 'inline-block',
     'font-size': 'inherit',
     'line-height': 'normal',
     'visibility': token('inherit', {

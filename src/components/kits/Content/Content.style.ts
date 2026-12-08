@@ -1,7 +1,7 @@
 /**
  * 内容容器收齐四周边缘，保留相邻内容之间的阅读留白。
  */
-import { baseSpace, rules, stateCondition, token } from '@/style-system'
+import { rules, stateCondition, token } from '@/style-system'
 import { componentName } from './Content.prop'
 
 const content = `.${componentName}`
@@ -25,4 +25,3 @@ const headingBlockMargin = token('4.5rem 2.25rem', {
 })
 
 rules(`${content} > .HeadingRegion`, { 'margin-block': headingBlockMargin })
-rules(`${content} > .Title + :is(.Text, p)`, { 'margin-block-start': baseSpace })

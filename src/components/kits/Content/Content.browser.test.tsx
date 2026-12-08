@@ -2,7 +2,7 @@ import { expect, test } from 'vitest'
 import { createState, flush, render } from '@/foundation'
 import { cssRoot } from '@/style-system'
 import { Text } from '../Text/Text'
-import { Title } from '../Title/Title'
+import { Heading } from '../Heading/Heading'
 import { Content } from './Content'
 import '@/css/uikit-root.css'
 
@@ -65,7 +65,7 @@ test('内容只在相邻标题与正文之间产生留白', () => {
   const dispose = render(
     () => (
       <Content as="section">
-        <Title if={visible}>标题</Title>
+        <Heading if={visible}>标题</Heading>
         <Text>正文</Text>
       </Content>
     ),
@@ -74,12 +74,12 @@ test('内容只在相邻标题与正文之间产生留白', () => {
 
   try {
     const content = host.querySelector('section.Content')!
-    const title = content.querySelector('.Title')!
+    const title = content.querySelector('.HeadingRegion')!
     const text = content.querySelector('.Text')!
-    expect(text.getBoundingClientRect().top - title.getBoundingClientRect().bottom).toBeCloseTo(8, 1)
+    expect(text.getBoundingClientRect().top - title.getBoundingClientRect().bottom).toBeCloseTo(parseFloat(getComputedStyle(title).marginBlockEnd), 1)
     visible.set(false)
     flush()
-    expect(content.querySelector('.Title')).toBeNull()
+    expect(content.querySelector('.HeadingRegion')).toBeNull()
     expect(text.getBoundingClientRect().top).toBeCloseTo(content.getBoundingClientRect().top, 1)
   } finally {
     dispose()

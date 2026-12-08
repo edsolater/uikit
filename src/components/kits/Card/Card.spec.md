@@ -33,7 +33,7 @@ Card = 一个独立信息单元 + variant + size
 
 - 只需要无视觉身份的 DOM 分组时，使用 `Piv` 或原生元素。
 - 只需把共同描述同一主体的内容排在一起时，使用 [Group](../Group/SPEC.md)。需要让主体本身以独立对象出现时，再选择 `Card`。
-- 页头的连接状态或登录提示属于附近内容的补充说明，使用 `Text tone="hint"`，或由相应的 `Heading`、`Title` 通过 `description` 承载。
+- 页头的连接状态或登录提示属于附近内容的补充说明，使用 `Text tone="hint"`，或由相应的 `Heading` 通过 `description` 承载。
 - 页面主区域、侧边栏、详情 Pane 或普通 Section 应按真实区域角色定义，不能因为它有背景就改叫 Card。
 - Popover、Dialog 和 Menu 拥有自己的交互与层级协议，不使用 Card 代替。
 - Card 不负责 Drag、Top Layer 提升、页面宽高、外部定位或周围布局。
