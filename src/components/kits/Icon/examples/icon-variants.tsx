@@ -1,8 +1,13 @@
 /** 在文字旁比较三种图形，并展示设置图标的两种画法。 */
-import { Flex, Icon, Text, Title, navigationLink, settings, soundWave } from '@/components'
+import { Flex, Icon, Text, Title, kit, kitPropDefinition, type KitProps, navigationLink, settings, soundWave } from '@/components'
 
-export function IconVariantsExample() {
-  return (
+export const IconVariantsExample = kit<KitProps, { props: object }, typeof kitPropDefinition>(
+  {
+    name: 'IconVariantsExample',
+    componentDescription: '比较图标形状及填充',
+    propDefinition: kitPropDefinition,
+  },
+  () => (
     <Flex $col>
       <Title><Icon shape={settings} /> 项目设置</Title>
       <Flex $gap="compact">
@@ -22,5 +27,5 @@ export function IconVariantsExample() {
         <Text>音频</Text>
       </Flex>
     </Flex>
-  )
-}
+  ),
+)

@@ -1,5 +1,5 @@
 /** 状态灯在可见说明旁显示一个可随状态变化的圆点。 */
-import { createMemo, val } from '@/foundation'
+import { state, val } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import { kit } from '../../tools/kit'
 import {
@@ -14,15 +14,20 @@ import './StatusLight.style'
 export const StatusLight = kit<StatusLightProps, StatusLightController, typeof statusLightPropDefinition>(
   { name: componentName, componentDescription: '提示相邻状态', propDefinition: statusLightPropDefinition },
   (props, { name }) => {
-    const appearance = createMemo(() => {
+    /** 按状态选择颜色，并生成控制默认亮色与光晕的标记。 */
+    const appearance = state(() => {
       const status = val(props.status)
       const colors = val(props.statusColor)
       const key = String(status)
       const mapped = colors && Object.hasOwn(colors, key) ? colors[key] : undefined
+      /** 默认配色以布尔 true 为点亮状态。 */
+      const on = status === true
+      /** 没有自定义外观时，随布尔点亮状态显示光晕。 */
+      const glow = mapped === undefined ? on : typeof mapped !== 'string' && mapped.glow === true
       return {
-        on: status === true,
         color: typeof mapped === 'string' ? mapped : mapped?.color,
-        glow: mapped === undefined ? status === true : typeof mapped !== 'string' && mapped.glow === true,
+        onAttribute: on ? '' : undefined,
+        glowAttribute: glow ? '' : undefined,
       }
     })
 
@@ -33,10 +38,10 @@ export const StatusLight = kit<StatusLightProps, StatusLightController, typeof s
         class={name}
         htmlProps={{
           'aria-hidden': 'true',
-          'data-on': appearance().on ? '' : undefined,
-          'data-glow': appearance().glow ? '' : undefined,
+          'data-on': appearance.onAttribute,
+          'data-glow': appearance.glowAttribute,
         }}
-        style={{ color: appearance().color }}
+        style={{ color: appearance.color }}
       />
     )
   },

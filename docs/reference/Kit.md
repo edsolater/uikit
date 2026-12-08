@@ -4,6 +4,8 @@
 
 UIKit 组件、项目本地组件和业务组合均通过此入口定义。`ComponentIdentityMarker` 仅由 `kit()` 内部使用，组件作者和使用方不得直接导入、调用或手工包裹。需要组件身份时使用 `kit()`，不另建标记包装。App 仍可通过公开的 `ComponentIdentityMarkerStructureViewTrigger` 开关结构查看。
 
+包根暂时保留旧的 Marker 导出，供尚未迁移的项目继续运行。新代码统一通过 `kit()` 建立身份。
+
 以下入口从包根 `@edsolater/uikit` 导入。组合现有组件时，按 [组件嵌套](../guide/组件嵌套.md) 选择内容和承载关系。
 
 设计组件默认、语义输入和样式入口前，先读 [Kit 公约](../guide/Kit公约.md)：调用方组织信息，组件承担呈现。常用字段的含义与边界见[共同词汇](../guide/Kit公约.md#常用-props-的共同词汇)，本页继续说明定义机制。

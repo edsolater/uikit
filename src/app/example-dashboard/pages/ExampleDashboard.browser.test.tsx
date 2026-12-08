@@ -48,6 +48,11 @@ describe('ExampleDashboard', () => {
       range.setEndBefore(boundary.end)
       expect(range.cloneContents().querySelectorAll('.UIKitRoot')).toHaveLength(1)
     }
+    const dashboard = [...componentBoundaries].find(boundary =>
+      boundary.componentName === 'ExampleDashboard' && root.contains(boundary.start),
+    )
+    expect(dashboard?.start.nextSibling).toBe(root.querySelector('.example-shell'))
+    expect(dashboard?.end.previousSibling).toBe(root.querySelector('.example-shell'))
   })
 
   test('主页的列数与类别颜色由系统样式和实例数据共同决定', async () => {

@@ -34,7 +34,7 @@ Dode 从中读取 as、if 和 DOM 字段。创建前直接展开 Plugin 的补�
 as、if 选择最高优先级存在该属性的来源，保留显式 undefined；as 未取得标签时仍由元素创建入口缺省为 div，不回退到低优先级标签声明。
 label 沿公共来源规则合并，接受 `MayArraySource<string | undefined>`，整体和列表项均可为 Source。非空名称以空格连接，undefined 项不产生文字；显式空字符串仍是已声明的空名称。Piv 和 Marker 共同复用名称解释入口，来源更新继续驱动原生名称与结构显示。
 
-定义职责 `componentDescription` 属于 KitOptions 或手写 ComponentIdentityMarker，不属于 PivProps，也不参与原生名称合并。结构查看优先标注非空 label，其次 componentDescription，都没有内容时默认不画自身框或标注，不用组件名补位，也不阻止有说明的后代。Marker 的显式 descriptionDisplay 优先：false 隐藏自身与后代范围，true 允许空框。Piv 始终只根据 label 设置低优先级 aria-label；清空 label 时移除该来源的原生名称，不用定义职责回填。
+组件通过 KitOptions 声明定义职责 `componentDescription`，由 Kit 交给内部 Marker。结构查看优先标注非空 label，其次 componentDescription，都没有内容时默认不画自身框或标注，不用组件名补位，也不阻止有说明的后代。Marker 的显式 descriptionDisplay 优先：false 隐藏自身与后代范围，true 允许空框。Piv 始终只根据 label 设置低优先级 aria-label；清空 label 时移除该来源的原生名称，不用定义职责回填。
 
 `ShadowProps` 表达 Piv 的补充声明，包含 as、if、domRef、use 及既有其他补充属性；children 仍由直接 Props 提供。公共声明入口以当前组件 Props 为参数，不再限于 Piv。
 `addProps` 提交目标组件的补充声明；Plugin 不接收元素。上层 Kit 已接入的 Plugin 不由 Piv 重复展开，其尚未消费的字段继续交接。

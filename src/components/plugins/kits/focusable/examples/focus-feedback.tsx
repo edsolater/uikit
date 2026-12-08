@@ -1,7 +1,7 @@
 /** 默认焦点、宿主自绘与后代焦点使用同一插件能力。 */
 import { focusable } from '../focusable'
 import { Piv } from '../../../../Piv/Piv'
-import { ComponentIdentityMarker } from '../../../../tools/ComponentIdentityMarker/ComponentIdentityMarker'
+import { kit, kitPropDefinition, type KitProps } from '../../../../tools/kit'
 import { Card } from '../../../../kits/Card/Card'
 import { Flex } from '../../../../kits/Flex/Flex'
 import { Heading } from '../../../../kits/Heading/Heading'
@@ -9,12 +9,17 @@ import { Text } from '../../../../kits/Text/Text'
 import './focus-feedback.style'
 
 /** 用真实按钮演示 Tab 和原生焦点，headless 保留示例自己声明的轮廓。 */
-export function FocusFeedbackExample() {
-  const { plugin: letFocusable } = focusable()
-  const { plugin: letHeadlessFocusable } = focusable({ $headless: true })
-  const { plugin: letWithinFocusable } = focusable({ includeChildren: true })
-  return (
-    <ComponentIdentityMarker componentName="FocusFeedbackExample" componentDescription="比较焦点外观与范围">
+export const FocusFeedbackExample = kit<KitProps, { props: object }, typeof kitPropDefinition>(
+  {
+    name: 'FocusFeedbackExample',
+    componentDescription: '比较焦点外观与范围',
+    propDefinition: kitPropDefinition,
+  },
+  () => {
+    const { plugin: letFocusable } = focusable()
+    const { plugin: letHeadlessFocusable } = focusable({ $headless: true })
+    const { plugin: letWithinFocusable } = focusable({ includeChildren: true })
+    return (
       <Card class="example-card">
         <Flex $col>
           <Heading level={2}>焦点反馈</Heading>
@@ -30,6 +35,6 @@ export function FocusFeedbackExample() {
           </Flex>
         </Flex>
       </Card>
-    </ComponentIdentityMarker>
-  )
-}
+    )
+  },
+)

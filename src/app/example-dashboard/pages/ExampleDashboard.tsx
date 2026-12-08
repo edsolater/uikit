@@ -37,7 +37,7 @@ import { BoundaryRegistrationExample } from '@/components/tools/ComponentIdentit
 import { StructureViewExample } from '@/components/tools/ComponentIdentityMarker/examples/structure-view'
 import { AsyncStateExample } from '@/foundation/createState/AsyncState.example'
 import { AppearanceAndStateExample } from '@/components/kits/Button/examples/appearance-and-state'
-import { Card, Flex } from '@/components'
+import { Card, Flex, Piv, kit, kitPropDefinition, type KitProps } from '@/components'
 import { AppearanceAndSizeExample } from '@/components/kits/Card/examples/appearance-and-size'
 import { ContentBoundaryExample } from '@/components/kits/Content/examples/content-boundary'
 import { ArticleReadingExample } from '@/components/kits/Article/examples/article-reading'
@@ -448,9 +448,9 @@ export const exampleEntries: ExampleEntry[] = [
   {
     id: 'component-identity-marker',
     level: 0.5,
-    title: 'ComponentIdentityMarker',
+    title: 'Kit 组件身份边界',
     category: exampleCategories.component,
-    summary: '透明组件边界与用途说明。',
+    summary: '通过 Kit 登记透明组件边界与用途说明。',
     thumbnail: new URL(
       '../thumbnails/component-identity-marker.webp',
       import.meta.url,
@@ -471,51 +471,60 @@ export const exampleEntries: ExampleEntry[] = [
   },
 ]
 
-export default function ExampleDashboard() {
-  const pathname = createState(window.location.pathname)
-  /** 页面语义与展示内容共用当前 URL 选中的示例。 */
-  const exampleId = source(pathname, readExampleId)
+const ExampleDashboard = kit<KitProps, { props: object }, typeof kitPropDefinition>(
+  {
+    name: 'ExampleDashboard',
+    componentDescription: '浏览组件示例和运行结果',
+    propDefinition: kitPropDefinition,
+  },
+  () => {
+    const pathname = createState(window.location.pathname)
+    /** 页面语义与展示内容共用当前 URL 选中的示例。 */
+    const exampleId = source(pathname, readExampleId)
 
-  const syncLocation = () => pathname.set(window.location.pathname)
+    const syncLocation = () => pathname.set(window.location.pathname)
 
-  onMount(() => window.addEventListener('popstate', syncLocation))
-  onCleanup(() => window.removeEventListener('popstate', syncLocation))
+    onMount(() => window.addEventListener('popstate', syncLocation))
+    onCleanup(() => window.removeEventListener('popstate', syncLocation))
 
-  const navigate = (event: MouseEvent) => {
-    if (
-      event.button !== 0 ||
-      event.metaKey ||
-      event.ctrlKey ||
-      event.shiftKey ||
-      event.altKey
+    const navigate = (event: MouseEvent) => {
+      if (
+        event.button !== 0 ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey
+      )
+        return
+
+      event.preventDefault()
+      const nextPath = (event.currentTarget as HTMLAnchorElement).pathname
+      window.history.pushState(null, '', nextPath)
+      pathname.set(nextPath)
+      window.scrollTo({ top: 0 })
+    }
+
+    return (
+      <Piv
+        class="example-shell"
+        htmlProps={{ role: val(exampleId) === 'page' ? undefined : 'main' }}
+      >
+        <Show keyed when={exampleId} fallback={<ExampleHome onNavigate={navigate} />}>
+          {id => {
+            const example = exampleEntries.find(entry => entry.id === id)
+            return example ? (
+              <ExampleDetail entry={example} onNavigate={navigate} />
+            ) : (
+              <ExampleMissing id={id} onNavigate={navigate} />
+            )
+          }}
+        </Show>
+      </Piv>
     )
-      return
+  },
+)
 
-    event.preventDefault()
-    const nextPath = (event.currentTarget as HTMLAnchorElement).pathname
-    window.history.pushState(null, '', nextPath)
-    pathname.set(nextPath)
-    window.scrollTo({ top: 0 })
-  }
-
-  return (
-    <div
-      class="example-shell"
-      role={val(exampleId) === 'page' ? undefined : 'main'}
-    >
-      <Show keyed when={exampleId} fallback={<ExampleHome onNavigate={navigate} />}>
-        {id => {
-          const example = exampleEntries.find(entry => entry.id === id)
-          return example ? (
-            <ExampleDetail entry={example} onNavigate={navigate} />
-          ) : (
-            <ExampleMissing id={id} onNavigate={navigate} />
-          )
-        }}
-      </Show>
-    </div>
-  )
-}
+export default ExampleDashboard
 
 function ExampleHome(props: { onNavigate: (event: MouseEvent) => void }) {
   return (
