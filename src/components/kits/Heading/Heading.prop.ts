@@ -8,7 +8,7 @@
 
 import { kitPropDefinition, type KitProps, type KitPropDefinition, type KitController } from '../../tools/kit'
 import type { PivProps } from '../../Piv/Piv'
-import type { NestingLevel } from '../kitContext'
+import type { NestingLevel } from '../../tools/kit'
 
 /** 组件统一身份，供创建声明和样式关联引用。 */
 export const componentName = 'Heading'

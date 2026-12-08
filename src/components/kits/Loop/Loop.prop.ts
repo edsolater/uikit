@@ -13,7 +13,7 @@ import {
   type KitInputProps,
 } from '../../tools/kit'
 import type { Accessor, JSX, Source } from '@/foundation'
-import type { ControllerRegistry } from '../../tools/controllerRegistry'
+import type { ControllerRegistry } from '../../tools/kit'
 import type { ControllerProps } from '../../tools/propDefinition'
 
 /** 组件统一身份，供创建声明和样式关联引用。 */

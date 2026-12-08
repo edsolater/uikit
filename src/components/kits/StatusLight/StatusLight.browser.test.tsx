@@ -1,7 +1,7 @@
 /** 用真实样式和身份边界观察状态灯的更新。 */
 import { expect, test } from 'vitest'
 import { UIKitRoot, StatusLight, Text, type StatusLightAppearance } from '@/components'
-import { componentBoundaries } from '@/components/tools/ComponentIdentityMarker/ComponentIdentityMarker'
+import { componentBoundaries } from '@/components/tools/kit'
 import { createState, flush, render } from '@/foundation'
 
 test('渲染单个行内状态点并随状态与颜色映射更新', () => {

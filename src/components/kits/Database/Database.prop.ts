@@ -12,7 +12,7 @@ import {
   type KitInputProps,
   type KitProps,
 } from '../../tools/kit'
-import type { ControllerRegistry } from '../../tools/controllerRegistry'
+import type { ControllerRegistry } from '../../tools/kit'
 import type { ControllerProps } from '../../tools/propDefinition'
 import type { JSXable } from '../../tools/toJSX'
 

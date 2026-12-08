@@ -13,7 +13,7 @@ import { Content } from '../Content/Content'
 import { MessageBoard } from '../MessageBoard/MessageBoard'
 import { createState, render } from '@/foundation'
 import { baseBorderWidth, cssRoot } from '@/style-system'
-import { componentBoundaries } from '@/components/tools/ComponentIdentityMarker/ComponentIdentityMarker'
+import { componentBoundaries } from '@/components/tools/kit'
 import '@/css/uikit-root.css'
 
 test('Board 使用系统材料并响应根主题', () => {

@@ -37,14 +37,14 @@ export {
   ComponentIdentityMarker,
   type ComponentIdentityMarkerProps,
   type ComponentIdentityMarkerDisplayProps,
-} from './tools/ComponentIdentityMarker/ComponentIdentityMarker'
-export { ComponentIdentityMarkerStructureViewTrigger } from './tools/ComponentIdentityMarker/ComponentIdentityMarkerStructureViewTrigger'
-export { componentIdentityMarkerStructureViewTriggerOffset } from './tools/ComponentIdentityMarker/ComponentIdentityMarkerStructureViewTrigger.style'
+} from './tools/kit'
+export { ComponentIdentityMarkerStructureViewTrigger } from './tools/kit/ComponentIdentityMarker/ComponentIdentityMarkerStructureViewTrigger'
+export { componentIdentityMarkerStructureViewTriggerOffset } from './tools/kit'
 export {
   componentIdentityMarkerStructureViewMaskColor,
   componentIdentityMarkerStructureViewMaskBlur,
   componentIdentityMarkerStructureViewLabelColor,
-} from './tools/ComponentIdentityMarker/StructureViewOverlay.style'
+} from './tools/kit'
 export { Loop } from './kits/Loop/Loop'
 export type { LoopProps, LoopController } from './kits/Loop/Loop.prop'
 export { Flex } from './kits/Flex/Flex'
@@ -233,12 +233,11 @@ export {
   KitContext,
   KitContextRoot,
   useKitContext,
-  useController,
-  useNestingLevel,
   type KitContextNode,
   type KitInstanceContext,
-  type NestingLevel,
-} from './kits/kitContext'
+} from './tools/kit'
+export { useController } from './tools/kit'
+export { useNestingLevel, type NestingLevel } from './tools/kit'
 export {
   createVariantPropsParser,
   type VariantProps,
@@ -309,7 +308,7 @@ export {
 export type {
   ControllerRegistry,
   ControllerRegistryConfig,
-} from './tools/controllerRegistry'
+} from './tools/kit'
 export type {
   PropDefinition,
   PropsDefinition,
@@ -318,7 +317,7 @@ export type {
 } from './tools/propDefinition'
 export { pivPropsDefinition } from './Piv/Piv.prop'
 export { whenAttachedInDocument } from './tools/whenAttachedInDocument'
-export { componentIdentityMarkerDisplayPropsDefinition } from './tools/ComponentIdentityMarker/ComponentIdentityMarker.prop'
+export { componentIdentityMarkerDisplayPropsDefinition } from './tools/kit'
 import './plugins/is.style'
 
 export type { StyleConfig, StyleConfigHandler } from './tools/styleConfig'

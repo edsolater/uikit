@@ -15,7 +15,7 @@ import {
   kit,
   kitPropDefinition,
   type KitProps,
-} from '../../..'
+} from '../../../..'
 import { createState } from '@/foundation'
 
 /**

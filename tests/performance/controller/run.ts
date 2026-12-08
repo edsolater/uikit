@@ -18,8 +18,8 @@ const frozen = path.join(root, 'agents/run/controller-performance/baseline-865fb
 const baseline = JSON.parse(await readFile(path.join(frozen, 'source.json'), 'utf8'))
 const artifacts = path.join(root, 'agents/run/controller-performance', new Date().toISOString().replaceAll(':', '-'))
 const identity = capturePerformanceIdentity([
-  'src/components/tools/propDefinition.ts', 'src/components/tools/prepareComponentProps.ts',
-  'src/components/tools/kit.ts', 'src/components/tools/controllerRegistry.ts',
+  'src/components/tools/propDefinition.ts', 'src/components/tools/kit/prepareComponentProps.ts',
+  'src/components/tools/kit/kit.ts', 'src/components/tools/kit/controllerRegistry.ts',
   'src/foundation/createState/state-proxy.ts', 'src/foundation/createState/core.ts', 'tests/performance/controller/fixture.ts',
   'tests/performance/controller/run.ts',
 ])

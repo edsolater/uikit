@@ -6,9 +6,9 @@
  * 标记不增加原生元素，使表格、选项与多根内容保持原有关系。
  * 组件作者和使用方通过公开 kit() 定义组件，不得直接导入、调用或手工包裹本组件。
  */
-import { resolvePivLabel } from '../../Piv/label'
+import { resolvePivLabel } from '../../../Piv/label'
 import { createContext, onCleanup, useContext, type JSX } from '@/foundation'
-import type { PivProps } from '../../Piv/Piv'
+import type { PivProps } from '../../../Piv/Piv'
 
 /** 组件实例在结构查看中的显示选择，不影响正常界面内容。 */
 export interface ComponentIdentityMarkerDisplayProps {

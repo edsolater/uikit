@@ -14,7 +14,7 @@ import {
 } from '../../tools/kit'
 import type { Source, JSX } from '@/foundation'
 import type { JSXable } from '../../tools/toJSX'
-import type { ControllerRegistry } from '../../tools/controllerRegistry'
+import type { ControllerRegistry } from '../../tools/kit'
 import type { ControllerProps } from '../../tools/propDefinition'
 import type { TableStyleConfig } from './Table.style'
 

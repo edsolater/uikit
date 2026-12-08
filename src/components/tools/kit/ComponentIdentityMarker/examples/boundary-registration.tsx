@@ -14,7 +14,7 @@ import {
   kit,
   kitPropDefinition,
   type KitProps,
-} from '../../..'
+} from '../../../..'
 
 const ReadingSummary = kit<KitProps, { props: object }, typeof kitPropDefinition>(
   {

@@ -39,7 +39,7 @@ Kit 自动提供 `context.controller`。从后代调用 `useKitContext()` 或 `u
 | `Component.prop.ts`       | 主体命名的 Props、PropsDefinition 类型与值、Controller 声明，以及候选事实和紧邻的派生类型 |
 | `Component.style.ts`      | 本组件的 StyleConfig 类型、箭头解释函数、Token 与样式规则                                 |
 | `Component.tsx`           | 组件装配、内容渲染，以及实际业务 Controller 的创建与交付                                  |
-| `components/tools/kit.ts` | 公共输入、字段协议、组件创建与实例装配；KitOptions 紧邻 kit，不按类型与实现拆开           |
+| `components/tools/kit/kit.ts` | 公共输入、字段协议、组件创建与实例装配；KitOptions 紧邻 kit，不按类型与实现拆开           |
 
 `KitProps<{ $styleConfig: Config; controller: Controller; domTag: Tag }>` 聚合 Piv 节点声明、组件用途说明、样式输入与组件 ref；domTag 缺省为 div。`children` 保留为统一公共输入及控制字段；当前组件使用业务值产生内容，不意味着公共协议需要删除这个入口，也不要求组件额外创建另一套内容回落。Article、Heading 与 Text 的固定根语义仍由各自声明表达。确有字段形状差异时，先核对共同模型，再处理必要的语义覆盖，避免按每个当前消费者分割公共协议。
 
@@ -157,7 +157,7 @@ class 的每一层独立贡献类名，本层没有类名时仍使用补充层�
 
 class、style、id、htmlProps、on、domRef、label 等节点累加字段按来源层处理：Controller 只干预本层直接声明，核心与 Marker 取得该直接贡献和补充来源经原规则合并的结果。未干预时保留原始 Source 形态；对 class 以外的这些字段，直接 undefined 和 Controller 显式清空会截断补充来源，直接交给组件的 Source 当前为空时，仍保留它的声明身份。Controller 写入后，字段合并读取该层当前值来判定截断。各层读到的顶层 undefined 不贡献值。默认来源和本层干预不是本层外部输入声明；它们被上层显式交付后，会成为下一层的输入。
 
-同一实例有三种读取用途。组件核心通过 Props 消费声明，同层可重复读取，下层自动接收尚未消费的字段。Controller 通过 `props(key)` 取得字段的控制视图。结构查看借读 `label` 和 `descriptionDisplay`，字段仍可在真实节点上正常消费。三者从同一份输入解释取得结果，由 [Props 准备入口](../../src/components/tools/prepareComponentProps.ts) 统一交付。
+同一实例有三种读取用途。组件核心通过 Props 消费声明，同层可重复读取，下层自动接收尚未消费的字段。Controller 通过 `props(key)` 取得字段的控制视图。结构查看借读 `label` 和 `descriptionDisplay`，字段仍可在真实节点上正常消费。三者从同一份输入解释取得结果，由 [Props 准备入口](../../src/components/tools/kit/prepareComponentProps.ts) 统一交付。
 
 组件核心只执行一次。原生 `as`、Text 的 `inline`／`strong`、Heading 的 `level` 在创建时选择根标签。Piv 的 `if` 在字段存在时启用显隐，首次显示创建元素，后续复用。`Loop.each` 保留列表来源，由精确实例 ref 控制。`Table.keys` 按当前值决定显式列或默认字段列。
 
@@ -243,4 +243,4 @@ Popover 等 Plugin 通过能力结果的 controller 使用，不接入组件 `.p
 
 函数输入按字段协议读取，不因读取而调用。通过 State 替换函数时，使用 `field.set(() => nextCallback)` 保留原可写计算协议。ref 使用 only-through-prop，`val(controller.props('ref'))` 读到原接收器，只有上游能替换它。
 
-公开组件只保留这一套声明方式，不提供 PropsOf、ControllerOf、自动输入补全、旧 Inputs 或 directorOptions 适配。节点字段见 [Piv 与通用 Props](../reference/Piv.md)，实现见 [kit](../../src/components/tools/kit.ts) 和 [输入控制](../../src/components/tools/propDefinition.ts)。
+公开组件只保留这一套声明方式，不提供 PropsOf、ControllerOf、自动输入补全、旧 Inputs 或 directorOptions 适配。节点字段见 [Piv 与通用 Props](../reference/Piv.md)，实现见 [kit](../../src/components/tools/kit/kit.ts) 和 [输入控制](../../src/components/tools/propDefinition.ts)。

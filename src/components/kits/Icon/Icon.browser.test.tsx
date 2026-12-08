@@ -1,7 +1,7 @@
 /** 检查单路径 SVG 绘制、响应式图形及其真实组件边界。 */
 import { expect, test } from 'vitest'
 import { Flex, Grid, Icon, Text, Title, UIKitRoot, settings, type IconShape } from '@/components'
-import { componentBoundaries } from '@/components/tools/ComponentIdentityMarker/ComponentIdentityMarker'
+import { componentBoundaries } from '@/components/tools/kit'
 import { createState, flush, render } from '@/foundation'
 import { cssRoot } from '@/style-system'
 

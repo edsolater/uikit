@@ -6,7 +6,7 @@
  * Kit 的公共表组合这些事实，不重复维护模式。
  */
 import type { ComponentIdentityMarkerDisplayProps } from './ComponentIdentityMarker'
-import type { PropsDefinition } from '../propDefinition'
+import type { PropsDefinition } from '../../propDefinition'
 
 /** 结构查看显示字段的运行时描述，由提供该 Props 协议的领域维护。 */
 export const componentIdentityMarkerDisplayPropsDefinition = {

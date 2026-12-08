@@ -44,7 +44,7 @@
 
 当前源码依据：
 
-- [KitStyleConfigProps 与 kit()](../../src/components/tools/kit.ts) 分别声明配置值域和组织实例创建；初始存在 `ref` 时才建立 Props Director，随后形成 `renderProps`。
+- [KitStyleConfigProps 与 kit()](../../src/components/tools/kit/kit.ts) 分别声明配置值域和组织实例创建；初始存在 `ref` 时才建立 Props Director，随后形成 `renderProps`。
 - [bindStyleConfig()](../../src/components/tools/styleConfig.ts) 读取整体及字段的 Source，按定义字段调用解释函数；值为 `undefined` 时不解释，并撤销此前的实例覆盖。
 - [Flow 样式](../../src/components/kits/Flow/Flow.style.ts) 已独立拥有方向解释。`column` 同时调整方向、换行和交叉轴，不能替换成直接写单条 CSS。
 - [根声明](../../src/components/Piv/elementDeclarations.ts) 将实例样式交给真实根，保留同根组合优先级，并在子内容边界终止传播。

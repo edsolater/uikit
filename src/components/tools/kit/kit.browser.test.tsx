@@ -8,9 +8,9 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { createContext, createState, flush, onCleanup, render, Show, useContext, val, type Source } from '@/foundation'
 import type { RefReceiver } from '@/capabilities/createRef'
-import { Piv } from '../Piv/Piv'
-import { flexGap } from '../kits/Flex/Flex.style'
-import type { FlexStyleConfig } from '../kits/Flex/Flex.style'
+import { Piv } from '../../Piv/Piv'
+import { flexGap } from '../../kits/Flex/Flex.style'
+import type { FlexStyleConfig } from '../../kits/Flex/Flex.style'
 import { cssRoot } from '@/style-system'
 import {
   kit,
@@ -21,22 +21,23 @@ import {
   type KitComponent,
 } from './kit'
 import { componentBoundaries } from './ComponentIdentityMarker/ComponentIdentityMarker'
-import type { StyleConfig } from './styleConfig'
-import { Flex } from '../kits/Flex/Flex'
-import type { FlexController } from '../kits/Flex/Flex.prop'
-import { Button } from '../kits/Button/Button'
-import type { ButtonController } from '../kits/Button/Button.prop'
-import { Input } from '../kits/Input/Input'
-import type { InputController } from '../kits/Input/Input.prop'
-import { Card } from '../kits/Card/Card'
-import { UIKitRoot } from '../kits/UIKitRoot/UIKitRoot'
-import { KitContext, useController, useKitContext } from '../kits/kitContext'
-import { Grid } from '../kits/Grid/Grid'
-import type { GridController } from '../kits/Grid/Grid.prop'
+import type { StyleConfig } from '../styleConfig'
+import { Flex } from '../../kits/Flex/Flex'
+import type { FlexController } from '../../kits/Flex/Flex.prop'
+import { Button } from '../../kits/Button/Button'
+import type { ButtonController } from '../../kits/Button/Button.prop'
+import { Input } from '../../kits/Input/Input'
+import type { InputController } from '../../kits/Input/Input.prop'
+import { Card } from '../../kits/Card/Card'
+import { UIKitRoot } from '../../kits/UIKitRoot/UIKitRoot'
+import { useController } from './controller'
+import { KitContext, useKitContext } from './kitContext'
+import { Grid } from '../../kits/Grid/Grid'
+import type { GridController } from '../../kits/Grid/Grid.prop'
 import {
   createInactivePlugin,
   type PluginResult,
-} from '../plugins/tools/createInactivePlugin'
+} from '../../plugins/tools/createInactivePlugin'
 
 type FixtureProps = KitProps<{
   $styleConfig: { $gap?: string }

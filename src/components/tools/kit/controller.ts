@@ -1,0 +1,21 @@
+import type { KitController } from './kit'
+import { useKitContext, type KitDefinition } from './kitContext'
+
+/** 未指定组件定义时只知道实例提供字段访问入口，具体字段由组件定义确定。 */
+export type UnspecifiedKitController = KitController<{ props: object; propDefinition: {} }>
+
+/**
+ * 读取最近的 Kit 实例的 Controller，未找到时返回 undefined。
+ * 需要组件特有的成员或字段类型时，传入组件定义。
+ */
+export function useController(): UnspecifiedKitController | undefined
+/**
+ * 读取当前可见范围内最近的同定义实例的 Controller，未找到时返回 undefined。
+ * 返回对象与该实例的 ref 和通用函数式子内容取得的是同一个对象。
+ */
+export function useController<Component extends KitDefinition>(
+  component: Component,
+): Component['controllers'][number] | undefined
+export function useController(component?: KitDefinition): unknown {
+  return (component === undefined ? useKitContext() : useKitContext(component))?.controller
+}

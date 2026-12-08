@@ -9,7 +9,7 @@ import type { ButtonController, ButtonProps } from '../Button.prop'
 import { AppearanceAndStateExample } from '../examples/appearance-and-state'
 import * as buttonStyle from '../Button.style'
 import { cssRoot } from '@/style-system'
-import { componentBoundaries } from '../../../tools/ComponentIdentityMarker/ComponentIdentityMarker'
+import { componentBoundaries } from '../../../tools/kit'
 
 const { buttonStyleConfig, ...buttonStyleTokens } = buttonStyle
 

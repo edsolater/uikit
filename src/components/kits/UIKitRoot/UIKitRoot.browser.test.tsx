@@ -4,8 +4,8 @@ import { userEvent } from 'vitest/browser'
 import { createState, flush, render, useContext } from '@/foundation'
 import { cssRoot, rules } from '@/style-system'
 import { UIKitRoot, Checkbox, Input, InputRange, NumberInput, Select, TextArea } from '@/index'
-import { componentBoundaries } from '../../tools/ComponentIdentityMarker/ComponentIdentityMarker'
-import { KitContextRoot, type KitContextNode } from '../kitContext'
+import { componentBoundaries } from '../../tools/kit'
+import { KitContextRoot, type KitContextNode } from '../../tools/kit'
 
 let host: HTMLElement
 let style: HTMLStyleElement

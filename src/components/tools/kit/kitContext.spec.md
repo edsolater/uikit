@@ -2,6 +2,8 @@
 
 KitContext 在组件树中建立具名祖先链，供后代读取共享数据。它不收集子节点，也不向父组件注册子组件。
 
+[kitContext.tsx](kitContext.tsx) 建立作用域、提供实例并查找上下文。[controller.ts](controller.ts) 通过实例上下文取得 Controller。[nestingLevel.ts](nestingLevel.ts) 在同一实例链上推导并登记层级。
+
 ## Kit 自动提供的实例上下文
 
 每个 Kit 自动提供 `context.controller`，与通过 `ref` 或通用函数式 `children` 取得的是同一个对象。`useKitContext()` 读取当前可见的最近 Kit 实例上下文，传入组件定义时沿祖先链找最近的匹配。`useController()` 和 `useController(Component)` 读取对应上下文的 `controller`。没有匹配实例时返回 `undefined`。需要组件特有的成员或字段类型时，传入组件定义。独立 Kit 同样提供实例上下文，UIKitRoot 为其子树开启独立的查找范围。

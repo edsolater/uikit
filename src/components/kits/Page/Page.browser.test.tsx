@@ -3,7 +3,7 @@ import { Field } from '../Field/Field'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { createState, flush, Loading, render, val } from '@/foundation'
 import { cssRoot } from '@/style-system'
-import { componentBoundaries } from '@/components/tools/ComponentIdentityMarker/ComponentIdentityMarker'
+import { componentBoundaries } from '@/components/tools/kit'
 import {
   Page,
   Flex,

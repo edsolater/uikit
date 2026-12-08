@@ -17,7 +17,7 @@ import {
   type HeadingProps,
   type HeadingController,
 } from '@/components'
-import { componentBoundaries } from '../../tools/ComponentIdentityMarker/ComponentIdentityMarker'
+import { componentBoundaries } from '../../tools/kit'
 import { HeadingLevelsExample } from './examples/heading-levels'
 import '@/css/uikit-root.css'
 

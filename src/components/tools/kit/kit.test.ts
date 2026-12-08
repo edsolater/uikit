@@ -24,63 +24,63 @@ import {
   type FlexController,
   type FlexPropDefinition,
   flexPropDefinition,
-} from '../kits/Flex/Flex.prop'
-import { Flex } from '../kits/Flex/Flex'
-import { Table } from '../kits/Table/Table'
-import { Grid } from '../kits/Grid/Grid'
-import { Loop } from '../kits/Loop/Loop'
-import { Board } from '../kits/Board/Board'
-import { createInactivePlugin } from '../plugins/tools/createInactivePlugin'
-import { Button } from '../kits/Button/Button'
-import type { ButtonProps, ButtonController } from '../kits/Button/Button.prop'
-import { buttonPropDefinition } from '../kits/Button/Button.prop'
-import { flexStyleConfig, type FlexStyleConfig } from '../kits/Flex/Flex.style'
-import * as buttonStyle from '../kits/Button/Button.style'
+} from '../../kits/Flex/Flex.prop'
+import { Flex } from '../../kits/Flex/Flex'
+import { Table } from '../../kits/Table/Table'
+import { Grid } from '../../kits/Grid/Grid'
+import { Loop } from '../../kits/Loop/Loop'
+import { Board } from '../../kits/Board/Board'
+import { createInactivePlugin } from '../../plugins/tools/createInactivePlugin'
+import { Button } from '../../kits/Button/Button'
+import type { ButtonProps, ButtonController } from '../../kits/Button/Button.prop'
+import { buttonPropDefinition } from '../../kits/Button/Button.prop'
+import { flexStyleConfig, type FlexStyleConfig } from '../../kits/Flex/Flex.style'
+import * as buttonStyle from '../../kits/Button/Button.style'
 import {
   helpPropDefinition,
   type HelpProps,
   type HelpController,
-} from '../kits/Help/Help.prop'
+} from '../../kits/Help/Help.prop'
 import {
   numericPropDefinition,
   type NumericProps,
   type NumericController,
-} from '../kits/Numeric/Numeric.prop'
+} from '../../kits/Numeric/Numeric.prop'
 import {
   percentPropDefinition,
   type PercentProps,
   type PercentController,
-} from '../kits/Percent/Percent.prop'
+} from '../../kits/Percent/Percent.prop'
 import {
   selectPropDefinition,
   type SelectProps,
   type SelectController,
-} from '../kits/Select/Select.prop'
+} from '../../kits/Select/Select.prop'
 import {
   selectInputPropDefinition,
   type SelectInputProps,
   type SelectInputController,
-} from '../kits/SelectInput/SelectInput.prop'
+} from '../../kits/SelectInput/SelectInput.prop'
 import {
   tablePropDefinition,
   type TableProps,
   type TableController,
-} from '../kits/Table/Table.prop'
+} from '../../kits/Table/Table.prop'
 import {
   inputPropDefinition,
   type InputProps,
   type InputController,
-} from '../kits/Input/Input.prop'
+} from '../../kits/Input/Input.prop'
 import {
   inputRangePropDefinition,
   type InputRangeProps,
   type InputRangeController,
-} from '../kits/InputRange/InputRange.prop'
+} from '../../kits/InputRange/InputRange.prop'
 import {
   textAreaPropDefinition,
   type TextAreaProps,
   type TextAreaController,
-} from '../kits/TextArea/TextArea.prop'
+} from '../../kits/TextArea/TextArea.prop'
 
 const { buttonStyleConfig, ...buttonTokens } = buttonStyle
 

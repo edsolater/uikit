@@ -15,7 +15,7 @@ import {
 import type { JSX } from '@/foundation'
 import type { PivSupportedElementTag } from '../../Piv/domMap'
 import type { ControllerProps } from '../../tools/propDefinition'
-import type { ControllerRegistry } from '../../tools/controllerRegistry'
+import type { ControllerRegistry } from '../../tools/kit'
 import type { VariantProps } from '../utils/parseVariantProps'
 
 /** 组件统一身份，供创建声明和样式关联引用。 */

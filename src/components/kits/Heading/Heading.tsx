@@ -17,7 +17,7 @@ import {
 } from './Heading.prop'
 import { onMount, Show, untrack, val } from '@/foundation'
 import { Description } from '../Description/Description'
-import { useNestingLevel } from '../kitContext'
+import { useNestingLevel } from '../../tools/kit'
 
 import './Heading.style'
 

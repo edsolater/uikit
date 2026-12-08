@@ -28,7 +28,7 @@ import {
   type KitPropDefinition,
 } from '../../../tools/kit'
 import { createPropsDeclaration } from '../../../tools/propsDeclaration/shadowProps'
-import { componentBoundaries } from '../../../tools/ComponentIdentityMarker/ComponentIdentityMarker'
+import { componentBoundaries } from '../../../tools/kit'
 import { cssRoot } from '@/style-system'
 import type { StyleConfigInputProps } from '../../../tools/parseStyleConfigProps'
 

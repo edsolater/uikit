@@ -5,20 +5,20 @@
  *
  * 组件核心拿到可直接使用的 Props，无需自行组合这些步骤。
  */
-import type { PivProps } from '../Piv/Piv'
+import type { PivProps } from '../../Piv/Piv'
 import type { ComponentIdentityMarkerDisplayProps } from './ComponentIdentityMarker/ComponentIdentityMarker'
 import {
   createVariantInputRules,
   type VariantPropsGroup,
-} from '../kits/utils/parseVariantProps'
-import { pivPropAccumulation } from '../Piv/plugin/mergePivProps'
+} from '../../kits/utils/parseVariantProps'
+import { pivPropAccumulation } from '../../Piv/plugin/mergePivProps'
 import {
   createPropsController,
   type PropsDefinition,
   type PropsControllerOptions,
-} from './propDefinition'
-import { parseStyleConfigProps } from './parseStyleConfigProps'
-import { createPropsDeclaration } from './propsDeclaration/shadowProps'
+} from '../propDefinition'
+import { parseStyleConfigProps } from '../parseStyleConfigProps'
+import { createPropsDeclaration } from '../propsDeclaration/shadowProps'
 
 /** 组件定义中的输入规则。 */
 interface ComponentPropsOptions<

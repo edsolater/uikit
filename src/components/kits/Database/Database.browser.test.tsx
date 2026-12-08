@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { createState, render, val, type JSX } from '@/foundation'
 import { cssRoot } from '@/style-system'
-import { componentBoundaries } from '../../tools/ComponentIdentityMarker/ComponentIdentityMarker'
+import { componentBoundaries } from '../../tools/kit'
 import { Database } from './Database'
 import type { DatabaseColumn, DatabaseWidth } from './Database.prop'
 import '@/css/uikit-root.css'

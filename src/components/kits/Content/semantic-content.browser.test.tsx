@@ -2,7 +2,7 @@
 import { expect, test, vi } from 'vitest'
 import { page } from 'vitest/browser'
 import { createState, flush, render, val } from '@/foundation'
-import { componentBoundaries } from '@/components/tools/ComponentIdentityMarker/ComponentIdentityMarker'
+import { componentBoundaries } from '@/components/tools/kit'
 import { Grid, Heading, Panel, Section, Text, type PanelController, type SectionController } from '@/components'
 
 test('Section 与 Panel 在同一布局里保留语义、单节点和各自的 Controller', async () => {

@@ -7,7 +7,7 @@ import { cssRoot, accentColorTheme } from '@/style-system'
 import { cssTokenName } from '@/style-system/token/css'
 import { page } from 'vitest/browser'
 import App from '../App'
-import { componentBoundaries } from '@/components/tools/ComponentIdentityMarker/ComponentIdentityMarker'
+import { componentBoundaries } from '@/components/tools/kit'
 
 const runnerPath = `${window.location.pathname}${window.location.search}${window.location.hash}`
 let dispose: (() => void) | undefined

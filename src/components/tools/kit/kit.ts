@@ -20,18 +20,18 @@ import {
 } from '@/foundation'
 import { getOwner, runWithOwner, untrack } from '@/foundation'
 import type { RefReceiver } from '@/capabilities/createRef'
-import { provideKitInstanceContext } from '../kits/kitContext'
-import type { PivProps } from '../Piv/Piv'
-import type { PivTag } from '../Piv/domMap'
+import { provideKitInstanceContext } from './kitContext'
+import type { PivProps } from '../../Piv/Piv'
+import type { PivTag } from '../../Piv/domMap'
 import type { Token } from '@/style-system'
-import type { VariantPropsGroup } from '../kits/utils/parseVariantProps'
-import { bindStyleConfig, type StyleConfig } from './styleConfig'
-import type { StyleConfigInputProps } from './parseStyleConfigProps'
+import type { VariantPropsGroup } from '../../kits/utils/parseVariantProps'
+import { bindStyleConfig, type StyleConfig } from '../styleConfig'
+import type { StyleConfigInputProps } from '../parseStyleConfigProps'
 import {
   componentIdentityMarkerDisplayPropsDefinition,
   type ComponentIdentityMarkerDisplayPropDefinition,
 } from './ComponentIdentityMarker/ComponentIdentityMarker.prop'
-import { ElementDeclarationsContext } from '../Piv/elementDeclarations'
+import { ElementDeclarationsContext } from '../../Piv/elementDeclarations'
 import { ComponentIdentityMarker } from './ComponentIdentityMarker/ComponentIdentityMarker'
 import type { ComponentIdentityMarkerDisplayProps } from './ComponentIdentityMarker/ComponentIdentityMarker'
 import {
@@ -39,13 +39,13 @@ import {
   type ControllerProps,
   type PropsDefinition,
   type PropDefinition,
-} from './propDefinition'
+} from '../propDefinition'
 import {
   createControllerRegistry,
   type ControllerRegistry,
 } from './controllerRegistry'
-import { pivPropsDefinition, type PivPropDefinition } from '../Piv/Piv.prop'
-import type { PropsDeclarationInput } from './propsDeclaration/shadowProps'
+import { pivPropsDefinition, type PivPropDefinition } from '../../Piv/Piv.prop'
+import type { PropsDeclarationInput } from '../propsDeclaration/shadowProps'
 import { prepareComponentProps } from './prepareComponentProps'
 
 // =============================================================================

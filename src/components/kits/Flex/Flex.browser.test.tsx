@@ -26,7 +26,7 @@ import { Input } from '../Input/Input'
 import type { FlexController, FlexProps } from './Flex.prop'
 import { MessageBoard } from '../MessageBoard/MessageBoard'
 import { Link } from '../Link/Link'
-import { componentBoundaries } from '../../tools/ComponentIdentityMarker/ComponentIdentityMarker'
+import { componentBoundaries } from '../../tools/kit'
 
 let dispose: (() => void) | undefined
 let host: HTMLElement
