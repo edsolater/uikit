@@ -13,6 +13,6 @@ import { Icon, settings } from '@edsolater/uikit'
 
 `shape` 传入图形的原始 `viewBox`、`outline` 及可选的 `filled` 路径。`filled` 默认关闭，开启时选用填充路径。只提供轮廓路径的图形在两种模式下使用同一条路径。两个字段均接受响应式来源。
 
-Icon 默认按块级布局。Text 和 Title 通过 `--special-variable` 让 Icon 以行内块与文字同行。Flex 和 Grid 将变量重置为块级，其中嵌套的 Text 或 Title 可以再次启用行内布局。
+Icon 默认按块级布局。Text 和 Title 通过 `--special-variable` 让 Icon 以行内块与文字同行，图标以 `vertical-align: middle` 对齐同一行的文字。Flex 和 Grid 将变量重置为块级，其中嵌套的 Text 或 Title 可以再次启用行内布局。
 
 包入口提供 `navigationLink`、`settings` 和 `soundWave` 三个图形。也可传入符合 `IconShape` 的图形。[图标示例](examples/icon-variants.tsx)

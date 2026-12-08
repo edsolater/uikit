@@ -73,11 +73,11 @@ test('Icon 宽高按周围字号就近取档，24px 后切换为 8px 档距', ()
   }
 })
 
-test('Text 内的 Icon 继承行内排版与提示语气', () => {
+test('Text 内的 Icon 与提示文字同行居中并继承颜色', () => {
   const host = document.body.appendChild(document.createElement('div'))
   const portLabel = createState('端口 500')
   const dispose = render(
-    () => <UIKitRoot><Text tone="hint">{portLabel}<Icon shape={settings} /></Text></UIKitRoot>,
+    () => <UIKitRoot><Text inline tone="hint">{portLabel} <Icon shape={settings} /></Text></UIKitRoot>,
     host,
   )
   try {
@@ -86,9 +86,15 @@ test('Text 内的 Icon 继承行内排版与提示语气', () => {
     expect(text.firstChild?.textContent?.trim()).toBe('端口 500')
     expect(getComputedStyle(icon).display).toBe('inline-block')
     expect(getComputedStyle(icon.querySelector('path')!).fill).toBe(getComputedStyle(text).color)
+    const textRange = document.createRange()
+    textRange.selectNodeContents(text.firstChild!)
+    const letters = textRange.getBoundingClientRect()
+    const graphic = icon.getBoundingClientRect()
+    const centerOffset = (graphic.top + graphic.height / 2) - (letters.top + letters.height / 2)
+    expect(Math.abs(centerOffset)).toBeLessThanOrEqual(2)
     portLabel.set('端口 501')
     flush()
-    expect(text.textContent).toBe('端口 501')
+    expect(text.textContent?.trim()).toBe('端口 501')
     expect(text.querySelector(':scope > .Icon')).toBe(icon)
   } finally {
     dispose()

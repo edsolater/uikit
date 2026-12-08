@@ -61,10 +61,10 @@ Button 背景配方直接引用 surfaceColor，普通内容引用 contentColor�
 
 ## 组件定义
 
-`Button` 表达“在当前上下文执行一个命令”。它不表达导航、值编辑、持续状态切换或状态展示。
+`Button` 是当前界面中可独立识别的命令入口。它渲染原生 `button`，内置 `clickable`，通过 `onClick` 交付激活。
 
 ```txt
-Button = action + content + Variant Props + Status Props
+Button = command + content + clickable + Variant Props + Status Props
 ```
 
 - `children` 是用户看到的动作内容。
@@ -75,10 +75,13 @@ Button = action + content + Variant Props + Status Props
 ## 选择规则
 
 - 保存、确认、取消、清除、删除、复制、刷新、重试、导出等当前位置命令使用 `Button`。
+- 需要给已有内容本身接入点击时，保留表达内容用途的组件，并用 [`clickable`](../../plugins/kits/clickable/clickable.spec.md) 接入点击和键盘激活。
 - 改变 URL、路由、页面位置、外链或锚点时使用 `Link`。
 - 输入或修改值时使用 `Input` 或其他表单控件。
 - 切换持续布尔状态时使用 Switch 或 Checkbox 类组件。
-- 只展示状态、分类、标签或徽章时不使用 `Button`。
+- 展示状态、分类、标签或徽章时，按信息用途选用展示组件。
+
+组件选择依据界面用途。原生元素或 ARIA 角色向辅助技术说明操作类型，调用方为目标提供可访问名称和适用的交互状态。以 Launcher 为例，端口文字仍由 `Text` 展示，点击它会展开「自定义端口」。该入口通过 `clickable` 接入点击，并用 `role="button"` 和 `aria-expanded` 表达操作与状态。「启动并打开」承担独立命令，使用 `Button`。
 
 ## 常用写法
 

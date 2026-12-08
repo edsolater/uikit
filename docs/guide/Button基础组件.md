@@ -8,7 +8,7 @@
 
 ## 业务目标
 
-`Button` 是当前界面里的动作入口。它把动作内容、动作名、四个 Variant 分组和可合并 Status 翻译成一个原生 `button`，不接管导航、表单编排或状态成因。
+`Button` 是当前界面里可独立识别的命令入口。它把动作内容、动作名、四个 Variant 分组和可合并 Status 翻译成一个原生 `button`，并内置 `clickable`。
 
 ```txt
 调用方
@@ -16,7 +16,7 @@
   ├─ appearance / tone / emphasis / size：Variant 分类
   └─ loading / disabled：外部状态波
           ↓
-        Button
+        Button（内置 clickable）
           ↓
 原生 button + data-* + ARIA / disabled
 ```
@@ -24,9 +24,12 @@
 ## 使用判断
 
 - 保存、确认、取消、清除、删除、重试等当前位置命令使用 Button。
+- 需要给已有内容本身接入点击时，保留按用途选定的组件，再为实际点击目标接入 [`clickable`](../../src/components/plugins/kits/clickable/clickable.spec.md)。
 - 改变 URL 或页面位置时使用 Link。
 - 输入值使用 Input；切换持续状态使用对应表单控件。
 - `children` 承载可见动作内容；纯图形内容通过 `label` 提供动作名。
+
+Launcher 的端口文字可以展开「自定义端口」，以 `Text` 保留其信息身份，同时提供点击和键盘操作。该触发目标用 `role="button"`、可访问名称和 `aria-expanded` 告知辅助技术它的操作与状态。表单里的「启动并打开」是独立命令，由 `Button` 呈现。
 
 ## 样式输入
 
