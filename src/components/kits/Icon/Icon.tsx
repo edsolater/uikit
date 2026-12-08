@@ -1,4 +1,4 @@
-/** 将调用方提供的图形作为随文字字号和颜色变化的辅助标识。 */
+/** 绘制随周围字号取档、继承文字颜色的辅助图形。 */
 import { val } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import { kit } from '../../tools/kit'
@@ -15,7 +15,7 @@ export const Icon = kit<IconProps, IconController, typeof iconPropDefinition>(
 
     return (
       <Piv as="span" class={name}>
-        <svg viewBox={val(props.shape).viewBox} width="1em" height="1em" fill="currentColor" aria-hidden="true">
+        <svg viewBox={val(props.shape).viewBox} fill="currentColor" aria-hidden="true">
           <path d={path()} />
         </svg>
       </Piv>

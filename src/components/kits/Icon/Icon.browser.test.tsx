@@ -3,11 +3,13 @@ import { expect, test } from 'vitest'
 import { Flex, Grid, Icon, Text, Title, UIKitRoot, settings, type IconShape } from '@/components'
 import { componentBoundaries } from '@/components/tools/ComponentIdentityMarker/ComponentIdentityMarker'
 import { createState, flush, render } from '@/foundation'
+import { cssRoot } from '@/style-system'
 
 test('按照文字字号和颜色绘制单条路径，并随图形和填充选择更新', () => {
   const host = document.body.appendChild(document.createElement('div'))
   host.style.fontSize = '20px'
   host.style.color = 'rgb(25, 65, 105)'
+  cssRoot.mount({ createHost: true })
   const shape = createState<IconShape>(settings)
   const filled = createState(false)
   const dispose = render(() => <Icon shape={shape} filled={filled} />, host)
@@ -49,6 +51,26 @@ test('按照文字字号和颜色绘制单条路径，并随图形和填充选�
   }
 
   expect([...componentBoundaries]).not.toContain(boundary)
+})
+
+test('Icon 宽高按周围字号就近取档，24px 后切换为 8px 档距', () => {
+  const host = document.body.appendChild(document.createElement('div'))
+  const dispose = render(() => <UIKitRoot><Icon shape={settings} /></UIKitRoot>, host)
+  try {
+    const svg = host.querySelector('svg')!
+    const cases = [
+      [12.8, 16], [17.9, 16], [18, 20], [21.9, 20], [22, 24], [24, 24],
+      [27.9, 24], [28, 32], [35.9, 32], [36, 40], [44, 48],
+    ]
+    for (const [fontSize, size] of cases) {
+      host.style.fontSize = `${fontSize}px`
+      const { width, height } = svg.getBoundingClientRect()
+      expect([width, height], `${fontSize}px 字号`).toEqual([size, size])
+    }
+  } finally {
+    dispose()
+    host.remove()
+  }
 })
 
 test('Text 内的 Icon 继承行内排版与提示语气', () => {
