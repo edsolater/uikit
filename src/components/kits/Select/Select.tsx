@@ -46,10 +46,10 @@ export const Select = kit<SelectProps, SelectController, typeof selectPropDefini
           },
         }}
       >
-        <For each={props.options}>
+        <For each={props.options} keyed={option => option.value}>
           {option => (
-            <Piv as="option" class="Select-option" htmlProps={{ value: option.value, selected: val(props.value) === option.value }}>
-              {option.label}
+            <Piv as="option" class="Select-option" htmlProps={{ value: option().value, selected: val(props.value) === option().value }}>
+              {option().label}
             </Piv>
           )}
         </For>

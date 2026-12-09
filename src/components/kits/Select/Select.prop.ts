@@ -23,6 +23,7 @@ export type SelectProps = KitProps<{
 }> & {
   name?: string
   value: Source<string>
+  /** value标识选项；同值的新文字更新原选项，不重建其DOM身份。 */
   options: Source<{ value: string; label: string }[]>
   disabled?: Source<boolean | undefined>
   required?: boolean
