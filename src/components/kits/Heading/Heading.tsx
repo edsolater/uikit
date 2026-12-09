@@ -47,11 +47,19 @@ export const Heading = kit<HeadingProps, HeadingController, typeof headingPropDe
 
     /** 是否声明存在条件在创建时确定。 */
     const hasCondition = untrack(() => 'if' in props)
+    // 链接能力占用现有区域节点，原生标题仍由 Content 层级决定。
+    const linkHost = untrack(() => Reflect.get(props, 'as') === 'a')
     return (
-      <Piv class="HeadingRegion" if={hasCondition ? props.if : true} htmlProps={{ 'data-level': level }}>
-        <Piv<HeadingTag>
+      <Piv<HeadingTag | 'a'>
+        as={linkHost ? 'a' : undefined}
+        shadowProps={linkHost ? props : undefined}
+        class="HeadingRegion"
+        if={hasCondition ? props.if : true}
+        htmlProps={{ 'data-level': level }}
+      >
+        <Piv<HeadingTag | 'a'>
           as={`h${level}`}
-          shadowProps={props}
+          shadowProps={linkHost ? undefined : props}
           if={true}
           class={name}
           domRef={element => {

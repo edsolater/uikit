@@ -19,6 +19,7 @@ export const headingTextSize = token('2em', {
 })
 
 rules('.HeadingRegion', {
+  'display': 'block',
   'font-size': headingTextSize,
   'margin-trim': 'block',
   'min-width': shrinkableTextMinWidth,

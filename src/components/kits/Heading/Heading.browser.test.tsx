@@ -49,7 +49,7 @@ describe('Heading', () => {
     const visible = createState(true),
       hasContent = createState(true),
       content = createState('内容')
-    let element!: HTMLHeadingElement, controller: HeadingController | undefined
+    let element!: HTMLElement, controller: HeadingController | undefined
     let domReceives = 0,
       controllerReceives = 0,
       domCleanups = 0,
