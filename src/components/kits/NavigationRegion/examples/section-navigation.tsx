@@ -18,9 +18,9 @@ export function SectionNavigationExample() {
         <Link href={'#' + encodeURIComponent(purpose)}>{purpose}</Link>
         <Link href={'#' + encodeURIComponent(boundary)}>{boundary}</Link>
       </NavigationRegion>
-      <Heading level={3}>{purpose}</Heading>
+      <Heading>{purpose}</Heading>
       <Text>链接负责导航，区域负责表达这组链接的用途。</Text>
-      <Heading level={3}>{boundary}</Heading>
+      <Heading>{boundary}</Heading>
       <Text>业务调用方决定链接内容与排列顺序。</Text>
     </Flex>
   )

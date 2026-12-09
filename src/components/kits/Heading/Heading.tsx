@@ -6,7 +6,7 @@
  * 让板块层级和导航位置由同一份标题内容表达。
  */
 import { Piv } from '../../Piv/Piv'
-import { kit } from '../../tools/kit'
+import { kit, useAncestorNestingLevel } from '../../tools/kit'
 import {
   componentName,
   headingPropDefinition,
@@ -17,15 +17,15 @@ import {
 } from './Heading.prop'
 import { onMount, Show, untrack, val } from '@/foundation'
 import { Description } from '../Description/Description'
-import { useNestingLevel } from '../../tools/kit'
+import { Content } from '../Content/Content'
 
 import './Heading.style'
 
 /**
  * Heading 是界面板块的 H1 至 H6 结构与导航定位节点。
  *
- * 默认在最近的上级 Heading 层级上加一，独立使用为一级，最高六级。
- * 显式层级同时决定当前标题和下方自动标题的起点。
+ * 默认沿用最近 Content 的层级，独立使用为一级，最高六级。
+ * 显式层级只决定当前标题。
  *
  * 标题和可选说明同属一个单元，单元与周边内容的距离由所在的 Content、Flex 或 Grid 决定。
  * 主标题允许组合或动态更新，最终渲染文字同步为id，说明不参与定位身份。
@@ -36,11 +36,14 @@ export const Heading = kit<HeadingProps, HeadingController, typeof headingPropDe
   {
     name: componentName,
     propDefinition: headingPropDefinition,
-    maxNestingLevel: 6,
   },
   (props, { name }) => {
-    /** 原生标签与样式共用的层级，也是下方 Heading 的自动推导基准。 */
-    const level = useNestingLevel(Heading, props.level) as HeadingLevel
+    /** 原生标签与样式共用同一个层级。 */
+    const requestedLevel = props.level
+    const resolvedLevel = requestedLevel === undefined || requestedLevel === 'auto'
+      ? useAncestorNestingLevel(Content) ?? 1
+      : requestedLevel
+    const level = Math.min(resolvedLevel, 6) as HeadingLevel
 
     /** 是否声明存在条件在创建时确定。 */
     const hasCondition = untrack(() => 'if' in props)

@@ -40,15 +40,15 @@ export function ColumnLayoutExample() {
       </Flex>
       <Grid $columns={columns}>
         <Card>
-          <Heading level={3}>待处理</Heading>
+          <Heading>待处理</Heading>
           <Text>核对需求与输入。</Text>
         </Card>
         <Card>
-          <Heading level={3}>进行中</Heading>
+          <Heading>进行中</Heading>
           <Text>完成当前模块。</Text>
         </Card>
         <Card>
-          <Heading level={3}>已完成</Heading>
+          <Heading>已完成</Heading>
           <Text>整理结果与依据。</Text>
         </Card>
       </Grid>

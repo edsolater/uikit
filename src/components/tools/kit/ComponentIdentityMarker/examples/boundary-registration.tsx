@@ -25,7 +25,7 @@ const ReadingSummary = kit<KitProps, { props: object }, typeof kitPropDefinition
   () => (
     <Card>
       <Flex $col>
-        <Heading level={3}>阅读摘要</Heading>
+        <Heading>阅读摘要</Heading>
         <Text>已阅读 3 章，剩余 2 章。</Text>
       </Flex>
     </Card>
@@ -43,7 +43,7 @@ export const BoundaryRegistrationExample = kit<KitProps, { props: object }, type
   },
   () => (
     <Flex $col>
-      <Heading level={2}>Kit · 透明身份边界</Heading>
+      <Heading>Kit · 透明身份边界</Heading>
       <Text>
         点击右下角“打开组件定位框”可看到阅读摘要的共同边界；关闭后恢复正常内容。
       </Text>

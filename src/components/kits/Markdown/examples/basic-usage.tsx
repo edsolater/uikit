@@ -36,7 +36,7 @@ export function BasicUsageExample() {
   const content = createState(initialMarkdown)
   return (
     <Flex $col>
-      <Heading level={2}>基础用法：直接提供原文</Heading>
+      <Heading>基础用法：直接提供原文</Heading>
       <Text>
         第一份使用默认呈现，第二份只替换二级标题；其余类型保留默认行为。
       </Text>
@@ -55,6 +55,7 @@ export function BasicUsageExample() {
       <Markdown
         renderers={{
           h2: ({ content }) => (
+            // 示例刻意将原文的 H2 渲染为 H3，以展示覆盖原文层级。
             <Heading level={3}>自定义标题：{content}</Heading>
           ),
         }}

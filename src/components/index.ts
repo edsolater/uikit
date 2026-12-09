@@ -194,6 +194,8 @@ export type {
 } from './kits/Board/Board.prop'
 export { boardBorder } from './kits/Board/Board.style'
 export { Article } from './kits/Article/Article'
+export { Main } from './kits/Main/Main'
+export type { MainProps, MainController } from './kits/Main/Main.prop'
 export { Content } from './kits/Content/Content'
 export type { ContentProps, ContentController } from './kits/Content/Content.prop'
 export { Group } from './kits/Group/Group'

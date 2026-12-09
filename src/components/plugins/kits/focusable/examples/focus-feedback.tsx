@@ -22,7 +22,7 @@ export const FocusFeedbackExample = kit<KitProps, { props: object }, typeof kitP
     return (
       <Card class="example-card">
         <Flex $col>
-          <Heading level={2}>焦点反馈</Heading>
+          <Heading>焦点反馈</Heading>
           <Text>按 Tab 查看导航轮廓；鼠标操作不额外画圈，文本编辑仍由浏览器判断。</Text>
           <Piv as="button" class="focusable-example-target" use={letFocusable}
             htmlProps={{ type: 'button' }}>默认焦点轮廓</Piv>

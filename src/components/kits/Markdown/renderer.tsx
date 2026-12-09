@@ -14,6 +14,7 @@ import type { MarkdownRendererInputs, MarkdownRenderers } from './Markdown.prop'
 
 /** 默认呈现只拥有自己生成的节点，不覆盖 Heading、Link 或调用方组件的样式。 */
 const defaultRenderers: Required<MarkdownRenderers> = {
+  // Markdown 标题在渲染树中彼此并列，层级以原文的 # 数量为准。
   h1: ({ content }) => <Heading level={1}>{content}</Heading>,
   h2: ({ content }) => <Heading level={2}>{content}</Heading>,
   h3: ({ content }) => <Heading level={3}>{content}</Heading>,

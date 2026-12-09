@@ -25,7 +25,7 @@ export function FieldLabelExample() {
   const [label, receiveLabel] = createRef<LabelController>()
   return (
     <Flex $col>
-      <Heading level={2}>Label · 项目名称</Heading>
+      <Heading>Label · 项目名称</Heading>
       <Text>点击字段标题聚焦输入；悬停或聚焦问号查看帮助。</Text>
       <Label
         for={id}

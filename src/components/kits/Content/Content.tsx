@@ -5,7 +5,7 @@
  * 横排、纵排和网格由 Flex、Grid 负责；完整的独立文章使用 Article。
  */
 import { Piv } from '../../Piv/Piv'
-import { kit } from '../../tools/kit'
+import { kit, useNestingLevel } from '../../tools/kit'
 import {
   componentName,
   contentPropDefinition,
@@ -22,9 +22,13 @@ export const Content = kit<ContentProps, ContentController, typeof contentPropDe
     componentDescription: '组织内容排版',
     propDefinition: contentPropDefinition,
   },
-  (props, { name }) => (
-    <Piv<ContentTag> shadowProps={props} class={name}>
-      {props.children}
-    </Piv>
-  ),
+  (props, { name }) => {
+    const as = props.as
+    useNestingLevel(Content, as === 'main' ? 1 : 'auto')
+    return (
+      <Piv<ContentTag> as={as} shadowProps={props} class={name}>
+        {props.children}
+      </Piv>
+    )
+  },
 )

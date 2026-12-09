@@ -37,7 +37,7 @@ export function MarketEventsExample() {
   const defaultItemWidth = createState<DatabaseWidth>('auto')
   return (
     <Flex $col>
-      <Heading level={2}>市场事件记录</Heading>
+      <Heading>市场事件记录</Heading>
       <Flex label="描述列宽度">
         {widths.map(option => (
           <Button

@@ -12,6 +12,10 @@ import { cssRoot } from '@/style-system'
 import { createState, For, Show, val } from '@/foundation'
 import {
   Content,
+  Flex,
+  Grid,
+  Main,
+  Section,
   Heading,
   ComponentIdentityMarkerStructureViewTrigger,
   type HeadingProps,
@@ -55,7 +59,6 @@ describe('Heading', () => {
       () => (
         <Show when={val(visible)}>
           <Heading
-            level={2}
             ref={value => {
               controller = value
               controllerReceives++
@@ -170,27 +173,57 @@ describe('Heading', () => {
     expect(host.querySelector('hr, .Divider')).toBeNull()
   })
 
-  test('自动层级只继承上级 Heading，由手动层级起算并止于六级', () => {
-    const host = document.body.appendChild(document.createElement('main'))
+  test('标题沿用最近的 Content 层级，布局与手动标题均不改变正文大纲', () => {
+    const host = document.body.appendChild(document.createElement('div'))
     dispose = render(() => (
-      <Content>
-        <Heading>根标题</Heading>
-        <Heading level={4} description={
-          <Heading level="auto" description={
-            <Heading description={<Heading>仍为六级</Heading>}>六级标题</Heading>
-          }>五级标题</Heading>
-        }>四级标题</Heading>
-        <Heading level="auto">另一个根标题</Heading>
-      </Content>
+      <>
+        <Heading>独立标题</Heading>
+        <Content>
+          <Flex><Heading>根标题</Heading></Flex>
+          <Grid>
+            <Section>
+              <Heading level={4}>显式标题</Heading>
+              <Content><Heading>正文三级</Heading></Content>
+            </Section>
+            <Section><Heading>并列二级</Heading></Section>
+          </Grid>
+          <Content>
+            <Main>
+              <Heading>页面一级</Heading>
+              <Section><Heading>页面二级</Heading></Section>
+            </Main>
+          </Content>
+        </Content>
+      </>
     ), host)
 
-    const headings = [...host.querySelectorAll('h1, h4, h5, h6')]
-    expect(headings.map(heading => heading.tagName)).toEqual(['H1', 'H4', 'H5', 'H6', 'H6', 'H1'])
-    expect(headings.map(heading => heading.parentElement?.getAttribute('data-level')))
-      .toEqual(['1', '4', '5', '6', '6', '1'])
-    expect(headings.map(heading => heading.textContent))
-      .toEqual(['根标题', '四级标题', '五级标题', '六级标题', '仍为六级', '另一个根标题'])
-    expect(headings.every(heading => heading.querySelector('.Heading') === null)).toBe(true)
+    const headings = [...host.querySelectorAll('.Heading')]
+    expect(headings.map(heading => [heading.tagName, heading.textContent])).toEqual([
+      ['H1', '独立标题'],
+      ['H1', '根标题'],
+      ['H4', '显式标题'],
+      ['H3', '正文三级'],
+      ['H2', '并列二级'],
+      ['H1', '页面一级'],
+      ['H2', '页面二级'],
+    ])
+    expect(host.querySelector('main.Main.Content > .HeadingRegion > h1')?.textContent).toBe('页面一级')
+  })
+
+  test('Content 深度超过六级时仍呈现六级标题', () => {
+    const host = document.body.appendChild(document.createElement('div'))
+    function NestedContent(props: { remaining: number }) {
+      return (
+        <Content>
+          {props.remaining > 1
+            ? <NestedContent remaining={props.remaining - 1} />
+            : <Heading>最深标题</Heading>}
+        </Content>
+      )
+    }
+    dispose = render(() => <NestedContent remaining={7} />, host)
+    expect(host.querySelector('h6')?.textContent).toBe('最深标题')
+    expect(host.querySelector('.HeadingRegion')?.getAttribute('data-level')).toBe('6')
   })
 
   test('六种标题等级共用标注规则并恢复最新内容', async () => {

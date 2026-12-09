@@ -270,7 +270,7 @@ describe('ExampleDashboard', () => {
     const host = document.body.appendChild(document.createElement('div'))
     dispose = render(() => <ExampleDashboard />, host)
 
-    const headings = [...host.querySelectorAll('h2')].map(
+    const headings = [...host.querySelectorAll('.example-detail .HeadingRegion > h1')].map(
       node => node.textContent,
     )
     expect(headings).toContain('基础用法：直接提供原文')
@@ -304,12 +304,12 @@ describe('ExampleDashboard', () => {
     dispose = render(() => <ExampleDashboard />, host)
 
     const content = host.querySelector('.example-detail div.Content')!
-    expect(content.querySelector('h2')?.textContent).toBe('本周研究结果')
+    expect(content.querySelector('h1')?.textContent).toBe('本周研究结果')
     window.history.pushState(null, '', '/examples/article')
     window.dispatchEvent(new PopStateEvent('popstate'))
     flush()
     const article = host.querySelector('.example-detail article.Article')!
-    expect(article.querySelector('h2')?.textContent).toBe('复核记录')
+    expect(article.querySelector('h1')?.textContent).toBe('复核记录')
     expect(article.parentElement?.matches('.Card')).toBe(true)
     expect(parseFloat(getComputedStyle(article.parentElement!).padding)).toBeGreaterThan(0)
     const articleStyle = getComputedStyle(article)
@@ -326,9 +326,9 @@ describe('ExampleDashboard', () => {
     const section = host.querySelector('.example-detail section.Section.Content')
     const panel = host.querySelector('.example-detail aside.Panel.Content')
     expect(section?.getAttribute('aria-label')).toBe('复核结果')
-    expect(section?.querySelector('h2')?.textContent).toBe('复核结果')
+    expect(section?.querySelector('h1')?.textContent).toBe('复核结果')
     expect(panel?.getAttribute('aria-label')).toBe('统计口径')
-    expect(panel?.querySelector('h3')?.textContent).toBe('统计口径')
+    expect(panel?.querySelector('h1')?.textContent).toBe('统计口径')
     expect(section?.parentElement?.matches('.Flex')).toBe(true)
     expect(section?.parentElement).toBe(panel?.parentElement)
   })

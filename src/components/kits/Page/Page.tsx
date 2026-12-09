@@ -6,7 +6,7 @@
  * 页面编排使用基础组件，不接管它们的内部样式。
  */
 import { Show, val } from '@/foundation'
-import { Piv } from '../../Piv/Piv'
+import { Main } from '../Main/Main'
 import { Heading } from '../Heading/Heading'
 import { Text } from '../Text/Text'
 import { Flex } from '../Flex/Flex'
@@ -31,11 +31,11 @@ export const Page = kit<PageProps, PageController, typeof pagePropDefinition>(
   },
   (props, { name }) => {
     return (
-      <Piv as="main" shadowProps={props} class={name}>
+      <Main shadowProps={props} class={name}>
         <Show when={val(props.title) || val(props.subtitle) || props.actions}>
           <Flex $col>
             <Show when={props.title}>
-              <Heading level={1}>{props.title}</Heading>
+              <Heading>{props.title}</Heading>
             </Show>
             <Show when={props.subtitle}>
               <Text>{props.subtitle}</Text>
@@ -44,7 +44,7 @@ export const Page = kit<PageProps, PageController, typeof pagePropDefinition>(
           </Flex>
         </Show>
         {props.children}
-      </Piv>
+      </Main>
     )
   },
 )

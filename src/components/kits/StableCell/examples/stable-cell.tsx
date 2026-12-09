@@ -20,7 +20,7 @@ export function StableCellExample() {
   const paragraphCount = createState(2)
   return (
     <Flex $col>
-      <Heading level={2}>StableCell · 独立尺寸记忆</Heading>
+      <Heading>StableCell · 独立尺寸记忆</Heading>
       <Text>增加或减少段落可观察空间过渡。卸载后再次挂载，加载阶段先使用已记忆的尺寸；刷新页面也保留记录。</Text>
       <Flex>
         <Button

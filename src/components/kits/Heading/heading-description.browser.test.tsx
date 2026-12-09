@@ -37,7 +37,7 @@ test('相邻 Heading 各自拥有说明，更新不改变标题身份', async ()
   const dispose = render(
     () => (
       <>
-        <Heading level={2} description={headingDescription}>
+        <Heading description={headingDescription}>
           {title}
         </Heading>
         <Heading description={titleDescription}>
@@ -51,9 +51,9 @@ test('相邻 Heading 各自拥有说明，更新不改变标题身份', async ()
   )
   try {
     /** 板块标题真实节点。 */
-    const heading = host.querySelector('h2')!
+    const heading = host.querySelector('h1')!
     /** 正文标题真实内容节点。 */
-    const titleContent = host.querySelector('h1')!
+    const titleContent = host.querySelectorAll('h1')[1]!
     expect(host.querySelectorAll('.Description')).toHaveLength(1)
     expect(heading.id).toBe('板块标题')
     expect(titleContent.querySelector('img')?.alt).toBe('图示')
@@ -63,8 +63,8 @@ test('相邻 Heading 各自拥有说明，更新不改变标题身份', async ()
     titleContentText.set('更新正文标题')
     flush()
     await expect.poll(() => heading.id).toBe('更新标题')
-    expect(host.querySelector('h2')).toBe(heading)
-    expect(host.querySelector('h1')).toBe(titleContent)
+    expect(host.querySelector('h1')).toBe(heading)
+    expect(host.querySelectorAll('h1')[1]).toBe(titleContent)
     expect(titleContent.textContent).toBe('更新正文标题')
     expect(heading.textContent).toBe('更新标题')
     expect(heading.parentElement!.querySelector('.Description')?.textContent).toBe('板块说明')
@@ -79,7 +79,7 @@ test('相邻 Heading 各自拥有说明，更新不改变标题身份', async ()
     expect(heading.nextElementSibling?.textContent).toBe('9007199254740993')
     expect(titleContent.nextElementSibling?.textContent).toBe('Symbol(附加说明)')
     expect(heading.id).toBe('更新标题')
-    expect(host.querySelector('h1')).toBe(titleContent)
+    expect(host.querySelectorAll('h1')[1]).toBe(titleContent)
     headingDescription.set(<strong>组合说明</strong>)
     flush()
     expect(heading.parentElement!.querySelector('.Description strong')?.textContent).toBe('组合说明')
@@ -87,7 +87,7 @@ test('相邻 Heading 各自拥有说明，更新不改变标题身份', async ()
     flush()
     expect(heading.parentElement!.querySelector('.Description')).toBeNull()
     expect(host.querySelectorAll('.Description')).toHaveLength(1)
-    expect(host.querySelector('h2')).toBe(heading)
+    expect(host.querySelector('h1')).toBe(heading)
     headingDescription.set('')
     flush()
     expect(heading.parentElement!.querySelector('.Description')).toBeNull()
@@ -121,12 +121,11 @@ test('存在条件作用于整个板块，恢复时复用标题与说明', () =>
   const dispose = render(
     () => (
       <>
-        <Heading level={2}>默认存在</Heading>
-        <Heading level={2} if={undefined}>
+        <Heading>默认存在</Heading>
+        <Heading if={undefined}>
           空条件隐藏
         </Heading>
         <Heading
-          level={3}
           if={visible}
           description="附属说明"
           domRef={element => {
@@ -146,7 +145,7 @@ test('存在条件作用于整个板块，恢复时复用标题与说明', () =>
     /** 首次显示的区域。 */
     const region = host.querySelectorAll<HTMLElement>('.HeadingRegion')[1]!
     /** 首次显示的标题。 */
-    const heading = region.querySelector('h3')!
+    const heading = region.querySelector('h1')!
     /** 首次显示的说明。 */
     const description = region.querySelector('.Description')!
     expect(headingRef).toBe(heading)
@@ -158,7 +157,7 @@ test('存在条件作用于整个板块，恢复时复用标题与说明', () =>
     visible.set(true)
     flush()
     expect(host.querySelectorAll('.HeadingRegion')[1]).toBe(region)
-    expect(region.querySelector('h3')).toBe(heading)
+    expect(region.querySelector('h1')).toBe(heading)
     expect(region.querySelector('.Description')).toBe(description)
   } finally {
     dispose()
@@ -180,7 +179,7 @@ test('区域裁剪外边距时，标题与说明仍保有内部间距', () => {
   const dispose = render(
     () => (
       <Content label="测试区域">
-        <Heading level={2} description={description}>
+        <Heading description={description}>
           标题
         </Heading>
       </Content>
@@ -193,7 +192,7 @@ test('区域裁剪外边距时，标题与说明仍保有内部间距', () => {
     /** 区域中的板块标题单元。 */
     const region = host.querySelector<HTMLElement>('.HeadingRegion')!
     /** 实际标题节点。 */
-    const heading = region.querySelector('h2')!
+    const heading = region.querySelector('h1')!
     expect(Math.abs(region.getBoundingClientRect().top - block.getBoundingClientRect().top)).toBeLessThan(1)
     expect(Math.abs(region.getBoundingClientRect().bottom - block.getBoundingClientRect().bottom)).toBeLessThan(1)
     /** 没有说明时区域只包含标题，不产生空行。 */
@@ -220,11 +219,11 @@ test('区域裁剪外边距时，标题与说明仍保有内部间距', () => {
     expect(second!.bottom).toBeCloseTo(detail.getBoundingClientRect().bottom, 1)
     expect(detail.getBoundingClientRect().left).toBeCloseTo(heading.getBoundingClientRect().left, 1)
     expect(detail.getBoundingClientRect().right).toBeCloseTo(heading.getBoundingClientRect().right, 1)
-    expect(region.querySelector('h2')).toBe(heading)
+    expect(region.querySelector('h1')).toBe(heading)
     description.set(undefined)
     flush()
     expect(region.children).toHaveLength(1)
-    expect(region.querySelector('h2')).toBe(heading)
+    expect(region.querySelector('h1')).toBe(heading)
     expect(Math.abs(region.getBoundingClientRect().height - initialHeight)).toBeLessThan(1)
     description.set('再次显示')
     flush()

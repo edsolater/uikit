@@ -6,7 +6,7 @@ Panel 承载围绕当前主题的辅助信息，例如统计口径、背景资�
 
 ```tsx
 <Panel label="统计口径">
-  <Heading level={3}>统计口径</Heading>
+  <Heading>统计口径</Heading>
   <Text>记录按最初提交的周次统计。</Text>
 </Panel>
 ```

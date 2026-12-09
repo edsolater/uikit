@@ -9,11 +9,11 @@ export function ResearchResultExample() {
   return (
     <Flex $col>
       <Section label="复核结果">
-        <Heading level={2}>复核结果</Heading>
+        <Heading>复核结果</Heading>
         <Text>本周有 18 条记录通过复核，另外 3 条等待补充来源。</Text>
       </Section>
       <Panel label="统计口径">
-        <Heading level={3}>统计口径</Heading>
+        <Heading>统计口径</Heading>
         <Text>按记录提交日期归入对应周次。跨周补齐来源的记录仍计入原提交周。</Text>
       </Panel>
     </Flex>

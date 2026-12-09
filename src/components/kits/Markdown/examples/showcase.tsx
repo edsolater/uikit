@@ -15,7 +15,7 @@ import { MarkdownFileExample } from './markdown-file'
 export function MarkdownExamples() {
   return (
     <Flex $col>
-      <Heading level={1}>Markdown 阅读与定制</Heading>
+      <Heading>Markdown 阅读与定制</Heading>
       <BasicUsageExample />
       <MarkdownFileExample />
     </Flex>

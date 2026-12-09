@@ -23,7 +23,7 @@ export {
   type KitInstanceContext,
 } from './kitContext'
 export { useController } from './controller'
-export { useNestingLevel, type NestingLevel } from './nestingLevel'
+export { useAncestorNestingLevel, useNestingLevel, type NestingLevel } from './nestingLevel'
 export type {
   ControllerRegistry,
   ControllerRegistryConfig,

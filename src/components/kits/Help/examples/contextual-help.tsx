@@ -13,7 +13,7 @@ import { Flex, Heading, Help, Text } from '../../..'
 export function ContextualHelpExample() {
   return (
     <Flex $col>
-      <Heading level={2}>Help · 补充说明</Heading>
+      <Heading>Help · 补充说明</Heading>
       <Flex>
         <Text>悬停或聚焦问号查看帮助</Text>
         <Help

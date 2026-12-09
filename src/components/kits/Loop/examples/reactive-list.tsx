@@ -15,7 +15,7 @@ export function ReactiveListExample() {
   const items = createState(['核对结构', '检查输入输出'])
   return (
     <Flex $col>
-      <Heading level={2}>Loop · 审核队列</Heading>
+      <Heading>Loop · 审核队列</Heading>
       <Flex>
         <Button
           onClick={() => {

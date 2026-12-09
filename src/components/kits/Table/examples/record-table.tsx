@@ -38,7 +38,7 @@ export function RecordTableExample() {
   const metricLabels = Object.fromEntries(metricKeys.map((key, index) => [key, (row: { name: string }) => `查看${row.name}的指标 ${index + 1}`]))
   return (
     <Flex $col>
-      <Heading level={2}>Table · 项目进度</Heading>
+      <Heading>Table · 项目进度</Heading>
       <Text>每行是一项记录，列顺序由 keys 明确指定。</Text>
       <Table
         data={[
@@ -93,7 +93,7 @@ export function RecordTableExample() {
           },
         }}
       />
-      <Heading level={2}>Table · 大数据</Heading>
+      <Heading>Table · 大数据</Heading>
       <Text>1000 行、100 个指标列，数值为模拟数据；选择单元格查看其行、列和值。</Text>
       <Table
         data={largeRows}

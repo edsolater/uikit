@@ -31,7 +31,7 @@ export const StructureViewExample = kit<KitProps, { props: object }, typeof kitP
     const count = createState(0)
     return (
       <Flex $col>
-        <Heading level={2}>
+        <Heading>
           ComponentIdentityMarkerStructureViewTrigger · 组件结构查看
         </Heading>
         <Text>点击右下角开关检查组件边界，再关闭查看以继续操作。</Text>

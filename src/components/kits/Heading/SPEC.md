@@ -2,9 +2,9 @@
 
 Heading 标识界面板块的主题和层级，为主标题提供定位 ID。一个内容块最多拥有一个 Heading。独立子块可以拥有自己的 Heading。标题可包含文字、图片或其他行内内容。旧名称 `Title` 已弃用，直接指向 `Heading`。
 
-`level` 可省略，默认是 `auto`。自动层级读取 Kit 实例链中最近的上级 Heading，在它最终使用的层级上加一。无上级 Heading 时为一级，最多为六级。手动传入 `1` 到 `6` 时，当前标题和下方自动标题都以该值为基准。层级在实例创建时确定，同时选择原生 `h1` 到 `h6` 和对应样式。
+省略 `level` 使用默认 `auto`，沿用最近祖先 Content 的层级。独立标题从一级开始，最多呈现到六级。层级在实例创建时确定，同时选择原生 `h1` 到 `h6` 和对应样式。
 
-这里的上级指 Kit 祖先。两个兄弟 Heading 或写在子 Section 之前的 Heading 不会向彼此传递层级。需要明确表达这种结构时，可以手动指定层级。
+Flex 和 Grid 只组织排版，标题会沿 Kit 祖先链穿过它们查找 Content。只有原文或明确的大纲要求固定层级、且 Content 结构无法表达时，才在调用处说明原因并传数字。数字只影响该标题。
 
 Description 是可选辅助内容，使用 `description` 明确归属于对应的 Heading。`description` 接受与 `Piv` 的 `children` 相同的内容和响应式来源。两者可以独立更新，说明不参与 Heading 的定位 ID；主体和说明作为一个布局单元，说明字号随所属标题自然继承。
 
@@ -14,7 +14,7 @@ Content 负责标题与相邻正文之间的阅读留白。Description 设置自
 
 ```tsx
 <Content label="任务">
-  <Heading level={2} description="板块说明">任务</Heading>
+  <Heading description="板块说明">任务</Heading>
   <Text>复核交接清单</Text>
 </Content>
 ```

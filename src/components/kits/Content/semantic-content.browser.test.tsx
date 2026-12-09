@@ -14,7 +14,7 @@ test('Section 与 Panel 在同一布局里保留语义、单节点和各自的 C
     () => (
       <Grid>
         <Section label="回测结果" ref={receiveSection}>
-          <Heading level={2}>回测结果</Heading>
+          <Heading>回测结果</Heading>
           <Text>本次检验覆盖四十个交易日。</Text>
         </Section>
         <Panel label={panelLabel} ref={receivePanel}>

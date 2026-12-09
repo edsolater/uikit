@@ -17,7 +17,7 @@ export function TextSourcesExample() {
   const [progress, receiveProgress] = createRef<TextController>()
   return (
     <Flex $col>
-      <Heading level={2}>Text · 阅读进度</Heading>
+      <Heading>Text · 阅读进度</Heading>
       <Text>说明按段落呈现，阅读进度由内容流组织。</Text>
       <Text strong>重要结果</Text>
       <Text tone="hint">

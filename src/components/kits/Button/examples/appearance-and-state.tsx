@@ -26,7 +26,7 @@ export function AppearanceAndStateExample() {
         <Content label="按钮外观与状态示例">
           <div class="example-card-head">
             <Text label="类别">Component</Text>
-            <Heading level={2} label="标题">
+            <Heading label="标题">
               Button
             </Heading>
           </div>

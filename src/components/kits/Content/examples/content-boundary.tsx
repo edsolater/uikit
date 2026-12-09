@@ -6,7 +6,7 @@ import { Content } from '../Content'
 export function ContentBoundaryExample() {
   return (
     <Content>
-      <Heading level={2}>本周研究结果</Heading>
+      <Heading>本周研究结果</Heading>
       <Text>已整理通过复核的样本。</Text>
       <Text strong>下一步</Text>
       <Text>可以打开清单，检查是否还有待确认的样本。</Text>

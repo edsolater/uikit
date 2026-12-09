@@ -6,7 +6,7 @@ Section 表达页面或文章中展开一个主题的章节，例如研究报告
 
 ```tsx
 <Section label="样本范围">
-  <Heading level={2}>样本范围</Heading>
+  <Heading>样本范围</Heading>
   <Text>纳入本周已通过复核的记录。</Text>
 </Section>
 ```

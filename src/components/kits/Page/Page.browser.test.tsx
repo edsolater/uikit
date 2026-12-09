@@ -6,6 +6,7 @@ import { cssRoot } from '@/style-system'
 import { componentBoundaries } from '@/components/tools/kit'
 import {
   Page,
+  Section,
   Flex,
   TextArea,
   Select,
@@ -60,7 +61,7 @@ test('无附加标题的页面保留正文，字段颜色输入、勾选帮助�
   dispose = render(
     () => (
       <Page>
-        <Heading level={1}>原有标题</Heading>
+        <Heading>原有标题</Heading>
         <Text>{message}</Text>
         <Field label={fieldLabel} tooltip="颜色说明">
           <Input
@@ -135,7 +136,7 @@ test('零级不重复登记，一二级均有边界，查看关闭后保持节�
     () => (
       <>
         <Piv>零级节点</Piv>
-        <Heading level={1}>外部标题</Heading>
+        <Heading>外部标题</Heading>
         <Page
           title="页面标题"
           subtitle="可见副标题"
@@ -263,4 +264,26 @@ test('页面异步标题说明及动作内容保留原有来源契约', async ()
     .poll(() => host.querySelector('h1')?.textContent)
     .toBe('更新标题')
   expect(host.textContent).toContain('更新副标题')
+})
+
+test('Page 使用 Main 提供一级内容，隐藏页标题时正文仍为二级', () => {
+  const title = createState<string | undefined>('页面标题')
+  let pageRoot: HTMLElement | undefined
+  dispose = render(() => (
+    <Page title={title} domRef={element => { pageRoot = element }}>
+      <Section><Heading>正文主题</Heading></Section>
+    </Page>
+  ), host)
+
+  const page = host.querySelector('main.Page.Main.Content')!
+  expect(pageRoot).toBe(page)
+  const sectionHeading = page.querySelector('section h2')!
+  expect(host.querySelectorAll('main')).toHaveLength(1)
+  expect(getComputedStyle(page).display).toBe('grid')
+  expect(page.querySelector('h1')?.textContent).toBe('页面标题')
+  expect(sectionHeading.textContent).toBe('正文主题')
+  title.set(undefined)
+  flush()
+  expect(page.querySelector('h1')).toBeNull()
+  expect(page.querySelector('section h2')).toBe(sectionHeading)
 })
