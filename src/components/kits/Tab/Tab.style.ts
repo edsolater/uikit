@@ -2,7 +2,7 @@
 import { accentColorTheme, baseSpace, rules, stateCondition, token } from '@/style-system'
 
 const selected = stateCondition('&[aria-selected="true"]')
-const disabled = stateCondition('&:disabled')
+const disabled = stateCondition('&[aria-disabled="true"]')
 
 rules('.Tab', {
   'flex-shrink': 0,

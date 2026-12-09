@@ -1,6 +1,5 @@
 /** 交付单个面板标签的名称、当前状态和激活行为。 */
-import { state, val } from '@/foundation'
-import { toArray } from '@edsolater/fnkit'
+import { val } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import { clickable } from '../../plugins/kits/clickable/clickable'
 import { kit } from '../../tools/kit'
@@ -13,26 +12,31 @@ export const Tab = kit<TabProps, TabController, typeof tabPropDefinition>(
     componentDescription: '选择关联面板',
     propDefinition: tabPropDefinition,
   },
-  (props, { name }) => {
-    const suppliedHtmlProps = props.htmlProps
-    const requiredHtmlProps = {
-      'type': 'button',
-      'role': 'tab',
-      'aria-selected': state(() => val(props.selected) ? 'true' : 'false'),
-      'aria-controls': props.panelId,
-      'disabled': props.disabled,
-    } as const
-
-    return (
-      <Piv
-        as="button"
-        shadowProps={props}
-        class={name}
-        htmlProps={state(() => [requiredHtmlProps, ...toArray(val(suppliedHtmlProps))])}
-        use={clickable({ onClick: () => props.onSelect() })}
-      >
-        {props.children}
-      </Piv>
-    )
-  },
+  (props, { name }) => (
+    <Piv
+      shadowProps={props}
+      class={name}
+      htmlProps={{
+        'role': 'tab',
+        'aria-controls': props.panelId,
+        get 'aria-selected'() { return val(props.selected) ? 'true' : 'false' },
+        get 'aria-disabled'() { return val(props.disabled) ? 'true' : false },
+        get 'tabIndex'() { return val(props.disabled) ? -1 : undefined },
+      }}
+      on={{
+        keydown: {
+          passive: false,
+          // Space 由 Clickable 在 keyup 激活；这里仅阻止浏览器滚动。
+          callback: ({ element, event }) => {
+            if (event.target === element && event.key === ' ') event.preventDefault()
+          },
+        },
+      }}
+      use={clickable({ onClick: () => {
+        if (!val(props.disabled)) props.onSelect()
+      } })}
+    >
+      {props.children}
+    </Piv>
+  ),
 )

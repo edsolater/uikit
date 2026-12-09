@@ -143,7 +143,8 @@ export const clickable = createInactivePlugin<
     addProps({ use: [letHoverable, letFocusable] })
     addProps({
       htmlProps: {
-        'tabIndex': options.tabIndex ?? 0,
+        // 缺省焦点顺序只在宿主没有提供值时生效。
+        'tabIndex': options.tabIndex ?? ((previous?: number) => previous ?? 0),
         'data-plugin': {
           mergable: options.componentName
             ? `${options.componentName}:clickable`

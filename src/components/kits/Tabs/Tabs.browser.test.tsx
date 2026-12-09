@@ -2,6 +2,7 @@
 import { createState, flush, render, val } from '@/foundation'
 import { afterEach, expect, test, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
+import { Tab } from '../Tab/Tab'
 import { UIKitRoot } from '../UIKitRoot/UIKitRoot'
 import { Tabs } from './Tabs'
 
@@ -32,10 +33,17 @@ test('方向键只移动焦点，确认后挂载新面板，并支持外部选�
   const tablist = page.getByRole('tablist', { name: '测试组' })
   const first = tablist.getByRole('tab', { name: '第一项' })
   const third = tablist.getByRole('tab', { name: '第三项' })
+  expect(first.element().tagName).toBe('DIV')
+  await expect.element(first).not.toHaveAttribute('type')
   await expect.element(first).toHaveAttribute('aria-selected', 'true')
   await expect.element(first).toHaveAttribute('tabindex', '0')
   await expect.element(third).toHaveAttribute('tabindex', '-1')
-  await expect.element(tablist.getByRole('tab', { name: '第二项' })).toBeDisabled()
+  const disabledTab = tablist.getByRole('tab', { name: '第二项' })
+  await expect.element(disabledTab).toHaveAttribute('aria-disabled', 'true')
+  await expect.element(disabledTab).toHaveAttribute('tabindex', '-1')
+  const disabledElement = disabledTab.element() as HTMLElement
+  disabledElement.click()
+  expect(change).not.toHaveBeenCalled()
   await expect.element(page.getByRole('tabpanel', { name: '第一项' })).toHaveTextContent('one 内容')
   expect(panel.mock.calls).toEqual([['one']])
 
@@ -75,6 +83,74 @@ test('方向键只移动焦点，确认后挂载新面板，并支持外部选�
   expect(change.mock.calls).toEqual([['three'], ['three']])
   await first.click()
   expect(change.mock.calls).toEqual([['three'], ['three'], ['one']])
+})
+
+test('默认宿主的空格键只激活一次且不滚动，禁用后各激活入口均不选择', async () => {
+  const disabled = createState(false)
+  const select = vi.fn()
+  const host = document.body.appendChild(document.createElement('main'))
+  host.style.minHeight = '200vh'
+  dispose = render(() => (
+    <UIKitRoot>
+      <Tab selected={false} disabled={disabled} panelId="panel" onSelect={select}>概况</Tab>
+    </UIKitRoot>
+  ), host)
+
+  const tab = page.getByRole('tab', { name: '概况' }).element() as HTMLElement
+  expect(tab.tabIndex).toBe(0)
+  tab.focus()
+  const scrollBefore = window.scrollY
+  expect(document.documentElement.scrollHeight).toBeGreaterThan(window.innerHeight)
+  const spaceDown = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true })
+  tab.dispatchEvent(spaceDown)
+  expect(spaceDown.defaultPrevented).toBe(true)
+  await userEvent.keyboard(' ')
+  expect(select).toHaveBeenCalledTimes(1)
+  expect(window.scrollY).toBe(scrollBefore)
+
+  disabled.set(true)
+  flush()
+  expect(tab.getAttribute('aria-disabled')).toBe('true')
+  expect(tab.tabIndex).toBe(-1)
+  tab.click()
+  await userEvent.keyboard('{Enter} ')
+  expect(select).toHaveBeenCalledTimes(1)
+
+  disabled.set(false)
+  flush()
+  expect(tab.hasAttribute('aria-disabled')).toBe(false)
+  expect(tab.tabIndex).toBe(0)
+})
+
+test('交给 Tab 的原生属性继续更新，禁用只暂时覆盖焦点顺序', () => {
+  const disabled = createState(false)
+  const htmlProps = createState({ title: '初始说明', tabIndex: 4 })
+  const host = document.body.appendChild(document.createElement('main'))
+  dispose = render(() => (
+    <UIKitRoot>
+      <Tab
+        selected={false}
+        disabled={disabled}
+        panelId="panel"
+        onSelect={() => {}}
+        shadowProps={{ htmlProps }}
+      >
+        概况
+      </Tab>
+    </UIKitRoot>
+  ), host)
+
+  const tab = host.querySelector<HTMLElement>('[role="tab"]')!
+  expect([tab.title, tab.tabIndex]).toEqual(['初始说明', 4])
+
+  disabled.set(true)
+  htmlProps.set({ title: '更新说明', tabIndex: 3 })
+  flush()
+  expect([tab.title, tab.tabIndex]).toEqual(['更新说明', -1])
+
+  disabled.set(false)
+  flush()
+  expect([tab.title, tab.tabIndex]).toEqual(['更新说明', 3])
 })
 
 test('不同实例生成不同关联 ID，显式 ID 可定位当前组', () => {

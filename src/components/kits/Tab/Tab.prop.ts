@@ -2,8 +2,8 @@
 import type { Source } from '@/foundation'
 import { kitPropDefinition, type KitController, type KitProps } from '../../tools/kit'
 
-/** 标签使用原生按钮承接焦点，并通过 ID 与面板关联。 */
-export type TabProps = KitProps<{ controller: TabController; domTag: 'button' }> & {
+/** 标签通过 ID 与面板关联，激活后通知当前选择。 */
+export type TabProps = KitProps<{ controller: TabController }> & {
   selected: Source<boolean>
   disabled?: Source<boolean | undefined>
   panelId: Source<string>

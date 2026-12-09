@@ -8,6 +8,8 @@ import { Tab } from '../Tab/Tab'
 import { tabsPropDefinition, type TabsComponent, type TabsController, type TabsProps } from './Tabs.prop'
 import './Tabs.style'
 
+const enabledTabSelector = '[role="tab"]:not([aria-disabled="true"])'
+
 const tabsComponent = kit<TabsProps, TabsController, typeof tabsPropDefinition>(
   {
     name: 'Tabs',
@@ -30,14 +32,10 @@ const tabsComponent = kit<TabsProps, TabsController, typeof tabsPropDefinition>(
     })
 
     const moveFocus: EventCallback<'keydown'> = ({ element, event }) => {
-      if (event.repeat && (event.key === 'Enter' || event.key === ' ')) {
-        event.preventDefault()
-        return
-      }
       if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
 
-      const enabled = Array.from(element.querySelectorAll<HTMLButtonElement>('button[role="tab"]:enabled'))
-      const current = enabled.findIndex(button => button === event.target)
+      const enabled = Array.from(element.querySelectorAll<HTMLElement>(`:scope > ${enabledTabSelector}`))
+      const current = enabled.findIndex(tab => tab === event.target)
       if (current === -1) return
 
       let next = current
@@ -67,8 +65,11 @@ const tabsComponent = kit<TabsProps, TabsController, typeof tabsPropDefinition>(
           htmlProps={{ role: 'tablist' }}
           on={{
             keydown: { passive: false, callback: moveFocus },
-            focusin: ({ event }) => {
-              if (event.target instanceof HTMLButtonElement) focusedId.set(event.target.id)
+            focusin: ({ element, event }) => {
+              const tab = event.target
+              if (tab instanceof HTMLElement && tab.parentElement === element && tab.matches(enabledTabSelector)) {
+                focusedId.set(tab.id)
+              }
             },
             focusout: ({ element, event }) => {
               if (!element.contains(event.relatedTarget as Node | null)) focusedId.set(undefined)
@@ -80,9 +81,9 @@ const tabsComponent = kit<TabsProps, TabsController, typeof tabsPropDefinition>(
               <Tab
                 id={tabId(item.value)}
                 panelId={panelId(item.value)}
-                selected={state(() => val(props.value) === item.value)}
+                selected={val(props.value) === item.value}
                 disabled={item.disabled}
-                htmlProps={{ tabIndex: state(() => val(tabbableId) === tabId(item.value) ? 0 : -1) }}
+                htmlProps={{ get tabIndex() { return val(tabbableId) === tabId(item.value) ? 0 : -1 } }}
                 onSelect={() => {
                   if (val(props.value) !== item.value) props.onChange(item.value)
                 }}
@@ -98,8 +99,8 @@ const tabsComponent = kit<TabsProps, TabsController, typeof tabsPropDefinition>(
               id={panelId(item.value)}
               htmlProps={{
                 'role': 'tabpanel',
-                'aria-labelledby': state(() => tabId(item.value)),
-                'hidden': state(() => val(props.value) !== item.value),
+                get 'aria-labelledby'() { return tabId(item.value) },
+                get 'hidden'() { return val(props.value) !== item.value },
                 'tabIndex': 0,
               }}
             >
