@@ -120,20 +120,14 @@ export const tooltip = createInactivePlugin<TooltipOptions, TooltipController>({
     domProxy,
   }): TooltipController {
     const tooltipId = `uikit-tooltip-${tooltipIdGenerator.genID()}`
-    const { content, hasContent } = resolveTooltipContent(state(() => options.content))
+    const { content, hasContent } = resolveTooltipContent(options.content)
     const { plugins, controller } = createPopoverPlugins({
       trigger: { triggerAction: false },
       body: {
         popover: 'hint',
         autoFocus: false,
-        /**
-         * 将当前方向来源交给 Popover 定位。
-         */
-        get $anchorPosition() { return options.$anchorPosition },
-        /**
-         * 将当前间距来源交给 Popover 样式。
-         */
-        get $anchorGap() { return options.$anchorGap },
+        $anchorPosition: options.$anchorPosition,
+        $anchorGap: options.$anchorGap,
       },
     })
     let hovered = false

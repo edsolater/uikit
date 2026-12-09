@@ -6,7 +6,7 @@
  * 解析器类型留在内部，默认呈现复用 UIKit 中契约适配的能力。
  */
 import type { MarkdownNode } from './syntax-tree'
-import { src, type JSX } from '@/foundation'
+import type { JSX } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import { Heading } from '../Heading/Heading'
 import { Link } from '../Link/Link'
@@ -121,7 +121,7 @@ const defaultRenderers: Required<MarkdownRenderers> = {
  * 将内容树递归转换为 JSX；自定义函数存在时完整保留其返回值。
  * 子内容先完成呈现，再作为 content 交给父节点。
  */
-function renderMarkdown(
+export function renderMarkdown(
   nodes: MarkdownNode[],
   renderers?: MarkdownRenderers,
 ): JSX.Element {
@@ -222,9 +222,6 @@ function renderMarkdown(
   }
   return renderNodes(nodes)
 }
-
-/** 提供可持续跟随语法树和渲染配置的内容来源。 */
-export const srcRenderMarkdown = src(renderMarkdown)
 
 /**
  * 只交付阅读所需的相对地址与协议，避免 Markdown 链接执行脚本或嵌入文档。

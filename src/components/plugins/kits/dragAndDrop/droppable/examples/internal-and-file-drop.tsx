@@ -2,7 +2,7 @@
  * Droppable Example。
  * 内置拖动源只负责配合验收；独立拖动场景见 ../../draggable/examples/pointer-dragging.tsx。
  */
-import { createState, Show, val, type Source } from '@/foundation'
+import { createState, val } from '@/foundation'
 import { Piv } from '@/components/Piv/Piv'
 import { Card } from '@/components/kits/Card/Card'
 import { Content } from '@/components/kits/Content/Content'
@@ -10,14 +10,11 @@ import '@/components/plugins/kits/dragAndDrop/examples/grouped-drag-and-drop.sty
 import { dragAndDrop } from '@/components/plugins/kits/dragAndDrop/dragAndDrop'
 import { droppable as createDroppable } from '@/components/plugins/kits/dragAndDrop/droppable/droppable'
 
-function renderDropResult(received: Source<string | undefined>, waiting: string) {
-  return (
-    <output class="drag-drop-example-target-result" aria-live="polite">
-      <Show keyed when={received} fallback={waiting}>
-        {result => `已接收：${result}`}
-      </Show>
-    </output>
-  )
+/**
+ * 有接收结果时显示结果，否则沿用接收区的等待提示。
+ */
+function describeDropResult(received: string | undefined, waiting: string) {
+  return received ? `已接收：${received}` : waiting
 }
 
 export function InternalAndFileDropExample() {
@@ -67,7 +64,9 @@ export function InternalAndFileDropExample() {
               <span class="drag-drop-example-target-label">
                 接收 UIKit payload
               </span>
-              {renderDropResult(payloadResult, '等待放下')}
+              <output class="drag-drop-example-target-result" aria-live="polite">
+                {describeDropResult(val(payloadResult), '等待放下')}
+              </output>
             </Piv>
           </div>
 
@@ -80,7 +79,9 @@ export function InternalAndFileDropExample() {
               <span class="drag-drop-example-target-label">
                 把系统文件拖到这里
               </span>
-              {renderDropResult(fileResult, '可以从桌面或文件管理器拖入文件')}
+              <output class="drag-drop-example-target-result" aria-live="polite">
+                {describeDropResult(val(fileResult), '可以从桌面或文件管理器拖入文件')}
+              </output>
             </Piv>
           </div>
         </div>

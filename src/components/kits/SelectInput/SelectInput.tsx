@@ -5,7 +5,7 @@
  *
  * 让业务拥有数据来源，组件统一维护候选交互和原生选择语义。
  */
-import { check, createState, For, Show, src, state, val } from '@/foundation'
+import { createState, For, Show, src, val } from '@/foundation'
 import { kit } from '../../tools/kit'
 import {
   componentName,
@@ -43,10 +43,6 @@ export const SelectInput = kit<SelectInputProps, SelectInputController, typeof s
       activeOptionIndex = createState(0)
     // 查询结果变化后，所有交互与无障碍声明共用当前仍存在的活动项。
     const currentOptionIndex = srcResolveOptionIndex(props.options, activeOptionIndex)
-    /** 说明有内容时才提供消息区，空值不占位。 */
-    const hasMessage = check(props.message, Boolean)
-    /** 输入框未在编辑时显示已选标签。 */
-    const isNotEditing = check(isEditing, editing => !editing)
     let inputElement: HTMLInputElement
     const { plugins: popoverPlugins, controller: popoverController } = createPopoverPlugins({
       trigger: { triggerAction: false },
@@ -72,11 +68,6 @@ export const SelectInput = kit<SelectInputProps, SelectInputController, typeof s
         popoverController.showPopover()
       }
     }
-    const activeDescendant = state(() => {
-      if (!val(popoverController.isOpen)) return undefined
-      const index = val(currentOptionIndex)
-      return index === undefined ? undefined : `${optionsId}-${index}`
-    })
     /**
      * 提交所选项并关闭候选。
      */
@@ -113,7 +104,9 @@ export const SelectInput = kit<SelectInputProps, SelectInputController, typeof s
               'aria-autocomplete': props.searchable === false ? 'none' : 'list',
               'aria-controls': optionsId,
               'aria-expanded': val(popoverController.isOpen) ? 'true' : 'false',
-              'aria-activedescendant': activeDescendant,
+              'aria-activedescendant': val(popoverController.isOpen) && val(currentOptionIndex) !== undefined
+                ? `${optionsId}-${val(currentOptionIndex)}`
+                : false,
             }}
             on={{
               input: ({ element }) => {
@@ -153,7 +146,7 @@ export const SelectInput = kit<SelectInputProps, SelectInputController, typeof s
               },
             }}
           />
-          <Show when={isNotEditing}>
+          <Show when={!val(isEditing)}>
             <For each={val(props.tags)?.slice(0, 3)}>
               {tag => (
                 <Piv as="span" class="SelectInput-tag" use={tooltip({ content: tag.tooltip })}>
@@ -167,7 +160,7 @@ export const SelectInput = kit<SelectInputProps, SelectInputController, typeof s
           </Piv>
         </Piv>
         <Piv class="SelectInput-options" use={popoverPlugins.body}>
-          <Piv if={hasMessage} class="SelectInput-message">
+          <Piv if={Boolean(val(props.message))} class="SelectInput-message">
             {props.message}
           </Piv>
           <Piv class="SelectInput-list" id={optionsId} htmlProps={{ role: 'listbox' }}>

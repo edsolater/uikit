@@ -2,7 +2,7 @@
 import { expect, test, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Content, Heading, Link, Piv, clickable, link } from '@/components'
-import { createState, render } from '@/foundation'
+import { createState, render, val } from '@/foundation'
 
 test('Heading 链接使用外层原生锚点，保留自动标题和一次原生键盘激活', async () => {
   const host = document.body.appendChild(document.createElement('div'))
@@ -71,6 +71,29 @@ test('插件和 Link 随来源设置和清除原生目标及安全关系', async
     await expect.poll(() => [headingAnchor!.target, headingAnchor!.rel]).toEqual(['_self', 'author'])
     await expect.poll(() => [linkAnchor!.target, linkAnchor!.rel]).toEqual(['', ''])
     expect([...host.querySelectorAll('a')]).toEqual([headingAnchor, linkAnchor])
+  } finally {
+    dispose()
+    host.remove()
+  }
+})
+
+test('被覆盖的异步导航偏好不阻塞链接，撤销覆盖后恢复偏好', async () => {
+  const host = document.body.appendChild(document.createElement('div'))
+  const preference = Promise.withResolvers<boolean>()
+  const override = createState(true)
+  const dispose = render(() => {
+    const { plugin: letLink } = link({ href: '#project', openInNewTab: preference.promise })
+    return <Piv use={letLink} htmlProps={val(override) ? { target: '_self', rel: 'author' } : {}}>项目</Piv>
+  }, host)
+  try {
+    const anchor = host.querySelector('a')!
+    await expect.poll(() => anchor.getAttribute('href')).toBe('#project')
+    await expect.poll(() => [anchor.target, anchor.rel]).toEqual(['_self', 'author'])
+    preference.resolve(true)
+    await preference.promise
+    override.set(false)
+    await expect.poll(() => [anchor.target, anchor.rel]).toEqual(['_blank', 'noopener noreferrer'])
+    expect(host.querySelector('a')).toBe(anchor)
   } finally {
     dispose()
     host.remove()

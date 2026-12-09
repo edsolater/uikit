@@ -32,7 +32,7 @@ const hasDescription = check(props.description, description =>
 </Show>
 ```
 
-这里的工具负责判断有无说明，`Show` 消费条件，`Description` 消费原始内容。普通值可以直接映射，State 保留更新关系，Promise 在完成后映射。仅在一个 JSX 位置进行的简单计算可以直接写在属性里；需要当前值做运算或取得操作快照时，在实际使用的位置用 `val()`。
+这里的工具负责判断有无说明，`Show` 消费条件，`Description` 消费原始内容。普通值可以直接映射，State 保留更新关系，Promise 在完成后映射。只在一处 JSX 使用的条件、格式化或渲染，不必再包一层 Source；在消费处用 `val()` 取得需要的值，再调用普通函数或直接计算。需要操作快照时也在实际使用位置取值。
 
 ## 对象取属性时，普通值和 State 使用同一写法
 
@@ -93,6 +93,39 @@ Table 的表头和正文都通过 StableCell 把子内容交给 Piv。Dode 在�
 
 带来源的子内容同样直接写 `<Piv>{content}</Piv>`。若当前函数自身必须返回 JSX 值，且没有 Piv 接手，才需要显式转换，例如 `function renderCount(count: bigint): JSX.Element { return toJSX(count) }`。
 
+## 默认不要手写 getter
+
+在 UIKit 的组件、插件配置和声明对象里，**不要为了转发字段、藏起一段计算，或让代码看起来“更响应式”而手写 `get`**。普通属性在交接处就能看见「哪个字段交给谁」；getter 的调用处看起来只是读属性，实际却是在执行函数。只看 `body.$anchorGap`，读者无法判断它是原来的间距来源、临时值，还是另一个来源，也不知道读几次会执行几次。为了确认这些事，必须跳到定义读完整个函数，还可能沿着它调用的函数继续追。**这会大幅降低可读性；少写几行，或把逻辑挪出 JSX，都不抵消这笔成本。**
+
+```ts
+// 不要：下游读 $anchorGap 看起来是访问字段，实际每次都会执行转发函数。
+const forwardedBody = { get $anchorGap() { return options.$anchorGap } }
+
+// 直接交接：一眼看出调用方提供的间距来源原样交给浮层。
+const body = { $anchorGap: options.$anchorGap }
+```
+
+**Source 的值更新，不等于配置字段换了一个 Source。** 上例传入的间距如果是 State，用 `.set(...)` 更新原 State 即可，不需要重读配置字段。确实要随条件切换上游时，由知道切换条件的一方传入明确表达该关系的 Source。不要用一个手写 getter 测试来倒推所有配置字段都必须支持换源。
+
+### 不要把 getter 换成另一层胶水
+
+如果函数只把同一份数据、参数或动作再转交一次，或者只是把当前消费位置的一句判断搬到别处，它没有独立职责。**判断标准是调用处能否直接看懂数据从哪来、要生效什么，而不是函数有几行。** 把 `get` 换成 `() => options.$anchorGap` 或 `state(() => options.$anchorGap)` 并没消除阅读跳转；后者还让读者猜是否真的需要派生跟踪。也不要用 `() => props.onCancel()` 转发一个同签名回调：如果不转换参数、不补充行为，也不需要在触发时重新取回调，直接传 `onCancel={props.onCancel}`。
+
+```tsx
+// 不要：为了这一处显隐，读者得先追 hasMessage 的定义才知道条件。
+const hasMessage = check(props.message, Boolean)
+return <Piv if={hasMessage}>{props.message}</Piv>
+```
+
+```tsx
+// 条件就在消息区的入口；消息来源本身原样交给 Piv。
+return <Piv if={Boolean(val(props.message))}>{props.message}</Piv>
+```
+
+有独立业务规则（如多个位置共用同一套 ID 格式）、需要共享派生结果，或确实要适配不同协议时，可以保留承担该职责的函数或 Source；不要再为它加一层纯转发。在 HTML 声明中，缺席与清空不是一回事：如果某个条件决定是否接管一组原生字段，就有条件地交付那组字段，而不是逐个用 getter 隐藏决定，也不是让字段 Source 返回 `undefined` 去模拟缺席。但如果整组声明必须等待一个异步值，并因此阻塞不相关的字段，就不能合并到整组读取里；例如调用方已经覆盖链接的 `target` 和 `rel` 时，`href` 不应再等待用不到的另开标签页偏好。
+
+JSX 编译器生成的动态属性访问器不属于手写 getter。只有已确认的协议确实要求「读取此属性时才执行」，并且普通字段、Source 或 JSX 无法等价表达时，才在该协议的边界手写 getter，并说明不能直接交接的原因。State 与 Props 基础设施内部的读取协议属于这一类，不是业务代码的写法范例。
+
 ## 在 JSX 中直接表达计算
 
 运算需要实际值时，把表达式写在 JSX 属性中。
@@ -127,7 +160,7 @@ return <Piv htmlProps={{ title }} />
 return <Piv htmlProps={{ title: name }} />
 ```
 
-格式化也可以直接放在 JSX 里，让读取发生在属性 getter 被消费时。
+格式化也可以直接放在 JSX 里，让读取发生在属性表达式被消费时。
 
 ```tsx
 return <Piv htmlProps={{ title: '名称 ' + val(name) }} />
@@ -257,6 +290,6 @@ State 对象直接参与条件判断时，对象本身为真。当前 State 的�
 - `key` 的实际取值是否与 State 成员冲突；是否仅因理论上不能覆盖所有键，就否定了当前可直接传递的字段 State。
 - `val()` 是否用于当前这一步必需的运算，或是否重复读取了同一输入。
 - 派生 State 是否承担共享、缓存、业务状态或副作用职责，还是仅把来源取出后重新包装。
-- JSX getter 是否一路保留到消费者，是否有提前保存的普通值中断了更新关系。
+- 是否藏了手写 getter 或纯转发函数，导致读者必须追定义才能确认数据、条件或动作；能否直接交付原 Source、原回调，或把计算写在消费处。
 
 组件声明和运行期写入见 [Props 与 Controller 状态](组件Props与Controller状态.md)，节点可接收的来源见 [Piv 与通用 Props](../reference/Piv.md)。真实浏览器验证见 [动态属性追踪测试](../../src/components/Piv/test/动态属性追踪.browser.test.tsx)。

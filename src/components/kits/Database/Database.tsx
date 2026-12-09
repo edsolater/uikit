@@ -6,15 +6,17 @@
  * 当前版本仍用独立的 Grid 按声明列展示传入记录，尚未提供搜索、筛选或接入 Table。
  */
 import { IdGenerator, isBoolean } from '@edsolater/fnkit'
-import { check, For, Show, state, val, type JSX } from '@/foundation'
+import { check, For, Show, val, type JSX, type Source } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import { kit } from '../../tools/kit'
 import {
   componentName,
   databasePropDefinition,
+  type DatabaseColumn,
   type DatabaseComponent,
   type DatabaseController,
   type DatabaseProps,
+  type DatabaseWidth,
 } from './Database.prop'
 import {
   databaseAutoWidth,
@@ -36,11 +38,6 @@ const databaseComponent = kit<DatabaseProps<unknown>, DatabaseController<unknown
     propDefinition: databasePropDefinition,
   },
   (props, { name }) => {
-    /** 列宽共同组成的网格轨道。 */
-    const tracks = state(() => val(props.columns).map(column => {
-      const width = val(column.$width) ?? val(props.$styleConfig?.$defaultItemWidth) ?? 'auto'
-      return `fit-content(${widths[width].toCSSString()})`
-    }).join(' ') || 'none')
     const captionId = `uikit-database-caption-${captionIds.genID()}`
     /** 说明是否有可呈现内容，结果作为来源交给渲染与原生关联属性。 */
     const hasCaption = check(props.caption, content =>
@@ -52,7 +49,9 @@ const databaseComponent = kit<DatabaseProps<unknown>, DatabaseController<unknown
         <Piv
           shadowProps={props}
           class={name}
-          style={{ '--database-columns': tracks }}
+          style={{
+            '--database-columns': formatColumnTracks(val(props.columns), props.$styleConfig?.$defaultItemWidth),
+          }}
           htmlProps={{
             role: 'table',
             'aria-describedby': val(hasCaption) ? captionId : false,
@@ -99,3 +98,11 @@ const databaseComponent = kit<DatabaseProps<unknown>, DatabaseController<unknown
 )
 
 export const Database: DatabaseComponent = databaseComponent as DatabaseComponent
+
+/** 优先按各列宽度生成网格轨道，未指定的列才读取默认宽度。 */
+function formatColumnTracks(columns: readonly DatabaseColumn<unknown>[], defaultWidth: Source<DatabaseWidth | undefined>) {
+  return columns.map(column => {
+    const width = val(column.$width) ?? val(defaultWidth) ?? 'auto'
+    return `fit-content(${widths[width].toCSSString()})`
+  }).join(' ') || 'none'
+}

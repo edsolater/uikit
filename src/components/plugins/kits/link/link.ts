@@ -31,15 +31,10 @@ export const link = createInactivePlugin<LinkOptions, ClickableController>({
       as: 'a',
       class: 'Link',
       htmlProps: {
-        'href': options.href,
-        'role': resolveHref ? 'link' : undefined,
-        /**
-         * 为当前另开标签页设置提供原生导航目标。
-         */
+        href: options.href,
+        role: resolveHref ? 'link' : undefined,
+        // 高优先级覆盖这两项时无需等待偏好；返回原始 undefined 时让位给下层声明。
         get target() { return val(options.openInNewTab) ? '_blank' : undefined },
-        /**
-         * 另开标签页时隔离来源页面和新页面。
-         */
         get rel() { return val(options.openInNewTab) ? 'noopener noreferrer' : undefined },
       },
       use: activation,

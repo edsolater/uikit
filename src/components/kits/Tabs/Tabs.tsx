@@ -1,5 +1,6 @@
 /** 组织同一区域内的标签和面板，并保留手动提交的键盘切换。 */
-import { createState, For, Show, src, state, val } from '@/foundation'
+import { createState, For, Show, state, val, withDefault } from '@/foundation'
+import type { ID, MayArray } from '@edsolater/fnkit'
 import { Piv } from '../../Piv/Piv'
 import type { EventCallback } from '../../Piv/on/event-listeners'
 import { kit } from '../../tools/kit'
@@ -9,6 +10,13 @@ import { tabsPropDefinition, type TabsComponent, type TabsController, type TabsP
 import './Tabs.style'
 
 const enabledTabSelector = '[role="tab"]:not([aria-disabled="true"])'
+
+/**
+ * 由组 ID 和业务值生成可互相引用的标签或面板 ID。
+ */
+function formatTabsId(baseId: MayArray<ID>, value: string, part: 'tab' | 'panel') {
+  return `${String(baseId)}-${part}-${encodeURIComponent(value)}`
+}
 
 const tabsComponent = kit<TabsProps, TabsController, typeof tabsPropDefinition>(
   {
@@ -20,11 +28,7 @@ const tabsComponent = kit<TabsProps, TabsController, typeof tabsPropDefinition>(
     /** 名称同时交给根与标签列表，先取一次来源，避免重复消费同一字段。 */
     const label = props.label
     const id = props.id
-    const generatedId = createFieldElementId()
-    /** 标签与面板共用一处 ID 组成规则；id 仍是来源，由使用属性时读取。 */
-    const srcTabsId = src((id: unknown, value: string, part: 'tab' | 'panel') =>
-      `${String(id ?? generatedId)}-${part}-${encodeURIComponent(value)}`,
-    )
+    const baseId = withDefault(id, createFieldElementId())
     /** 组内焦点按业务值记录，不保存生成的 DOM ID。 */
     const focusedValue = createState<string>()
     /** 当前进入 Tab 键顺序的值；选中值不可用时让给第一个启用项。 */
@@ -74,45 +78,37 @@ const tabsComponent = kit<TabsProps, TabsController, typeof tabsPropDefinition>(
           }}
         >
           <For each={props.items}>
-            {item => {
-              const tabId = srcTabsId(id, item.value, 'tab')
-              const panelId = srcTabsId(id, item.value, 'panel')
-              return (
-                <Tab
-                  id={tabId}
-                  panelId={panelId}
-                  selected={val(props.value) === item.value}
-                  disabled={item.disabled}
-                  htmlProps={{ tabIndex: val(tabbableValue) === item.value ? 0 : -1 }}
-                  on={{ focusin: () => { if (!item.disabled) focusedValue.set(item.value) } }}
-                  onSelect={() => {
-                    if (val(props.value) !== item.value) props.onChange(item.value)
-                  }}
-                >
-                  {item.label}
-                </Tab>
-              )
-            }}
+            {item => (
+              <Tab
+                id={formatTabsId(val(baseId), item.value, 'tab')}
+                panelId={formatTabsId(val(baseId), item.value, 'panel')}
+                selected={val(props.value) === item.value}
+                disabled={item.disabled}
+                htmlProps={{ tabIndex: val(tabbableValue) === item.value ? 0 : -1 }}
+                on={{ focusin: () => { if (!item.disabled) focusedValue.set(item.value) } }}
+                onSelect={() => {
+                  if (val(props.value) !== item.value) props.onChange(item.value)
+                }}
+              >
+                {item.label}
+              </Tab>
+            )}
           </For>
         </Piv>
         <For each={props.items}>
-          {item => {
-            const panelId = srcTabsId(id, item.value, 'panel')
-            const labelledBy = srcTabsId(id, item.value, 'tab')
-            return (
-              <Piv
-                id={panelId}
-                htmlProps={{
-                  'role': 'tabpanel',
-                  'aria-labelledby': labelledBy,
-                  'hidden': val(props.value) !== item.value,
-                  'tabIndex': 0,
-                }}
-              >
-                <Show when={val(props.value) === item.value}>{props.children(item.value)}</Show>
-              </Piv>
-            )
-          }}
+          {item => (
+            <Piv
+              id={formatTabsId(val(baseId), item.value, 'panel')}
+              htmlProps={{
+                'role': 'tabpanel',
+                'aria-labelledby': formatTabsId(val(baseId), item.value, 'tab'),
+                'hidden': val(props.value) !== item.value,
+                'tabIndex': 0,
+              }}
+            >
+              <Show when={val(props.value) === item.value}>{props.children(item.value)}</Show>
+            </Piv>
+          )}
         </For>
       </Piv>
     )

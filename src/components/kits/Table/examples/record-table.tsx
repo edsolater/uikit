@@ -6,7 +6,14 @@
  * 帮助使用者在保留原生表格语义时自定义内容。
  */
 import { Flex, Heading, Table, Text } from '../../..'
-import { createState, Show, source } from '@/foundation'
+import { createState, source, val } from '@/foundation'
+
+/**
+ * 用从一开始的项目序号描述当前选择；未选时给出提示。
+ */
+function describeSelection(rowIndex: number | undefined) {
+  return rowIndex === undefined ? '尚未选择项目' : `已选择项目 ${rowIndex + 1}`
+}
 
 /**
  * 按名称、负责人和进度展示项目记录，并将字段名转换为中文表头。
@@ -68,11 +75,7 @@ export function RecordTableExample() {
         cellAriaLabel={{ progress: row => `查看${row.name}的进度` }}
         onCellSelect={({ rowIndex, columnKey }) => selected.set({ rowIndex, columnKey })}
       />
-      <Text>
-        <Show keyed when={selected} fallback="尚未选择项目">
-          {selection => `已选择项目 ${selection.rowIndex + 1}`}
-        </Show>
-      </Text>
+      <Text>{describeSelection(val(selected)?.rowIndex)}</Text>
       <Text>合成列可读取整行；紧凑表格保留提示、列宽和比例着色。</Text>
       <Table
         $compact

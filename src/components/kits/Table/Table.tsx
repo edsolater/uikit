@@ -47,7 +47,7 @@ type TableCellProps = TableCellSizeProps & KitProps<{ $styleConfig: TableCellSty
   /** 当前格是否接受选择。 */
   selectable?: Source<boolean | undefined>
   /** 选择当前格，记录及索引由 Table 解释。 */
-  onSelect?: () => void
+  onSelect: () => void
 }
 
 /** 表头独立解释样式，尺寸行为交给 StableCell。 */
@@ -109,7 +109,7 @@ const TableCell = kit<TableCellProps, TableCellController, typeof tableCellPropD
     $styleConfig: tableCellStyleConfig,
   },
   (props, { name }) => {
-    const selection = selectableCell({ selectable: props.selectable, onSelect: () => props.onSelect?.() })
+    const selection = selectableCell({ selectable: props.selectable, onSelect: props.onSelect })
     return (
       <StableCell
         shadowProps={omitProps(props, '$styleConfig')}

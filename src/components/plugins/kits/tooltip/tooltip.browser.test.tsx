@@ -1,7 +1,7 @@
 /** 真实宿主复用、Source更新、实例隔离与附属结构退出。 */
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { createState, render, Show, val, type JSXElement } from '@/foundation'
+import { createState, render, Show, source, val, type JSXElement } from '@/foundation'
 import { cssRoot } from '@/style-system'
 import { Piv } from '../../../Piv/Piv'
 import { tooltip, type TooltipController } from './tooltip'
@@ -167,13 +167,14 @@ test('内容清空移除浮层并关闭状态，卸载释放附属结构和延�
   expect(host.querySelector('[role="tooltip"]')).toBeNull()
 })
 
-test('内容getter替换来源后继续跟随新来源并控制浮层显隐', async () => {
+test('调用方用同一个内容 Source 切换说明，浮层显隐继续跟随', async () => {
   const first = createState<JSXElement>('旧说明')
   const second = createState<JSXElement>('新说明')
   const useSecond = createState(false)
   let controller!: TooltipController
   dispose = render(() => {
-    const { plugin: letTooltip, controller: tooltipController } = tooltip({ get content() { return val(useSecond) ? second : first } })
+    const content = source(useSecond, selected => selected ? second : first)
+    const { plugin: letTooltip, controller: tooltipController } = tooltip({ content })
     controller = tooltipController
     return <Piv as="button" use={letTooltip}>宿主</Piv>
   }, host)
@@ -363,19 +364,14 @@ test('提示按钮不接入原生点击切换，也不把焦点移入提示正�
   await expect.poll(() => body.matches(':popover-open')).toBe(true)
 })
 
-test('提示跟随定位来源替换，当前值为空时回到 top 与 md 默认值', async () => {
+test('提示跟随定位状态更新，当前值为空时回到 top 与 md 默认值', async () => {
   const position = createState<AnchorPosition | undefined>(undefined)
   const gap = createState<AnchorGap | undefined>(undefined)
-  /** 将正在显示的提示切换到另一份定位来源。 */
-  const replacement = createState(false)
-  const nextPosition = createState<AnchorPosition | undefined>('bottom')
-  const nextGap = createState<AnchorGap | undefined>('sm')
   dispose = render(() => {
-    /** 始终使用同一份插件，换源不能靠重新挂载生效。 */
     const { plugin: letTooltip } = tooltip({
       content: '说明',
-      get $anchorPosition() { return val(replacement) ? nextPosition : position },
-      get $anchorGap() { return val(replacement) ? nextGap : gap },
+      $anchorPosition: position,
+      $anchorGap: gap,
     })
     return <Button use={letTooltip}>目标</Button>
   }, host)
@@ -388,11 +384,12 @@ test('提示跟随定位来源替换，当前值为空时回到 top 与 md 默�
   gap.set('lg')
   await expect.poll(() => getComputedStyle(body).positionArea).toBe('right')
   await expect.poll(() => getComputedStyle(body).margin).toBe('8px')
-  replacement.set(true)
+  position.set('bottom')
+  gap.set('sm')
   await expect.poll(() => getComputedStyle(body).positionArea).toBe('bottom')
   await expect.poll(() => getComputedStyle(body).margin).toBe('2px')
-  nextPosition.set(undefined)
-  nextGap.set(undefined)
+  position.set(undefined)
+  gap.set(undefined)
   await expect.poll(() => getComputedStyle(body).positionArea).toBe('top')
   await expect.poll(() => getComputedStyle(body).margin).toBe('4px')
 })
