@@ -17,6 +17,7 @@ import { ColumnLayoutExample } from '@/components/kits/Grid/examples/column-layo
 import { FieldAssociationExample } from '@/components/kits/Field/examples/field-association'
 import { SectionNavigationExample } from '@/components/kits/NavigationRegion/examples/section-navigation'
 import { NavigationTargetsExample } from '@/components/kits/Link/examples/navigation-targets'
+import { PanelSwitchingExample } from '@/components/kits/Tabs/examples/panel-switching'
 import { PageCompositionExample } from '@/components/kits/Page/examples/page-composition'
 import { MultilineEditingExample } from '@/components/kits/TextArea/examples/multiline-editing'
 import { OptionSelectionExample } from '@/components/kits/Select/examples/option-selection'
@@ -86,6 +87,15 @@ const exampleCategories = {
 
 /** 目录和截图共用的真实示例登记，图片只展示同一条目的内容。 */
 export const exampleEntries: ExampleEntry[] = [
+  {
+    id: 'tabs',
+    level: 1,
+    title: 'Tabs',
+    category: exampleCategories.component,
+    summary: '用标签切换同一区域的内容，支持键盘导航。',
+    thumbnail: new URL('../thumbnails/tabs.webp', import.meta.url).href,
+    content: PanelSwitchingExample,
+  },
   {
     id: 'focusable',
     title: 'Focusable',

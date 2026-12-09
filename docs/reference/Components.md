@@ -24,6 +24,7 @@
 | 要表达什么 | 组件及用法 | 示例 |
 | --- | --- | --- |
 | 执行动作或跳转 | `Button` 用 `onClick` 交付操作，`Link` 用 `href` 表达导航位置 | [按钮样式与状态](../../src/components/kits/Button/examples/appearance-and-state.tsx)、[导航目标](../../src/components/kits/Link/examples/navigation-targets.tsx) |
+| 切换页内内容 | `Tabs` 根据当前值组织多个 `Tab` 与对应面板 | [标签切换](../../src/components/kits/Tabs/examples/panel-switching.tsx) |
 | 为文字或操作添加辅助图形 | `Icon` 用 `shape` 接收图形，用 `filled` 选用填充路径 | [图标规格](../../src/components/kits/Icon/SPEC.md)、[图标用法](../../src/components/kits/Icon/examples/icon-variants.tsx) |
 | 关联标题、提示和一个控件 | `Field` 提供共同身份和紧密排列，适配控件默认关联。需要显式接线时可在函数式子内容中解构 Controller 的 `id` | [字段关联](../../src/components/kits/Field/examples/field-association.tsx) |
 | 文本或数值编辑 | `Input` 用于单行输入，`TextArea` 用于多行，`NumberInput` 用于数值，`InputRange` 用于连续范围 | [单行输入](../../src/components/kits/Input/examples/basic-usage.tsx)、[数值编辑](../../src/components/kits/NumberInput/examples/editing-and-scrubbing.tsx) |
