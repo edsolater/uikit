@@ -10,7 +10,7 @@ import { createState, Field, NumberInput } from '@edsolater/uikit'
 const price = createState('2.5')
 
 ;<Field label="单价">
-  <NumberInput value={price} min={0} step={0.1} onInput={text => price.set(text)} />
+  <NumberInput value={price} min={0} step={0.1} onInput={price.set} />
 </Field>
 ```
 

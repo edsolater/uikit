@@ -83,7 +83,7 @@ const tabsComponent = kit<TabsProps, TabsController, typeof tabsPropDefinition>(
                 panelId={panelId(item.value)}
                 selected={val(props.value) === item.value}
                 disabled={item.disabled}
-                htmlProps={{ get tabIndex() { return val(tabbableId) === tabId(item.value) ? 0 : -1 } }}
+                htmlProps={{ tabIndex: val(tabbableId) === tabId(item.value) ? 0 : -1 }}
                 onSelect={() => {
                   if (val(props.value) !== item.value) props.onChange(item.value)
                 }}
@@ -99,8 +99,8 @@ const tabsComponent = kit<TabsProps, TabsController, typeof tabsPropDefinition>(
               id={panelId(item.value)}
               htmlProps={{
                 'role': 'tabpanel',
-                get 'aria-labelledby'() { return tabId(item.value) },
-                get 'hidden'() { return val(props.value) !== item.value },
+                'aria-labelledby': tabId(item.value),
+                'hidden': val(props.value) !== item.value,
                 'tabIndex': 0,
               }}
             >

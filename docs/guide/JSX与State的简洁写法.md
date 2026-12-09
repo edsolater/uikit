@@ -12,10 +12,27 @@
 | --- | --- |
 | 属性接受 Source，直接显示它的当前值 | 直接传来源，例如 Piv 的 `htmlProps={{ title }}` |
 | Piv 或把 children 转交给 Piv 的组件显示子内容 | 直接写 `<Piv>{content}</Piv>`，由 Dode 在插入 DOM 前转换 |
+| UI 工具函数的结果还要交给接受 Source 的消费者 | 接收 Source 并交付 Source，用 `source` 映射，用 `check` 判断 |
 | 数值运算、条件判断、格式化需要当前值 | 在表达式中使用 `val()` |
 | JSX 属性表达式随依赖更新 | 直接写表达式，由属性消费者追踪 |
 | 多处共享一项需要缓存的派生计算 | 建立有明确用途的派生 State |
 | 业务明确需要固定当时的值 | 在需要快照的位置读取，并说明快照用途 |
+
+## UI 工具函数保留 Source
+
+为 UI 提供显示内容、条件或属性的工具函数，只要上下游能使用 Source，就应接收 Source 并返回 Source。用 `source(input, mapper)` 映射内容，用 `check(input, predicate)` 派生布尔条件。映射或判断函数可以直接使用收到的普通值，调用处把来源交给工具，消费处把结果交给 UI。
+
+```tsx
+const hasDescription = check(props.description, description =>
+  description != null && description !== false && description !== '',
+)
+
+<Show when={hasDescription}>
+  <Description>{props.description}</Description>
+</Show>
+```
+
+这里的工具负责判断有无说明，`Show` 消费条件，`Description` 消费原始内容。普通值可以直接映射，State 保留更新关系，Promise 在完成后映射。仅在一个 JSX 位置进行的简单计算可以直接写在属性里；需要当前值做运算或取得操作快照时，在实际使用的位置用 `val()`。
 
 ## 对象取属性时，普通值和 State 使用同一写法
 
@@ -234,6 +251,7 @@ State 对象直接参与条件判断时，对象本身为真。当前 State 的�
 ## 审查时检查每层包装的用途
 
 - 接收方能够消费 Source 时，是否直接传递了来源或属性节点。
+- 为 UI 提供派生值的工具函数是否接收并返回 Source，使调用处无需提前取值。
 - 子内容由 Piv 或透传到 Piv 的组件显示时，是否省去了重复的手动 `toJSX()`。
 - 普通对象与对象 State 是否沿用相同的属性读取写法，而没有为区分身份添加多余取值或包装。
 - `key` 的实际取值是否与 State 成员冲突；是否仅因理论上不能覆盖所有键，就否定了当前可直接传递的字段 State。

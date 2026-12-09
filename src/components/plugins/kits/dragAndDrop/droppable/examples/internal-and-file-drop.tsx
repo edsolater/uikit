@@ -10,6 +10,10 @@ import '@/components/plugins/kits/dragAndDrop/examples/grouped-drag-and-drop.sty
 import { dragAndDrop } from '@/components/plugins/kits/dragAndDrop/dragAndDrop'
 import { droppable as createDroppable } from '@/components/plugins/kits/dragAndDrop/droppable/droppable'
 
+function describeDropResult(received: string | undefined, waiting: string) {
+  return received ? `已接收：${received}` : waiting
+}
+
 export function InternalAndFileDropExample() {
   const payloadResult = createState<string>()
   const fileResult = createState<string>()
@@ -52,9 +56,7 @@ export function InternalAndFileDropExample() {
             <Piv
               use={droppable}
               class="drag-drop-example-target"
-              htmlProps={
-                val(payloadResult) ? { 'data-drop-received': 'true' } : {}
-              }
+              htmlProps={{ 'data-drop-received': val(payloadResult) ? 'true' : false }}
             >
               <span class="drag-drop-example-target-label">
                 接收 UIKit payload
@@ -63,9 +65,7 @@ export function InternalAndFileDropExample() {
                 class="drag-drop-example-target-result"
                 aria-live="polite"
               >
-                {val(payloadResult)
-                  ? `已接收：${val(payloadResult)}`
-                  : '等待放下'}
+                {describeDropResult(val(payloadResult), '等待放下')}
               </output>
             </Piv>
           </div>
@@ -74,9 +74,7 @@ export function InternalAndFileDropExample() {
             <Piv
               use={fileDroppable}
               class="drag-drop-example-target"
-              htmlProps={
-                val(fileResult) ? { 'data-drop-received': 'true' } : {}
-              }
+              htmlProps={{ 'data-drop-received': val(fileResult) ? 'true' : false }}
             >
               <span class="drag-drop-example-target-label">
                 把系统文件拖到这里
@@ -85,9 +83,7 @@ export function InternalAndFileDropExample() {
                 class="drag-drop-example-target-result"
                 aria-live="polite"
               >
-                {val(fileResult)
-                  ? `已接收：${val(fileResult)}`
-                  : '可以从桌面或文件管理器拖入文件'}
+                {describeDropResult(val(fileResult), '可以从桌面或文件管理器拖入文件')}
               </output>
             </Piv>
           </div>

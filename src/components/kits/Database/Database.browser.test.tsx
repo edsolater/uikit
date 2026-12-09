@@ -94,13 +94,19 @@ test('说明跨列且宽度由列决定，表头和记录随列定义增减', as
   const data = createState(['甲'])
   const caption = createState<string | undefined>()
   dispose = render(
-    () => <Database columns={columns} data={data} caption={caption} />,
+    () => <Database
+      columns={columns}
+      data={data}
+      caption={caption}
+      shadowProps={{ htmlProps: { 'aria-describedby': 'upstream-description' } }}
+    />,
     host,
   )
   const table = () => host.querySelector('[role="table"]')
   const headings = () => [...host.querySelectorAll('[role="columnheader"]')]
   const columnRects = () => headings().map(cell => cell.getBoundingClientRect())
   await expect.poll(() => headings().length).toBe(2)
+  expect(table()?.hasAttribute('aria-describedby')).toBe(false)
   const previous = columnRects()
   const descriptionText = '当前一组的完整定义，横跨所有列。'.repeat(8)
   caption.set(descriptionText)
@@ -130,6 +136,9 @@ test('说明跨列且宽度由列决定，表头和记录随列定义增减', as
   columns.set(initialColumns)
   await expect.poll(() => headings().length).toBe(2)
   expect(description()?.textContent).toBe(descriptionText)
+  caption.set(undefined)
+  await expect.poll(description).toBeNull()
+  expect(table()?.hasAttribute('aria-describedby')).toBe(false)
 })
 
 test('窄容器内横向滚动，组件定位框覆盖真实滚动主体', async () => {

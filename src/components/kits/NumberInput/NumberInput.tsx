@@ -5,7 +5,7 @@
  *
  * 让调用方直接持有业务值，浏览器持有原生编辑串和表单有效性。
  */
-import { check, createEffect, createState, src, source, val, withDefault, type Val } from '@/foundation'
+import { check, createEffect, createState, src, val, withDefault, type Val } from '@/foundation'
 import { isFinite } from '@edsolater/fnkit'
 import { Piv } from '../../Piv/Piv'
 import { kit } from '../../tools/kit'
@@ -116,10 +116,8 @@ export const NumberInput = kit<NumberInputProps, NumberInputController, typeof n
     const decimalInputStep = withDefault(props.inputStep, () =>
       Number((numberInputStep(val(props.step)) / 10).toPrecision(12)),
     )
-    const inputStep = source(props.mode, mode => (mode ? 1 : decimalInputStep))
 
     const sliderProgress = srcCalculateSliderProgress(sliderBounds, isNegative, displayText)
-    const progress = source(showSlider, visible => (visible ? sliderProgress : undefined))
 
     /**
      * 按实际原文重新验证，自定义规则与浏览器原生规则共同生效。
@@ -338,7 +336,7 @@ export const NumberInput = kit<NumberInputProps, NumberInputController, typeof n
         class={name}
         label={undefined}
         style={{
-          '--number-input-progress': progress,
+          '--number-input-progress': val(showSlider) ? sliderProgress : null,
         }}
         htmlProps={{
           'data-uikit-number-input': '',
@@ -361,7 +359,7 @@ export const NumberInput = kit<NumberInputProps, NumberInputController, typeof n
             'type': 'number',
             'attr:min': bounds.minimum,
             'attr:max': bounds.maximum,
-            'step': inputStep,
+            'step': val(props.mode) ? 1 : decimalInputStep,
             'required': props.required,
             'disabled': props.disabled,
           }}

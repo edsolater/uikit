@@ -15,8 +15,18 @@ test('Stat 无持久化位置时不等待 ready，记住高度峰值并随 fitCo
     fit = createState(false)
   /** 无持久化位置时，未完成的就绪来源不应阻塞自然高度观察。 */
   const ready = new Promise<boolean>(() => {})
-  const mount = () =>
-    render(() => <Stat fitContent={fit} ready={ready}>{val(text)}</Stat>, host)
+  const mount = () => render(
+    () => (
+      <Stat
+        fitContent={fit}
+        ready={ready}
+        shadowProps={{ htmlProps: { 'data-fit-content': '' } }}
+      >
+        {val(text)}
+      </Stat>
+    ),
+    host,
+  )
   let dispose = mount()
   const height = () => host.firstElementChild!.getBoundingClientRect().height
   const settle = () =>
@@ -25,6 +35,7 @@ test('Stat 无持久化位置时不等待 ready，记住高度峰值并随 fitCo
     )
   try {
     expect(height()).toBe(20)
+    expect(host.firstElementChild?.hasAttribute('data-fit-content')).toBe(false)
     text.set('读数 '.repeat(28))
     host.style.width = '65px'
     await settle()
@@ -42,9 +53,11 @@ test('Stat 无持久化位置时不等待 ready，记住高度峰值并随 fitCo
     fit.set(true)
     await settle()
     expect(height()).toBe(0)
+    expect(host.firstElementChild?.getAttribute('data-fit-content')).toBe('')
     fit.set(false)
     await settle()
     expect(height()).toBe(peak)
+    expect(host.firstElementChild?.hasAttribute('data-fit-content')).toBe(false)
     dispose()
     dispose = mount()
     await settle()

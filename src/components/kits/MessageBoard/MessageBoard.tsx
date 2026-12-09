@@ -13,7 +13,7 @@ import {
   type MessageBoardProps,
   type MessageBoardController,
 } from './MessageBoard.prop'
-import { source } from '@/foundation'
+import { val } from '@/foundation'
 
 import './MessageBoard.style'
 
@@ -26,20 +26,17 @@ export const MessageBoard = kit<MessageBoardProps, MessageBoardController, typeo
     componentDescription: '呈现操作结果反馈',
     propDefinition: messageBoardPropDefinition,
   },
-  (props, { name }) => {
-    const role = source(props.tone, tone => tone === 'error' ? 'alert' : 'status')
-    return (
-      <Board
-        shadowProps={props}
-        small
-        class={name}
-        htmlProps={{
-          'data-tone': props.tone,
-          role,
-        }}
-      >
-        {props.children}
-      </Board>
-    )
-  },
+  (props, { name }) => (
+    <Board
+      shadowProps={props}
+      small
+      class={name}
+      htmlProps={{
+        'data-tone': props.tone,
+        role: val(props.tone) === 'error' ? 'alert' : 'status',
+      }}
+    >
+      {props.children}
+    </Board>
+  ),
 )

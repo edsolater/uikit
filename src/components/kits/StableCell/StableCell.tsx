@@ -70,11 +70,11 @@ export const StableCell = kit<StableCellProps, StableCellController, typeof stab
     /** 自然内容，不承担外部布局分配。 */
     const content = createState<HTMLElement | undefined>(undefined, { ownedWrite: true })
     createEffect(
-      () => [val(root), val(content), val(props.scope), val(identity), val(props.ready) ?? true] as const,
+      [root, content, props.scope, identity, props.ready],
       ([element, natural, scope, identity, ready]) => {
         if (!element || !natural) return
         memory.use(scope)
-        return ready ? memory.observe(element, natural, identity) : undefined
+        return (ready ?? true) ? memory.observe(element, natural, identity) : undefined
       },
     )
     onCleanup(() => {

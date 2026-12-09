@@ -41,7 +41,7 @@ export function GroupedDragAndDropExample() {
       <Piv
         use={group.plugins.droppable}
         class="drag-drop-example-target"
-        htmlProps={val(results[name]) ? { 'data-drop-received': 'true' } : {}}
+        htmlProps={{ 'data-drop-received': val(results[name]) ? 'true' : false }}
       >
         <span class="drag-drop-example-target-label">放入 组 {name}</span>
         <output class="drag-drop-example-target-result" aria-live="polite">

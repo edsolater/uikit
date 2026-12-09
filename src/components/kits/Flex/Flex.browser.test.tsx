@@ -410,6 +410,7 @@ test('反馈语气动态更换边框颜色，内层默认反馈不继承外层�
   )
   const [outer, inner] = host.querySelectorAll<HTMLElement>('.MessageBoard')
   const initialColor = getComputedStyle(inner!).borderTopColor
+  expect(outer?.getAttribute('role')).toBe('status')
   for (const [next, expected] of [
     ['error', 'rgb(220, 38, 38)'],
     ['success', 'rgb(22, 163, 74)'],
@@ -421,6 +422,8 @@ test('反馈语气动态更换边框颜色，内层默认反馈不继承外层�
       .toBe(expected)
     expect(getComputedStyle(inner!).borderTopColor).toBe(initialColor)
     expect(getComputedStyle(outer!).borderTopWidth).toBe('1px')
+    expect(outer?.getAttribute('role')).toBe(next === 'error' ? 'alert' : 'status')
+    expect(inner?.getAttribute('role')).toBe('status')
   }
   tone.set('info')
   await expect

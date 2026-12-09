@@ -6,7 +6,7 @@
  * 当前版本仍用独立的 Grid 按声明列展示传入记录，尚未提供搜索、筛选或接入 Table。
  */
 import { IdGenerator, isBoolean } from '@edsolater/fnkit'
-import { check, For, Show, source, state, val, type JSX } from '@/foundation'
+import { check, For, Show, state, val, type JSX } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import { kit } from '../../tools/kit'
 import {
@@ -46,7 +46,6 @@ const databaseComponent = kit<DatabaseProps<unknown>, DatabaseController<unknown
     const hasCaption = check(props.caption, content =>
       content != null && !isBoolean(content) && content !== '',
     )
-    const captionDescription = source(hasCaption, visible => visible ? captionId : undefined)
 
     return (
       <Show when={props.columns.length}>
@@ -56,7 +55,7 @@ const databaseComponent = kit<DatabaseProps<unknown>, DatabaseController<unknown
           style={{ '--database-columns': tracks }}
           htmlProps={{
             role: 'table',
-            'aria-describedby': captionDescription,
+            'aria-describedby': val(hasCaption) ? captionId : false,
           }}
         >
           <Show when={hasCaption}>

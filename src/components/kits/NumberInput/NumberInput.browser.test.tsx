@@ -103,8 +103,17 @@ test('关闭背景时不读取异步滑块范围，开启后跟随完成范围�
     maximumReads++
     return val(maximumValue)
   })
-  dispose = render(() => <NumberInput value="5" showSlider={showSlider}
-    sliderMin={sliderMin} sliderMax={sliderMax} ref={() => {}} onInput={() => {}} />, host)
+  dispose = render(() => (
+    <NumberInput
+      value="5"
+      showSlider={showSlider}
+      sliderMin={sliderMin}
+      sliderMax={sliderMax}
+      ref={() => {}}
+      onInput={() => {}}
+      shadowProps={{ style: { '--number-input-progress': '25%' } }}
+    />
+  ), host)
   const surface = host.querySelector<HTMLElement>('[data-uikit-number-input]')!
   const progress = () => surface.style.getPropertyValue('--number-input-progress')
   expect(progress()).toBe('')

@@ -391,7 +391,7 @@ const tableComponent = kit<
     }
 
     createEffect(
-      () => [val(rowKeys), val(columnIds), val(scope)] as const,
+      [rowKeys, columnIds, scope],
       ([rows, columns, layoutScope]) => {
         memory.use(layoutScope)
         memory.retain(
@@ -519,7 +519,7 @@ const tableComponent = kit<
     const $gridStyle = bindStyleConfig(tableWindowStyleConfig, {
       get $styleConfig() {
         return {
-          $columns: val(gridColumns),
+          $columns: gridColumns,
           $rows: val($styleConfig?.$tableRows) ??
             'auto ' +
             (props.virtual
@@ -562,9 +562,11 @@ const tableComponent = kit<
       /** 这份尺寸身份随格子创建和销毁，字段值或选中状态变化都不重建它。 */
       const identity = { widthKey: JSON.stringify([typeof key, key]), source: JSON.stringify(['row', entry.key]), heightKey: entry.key }
       /** 渲染器与其返回来源分开。Promise 兑现时只更新内容，不重新调用业务渲染器。 */
-      const render = rowView(() =>
-        props.renderParts?.tableCell?.[key]?.(val(entry.record)[key], key, val(entry.record), val(entry.index)) ??
-          (val(entry.record)[key] as JSXable))
+      const render = rowView(() => {
+        const record = val(entry.record)
+        const value = record[key]
+        return props.renderParts?.tableCell?.[key]?.(value, key, record, val(entry.index)) ?? (value as JSXable)
+      })
       const content = rowView(() => val(render()))
       const title = rowView(() => props.cellTitle?.[key]?.(val(entry.record), val(entry.index)))
       const label = rowView(() => val(selectableColumns).has(key) ? props.cellAriaLabel?.[key]?.(val(entry.record), val(entry.index)) : undefined)

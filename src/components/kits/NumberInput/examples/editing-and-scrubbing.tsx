@@ -5,7 +5,7 @@
  *
  * 让读者从页面操作理解数值编辑与发布的时机。
  */
-import { createState, val } from '@/foundation'
+import { createState } from '@/foundation'
 import { Field, Flex, Heading, NumberInput, Text } from '@/components'
 
 /**
@@ -42,7 +42,7 @@ export function EditingAndScrubbingExample() {
         />
       </Field>
       <Text>步长默认 2。拖动已开始后，按 Alt 调为 5，按 Shift+Alt 调为 1。</Text>
-      <Text>{`已提交的偏移量 ${val(committedOffset)}`}</Text>
+      <Text>已提交的偏移量 {committedOffset}</Text>
       <Field label="每批数量" tooltip="输入正偶数，按 Enter 查看校验。">
         <NumberInput
           value={batch}

@@ -19,9 +19,9 @@ export const Tab = kit<TabProps, TabController, typeof tabPropDefinition>(
       htmlProps={{
         'role': 'tab',
         'aria-controls': props.panelId,
-        get 'aria-selected'() { return val(props.selected) ? 'true' : 'false' },
-        get 'aria-disabled'() { return val(props.disabled) ? 'true' : false },
-        get 'tabIndex'() { return val(props.disabled) ? -1 : undefined },
+        'aria-selected': val(props.selected) ? 'true' : 'false',
+        'aria-disabled': val(props.disabled) ? 'true' : false,
+        'tabIndex': val(props.disabled) ? -1 : undefined,
       }}
       on={{
         keydown: {

@@ -5,7 +5,7 @@
  *
  * 让业务拥有数据来源，组件统一维护候选交互和原生选择语义。
  */
-import { src, createState, source, For, Show, state, val } from '@/foundation'
+import { src, createState, For, Show, state, val } from '@/foundation'
 import { kit } from '../../tools/kit'
 import {
   componentName,
@@ -68,7 +68,6 @@ export const SelectInput = kit<SelectInputProps, SelectInputController, typeof s
         popoverController.showPopover()
       }
     }
-    const displayValue = source(isEditing, editing => (editing ? searchText : props.value))
     const activeDescendant = state(() => {
       if (!val(popoverController.isOpen)) return undefined
       const index = val(currentOptionIndex)
@@ -104,7 +103,7 @@ export const SelectInput = kit<SelectInputProps, SelectInputController, typeof s
               inputElement = element
             }}
             htmlProps={{
-              'value': displayValue,
+              'value': val(isEditing) ? searchText : props.value,
               'readOnly': props.searchable === false,
               'role': 'combobox',
               'aria-autocomplete': props.searchable === false ? 'none' : 'list',

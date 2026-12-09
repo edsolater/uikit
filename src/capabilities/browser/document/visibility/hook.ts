@@ -13,7 +13,7 @@ export function useDocumentVisibility(): State<DocumentVisibilityState> {
   const visibility = createState(documentVisibility.read())
   onMount(() => {
     visibility.set(documentVisibility.read())
-    return documentVisibility.subscribe(value => visibility.set(value))
+    return documentVisibility.subscribe(visibility.set)
   })
   return visibility
 }

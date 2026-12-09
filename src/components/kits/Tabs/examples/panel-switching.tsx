@@ -20,7 +20,7 @@ const details: Record<Section, string> = {
 export function PanelSwitchingExample() {
   const section = createState<Section>('overview')
   return (
-    <Tabs label="项目状态" items={sections} value={section} onChange={value => { section.set(value) }}>
+    <Tabs label="项目状态" items={sections} value={section} onChange={section.set}>
       {value => <Text>{details[value]}</Text>}
     </Tabs>
   )

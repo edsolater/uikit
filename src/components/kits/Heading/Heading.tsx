@@ -15,7 +15,7 @@ import {
   type HeadingLevel,
   type HeadingTag,
 } from './Heading.prop'
-import { onMount, Show, untrack, val } from '@/foundation'
+import { check, onMount, Show, untrack } from '@/foundation'
 import { Description } from '../Description/Description'
 import { Content } from '../Content/Content'
 
@@ -38,6 +38,9 @@ export const Heading = kit<HeadingProps, HeadingController, typeof headingPropDe
     propDefinition: headingPropDefinition,
   },
   (props, { name }) => {
+    const hasDescription = check(props.description, description =>
+      description != null && description !== false && description !== '',
+    )
     /** 原生标签与样式共用同一个层级。 */
     const requestedLevel = props.level
     const resolvedLevel = requestedLevel === undefined || requestedLevel === 'auto'
@@ -81,9 +84,7 @@ export const Heading = kit<HeadingProps, HeadingController, typeof headingPropDe
         >
           {props.children}
         </Piv>
-        <Show
-          when={val(props.description) != null && val(props.description) !== false && val(props.description) !== ''}
-        >
+        <Show when={hasDescription}>
           <Description>{props.description}</Description>
         </Show>
       </Piv>
