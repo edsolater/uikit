@@ -24,14 +24,15 @@ export type LinkProps = Omit<KitProps<{
 }>, 'children'> & {
   href: Source<string>
   children?: JSX.Element
-  openInNewTab?: boolean
+  /** 当前是否另开标签页；来源为空或为 false 时沿用原生导航。 */
+  openInNewTab?: Source<boolean | undefined>
 }
 
 /** 自有输入的读取方式；公共字段沿用 Kit 协议。 */
 const linkOwnPropDefinition = {
   href: 'source',
   children: 'tracked-value',
-  openInNewTab: 'tracked-value',
+  openInNewTab: 'source',
 } as const
 
 /** 自有读取模式与公共协议共同组成完整字段契约。 */

@@ -14,7 +14,7 @@ import {
   createEffect,
   createState,
   onCleanup,
-  withDefault,
+  state,
   toStateString,
   val,
   type Source,
@@ -322,7 +322,8 @@ function popoverBodyCore({
   onCleanup(() => transition.dispose())
   let restoreAutoFocus: (() => void) | undefined
   onCleanup(() => restoreAutoFocus?.())
-  const position = withDefault(options.$anchorPosition, 'top')
+  /** 当前定位方向同时决定定位区域和避让轴。 */
+  const position = state(() => val(options.$anchorPosition, 'top'))
   // TODO：慢节点或作用域退出后关联可能晚执行，由 [Task](../../../../../../fnkit/docs/plans/261108_Task与Result执行.md) 接管就绪与取消。
   if (group.nativeTrigger)
     Promise.all([group.triggerTarget!, domProxy]).then(([trigger, body]) => {
@@ -341,7 +342,10 @@ function popoverBodyCore({
       'popover': options.popover ?? 'auto',
       'data-plugin': { mergable: 'popover-body' },
       'data-placement': position,
-      'data-anchor-gap': options.$anchorGap,
+      /**
+       * 提供当前间距档位；缺省时由样式负责回退。
+       */
+      get ['data-anchor-gap']() { return options.$anchorGap },
     },
     on: {
       beforetoggle: {

@@ -32,6 +32,7 @@ interface BoundaryFrame {
 interface BoundaryGroup {
   rectangle: DOMRect
   labels: ComponentBoundary[]
+  maskClip: string
 }
 
 const boundaryColors = ['#758c9f', '#72928e', '#8c829d', '#818b96']
@@ -48,8 +49,8 @@ export function StructureViewOverlay(props: { control: HTMLButtonElement }) {
   })
   const animationFrame = useBrowserAnimationFrame()
   const displayValues = new Map<ComponentBoundary, boolean | undefined>()
-  const frameGroups = source(measurement.frames, frames =>
-    groupBoundaryFrames(readDisplayedFrames(frames, displayValues)),
+  const frameGroups = source(measurement, ({ frames, controlBounds }) =>
+    groupBoundaryFrames(readDisplayedFrames(frames, displayValues), controlBounds),
   )
   const hiddenElements = new Set<Element>()
   const hiddenText = new Highlight()
@@ -157,10 +158,7 @@ export function StructureViewOverlay(props: { control: HTMLButtonElement }) {
               'top': `${group.rectangle.top}px`,
               'width': `${group.rectangle.width}px`,
               'height': `${group.rectangle.height}px`,
-              '--structure-view-mask-clip': readMaskClip(
-                group.rectangle,
-                val(measurement.controlBounds),
-              ),
+              '--structure-view-mask-clip': group.maskClip,
             }}
           >
             <Piv class="labels">
@@ -286,14 +284,14 @@ function readBoundaryFrames(): BoundaryFrame[] {
 /**
  * 按真实矩形合并宿主并保留父到子的顺序，名称只出现在各组件的首矩形。
  */
-function groupBoundaryFrames(frames: BoundaryFrame[]): BoundaryGroup[] {
+function groupBoundaryFrames(frames: BoundaryFrame[], controlBounds: DOMRect): BoundaryGroup[] {
   const groups = new Map<string, BoundaryGroup>()
   for (const frame of frames) {
     frame.rectangles.forEach((rectangle, index) => {
       const key = `${rectangle.x},${rectangle.y},${rectangle.width},${rectangle.height}`
       let group = groups.get(key)
       if (!group) {
-        group = { rectangle, labels: [] }
+        group = { rectangle, labels: [], maskClip: readMaskClip(rectangle, controlBounds) }
         groups.set(key, group)
       }
       if (index === 0) group.labels.push(frame.boundary)

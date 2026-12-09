@@ -6,7 +6,7 @@ import { flush } from 'solid-js'
 import { createState } from '@/foundation'
 import { Percent } from './Percent'
 
-test('比值和有效位持续更新，零分母及缺值整项为斜杠', () => {
+test('比值和有效位持续更新，零值仍显示，零分母及缺值整项为斜杠', () => {
   const numerator = createState<number | undefined>(1),
     denominator = createState(4),
     digits = createState(3)
@@ -24,6 +24,11 @@ test('比值和有效位持续更新，零分母及缺值整项为斜杠', () =>
   try {
     expect(host.textContent).toBe('25.0%')
     expect(host.children).toHaveLength(1)
+    numerator.set(0)
+    flush()
+    expect(host.textContent).toBe('0.00%')
+    numerator.set(1)
+    flush()
     const root = host.firstElementChild!
     expect(root.tagName).toBe('SPAN')
     expect([...root.children].map(element => element.tagName)).toEqual(['SPAN', 'SPAN'])

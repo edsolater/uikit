@@ -27,7 +27,7 @@ export const Link = kit<LinkProps, LinkController, typeof linkPropDefinition>(
   props => (
     <Piv<'a'>
       shadowProps={props}
-      use={link({ href: props.href, get openInNewTab() { return props.openInNewTab } })}
+      use={link({ href: props.href, openInNewTab: props.openInNewTab })}
     >
       {props.children}
     </Piv>

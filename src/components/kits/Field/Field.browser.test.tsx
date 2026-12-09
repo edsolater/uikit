@@ -45,6 +45,44 @@ test('各字段自动关联，点击标题聚焦自己的控件', async () => {
   }
 })
 
+test('字段说明跟随来源更新和替换', async () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  const tooltip = createState<string | undefined>('初始说明')
+  /** 替换说明来源时保持同一个字段实例。 */
+  let field!: FieldController
+  const dispose = render(
+    () => (
+      <Field label="名称" tooltip={tooltip} ref={controller => { field = controller }}>
+        <Input />
+      </Field>
+    ),
+    host,
+  )
+  try {
+    const surface = () => host.querySelector<HTMLElement>('[role="tooltip"]')
+    await userEvent.hover(host.querySelector('button')!)
+    await expect.poll(() => surface()?.textContent).toBe('初始说明')
+    tooltip.set('更新说明')
+    flush()
+    expect(surface()?.textContent).toBe('更新说明')
+
+    /** 新来源接管已经打开的说明。 */
+    const replacement = createState('替换说明')
+    field.props('tooltip').set(replacement)
+    flush()
+    expect(surface()?.textContent).toBe('替换说明')
+    tooltip.set('旧来源继续变化')
+    flush()
+    expect(surface()?.textContent).toBe('替换说明')
+    replacement.set('新来源继续变化')
+    flush()
+    expect(surface()?.textContent).toBe('新来源继续变化')
+  } finally {
+    dispose()
+    host.remove()
+  }
+})
+
 test('嵌套字段以同一 Controller 共享身份，内容函数可将身份交给原生控件', async () => {
   const host = document.body.appendChild(document.createElement('main'))
   const editorId = createState('inner-field')
@@ -94,6 +132,19 @@ test('嵌套字段以同一 Controller 共享身份，内容函数可将身份�
     expect(host.querySelectorAll('input')[1]).toBe(innerInput)
     await userEvent.click(innerLabel!)
     expect(document.activeElement).toBe(innerInput)
+
+    fromRef.props('label').set(undefined)
+    flush()
+    expect(host.querySelectorAll('label')).toHaveLength(1)
+    fromRef.props('label').set('恢复的内层标题')
+    flush()
+    const [restoredLabel] = [...host.querySelectorAll('label')].slice(1)
+    expect(restoredLabel?.textContent).toBe('恢复的内层标题')
+    expect(restoredLabel?.htmlFor).toBe(innerInput?.id)
+    fromRef.props('label').set('')
+    flush()
+    expect(host.querySelectorAll('label')).toHaveLength(2)
+    expect(host.querySelectorAll('label')[1]?.textContent).toBe('')
   } finally {
     dispose()
     host.remove()

@@ -23,7 +23,6 @@ import {
   onCleanup,
   untrack,
   state,
-  withDefault,
   val,
 } from '@/foundation'
 import { createInactivePlugin } from '../../tools/createInactivePlugin'
@@ -127,8 +126,14 @@ export const tooltip = createInactivePlugin<TooltipOptions, TooltipController>({
       body: {
         popover: 'hint',
         autoFocus: false,
-        $anchorPosition: withDefault(options.$anchorPosition, 'top'),
-        $anchorGap: withDefault(options.$anchorGap, 'md'),
+        /**
+         * 将当前方向来源交给 Popover 定位。
+         */
+        get $anchorPosition() { return options.$anchorPosition },
+        /**
+         * 将当前间距来源交给 Popover 样式。
+         */
+        get $anchorGap() { return options.$anchorGap },
       },
     })
     let hovered = false

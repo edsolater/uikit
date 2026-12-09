@@ -35,7 +35,7 @@ export type CheckboxProps = Omit<
 const checkboxOwnPropDefinition = {
   name: 'tracked-value',
   checked: 'source',
-  tooltip: 'tracked-value',
+  tooltip: 'source',
   disabled: 'source',
   required: 'tracked-value',
   onChange: 'tracked-value',

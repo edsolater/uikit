@@ -10,12 +10,14 @@ import { flush } from 'solid-js'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { createState } from '@/foundation'
 import {
+  Content,
   Markdown,
   Heading,
   type MarkdownRenderers,
   type MarkdownController,
 } from '@/components'
 import { cssRoot } from '@/style-system'
+import { ElementDeclarationsContext } from '../../Piv/elementDeclarations'
 import '@/css/uikit-root.css'
 
 let dispose: (() => void) | undefined
@@ -35,6 +37,19 @@ afterEach(() => {
 })
 
 describe('Markdown', () => {
+  test('继承的根声明只落在 Markdown 宿主上', () => {
+    const host = document.body.appendChild(document.createElement('main'))
+    dispose = render(() => (
+      <ElementDeclarationsContext value={[{ htmlProps: { 'data-document-root': '' } }]}>
+        <Markdown>{'文档 **内容**'}</Markdown>
+      </ElementDeclarationsContext>
+    ), host)
+
+    expect(host.querySelector('.Markdown')?.hasAttribute('data-document-root')).toBe(true)
+    expect(host.querySelector('p > strong')?.textContent).toBe('内容')
+    expect(host.querySelectorAll('[data-document-root]')).toHaveLength(1)
+  })
+
   test('默认图片在主题外仍限制在正文宽度内，保留自己的阅读排版', () => {
     const host = document.body.appendChild(document.createElement('main'))
     host.style.width = '320px'
@@ -204,32 +219,35 @@ describe('Markdown', () => {
     expect(host.querySelector('blockquote,hr,code')).toBeNull()
   })
 
-  test('原文和配置更新到达显示，旧内容清理且 Controller 保持同一实例', () => {
+  test('原文和配置更新保留标题上下文，旧内容清理且 Controller 保持同一实例', () => {
     const host = document.body.appendChild(document.createElement('main'))
-    const source = createState('## 初始 **内容**')
+    const source = createState('# 初始 **内容**')
     const renderers = createState<MarkdownRenderers | undefined>()
     let controller!: MarkdownController
     let receives = 0,
       cleanups = 0
     dispose = render(
       () => (
-        <Markdown
-          ref={value => {
-            controller = value
-            receives++
-          }}
-          renderers={renderers}
-        >
-          {source}
-        </Markdown>
+        <Content>
+          <Content>
+            <Markdown
+              ref={value => {
+                controller = value
+                receives++
+              }}
+              renderers={renderers}
+            >
+              {source}
+            </Markdown>
+          </Content>
+        </Content>
       ),
       host,
     )
-    expect(host.querySelector('h2')?.textContent).toBe('初始 内容')
+    expect(host.querySelector('h1')?.textContent).toBe('初始 内容')
     renderers.set({
-      h2: ({ content }) => (
+      h1: ({ content }) => (
         <Heading
-          level={3}
           domRef={() => () => {
             cleanups++
           }}
@@ -239,17 +257,17 @@ describe('Markdown', () => {
       ),
     })
     flush()
-    expect(host.querySelector('h2')).toBeNull()
-    expect(host.querySelector('h3')?.textContent).toBe('初始 内容')
-    source.set('## 最新 **内容**')
+    expect(host.querySelector('h1')).toBeNull()
+    expect(host.querySelector('h2')?.textContent).toBe('初始 内容')
+    source.set('# 最新 **内容**')
     flush()
-    expect(host.querySelector('h3')?.textContent).toBe('最新 内容')
+    expect(host.querySelector('h2')?.textContent).toBe('最新 内容')
     expect(cleanups).toBe(1)
     controller.props('renderers').set({
       strong: ({ content }) => <em>{content}</em>,
     })
     flush()
-    expect(host.querySelector('h2 > em')?.textContent).toBe('内容')
+    expect(host.querySelector('h1 > em')?.textContent).toBe('内容')
     expect(cleanups).toBe(2)
     controller.props('children').set('仅余文字')
     flush()

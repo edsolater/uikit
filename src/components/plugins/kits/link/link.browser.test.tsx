@@ -1,8 +1,8 @@
 /** 验证链接节点、大纲和异步激活使用真实浏览器行为。 */
 import { expect, test, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { Content, Heading, Piv, clickable, link } from '@/components'
-import { render } from '@/foundation'
+import { Content, Heading, Link, Piv, clickable, link } from '@/components'
+import { createState, render } from '@/foundation'
 
 test('Heading 链接使用外层原生锚点，保留自动标题和一次原生键盘激活', async () => {
   const host = document.body.appendChild(document.createElement('div'))
@@ -36,6 +36,42 @@ test('Heading 链接使用外层原生锚点，保留自动标题和一次原生
     expect(location.hash).toBe('#link-heading-target')
   } finally {
     history.replaceState(null, '', location.pathname + location.search + originalHash)
+    dispose()
+    host.remove()
+  }
+})
+
+test('插件和 Link 随来源设置和清除原生目标及安全关系', async () => {
+  const host = document.body.appendChild(document.createElement('div'))
+  /** 同一份导航偏好分别由插件和 Kit 消费。 */
+  const openInNewTab = createState<boolean | undefined>(undefined)
+  const dispose = render(() => {
+    /** 由同一实例接管目标与安全关系，不靠重新配置插件。 */
+    const { plugin: letLink } = link({ href: '#project', openInNewTab })
+    return (
+      <>
+        <Heading use={letLink} shadowProps={{ htmlProps: { target: '_self', rel: 'author' } }}>
+          项目名称
+        </Heading>
+        <Link href="#project" openInNewTab={openInNewTab}>项目</Link>
+      </>
+    )
+  }, host)
+
+  try {
+    const [headingAnchor, linkAnchor] = host.querySelectorAll('a')
+    expect([headingAnchor!.target, headingAnchor!.rel]).toEqual(['_self', 'author'])
+    expect([linkAnchor!.target, linkAnchor!.rel]).toEqual(['', ''])
+    openInNewTab.set(true)
+    for (const anchor of [headingAnchor!, linkAnchor!]) {
+      await expect.poll(() => anchor.target).toBe('_blank')
+      await expect.poll(() => anchor.rel).toBe('noopener noreferrer')
+    }
+    openInNewTab.set(undefined)
+    await expect.poll(() => [headingAnchor!.target, headingAnchor!.rel]).toEqual(['_self', 'author'])
+    await expect.poll(() => [linkAnchor!.target, linkAnchor!.rel]).toEqual(['', ''])
+    expect([...host.querySelectorAll('a')]).toEqual([headingAnchor, linkAnchor])
+  } finally {
     dispose()
     host.remove()
   }

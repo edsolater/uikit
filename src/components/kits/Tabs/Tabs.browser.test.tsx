@@ -153,6 +153,65 @@ test('交给 Tab 的原生属性继续更新，禁用只暂时覆盖焦点顺序
   expect([tab.title, tab.tabIndex]).toEqual(['更新说明', 3])
 })
 
+test('显式 ID 更新后标签、面板与关联属性一起跟随', async () => {
+  const id = createState<string | undefined>('group')
+  const label = createState('第一组')
+  const items = [{ value: 'one', label: '概况' }] as const
+  const host = document.body.appendChild(document.createElement('main'))
+  dispose = render(() => (
+    <UIKitRoot>
+      <Tabs id={id} label={label} items={items} value="one" onChange={() => {}}>{value => value}</Tabs>
+    </UIKitRoot>
+  ), host)
+
+  const tab = () => host.querySelector<HTMLElement>('[role="tab"]')!
+  const panel = () => host.querySelector<HTMLElement>('[role="tabpanel"]')!
+  const tablist = () => host.querySelector<HTMLElement>('[role="tablist"]')!
+  expect(tab().id).toBe('group-tab-one')
+  expect(tab().getAttribute('aria-controls')).toBe('group-panel-one')
+  expect(panel().id).toBe('group-panel-one')
+  expect(panel().getAttribute('aria-labelledby')).toBe('group-tab-one')
+  expect(tablist().getAttribute('aria-label')).toBe('第一组')
+
+  id.set('renamed')
+  label.set('重命名组')
+  flush()
+  expect(tab().id).toBe('renamed-tab-one')
+  expect(tab().getAttribute('aria-controls')).toBe('renamed-panel-one')
+  expect(panel().id).toBe('renamed-panel-one')
+  expect(panel().getAttribute('aria-labelledby')).toBe('renamed-tab-one')
+  expect(tablist().getAttribute('aria-label')).toBe('重命名组')
+  expect(tab().tabIndex).toBe(0)
+})
+
+test('组 ID 更新后，已移动的焦点仍保持可 Tab 进入', async () => {
+  const id = createState<string | undefined>('group')
+  const items = [
+    { value: 'one', label: '第一项' },
+    { value: 'two', label: '第二项', disabled: true },
+    { value: 'three', label: '第三项' },
+  ] as const
+  const host = document.body.appendChild(document.createElement('main'))
+  dispose = render(() => (
+    <UIKitRoot>
+      <Tabs id={id} label="测试组" items={items} value="one" onChange={() => {}}>{value => value}</Tabs>
+    </UIKitRoot>
+  ), host)
+
+  await userEvent.tab()
+  await userEvent.keyboard('{ArrowRight}')
+  const tabs = () => Array.from(host.querySelectorAll<HTMLElement>('[role="tab"]'))
+  expect(document.activeElement).toBe(tabs()[2])
+  expect(tabs()[2]?.tabIndex).toBe(0)
+
+  id.set('renamed')
+  flush()
+  expect(document.activeElement).toBe(tabs()[2])
+  expect(tabs()[0]?.tabIndex).toBe(-1)
+  expect(tabs()[2]?.tabIndex).toBe(0)
+  expect(tabs()[2]?.id).toBe('renamed-tab-three')
+})
+
 test('不同实例生成不同关联 ID，显式 ID 可定位当前组', () => {
   const host = document.body.appendChild(document.createElement('main'))
   const items = [{ value: 'overview', label: '概况' }] as const

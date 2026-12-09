@@ -1,6 +1,8 @@
 # Link 插件
 
-`link({ href })` 为宿主提供原生 `a`、目标地址和导航样式。普通链接由浏览器处理修饰键。需要默认另开标签页时，传入 `openInNewTab: true`。Link 组件直接用这个插件构建。
+`link({ href })` 为宿主提供原生 `a`、目标地址和导航样式。普通链接由浏览器处理修饰键。Link 组件直接用这个插件构建。
+
+地址已知时，`openInNewTab` 支持直接传入布尔值或响应式来源。当前值为 `true` 时，Link 设置原生 `target="_blank"` 和 `rel="noopener noreferrer"`；改为 `false` 或 `undefined` 时，插件不再提供这两项设置；若没有其他声明，则恢复原生默认导航。
 
 ```tsx
 <Heading use={link({ href: projectUrl })}>项目名称</Heading>

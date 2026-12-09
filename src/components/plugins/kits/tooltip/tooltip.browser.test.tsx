@@ -363,23 +363,22 @@ test('提示按钮不接入原生点击切换，也不把焦点移入提示正�
   await expect.poll(() => body.matches(':popover-open')).toBe(true)
 })
 
-test('定位来源持续更新，完成值为空时回到 top 与 md 默认值', async () => {
+test('提示跟随定位来源替换，当前值为空时回到 top 与 md 默认值', async () => {
   const position = createState<AnchorPosition | undefined>(undefined)
   const gap = createState<AnchorGap | undefined>(undefined)
-  dispose = render(
-    () => (
-      <Button
-        use={tooltip({
-          content: '说明',
-          $anchorPosition: position,
-          $anchorGap: gap,
-        })}
-      >
-        目标
-      </Button>
-    ),
-    host,
-  )
+  /** 将正在显示的提示切换到另一份定位来源。 */
+  const replacement = createState(false)
+  const nextPosition = createState<AnchorPosition | undefined>('bottom')
+  const nextGap = createState<AnchorGap | undefined>('sm')
+  dispose = render(() => {
+    /** 始终使用同一份插件，换源不能靠重新挂载生效。 */
+    const { plugin: letTooltip } = tooltip({
+      content: '说明',
+      get $anchorPosition() { return val(replacement) ? nextPosition : position },
+      get $anchorGap() { return val(replacement) ? nextGap : gap },
+    })
+    return <Button use={letTooltip}>目标</Button>
+  }, host)
   await userEvent.hover(host.querySelector('button')!)
   const body = host.querySelector<HTMLElement>('[role="tooltip"]')!
   await expect.poll(() => body.matches(':popover-open')).toBe(true)
@@ -389,8 +388,11 @@ test('定位来源持续更新，完成值为空时回到 top 与 md 默认值',
   gap.set('lg')
   await expect.poll(() => getComputedStyle(body).positionArea).toBe('right')
   await expect.poll(() => getComputedStyle(body).margin).toBe('8px')
-  position.set(undefined)
-  gap.set(undefined)
+  replacement.set(true)
+  await expect.poll(() => getComputedStyle(body).positionArea).toBe('bottom')
+  await expect.poll(() => getComputedStyle(body).margin).toBe('2px')
+  nextPosition.set(undefined)
+  nextGap.set(undefined)
   await expect.poll(() => getComputedStyle(body).positionArea).toBe('top')
   await expect.poll(() => getComputedStyle(body).margin).toBe('4px')
 })

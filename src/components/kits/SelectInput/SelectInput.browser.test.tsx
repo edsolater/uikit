@@ -219,8 +219,11 @@ test('点击展开、键盘选择和取消草稿，并限制标签数量', async
     await userEvent.keyboard('{ArrowDown}{Enter}')
     expect(val(value)).toBe('丙')
     await userEvent.click(input)
-    await userEvent.keyboard('x{Escape}')
+    await userEvent.keyboard('x')
+    expect(host.querySelectorAll('.SelectInput-tag')).toHaveLength(0)
+    await userEvent.keyboard('{Escape}')
     expect(input.value).toBe('丙')
+    expect(host.querySelectorAll('.SelectInput-tag')).toHaveLength(3)
     await userEvent.unhover(input)
     value.set('外部更新')
     await expect.poll(() => input.value).toBe('外部更新')
@@ -346,6 +349,40 @@ test('弹层内部翻页保持打开，只读不查询且分页不提交表单�
     const singlePage = host.querySelector('[aria-label="候选分页"]')!
     expect(singlePage).not.toBeNull()
     expect([...singlePage.querySelectorAll('button')].every(button => button.disabled)).toBe(true)
+  } finally {
+    dispose()
+    host.remove()
+  }
+})
+
+test('说明来源清空后移除消息区，重新有值时恢复', async () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  const message = createState<string | undefined>()
+  const dispose = render(
+    () => (
+      <SelectInput
+        value=""
+        options={[]}
+        message={message}
+        onSelect={() => {}}
+      />
+    ),
+    host,
+  )
+  try {
+    expect(host.querySelector('.SelectInput-message')).toBeNull()
+    message.set('搜索结果仅供参考')
+    flush()
+    expect(host.querySelector('.SelectInput-message')?.textContent).toBe('搜索结果仅供参考')
+    message.set(undefined)
+    flush()
+    expect(host.querySelector('.SelectInput-message')).toBeNull()
+    message.set('再次说明')
+    flush()
+    expect(host.querySelector('.SelectInput-message')?.textContent).toBe('再次说明')
+    message.set('')
+    flush()
+    expect(host.querySelector('.SelectInput-message')).toBeNull()
   } finally {
     dispose()
     host.remove()

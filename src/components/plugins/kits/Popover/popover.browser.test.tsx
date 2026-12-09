@@ -115,15 +115,23 @@ test('不同组合不串联，取消打开保持关闭', async () => {
   expect(bodies[0].matches(':popover-open')).toBe(true)
 })
 
-test('动态方向和间距读取当前值并在空值时回退', async () => {
+test('动态方向和间距跟随来源替换并在空值时回退', async () => {
   const host = document.body.appendChild(document.createElement('main'))
   const position = createState<AnchorPosition | undefined>(undefined)
   const gap = createState<AnchorGap | undefined>(undefined)
+  /** 替换整份来源，而非只改变原来源中的值。 */
+  const replacement = createState(false)
+  /** 替换后的定位来源可以独立更新。 */
+  const nextPosition = createState<AnchorPosition | undefined>('right')
+  const nextGap = createState<AnchorGap | undefined>('lg')
   dispose = render(() => {
     const {
       plugins: { trigger: popoverTrigger, body: popoverBody },
     } = createPopoverPlugins({
-      body: { $anchorPosition: position, $anchorGap: gap },
+      body: {
+        get $anchorPosition() { return val(replacement) ? nextPosition : position },
+        get $anchorGap() { return val(replacement) ? nextGap : gap },
+      },
     })
     return (
       <>
@@ -146,10 +154,14 @@ test('动态方向和间距读取当前值并在空值时回退', async () => {
   await expect.poll(() => getComputedStyle(body).margin).toBe('2px')
   gap.set('md')
   await expect.poll(() => getComputedStyle(body).margin).toBe('4px')
-  position.set('bottom')
+  replacement.set(true)
+  await expect.poll(() => body.style.positionArea).toBe('right')
+  await expect.poll(() => getComputedStyle(body).margin).toBe('8px')
+  nextPosition.set('bottom')
   await expect.poll(() => body.style.positionArea).toBe('bottom')
-  position.set(undefined)
-  gap.set(undefined)
+  await expect.poll(() => getComputedStyle(body).positionTryFallbacks).toBe('flip-block')
+  nextPosition.set(undefined)
+  nextGap.set(undefined)
   await expect.poll(() => body.style.positionArea).toBe('top')
   await expect.poll(() => getComputedStyle(body).margin).toBe('4px')
 })
