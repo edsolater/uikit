@@ -6,15 +6,10 @@
  * 选项标题与字段状态属于组件，业务选择规则留给调用方。
  */
 import { kit } from '../../tools/kit'
-import {
-  componentName,
-  checkboxPropDefinition,
-  type CheckboxProps,
-  type CheckboxController,
-} from './Checkbox.prop'
+import { componentName, checkboxPropDefinition, type CheckboxProps, type CheckboxController } from './Checkbox.prop'
 import { Label } from '../Label/Label'
 import { Piv } from '../../Piv/Piv'
-import { createFieldId } from '../Field/id'
+import { createFieldElementId, createFieldId } from '../Field/id'
 import './Checkbox.style'
 
 /**
@@ -27,7 +22,7 @@ export const Checkbox = kit<CheckboxProps, CheckboxController, typeof checkboxPr
     propDefinition: checkboxPropDefinition,
   },
   (props, { name }) => {
-    const id = createFieldId(props, crypto.randomUUID())
+    const id = createFieldId(props, createFieldElementId())
     const label = props.label
     return (
       <Piv shadowProps={props} class={name}>

@@ -9,13 +9,8 @@ import { Show, val, withDefault } from '@/foundation'
 import { Flex } from '../Flex/Flex'
 import { Label } from '../Label/Label'
 import { kit } from '../../tools/kit'
-import { createFieldId } from './id'
-import {
-  componentName,
-  fieldPropDefinition,
-  type FieldProps,
-  type FieldController,
-} from './Field.prop'
+import { createFieldElementId, createFieldId } from './id'
+import { componentName, fieldPropDefinition, type FieldProps, type FieldController } from './Field.prop'
 
 /**
  * 关联字段标题与单个控件。
@@ -27,7 +22,7 @@ export const Field = kit<FieldProps, FieldController, typeof fieldPropDefinition
     propDefinition: fieldPropDefinition,
   },
   (props, { name, exposeController }) => {
-    const id = createFieldId(props, crypto.randomUUID())
+    const id = createFieldId(props, createFieldElementId())
     const label = props.label
     exposeController({ id })
     return (

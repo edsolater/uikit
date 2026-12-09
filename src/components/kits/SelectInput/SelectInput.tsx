@@ -21,7 +21,7 @@ import { Text } from '../Text/Text'
 import { createPopoverPlugins } from '../../plugins/kits/Popover/popover'
 import { tooltip } from '../../plugins/kits/tooltip/tooltip'
 import { focusable } from '../../plugins/kits/focusable/focusable'
-import { createFieldId, useFieldId } from '../Field/id'
+import { createFieldElementId, createFieldId, useFieldId } from '../Field/id'
 import './SelectInput.style'
 
 /**
@@ -37,7 +37,7 @@ export const SelectInput = kit<SelectInputProps, SelectInputController, typeof s
   },
   (props, { name }) => {
     const id = createFieldId(props, useFieldId())
-    const optionsId = crypto.randomUUID()
+    const optionsId = createFieldElementId()
     const searchText = createState(''),
       isEditing = createState(false),
       activeOptionIndex = createState(0)
@@ -164,7 +164,9 @@ export const SelectInput = kit<SelectInputProps, SelectInputController, typeof s
           </Piv>
         </Piv>
         <Piv class="SelectInput-options" use={popoverPlugins.body}>
-          <Piv if={Boolean(val(props.message))} class="SelectInput-message">{props.message}</Piv>
+          <Piv if={Boolean(val(props.message))} class="SelectInput-message">
+            {props.message}
+          </Piv>
           <Piv class="SelectInput-list" id={optionsId} htmlProps={{ role: 'listbox' }}>
             <For each={props.options}>
               {(option, index) => (

@@ -1,5 +1,5 @@
 /**
- * Field 的控件身份。
+ * 表单控件与关联节点的身份。
  *
  * 将显式声明或所属字段的来源交给实际控件。
  *
@@ -9,6 +9,15 @@ import { state, untrack, val } from '@/foundation'
 import type { PivProps } from '../../Piv/Piv'
 import { useController } from '../../tools/kit'
 import { Field } from './Field'
+
+/**
+ * 为控件或候选列表创建不透明 DOM ID；普通局域网 HTTP 同样可用。
+ *
+ * 128 位随机值只用于节点关联，不要求 UUID 格式或安全来源。
+ */
+export function createFieldElementId() {
+  return `uikit-${crypto.getRandomValues(new Uint32Array(4)).join('-')}`
+}
 
 /**
  * 读取最近 Field 的控件身份来源。没有所属 Field 时返回 undefined。
