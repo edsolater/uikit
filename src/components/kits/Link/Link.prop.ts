@@ -1,7 +1,7 @@
 /**
  * Link 的输入、字段协议与实例控制声明。
  *
- * 表达导航目标、当前项和另开页面语义。
+ * 表达导航目标和另开页面语义。
  *
  * 渲染行为由同名组件实现，样式仍归所属样式文件。
  */
@@ -24,16 +24,14 @@ export type LinkProps = Omit<KitProps<{
 }>, 'children'> & {
   href: Source<string>
   children?: JSX.Element
-  current?: Source<boolean | undefined>
-  newTab?: boolean
+  openInNewTab?: boolean
 }
 
 /** 自有输入的读取方式；公共字段沿用 Kit 协议。 */
 const linkOwnPropDefinition = {
   href: 'source',
   children: 'tracked-value',
-  current: 'source',
-  newTab: 'tracked-value',
+  openInNewTab: 'tracked-value',
 } as const
 
 /** 自有读取模式与公共协议共同组成完整字段契约。 */
@@ -45,7 +43,7 @@ export const linkPropDefinition: LinkPropDefinition = {
   ...linkOwnPropDefinition,
 }
 
-/** 控制导航目标、当前项及原生链接输入。 */
+/** 控制导航目标及原生链接输入。 */
 export interface LinkController extends KitController<{
   props: LinkProps
   propDefinition: LinkPropDefinition

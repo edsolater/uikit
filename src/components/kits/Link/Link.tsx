@@ -1,7 +1,7 @@
 /**
  * 保留原生目标语义的导航链接。
  *
- * 表达当前链接和另开页面，不自带信息卡片。
+ * 表达链接目标和另开页面。
  *
  * 让导航机制与调用方的链接内容各自独立。
  */
@@ -13,12 +13,10 @@ import {
   type LinkProps,
   type LinkController,
 } from './Link.prop'
-import { source } from '@/foundation'
-
-import './Link.style'
+import { link } from '../../plugins/kits/link/link'
 
 /**
- * 保留原生导航、另开页面与当前项语义的链接。
+ * 保留原生导航和另开页面语义的链接。
  */
 export const Link = kit<LinkProps, LinkController, typeof linkPropDefinition>(
   {
@@ -26,22 +24,12 @@ export const Link = kit<LinkProps, LinkController, typeof linkPropDefinition>(
     componentDescription: '导航到目标页面',
     propDefinition: linkPropDefinition,
   },
-  (props, { name }) => {
-    const currentPage = source(props.current, current => current ? 'page' : undefined)
-    return (
-      <Piv
-        shadowProps={props}
-        as="a"
-        class={name}
-        htmlProps={{
-          'href': props.href,
-          'aria-current': currentPage,
-          'target': props.newTab ? '_blank' : undefined,
-          'rel': props.newTab ? 'noopener noreferrer' : undefined,
-        }}
-      >
-        {props.children}
-      </Piv>
-    )
-  },
+  props => (
+    <Piv<'a'>
+      shadowProps={props}
+      use={link({ href: props.href, get openInNewTab() { return props.openInNewTab } })}
+    >
+      {props.children}
+    </Piv>
+  ),
 )

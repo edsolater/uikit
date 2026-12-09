@@ -6,6 +6,7 @@
  */
 import { createToggle } from '@/capabilities'
 import type { State } from '@/foundation'
+import { isPromiseLike } from '@/foundation/createState/promise-like'
 import { task, type Task } from '@edsolater/fnkit'
 import { createInactivePlugin } from '../../tools/createInactivePlugin'
 import { taskDOMReady } from '../../tools/taskDOMReady'
@@ -14,11 +15,12 @@ import { focusable } from '../focusable/focusable'
 import type { EventCallback } from '../../../Piv/on/event-listeners'
 
 /**
- * 接入 Enter 和空格激活。原生按钮由浏览器产生一次 click，Clickable 直接接收。
+ * 接入 Enter 和空格激活。原生按钮和有 href 的链接沿用浏览器的键盘行为。
  * 其他当前支持的宿主由本函数生成 click，键盘与鼠标共用同一激活路径。
  */
 export const clickFromKeyboard: EventCallback<'keyup'> = ({ event, element }) => {
-  if (element.nodeName !== 'BUTTON' && (event.key === 'Enter' || event.key === ' ')) element.click()
+  if (element.matches('button, a[href]')) return
+  if (event.key === 'Enter' || (event.key === ' ' && !element.matches('a[role="link"]'))) element.click()
 }
 
 /** 点击能力的配置。 */
@@ -30,7 +32,9 @@ export interface ClickableOptions {
   initialHovered?: boolean
   initialFocused?: boolean
   initialPressed?: boolean
-  onClick?: (event: MouseEvent) => void
+  /** 动作进行期间忽略同一实例的重复激活。 */
+  preventReentry?: boolean
+  onClick?: (event: MouseEvent) => unknown
 }
 
 /** 节点点击功能。 */
@@ -109,6 +113,33 @@ export const clickable = createInactivePlugin<
         return true
       }, { plugin: [afterDomMount] }),
     }
+    let activating = false
+    function activate(event: MouseEvent) {
+      if (event.defaultPrevented) return
+      if (activating) {
+        event.preventDefault()
+        return
+      }
+
+      activating = options.preventReentry === true
+      let waitsForCompletion = false
+      try {
+        const result = options.onClick?.(event)
+        waitsForCompletion = activating && isPromiseLike(result)
+        if (waitsForCompletion) {
+          void Promise.resolve(result).then(
+            () => { activating = false },
+            error => {
+              activating = false
+              reportError(error)
+            },
+          )
+        }
+      } finally {
+        if (!waitsForCompletion) activating = false
+      }
+    }
+
     addProps({ use: [letHoverable, letFocusable] })
     addProps({
       htmlProps: {
@@ -121,7 +152,7 @@ export const clickable = createInactivePlugin<
         'data-pressed': pressed,
       },
       on: {
-        click: ({ event }) => { options.onClick?.(event) },
+        click: { passive: !options.preventReentry, callback: ({ event }) => activate(event) },
         pointerdown: pressControl.turnOn,
         pointerup: pressControl.turnOff,
         pointercancel: pressControl.turnOff,

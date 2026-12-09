@@ -1,5 +1,7 @@
 # Clickable Plugin
 
+设置 `preventReentry: true` 时，第一次激活立即调用 `onClick`，回调交付的 Promise 完成前忽略同一实例的重复激活。成功或失败均释放。默认关闭。需要等待异步动作时，直接返回 Promise。
+
 ## 目标
 
 `clickable` 为一个 Piv 提供 hover、focus、pressed 和键盘点击能力，不创建独立 DOM。它默认为自身或后代的可见焦点选择共享导航轮廓，普通鼠标 focus 不触发该轮廓；宿主组件仍拥有自己的外观差异。

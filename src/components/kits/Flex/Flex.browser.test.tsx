@@ -14,7 +14,7 @@ import { NavigationRegion } from '../NavigationRegion/NavigationRegion'
 import { afterEach, expect, test, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import '../../../css/uikit-root.css'
-import { createState, render, type Val } from '@/foundation'
+import { createState, render, val, type Val } from '@/foundation'
 import { clickable } from '../../plugins/kits/clickable/clickable'
 import { cssRoot } from '@/style-system'
 import { DirectionSwitchingExample } from './examples/direction-switching'
@@ -316,7 +316,7 @@ test('导航地标、当前链接和反馈语义持续反映来源，列数确�
     () => (
       <NavigationRegion label="应用切换">
         <Grid $columns={columns}>
-          <Link href="/target" current={current} newTab>
+          <Link href="/target" htmlProps={{ 'aria-current': val(current) ? 'page' : undefined }} openInNewTab>
             目标
           </Link>
           <MessageBoard tone={tone}>反馈</MessageBoard>
@@ -493,13 +493,13 @@ test('固定列、内容列和自动填充持续消费来源，内层布局不�
   await page.viewport(1024, 768)
 })
 
-test('主题链接有可辨颜色，默认无线，悬停与当前项提供下划线反馈', async () => {
+test('主题链接有可辨颜色，当前页标记由调用方提供，悬停时出现下划线', async () => {
   style = document.head.appendChild(document.createElement('style'))
   style.id = 'css-root'
   cssRoot.mount()
   host = document.body.appendChild(document.createElement('main'))
   const href = createState('/first')
-  dispose = render(() => <Link href={href}>读取结果</Link>, host)
+  dispose = render(() => <Link href={href} htmlProps={{ 'aria-current': 'page' }}>读取结果</Link>, host)
   const link = host.querySelector<HTMLAnchorElement>('a')!
   const plain = getComputedStyle(link)
   expect(plain.textDecorationLine).toBe('none')

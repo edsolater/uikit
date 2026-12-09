@@ -1,11 +1,10 @@
 /**
  * 链接的可辨识状态。
  *
- * 区分悬停和当前页面，同时保持内容由调用方提供。
+ * 为悬停和键盘焦点提供反馈。
  *
  * 导航反馈无需额外卡片皮肤。
  */
-import { componentName } from './Link.prop'
 import {
   rules,
   stateCondition,
@@ -18,10 +17,11 @@ const decoration = token('none', {
   name: 'link-decoration',
   state: [
     ['hover', 'underline'],
-    [stateCondition('&[aria-current="page"]'), 'underline'],
+    [stateCondition('&:focus-visible'), 'underline'],
   ],
 })
-rules(`.${componentName}`, {
+rules('.Link', {
+  'cursor': 'pointer',
   'color': token(() => brandColorTheme, {
     name: 'link-content-color',
     state: [

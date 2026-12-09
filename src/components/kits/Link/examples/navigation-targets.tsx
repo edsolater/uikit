@@ -1,22 +1,22 @@
 /**
  * Link 的原生导航示例。
  *
- * 展示当前链接和另开页面的真实目标。
+ * 展示页内锚点和另开页面。
  *
  * 让使用者验证链接行为，不把卡片外观误当导航能力。
  */
 import { Flex, Heading, Link, Text } from '../../..'
 /**
- * 展示当前页标记与另开页面的链接行为。
+ * 展示访问页内目标与另开页面的链接行为。
  */
 export function NavigationTargetsExample() {
   const target = '链接目标'
   return (
     <Flex $col>
-      <Link href={'#' + encodeURIComponent(target)} current>
-        当前示例章节
+      <Link href={'#' + encodeURIComponent(target)}>
+        跳到示例章节
       </Link>
-      <Link href="https://example.com" newTab>
+      <Link href="https://example.com" openInNewTab>
         在新页面打开示例网站
       </Link>
       <Heading>{target}</Heading>

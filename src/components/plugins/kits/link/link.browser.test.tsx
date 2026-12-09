@@ -1,0 +1,111 @@
+/** 验证链接节点、大纲和异步激活使用真实浏览器行为。 */
+import { expect, test, vi } from 'vitest'
+import { userEvent } from 'vitest/browser'
+import { Content, Heading, Piv, clickable, link } from '@/components'
+import { render } from '@/foundation'
+
+test('Heading 链接使用外层原生锚点，保留自动标题和一次原生键盘激活', async () => {
+  const host = document.body.appendChild(document.createElement('div'))
+  const originalHash = location.hash
+  let clicks = 0
+  let element: HTMLElement | undefined
+  const dispose = render(() => (
+    <Content>
+      <Content>
+        <Heading
+          use={link({ href: '#link-heading-target' })}
+          domRef={node => { element = node }}
+          on={{ click: () => { clicks++ } }}
+        >
+          项目标题
+        </Heading>
+      </Content>
+    </Content>
+  ), host)
+
+  try {
+    const anchor = host.querySelector('a.Link')!
+    expect(element).toBe(anchor)
+    expect(anchor.querySelector('h2')?.textContent).toBe('项目标题')
+    expect(anchor.getAttribute('href')).toBe('#link-heading-target')
+    expect(host.querySelectorAll('a')).toHaveLength(1)
+    await userEvent.click(anchor)
+    expect(clicks).toBe(1)
+    await userEvent.keyboard('{Enter}')
+    expect(clicks).toBe(2)
+    expect(location.hash).toBe('#link-heading-target')
+  } finally {
+    history.replaceState(null, '', location.pathname + location.search + originalHash)
+    dispose()
+    host.remove()
+  }
+})
+
+test('Link 默认防重入，普通 Clickable 可选择开启，失败后都能再次执行', async () => {
+  const host = document.body.appendChild(document.createElement('div'))
+  const linkTarget = vi.fn<() => Promise<string | undefined>>()
+  const guarded = vi.fn<() => Promise<void>>()
+  const unguarded = vi.fn<() => Promise<void>>()
+  const url = Promise.withResolvers<string | undefined>()
+  const action = Promise.withResolvers<void>()
+  const failure = new Error('异步动作失败')
+  const report = vi.spyOn(globalThis, 'reportError').mockImplementation(() => {})
+  linkTarget.mockReturnValueOnce(url.promise).mockResolvedValue(undefined)
+  guarded.mockReturnValueOnce(action.promise).mockResolvedValue(undefined)
+  unguarded.mockReturnValue(action.promise.catch(() => {}))
+
+  const dispose = render(() => (
+    <>
+      <Heading use={link({ resolveHref: linkTarget })}>异步链接</Heading>
+      <Piv class="Guarded" use={clickable({ preventReentry: true, onClick: guarded })} />
+      <Piv class="Unguarded" use={clickable({ onClick: unguarded })} />
+    </>
+  ), host)
+  try {
+    const anchor = host.querySelector<HTMLElement>('a[role="link"]')!
+    anchor.click()
+    anchor.click()
+    expect(linkTarget).toHaveBeenCalledTimes(1)
+    expect(anchor.isConnected).toBe(true)
+    for (const selector of ['.Guarded', '.Unguarded']) {
+      const node = host.querySelector<HTMLElement>(selector)!
+      node.click()
+      node.click()
+    }
+    expect(guarded).toHaveBeenCalledTimes(1)
+    expect(unguarded).toHaveBeenCalledTimes(2)
+
+    url.reject(failure)
+    action.reject(failure)
+    await expect.poll(() => report.mock.calls.length).toBe(2)
+    anchor.click()
+    host.querySelector<HTMLElement>('.Guarded')!.click()
+    expect(linkTarget).toHaveBeenCalledTimes(2)
+    expect(guarded).toHaveBeenCalledTimes(2)
+  } finally {
+    report.mockRestore()
+    dispose()
+    host.remove()
+  }
+})
+
+test('等待访问地址期间卸载，随后解析的地址不会触发导航', async () => {
+  const host = document.body.appendChild(document.createElement('div'))
+  const destination = Promise.withResolvers<string | undefined>()
+  const originalURL = location.href
+  const resolveHref = vi.fn(() => destination.promise)
+  const dispose = render(() => <Heading use={link({ resolveHref })}>待打开</Heading>, host)
+
+  try {
+    host.querySelector('a')!.click()
+    expect(resolveHref).toHaveBeenCalledOnce()
+    dispose()
+    destination.resolve('#link-after-dispose')
+    await destination.promise
+    await Promise.resolve()
+    expect(location.href).toBe(originalURL)
+  } finally {
+    if (location.href !== originalURL) history.replaceState(null, '', originalURL)
+    host.remove()
+  }
+})
