@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import { Flex, Grid, Icon, Text, Heading, UIKitRoot, settings, type IconShape } from '@/components'
 import { componentBoundaries } from '@/components/tools/kit'
 import { createState, flush, render } from '@/foundation'
-import { cssRoot } from '@/style-system'
+import { compileCSS, contextDisplay, cssRoot, rules } from '@/style-system'
 
 test('按照文字字号和颜色绘制单条路径，并随图形和填充选择更新', () => {
   const host = document.body.appendChild(document.createElement('div'))
@@ -102,38 +102,97 @@ test('Text 内的 Icon 与提示文字同行居中并继承颜色', () => {
   }
 })
 
-test('Icon 继承标题的行内排版，在 Flex 和 Grid 中回到块级', () => {
+test('顶层 Heading 提供行内环境，Flex 和 Grid 重设后内层 Heading 可再次提供', () => {
+  /** 用允许流式内容的元素发布行内环境，不把布局容器塞入原生标题。 */
+  const inlineEnvironment = rules('.IconInlineEnvironment', [contextDisplay, 'inline-block'])
+
+  /** 独立验证根默认值、顶层 Heading 和两个布局容器中的环境变化。 */
   const host = document.body.appendChild(document.createElement('div'))
+
+  /** 图标放在普通容器中，避免直系弹性或网格子项的块化掩盖显示差异。 */
   const dispose = render(
     () => (
       <UIKitRoot>
         <Icon shape={settings} />
         <Heading><Icon shape={settings} />项目设置</Heading>
-        {[Flex, Grid].map(Layout => (
-          <Layout>
-            {/* 普通图标在布局环境中保持块级，标题内的图标重新参与行内排版。 */}
-            <div><Icon shape={settings} /></div>
-            <Heading><Icon shape={settings} />高级设置</Heading>
-          </Layout>
-        ))}
+        <div class="IconInlineEnvironment">
+          <Icon shape={settings} />
+          {[Flex, Grid].map(Layout => (
+            <Layout>
+              <div><Icon shape={settings} /></div>
+              <Heading><Icon shape={settings} />高级设置</Heading>
+            </Layout>
+          ))}
+        </div>
       </UIKitRoot>
     ),
     host,
   )
 
   try {
+    /** 各位置图标的真实显示，不依赖生成的自定义属性名。 */
     const icons = [...host.querySelectorAll('.Icon')]
     expect(icons.map(icon => getComputedStyle(icon).display)).toEqual([
-      'block', 'inline-block', 'block', 'inline-block', 'block', 'inline-block',
+      'block', 'inline-block', 'inline-block', 'block', 'inline-block', 'block', 'inline-block',
     ])
-    expect(icons.map(icon => getComputedStyle(icon).getPropertyValue('--special-variable'))).toEqual([
-      '', 'inline-block', 'block', 'inline-block', 'block', 'inline-block',
-    ])
+    expect(getComputedStyle(host.querySelector('.Flex')!).display).toBe('flex')
+    expect(getComputedStyle(host.querySelector('.Grid')!).display).toBe('grid')
     expect(icons.every(icon => getComputedStyle(icon.firstElementChild!).display === 'block')).toBe(true)
-    const title = host.querySelector('.Heading')!
-    expect(getComputedStyle(title).getPropertyValue('--special-variable')).toBe('inline-block')
   } finally {
     dispose()
     host.remove()
+    inlineEnvironment.remove()
   }
+})
+
+test('生产样式把默认值发布在 root，消费处裸引用，提供方只声明环境值', () => {
+  const css = compileCSS()
+
+  /** 按花括号深度收集同名选择器的完整规则块；同名多块时全部拼接。 */
+  const blockOf = (selector: string) => {
+    const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const blocks: string[] = []
+    for (const match of css.matchAll(new RegExp(`${escaped}\\s*\\{`, 'g'))) {
+      const start = (match.index ?? 0) + match[0].length
+      let depth = 1
+      let index = start
+      while (index < css.length && depth > 0) {
+        if (css[index] === '{') depth++
+        else if (css[index] === '}') depth--
+        index++
+      }
+      blocks.push(css.slice(start, index - 1))
+    }
+    return blocks.join('\n')
+  }
+
+  /** 消费处直接引用具名 Token，编译为裸 var()，不携带本地默认声明。 */
+  const iconBlock = blockOf('.Icon')
+  expect(iconBlock).toContain('display: var(--context-display);')
+  expect(iconBlock).not.toContain('--context-display:')
+
+  /** 默认值按 root 地址发布，无提供方时由所有后代继承。 */
+  const rootBlocks = blockOf(':root')
+  expect(rootBlocks).toContain('--context-display: block;')
+  expect(contextDisplay.address).toBe(':root')
+
+  /** 提供方在自身规则用 Token 目标声明发布环境值。 */
+  const providers = [
+    ['.Text', 'inline-block'],
+    ['.Heading', 'inline-block'],
+    ['.Flex', 'block'],
+    ['.Grid', 'block'],
+  ] as const
+  for (const [selector, value] of providers) {
+    const block = blockOf(selector)
+    expect(block, selector).toContain(`--context-display: ${value};`)
+    /** 环境值只写入变量，不成为提供方自身的 display。 */
+    expect(block, selector).not.toContain('display: var(--context-display)')
+  }
+
+  /** Text 和 Heading 没有自己的 display；Flex 和 Grid 保留自己的布局值。 */
+  expect(blockOf('.Text')).not.toMatch(/^\s*display\s*:/m)
+  expect(blockOf('.Heading')).not.toMatch(/^\s*display\s*:/m)
+  expect(blockOf('.Flex')).toContain('display: flex;')
+  expect(blockOf('.Grid')).toContain('display: grid;')
 })

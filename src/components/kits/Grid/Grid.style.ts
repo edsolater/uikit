@@ -6,7 +6,7 @@
  * 每个实例只覆盖自己的 Token，嵌套网格保持独立默认值。
  */
 import { componentName } from './Grid.prop'
-import { rules, token, stateCondition } from '@/style-system'
+import { contextDisplay, rules, token, stateCondition } from '@/style-system'
 import type { StyleConfig } from '../../tools/styleConfig'
 
 /** 网格的排列配置；省略字段沿用 Token 默认值。 */
@@ -83,19 +83,20 @@ export const gridColumnRule = token('none', { name: 'grid-column-rule' })
 export const gridRowRule = token('none', { name: 'grid-row-rule' })
 const flex = token('initial', { name: 'grid-flex' })
 
-rules(`.${componentName}`, {
-  // 黑魔法：Grid 建立自己的排版领域，覆盖从 Heading 继承的值，供后代读取块级值。
-  '--special-variable': 'block',
-  'display': 'grid',
-  'grid-template-columns': columns,
-  'grid-column': gridColumnSpan,
-  'gap': gridGap,
-  'column-rule': gridColumnRule,
-  'row-rule': gridRowRule,
-  'align-items': 'start',
-  'min-width': '0',
-  flex,
-})
+rules(`.${componentName}`, [
+  [contextDisplay, 'block'],
+  {
+    'display': 'grid',
+    'grid-template-columns': columns,
+    'grid-column': gridColumnSpan,
+    'gap': gridGap,
+    'column-rule': gridColumnRule,
+    'row-rule': gridRowRule,
+    'align-items': 'start',
+    'min-width': '0',
+    flex,
+  },
+])
 
 /** 直接子项的间距统一交给 gap；文档根同时覆盖自有挂载点和单独渲染。 */
 rules(`:is(#root, :root) .${componentName} > *`, { margin: 'unset' })

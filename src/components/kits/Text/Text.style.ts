@@ -11,6 +11,7 @@ import {
   token,
   stateCondition,
   contentColorTheme,
+  contextDisplay,
   surfaceColorTheme,
   warnColorTheme,
   colorMix,
@@ -42,34 +43,35 @@ export const textStyleConfig = {
   },
 } satisfies StyleConfig<TextStyleConfig>
 
-rules(`.${componentName}`, {
-  // 黑魔法：向行内内容提供排版上下文，Icon 继承后跟文字同行。
-  '--special-variable': 'inline-block',
-  'visibility': token('inherit', {
-    name: 'text-visibility',
-    state: [
-      [
-        stateCondition('body:has(.StructureViewOverlay:popover-open) &'),
-        'hidden',
+rules(`.${componentName}`, [
+  [contextDisplay, 'inline-block'],
+  {
+    'visibility': token('inherit', {
+      name: 'text-visibility',
+      state: [
+        [
+          stateCondition('body:has(.StructureViewOverlay:popover-open) &'),
+          'hidden',
+        ],
       ],
-    ],
-  }),
-  'color': token('inherit', {
-    name: 'text-color',
-    state: [
-      [
-        hint,
-        colorMix([contentColorTheme, 0.7], [surfaceColorTheme, 0.3]),
+    }),
+    'color': token('inherit', {
+      name: 'text-color',
+      state: [
+        [
+          hint,
+          colorMix([contentColorTheme, 0.7], [surfaceColorTheme, 0.3]),
+        ],
+        [stateCondition('&[data-tone="warning"]'), warnColorTheme],
+        [stateCondition('&[data-tone="result"]'), contentColorTheme],
       ],
-      [stateCondition('&[data-tone="warning"]'), warnColorTheme],
-      [stateCondition('&[data-tone="result"]'), contentColorTheme],
-    ],
-  }),
-  'font-size': textFontSize,
-  'white-space': 'normal',
-  'text-wrap': token('inherit', {
-    name: 'text-wrap',
-    state: [[stateCondition('&:is(p)'), 'pretty']],
-  }),
-  'overflow-wrap': 'anywhere',
-})
+    }),
+    'font-size': textFontSize,
+    'white-space': 'normal',
+    'text-wrap': token('inherit', {
+      name: 'text-wrap',
+      state: [[stateCondition('&:is(p)'), 'pretty']],
+    }),
+    'overflow-wrap': 'anywhere',
+  },
+])

@@ -28,6 +28,7 @@ export const isCSSPair = (
  *
  * @remarks
  * 手动调用属于 dangerous 操作，能力保留且不作额外拦截。
+ * 环境值的提供方声明（Context Token）是 rules Token 目标声明的正常用法。
  * 普通属性直接交给 rules；Token 正常取值在 default、state、address 中定义。
  * 重声明 Token 可能改变其状态基础和其他引用，由调用方承担作用域及层叠后果。
  */

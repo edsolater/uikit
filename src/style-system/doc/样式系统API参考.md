@@ -193,7 +193,7 @@ registration 提供 syntax、inherits 及可选 initialValue，分别对应 CSS 
 
 rules(path, declarations) 登记属性和效果。输入支持普通对象、单个 `[属性或 Key, 内容]` 及嵌套数组或标准 Iterable，按顺序自动完成声明。对象键使用 CSS 原名；Key 通过二元组保留身份。Token 作为内容消费，由架构根据自身 default、state、address 自动建立定义，不需要手动补一条 Token 声明。
 
-Token 的条件变化在自身 state 中表达；独立配置用新 Token，并在具体属性中明确消费，不自动替换旧引用。手动 declare、[token, value] 和 [token, undefined] 保留为 dangerous 操作，不作运行时或类型拦截；它们不属于推荐的组件编写方式。modify 的表达式加工及 Mixin 结果仍可作为输入，集合空项和普通属性 undefined 不输出。
+Token 的条件变化在自身 state 中表达；独立配置用新 Token，并在具体属性中明确消费，不自动替换旧引用。`[token, value]` 与 `[token, undefined]` 和手动 declare 等价（entry 隐式经过 declare），写法本身是正常入口；风险在于取值归属：取值完全由自身 default、state、address 确定的 Token 被外部重新赋值会遮蔽状态与其它消费，环境值的提供方声明则属于正常用法。modify 的表达式加工及 Mixin 结果仍可作为输入，集合空项和普通属性 undefined 不输出。
 
 clickable({ cursor, opacity, focusColor, address }) 接受组件提供的光标、透明度和焦点颜色内容；address 可选，内部未固定位置的 Token 随实际消费地址发布。cursor 可传入带 state 的 Token；省略时沿用 pointer 与禁用状态的 not-allowed 默认值，不额外叠加一份光标声明。
 

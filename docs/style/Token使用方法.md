@@ -41,6 +41,30 @@ rules(button, [paint({ content: buttonContentColor })])
 
 `token()` 第一个参数是基础内容，第二个参数提供名称、状态和定义位置等配置。显式 `address` 固定定义位置，省略时，编译器按实际消费位置发布需要的变量声明。全局共享材料显式指定 `:root`。表达式显式定义在祖先时，后代继承祖先计算出的值。具体输出见 [Token 的定义与消费](../../src/style-system/doc/Token定义与消费.md)。
 
+## Context Token
+
+Context Token 不是新机制，是把具名 Token 当作环境值使用：提供方在祖先声明它，后代按 CSS 继承取得，也可以直接忽略。`contextDisplay` 就是这样一个普通 Token。
+
+```ts
+rules('.Text', [contextDisplay, 'inline-block'])
+rules('.Icon', { display: contextDisplay })
+```
+
+第二行把 Token 直接交给 `display`，编译成 `display: var(--context-display);`；第一行只在提供方元素上声明 `--context-display: inline-block`，不设置它自身的 `display`。Text 和 Heading 提供行内块，Flex 和 Grid 为后代重设块级，内层提供者可以再次改变它。
+
+提供方在自身规则用 Token 目标声明发布环境值，这是 Token 声明能力的正常用法；它成立的理由是这份取值本来就归属于各提供位置，不是外部对已有取值的重复覆盖。
+
+默认值由 Token 自身声明，编译器在消费时按 root 地址发布：
+
+```ts
+export const contextDisplay = token('block', {
+  name: 'context-display',
+  address: ':root',
+})
+```
+
+没有提供方时，后代从 root 取得 `block`。如果省略 `address`，定义会落在消费处并遮住祖先提供的值，因此环境 Token 需要显式发布在 root。
+
 ## 状态与定义组合
 
 一份值随状态变化时，在它的 `state` 中写清差异。回调的 `base` 是该 Token 的基础值。
@@ -63,6 +87,6 @@ const strength = token(2, { address: button, state: feedback })
 
 通过组件样式配置调用 `Token.set`，只覆盖当前实例，默认值继续由 Token 定义。目标必须具名并由样式规则消费。调用方式见 [实例配置中的 set](../../src/style-system/doc/Token定义与消费.md#实例配置中的-set)。
 
-正常组件把缺省值、状态和定义地址写在负责这个值的位置，再把它交给属性消费。手动 `declare` 或 `[existingToken, value]` 会在原定义之外再加一个赋值位置，只用于明确需要这项底层能力的场合。独立的局部配置应有自己的定义和消费位置。
+正常组件把缺省值、状态和定义地址写在负责这个值的位置，再把它交给属性消费。手动 `declare` 或 `[existingToken, value]` 会在原定义之外再加一个赋值位置，只用于有明确归属需要的场合；环境发布正是这种有明确归属的场合。独立的局部配置应有自己的定义和消费位置。
 
 `modify` 在明确的位置或条件下修改同一个 Token，保留其身份并使编译结果采用 CSS 变量。编译器先收齐相关修改，包括 `onFirstScan` 等过程中附加的修改，再确定怎样输出。各消费位置的最终值按 CSS 层叠确定。[定义组合与 modify](../../src/style-system/doc/behaviors/Token的定义组合与modify.md)

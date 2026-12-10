@@ -5,7 +5,7 @@
  *
  * 分栏和子组件外观由各自主体负责。
  */
-import { baseSpace, rules, token } from '@/style-system'
+import { baseSpace, contextDisplay, rules, token } from '@/style-system'
 import type { StyleConfig } from '../../tools/styleConfig'
 import { componentName } from './Flex.prop'
 
@@ -96,22 +96,23 @@ export const flexHeight = token('auto', { name: 'flex-height' })
 /** 默认完整呈现超出容器的内容，实例可选择内部滚动。 */
 export const flexOverflowY = token('visible', { name: 'flex-overflow-y' })
 
-rules(`.${componentName}`, {
-  // 黑魔法：Flex 建立自己的排版领域，覆盖从 Heading 继承的值，供后代读取块级值。
-  '--special-variable': 'block',
-  'display': 'flex',
-  'flex-direction': direction,
-  'flex-wrap': wrap,
-  'align-items': alignment,
-  'gap': flexGap,
-  'column-rule': flexColumnRule,
-  'row-rule': flexRowRule,
-  'min-width': '0',
-  'width': flexWidth,
-  'height': flexHeight,
-  'overflow-y': flexOverflowY,
-  flex,
-})
+rules(`.${componentName}`, [
+  [contextDisplay, 'block'],
+  {
+    'display': 'flex',
+    'flex-direction': direction,
+    'flex-wrap': wrap,
+    'align-items': alignment,
+    'gap': flexGap,
+    'column-rule': flexColumnRule,
+    'row-rule': flexRowRule,
+    'min-width': '0',
+    'width': flexWidth,
+    'height': flexHeight,
+    'overflow-y': flexOverflowY,
+    flex,
+  },
+])
 
 /** 直接子项的间距统一交给 gap；文档根同时覆盖自有挂载点和单独渲染。 */
 rules(`:is(#root, :root) .${componentName} > *`, { margin: 'unset' })
