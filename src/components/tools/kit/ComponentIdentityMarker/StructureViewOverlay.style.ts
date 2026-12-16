@@ -7,8 +7,6 @@
 import { rules, token } from '@/style-system'
 
 rules('.StructureViewOverlay', {
-  'position': 'fixed',
-  'inset': 0,
   'width': '100vw',
   'height': '100vh',
   'max-width': 'none',
@@ -26,9 +24,6 @@ rules('.StructureViewOverlay', {
 rules(['.StructureViewOverlay', '&::backdrop'], { display: 'none' })
 
 rules('.StructureViewOverlay > canvas', {
-  'position': 'absolute',
-  'z-index': 1,
-  'inset': 0,
   'width': '100%',
   'height': '100%',
   'max-width': 'none',
@@ -36,7 +31,6 @@ rules('.StructureViewOverlay > canvas', {
 })
 
 rules('.StructureViewOverlay > .frame', {
-  position: 'absolute',
   isolation: 'isolate',
 })
 

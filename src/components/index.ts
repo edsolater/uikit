@@ -47,6 +47,8 @@ export {
 } from './tools/kit'
 export { Loop } from './kits/Loop/Loop'
 export type { LoopProps, LoopController } from './kits/Loop/Loop.prop'
+export { Container } from './kits/Container/Container'
+export type { ContainerProps, ContainerController } from './kits/Container/Container.prop'
 export { Flex } from './kits/Flex/Flex'
 export {
   flexPropDefinition,
@@ -255,6 +257,7 @@ export {
 } from './kits/utils/parseVariantProps'
 export * from './kits/utils/parseStatusProps'
 export * from './plugins/kits/dragAndDrop/dragAndDrop'
+export { absolute, fixed, type PositionOptions } from './plugins/kits/position/position'
 export * from './plugins/tools/createInactivePlugin'
 export * from './plugins/tools/createInactivePlugins'
 export { taskDOMReady } from './plugins/tools/taskDOMReady'

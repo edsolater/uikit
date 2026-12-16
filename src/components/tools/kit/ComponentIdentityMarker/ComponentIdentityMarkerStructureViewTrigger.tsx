@@ -6,6 +6,7 @@
  * 当前以内容之外的浮动按钮呈现，并保持清晰，随时能够关闭查看。
  */
 import { createState, val, Show } from '@/foundation'
+import { fixed } from '../../../plugins/kits/position/position'
 import { Button } from '../../../kits/Button/Button'
 import { StructureViewControl } from './ComponentIdentityMarker'
 import { StructureViewOverlay } from './StructureViewOverlay'
@@ -21,6 +22,7 @@ export function ComponentIdentityMarkerStructureViewTrigger() {
     <StructureViewControl value={true}>
       <Button
         class="ComponentIdentityMarkerStructureViewTrigger"
+        use={fixed({ zIndex: 2147483647 })}
         filled
         label="切换组件定位框"
         domRef={element => {

@@ -1,7 +1,7 @@
 /**
  * 内容容器收齐四周边缘，保留相邻内容之间的阅读留白。
  */
-import { rules, stateCondition, token } from '@/style-system'
+import { inFlowItem, rules, stateCondition, token } from '@/style-system'
 import { componentName } from './Content.prop'
 
 const content = `.${componentName}`
@@ -12,7 +12,7 @@ rules(content, {
 })
 
 // 普通块级排版的 margin-trim 只裁块方向，行内两侧由直系子项对齐。
-rules(`:is(#root, :root) ${content} > *`, { 'margin-inline': 0 })
+rules(`:is(#root, :root) ${content} > ${inFlowItem}`, { 'margin-inline': 0 })
 
 /** 不同层级的板块标题在内容流里使用不同的上下留白。 */
 const headingBlockMargin = token('4.5rem 2.25rem', {

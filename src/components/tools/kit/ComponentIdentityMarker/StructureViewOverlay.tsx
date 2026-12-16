@@ -15,6 +15,7 @@ import {
   For,
 } from '@/foundation'
 import { useBrowserAnimationFrame } from '@/capabilities/browser/window/animation-frame/hook'
+import { absolute, fixed } from '../../../plugins/kits/position/position'
 import { Piv } from '../../../Piv/Piv'
 import {
   componentBoundaries,
@@ -127,6 +128,7 @@ export function StructureViewOverlay(props: { control: HTMLButtonElement }) {
   return (
     <Piv
       class="StructureViewOverlay"
+      use={fixed({ inset: 0 })}
       htmlProps={{ 'popover': 'manual', 'aria-hidden': 'true' }}
       domRef={element => {
         surface = element
@@ -134,6 +136,7 @@ export function StructureViewOverlay(props: { control: HTMLButtonElement }) {
     >
       <Piv
         as="canvas"
+        use={absolute({ inset: 0, zIndex: 1 })}
         domRef={element => {
           canvas = element
         }}
@@ -153,9 +156,8 @@ export function StructureViewOverlay(props: { control: HTMLButtonElement }) {
         {group => (
           <Piv
             class="frame"
+            use={absolute({ left: group.rectangle.left, top: group.rectangle.top })}
             style={{
-              'left': `${group.rectangle.left}px`,
-              'top': `${group.rectangle.top}px`,
               'width': `${group.rectangle.width}px`,
               'height': `${group.rectangle.height}px`,
               '--structure-view-mask-clip': group.maskClip,

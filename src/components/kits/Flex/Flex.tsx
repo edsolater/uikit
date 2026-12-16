@@ -6,7 +6,7 @@
  * 二维行列分配交给 Grid；段落、标题等内容保留在 Content 的普通文档流。
  */
 import { kit } from '../../tools/kit'
-import { Piv } from '../../Piv/Piv'
+import { Container } from '../Container/Container'
 import { flexStyleConfig } from './Flex.style'
 import {
   componentName,
@@ -27,8 +27,8 @@ export const Flex = kit<FlexProps, FlexController, typeof flexPropDefinition>(
     $styleConfig: flexStyleConfig,
   },
   (props, { name }) => (
-    <Piv shadowProps={props} class={name}>
+    <Container shadowProps={props} class={name}>
       {props.children}
-    </Piv>
+    </Container>
   ),
 )

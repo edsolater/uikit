@@ -349,7 +349,7 @@ test('美元样式与对象配置共用真实Flex效果，显式配置优先且�
     for (const root of host.querySelectorAll('.Flex')) {
       expect(flexBoundaries.filter(boundary => boundary.start.nextElementSibling === root)
         .map(boundary => boundary.componentName))
-        .toEqual(['Flex'])
+        .toEqual(['Flex', 'Container'])
     }
 
     gap.set('20px')

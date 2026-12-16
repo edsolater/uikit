@@ -5,7 +5,7 @@
  *
  * 单轴顺序排列交给 Flex；段落、标题等内容保留在 Content 的普通文档流。
  */
-import { Piv } from '../../Piv/Piv'
+import { Container } from '../Container/Container'
 import { kit } from '../../tools/kit'
 
 import {
@@ -27,8 +27,8 @@ export const Grid = kit<GridProps, GridController, typeof gridPropDefinition>(
     $styleConfig: gridStyleConfig,
   },
   (props, { name }) => (
-    <Piv shadowProps={props} class={name}>
+    <Container shadowProps={props} class={name}>
       {props.children}
-    </Piv>
+    </Container>
   ),
 )

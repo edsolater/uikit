@@ -29,7 +29,6 @@ rules('[data-plugin~="popover-body"]', {
   'transition-duration': 'var(--uikit-popover-duration)',
   'transition-timing-function': 'var(--uikit-popover-easing)',
   'transition-behavior': 'allow-discrete',
-  'position': 'fixed',
   'inset': 'auto',
   'margin': popoverAnchorGap,
   'container-type': 'anchored',

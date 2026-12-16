@@ -9,12 +9,15 @@ import { Button } from '../Button/Button'
 import type { ButtonController } from '../Button/Button.prop'
 import { buttonGap } from '../Button/Button.style'
 import { cssTokenName } from '@/style-system/token/css'
+import { Container } from '../Container/Container'
+import { Content } from '../Content/Content'
 import { Grid } from '../Grid/Grid'
 import { NavigationRegion } from '../NavigationRegion/NavigationRegion'
 import { afterEach, expect, test, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import '../../../css/uikit-root.css'
 import { createState, render, val, type Val } from '@/foundation'
+import { absolute, fixed } from '../../plugins/kits/position/position'
 import { clickable } from '../../plugins/kits/clickable/clickable'
 import { cssRoot } from '@/style-system'
 import { DirectionSwitchingExample } from './examples/direction-switching'
@@ -76,6 +79,100 @@ test('Flex 与 Grid 清零直系子项的外边距，由 gap 决定子项距离'
     expect(second!.getBoundingClientRect().top - first!.getBoundingClientRect().bottom).toBeCloseTo(gap)
   }
   expect(getComputedStyle(target.lastElementChild!).marginBlock).toBe('3px')
+})
+
+test('布局容器与内容流保留对话框居中和弹出层的锚点距离', () => {
+  style = document.head.appendChild(document.createElement('style'))
+  style.id = 'css-root'
+  cssRoot.mount()
+  host = document.body.appendChild(document.createElement('main'))
+  dispose = render(() => (
+    <>
+      <Container />
+      <Flex />
+      <Grid />
+      <Content />
+    </>
+  ), host)
+
+  host.appendChild(document.createElement('style')).textContent = `
+    dialog { margin: auto; width: 80px; height: 60px }
+    [popover] { margin: 7px }
+  `
+  const layouts = host.querySelectorAll('.Container, .Flex, .Grid, .Content')
+  expect(layouts.length).toBe(4)
+  for (const layout of layouts) {
+    const dialog = layout.appendChild(document.createElement('dialog'))
+    const popover = layout.appendChild(document.createElement('div'))
+    popover.popover = 'manual'
+    dialog.showModal()
+    const rect = dialog.getBoundingClientRect()
+    expect(Math.abs(rect.left + rect.right - document.documentElement.clientWidth)).toBeLessThanOrEqual(1)
+    expect(Math.abs(rect.top + rect.bottom - document.documentElement.clientHeight)).toBeLessThanOrEqual(1)
+    dialog.close()
+    popover.showPopover()
+    expect(getComputedStyle(popover).margin).toBe('7px')
+    popover.hidePopover()
+    expect(getComputedStyle(popover).margin).toBe('7px')
+  }
+})
+
+test('Container 向后代提供尺寸，嵌套的 Flex 和 Grid 仍由内容撑宽', () => {
+  style = document.head.appendChild(document.createElement('style'))
+  style.id = 'css-root'
+  cssRoot.mount()
+  host = document.body.appendChild(document.createElement('main'))
+  host.style.width = '320px'
+  dispose = render(() => (
+    <Container class="query-space">
+      <Flex>
+        <Grid><div class="query-item" /></Grid>
+        <Flex><div class="query-item" /></Flex>
+      </Flex>
+    </Container>
+  ), host)
+  host.appendChild(document.createElement('style')).textContent = `
+    .query-space > .Flex { margin: 8px }
+    @container (inline-size = 320px) { .query-item { width: 25cqi } }
+  `
+  const row = host.querySelector('.query-space > .Flex')!
+  expect(row.matches('.Flex.Container')).toBe(true)
+  expect(row.firstElementChild!.matches('.Grid.Container')).toBe(true)
+  expect(getComputedStyle(row).margin).toBe('0px')
+  expect(row.children.length).toBe(2)
+  for (const item of row.children) {
+    expect(item.getBoundingClientRect().width).toBe(80)
+  }
+})
+
+test('定位插件保留独立外边距，数字偏移响应更新，普通同级仍由布局管理', async () => {
+  style = document.head.appendChild(document.createElement('style'))
+  style.id = 'css-root'
+  cssRoot.mount()
+  host = document.body.appendChild(document.createElement('main'))
+  const left = createState(12)
+  dispose = render(() => (
+    <Grid>
+      <Button class="position-test" use={absolute({ left, top: '1rem', zIndex: 3 })}>关闭</Button>
+      <Content><Flex class="position-test" use={fixed({ inset: 0, insetInlineStart: 5 })} /></Content>
+      <Flex class="position-test" />
+    </Grid>
+  ), host)
+  host.appendChild(document.createElement('style')).textContent = '.position-test { margin: 7px }'
+  const button = host.querySelector<HTMLElement>('[data-plugin~="absolute"]')!
+  const bar = host.querySelector<HTMLElement>('[data-plugin~="fixed"]')!
+  expect(getComputedStyle(button).position).toBe('absolute')
+  expect(getComputedStyle(button).margin).toBe('7px')
+  expect(button.style.top).toBe('1rem')
+  expect(button.style.zIndex).toBe('3')
+  expect(button.style.left).toBe('12px')
+  left.set(20)
+  await expect.poll(() => button.style.left).toBe('20px')
+  expect(getComputedStyle(bar).position).toBe('fixed')
+  expect(getComputedStyle(bar).marginInline).toBe('7px')
+  expect(bar.style.insetInlineStart).toBe('5px')
+  expect(bar.style.top).toBe('0px')
+  expect(getComputedStyle(host.querySelector('.Grid > .Flex')!).margin).toBe('0px')
 })
 
 test('紧密字段由组件决定，间距切回自动或清空时恢复当前共享默认且不污染邻项', async () => {
@@ -280,7 +377,7 @@ test('快捷Source和显式顺序持续更新，Controller替换或清空保持�
   expect(getComputedStyle(root).flexDirection).toBe('column')
   expect(getComputedStyle(child).flexDirection).toBe('row')
   expect([...componentBoundaries].slice(boundaries).map(boundary => boundary.componentName))
-    .toEqual(['Flex', 'Flex'])
+    .toEqual(['Flex', 'Container', 'Flex', 'Container'])
   column.set(false)
   await expect.poll(() => getComputedStyle(root).flexDirection).toBe('row')
   column.set(true)

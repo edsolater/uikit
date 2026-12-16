@@ -4,6 +4,7 @@
  * 负责连接触发节点与原生浮层，声明定位、显隐操作和状态；不提供正文或材料。
  * 使用方在实际按钮和内容节点上分别安装两个角色。
  */
+import { fixed } from '../position/position'
 import {
   getOrInsert,
   IdGenerator,
@@ -332,6 +333,7 @@ function popoverBodyCore({
     })
   const duration = options.$animation?.$duration
   addProps({
+    use: fixed(),
     style: {
       '--uikit-popover-duration': duration === undefined ? undefined : `${duration}ms`,
       '--uikit-popover-easing': options.$animation?.$easing,

@@ -86,6 +86,8 @@ const flex = token('initial', { name: 'grid-flex' })
 rules(`.${componentName}`, [
   [contextDisplay, 'block'],
   {
+    // 允许内容撑宽，并让后代继续查询外层分配的空间。
+    'container-type': 'normal',
     'display': 'grid',
     'grid-template-columns': columns,
     'grid-column': gridColumnSpan,
@@ -97,6 +99,3 @@ rules(`.${componentName}`, [
     flex,
   },
 ])
-
-/** 直接子项的间距统一交给 gap；文档根同时覆盖自有挂载点和单独渲染。 */
-rules(`:is(#root, :root) .${componentName} > *`, { margin: 'unset' })

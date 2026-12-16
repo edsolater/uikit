@@ -7,10 +7,8 @@ export const componentIdentityMarkerStructureViewTriggerOffset = token('24px', {
 })
 
 rules('.ComponentIdentityMarkerStructureViewTrigger', {
-  'position': 'fixed',
   'right': componentIdentityMarkerStructureViewTriggerOffset,
   'bottom': componentIdentityMarkerStructureViewTriggerOffset,
-  'z-index': 2147483647,
   'border-radius': '999px',
   'min-height': '44px',
   'box-shadow': '0 4px 18px #23303d33',
