@@ -64,6 +64,16 @@ describe('Markdown', () => {
     expect(getComputedStyle(host.querySelector('li')!).textWrap).toBe('pretty')
   })
 
+  test('行内代码和代码块跟随 Reset 的代码环境', () => {
+    const host = document.body.appendChild(document.createElement('main'))
+    const reset = document.body.appendChild(document.createElement('style'))
+    reset.textContent = '@layer reset { code, pre { font-family: TestCodeFont } }'
+    dispose = render(() => <Markdown>{'`行内`\n\n```\n代码块\n```'}</Markdown>, host)
+    for (const selector of ['p > code', 'pre', 'pre > code']) {
+      expect(getComputedStyle(host.querySelector(selector)!).fontFamily).toBe('TestCodeFont')
+    }
+  })
+
   test('自有解析保留代码制表符、未知实体和未闭合文字，强调可递归嵌套', () => {
     const host = document.body.appendChild(document.createElement('main'))
     const source = [

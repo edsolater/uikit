@@ -20,7 +20,7 @@ rules(`.${componentName}`, {
   'border-radius': '50%',
   'background': 'transparent',
   'color': 'inherit',
-  'font': '11px system-ui',
+  'font-size': '11px',
   'cursor': 'help',
   'outline': focusOutline(accentColorTheme),
   'outline-offset': focusOffset,

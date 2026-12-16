@@ -54,7 +54,6 @@ rules('.Markdown-cell', {
   }),
 })
 rules('.Markdown-inline-code', {
-  'font-family': 'monospace',
   'white-space': 'break-spaces',
 })
 rules('.Markdown-code-block', {

@@ -24,7 +24,8 @@ export const tooltipRadius = tooltipToken(multiply(baseRadius, 2))
 export const tooltipPadding = tooltipToken('10px 12px')
 export const tooltipMaxWidth = tooltipToken('min(320px, calc(100vw - 24px))')
 export const tooltipShadow = tooltipToken('0 6px 20px #0f172a26')
-export const tooltipFont = tooltipToken('13px/1.6 system-ui')
+export const tooltipFontSize = tooltipToken('13px')
+export const tooltipLineHeight = tooltipToken('1.6')
 
 rules('.Tooltip', {
   'background': tooltipBackground,
@@ -35,6 +36,7 @@ rules('.Tooltip', {
   'width': 'max-content',
   'max-width': tooltipMaxWidth,
   'box-shadow': tooltipShadow,
-  'font': tooltipFont,
+  'font-size': tooltipFontSize,
+  'line-height': tooltipLineHeight,
   'white-space': 'normal',
 })
