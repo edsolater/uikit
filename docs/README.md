@@ -17,6 +17,7 @@
 
 | 任务 | 入口 | 可以查到什么 |
 | --- | --- | --- |
+| 设计 Plugin 的样式与身份 | [Style System 中的 Plugin 设计](style/Plugin设计.md) | 定位能力、角色名称、DOM 身份和选择器 |
 | 使用组件样式、切换应用主题 | [应用样式与主题](style/CSS使用.md) | 挂载规则、使用 `$` 样式配置、设置明暗主题 |
 | 定义或复用样式值 | [Token 使用方法](style/Token使用方法.md) | 何时管理 CSS 值，怎样命名、组合状态和覆盖实例 |
 | 定义项目自己的 UIKit 组件 | [Kit 使用参考](reference/Kit.md) | 字段声明、组件身份、核心渲染、Controller 和根样式 |

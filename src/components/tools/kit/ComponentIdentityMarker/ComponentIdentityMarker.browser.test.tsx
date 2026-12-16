@@ -371,7 +371,7 @@ describe('组件结构查看', () => {
     }, host)
     toggleView()
     const trigger = host.querySelector<HTMLButtonElement>(
-      'button[data-plugin~=\"Button:clickable\"]',
+      'button[data-plugin~=\"popover-trigger\"]',
     )!
     const popover = host.querySelector<HTMLElement>('[popover]')!
     await expect.poll(() => trigger.popoverTargetElement).toBe(popover)

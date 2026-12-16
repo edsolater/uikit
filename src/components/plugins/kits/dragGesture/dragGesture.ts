@@ -52,7 +52,7 @@ interface PointerGesture {
  * <Piv use={letDragGesture}>感知拖动</Piv>
  */
 export const dragGesture = createInactivePlugin<DragGestureOptions, DragGestureController>({
-  name: 'dragGesture',
+  name: 'drag-gesture',
   pluginCore({ pluginOptions, addProps }) {
     /** 当前节点正在跟踪的唯一指针。 */
     let gesture: PointerGesture | undefined

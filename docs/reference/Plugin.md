@@ -2,15 +2,23 @@
 
 Plugin 把交互、结构或样式能力交给已有宿主。调用者提供宿主和内容，Plugin 提供声明及控制入口。定义独立界面组件时使用 [Kit](Kit.md)。选择 Hook、组件或 Plugin 的依据见 [能力归属教程](../tutorial/什么时候应该使用hooks什么时候应该使用plugin.md)。
 
-以下入口从包根 `@edsolater/uikit` 导入。
+## 在 DOM 中识别插件
+
+通过 `use` 接入后，基础设施把定义中的 `name` 原样写入宿主的 `data-plugin`。多个名称由空格分隔，选择器使用 `[data-plugin~="absolute"]`。同一能力只登记一次名称，各实例保留自己的行为。暂时禁用交互时，身份仍在，移除插件才撤回对应名称。
+
+例如 `<Button use={absolute({ top: 8, right: 8 })}>关闭</Button>` 同时带有 `absolute`、`clickable`、`hoverable` 和 `focusable`。定位声明见[样式文件写法](../style/样式文件写法.md#让父布局识别自行定位的元素)。
+
+名称、角色和样式的分工见 [Style System 中的 Plugin 设计](../style/Plugin设计.md)。
 
 ## 定义与构建
+
+以下入口从包根 `@edsolater/uikit` 导入。
 
 定义可放在模块顶层，返回一个配置函数。配置函数在组件作用域内调用，也可内联在 JSX 中。每次配置执行各自的 core，立即交付声明和完整 Controller。
 
 | 查询项 | 单个能力 | 多角色组合 |
 | --- | --- | --- |
-| 定义入口 | `createInactivePlugin({ name, pluginCore })` | `createInactivePlugins({ role: pluginCore, ... }, options?)` |
+| 定义入口 | `createInactivePlugin({ name, pluginCore })` | `createInactivePlugins({ role: { name, pluginCore }, ... }, options?)` |
 | 定义的返回类型 | `InactivePlugin<Options, Members, Props>` | `InactivePlugins<Definitions, Extra>` |
 | 配置参数 | 本次构建的 Options。有必填字段时必须传入 | `PluginsOptions<Definitions>` 按角色提供 Options。必填角色必须传入，全部角色可缺省时可省略参数 |
 | 执行范围 | 本次配置执行一次 core | 本次配置依次构建所有角色，每个角色执行一次 core，同次构建的角色共享内部身份 |
@@ -89,8 +97,8 @@ import {
 } from '@edsolater/uikit'
 
 const transfer = createInactivePlugins({
-  draggable: draggablePluginCore,
-  droppable: droppablePluginCore,
+  draggable: { name: 'draggable', pluginCore: draggablePluginCore },
+  droppable: { name: 'droppable', pluginCore: droppablePluginCore },
 })
 
 function TransferExample() {

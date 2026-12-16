@@ -1,7 +1,7 @@
 /**
  * Plugin 组合的定义与实例创建。
  *
- * 按名称组织一组业务 pluginCore；返回可调用组合。每次组合调用创建一份内部共享身份，
+ * 按访问字段组织具名插件定义；返回可调用组合。每次组合调用创建一份内部共享身份，
  * 逐项委托单元构造，统一返回角色能力结果与对应 Controller 的集合。
  *
  * 组合定义可放模块顶层；组合调用会构建全部角色，因此必须在组件内完成。
@@ -13,25 +13,24 @@ import {
 } from './createInactivePlugin'
 import { map } from '@edsolater/fnkit'
 
-type AnyPluginCore = (context: PluginCoreContext<any>) => object
+/** 字段名供调用者访问角色，name 是插件交给 DOM 的身份。 */
+type RoleDefinition = {
+  name: string
+  pluginCore: (context: PluginCoreContext<any>) => object
+}
 
-type OptionsOf<Core> = Core extends (
-  context: PluginCoreContext<infer Options>,
-) => unknown
-  ? Options
-  : never
-
-type MembersOf<Core> = Core extends (...args: any[]) => infer Members
-  ? Members
-  : never
+type OptionsOf<Role extends RoleDefinition> = Parameters<Role['pluginCore']> extends []
+  ? Record<string, never>
+  : Parameters<Role['pluginCore']>[0]['pluginOptions']
+type MembersOf<Role extends RoleDefinition> = ReturnType<Role['pluginCore']>
 
 /** 按角色汇集各自完整的 Controller。 */
-type ControllersOf<Definitions extends Record<string, AnyPluginCore>> = {
+type ControllersOf<Definitions extends Record<string, RoleDefinition>> = {
   [Name in keyof Definitions]: MembersOf<Definitions[Name]>
 }
 
 /** 每个角色对应的配置；必填字段保持必填。 */
-export type PluginsOptions<Definitions extends Record<string, AnyPluginCore>> =
+export type PluginsOptions<Definitions extends Record<string, RoleDefinition>> =
   {
     [
       Name in keyof Definitions as {} extends OptionsOf<Definitions[Name]>
@@ -47,14 +46,14 @@ export type PluginsOptions<Definitions extends Record<string, AnyPluginCore>> =
   }
 
 /** 全部角色都可缺省时组合调用允许无参数。 */
-type PluginsCallParameters<Definitions extends Record<string, AnyPluginCore>> =
+type PluginsCallParameters<Definitions extends Record<string, RoleDefinition>> =
   {} extends PluginsOptions<Definitions>
     ? [pluginOptions?: PluginsOptions<Definitions>]
     : [pluginOptions: PluginsOptions<Definitions>]
 
 /** 组合调用功能；plugins 保留完整角色结果，controller 引用各端原 Controller。 */
 export type InactivePlugins<
-  Definitions extends Record<string, AnyPluginCore>,
+  Definitions extends Record<string, RoleDefinition>,
   Extra extends object = {},
 > = (...options: PluginsCallParameters<Definitions>) => {
   plugins: {
@@ -72,20 +71,21 @@ export type InactivePlugins<
  * 角色字段保持原名，具名保存各角色 Plugin 时使用 let 前缀。
  * 命名与结果解构见 [Plugin 命名习惯](../../../../docs/guide/Plugin命名习惯.md)。
  * @example
- * const dragAndDrop = createInactivePlugins({ draggable: draggablePluginCore, droppable: droppablePluginCore })
+ * const dragAndDrop = createInactivePlugins({
+ *   draggable: { name: 'draggable', pluginCore: draggablePluginCore },
+ *   droppable: { name: 'droppable', pluginCore: droppablePluginCore },
+ * })
  * const { plugins: { draggable: { plugin: letDraggable } } } = dragAndDrop({
  *   draggable: { payload: item }, droppable: { onDrop: receive },
  * })
  * <Card use={letDraggable}>拖动材料</Card>
  */
 export function createInactivePlugins<
-  const Definitions extends Record<string, AnyPluginCore>,
+  const Definitions extends Record<string, RoleDefinition>,
   Extra extends object = {},
 >(
   buildTimeDefinitions: Definitions & {
-    [Name in keyof Definitions]: Parameters<
-      Definitions[Name]
-    >[0]['pluginOptions'] extends object
+    [Name in keyof Definitions]: OptionsOf<Definitions[Name]> extends object
       ? unknown
       : never
   },
@@ -99,15 +99,15 @@ export function createInactivePlugins<
   return ((pluginOptions: Record<string, object | undefined> = {}) => {
     // 只属于这一次组合调用，不返回给调用者。
     const id = {}
-    const plugins = map(buildTimeDefinitions, (roleCore, name) => {
+    const plugins = map(buildTimeDefinitions, ({ name, pluginCore }, role) => {
       const inactivePlugin = createInactivePlugin({
         name,
         pluginCore(context: PluginCoreContext<object>) {
           context.id = id
-          return roleCore(context)
+          return pluginCore(context)
         },
       })
-      return inactivePlugin(pluginOptions[name])
+      return inactivePlugin(pluginOptions[role])
     })
     const controller = map(
       plugins,

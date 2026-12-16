@@ -161,6 +161,10 @@ test('定位插件保留独立外边距，数字偏移响应更新，普通同�
   host.appendChild(document.createElement('style')).textContent = '.position-test { margin: 7px }'
   const button = host.querySelector<HTMLElement>('[data-plugin~="absolute"]')!
   const bar = host.querySelector<HTMLElement>('[data-plugin~="fixed"]')!
+  expect(button.getAttribute('data-plugin')!.split(' ').sort()).toEqual([
+    'absolute', 'clickable', 'focusable', 'hoverable',
+  ])
+  expect(bar.getAttribute('data-plugin')).toBe('fixed')
   expect(getComputedStyle(button).position).toBe('absolute')
   expect(getComputedStyle(button).margin).toBe('7px')
   expect(button.style.top).toBe('1rem')

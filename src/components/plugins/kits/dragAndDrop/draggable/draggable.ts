@@ -68,7 +68,7 @@ export function draggablePluginCore({
         pointerDrag = undefined
       }
     },
-    htmlProps: { 'draggable': false, 'data-plugin': { mergable: 'draggable' } },
+    htmlProps: { draggable: false },
     on: {
       dragstart: {
         passive: false,

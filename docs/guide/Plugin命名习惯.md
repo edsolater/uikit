@@ -76,3 +76,9 @@ const {
 `plugins.draggable`、`plugins.droppable` 等字段没有改名；需要整体传递角色集合时，也无需为了局部命名把所有角色拆开。
 
 Plugin 的构建与接入契约见 [Plugins](../../src/components/plugins/index.spec.md)。
+
+## DOM 身份
+
+作者直接填写 `name`，无需统一命名风格。框架把名称原样登记到 `data-plugin`，用空格分隔多个身份，因此单个名称必须非空且不含空白字符。多角色组合中，每个角色都提供自己的 `{ name, pluginCore }`，访问字段可以独立命名。
+
+关于命名理由、角色组合和 CSS 选择器，见 [Style System 中的 Plugin 设计](../style/Plugin设计.md)。

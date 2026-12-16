@@ -342,7 +342,6 @@ function popoverBodyCore({
     },
     htmlProps: {
       'popover': options.popover ?? 'auto',
-      'data-plugin': { mergable: 'popover-body' },
       'data-placement': position,
       'data-anchor-gap': options.$anchorGap,
     },
@@ -477,7 +476,10 @@ function findFirstFocusableElement(body: HTMLElement): HTMLElement | undefined {
  */
 export const createPopoverPlugins: (options?: PopoverOptions) => PopoverResult =
   createInactivePlugins(
-    { trigger: popoverTriggerCore, body: popoverBodyCore },
+    {
+      trigger: { name: 'popover-trigger', pluginCore: popoverTriggerCore },
+      body: { name: 'popover-body', pluginCore: popoverBodyCore },
+    },
     {
       /**
        * 为本组提供共享打开状态和常用显隐方法的直接引用。

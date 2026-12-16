@@ -191,7 +191,7 @@ function restoreInlineDeclarations(
  * <Piv use={letTopLayer} on={{ click: () => leave() }}>浮层内容</Piv>
  */
 export const topLayer = createInactivePlugin({
-  name: 'topLayer',
+  name: 'top-layer',
   /**
    * 连接原始节点、提升时机与绑定清理，返回在接入前后都稳定的控制入口。
    */
@@ -224,7 +224,6 @@ export const topLayer = createInactivePlugin({
           session = undefined
         }
       },
-      htmlProps: { 'data-plugin': { mergable: 'top-layer' } },
     })
     return controller
   },

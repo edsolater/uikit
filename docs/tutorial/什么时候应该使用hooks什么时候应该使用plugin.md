@@ -86,8 +86,8 @@ createInactivePlugin({ name, pluginCore })
 
 ```tsx
 const dragAndDrop = createInactivePlugins({
-  draggable: draggablePluginCore,
-  droppable: droppablePluginCore,
+  draggable: { name: 'draggable', pluginCore: draggablePluginCore },
+  droppable: { name: 'droppable', pluginCore: droppablePluginCore },
 })
 
 function Transfer() {

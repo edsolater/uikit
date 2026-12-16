@@ -2,22 +2,29 @@
 import { createRoot } from 'solid-js'
 import { expect, expectTypeOf, test } from 'vitest'
 import { createInactivePlugins } from './createInactivePlugins'
-import type { PluginCoreContext } from './createInactivePlugin'
+import { pluginMarker, type PluginCoreContext } from './createInactivePlugin'
 
 test('组合返回可调用函数；同次调用共享内部身份，不同调用互相隔离', () => {
   createRoot(dispose => {
     const group = createInactivePlugins({
-      first: ({
-        pluginOptions,
-        id,
-      }: PluginCoreContext<{ payload: string }>) => ({
-        id,
-        payload: pluginOptions.payload,
-      }),
-      second: ({ id }: PluginCoreContext<{ disabled?: boolean }>) => ({ id }),
+      first: {
+        name: 'sample-first',
+        pluginCore: ({
+          pluginOptions,
+          id,
+        }: PluginCoreContext<{ payload: string }>) => ({
+          id,
+          payload: pluginOptions.payload,
+        }),
+      },
+      second: {
+        name: 'sample-second',
+        pluginCore: ({ id }: PluginCoreContext<{ disabled?: boolean }>) => ({ id }),
+      },
     })
 
     const firstCall = group({ first: { payload: '材料' }, second: {} })
+    expect(firstCall.plugins.first.plugin[pluginMarker]).toBe('sample-first')
     expect(firstCall.controller.first.payload).toBe('材料')
     expect(firstCall.controller.first).toBe(firstCall.plugins.first.controller)
     expect(firstCall.controller.second).toBe(
@@ -39,16 +46,28 @@ test('组合返回可调用函数；同次调用共享内部身份，不同调�
 test('全部角色可缺省时允许无参数调用；必填角色配置仍必填', () => {
   createRoot(dispose => {
     const optional = createInactivePlugins({
-      first: ({}: PluginCoreContext<Record<string, never>>) => ({}),
-      second: ({}: PluginCoreContext<{ flag?: boolean }>) => ({}),
+      first: {
+        name: 'sample-first',
+        pluginCore: ({}: PluginCoreContext<Record<string, never>>) => ({}),
+      },
+      second: {
+        name: 'sample-second',
+        pluginCore: ({}: PluginCoreContext<{ flag?: boolean }>) => ({}),
+      },
     })
     expect(() => optional()).not.toThrow()
     expect(() => optional({ second: { flag: true } })).not.toThrow()
 
     const required = createInactivePlugins({
-      draggable: ({ pluginOptions }: PluginCoreContext<{ payload: string }>) =>
-        pluginOptions,
-      droppable: ({}: PluginCoreContext<{ onDrop?: () => void }>) => ({}),
+      draggable: {
+        name: 'sample-draggable',
+        pluginCore: ({ pluginOptions }: PluginCoreContext<{ payload: string }>) =>
+          pluginOptions,
+      },
+      droppable: {
+        name: 'sample-droppable',
+        pluginCore: ({}: PluginCoreContext<{ onDrop?: () => void }>) => ({}),
+      },
     })
     expect(() => required({ draggable: { payload: '材料' } })).not.toThrow()
 
@@ -67,11 +86,14 @@ test('全部角色可缺省时允许无参数调用；必填角色配置仍必�
         .controller.draggable // @ts-expect-error Controller 方法拼错。
         .unrelated()
       createInactivePlugins({
-        // @ts-expect-error pluginOptions 必须是对象，不能声明为 string。
-        bad: ({
-          pluginOptions,
-        }: PluginCoreContext<object> & { pluginOptions: string }) =>
-          pluginOptions,
+        bad: {
+          name: 'sample-bad',
+          // @ts-expect-error pluginOptions 必须是对象，不能声明为 string。
+          pluginCore: ({
+            pluginOptions,
+          }: PluginCoreContext<object> & { pluginOptions: string }) =>
+            pluginOptions,
+        },
       })
     }
     dispose()
@@ -83,10 +105,16 @@ test('组合快捷入口取得完整角色类型并保留原方法引用', () =>
     let calls = 0
     const group = createInactivePlugins(
       {
-        first: ({ pluginOptions }: PluginCoreContext<{ value: number }>) => ({
-          run: () => pluginOptions.value,
-        }),
-        second: ({}: PluginCoreContext<{}>) => ({ active: true }),
+        first: {
+          name: 'sample-first',
+          pluginCore: ({ pluginOptions }: PluginCoreContext<{ value: number }>) => ({
+            run: () => pluginOptions.value,
+          }),
+        },
+        second: {
+          name: 'sample-second',
+          pluginCore: ({}: PluginCoreContext<{}>) => ({ active: true }),
+        },
       },
       {
         controller(controllers) {

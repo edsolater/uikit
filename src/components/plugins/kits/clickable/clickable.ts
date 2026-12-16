@@ -27,7 +27,6 @@ export const clickFromKeyboard: EventCallback<'keyup'> = ({ event, element }) =>
 export interface ClickableOptions {
   /** 构建时固定；只控制 clickable 自己选择的外观。 */
   $headless?: boolean
-  componentName?: string
   tabIndex?: number
   initialHovered?: boolean
   initialFocused?: boolean
@@ -78,7 +77,6 @@ export const clickable = createInactivePlugin<
     domProxy,
   }): ClickableController {
     const { plugin: letHoverable, controller: hoverControl } = hoverable({
-      componentName: options.componentName,
       initialHovered: options.initialHovered,
     })
     const { plugin: letFocusable, controller: focusControl } = focusable({
@@ -145,11 +143,6 @@ export const clickable = createInactivePlugin<
       htmlProps: {
         // 缺省焦点顺序只在宿主没有提供值时生效。
         'tabIndex': options.tabIndex ?? ((previous?: number) => previous ?? 0),
-        'data-plugin': {
-          mergable: options.componentName
-            ? `${options.componentName}:clickable`
-            : 'clickable',
-        },
         'data-pressed': pressed,
       },
       on: {

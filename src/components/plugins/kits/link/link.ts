@@ -17,7 +17,6 @@ export const link = createInactivePlugin<LinkOptions, ClickableController>({
     if (resolveHref) onCleanup(() => { active = false })
 
     const activation = clickable({
-      componentName: 'Link',
       preventReentry: true,
       onClick: resolveHref && (event => {
         if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return

@@ -14,6 +14,6 @@ import { droppablePluginCore } from './droppable/droppable'
  * <><Card use={letDraggable}>材料</Card><Card use={letDroppable}>接收</Card></>
  */
 export const dragAndDrop = createInactivePlugins({
-  draggable: draggablePluginCore,
-  droppable: droppablePluginCore,
+  draggable: { name: 'draggable', pluginCore: draggablePluginCore },
+  droppable: { name: 'droppable', pluginCore: droppablePluginCore },
 })

@@ -646,7 +646,8 @@ test('可选列受控选择并保留普通单元格和键盘点击', () => {
   flush()
   const disabled = host.querySelectorAll<HTMLElement>('[role="cell"]')[1]!
   expect(disabled.tabIndex).toBe(-1)
-  expect(disabled.hasAttribute('data-plugin')).toBe(false)
+  // 禁用只撤回交互，单元格仍挂载选择插件。
+  expect(disabled.getAttribute('data-plugin')).toBe('table-cell-selection')
   expect(disabled.hasAttribute('aria-label')).toBe(false)
   expect(disabled.hasAttribute('aria-current')).toBe(false)
   disabled.click()
@@ -1056,7 +1057,7 @@ test('同 key 切换选择资格时保留单元格节点', async () => {
     expect(host.querySelector('.Table-body [role="cell"]:last-child')).toBe(cell)
     cell.click()
     for (const key of ['Enter', ' ']) cell.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true }))
-    expect(cell.hasAttribute('data-plugin')).toBe(false)
+    expect(cell.getAttribute('data-plugin')).toBe('table-cell-selection')
     expect(select).toHaveBeenCalledTimes(2)
 
     const latest = { name: 'a', value: '更新' }

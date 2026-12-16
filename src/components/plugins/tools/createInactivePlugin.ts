@@ -128,13 +128,21 @@ export function createInactivePlugin<
   Members extends object,
   Props extends object = ShadowProps<PivTag>,
 >(buildTimeDefinitions: {
+  /** 直接用作 data-plugin 中的一个完整名称，不做拼接和转换。 */
   name: string
   pluginCore: PluginCore<Options, Members, Props>
 }): InactivePlugin<Options, Members, Props> {
   const { name, pluginCore } = buildTimeDefinitions
+  // 身份跟随能力，宿主名称与交互状态不参与命名。由 use 声明合并，卸载时一并撤回。
+  // 同一能力可能既被其他插件组合，也由宿主直接使用。只合并名称，不合并实例。
+  const htmlProps = {
+    'data-plugin': (previous?: string) => {
+      if (!previous) return name
+      return previous.split(' ').includes(name) ? previous : `${previous} ${name}`
+    },
+  }
   return ((pluginOptions: Options = {} as Options) => {
     const shadowProps: object[] = []
-    const plugin = { [pluginMarker]: name, shadowProps } as Plugin<Props>
     const addProps: PluginAddProps<Props> = props => shadowProps.push(props)
     const owner = getOwner()
     let cachedDomProxy: DomProxy<HTMLElement> | undefined
@@ -152,6 +160,8 @@ export function createInactivePlugin<
       },
     })
 
+    const plugin = { [pluginMarker]: name, shadowProps } as Plugin<Props>
+    Object.assign(plugin, { htmlProps })
     return { plugin, controller }
   }) as InactivePlugin<Options, Members, Props>
 }

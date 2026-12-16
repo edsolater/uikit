@@ -5,6 +5,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { createState, onCleanup, val } from '@/foundation'
 import { Piv } from '../Piv'
 import { createToggle } from '@/capabilities'
+import { createInactivePlugins } from '../../plugins/tools/createInactivePlugins'
 import { createInactivePlugin } from '../../plugins/tools/createInactivePlugin'
 import {
   createInternalDrag,
@@ -256,16 +257,40 @@ test('直接 use 与 Plugin 提交的嵌套 use 随来源变化', () => {
       </>
     )
   }, host)
+  const identities = () => [...host.children].map(element => element.getAttribute('data-plugin')?.split(' ').sort())
+  expect(identities()).toEqual([['child'], ['child', 'parent']])
   const titles = () =>
     [...host.children].map(element => element.getAttribute('title'))
   expect(titles()).toEqual(['已接入', '已接入'])
   enabled.set(false)
   flush()
   expect(titles()).toEqual(['', ''])
+  expect(identities()).toEqual([undefined, ['parent']])
   enabled.set(true)
   flush()
   expect(titles()).toEqual(['已接入', '已接入'])
+  expect(identities()).toEqual([['child'], ['child', 'parent']])
 })
+
+test('原样使用定义名称，重复接入只登记一次身份', () => {
+  const host = document.body.appendChild(document.createElement('div'))
+  const testRole = createInactivePlugin({ name: 'testRole', pluginCore: () => ({}) })
+  dispose = render(() => <Piv use={[testRole(), testRole()]} />, host)
+  expect(host.firstElementChild!.getAttribute('data-plugin')).toBe('testRole')
+})
+test('组合角色更换访问字段仍使用定义中的 DOM 身份', () => {
+  const host = document.body.appendChild(document.createElement('div'))
+  const role = { name: 'panel-trigger', pluginCore: () => ({}) }
+  const group = createInactivePlugins({ trigger: role, launcher: role })
+  dispose = render(() => {
+    const { plugins } = group()
+    return <><Piv use={plugins.trigger} /><Piv use={plugins.launcher} /></>
+  }, host)
+  expect([...host.children].map(node => node.getAttribute('data-plugin'))).toEqual([
+    'panel-trigger', 'panel-trigger',
+  ])
+})
+
 test('同形 Plugin 可整体替换，保留初次声明的字段和层位置', () => {
   const host = document.body.appendChild(document.createElement('div'))
   const changed = createState(false)

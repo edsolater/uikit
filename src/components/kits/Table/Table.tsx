@@ -68,7 +68,7 @@ const selectableCell = createInactivePlugin<{
   selectable: Source<boolean | undefined>
   onSelect(): void
 }, {}>({
-  name: 'tableCellSelection',
+  name: 'table-cell-selection',
   pluginCore({ pluginOptions: options, addProps }) {
     const onKeyUp: EventCallback<'keyup'> = sample => {
       if (val(options.selectable)) clickFromKeyboard(sample)

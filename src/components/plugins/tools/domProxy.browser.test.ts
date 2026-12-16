@@ -156,13 +156,22 @@ for (const delivered of [false, true]) {
 test('组合角色未读取 domProxy 时不准备；读取后保持角色间独立', () => {
   createRoot(dispose => {
     const group = createInactivePlugins({
-      unused: (_context: PluginCoreContext<Record<string, never>>) => ({}),
-      first: (context: PluginCoreContext<Record<string, never>>) => ({
-        proxy: context.domProxy,
-      }),
-      second: (context: PluginCoreContext<Record<string, never>>) => ({
-        proxy: context.domProxy,
-      }),
+      unused: {
+        name: 'sample-unused',
+        pluginCore: (_context: PluginCoreContext<Record<string, never>>) => ({}),
+      },
+      first: {
+        name: 'sample-first',
+        pluginCore: (context: PluginCoreContext<Record<string, never>>) => ({
+          proxy: context.domProxy,
+        }),
+      },
+      second: {
+        name: 'sample-second',
+        pluginCore: (context: PluginCoreContext<Record<string, never>>) => ({
+          proxy: context.domProxy,
+        }),
+      },
     })
     const result = group()
     expect(result.plugins.unused.plugin.shadowProps).toEqual([])

@@ -94,7 +94,6 @@ export function droppablePluginCore({
       }
     },
     htmlProps: {
-      'data-plugin': { mergable: 'droppable' },
       'data-drop-hovering': hovering,
       'data-drop-acceptable': acceptable,
     },

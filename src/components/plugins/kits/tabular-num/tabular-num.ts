@@ -29,7 +29,7 @@ import './tabular-num.style'
  * <Text use={letTabularNum}>123.45</Text>
  */
 export const tabularNum = createInactivePlugin({
-  name: 'tabularNum',
+  name: 'tabular-num',
   pluginCore({ addProps }) {
     addProps({ class: 'is:tabular-num' })
     return {}

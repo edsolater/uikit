@@ -33,7 +33,6 @@ function positioning(position: 'absolute' | 'fixed') {
     name: position,
     pluginCore({ addProps, pluginOptions: options }: PluginCoreContext<PositionOptions>) {
       addProps({
-        htmlProps: { 'data-plugin': { mergable: position } },
         style: {
           'position': position,
           'inset': offset(options.inset),

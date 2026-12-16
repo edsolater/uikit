@@ -4,7 +4,6 @@ import type { State } from '@/foundation'
 import { createInactivePlugin } from '../../tools/createInactivePlugin'
 
 export interface HoverableOptions {
-  componentName?: string
   initialHovered?: boolean
 }
 
@@ -47,9 +46,6 @@ export const hoverable = createInactivePlugin<
     }
     addProps({
       htmlProps: {
-        'data-plugin': {
-          mergable: toPluginName(options.componentName, 'hoverable'),
-        },
         'data-hovered': hovered,
       },
       on: { pointerenter: controller.hover, pointerleave: controller.unhover },
@@ -57,7 +53,3 @@ export const hoverable = createInactivePlugin<
     return controller
   },
 })
-
-function toPluginName(componentName: string | undefined, pluginName: string) {
-  return componentName ? `${componentName}:${pluginName}` : pluginName
-}
