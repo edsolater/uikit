@@ -26,7 +26,7 @@ export {
 } from './tools/propsDeclaration/shadowProps'
 export { collectPluginDeclarations } from './tools/propsDeclaration/plugins'
 export * from './Piv/plugin/structure'
-export * from './Piv/Piv'
+export { Piv, type PivProps } from './Piv/Piv'
 export * from './Piv/type'
 export { UIKitRoot } from './kits/UIKitRoot/UIKitRoot'
 export type {
@@ -135,6 +135,8 @@ export type {
   StatusLightController,
 } from './kits/StatusLight/StatusLight.prop'
 export { Numeric } from './kits/Numeric/Numeric'
+export { Value } from './kits/Value/Value'
+export type { ValueProps, ValueController, ValueRenderRule } from './kits/Value/Value.prop'
 export type {
   NumericProps,
   NumericController,

@@ -11,7 +11,7 @@ import { createComponent, untrack } from '@/foundation'
 import { resolvePivLabel } from './label'
 import type { HTMLPropsRecord } from './html-props'
 import { readTerminalProps } from '../tools/propsDeclaration/shadowProps'
-import { Dode, type DodeDOMProps } from './Dode'
+import { Dode, type ChildTransformProps, type DodeDOMProps } from './Dode'
 import type { PivSupportedElementTag, PivTag } from './domMap'
 import { pivPropAccumulation, type ShadowProps } from './plugin/mergePivProps'
 import type { PluginInput } from '../plugins/tools/createInactivePlugin'
@@ -35,12 +35,16 @@ export interface PivProps<
   use?: MayArray<PluginInput>
 }
 
+/** 内部转换只接收直接子内容，不加入 Kit 的通用 Props。 */
+type PivInput<Tag extends PivTag> = PivProps<Tag> |
+  (Omit<PivProps<Tag>, 'children'> & ChildTransformProps)
+
 /**
  * 创建前展开声明与 Plugin，将实例 label 转换为低优先级原生名称。
  * 显式 htmlProps 的命名优先；Dode 只消费转换后的原生声明，不接收 label。
  */
-export function Piv<Tag extends PivSupportedElementTag = 'div'>(
-  props: PivProps<Tag>,
+export function PivInternal<Tag extends PivSupportedElementTag = 'div'>(
+  props: PivInput<Tag>,
 ): JSX.Element {
   /** 直接输入沿用原对象；有补充来源时，终端按本元素的身份消费它们。 */
   const terminalProps = readTerminalProps(props, pivPropAccumulation)
@@ -55,7 +59,7 @@ export function Piv<Tag extends PivSupportedElementTag = 'div'>(
    * 对外只呈现原生声明字段，label 投射到 htmlProps，不直接交给 Dode。
    * 构造这个视图时不读取字段 Source。Dode 消费 htmlProps 时才通过 getter 取值，异步等待归该绑定。
    */
-  const nativeProps = new Proxy({} as PivProps<Tag>, {
+  const nativeProps = new Proxy({} as PivInput<Tag>, {
     has: (_, key) => key !== 'label' && (key === 'htmlProps' || key in terminalProps),
     get(_, key) {
       if (key === 'label') return undefined
@@ -67,3 +71,6 @@ export function Piv<Tag extends PivSupportedElementTag = 'div'>(
   })
   return createComponent(Dode, nativeProps)
 }
+
+/** 对外公开的原生组件输入。 */
+export const Piv: <Tag extends PivSupportedElementTag = 'div'>(props: PivProps<Tag>) => JSX.Element = PivInternal

@@ -29,6 +29,18 @@ import type { PivTag } from './domMap'
 import { mergePivProps } from './plugin/mergePivProps'
 
 describe('Piv 生命周期', () => {
+  test('补充声明不能转换直接声明的子内容', () => {
+    const host = document.createElement('div')
+    const shadowProps = { class: '补充样式', _transformChild: () => '补充内容' }
+    const dispose = render(() => <Piv shadowProps={shadowProps}>原始内容</Piv>, host)
+    try {
+      expect(host.textContent).toBe('原始内容')
+      expect(host.firstElementChild?.classList.contains('补充样式')).toBe(true)
+    } finally {
+      dispose()
+    }
+  })
+
   test.each([false, true])('子组件保留自身上下文、来源和清理，父根声明只作用于根（有根声明：%s）', hasDeclarations => {
     /** 两条创建路径都使用同一个业务上下文和可更新的子内容。 */
     const Context = createContext('默认')

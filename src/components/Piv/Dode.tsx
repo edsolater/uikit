@@ -66,11 +66,21 @@ export type DodeDOMProps<Tag extends PivTag = 'div'> = {
   children?: Source<JSXable>
 }
 
+/** 组件内部可在归一为 JSX 前将已读取的子值转换成可渲染内容。 */
+export type ChildTransformProps = {
+  children?: unknown
+  _transformChild: (value: unknown) => JSXable
+}
+
+/** Dode 接受普通子内容，或带有内部转换的原始输入。 */
+type DodeProps<Tag extends PivTag> = DodeDOMProps<Tag> |
+  (Omit<DodeDOMProps<Tag>, 'children'> & ChildTransformProps)
+
 /**
  * 按显示来源创建并切换节点，首次显示后保持同一真实元素及其类型。
  */
 export function Dode<Tag extends PivTag>(
-  props: DodeDOMProps<Tag>,
+  props: DodeProps<Tag>,
 ): JSX.Element {
   /** Kit 向这个真实根元素交付的声明；子元素有自己的声明范围。 */
   const inheritedDeclarations = useContext(ElementDeclarationsContext)
@@ -138,11 +148,11 @@ const ignoredChildrenTags = ['input', 'textarea', 'img', 'iframe']
  */
 function createDodeElement<Tag extends PivTag>(
   createElement: CreatePivElement<Tag>,
-  props: DodeDOMProps<Tag>,
+  props: DodeProps<Tag>,
   hasInheritedDeclarations: boolean,
   declaredFields: (typeof domFields)[number][],
-  styleSources?: (ElementDeclarations | DodeDOMProps<Tag>)[],
-  htmlPropSources?: (ElementDeclarations | DodeDOMProps<Tag>)[],
+  styleSources?: (ElementDeclarations | DodeProps<Tag>)[],
+  htmlPropSources?: (ElementDeclarations | DodeProps<Tag>)[],
 ): JSX.Element {
   const element = createElement()
   for (const field of declaredFields) {
@@ -187,7 +197,9 @@ function createDodeElement<Tag extends PivTag>(
         /**
          * 在子内容所属的作用域读取 Source，保留异步交付、更新和卸载时的清理。
          */
-        const readContent = () => normalizeJSXValue(val(props.children))
+        const readContent = () => normalizeJSXValue('_transformChild' in props
+          ? props._transformChild(val(props.children))
+          : val(props.children))
         /** 上层根声明止于这个真实元素。没有根声明时，子内容可直接沿用当前上下文。 */
         const resolved = hasInheritedDeclarations
           ? children(() =>

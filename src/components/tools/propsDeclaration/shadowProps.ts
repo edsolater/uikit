@@ -408,7 +408,9 @@ export function readTerminalProps<Props extends object>(
   const sourcesByKey = new Map<PropertyKey, DeclarationSource[]>()
   for (const source of sources) {
     for (const key of source.keys) {
-      if (isProtocolKey(key) || (key === 'children' && source !== sources[0])) continue
+      if (isProtocolKey(key)) continue
+      // 原始子值及其转换同属创建元素的一方，补充声明不能接管。
+      if ((key === 'children' || key === '_transformChild') && source !== sources[0]) continue
       const fieldSources = sourcesByKey.get(key)
       if (fieldSources) fieldSources.push(source)
       else sourcesByKey.set(key, [source])

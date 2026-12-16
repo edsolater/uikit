@@ -1,16 +1,12 @@
 /**
- * Numeric 是统一有效位数的数值展示组件。
- *
- * 将原值格式化为中文环境的数字文本，缺值或非有限数显示斜杠。
- *
- * 让数值表达保持一致，同时保留上游数据。
+ * Numeric 将原值格式化为固定有效位数的行内文字。
  */
-import { Text } from '../Text/Text'
 import { src } from '@/foundation'
 import { isFinite } from '@edsolater/fnkit'
-import { kit } from '../../tools/kit'
-
 import { tabularNum } from '../../plugins/kits/tabular-num/tabular-num'
+import { kit } from '../../tools/kit'
+import { Text } from '../Text/Text'
+
 import {
   componentName,
   numericPropDefinition,
@@ -24,19 +20,16 @@ import {
 export const Numeric = kit<NumericProps, NumericController, typeof numericPropDefinition>(
   { name: componentName, propDefinition: numericPropDefinition },
   (props, { name }) => {
-    const formatted = srcFormatNumber(props.value, props.significantDigits)
-    return (
-      <Text inline shadowProps={props} class={name} use={tabularNum()}>
-        {formatted}
-      </Text>
-    )
+    const formatted = srcFormatNumber(props.value, props.significantDigits, props.percent)
+    return <Text inline shadowProps={props} class={name} use={tabularNum()}>{formatted}</Text>
   },
 )
 
-/** 跟随原值和有效位数格式化数字，未指定有效位数时使用三位。 */
-const srcFormatNumber = src((value: number | null | undefined, digits: number = 3) => {
+/** 按同一套有效位数规则格式化数字和百分比。 */
+const srcFormatNumber = src((value: number | null | undefined, digits: number = 3, percent?: boolean) => {
   if (!isFinite(value)) return '/'
   return new Intl.NumberFormat('zh-CN', {
+    style: percent ? 'percent' : 'decimal',
     minimumSignificantDigits: digits,
     maximumSignificantDigits: digits,
   }).format(value)

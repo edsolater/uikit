@@ -6,6 +6,7 @@
  * 使文字继续参与真实排版和内容更新，阅读状态与定位模式共用同一节点。
  */
 import { componentName } from './Text.prop'
+import { componentName as valueComponentName } from '../Value/Value.prop'
 import {
   rules,
   token,
@@ -43,7 +44,8 @@ export const textStyleConfig = {
   },
 } satisfies StyleConfig<TextStyleConfig>
 
-rules(`.${componentName}`, [
+/** 纯文字和标量读数采用相同的排版、颜色继承和结构查看行为。 */
+rules(`:is(.${componentName}, .${valueComponentName})`, [
   [contextDisplay, 'inline-block'],
   {
     'visibility': token('inherit', {
