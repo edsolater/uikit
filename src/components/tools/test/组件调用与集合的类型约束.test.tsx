@@ -181,7 +181,10 @@ function verifyGenericCalls() {
         expectTypeOf(controller).toEqualTypeOf<FieldController>()
       }}
     >
-      {({ id }) => <Piv as="input" id={id} />}
+      {controller => {
+        expectTypeOf(controller).toEqualTypeOf<FieldController>()
+        return <Piv as="input" id={controller.id} />
+      }}
     </Field>
   )
 

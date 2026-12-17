@@ -189,11 +189,6 @@ export type KitOptions<Config extends KitOptionsConfig> = {
     : undefined
 } & StyleRequirement<Config['props']>
 
-/** ref 必须能接收框架实际提供的字段访问器与组件交付的业务成员。 */
-type RefRequirement<Props> = KitControllerProps<
-  { props: ControllerProps<InstanceProps<Props>> } & Omit<KitRefController<Props>, 'props'>
->
-
 type KitDefinitionOptions<Props extends object, StyleTokens> = KitOptions<{
   props: Omit<Props, 'ref'>
   $styleTokens: StyleTokens
@@ -241,7 +236,7 @@ export function kit<
   Props extends ComponentIdentityMarkerDisplayProps & Pick<PivProps, 'label'>,
   StyleTokens extends Record<string, Token> | undefined = undefined,
 >(
-  options: KitDefinitionOptions<Props, StyleTokens> & NoInfer<Props extends RefRequirement<Props> ? unknown : never>,
+  options: KitDefinitionOptions<Props, StyleTokens>,
   render: KitRenderer<KitRenderProps<Props>, KitRefController<Props>>,
 ): KitComponent<{
   props: Props
@@ -250,7 +245,7 @@ export function kit<
 }>
 /** 业务泛型从 render 传播至调用，只有明确关闭 Controller 时才交给业务工厂。 */
 export function kit<
-  Props extends { $styleConfig?: unknown } & RefRequirement<Props>,
+  Props extends { $styleConfig?: unknown },
 >(
   options: Omit<KitDefinitionOptions<Record<string, unknown>, undefined>,
     'controllerChildren' | '$styleConfig'> & NoInfer<StyleRequirement<Props>> & {

@@ -377,18 +377,6 @@ function verifyContextualRender() {
       return null
     },
   )
-  // @ts-expect-error Kit 调用 ref 交付实例，数值无法接收。
-  kit<Omit<FlexProps, 'ref'> & { ref?: number }>({ name: 'NumericRef' }, () => null)
-  type Extra = KitProps<{ controller: { props: (key: 'missing') => State<number> } }>
-  // @ts-expect-error Controller 不能承诺 Props 中没有的字段。
-  kit<Extra>({ name: 'Extra' }, () => null)
-  // @ts-expect-error 直接从渲染函数推断时也不能声明虚构字段。
-  kit({ name: 'InferredExtra' }, (_props: Extra) => null)
-  type Narrow = KitProps<{ controller: { props: (key: 'label') => State<'fixed'> } }>
-  // @ts-expect-error Controller 不能承诺比输入更窄的值域。
-  kit<Narrow>({ name: 'Narrow' }, () => null)
-  // @ts-expect-error 由渲染函数推断 Props 时也要拒绝收窄字段值的 Controller。
-  kit({ name: 'InferredNarrow' }, (_props: Narrow) => null)
   void RenderDeclared
 }
 void verifyContextualRender
