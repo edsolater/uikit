@@ -21,7 +21,4 @@ export type ContentProps = KitProps<{
 export const contentPropDefinition: KitPropDefinition<{}> = { ...kitPropDefinition }
 
 /** 内容实例的公共输入控制。 */
-export interface ContentController extends KitController<{
-  props: ContentProps
-  propDefinition: typeof contentPropDefinition
-}> {}
+export interface ContentController extends KitController<{ props: ContentProps }> {}

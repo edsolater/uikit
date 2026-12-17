@@ -45,7 +45,4 @@ export const linkPropDefinition: LinkPropDefinition = {
 }
 
 /** 控制导航目标及原生链接输入。 */
-export interface LinkController extends KitController<{
-  props: LinkProps
-  propDefinition: LinkPropDefinition
-}> {}
+export interface LinkController extends KitController<{ props: LinkProps }> {}

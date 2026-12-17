@@ -45,9 +45,9 @@ type TableHeaderProps = TableCellSizeProps & KitProps<{ $styleConfig: TableHeade
 /** 正文格仅增加选择输入，尺寸字段仍沿用 StableCell 的输入协议。 */
 const cellPropDefinition = { ...stableCellPropDefinition, selectable: 'source', onSelect: 'only-through-prop' } as const
 /** 内部表头控制字段由统一 Kit 协议生成。 */
-type TableHeaderController = KitController<{ props: TableHeaderProps; propDefinition: typeof stableCellPropDefinition }>
+type TableHeaderController = KitController<{ props: TableHeaderProps }>
 /** 内部正文格控制字段由统一 Kit 协议生成。 */
-type TableCellController = KitController<{ props: TableCellProps; propDefinition: typeof cellPropDefinition }>
+type TableCellController = KitController<{ props: TableCellProps }>
 
 /**
  * 正文格只需要鼠标与键盘激活，不创建 hover／focus／pressed 状态或等待 DOM 的任务。
@@ -75,7 +75,7 @@ const selectableCell = createInactivePlugin<{
 })
 
 /** 表头格拥有列头语义与自身 Token 覆盖。 */
-const Header = kit<TableHeaderProps, TableHeaderController, typeof stableCellPropDefinition>(
+const Header = kit<TableHeaderProps, typeof stableCellPropDefinition>(
   {
     name: 'TableHeader',
     componentDescription: '表格列头',
@@ -90,7 +90,7 @@ const Header = kit<TableHeaderProps, TableHeaderController, typeof stableCellPro
 )
 
 /** 正文格拥有选择交互、单元格语义及自身 Token 覆盖。 */
-const Cell = kit<TableCellProps, TableCellController, typeof cellPropDefinition>(
+const Cell = kit<TableCellProps, typeof cellPropDefinition>(
   {
     name: 'TableCell',
     componentDescription: '表格单元格',

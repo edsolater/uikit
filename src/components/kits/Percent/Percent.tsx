@@ -17,13 +17,12 @@ import {
   componentName,
   percentPropDefinition,
   type PercentProps,
-  type PercentController,
 } from './Percent.prop'
 
 /**
  * 将分子与分母的比值呈现为百分数；缺值、非有限数或零分母整项显示斜杠。
  */
-export const Percent = kit<PercentProps, PercentController, typeof percentPropDefinition>(
+export const Percent = kit<PercentProps, typeof percentPropDefinition>(
   { name: componentName, propDefinition: percentPropDefinition },
   (props, { name }) => {
     const percentage = srcCalculatePercentage(props.numerator, props.denominator)

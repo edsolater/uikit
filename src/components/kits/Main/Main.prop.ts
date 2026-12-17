@@ -9,7 +9,4 @@ const { as: _as, ...mainPropDefinition } = kitPropDefinition
 
 export { mainPropDefinition }
 
-export interface MainController extends KitController<{
-  props: MainProps
-  propDefinition: typeof mainPropDefinition
-}> {}
+export interface MainController extends KitController<{ props: MainProps }> {}

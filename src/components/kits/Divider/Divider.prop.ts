@@ -19,7 +19,4 @@ const { as: _as, children: _children, ...dividerPropDefinition } = kitPropDefini
 export { dividerPropDefinition }
 
 /** 管理当前分隔节点的公共输入。 */
-export interface DividerController extends KitController<{
-  props: DividerProps
-  propDefinition: typeof dividerPropDefinition
-}> {}
+export interface DividerController extends KitController<{ props: DividerProps }> {}

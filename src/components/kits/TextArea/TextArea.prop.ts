@@ -53,7 +53,4 @@ export const textAreaPropDefinition: TextAreaPropDefinition = {
 }
 
 /** TextArea 的输入干预入口。 */
-export interface TextAreaController extends KitController<{
-  props: TextAreaProps
-  propDefinition: TextAreaPropDefinition
-}> {}
+export interface TextAreaController extends KitController<{ props: TextAreaProps }> {}

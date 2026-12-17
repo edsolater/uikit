@@ -43,7 +43,4 @@ export const messageBoardPropDefinition: MessageBoardPropDefinition = {
 }
 
 /** 控制反馈语气、内容及承载节点输入。 */
-export interface MessageBoardController extends KitController<{
-  props: MessageBoardProps
-  propDefinition: MessageBoardPropDefinition
-}> {}
+export interface MessageBoardController extends KitController<{ props: MessageBoardProps }> {}

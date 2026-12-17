@@ -50,7 +50,4 @@ export const textPropDefinition: TextPropDefinition = {
 }
 
 /** 控制文字与原生输入，语义标签仅在创建时选择。 */
-export interface TextController extends KitController<{
-  props: TextProps
-  propDefinition: TextPropDefinition
-}> {}
+export interface TextController extends KitController<{ props: TextProps }> {}

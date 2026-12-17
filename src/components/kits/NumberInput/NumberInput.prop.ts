@@ -90,7 +90,4 @@ export const numberInputPropDefinition: NumberInputPropDefinition = {
 }
 
 /** 修改当前实例的输入声明，写入不回传调用者的 State；校验与格式化函数可随配置替换。 */
-export type NumberInputController = KitController<{
-  props: NumberInputProps
-  propDefinition: NumberInputPropDefinition
-}>
+export type NumberInputController = KitController<{ props: NumberInputProps }>

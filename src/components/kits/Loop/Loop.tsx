@@ -6,28 +6,29 @@
  * 条目身份由列表维护，具体内容与行为由调用方决定。
  */
 import { Piv } from '../../Piv/Piv'
-import { kit } from '../../tools/kit'
+import { kit, type KitComponentContext } from '../../tools/kit'
 import { mapArray, createEffect, createState } from '@/foundation'
 
 import {
   componentName,
-  loopPropDefinition,
-  type LoopInput,
+  loopOwnPropDefinition,
+  type LoopProps,
 } from './Loop.prop'
 
 /**
  * 创建列表实例，内容工厂在条目作用域消费原始条目。
  */
-export const Loop = kit<LoopInput, typeof loopPropDefinition>(
+export const Loop = kit(
   {
     name: componentName,
     componentDescription: '排列重复内容',
-    propDefinition: loopPropDefinition,
+    controllerChildren: false,
+    propDefinition: loopOwnPropDefinition,
   },
-  (props, { name }) => {
+  <Item,>(props: LoopProps<Item>, { name }: KitComponentContext) => {
     /** 已挂载的列表容器，提供原生视图过渡入口。 */
     const container = createState<HTMLDivElement | undefined>(undefined, { ownedWrite: true })
-    const innerState = createState<unknown[]>([])
+    const innerState = createState<Item[]>([])
 
     createEffect(
       [props.each, container],

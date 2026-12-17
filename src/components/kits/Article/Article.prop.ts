@@ -36,7 +36,4 @@ export const articlePropDefinition: ArticlePropDefinition = {
 }
 
 /** 正文实例的原生输入控制。 */
-export interface ArticleController extends KitController<{
-  props: ArticleProps
-  propDefinition: ArticlePropDefinition
-}> {}
+export interface ArticleController extends KitController<{ props: ArticleProps }> {}

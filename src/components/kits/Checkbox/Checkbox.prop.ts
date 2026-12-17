@@ -53,7 +53,4 @@ export const checkboxPropDefinition: CheckboxPropDefinition = {
 }
 
 /** Checkbox 的输入干预入口。 */
-export interface CheckboxController extends KitController<{
-  props: CheckboxProps
-  propDefinition: CheckboxPropDefinition
-}> {}
+export interface CheckboxController extends KitController<{ props: CheckboxProps }> {}

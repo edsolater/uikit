@@ -18,4 +18,4 @@ export const tabPropDefinition = {
   onSelect: 'tracked-value',
 } as const
 
-export type TabController = KitController<{ props: TabProps; propDefinition: typeof tabPropDefinition }>
+export type TabController = KitController<{ props: TabProps }>

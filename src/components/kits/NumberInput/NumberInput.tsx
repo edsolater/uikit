@@ -15,7 +15,6 @@ import { createFieldId, useFieldId } from '../Field/id'
 import {
   componentName,
   numberInputPropDefinition,
-  type NumberInputController,
   type NumberInputProps,
 } from './NumberInput.prop'
 import {
@@ -61,7 +60,7 @@ const srcResolveNumberEditor = src((value: string, draft: NumberDraft | undefine
 /**
  * 编辑数字串，可在同一控件中查看范围和拖动调值。
  */
-export const NumberInput = kit<NumberInputProps, NumberInputController, typeof numberInputPropDefinition>(
+export const NumberInput = kit<NumberInputProps, typeof numberInputPropDefinition>(
   {
     name: componentName,
     componentDescription: '编辑与调整数字',

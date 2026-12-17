@@ -12,7 +12,6 @@ import {
   componentName,
   markdownPropDefinition,
   type MarkdownProps,
-  type MarkdownController,
 } from './Markdown.prop'
 import { renderMarkdown } from './renderer'
 import { parseMarkdown } from './parser'
@@ -28,7 +27,7 @@ import './Markdown.style'
  *   {'## 认识 **UIKit**'}
  * </Markdown>
  */
-export const Markdown = kit<MarkdownProps, MarkdownController, typeof markdownPropDefinition>(
+export const Markdown = kit<MarkdownProps, typeof markdownPropDefinition>(
   {
     name: componentName,
     componentDescription: '阅读 Markdown 内容',

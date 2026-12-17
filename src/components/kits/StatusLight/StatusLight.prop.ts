@@ -22,7 +22,4 @@ export const statusLightPropDefinition = {
   statusColor: 'source',
 } as const
 
-export type StatusLightController = KitController<{
-  props: StatusLightProps
-  propDefinition: typeof statusLightPropDefinition
-}>
+export type StatusLightController = KitController<{ props: StatusLightProps }>

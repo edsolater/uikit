@@ -138,5 +138,5 @@ export const buttonPropDefinition: ButtonPropDefinition = {
 /** 顶层状态能力与按字段协议构造的输入控制共同组成按钮协议。 */
 export interface ButtonController
   extends
-    KitController<{ props: ButtonProps; propDefinition: ButtonPropDefinition }>,
+    KitController<{ props: ButtonProps }>,
     StatusController<ButtonStatus> {}

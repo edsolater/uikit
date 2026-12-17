@@ -45,7 +45,4 @@ export const numericPropDefinition: NumericPropDefinition = {
 }
 
 /** 控制原值与有效位数，更新沿原格式化链显示。 */
-export interface NumericController extends KitController<{
-  props: NumericProps
-  propDefinition: NumericPropDefinition
-}> {}
+export interface NumericController extends KitController<{ props: NumericProps }> {}

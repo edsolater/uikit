@@ -10,7 +10,6 @@ import {
   componentName,
   inputRangePropDefinition,
   type InputRangeProps,
-  type InputRangeController,
 } from './InputRange.prop'
 import { Piv } from '../../Piv/Piv'
 import './InputRange.style'
@@ -19,7 +18,7 @@ import { createFieldId, useFieldId } from '../Field/id'
 /**
  * 使用原生 min、max、step 和 value 调整连续数值。
  */
-export const InputRange = kit<InputRangeProps, InputRangeController, typeof inputRangePropDefinition>(
+export const InputRange = kit<InputRangeProps, typeof inputRangePropDefinition>(
   {
     name: componentName,
     componentDescription: '调整范围内的数值',

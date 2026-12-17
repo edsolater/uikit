@@ -38,7 +38,4 @@ export const stableCellPropDefinition = {
 } as const
 
 /** 实例输入控制。 */
-export interface StableCellController extends KitController<{
-  props: StableCellProps
-  propDefinition: typeof stableCellPropDefinition
-}> {}
+export interface StableCellController extends KitController<{ props: StableCellProps }> {}

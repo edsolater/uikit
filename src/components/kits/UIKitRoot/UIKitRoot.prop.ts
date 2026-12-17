@@ -13,7 +13,4 @@ export type UIKitRootProps = KitProps<{
 export const uikitRootPropDefinition = { ...kitPropDefinition }
 
 /** 应用根实例的公共输入控制。 */
-export interface UIKitRootController extends KitController<{
-  props: UIKitRootProps
-  propDefinition: typeof uikitRootPropDefinition
-}> {}
+export interface UIKitRootController extends KitController<{ props: UIKitRootProps }> {}

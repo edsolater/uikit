@@ -10,7 +10,6 @@ import {
   componentName,
   textAreaPropDefinition,
   type TextAreaProps,
-  type TextAreaController,
 } from './TextArea.prop'
 import { Piv } from '../../Piv/Piv'
 import { createFieldId, useFieldId } from '../Field/id'
@@ -20,7 +19,7 @@ import { typeable } from '../../plugins/kits/typeable/typeable'
 /**
  * 带原生字段身份的多行编辑，保留受控值与表单校验。
  */
-export const TextArea = kit<TextAreaProps, TextAreaController, typeof textAreaPropDefinition>(
+export const TextArea = kit<TextAreaProps, typeof textAreaPropDefinition>(
   {
     name: componentName,
     componentDescription: '编辑多行文字',

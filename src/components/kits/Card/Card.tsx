@@ -12,7 +12,6 @@ import {
   componentName,
   cardPropDefinition,
   type CardProps,
-  type CardController,
   type CardPropDefinition,
 } from './Card.prop'
 import './Card.style'
@@ -21,7 +20,7 @@ import './Card.style'
  * 独立信息单元默认使用普通容器。整卡触发主操作时使用 `as="button"`，
  * 整卡导航时使用 `as="a"`。附属于附近内容的状态说明使用 Text 或标题的 `description`。
  */
-export const Card = kit<CardProps, CardController, CardPropDefinition>(
+export const Card = kit<CardProps, CardPropDefinition>(
   {
     name: componentName,
     componentDescription: '组织独立信息',

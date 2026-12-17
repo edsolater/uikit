@@ -33,7 +33,4 @@ export const gridPropDefinition: GridPropDefinition = {
 }
 
 /** 网格实例的输入控制，样式差异通过 props.$styleConfig 干预。 */
-export interface GridController extends KitController<{
-  props: GridProps
-  propDefinition: GridPropDefinition
-}> {}
+export interface GridController extends KitController<{ props: GridProps }> {}

@@ -10,7 +10,6 @@ import { kit } from '../../tools/kit'
 import {
   componentName,
   dividerPropDefinition,
-  type DividerController,
   type DividerProps,
 } from './Divider.prop'
 import './Divider.style'
@@ -18,7 +17,7 @@ import './Divider.style'
 /**
  * 在调用位置表达信息内容的分割。
  */
-export const Divider = kit<DividerProps, DividerController, typeof dividerPropDefinition>(
+export const Divider = kit<DividerProps, typeof dividerPropDefinition>(
   {
     name: componentName,
     componentDescription: '分割信息内容',

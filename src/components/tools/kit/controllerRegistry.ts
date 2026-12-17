@@ -9,6 +9,7 @@ import {
   createVirtualBatchAccessor,
   type VirtualBatchAccessor,
 } from '@edsolater/fnkit'
+import type { UnspecifiedKitController } from './controller'
 import type { Token } from '@/style-system'
 
 /** 实例集合的成员协议与可选样式 Token 集合。 */
@@ -44,10 +45,13 @@ export type KitRegistryBinding<Registry extends unknown[]> = {
 export type ComponentIdentity = (...args: never[]) => unknown
 
 /** 由 kit 创建并关联了实例集合的组件定义。 */
-export type KitDefinition = ComponentIdentity & KitRegistryBinding<unknown[]>
+export type KitDefinition = ComponentIdentity
 
 /** 组件定义声明的具体批量访问类型。 */
-export type KitRegistryOf<Component extends KitDefinition> = Component[typeof kitRegistryType]
+export type KitRegistryOf<Component extends KitDefinition> =
+  Component extends KitRegistryBinding<unknown[]>
+    ? Component[typeof kitRegistryType]
+    : ControllerRegistry<{ controller: UnspecifiedKitController }>
 
 /** 以组件定义为弱键，记录各定义的实时集合。 */
 const componentRegistries = new WeakMap<ComponentIdentity, unknown[]>()

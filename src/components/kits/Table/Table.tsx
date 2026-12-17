@@ -9,7 +9,7 @@ import { createState, onCleanup, state, For, val, untrack, Show } from '@/founda
 import { Piv } from '../../Piv/Piv'
 import { kit } from '../../tools/kit'
 import { parseStyleConfigProps } from '../../tools/parseStyleConfigProps'
-import { propDefinition, componentName, type TableSettings, type TableProps, type TableController } from './Table.prop'
+import { propDefinition, componentName, type TableSettings, type TableProps } from './Table.prop'
 import { createColumnLayout, createGridStyle } from './column-layout'
 import { createCoordinates } from './coordinates'
 import { createGeometry, createSizeScope, retainMeasurements } from './geometry'
@@ -29,11 +29,7 @@ export function settingsToProps(settings: TableSettings = {}) {
 /**
  * 以同一条尺寸、身份和发布链维护普通及虚拟模式。
  */
-export const Table = kit<
-  TableProps,
-  TableController,
-  typeof propDefinition
->(
+export const Table = kit<TableProps, typeof propDefinition>(
   {
     name: componentName,
     componentDescription: '按坐标呈现二维表格',

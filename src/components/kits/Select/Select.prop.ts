@@ -52,7 +52,4 @@ export const selectPropDefinition: SelectPropDefinition = {
 }
 
 /** Select 的输入干预入口。 */
-export interface SelectController extends KitController<{
-  props: SelectProps
-  propDefinition: SelectPropDefinition
-}> {}
+export interface SelectController extends KitController<{ props: SelectProps }> {}

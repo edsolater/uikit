@@ -48,7 +48,7 @@ import {
 } from './controllerRegistry'
 import { pivPropsDefinition, type PivPropDefinition } from '../../Piv/Piv.prop'
 import type { PropsDeclarationInput } from '../propsDeclaration/shadowProps'
-import { prepareComponentProps } from './prepareComponentProps'
+import { createKitProps } from './prepareComponentProps'
 
 // =============================================================================
 // 公共输入与字段协议
@@ -141,20 +141,19 @@ export const kitPropDefinition: KitPropDefinition<{}> = {
 // =============================================================================
 
 /**
- * 控制协议的具名输入：props 规定值域，propDefinition 规定字段读取方式。
+ * 控制协议的具名输入：props 规定字段和值域。
  * controllerMembers 可补充业务能力，省略时不增加业务成员。
  */
 export interface KitControllerConfig<Props extends object = object> {
   props: Props
-  propDefinition: PropsDefinition<Props>
+  /** @deprecated 读取方式由构造选项提供，控制器只需要 Props。 */
+  propDefinition?: PropsDefinition<Props>
   controllerMembers?: object
 }
 
 /** 业务能力与 props(key) 共用实例。组件定义决定已声明字段的写权限。 */
 export type KitController<
-  Config extends KitControllerConfig & {
-    propDefinition: PropsDefinition<Config['props']>
-  },
+  Config extends KitControllerConfig,
 > = Omit<
   'controllerMembers' extends keyof Config
     ? NonNullable<Config['controllerMembers']> extends never
@@ -221,7 +220,7 @@ type KitProvidedInput<Props extends object> = Partial<
   )
 
 /** 普通子内容可以由 Controller 生成；组件已有的函数输入协议保持原样。 */
-type KitChildrenInput<Children, Controller> =
+type KitChildrenInput<Children, Controller> = [Controller] extends [never] ? Children :
   [Extract<Children, (...args: never[]) => unknown>] extends [never]
     ? Children | ((controller: Controller) => Children)
     : Children
@@ -255,6 +254,7 @@ export type KitComponent<Config extends KitComponentConfig> = {
 type KitInputKey = string | number
 
 /** 条目类型由每次调用提供。组件可以声明约束和默认条目类型。 */
+/** @deprecated 在 render 上直接声明业务泛型。 */
 export interface KitGenericProps {
   item: unknown
   props: { children?: unknown }
@@ -262,6 +262,7 @@ export interface KitGenericProps {
 }
 
 /** 输入也可随业务键变化。 */
+/** @deprecated 在 render 上直接声明行与列键。 */
 export interface KitKeyedProps extends KitGenericProps {
   key: KitInputKey
 }
@@ -339,6 +340,8 @@ export type KitOptions<
 > = {
   /** 覆盖全部 Props 的读取协议，包括公共字段；ref 固定为 only-through-prop。 */
   propDefinition: Config['propDefinition']
+  /** 默认由 Kit 传入 Controller。业务内容工厂自行调用时显式关闭。 */
+  controllerChildren?: true
   /** 所有实例共用的组件身份，同时交给 Marker 与核心上下文。 */
   name: string
   /** 应用根开启独立的祖先查询范围。 */
@@ -382,15 +385,14 @@ type KitRenderer<Props, Controller, Definition extends PropsDefinition<Props>> =
 /**
  * 将组件定义和核心渲染函数组合为组件入口，并提供已登记的实例集合。
  *
- * 普通定义可以显式指定 Props、Controller 和字段定义。按条目和键变化的定义可以传入
- * KitGenericProps 或 KitKeyedProps 映射和字段定义，由 Kit 生成泛型调用签名与集合入口。
+ * 普通定义从 ref 取得实例类型。泛型定义在 render 上直接声明业务关联。
  * options 固定身份、字段读取与样式解释；render 创建实例内容，并在返回前交付已声明的业务能力。
- * render 的输入契约不包含 ref，引用交付由 kit 负责。
+ * 引用交付由 Kit 负责，核心不消费 ref。
  *
  * 每个实例都有 Controller。创建时提供 ref 或通用函数式 children 的实例可从 getControllers 查询。
  * 函数式 children 在子内容消费处取得当前 Controller，与 ref 和 useController 共用同一实例。
  * 请直接传入回调，例如 JSX 中的箭头函数或回调变量。普通 JSX 保持惰性，Loop 等
- * 将 children 声明为 only-through-prop 的组件沿用自己的函数参数。
+ * 在构造时指定 controllerChildren: false 的组件沿用自己的函数参数。
  * 组件若有专有 Controller 能力，需在读取 children 前调用 exposeController。
  * 之后替换 ref 会取得同一个 Controller，卸载时退出实例集合。
  * render 在实例创建时执行一次，动态输入由实际消费点读取，不通过重跑 render 更新。
@@ -404,8 +406,8 @@ type KitRenderer<Props, Controller, Definition extends PropsDefinition<Props>> =
  * const flexPropDefinition: FlexPropDefinition = {
  *   ...kitPropDefinition,
  * }
- * interface FlexController extends KitController<{ props: FlexProps; propDefinition: FlexPropDefinition }> {}
- * const Flex = kit<FlexProps, FlexController, FlexPropDefinition>(
+ * interface FlexController extends KitController<{ props: FlexProps }> {}
+ * const Flex = kit<FlexProps, FlexPropDefinition>(
  *   { name: 'Flex', propDefinition: flexPropDefinition, $styleConfig: flexStyleConfig },
  *   (props, { name }) => <Piv shadowProps={props} class={name}>{props.children}</Piv>,
  * )
@@ -417,6 +419,52 @@ type KitRenderer<Props, Controller, Definition extends PropsDefinition<Props>> =
  *   )}
  * </Button>
  */
+export function kit<
+  Props extends ComponentIdentityMarkerDisplayProps & Pick<PivProps, 'label'>,
+  Definition extends PropsDefinition<Props> & { ref: 'only-through-prop' },
+  StyleTokens extends Record<string, Token> | undefined = undefined,
+>(
+  options: KitDefinitionOptions<Props, Definition, StyleTokens> & NoInfer<
+    ValidKitOptions<{
+      props: Props
+      controller: KitRefController<Props>
+      propDefinition: Definition
+    }>
+  >,
+  render: KitRenderer<Props, KitRefController<Props>, Definition>,
+): KitComponent<{
+  props: NoInfer<Props>
+  controller: KitRefController<NoInfer<Props>>
+  $styleTokens: StyleTokens
+}>
+
+/** 让 TypeScript 直接传播 render 的业务泛型，字段表不反向推导业务类型。 */
+export function kit<
+  Props extends object,
+  const Fields extends Record<string, string>,
+  ControllerChildren extends boolean = true,
+>(
+  options: Omit<
+    KitDefinitionOptions<Fields, PropsDefinition<Fields>, undefined>,
+    'propDefinition' | 'controllerChildren' | '$styleConfig'
+  > & NoInfer<StyleRequirement<Props>> & {
+    controllerChildren?: ControllerChildren
+    propDefinition: Fields & { ref?: never } &
+      Record<Exclude<keyof NoInfer<Props>, keyof KitBasePropDefinition>, string> &
+      (ControllerChildren extends false ? { children: string } : {})
+  },
+  // 以 render 的声明为准校验字段名。多写字段时无法确定核心输入，拒绝调用。
+  // 对明确标记 source 的字段只检查能否接收来源，避免对未确定的业务泛型反推 Val。
+  render: (
+    props: Props | NoInfer<keyof Fields extends keyof Props ? {
+      [Key in keyof Props]: Key extends keyof Fields
+        ? Fields[Key] extends 'source' ? PromiseLike<never> : Props[Key]
+        : Props[Key]
+    } : unknown>,
+    context: KitComponentContext<Omit<KitRefController<Props>, 'props'>>,
+  ) => JSX.Element,
+): (props: KitInputProps<Props, ControllerChildren extends false ? never : KitRefController<Props>>) => JSX.Element
+/** @deprecated 省略 Controller 类型参数，直接沿用 Props 的 ref 声明。 */
 export function kit<
   Props extends ComponentIdentityMarkerDisplayProps & Pick<PivProps, 'label'>,
   Controller extends { props: object },
@@ -436,6 +484,7 @@ export function kit<
   controller: Controller
   $styleTokens: StyleTokens
 }>
+/** @deprecated 使用自有字段表，并在 render 上直接声明泛型。 */
 export function kit<
   Family extends KitGenericProps,
   Definition extends PropsDefinition<KitGenericBaseProps<Family>> & { ref: 'only-through-prop' },
@@ -456,9 +505,22 @@ export function kit<
   Definition extends PropsDefinition<Props> & { ref: 'only-through-prop' },
   StyleTokens extends Record<string, Token> | undefined = undefined,
 >(
-  options: KitDefinitionOptions<Props, Definition, StyleTokens>,
+  options: Omit<KitDefinitionOptions<Props, Definition, StyleTokens>, 'controllerChildren'> & { controllerChildren?: boolean },
   render: KitRenderer<Props, Controller, Definition>,
 ) {
+  // 旧组件传入含 ref 的完整表，迁移期间仅这类定义沿用旧的回调选择规则。
+  const legacy = Object.hasOwn(options.propDefinition, 'ref')
+  const controllerChildren = options.controllerChildren ??
+    !(legacy && Reflect.get(options.propDefinition, 'children') === 'only-through-prop')
+
+  // 组件自有字段覆盖公共读取方式，整份定义只在构造时组合一次。
+  if (!legacy)
+    options = { ...options, propDefinition: { ...kitPropDefinition, ...options.propDefinition } }
+  for (const [key, mode] of Object.entries(options.propDefinition)) {
+    if (mode !== 'source' && mode !== 'tracked-value' && mode !== 'untracked-value' && mode !== 'only-through-prop')
+      throw new TypeError(`组件 ${options.name} 字段 ${key} 的读取模式无效：${String(mode)}`)
+  }
+
   // 同一定义的实例共用注册入口；输入状态由实例各自持有。
   const registry = createControllerRegistry<
     Controller,
@@ -483,7 +545,7 @@ export function kit<
       // 入口接受公共补充声明；归一后以定义处的 Props 契约进入核心。
       const rawProps = sourceInput as Props & KitControllerProps<Controller>
       // JSX 子树通常由 getter 创建。只检查直接提供的函数，避免提前创建普通子内容。
-      const directChildValue = Reflect.get(options.propDefinition, 'children') === 'only-through-prop'
+      const directChildValue = !controllerChildren
         ? undefined
         : Object.getOwnPropertyDescriptor(rawProps, 'children')?.value
       /** Kit 通用回调取得 Controller，业务自有的内容工厂沿用其字段协议。 */
@@ -500,13 +562,13 @@ export function kit<
       }
       const {
         props: renderProps,
-        getPropState,
+        getPropStateProxy,
         markerProps,
-      } = prepareComponentProps<Props, Definition>(
+      } = createKitProps<Props, Definition>(
         renderControllerChildren ? bindControllerToChildren(renderControllerChildren) : rawProps,
         options,
       )
-      getControllerPropState = getPropState
+      getControllerPropState = getPropStateProxy
       // 准备同根组合与本实例能力，资源仍绑定当前组件作用域。
       const inheritedDeclarations = useContext(ElementDeclarationsContext)
       const owner = getOwner()

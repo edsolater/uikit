@@ -3,10 +3,10 @@ import { createState, For, Show, state, val, withDefault } from '@/foundation'
 import type { ID, MayArray } from '@edsolater/fnkit'
 import { Piv } from '../../Piv/Piv'
 import type { EventCallback } from '../../Piv/on/event-listeners'
-import { kit } from '../../tools/kit'
+import { kit, type KitComponentContext } from '../../tools/kit'
 import { createFieldElementId } from '../Field/id'
 import { Tab } from '../Tab/Tab'
-import { tabsPropDefinition, type TabsInput } from './Tabs.prop'
+import { tabsOwnPropDefinition, type TabsProps } from './Tabs.prop'
 import './Tabs.style'
 
 const enabledTabSelector = '[role="tab"]:not([aria-disabled="true"])'
@@ -18,13 +18,14 @@ function formatTabsId(baseId: MayArray<ID>, value: string, part: 'tab' | 'panel'
   return `${String(baseId)}-${part}-${encodeURIComponent(value)}`
 }
 
-export const Tabs = kit<TabsInput, typeof tabsPropDefinition>(
+export const Tabs = kit(
   {
     name: 'Tabs',
     componentDescription: '在同一区域切换面板',
-    propDefinition: tabsPropDefinition,
+    controllerChildren: false,
+    propDefinition: tabsOwnPropDefinition,
   },
-  (props, { name }) => {
+  <Value extends string>(props: TabsProps<Value>, { name }: KitComponentContext) => {
     /** 名称同时交给根与标签列表，先取一次来源，避免重复消费同一字段。 */
     const label = props.label
     const id = props.id

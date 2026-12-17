@@ -38,7 +38,4 @@ export type CardPropDefinition = BoardPropDefinition
 export const cardPropDefinition: CardPropDefinition = { ...boardPropDefinition }
 
 /** 控制一张 Card 的输入。 */
-export type CardController = KitController<{
-  props: CardProps
-  propDefinition: CardPropDefinition
-}>
+export type CardController = KitController<{ props: CardProps }>

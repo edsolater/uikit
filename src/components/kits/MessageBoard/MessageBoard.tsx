@@ -11,7 +11,6 @@ import {
   componentName,
   messageBoardPropDefinition,
   type MessageBoardProps,
-  type MessageBoardController,
 } from './MessageBoard.prop'
 import { val } from '@/foundation'
 
@@ -20,7 +19,7 @@ import './MessageBoard.style'
 /**
  * 面向操作结果的可访问反馈，不承担普通内容卡片职责。
  */
-export const MessageBoard = kit<MessageBoardProps, MessageBoardController, typeof messageBoardPropDefinition>(
+export const MessageBoard = kit<MessageBoardProps, typeof messageBoardPropDefinition>(
   {
     name: componentName,
     componentDescription: '呈现操作结果反馈',

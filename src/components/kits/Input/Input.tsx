@@ -13,7 +13,6 @@ import {
   componentName,
   inputPropDefinition,
   type InputProps,
-  type InputController,
 } from './Input.prop'
 import { Piv } from '../../Piv/Piv'
 import { createStatusPropsParser } from '../utils/parseStatusProps'
@@ -37,7 +36,7 @@ const parseInputStatusProps = createStatusPropsParser({
 /**
  * 编辑单行内容并呈现字段有效性，保持输入值与状态来源持续更新。
  */
-export const Input = kit<InputProps, InputController, typeof inputPropDefinition>(
+export const Input = kit<InputProps, typeof inputPropDefinition>(
   {
     name: componentName,
     componentDescription: '编辑单行内容',

@@ -15,7 +15,6 @@ import {
   componentName,
   pagePropDefinition,
   type PageProps,
-  type PageController,
 } from './Page.prop'
 
 import './Page.style'
@@ -23,7 +22,7 @@ import './Page.style'
 /**
  * 页面根负责阅读范围；标题、说明与动作可省略，没有这些内容时保留原正文顺序。
  */
-export const Page = kit<PageProps, PageController, typeof pagePropDefinition>(
+export const Page = kit<PageProps, typeof pagePropDefinition>(
   {
     name: componentName,
     componentDescription: '组织页面标题、说明、动作与内容',

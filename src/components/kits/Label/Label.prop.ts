@@ -49,7 +49,4 @@ export const labelPropDefinition: LabelPropDefinition = {
 }
 
 /** 控制字段关联、标题来源与辅助说明。 */
-export interface LabelController extends KitController<{
-  props: LabelProps
-  propDefinition: LabelPropDefinition
-}> {}
+export interface LabelController extends KitController<{ props: LabelProps }> {}

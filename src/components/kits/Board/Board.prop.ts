@@ -44,7 +44,7 @@ export type BoardProps<Tag extends PivSupportedElementTag = 'div'> = KitProps<{
 }> & BoardVariantProps & BoardSizeProps
 
 /** 组件自有输入的读取方式。 */
-const boardOwnPropDefinition = {
+export const boardOwnPropDefinition = {
   variant: 'source',
   soft: 'source',
   solid: 'source',
@@ -68,12 +68,9 @@ export const boardPropDefinition: BoardPropDefinition = {
 /** 指定原生根的承载实例控制。 */
 export interface BoardController<
   Tag extends PivSupportedElementTag = 'div',
-> extends KitController<{
-  props: BoardProps<Tag>
-  propDefinition: BoardPropDefinition
-}> {}
+> extends KitController<{ props: BoardProps<Tag> }> {}
 
-/** 以每次调用的原生根选择输入和引用类型。 */
+/** @deprecated 业务泛型已由组件的渲染函数直接提供。 */
 export interface BoardInput extends KitGenericProps {
   item: PivSupportedElementTag
   defaultItem: 'div'

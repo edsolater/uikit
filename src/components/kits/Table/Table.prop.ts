@@ -53,7 +53,4 @@ export const propDefinition = {
   virtual: 'tracked-value',
 } satisfies Record<string, PropDefinition>
 
-export interface TableController extends KitController<{
-  props: TableProps
-  propDefinition: typeof propDefinition
-}> {}
+export interface TableController extends KitController<{ props: TableProps }> {}

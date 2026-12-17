@@ -10,13 +10,12 @@ import {
   componentName,
   contentPropDefinition,
   type ContentProps,
-  type ContentController,
   type ContentTag,
 } from './Content.prop'
 import './Content.style'
 
 /** 整理同一区域内的内容，为 Article 等语义组件提供相同的排版。 */
-export const Content = kit<ContentProps, ContentController, typeof contentPropDefinition>(
+export const Content = kit<ContentProps, typeof contentPropDefinition>(
   {
     name: componentName,
     componentDescription: '组织内容排版',

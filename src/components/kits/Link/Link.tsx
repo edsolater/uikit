@@ -11,14 +11,13 @@ import {
   componentName,
   linkPropDefinition,
   type LinkProps,
-  type LinkController,
 } from './Link.prop'
 import { link } from '../../plugins/kits/link/link'
 
 /**
  * 保留原生导航和另开页面语义的链接。
  */
-export const Link = kit<LinkProps, LinkController, typeof linkPropDefinition>(
+export const Link = kit<LinkProps, typeof linkPropDefinition>(
   {
     name: componentName,
     componentDescription: '导航到目标页面',

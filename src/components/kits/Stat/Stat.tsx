@@ -6,7 +6,6 @@ import {
   componentName,
   statPropDefinition,
   type StatProps,
-  type StatController,
 } from './Stat.prop'
 import { getStatHeightMemory, rememberStatHeight, statWidthBucket } from './statHeightCache'
 import './Stat.style'
@@ -16,7 +15,7 @@ import './Stat.style'
  * 已呈现内容的最大高度。传入 heightKey 时，加载阶段可复用相近宽度的历史高度。
  * fitContent 使组件随当前内容收放。
  */
-export const Stat = kit<StatProps, StatController, typeof statPropDefinition>(
+export const Stat = kit<StatProps, typeof statPropDefinition>(
   {
     name: componentName,
     componentDescription: '承载动态信息',

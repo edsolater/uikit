@@ -9,7 +9,4 @@ const { as: _as, ...sectionPropDefinition } = kitPropDefinition
 
 export { sectionPropDefinition }
 
-export interface SectionController extends KitController<{
-  props: SectionProps
-  propDefinition: typeof sectionPropDefinition
-}> {}
+export interface SectionController extends KitController<{ props: SectionProps }> {}

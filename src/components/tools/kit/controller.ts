@@ -3,7 +3,7 @@ import { useKitContext } from './kitContext'
 import type { KitDefinition, KitRegistryOf } from './controllerRegistry'
 
 /** 未指定组件定义时只知道实例提供字段访问入口，具体字段由组件定义确定。 */
-export type UnspecifiedKitController = KitController<{ props: object; propDefinition: {} }>
+export type UnspecifiedKitController = KitController<{ props: object }>
 
 /**
  * 读取最近的 Kit 实例的 Controller，未找到时返回 undefined。

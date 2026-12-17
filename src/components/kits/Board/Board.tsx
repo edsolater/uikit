@@ -6,16 +6,15 @@
  * 上层主体复用同一承载行为，并保留自己的语义身份。
  */
 import { Piv } from '../../Piv/Piv'
-import { kit } from '../../tools/kit'
+import { kit, type KitComponentContext } from '../../tools/kit'
 
 import type { PivSupportedElementTag } from '../../Piv/domMap'
 import { createVariantPropsParser } from '../utils/parseVariantProps'
 import {
   componentName,
-  boardPropDefinition,
+  boardOwnPropDefinition,
   boardVariantGroups,
   type BoardProps,
-  type BoardInput,
 } from './Board.prop'
 import './Board.style'
 
@@ -27,14 +26,14 @@ const parseBoardVariantProps = createVariantPropsParser(boardVariantGroups)
 /**
  * 固定定义供不同原生根使用，实例状态由 kit 各自创建。
  */
-export const Board = kit<BoardInput, typeof boardPropDefinition>(
+export const Board = kit(
   {
     name: componentName,
     componentDescription: '承载上层信息主体',
-    propDefinition: boardPropDefinition,
+    propDefinition: boardOwnPropDefinition,
     variantGroups: boardVariantGroups,
   },
-  (props, { name }) => renderBoard(props, name),
+  <Tag extends PivSupportedElementTag = 'div'>(props: BoardProps<Tag>, { name }: KitComponentContext) => renderBoard(props, name),
 )
 
 /**

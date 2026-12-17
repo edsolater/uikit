@@ -25,7 +25,7 @@ export type LoopProps<Item> = Omit<KitProps<{ controller: LoopController<Item> }
 }
 
 /** 组件自有输入的读取方式。 */
-const loopOwnPropDefinition = {
+export const loopOwnPropDefinition = {
   each: 'source',
   children: 'only-through-prop',
   fallback: 'untracked-value',
@@ -41,12 +41,9 @@ export const loopPropDefinition: LoopPropDefinition = {
 }
 
 /** 指定条目类型的列表输入控制。 */
-export interface LoopController<Item> extends KitController<{
-  props: LoopProps<Item>
-  propDefinition: LoopPropDefinition
-}> {}
+export interface LoopController<Item> extends KitController<{ props: LoopProps<Item> }> {}
 
-/** 列表输入由每次调用提供的条目类型决定。 */
+/** @deprecated 业务泛型已由组件的渲染函数直接提供。 */
 export interface LoopInput extends KitGenericProps {
   props: LoopProps<this['item']>
 }

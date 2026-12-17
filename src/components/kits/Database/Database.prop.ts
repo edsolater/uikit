@@ -99,8 +99,7 @@ export type DatabaseProps<
 }
 
 /** 组件输入的读取方式，公共输入由 Kit 提供。 */
-export const propDefinition = {
-  ...kitPropDefinition,
+export const databaseOwnPropDefinition = {
   title: 'source',
   description: 'source',
   views: 'source',
@@ -119,16 +118,16 @@ export const propDefinition = {
   tableSettings: 'tracked-value',
 } satisfies Record<string, PropDefinition>
 
+/** @deprecated 新定义由 Kit 合入公共字段。 */
+export const propDefinition = { ...kitPropDefinition, ...databaseOwnPropDefinition }
+
 /** 指定行、列关系的实例输入控制。 */
 export interface DatabaseController<
   Row = object,
   ColumnKey extends DatabaseColumnKey = keyof Row & DatabaseColumnKey,
-> extends KitController<{
-  props: DatabaseProps<Row, ColumnKey>
-  propDefinition: typeof propDefinition
-}> {}
+> extends KitController<{ props: DatabaseProps<Row, ColumnKey> }> {}
 
-/** 把当前调用的行和列键应用到 Database 的输入。 */
+/** @deprecated 业务泛型已由组件的渲染函数直接提供。 */
 export interface DatabaseInput extends KitKeyedProps {
   props: DatabaseProps<this['item'], this['key']>
 }

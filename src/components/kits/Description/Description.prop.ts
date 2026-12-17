@@ -16,7 +16,4 @@ export type DescriptionPropDefinition = KitPropDefinition<{}>
 /** 公共字段的读取声明。 */
 export const descriptionPropDefinition: DescriptionPropDefinition = { ...kitPropDefinition }
 /** 说明实例控制。 */
-export interface DescriptionController extends KitController<{
-  props: DescriptionProps
-  propDefinition: DescriptionPropDefinition
-}> {}
+export interface DescriptionController extends KitController<{ props: DescriptionProps }> {}

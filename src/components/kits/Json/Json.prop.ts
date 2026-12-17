@@ -5,7 +5,4 @@ import { kitPropDefinition, type KitProps, type KitController } from '../../tool
 export const componentName = 'Json'
 export type JsonProps = KitProps<{ controller: JsonController }> & { data: Source<unknown> }
 export const jsonPropDefinition = { ...kitPropDefinition, data: 'source' } as const
-export interface JsonController extends KitController<{
-  props: JsonProps
-  propDefinition: typeof jsonPropDefinition
-}> {}
+export interface JsonController extends KitController<{ props: JsonProps }> {}

@@ -105,7 +105,4 @@ export const markdownPropDefinition: MarkdownPropDefinition = {
 }
 
 /** 控制原文、渲染配置和组件公共输入。 */
-export interface MarkdownController extends KitController<{
-  props: MarkdownProps
-  propDefinition: MarkdownPropDefinition
-}> {}
+export interface MarkdownController extends KitController<{ props: MarkdownProps }> {}

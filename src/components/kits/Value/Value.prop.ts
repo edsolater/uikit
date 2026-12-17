@@ -62,10 +62,7 @@ export const valuePropDefinition: KitPropDefinition<typeof valueOwnPropDefinitio
 }
 
 /** 控制子值及当前实例声明的格式选项。 */
-export interface ValueController extends KitController<{
-  props: ValueProps
-  propDefinition: typeof valuePropDefinition
-}> {}
+export interface ValueController extends KitController<{ props: ValueProps }> {}
 
 /** 使用每次调用交付的子值类型约束自定义规则。 */
 export interface ValueInput extends KitGenericProps {

@@ -46,7 +46,4 @@ export const percentPropDefinition: PercentPropDefinition = {
 }
 
 /** 控制分子、分母与有效位数，更新后重新显示比值。 */
-export interface PercentController extends KitController<{
-  props: PercentProps
-  propDefinition: PercentPropDefinition
-}> {}
+export interface PercentController extends KitController<{ props: PercentProps }> {}

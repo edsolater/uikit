@@ -29,7 +29,4 @@ export const statPropDefinition = {
   children: 'tracked-value',
 } as const
 
-export interface StatController extends KitController<{
-  props: StatProps
-  propDefinition: typeof statPropDefinition
-}> {}
+export interface StatController extends KitController<{ props: StatProps }> {}

@@ -12,7 +12,6 @@ import {
   componentName,
   stableCellPropDefinition,
   type StableCellProps,
-  type StableCellController,
 } from './StableCell.prop'
 import { createStableCellMemory } from './stableCellMemory'
 import { bindStyleConfig } from '../../tools/styleConfig'
@@ -21,7 +20,7 @@ import { stableCellSizeStyleConfig, stableCellStyleConfig } from './StableCell.s
 /**
  * 按有效布局作用域观察自然内容，卸载只释放本次观察。
  */
-export const StableCell = kit<StableCellProps, StableCellController, typeof stableCellPropDefinition>(
+export const StableCell = kit<StableCellProps, typeof stableCellPropDefinition>(
   {
     name: componentName,
     componentDescription: '稳定内容尺寸',

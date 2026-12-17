@@ -42,7 +42,4 @@ export const helpPropDefinition: HelpPropDefinition = {
 }
 
 /** 控制帮助内容、触发文字与可访问名称。 */
-export interface HelpController extends KitController<{
-  props: HelpProps
-  propDefinition: HelpPropDefinition
-}> {}
+export interface HelpController extends KitController<{ props: HelpProps }> {}

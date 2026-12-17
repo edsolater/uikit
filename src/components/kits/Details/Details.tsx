@@ -12,13 +12,12 @@ import {
   componentName,
   detailsPropDefinition,
   type DetailsProps,
-  type DetailsController,
 } from './Details.prop'
 
 /**
  * 保留原生键盘与展开语义的按需阅读区域。
  */
-export const Details = kit<DetailsProps, DetailsController, typeof detailsPropDefinition>(
+export const Details = kit<DetailsProps, typeof detailsPropDefinition>(
   {
     name: componentName,
     componentDescription: '按需展开内容',

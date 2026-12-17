@@ -25,20 +25,20 @@ export type TabsProps<Value extends string = string> = Omit<
   children: (value: Value) => JSX.Element
 }
 
-export const tabsPropDefinition = {
-  ...kitPropDefinition,
+export const tabsOwnPropDefinition = {
+  label: 'source',
   items: 'source',
   value: 'source',
   onChange: 'tracked-value',
   children: 'only-through-prop',
 } as const
 
-export type TabsController<Value extends string = string> = KitController<{
-  props: TabsProps<Value>
-  propDefinition: typeof tabsPropDefinition
-}>
+/** @deprecated 新定义由 Kit 合入公共字段。 */
+export const tabsPropDefinition = { ...kitPropDefinition, ...tabsOwnPropDefinition }
 
-/** 标签组输入由每次调用提供的标签值决定。 */
+export type TabsController<Value extends string = string> = KitController<{ props: TabsProps<Value> }>
+
+/** @deprecated 业务泛型已由组件的渲染函数直接提供。 */
 export interface TabsInput extends KitGenericProps {
   item: string
   props: TabsProps<this['item']>

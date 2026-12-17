@@ -35,7 +35,4 @@ export const flexPropDefinition: FlexPropDefinition = {
 }
 
 /** 按已声明输入和原生字段模式提供控制，不接管子组件外观。 */
-export interface FlexController extends KitController<{
-  props: FlexProps
-  propDefinition: FlexPropDefinition
-}> {}
+export interface FlexController extends KitController<{ props: FlexProps }> {}

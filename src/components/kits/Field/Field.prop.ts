@@ -45,10 +45,7 @@ export const fieldPropDefinition: FieldPropDefinition = {
 }
 
 /** 提供字段身份及公共输入控制。 */
-export interface FieldController extends KitController<{
-  props: FieldProps
-  propDefinition: FieldPropDefinition
-}> {
+export interface FieldController extends KitController<{ props: FieldProps }> {
   /** 标题与控件共用的实际身份来源。 */
   readonly id: Source<string | undefined>
 }

@@ -19,7 +19,6 @@ import {
   buttonStatusCandidates,
   buttonVariantGroups,
   type ButtonProps,
-  type ButtonController,
 } from './Button.prop'
 import { buttonMapping } from './Button.mapping'
 import * as buttonStyle from './Button.style'
@@ -51,7 +50,7 @@ const parseStatusProps = createStatusPropsParser({
  * 呈现可执行动作，按外观和状态输入更新按钮。
  * 用户执行动作时交付 onClick，原生节点声明沿用 Piv 契约。
  */
-export const Button = kit<ButtonProps, ButtonController, typeof buttonPropDefinition, typeof buttonStyleTokens>(
+export const Button = kit<ButtonProps, typeof buttonPropDefinition, typeof buttonStyleTokens>(
   {
     name: componentName,
     componentDescription: '执行动作',

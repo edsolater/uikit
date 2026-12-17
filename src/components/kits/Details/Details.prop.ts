@@ -50,7 +50,4 @@ export const detailsPropDefinition: DetailsPropDefinition = {
 }
 
 /** 控制摘要和展开输入，并保留原生节点能力。 */
-export interface DetailsController extends KitController<{
-  props: DetailsProps
-  propDefinition: DetailsPropDefinition
-}> {}
+export interface DetailsController extends KitController<{ props: DetailsProps }> {}

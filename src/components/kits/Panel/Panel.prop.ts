@@ -9,7 +9,4 @@ const { as: _as, ...panelPropDefinition } = kitPropDefinition
 
 export { panelPropDefinition }
 
-export interface PanelController extends KitController<{
-  props: PanelProps
-  propDefinition: typeof panelPropDefinition
-}> {}
+export interface PanelController extends KitController<{ props: PanelProps }> {}

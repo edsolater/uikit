@@ -11,7 +11,6 @@ import {
   componentName,
   articlePropDefinition,
   type ArticleProps,
-  type ArticleController,
 } from './Article.prop'
 
 /**
@@ -19,7 +18,7 @@ import {
  *
  * 常规承载写成 <Card><Article>正文</Article></Card>；正文中的内容卡片也可放在 Article 内。
  */
-export const Article = kit<ArticleProps, ArticleController, typeof articlePropDefinition>(
+export const Article = kit<ArticleProps, typeof articlePropDefinition>(
   {
     name: componentName,
     componentDescription: '承载独立正文',

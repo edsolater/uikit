@@ -11,7 +11,6 @@ import {
   componentName,
   headingPropDefinition,
   type HeadingProps,
-  type HeadingController,
   type HeadingLevel,
   type HeadingTag,
 } from './Heading.prop'
@@ -37,7 +36,7 @@ export function useHeadingLevel(): HeadingLevel {
  * 主标题超出可用宽度时单行省略，完整文字仍保留在节点和定位 ID 中；说明不受裁切。
  * 定位框只隐藏文字，保留内容、定位身份、排版与更新；链接行为由调用方的Link负责。
  */
-export const Heading = kit<HeadingProps, HeadingController, typeof headingPropDefinition>(
+export const Heading = kit<HeadingProps, typeof headingPropDefinition>(
   {
     name: componentName,
     propDefinition: headingPropDefinition,

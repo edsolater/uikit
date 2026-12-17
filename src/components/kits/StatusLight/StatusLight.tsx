@@ -5,13 +5,12 @@ import { kit } from '../../tools/kit'
 import {
   componentName,
   statusLightPropDefinition,
-  type StatusLightController,
   type StatusLightProps,
 } from './StatusLight.prop'
 import './StatusLight.style'
 
 /** 用状态对应的颜色和可选光晕提示读者。状态的文字说明由调用方提供。 */
-export const StatusLight = kit<StatusLightProps, StatusLightController, typeof statusLightPropDefinition>(
+export const StatusLight = kit<StatusLightProps, typeof statusLightPropDefinition>(
   { name: componentName, componentDescription: '提示相邻状态', propDefinition: statusLightPropDefinition },
   (props, { name }) => {
     /** 按状态选择颜色，并生成控制默认亮色与光晕的标记。 */

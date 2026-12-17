@@ -14,14 +14,13 @@ import {
   componentName,
   helpPropDefinition,
   type HelpProps,
-  type HelpController,
 } from './Help.prop'
 import './Help.style'
 
 /**
  * 显示可独立使用的帮助入口，浮层定位与阅读交互交给 tooltip。
  */
-export const Help = kit<HelpProps, HelpController, typeof helpPropDefinition>(
+export const Help = kit<HelpProps, typeof helpPropDefinition>(
   {
     name: componentName,
     componentDescription: '查看补充说明',

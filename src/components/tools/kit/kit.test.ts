@@ -155,8 +155,7 @@ function verifyNamedAggregateContracts() {
   type MissingComponentController = KitComponent<{ props: FlexProps }>
   // @ts-expect-error 创建契约必须声明字段协议。
   type MissingOptionsDefinition = KitOptions<{ props: FlexProps }>
-  // @ts-expect-error 控制协议必须声明字段协议。
-  type MissingControllerDefinition = KitController<{ props: FlexProps }>
+  expectTypeOf<KitController<{ props: FlexProps }>['props']>().toEqualTypeOf<FlexController['props']>()
   // @ts-expect-error 集合契约必须声明实例成员。
   type MissingRegistryController = ControllerRegistry<{}>
   // @ts-expect-error 已改为具名配置，不保留旧位置参数。

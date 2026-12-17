@@ -10,7 +10,6 @@ import {
   componentName,
   selectPropDefinition,
   type SelectProps,
-  type SelectController,
 } from './Select.prop'
 import { For, val } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
@@ -20,7 +19,7 @@ import { createFieldId, useFieldId } from '../Field/id'
 /**
  * 有限选项的原生单选字段，持续消费值和选项来源。
  */
-export const Select = kit<SelectProps, SelectController, typeof selectPropDefinition>(
+export const Select = kit<SelectProps, typeof selectPropDefinition>(
   {
     name: componentName,
     componentDescription: '从有限选项中选择',

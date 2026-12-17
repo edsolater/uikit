@@ -49,10 +49,7 @@ export const headingPropDefinition: HeadingPropDefinition = {
 }
 
 /** 控制标题内容与原生输入；层级只在创建时选择标签。 */
-export interface HeadingController extends KitController<{
-  props: HeadingProps
-  propDefinition: HeadingPropDefinition
-}> {}
+export interface HeadingController extends KitController<{ props: HeadingProps }> {}
 
 /** 内容标题与界面标题共用输入。 */
 export type TitleProps = HeadingProps

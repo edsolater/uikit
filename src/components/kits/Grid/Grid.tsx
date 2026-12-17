@@ -12,14 +12,13 @@ import {
   componentName,
   gridPropDefinition,
   type GridProps,
-  type GridController,
 } from './Grid.prop'
 import { gridStyleConfig } from './Grid.style'
 
 /**
  * 按二维轨道排列界面项，默认单列并自动适应窄屏。
  */
-export const Grid = kit<GridProps, GridController, typeof gridPropDefinition>(
+export const Grid = kit<GridProps, typeof gridPropDefinition>(
   {
     name: componentName,
     componentDescription: '按行列排列界面项',

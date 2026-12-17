@@ -12,7 +12,6 @@ import {
   componentName,
   textPropDefinition,
   type TextProps,
-  type TextController,
 } from './Text.prop'
 import { textStyleConfig } from './Text.style'
 
@@ -20,7 +19,7 @@ import { textStyleConfig } from './Text.style'
  * 显示纯文字，缺省使用段落，inline 使用 span，strong 表达原生重要性；显式 as 优先。
  * 定位框开启只改变可见性，关闭后显示来源的最新文字。
  */
-export const Text = kit<TextProps, TextController, typeof textPropDefinition>(
+export const Text = kit<TextProps, typeof textPropDefinition>(
   {
     name: componentName,
     propDefinition: textPropDefinition,

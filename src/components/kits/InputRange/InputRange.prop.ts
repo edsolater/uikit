@@ -32,7 +32,4 @@ export const inputRangePropDefinition: InputRangePropDefinition = {
 }
 
 /** InputRange 的输入干预入口。 */
-export interface InputRangeController extends KitController<{
-  props: InputRangeProps
-  propDefinition: InputRangePropDefinition
-}> {}
+export interface InputRangeController extends KitController<{ props: InputRangeProps }> {}

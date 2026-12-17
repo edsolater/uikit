@@ -46,7 +46,4 @@ export const navigationRegionPropDefinition: NavigationRegionPropDefinition = {
 }
 
 /** 控制导航区域名称、内容与原生节点输入。 */
-export interface NavigationRegionController extends KitController<{
-  props: NavigationRegionProps
-  propDefinition: NavigationRegionPropDefinition
-}> {}
+export interface NavigationRegionController extends KitController<{ props: NavigationRegionProps }> {}

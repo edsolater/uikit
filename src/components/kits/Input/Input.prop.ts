@@ -51,5 +51,5 @@ export const inputPropDefinition: InputPropDefinition = {
 /** Input 的输入干预与业务状态入口。 */
 export interface InputController
   extends
-    KitController<{ props: InputProps; propDefinition: InputPropDefinition }>,
+    KitController<{ props: InputProps }>,
     StatusController<'invalid'> {}

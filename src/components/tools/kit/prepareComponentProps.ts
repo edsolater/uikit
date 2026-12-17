@@ -1,5 +1,5 @@
 /**
- * 为一次 Kit 调用准备渲染、Controller 和结构查看使用的 Props。
+ * 创建当前组件实例的 Kit Props。
  *
  * 统一处理补充声明、样式配置与按字段启用的输入控制。
  *
@@ -35,8 +35,10 @@ interface ComponentPropsOptions<
  * 核心读取和 Controller 查询共用字段来源，取得 Controller 本身不准备字段。
  * 结构查看可以借读 label 和 descriptionDisplay，不认领这些字段。
  * 定义了样式解释器时，样式配置留在本层解释，不再自动交给下层重复处理。
+ *
+ * @see [createKitProps 的浅加工边界](./docs/createKitProps的职责.md)
  */
-export function prepareComponentProps<
+export function createKitProps<
   Props extends ComponentIdentityMarkerDisplayProps & Pick<PivProps, 'label'>,
   Definition extends PropsDefinition<Props>,
 >(rawProps: Props, options: ComponentPropsOptions<Props, Definition>) {
@@ -56,8 +58,11 @@ export function prepareComponentProps<
 
   // 先接回处理后的 shadowProps/use，使 Controller 的修改也能参与合并。
   declarations.connectSupplementalProps(propViews.props)
+
   // 包装核心读取，在之后取字段时登记使用，供后续组件接收尚未使用的声明。
   const props = declarations.markUsedOnRead(propViews.props)
+
+  // 当前根已经取得样式配置，避免后续层重复解释。
   if (options.$styleConfig) declarations.claim('$styleConfig')
 
   // 结构查看只在需要时取显示字段，不占用核心尚未使用的字段。
@@ -70,5 +75,14 @@ export function prepareComponentProps<
     },
   }
 
-  return { props, getPropState: propViews.getPropState, markerProps }
+  return { props, getPropStateProxy: propViews.getPropState, markerProps }
+}
+
+/** @deprecated 新的实例入口使用 createKitProps。 */
+export function prepareComponentProps<
+  Props extends ComponentIdentityMarkerDisplayProps & Pick<PivProps, 'label'>,
+  Definition extends PropsDefinition<Props>,
+>(rawProps: Props, options: ComponentPropsOptions<Props, Definition>) {
+  const { props, getPropStateProxy, markerProps } = createKitProps(rawProps, options)
+  return { props, getPropState: getPropStateProxy, markerProps }
 }

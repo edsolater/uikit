@@ -5,7 +5,7 @@
  *
  * 测试模板与 Flex/Button 一样先声明公共输入及完整字段协议。
  */
-import { afterEach, expect, test, vi } from 'vitest'
+import { afterEach, expect, expectTypeOf, test, vi } from 'vitest'
 import { createContext, createState, flush, onCleanup, render, Show, useContext, val, type Source } from '@/foundation'
 import type { RefReceiver } from '@/capabilities/createRef'
 import { Piv } from '../../Piv/Piv'
@@ -675,3 +675,90 @@ test('独立配置解释不要求Token，null继续交付，undefined清空不�
   expect((host.firstElementChild as HTMLElement).style.length).toBe(0)
   expect(creations).toBe(1)
 })
+
+/** 条目回调由组件在消费时调用，Kit 无须知道业务泛型名。 */
+type ListProps<Item> = Omit<KitProps<{ controller: ListController<Item> }>, 'children'> & {
+  each: Source<Item[]>
+  children: (item: Item) => string
+}
+interface ListController<Item> extends KitController<{ props: ListProps<Item> }> {}
+
+const listFields = { each: 'source', children: 'only-through-prop' }
+function createTestList() {
+  return kit(
+    { name: 'List', controllerChildren: false, propDefinition: listFields },
+    <Item,>(props: ListProps<Item>) => <span>{props.children(val(props.each)[0])}</span>,
+  )
+}
+
+test('业务回调只收到条目，只有提供 ref 的实例登记并随卸载退出', () => {
+  const List = createTestList()
+  const host = document.body.appendChild(document.createElement('main'))
+  const rows = [{ title: '标题' }]
+  let controller!: ListController<{ title: string }>
+  dispose = render(() => (
+    <>
+      <List each={rows}>{item => {
+        expectTypeOf(item).toEqualTypeOf<{ title: string }>()
+        return item.title
+      }}</List>
+      <List shadowProps={{ each: rows }} ref={current => {
+        expectTypeOf(current).toEqualTypeOf<typeof controller>()
+        controller = current
+      }}>{item => item.title}</List>
+    </>
+  ), host)
+  expect(host.textContent).toBe('标题标题')
+  expect(getControllers(List).length).toBe(1)
+  expect(getControllers(List)[0]).toBe(controller)
+  dispose()
+  dispose = undefined
+  expect(getControllers(List).length).toBe(0)
+})
+
+test('业务表不再决定函数调用权，默认提供实例 Controller', () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  const Default = kit(
+    { name: 'Default', propDefinition: { children: 'only-through-prop' } },
+    (props: KitProps) => <Piv>{props.children}</Piv>,
+  )
+  let received: unknown
+  dispose = render(() => (
+    <Default>{current => {
+      received = current
+      return '默认内容'
+    }}</Default>
+  ), host)
+  expect(host.textContent).toBe('默认内容')
+  expect(getControllers(Default)).toHaveLength(1)
+  expect(received).toBe(getControllers(Default)[0])
+})
+
+test('无效读取模式在加载定义时指出组件、字段和模式', () => {
+  expect(() => kit(
+    { name: 'BadList', controllerChildren: false, propDefinition: { ...listFields, each: 'typo' } },
+    (props: ListProps<number>) => props.children(1),
+  )).toThrow(/BadList.*each.*typo/)
+})
+
+function verifyListContract() {
+  const List = createTestList()
+  // @ts-expect-error 业务内容工厂不能省略。
+  const missing = <List each={[1]} />
+  // @ts-expect-error 条目不接受 Controller 的访问方式。
+  const wrong = <List each={[1]}>{item => item.props('each')}</List>
+  // @ts-expect-error 缺少业务字段的读取方式。
+  kit({ name: 'Incomplete', controllerChildren: false, propDefinition: { children: 'only-through-prop' } }, (props: ListProps<number>) => null)
+  const Custom = kit(
+    { name: 'Custom', controllerChildren: false, propDefinition: { children: 'only-through-prop' } },
+    (props: KitProps) => <Piv>{props.children}</Piv>,
+  )
+  // @ts-expect-error 关闭通用回调后不能额外接收 Controller 工厂。
+  const callback = <Custom>{(controller: { props: object }) => '错误'}</Custom>
+  // @ts-expect-error 字段表不得包含业务声明以外的键。
+  kit({ name: 'Extra', propDefinition: { unknownField: 'source' } }, (props: KitProps) => null)
+  // @ts-expect-error 普通数值消费不能接收 source 模式交付的 State。
+  kit({ name: 'Count', propDefinition: { count: 'source' } }, (props: KitProps & { count: number }) => props.count.toFixed())
+  void [missing, wrong, callback]
+}
+void verifyListContract

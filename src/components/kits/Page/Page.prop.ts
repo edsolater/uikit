@@ -47,7 +47,4 @@ export const pagePropDefinition: PagePropDefinition = {
 }
 
 /** 控制页面标题、副标题、动作与正文输入。 */
-export interface PageController extends KitController<{
-  props: PageProps
-  propDefinition: PagePropDefinition
-}> {}
+export interface PageController extends KitController<{ props: PageProps }> {}

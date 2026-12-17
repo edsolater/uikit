@@ -11,14 +11,13 @@ import {
   componentName,
   descriptionPropDefinition,
   type DescriptionProps,
-  type DescriptionController,
 } from './Description.prop'
 import './Description.style'
 
 /**
  * 显示可组合的说明内容。
  */
-export const Description = kit<DescriptionProps, DescriptionController, typeof descriptionPropDefinition>(
+export const Description = kit<DescriptionProps, typeof descriptionPropDefinition>(
   { name: componentName, componentDescription: '显示补充说明', propDefinition: descriptionPropDefinition },
   (props, { name }) => (
     <Piv shadowProps={props} class={name}>

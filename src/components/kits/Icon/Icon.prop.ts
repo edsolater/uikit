@@ -21,7 +21,4 @@ export const iconPropDefinition = {
   filled: 'source',
 } as const
 
-export type IconController = KitController<{
-  props: IconProps
-  propDefinition: typeof iconPropDefinition
-}>
+export type IconController = KitController<{ props: IconProps }>

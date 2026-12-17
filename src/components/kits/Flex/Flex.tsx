@@ -12,14 +12,13 @@ import {
   componentName,
   flexPropDefinition,
   type FlexProps,
-  type FlexController,
 } from './Flex.prop'
 
 /**
  * 按一维主轴排列界面项。默认横排、可换行并在交叉轴居中。
  * 必要的纵向排列通过配置表达，子结构和节点声明交给同一布局根。
  */
-export const Flex = kit<FlexProps, FlexController, typeof flexPropDefinition>(
+export const Flex = kit<FlexProps, typeof flexPropDefinition>(
   {
     name: componentName,
     componentDescription: '组织内容方向',

@@ -6,7 +6,4 @@ export const componentName = 'Container'
 export type ContainerProps = KitProps<{ controller: ContainerController }>
 export const containerPropDefinition: KitPropDefinition<{}> = { ...kitPropDefinition }
 
-export interface ContainerController extends KitController<{
-  props: ContainerProps
-  propDefinition: typeof containerPropDefinition
-}> {}
+export interface ContainerController extends KitController<{ props: ContainerProps }> {}
