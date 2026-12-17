@@ -5,10 +5,10 @@
  *
  * 把字段编辑与上层标题、校验编排分开。
  */
+import { val } from '@/foundation'
 import { kit } from '../../tools/kit'
 import {
   componentName,
-  textAreaPropDefinition,
   type TextAreaProps,
 } from './TextArea.prop'
 import { Piv } from '../../Piv/Piv'
@@ -19,11 +19,10 @@ import { typeable } from '../../plugins/kits/typeable/typeable'
 /**
  * 带原生字段身份的多行编辑，保留受控值与表单校验。
  */
-export const TextArea = kit<TextAreaProps, typeof textAreaPropDefinition>(
+export const TextArea = kit<TextAreaProps>(
   {
     name: componentName,
     componentDescription: '编辑多行文字',
-    propDefinition: textAreaPropDefinition,
   },
   (props, { name }) => {
     const id = createFieldId(props, useFieldId())
@@ -33,14 +32,14 @@ export const TextArea = kit<TextAreaProps, typeof textAreaPropDefinition>(
         shadowProps={props}
         class={name}
         id={id}
-        use={typeable<HTMLTextAreaElement>({ onInput: text => props.onInput?.(text) })}
+        use={typeable<HTMLTextAreaElement>({ onInput: text => val(props.onInput)?.(text) })}
         htmlProps={{
           name: props.name,
           value: props.value,
           placeholder: props.placeholder,
           disabled: props.disabled,
           required: props.required,
-          rows: props.rows ?? 3,
+          rows: val(props.rows) ?? 3,
         }}
       />
     )

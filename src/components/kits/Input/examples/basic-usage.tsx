@@ -8,14 +8,13 @@ import { Content } from '../../Content/Content'
 import { Flex } from '../../Flex/Flex'
 import { Field } from '../../Field/Field'
 import { Text } from '../../Text/Text'
-import { kit, kitPropDefinition, type KitProps } from '../../../tools/kit'
+import { kit, type KitProps } from '../../../tools/kit'
 import './basic-usage.style'
 
-export const BasicUsageExample = kit<KitProps, { props: object }, typeof kitPropDefinition>(
+export const BasicUsageExample = kit<KitProps>(
   {
     name: 'InputBasicUsageExample',
     componentDescription: '比较普通与错误输入字段',
-    propDefinition: kitPropDefinition,
   },
   () => (
     <Card class="example-card">

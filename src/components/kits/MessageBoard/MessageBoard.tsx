@@ -9,7 +9,6 @@ import { Board } from '../Board/Board'
 import { kit } from '../../tools/kit'
 import {
   componentName,
-  messageBoardPropDefinition,
   type MessageBoardProps,
 } from './MessageBoard.prop'
 import { val } from '@/foundation'
@@ -19,11 +18,10 @@ import './MessageBoard.style'
 /**
  * 面向操作结果的可访问反馈，不承担普通内容卡片职责。
  */
-export const MessageBoard = kit<MessageBoardProps, typeof messageBoardPropDefinition>(
+export const MessageBoard = kit<MessageBoardProps>(
   {
     name: componentName,
     componentDescription: '呈现操作结果反馈',
-    propDefinition: messageBoardPropDefinition,
   },
   (props, { name }) => (
     <Board

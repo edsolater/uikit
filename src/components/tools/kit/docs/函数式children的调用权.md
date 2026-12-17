@@ -10,14 +10,14 @@
 
 ## 构造时只表达一次选择
 
-传入自有字段表时，使用 **`controllerChildren: false`** 交给组件调用。省略时启用通用 Controller 回调。即使自有表把 children 声明为 `only-through-prop`，也需要明确关闭通用回调。
+使用 **`controllerChildren: false`** 交给组件调用。省略时启用通用 Controller 回调。`readonlyProps` 单独说明哪些字段禁止指令写入。
 
 ```tsx
 export const Loop = kit(
   {
     name: 'Loop',
     controllerChildren: false,
-    propDefinition: loopOwnPropDefinition,
+    readonlyProps: ['children'],
   },
   <Item,>(props: LoopProps<Item>) => {
     // Loop 在渲染每个条目时才调用内容工厂。
@@ -34,4 +34,4 @@ export const Loop = kit(
 
 一个只用第一个参数的 Loop 回调与 Field 回调长得一样。运行时无法从形参个数区分两者，TypeScript 的参数类型也不会随函数进入浏览器。显式选项补的是这个运行时事实。 若业务工厂漏掉关闭选项，类型可能仍接受该调用。应像 [Loop 的浏览器测试](../../../kits/Loop/Loop.browser.test.tsx) 那样核对实际参数和登记数量。
 
-兼容期内，[kit()](../kit.ts) 对含 ref 的完整表保留缺省判断。旧定义省略选项且声明 `children: 'only-through-prop'` 时，继续跳过通用回调。新写业务工厂参见 [Loop](../../../kits/Loop/Loop.tsx) 和 [Tabs](../../../kits/Tabs/Tabs.tsx)，均使用自有表。关闭通用回调不改变写入权限，也不要求取消[字段表](业务字段的读取模式.md)。
+业务工厂参见 [Loop](../../../kits/Loop/Loop.tsx) 和 [Tabs](../../../kits/Tabs/Tabs.tsx)。关闭通用回调不改变写入权限。[写入限制](业务字段的读取模式.md)由组件单独声明。

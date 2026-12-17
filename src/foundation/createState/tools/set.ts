@@ -21,13 +21,13 @@ export function set<S, R extends Source<Val<NoInfer<S>>>>(
 ): Updated<S, R, Promise<Awaited<R>>>
 /** 直接替换普通来源，或向原 State 写入；无需先读取旧值。 */
 export function set<S, R extends Source<Val<NoInfer<S>>>>(
-  source: S, next: R extends (...args: never[]) => unknown ? never : R,
+  source: S, next: R extends StateCore ? R : R extends (...args: never[]) => unknown ? never : R,
 ): Updated<S, R>
 export function set(source: unknown, next: unknown): unknown {
   if (isState(source)) {
     source.set(next)
     return source
   }
-  if (!isFunction(next)) return next
+  if (isState(next) || !isFunction(next)) return next
   return isPromiseLike(source) ? Promise.resolve(source).then(next) : next(source)
 }

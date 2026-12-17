@@ -14,7 +14,6 @@ import { typeable } from '../../plugins/kits/typeable/typeable'
 import { createFieldId, useFieldId } from '../Field/id'
 import {
   componentName,
-  numberInputPropDefinition,
   type NumberInputProps,
 } from './NumberInput.prop'
 import {
@@ -60,11 +59,11 @@ const srcResolveNumberEditor = src((value: string, draft: NumberDraft | undefine
 /**
  * 编辑数字串，可在同一控件中查看范围和拖动调值。
  */
-export const NumberInput = kit<NumberInputProps, typeof numberInputPropDefinition>(
+export const NumberInput = kit<NumberInputProps>(
   {
     name: componentName,
     componentDescription: '编辑与调整数字',
-    propDefinition: numberInputPropDefinition,
+    readonlyProps: ['inputRef', 'onInput', 'onCommit'],
   },
   (props, { name }) => {
     /** Field 与实际获得焦点的原生输入使用同一身份。 */
@@ -176,7 +175,7 @@ export const NumberInput = kit<NumberInputProps, typeof numberInputPropDefinitio
         rememberDraft(text, text)
       }
       if (!alreadyPublished && (text !== original || text !== val(props.value))) props.onInput(text, true)
-      props.onCommit?.(text)
+      val(props.onCommit)?.(text)
     }
 
     /**
@@ -363,7 +362,7 @@ export const NumberInput = kit<NumberInputProps, typeof numberInputPropDefinitio
             'disabled': props.disabled,
           }}
           // 空回调留在列表内，避免显式 undefined 截断输入插件的 domRef。
-          domRef={[props.inputRef]}
+          domRef={[val(props.inputRef)]}
         />
       </Piv>
     )

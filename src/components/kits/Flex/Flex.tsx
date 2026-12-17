@@ -10,7 +10,6 @@ import { Container } from '../Container/Container'
 import { flexStyleConfig } from './Flex.style'
 import {
   componentName,
-  flexPropDefinition,
   type FlexProps,
 } from './Flex.prop'
 
@@ -18,11 +17,10 @@ import {
  * 按一维主轴排列界面项。默认横排、可换行并在交叉轴居中。
  * 必要的纵向排列通过配置表达，子结构和节点声明交给同一布局根。
  */
-export const Flex = kit<FlexProps, typeof flexPropDefinition>(
+export const Flex = kit<FlexProps>(
   {
     name: componentName,
     componentDescription: '组织内容方向',
-    propDefinition: flexPropDefinition,
     $styleConfig: flexStyleConfig,
   },
   (props, { name }) => (

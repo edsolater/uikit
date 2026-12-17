@@ -16,6 +16,3 @@ export const pivPropsDefinition = {
   shadowProps: 'tracked-value',
   use: 'tracked-value',
 } satisfies PropsDefinition<PivProps>
-
-/** Piv 领域声明事实的完整类型。 */
-export type PivPropDefinition = typeof pivPropsDefinition

@@ -14,25 +14,22 @@ import {
 import { pivPropAccumulation } from '../../Piv/plugin/mergePivProps'
 import {
   createPropsController,
-  type PropsDefinition,
   type PropsControllerOptions,
 } from '../propDefinition'
+import { commonFields } from './commonFields'
 import { parseStyleConfigProps } from '../parseStyleConfigProps'
 import { createPropsDeclaration } from '../propsDeclaration/shadowProps'
 
 /** 组件定义中的输入规则。 */
-interface ComponentPropsOptions<
-  Props extends object,
-  Definition extends PropsDefinition<Props>,
-> {
-  propDefinition: Definition
+interface ComponentPropsOptions {
+  readonlyProps?: readonly PropertyKey[]
   variantGroups?: readonly Pick<VariantPropsGroup, 'groupName' | 'candidates'>[]
   $styleConfig?: object
 }
 
 /**
  * 按组件定义处理本次原始 Props，保留补充来源与属性的持续更新。
- * 核心读取和 Controller 查询共用字段来源，取得 Controller 本身不准备字段。
+ * Controller 只控制本层输入。核心消费时才组合补充声明，取得 Controller 本身不准备字段。
  * 结构查看可以借读 label 和 descriptionDisplay，不认领这些字段。
  * 定义了样式解释器时，样式配置留在本层解释，不再自动交给下层重复处理。
  *
@@ -40,8 +37,7 @@ interface ComponentPropsOptions<
  */
 export function createKitProps<
   Props extends ComponentIdentityMarkerDisplayProps & Pick<PivProps, 'label'>,
-  Definition extends PropsDefinition<Props>,
->(rawProps: Props, options: ComponentPropsOptions<Props, Definition>) {
+>(rawProps: Props, options: ComponentPropsOptions) {
   // 合并补充声明，再将样式快捷字段归入配置。
   const declarations = createPropsDeclaration(rawProps, {
     accumulate: pivPropAccumulation,
@@ -49,12 +45,18 @@ export function createKitProps<
   const normalizedProps = parseStyleConfigProps(declarations.resolvedProps)
 
   // 缺省 Variant 分组与核心字段视图从创建时就共享来源。
-  const propViews = createPropsController(normalizedProps, options.propDefinition, {
-    declaration: declarations,
+  const propViews = createPropsController(normalizedProps, commonFields, {
+    // 直接输入也要归一化样式快捷字段，但不能把补充层的值当作写入目标。
+    declaration: {
+      directProps: parseStyleConfigProps(rawProps),
+      accumulates: declarations.accumulates,
+      createAccumulatedSource: declarations.createAccumulatedSource,
+    },
+    readonlyProps: options.readonlyProps,
     ...(options.variantGroups
       ? createVariantInputRules(options.variantGroups, normalizedProps)
       : {}),
-  } as PropsControllerOptions<Props, Definition>)
+  } as PropsControllerOptions<Props, typeof commonFields>)
 
   // 先接回处理后的 shadowProps/use，使 Controller 的修改也能参与合并。
   declarations.connectSupplementalProps(propViews.props)
@@ -75,14 +77,5 @@ export function createKitProps<
     },
   }
 
-  return { props, getPropStateProxy: propViews.getPropState, markerProps }
-}
-
-/** @deprecated 新的实例入口使用 createKitProps。 */
-export function prepareComponentProps<
-  Props extends ComponentIdentityMarkerDisplayProps & Pick<PivProps, 'label'>,
-  Definition extends PropsDefinition<Props>,
->(rawProps: Props, options: ComponentPropsOptions<Props, Definition>) {
-  const { props, getPropStateProxy, markerProps } = createKitProps(rawProps, options)
-  return { props, getPropState: getPropStateProxy, markerProps }
+  return { props, getPropStateProxy: propViews.getPropStateProxy, markerProps }
 }

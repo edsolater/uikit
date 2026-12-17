@@ -1,6 +1,6 @@
 /** 状态灯的值、颜色映射与实例控制契约。 */
 import type { Source } from '@/foundation'
-import { kitPropDefinition, type KitController, type KitProps } from '../../tools/kit'
+import { type KitController, type KitProps } from '../../tools/kit'
 
 export const componentName = 'StatusLight'
 
@@ -14,12 +14,5 @@ export type StatusLightProps = Omit<
   status: Source<string | boolean>
   statusColor?: Source<Readonly<Record<string, StatusLightAppearance>> | undefined>
 }
-
-const { as: _as, children: _children, ...nodePropDefinition } = kitPropDefinition
-export const statusLightPropDefinition = {
-  ...nodePropDefinition,
-  status: 'source',
-  statusColor: 'source',
-} as const
 
 export type StatusLightController = KitController<{ props: StatusLightProps }>

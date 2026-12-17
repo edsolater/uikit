@@ -2,11 +2,11 @@
 import { val } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import { kit } from '../../tools/kit'
-import { iconPropDefinition, type IconProps } from './Icon.prop'
+import { type IconProps } from './Icon.prop'
 import './Icon.style'
 
-export const Icon = kit<IconProps, typeof iconPropDefinition>(
-  { name: 'Icon', componentDescription: '显示辅助图形', propDefinition: iconPropDefinition },
+export const Icon = kit<IconProps>(
+  { name: 'Icon', componentDescription: '显示辅助图形' },
   (props, { name }) => (
     <Piv as="span" class={name}>
       <svg viewBox={val(props.shape.viewBox)} fill="currentColor" aria-hidden="true">

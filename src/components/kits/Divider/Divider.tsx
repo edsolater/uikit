@@ -9,7 +9,6 @@ import { Piv } from '../../Piv/Piv'
 import { kit } from '../../tools/kit'
 import {
   componentName,
-  dividerPropDefinition,
   type DividerProps,
 } from './Divider.prop'
 import './Divider.style'
@@ -17,11 +16,10 @@ import './Divider.style'
 /**
  * 在调用位置表达信息内容的分割。
  */
-export const Divider = kit<DividerProps, typeof dividerPropDefinition>(
+export const Divider = kit<DividerProps>(
   {
     name: componentName,
     componentDescription: '分割信息内容',
-    propDefinition: dividerPropDefinition,
   },
   (props, { name }) => <Piv as="hr" shadowProps={props} class={name} />,
 )

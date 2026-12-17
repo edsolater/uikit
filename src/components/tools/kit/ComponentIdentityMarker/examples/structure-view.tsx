@@ -13,7 +13,6 @@ import {
   ComponentIdentityMarkerStructureViewTrigger,
   Text,
   kit,
-  kitPropDefinition,
   type KitProps,
 } from '../../../..'
 import { createState } from '@/foundation'
@@ -21,11 +20,10 @@ import { createState } from '@/foundation'
 /**
  * 显示可操作的计数卡片；查看模式关闭后继续保留当前计数。
  */
-export const StructureViewExample = kit<KitProps, { props: object }, typeof kitPropDefinition>(
+export const StructureViewExample = kit<KitProps>(
   {
     name: 'StructureViewExample',
     componentDescription: '查看可操作卡片的组件结构',
-    propDefinition: kitPropDefinition,
   },
   () => {
     const count = createState(0)

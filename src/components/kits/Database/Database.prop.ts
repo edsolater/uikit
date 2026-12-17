@@ -1,12 +1,9 @@
 /** Database 组织原始记录、展示列与视图，保留字段和合成列的类型关系。 */
 import {
-  kitPropDefinition,
   type KitProps,
   type KitController,
-  type KitKeyedProps,
 } from '../../tools/kit'
 import type { Source } from '@/foundation'
-import type { PropDefinition } from '../../tools/propDefinition'
 import type { JSXable } from '../../tools/toJSX'
 import type { TableColumnKey, TableSettings } from '../Table/Table.prop'
 import type { ContentTag } from '../Content/Content.prop'
@@ -46,9 +43,9 @@ export type DatabaseProps<
   title?: Source<JSXable>
   description?: Source<JSXable>
   views?: Source<DatabaseView[] | undefined>
-  defaultView?: DatabaseView
+  defaultView?: Source<DatabaseView | undefined>
   /** 表格视图配置由 Table 定义并解释。 */
-  tableSettings?: TableSettings
+  tableSettings?: Source<TableSettings | undefined>
 
   /** 自定义展示列优先于从记录字段生成的列。 */
   columns?: Source<DatabaseColumn<Row>[] | undefined>
@@ -59,28 +56,28 @@ export type DatabaseProps<
   keys?: Source<DatabaseColumnKey[] | undefined>
 
   /** 各列的原生单元格提示，读取原始行和零基行号。 */
-  cellTitle?: Partial<
+  cellTitle?: Source<Partial<
     Record<DatabaseColumnKey, (row: Row, index: number) => string | undefined>
-  >
+  > | undefined>
   /** 各列的 0～1 着色强度；null 使用最低强度，不承担业务比例计算。 */
-  cellIntensity?: Partial<
+  cellIntensity?: Source<Partial<
     Record<DatabaseColumnKey, (row: Row, index: number) => number | null>
-  >
+  > | undefined>
 
   /** 可选择的列；未提供时保持普通单元格。 */
   selectableColumns?: Source<ColumnKey[] | undefined>
   /** 调用方持有的当前选择。 */
   cellSelection?: Source<DatabaseCellSelection<ColumnKey> | undefined>
   /** 用户选择单元格时返回原始行及其身份。 */
-  onCellSelect?: (cell: DatabaseCellSelection<ColumnKey> & { row: Row }) => void
+  onCellSelect?: Source<((cell: DatabaseCellSelection<ColumnKey> & { row: Row }) => void) | undefined>
   /** 可选单元格的无障碍名称。 */
-  cellAriaLabel?: Partial<Record<DatabaseColumnKey, (row: Row, index: number) => string | undefined>>
+  cellAriaLabel?: Source<Partial<Record<DatabaseColumnKey, (row: Row, index: number) => string | undefined>> | undefined>
 
   /** 记录本身的稳定身份，与使用哪种视图无关。 */
-  rowKey?: (row: Row) => string
+  rowKey?: Source<((row: Row) => string) | undefined>
 
   /** 为字段列和合成列提供显示内容。 */
-  renderParts?: {
+  renderParts?: Source<{
     /** 将当前单元格值和它所属的对象 key 渲染为单元格内容。 */
     tableCell?: {
       [Key in ColumnKey]?: (
@@ -95,39 +92,11 @@ export type DatabaseProps<
     tableHead?: {
       [Key in ColumnKey]?: (columnKey: Key) => JSXable
     }
-  }
+  } | undefined>
 }
-
-/** 组件输入的读取方式，公共输入由 Kit 提供。 */
-export const databaseOwnPropDefinition = {
-  title: 'source',
-  description: 'source',
-  views: 'source',
-  defaultView: 'untracked-value',
-  columns: 'source',
-  data: 'source',
-  keys: 'source',
-  renderParts: 'tracked-value',
-  cellTitle: 'tracked-value',
-  cellIntensity: 'tracked-value',
-  selectableColumns: 'source',
-  cellSelection: 'source',
-  onCellSelect: 'only-through-prop',
-  cellAriaLabel: 'tracked-value',
-  rowKey: 'only-through-prop',
-  tableSettings: 'tracked-value',
-} satisfies Record<string, PropDefinition>
-
-/** @deprecated 新定义由 Kit 合入公共字段。 */
-export const propDefinition = { ...kitPropDefinition, ...databaseOwnPropDefinition }
 
 /** 指定行、列关系的实例输入控制。 */
 export interface DatabaseController<
   Row = object,
   ColumnKey extends DatabaseColumnKey = keyof Row & DatabaseColumnKey,
 > extends KitController<{ props: DatabaseProps<Row, ColumnKey> }> {}
-
-/** @deprecated 业务泛型已由组件的渲染函数直接提供。 */
-export interface DatabaseInput extends KitKeyedProps {
-  props: DatabaseProps<this['item'], this['key']>
-}

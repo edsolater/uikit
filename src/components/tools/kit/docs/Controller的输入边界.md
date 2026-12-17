@@ -4,7 +4,7 @@
 
 消费者 Props 是 Piv 等下游在消费这些输入时使用的属性。展开 `shadowProps`、应用 Plugin、合并或转换属性都属于消费端。Controller 无需知道某个字段在下游是否累加，也无需从消费结果反推应该修改哪个来源。
 
-## 以 class 为例（设计已确认，写入转接尚未实现）
+## 以 class 为例
 
 假设调用方给同一个组件传入 `class={className}` 和 `shadowProps={{ class: 'rounded' }}`，其中 `className` 是值为 `'active'` 的可写 State。
 
@@ -17,4 +17,4 @@
 
 ## 当前实现与设计边界
 
-当前 [createKitProps](../prepareComponentProps.ts) 将解析后的 Props 交给输入控制，[getLocalState](../../propDefinition.ts#L189) 再根据字段是否累加选择直接输入或解析后的来源。这里仍有对消费规则的依赖。按上述设计，定位 Controller 的读写对象只需要本组件的输入契约和对应来源。转换后的结果不在这个接口的范围内。
+[createKitProps](../createKitProps.ts) 分别交付本层输入与解析后的消费视图。[字段控制](../../propDefinition.ts) 在本层选择写入目标，消费视图另行组合各层贡献。

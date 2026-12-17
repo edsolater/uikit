@@ -1,21 +1,16 @@
 export {
   kit,
-  kitPropDefinition,
-  type KitPropDefinition,
   type KitComponentContext,
   type KitProps,
   type KitPropsConfig,
   type KitControllerProps,
   type KitStyleConfigProps,
   type KitController,
-  type KitControllerConfig,
   type KitOptions,
   type KitOptionsConfig,
   type KitComponent,
   type KitComponentConfig,
   type KitInputProps,
-  type KitGenericProps,
-  type KitKeyedProps,
 } from './kit'
 export {
   KitContext,
@@ -33,9 +28,7 @@ export {
   type KitRegistryOf,
 } from './controllerRegistry'
 export {
-  ComponentIdentityMarker,
   componentBoundaries,
-  type ComponentIdentityMarkerProps,
   type ComponentIdentityMarkerDisplayProps,
 } from './ComponentIdentityMarker/ComponentIdentityMarker'
 export { componentIdentityMarkerStructureViewTriggerOffset } from './ComponentIdentityMarker/ComponentIdentityMarkerStructureViewTrigger.style'
@@ -44,4 +37,3 @@ export {
   componentIdentityMarkerStructureViewMaskBlur,
   componentIdentityMarkerStructureViewLabelColor,
 } from './ComponentIdentityMarker/StructureViewOverlay.style'
-export { componentIdentityMarkerDisplayPropsDefinition } from './ComponentIdentityMarker/ComponentIdentityMarker.prop'

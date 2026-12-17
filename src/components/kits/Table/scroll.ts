@@ -94,7 +94,7 @@ export function createScrollEvents(
   memory: Measurements['memory'], requestRead: () => void,
 ) {
   const scroll: EventCallback<'scroll'> = ({ event, element }) => {
-    if (event.target !== element || !props.virtual || windowWork.moving) return
+    if (event.target !== element || !val(props.virtual) || windowWork.moving) return
     if (element.scrollTop === viewport.top && element.scrollLeft === viewport.left) return
     viewport.timestamp = performance.now()
     windowWork.pause()

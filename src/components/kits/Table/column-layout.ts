@@ -99,7 +99,7 @@ export function createGridStyle(
     const override = val($styleConfig?.$tableColumns)
     if (override !== undefined) return override
     const columns = val(orderedColumns)
-    if (!props.virtual) return columns.map(columnTrack).join(' ')
+    if (!val(props.virtual)) return columns.map(columnTrack).join(' ')
     const widths = val(geometry).widths
     return columns.map((column, index) => column.width === undefined ? widths[index] + 'px' : columnTrack(column)).join(' ')
   })
@@ -108,8 +108,8 @@ export function createGridStyle(
       return {
         $columns: gridColumns,
         $rows: val($styleConfig?.$tableRows) ??
-          (props.renderHeader ? 'auto ' : '') +
-          (props.virtual
+          (val(props.renderHeader) ? 'auto ' : '') +
+          (val(props.virtual)
             ? val(geometry).heights.map($rowHeight => `${$rowHeight}px`).join(' ')
             : 'repeat(' + val(rowKeys.length) + ',auto)'),
       }

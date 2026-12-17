@@ -11,7 +11,6 @@
 import { kit } from '../../tools/kit'
 import {
   componentName,
-  inputPropDefinition,
   type InputProps,
 } from './Input.prop'
 import { Piv } from '../../Piv/Piv'
@@ -36,11 +35,10 @@ const parseInputStatusProps = createStatusPropsParser({
 /**
  * 编辑单行内容并呈现字段有效性，保持输入值与状态来源持续更新。
  */
-export const Input = kit<InputProps, typeof inputPropDefinition>(
+export const Input = kit<InputProps>(
   {
     name: componentName,
     componentDescription: '编辑单行内容',
-    propDefinition: inputPropDefinition,
   },
   (props, { name, exposeController }) => {
     // 取得表单关联标识，并把校验结果接为 invalid 来源。

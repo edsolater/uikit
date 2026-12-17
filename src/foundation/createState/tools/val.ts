@@ -8,8 +8,9 @@
 import {
   isExist,
   isObjectLike,
-  result,
-  type ResultValue,
+  callableObjectSymbol,
+  hasProperty,
+  isFunction,
   type Primitive,
 } from '@edsolater/fnkit'
 import { isPromiseLike, readPromise } from '../promise-like'
@@ -24,6 +25,32 @@ export type Val<S> =
     : S extends PromiseLike<infer InnerS>
       ? Val<Awaited<InnerS>>
       : S
+
+/** 默认值递归取得结果，遇到 State 或异步对象后交由 val 读取。 */
+type DefaultResult<T> = 0 extends 1 & T ? T
+  : T extends StateCore | { [callableObjectSymbol]: true } & Promise<unknown> ? T
+  : T extends { result: infer R } ? DefaultResult<R>
+  : T extends { [callableObjectSymbol]: true } ? T
+  : T extends (...args: never[]) => infer R ? DefaultResult<R> : T
+
+/**
+ * 继续求出默认工厂和 result 容器的结果。遇到 State 时只取完成值，保留业务函数。
+ */
+function readDefault(value: unknown) {
+  /** 容器方法需要以所属对象作为接收者。 */
+  let receiver: unknown
+
+  while (!isState(value)) {
+    if (hasProperty(value, 'result')) {
+      receiver = value
+      value = value.result
+    } else if (isFunction(value)) {
+      value = Reflect.apply(value, receiver, [])
+      receiver = undefined
+    } else break
+  }
+  return val(value)
+}
 
 /**
  * 读取来源的当前完成值，并参与响应式追踪。
@@ -67,7 +94,7 @@ export function val<S>(input: S): Val<S>
 export function val<S, const DefaultValue>(
   input: S,
   defaultValue: DefaultValue,
-): Exclude<Val<S>, null | undefined> | Val<ResultValue<DefaultValue>>
+): Exclude<Val<S>, null | undefined> | Val<DefaultResult<DefaultValue>>
 
 /**
  * 读取完成值，为 null／undefined 补默认值。
@@ -87,6 +114,6 @@ export function val(input: any, defaultValue?: any) {
   const shouldUseDefaultValue = !isExist(input) && arguments.length > 1
 
   return shouldUseDefaultValue
-    ? val(result(defaultValue))
+    ? readDefault(defaultValue)
     : input
 }

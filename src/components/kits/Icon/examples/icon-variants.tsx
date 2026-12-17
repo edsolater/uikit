@@ -1,11 +1,10 @@
 /** 在文字旁比较三种图形，并展示设置图标的两种画法。 */
-import { Flex, Icon, Text, Heading, kit, kitPropDefinition, type KitProps, navigationLink, settings, soundWave } from '@/components'
+import { Flex, Icon, Text, Heading, kit, type KitProps, navigationLink, settings, soundWave } from '@/components'
 
-export const IconVariantsExample = kit<KitProps, { props: object }, typeof kitPropDefinition>(
+export const IconVariantsExample = kit<KitProps>(
   {
     name: 'IconVariantsExample',
     componentDescription: '比较图标形状及填充',
-    propDefinition: kitPropDefinition,
   },
   () => (
     <Flex $col>

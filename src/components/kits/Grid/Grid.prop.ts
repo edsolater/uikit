@@ -6,9 +6,7 @@
  * 子内容的外观和业务状态仍归各自组件。
  */
 import {
-  kitPropDefinition,
   type KitProps,
-  type KitPropDefinition,
   type KitController,
 } from '../../tools/kit'
 import type { GridStyleConfig } from './Grid.style'
@@ -22,14 +20,6 @@ export type GridProps = KitProps<{
   controller: GridController
 }> & {
   // 自有输入。
-}
-
-/** 区域名称保持来源，由真实根元素消费。 */
-export type GridPropDefinition = KitPropDefinition<{}>
-
-/** 公开字段与公共节点协议的完整定义。 */
-export const gridPropDefinition: GridPropDefinition = {
-  ...kitPropDefinition,
 }
 
 /** 网格实例的输入控制，样式差异通过 props.$styleConfig 干预。 */

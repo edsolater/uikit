@@ -12,7 +12,6 @@ import type { PivSupportedElementTag } from '../../Piv/domMap'
 import { createVariantPropsParser } from '../utils/parseVariantProps'
 import {
   componentName,
-  boardOwnPropDefinition,
   boardVariantGroups,
   type BoardProps,
 } from './Board.prop'
@@ -30,7 +29,6 @@ export const Board = kit(
   {
     name: componentName,
     componentDescription: '承载上层信息主体',
-    propDefinition: boardOwnPropDefinition,
     variantGroups: boardVariantGroups,
   },
   <Tag extends PivSupportedElementTag = 'div'>(props: BoardProps<Tag>, { name }: KitComponentContext) => renderBoard(props, name),

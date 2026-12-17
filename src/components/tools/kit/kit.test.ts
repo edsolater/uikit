@@ -1,7 +1,7 @@
 /**
  * Kit 公共与自有协议验证。
  *
- * 验证完整字段事实、覆盖模式和声明优先的业务能力约束。
+ * 验证核心的字段视图、实例交付与声明的业务能力。
  *
  * 不依赖组件实现反推公开输入或控制器。
  */
@@ -10,8 +10,6 @@ import { createState, val, type State, type Val } from '@/foundation'
 import {
   getControllers,
   kit,
-  kitPropDefinition,
-  type KitPropDefinition,
   type KitProps,
   type KitController,
   type KitComponent,
@@ -23,62 +21,51 @@ import {
 import {
   type FlexProps,
   type FlexController,
-  type FlexPropDefinition,
-  flexPropDefinition,
 } from '../../kits/Flex/Flex.prop'
 import { Flex } from '../../kits/Flex/Flex'
 import { Database } from '../../kits/Database/Database'
 import { Grid } from '../../kits/Grid/Grid'
 import { Loop } from '../../kits/Loop/Loop'
+import { Tabs } from '../../kits/Tabs/Tabs'
 import { Board } from '../../kits/Board/Board'
 import { createInactivePlugin } from '../../plugins/tools/createInactivePlugin'
 import { Button } from '../../kits/Button/Button'
 import type { ButtonProps, ButtonController } from '../../kits/Button/Button.prop'
-import { buttonPropDefinition } from '../../kits/Button/Button.prop'
 import { flexStyleConfig, type FlexStyleConfig } from '../../kits/Flex/Flex.style'
 import * as buttonStyle from '../../kits/Button/Button.style'
 import {
-  helpPropDefinition,
   type HelpProps,
   type HelpController,
 } from '../../kits/Help/Help.prop'
 import {
-  numericPropDefinition,
   type NumericProps,
   type NumericController,
 } from '../../kits/Numeric/Numeric.prop'
 import {
-  percentPropDefinition,
   type PercentProps,
   type PercentController,
 } from '../../kits/Percent/Percent.prop'
 import {
-  selectPropDefinition,
   type SelectProps,
   type SelectController,
 } from '../../kits/Select/Select.prop'
 import {
-  selectInputPropDefinition,
   type SelectInputProps,
   type SelectInputController,
 } from '../../kits/SelectInput/SelectInput.prop'
 import {
-  propDefinition as databasePropDefinition,
   type DatabaseProps,
   type DatabaseController,
 } from '../../kits/Database/Database.prop'
 import {
-  inputPropDefinition,
   type InputProps,
   type InputController,
 } from '../../kits/Input/Input.prop'
 import {
-  inputRangePropDefinition,
   type InputRangeProps,
   type InputRangeController,
 } from '../../kits/InputRange/InputRange.prop'
 import {
-  textAreaPropDefinition,
   type TextAreaProps,
   type TextAreaController,
 } from '../../kits/TextArea/TextArea.prop'
@@ -121,12 +108,10 @@ function verifyNamedAggregateContracts() {
   type NamedController = KitProps<{ controller?: FlexController }>
   expectTypeOf<NamedController['ref']>().toEqualTypeOf<FlexProps['ref']>()
   interface NamedOptions extends KitOptionsConfig<FlexProps> {
-    propDefinition: FlexPropDefinition
     $styleTokens?: typeof buttonTokens
   }
   const options: KitOptions<NamedOptions> = {
     name: 'Flex',
-    propDefinition: flexPropDefinition,
     $styleTokens: buttonTokens,
   }
   expectTypeOf<
@@ -153,8 +138,6 @@ function verifyNamedAggregateContracts() {
   type PrimitiveRegistry = ControllerRegistry<{ controller: number }>
   // @ts-expect-error 组件契约必须声明控制器角色。
   type MissingComponentController = KitComponent<{ props: FlexProps }>
-  // @ts-expect-error 创建契约必须声明字段协议。
-  type MissingOptionsDefinition = KitOptions<{ props: FlexProps }>
   expectTypeOf<KitController<{ props: FlexProps }>['props']>().toEqualTypeOf<FlexController['props']>()
   // @ts-expect-error 集合契约必须声明实例成员。
   type MissingRegistryController = ControllerRegistry<{}>
@@ -308,35 +291,9 @@ test('各组件保留统一children输入与控制字段，不按当前业务呈
   expectTypeOf<Extract<Parameters<InputRangeController['props']>[0], 'children'>>().toEqualTypeOf<'children'>()
   expectTypeOf<TextAreaProps>().toHaveProperty('children')
   expectTypeOf<Extract<Parameters<TextAreaController['props']>[0], 'children'>>().toEqualTypeOf<'children'>()
-  for (const definition of [
-    helpPropDefinition,
-    numericPropDefinition,
-    percentPropDefinition,
-    selectPropDefinition,
-    selectInputPropDefinition,
-    databasePropDefinition,
-    inputPropDefinition,
-    inputRangePropDefinition,
-    textAreaPropDefinition,
-  ]) {
-    expect(Object.hasOwn(definition, 'children')).toBe(true)
-  }
 })
 
-test('完整公共定义复用各拥有者事实，Flex空自有槽不改变读取模式', () => {
-  expect(flexPropDefinition).toEqual(kitPropDefinition)
-  expect(kitPropDefinition.children).toBe('tracked-value')
-  expect(kitPropDefinition.as).toBe('untracked-value')
-  expect(kitPropDefinition.ref).toBe('only-through-prop')
-  expect(kitPropDefinition.label).toBe('source')
-  expect(Object.hasOwn(kitPropDefinition, 'description')).toBe(false)
-  expect(kitPropDefinition.$styleConfig).toBe('source')
-})
-
-test('Button只补业务模式，候选声明和值域共享同一份事实', () => {
-  expect(buttonPropDefinition.as).toBe(kitPropDefinition.as)
-  expect(buttonPropDefinition.onClick).toBe('tracked-value')
-  expect(buttonPropDefinition.appearance).toBe('source')
+test('Button 实例集合与样式 Token 共用组件定义', () => {
   expect(Object.hasOwn(Button, 'controllers')).toBe(false)
   expect(getControllers(Button)).toBe(getControllers(Button))
   expect(getControllers(Button).style).toEqual(buttonTokens)
@@ -347,28 +304,20 @@ test('Button只补业务模式，候选声明和值域共享同一份事实', ()
 })
 
 /**
- * 自有模式真正替换公共模式，系统引用仍不能进入可写状态。
+ * 实例字段、系统引用与业务方法沿用组件声明。
  */
 function verifyDefinitionContract(flow: FlexController) {
-  type Override = KitPropDefinition<{ children: 'only-through-prop' }>
   type Props = KitProps<{ $styleConfig: {}; controller: Controller }> & {}
   interface Controller extends KitController<{
     props: Props
-    propDefinition: Override
   }> {}
-  expectTypeOf<Override['children']>().toEqualTypeOf<'only-through-prop'>()
   expectTypeOf<
     Extract<Parameters<Controller['props']>[0], 'children' | 'ref'>
   >().toEqualTypeOf<'children' | 'ref'>()
-  expectTypeOf<FlexPropDefinition['as']>().toEqualTypeOf<'untracked-value'>()
   expectTypeOf(flow.props('as')).toEqualTypeOf<State<'div' | undefined>>()
   expectTypeOf<
     keyof KitControllerProps<FlexController>
   >().toEqualTypeOf<'ref'>()
-  // @ts-expect-error 系统 ref 不能覆盖为可写模式。
-  type WritableRef = KitPropDefinition<{ ref: 'tracked-value' }>
-  // @ts-expect-error 必须提供完整公共字段事实。
-  const incomplete: FlexPropDefinition = { ref: 'only-through-prop' }
   const button: ButtonProps = {
     as: 'button',
     domRef: (_element: HTMLButtonElement) => {},
@@ -379,10 +328,9 @@ function verifyDefinitionContract(flow: FlexController) {
     props: ButtonProps
     controller: ButtonController
     $styleTokens: typeof buttonTokens
-  }> = kit(
+  }> = kit<ButtonProps, typeof buttonTokens>(
     {
       name: 'MissingActions',
-      propDefinition: buttonPropDefinition,
       $styleConfig: buttonStyleConfig,
       $styleTokens: buttonTokens,
     },
@@ -396,7 +344,6 @@ function verifyDefinitionContract(flow: FlexController) {
     // @ts-expect-error 公开方向来自显式配置契约。
     $styleConfig: { $direction: 'diagonal' },
   }
-  void incomplete
   void button
   void wrongButton
   void RenderMissingActions
@@ -405,16 +352,15 @@ function verifyDefinitionContract(flow: FlexController) {
 void verifyDefinitionContract
 
 /**
- * 已声明的公开组件契约为两个未注解的渲染参数提供类型，完整模式必须兑现控制字段。
+ * 已声明的公开组件契约为两个未注解的渲染参数提供类型。
  */
 function verifyContextualRender() {
   const RenderDeclared: KitComponent<{
     props: FlexProps
     controller: FlexController
-  }> = kit(
+  }> = kit<FlexProps>(
     {
       name: 'Declared',
-      propDefinition: flexPropDefinition,
       $styleConfig: flexStyleConfig,
     },
     (props, { name }) => {
@@ -428,89 +374,17 @@ function verifyContextualRender() {
       return null
     },
   )
-  const forwardedChildren = {
-    ...flexPropDefinition,
-    children: 'only-through-prop',
-  } as const
-  const RenderForwardedChildren: KitComponent<{
-    props: FlexProps
-    controller: FlexController
-  }> = kit(
-    {
-      name: 'ForwardedChildren',
-      propDefinition: forwardedChildren,
-      $styleConfig: flexStyleConfig,
-    },
-    () => null,
-  )
-  interface ExtraController {
-    props: (key: 'missing') => State<number>
-  }
-  const RenderExtra: KitComponent<{
-    props: FlexProps
-    controller: ExtraController
-  }> = kit(
-    // @ts-expect-error 字段协议不能生成声明中虚构的状态。
-    {
-      name: 'Extra',
-      propDefinition: flexPropDefinition,
-      $styleConfig: flexStyleConfig,
-    },
-    () => null,
-  )
-  interface NarrowController {
-    props: (key: 'label') => State<'fixed'>
-  }
-  const RenderNarrow: KitComponent<{
-    props: FlexProps
-    controller: NarrowController
-  }> = kit(
-    // @ts-expect-error 实际来源值域不能冒充公开声明的更窄 State。
-    {
-      name: 'Narrow',
-      propDefinition: flexPropDefinition,
-      $styleConfig: flexStyleConfig,
-    },
-    () => null,
-  )
-  interface WrongRefController extends FlexController {
-    missing(): void
-  }
-  type WrongRefProps = KitProps<{
-    $styleConfig: FlexStyleConfig
-    controller: WrongRefController
-  }> & {}
-  const RenderWrongRef: KitComponent<{
-    props: WrongRefProps
-    controller: FlexController
-  }> = kit(
-    // @ts-expect-error 交付的实际 Controller 必须满足公开 ref 接收方声明的全部能力。
-    {
-      name: 'WrongRef',
-      propDefinition: flexPropDefinition,
-      $styleConfig: flexStyleConfig,
-    },
-    () => null,
-  )
-  type NumericRefProps = Omit<FlexProps, 'ref'> & { ref?: number }
-  const RenderNumericRef: KitComponent<{
-    props: NumericRefProps
-    controller: FlexController
-  }> = kit(
-    // @ts-expect-error ref 必须是 Controller 接收器，不能声明为数值。
-    {
-      name: 'NumericRef',
-      propDefinition: flexPropDefinition,
-      $styleConfig: flexStyleConfig,
-    },
-    () => null,
-  )
-  void RenderNumericRef
-  void RenderWrongRef
+  // @ts-expect-error Kit 调用 ref 交付实例，数值无法接收。
+  kit<Omit<FlexProps, 'ref'> & { ref?: number }>({ name: 'NumericRef' }, () => null)
+  type Extra = KitProps<{ controller: { props: (key: 'missing') => State<number> } }>
+  // @ts-expect-error Controller 不能承诺 Props 中没有的字段。
+  kit<Extra>({ name: 'Extra' }, () => null)
+  // @ts-expect-error 直接从渲染函数推断时也不能声明虚构字段。
+  kit({ name: 'InferredExtra' }, (_props: Extra) => null)
+  type Narrow = KitProps<{ controller: { props: (key: 'label') => State<'fixed'> } }>
+  // @ts-expect-error Controller 不能承诺比输入更窄的值域。
+  kit<Narrow>({ name: 'Narrow' }, () => null)
   void RenderDeclared
-  void RenderForwardedChildren
-  void RenderExtra
-  void RenderNarrow
 }
 void verifyContextualRender
 
@@ -519,23 +393,48 @@ function verifySourceFieldRender() {
   const RenderRows: KitComponent<{
     props: DatabaseProps<{ amount: number }>
     controller: DatabaseController<{ amount: number }>
-  }> = kit(
+  }> = kit<DatabaseProps<{ amount: number }>>(
     {
       name: 'Rows',
-      propDefinition: databasePropDefinition,
       $styleConfig: {},
     },
     props => {
       expectTypeOf(props.data).toEqualTypeOf<State<{ amount: number }[]>>()
       expectTypeOf(props.data.length).toEqualTypeOf<State<number>>()
       expectTypeOf(val(props.data.length) + 1).toEqualTypeOf<number>()
-      expectTypeOf(props.renderParts).toEqualTypeOf<DatabaseProps<{ amount: number }>['renderParts']>()
+      expectTypeOf(props.renderParts).toEqualTypeOf<State<Val<DatabaseProps<{ amount: number }>['renderParts']>> | undefined>()
       return null
     },
   )
   void RenderRows
 }
 void verifySourceFieldRender
+
+/** 关闭通用子内容只改变工厂的交付方式，其他函数遵守各自的输入声明。 */
+function verifyFactoryInput() {
+  type FactoryProps = Omit<KitProps, 'children'> & {
+    children: (value: number) => string
+    format: (value: number) => string
+  }
+  const Factory = kit(
+    { name: 'Factory', controllerChildren: false },
+    (props: FactoryProps) => props.children(1),
+  )
+  const format = (value: number) => String(value)
+  Factory({ children: Promise.resolve(format), format })
+  // @ts-expect-error format 只接受函数，不能随 children 一起放宽为异步来源。
+  Factory({ children: format, format: Promise.resolve(format) })
+
+  const items = [{ value: 'table', label: '表格' }, { value: 'json', label: '记录' }] as const
+  const onChange = createState(() => (view: 'table' | 'json') => {})
+  Tabs({ label: '视图', items, value: 'table', onChange, children: view => {
+    expectTypeOf(view).toEqualTypeOf<'table' | 'json'>()
+    return view
+  } })
+  // @ts-expect-error 回调来源必须接受全部选项。
+  Tabs({ label: '视图', items, value: 'table', onChange: Promise.resolve((view: 'table') => {}), children: view => view })
+}
+void verifyFactoryInput
 
 /** 验证公开补充入口能提供必填业务字段，原直接调用与泛型关联仍受约束。 */
 function verifyProvidedInputs() {

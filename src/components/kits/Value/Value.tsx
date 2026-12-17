@@ -7,7 +7,7 @@ import type { JSXable } from '../../tools/toJSX'
 import { Numeric } from '../Numeric/Numeric'
 import { Text } from '../Text/Text'
 import { textStyleConfig } from '../Text/Text.style'
-import { componentName, valuePropDefinition, type ValueInput, type ValueKind, type ValueProps } from './Value.prop'
+import { componentName, type ValueKind, type ValueProps } from './Value.prop'
 
 /** 内置规则按照值类型自动匹配，也能由同名属性显式选中。 */
 const builtInRules: Record<ValueKind, {
@@ -36,15 +36,18 @@ const builtInRules: Record<ValueKind, {
 const builtInKinds = Object.keys(builtInRules) as ValueKind[]
 
 /** Dode 交付原值时，根据当前实例选项选择渲染规则。 */
-export const Value = kit<ValueInput, typeof valuePropDefinition>(
-  { name: componentName, propDefinition: valuePropDefinition, $styleConfig: textStyleConfig },
-  (props, { name }) => {
+export const Value = kit(
+  { name: componentName, $styleConfig: textStyleConfig },
+  // 缺省值域写成联合，避免 unknown 吞掉函数式 children 的 Controller 提示。
+  <ValueType = {} | null | undefined,>(props: ValueProps<ValueType>, { name }) => {
     /** 自定义规则收到转换前的值，首个命中的空结果同样生效。 */
-    function transformChild(value: unknown): JSXable {
+    function transformChild(rawValue: unknown): JSXable {
+      // Dode 的通用入口只知道 unknown，这里只转换本实例传入的子值。
+      const value = rawValue as ValueType
       const customRule = val(props.render)?.find(rule => rule.when(value))
       if (customRule) return customRule.render(value)
       if (value == null) return '/'
-      const kind = builtInKinds.find(kind => props[kind]) ??
+      const kind = builtInKinds.find(kind => val(props[kind])) ??
         builtInKinds.find(kind => builtInRules[kind].when(value))
       return kind ? builtInRules[kind].render(value, props) : '/'
     }

@@ -6,7 +6,7 @@
  * 让业务值的持有者与输入框的交互过程保持独立。
  */
 import type { Source } from '@/foundation'
-import { kitPropDefinition, type KitController, type KitPropDefinition, type KitProps } from '../../tools/kit'
+import { type KitController, type KitProps } from '../../tools/kit'
 import type { NumberInputStep } from './numeric-control'
 
 /** 定位框与组件根使用的统一身份。 */
@@ -48,46 +48,14 @@ export type NumberInputProps = KitProps<{ controller: NumberInputController }> &
   /** 未显式关闭时，离开输入框会尝试提交。 */
   commitOnBlur?: Source<boolean | undefined>
   /** 接收真实数字输入节点。 */
-  inputRef?: (input: HTMLInputElement) => void
+  inputRef?: Source<((input: HTMLInputElement) => void) | undefined>
   /** 仅改变未聚焦时显示的数字串。 */
   formatValue?: Source<((value: string) => string) | undefined>
   /** 取得用户编辑值与当前有效性，由调用方决定是否写回来源。 */
-  onInput: (value: string, valid: boolean) => void
+  onInput: Source<(value: string, valid: boolean) => void>
   /** 取得通过校验并完成提交的数字串。 */
-  onCommit?: (value: string) => void
+  onCommit?: Source<((value: string) => void) | undefined>
 }
 
-/** 直接消费的值与校验、格式化配置保留来源，回调函数作为数据交给业务动作。 */
-const numberInputOwnPropDefinition = {
-  size: 'source',
-  value: 'source',
-  min: 'source',
-  max: 'source',
-  sliderMin: 'source',
-  sliderMax: 'source',
-  mode: 'source',
-  step: 'source',
-  inputStep: 'source',
-  pattern: 'source',
-  acceptValue: 'source',
-  showSlider: 'source',
-  required: 'source',
-  disabled: 'source',
-  commitOnBlur: 'tracked-value',
-  inputRef: 'only-through-prop',
-  formatValue: 'source',
-  onInput: 'only-through-prop',
-  onCommit: 'only-through-prop',
-} as const
-
-/** 组件的公共字段协议与数字编辑声明。 */
-export type NumberInputPropDefinition = KitPropDefinition<typeof numberInputOwnPropDefinition>
-
-/** 组件绑定与 Controller 共用的完整字段定义。 */
-export const numberInputPropDefinition: NumberInputPropDefinition = {
-  ...kitPropDefinition,
-  ...numberInputOwnPropDefinition,
-}
-
-/** 修改当前实例的输入声明，写入不回传调用者的 State；校验与格式化函数可随配置替换。 */
+/** 修改当前实例的输入声明，校验与格式化函数可随配置替换。 */
 export type NumberInputController = KitController<{ props: NumberInputProps }>

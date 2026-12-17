@@ -1,3 +1,11 @@
+/**
+ * 绝对定位和固定定位插件。
+ *
+ * 为宿主提供定位方式与可更新的 CSS 偏移。
+ *
+ * 保持元素脱离普通布局，允许定位参数独立变化。
+ */
+import { isObjectLike } from '@edsolater/fnkit'
 import { createState, val, type Source } from '@/foundation'
 import { createInactivePlugin, type PluginCoreContext } from '../../tools/createInactivePlugin'
 
@@ -19,8 +27,11 @@ export interface PositionOptions {
   zIndex?: Source<number | string | undefined>
 }
 
+/**
+ * 固定偏移直接换算，State 和 Promise 在样式消费时取值。
+ */
 function offset(value: Offset) {
-  return typeof value === 'object' ? createState(() => offsetValue(val(value))) : offsetValue(value)
+  return isObjectLike(value) ? createState(() => offsetValue(val(value))) : offsetValue(value)
 }
 
 function offsetValue(value: string | number | undefined) {

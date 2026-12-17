@@ -1,11 +1,11 @@
 /**
- * SelectInput 的输入、字段协议与实例控制声明。
+ * SelectInput 的输入与实例控制声明。
  *
  * 组合公共原生声明与本组件业务输入，明确动态来源的消费方式。
  *
  * 让公开契约独立于渲染实现，相关字段和控制声明在同一处维护。
  */
-import { kitPropDefinition, type KitProps, type KitPropDefinition, type KitController } from '../../tools/kit'
+import { type KitProps, type KitController } from '../../tools/kit'
 import type { Source } from '@/foundation'
 import type { TooltipOptions } from '../../plugins/kits/tooltip/tooltip'
 /** 组件统一身份，供创建声明和样式关联引用。 */
@@ -44,34 +44,12 @@ export type SelectInputProps = KitProps<{
   tags?: Source<SelectInputTag[] | undefined>
   message?: Source<string | undefined>
   /** 默认可输入搜索；false 时仅选择，不展示无效的搜索入口。 */
-  searchable?: boolean
-  pagination?: SelectInputPagination
+  searchable?: Source<boolean | undefined>
+  pagination?: Source<SelectInputPagination | undefined>
   /** 可搜索时交付查询；只读选择模式不调用。 */
-  onQuery?: (query: string) => void
-  onSelect: (option: SelectInputOption) => void
-  onClose?: () => void
-}
-
-/** 自有字段按实际消费者选择来源视图或当前值视图。 */
-const selectInputOwnPropDefinition = {
-  value: 'source',
-  options: 'source',
-  tags: 'source',
-  message: 'source',
-  searchable: 'tracked-value',
-  pagination: 'only-through-prop',
-  onQuery: 'only-through-prop',
-  onSelect: 'only-through-prop',
-  onClose: 'only-through-prop',
-} as const
-
-/** 自有读取方式与完整公共协议共同组成字段声明。 */
-export type SelectInputPropDefinition = KitPropDefinition<typeof selectInputOwnPropDefinition>
-
-/** SelectInput 的完整运行时字段协议。 */
-export const selectInputPropDefinition: SelectInputPropDefinition = {
-  ...kitPropDefinition,
-  ...selectInputOwnPropDefinition,
+  onQuery?: Source<((query: string) => void) | undefined>
+  onSelect: Source<((option: SelectInputOption) => void)>
+  onClose?: Source<(() => void) | undefined>
 }
 
 /** SelectInput 的输入干预入口。 */

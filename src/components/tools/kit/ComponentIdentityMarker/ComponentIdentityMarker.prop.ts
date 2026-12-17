@@ -12,7 +12,3 @@ import type { PropsDefinition } from '../../propDefinition'
 export const componentIdentityMarkerDisplayPropsDefinition = {
   descriptionDisplay: 'tracked-value',
 } satisfies PropsDefinition<ComponentIdentityMarkerDisplayProps>
-
-/** 结构查看领域声明事实的类型。 */
-export type ComponentIdentityMarkerDisplayPropDefinition =
-  typeof componentIdentityMarkerDisplayPropsDefinition

@@ -64,7 +64,7 @@ describe('逐层声明消费', () => {
       const props = declaration.markUsedOnRead(directed.props)
       return { props, directed, dispose }
     })
-    directed.getPropState('disabled').set(true)
+    directed.getPropStateProxy('disabled').set(true)
     flush()
     expect('disabled' in props).toBe(true)
     expect(hasPropDeclaration(props, 'disabled')).toBe(false)

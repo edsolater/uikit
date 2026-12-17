@@ -11,10 +11,14 @@ import type { Val } from './val'
 import { state } from './state'
 
 /** 仅在空值分支调用默认工厂一次；工厂返回的函数仍是数据。 */
-type Selected<V, D> = V extends null | undefined ? D extends () => infer R ? R : D : V
+type Selected<V, D> = V extends null | undefined
+  ? D extends StateCore ? D : D extends () => infer R ? R : D
+  : V
 
 /** 默认工厂不接收参数。交付函数数据时，由工厂返回它。 */
-type DefaultArgument<D> = D extends (...args: never[]) => unknown ? D extends () => unknown ? D : never : D
+type DefaultArgument<D> = D extends StateCore ? D
+  : D extends (...args: never[]) => unknown ? D extends () => unknown ? D : never
+  : D
 
 /** 为来源补全空值，保留普通结果、依赖跟随或异步交付。 */
 type Defaulted<S, D> = S extends StateCore ? State<Val<Selected<Val<S>, D>>>
@@ -24,7 +28,7 @@ type Defaulted<S, D> = S extends StateCore ? State<Val<Selected<Val<S>, D>>>
 
 /** 完成值为空时才选用默认值或调用默认工厂。 */
 function selectDefault(value: unknown, fallback: unknown): unknown {
-  return value ?? (isFunction(fallback) ? fallback() : fallback)
+  return value ?? (!isState(fallback) && isFunction(fallback) ? fallback() : fallback)
 }
 
 /** 已知节点跟随有效来源，默认工厂只在缺值分支被消费并追踪。 */

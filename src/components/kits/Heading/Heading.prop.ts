@@ -1,12 +1,13 @@
 /**
- * Heading 的输入、字段协议与实例控制声明。
+ * Heading 的输入与实例控制声明。
  *
  * 明确标题层级和原生根，定位 ID 由实际文字维护。
  *
  * 渲染行为由同名组件实现，样式仍归所属样式文件。
  */
 
-import { kitPropDefinition, type KitProps, type KitPropDefinition, type KitController } from '../../tools/kit'
+import type { Source } from '@/foundation'
+import { type KitProps, type KitController } from '../../tools/kit'
 import type { PivProps } from '../../Piv/Piv'
 import type { NestingLevel } from '../../tools/kit'
 
@@ -25,27 +26,9 @@ export type HeadingProps = Omit<KitProps<{ controller: HeadingController; domTag
    * 通常省略，使用默认的 auto。沿用最近 Content 的层级，独立使用为一级，最高六级。
    * 只有用户明确指定固定层级时才传数字。Agent 不得自行指定 level，层级异常时检查内容归属与嵌套。
    */
-  level?: NestingLevel<HeadingLevel>
+  level?: Source<NestingLevel<HeadingLevel> | undefined>
   /** 附属于本板块标题的补充说明。 */
   description?: PivProps['children']
-}
-
-/** 固定根语义不公开的公共字段。 */
-const { as: _as, id: _id, ...headingCommonPropDefinition } = kitPropDefinition
-
-/** 自有输入的读取方式；公共字段沿用 Kit 协议。 */
-const headingOwnPropDefinition = {
-  level: 'untracked-value',
-  description: 'source',
-} as const
-
-/** 自有读取模式与公共协议共同组成完整字段契约。 */
-export type HeadingPropDefinition = Omit<KitPropDefinition<typeof headingOwnPropDefinition>, 'as' | 'id'>
-
-/** 与类型契约对应的完整运行时字段定义。 */
-export const headingPropDefinition: HeadingPropDefinition = {
-  ...headingCommonPropDefinition,
-  ...headingOwnPropDefinition,
 }
 
 /** 控制标题内容与原生输入；层级只在创建时选择标签。 */

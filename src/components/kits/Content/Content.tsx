@@ -8,18 +8,16 @@ import { Piv } from '../../Piv/Piv'
 import { kit, useNestingLevel } from '../../tools/kit'
 import {
   componentName,
-  contentPropDefinition,
   type ContentProps,
   type ContentTag,
 } from './Content.prop'
 import './Content.style'
 
 /** 整理同一区域内的内容，为 Article 等语义组件提供相同的排版。 */
-export const Content = kit<ContentProps, typeof contentPropDefinition>(
+export const Content = kit<ContentProps>(
   {
     name: componentName,
     componentDescription: '组织内容排版',
-    propDefinition: contentPropDefinition,
   },
   (props, { name }) => {
     const as = props.as

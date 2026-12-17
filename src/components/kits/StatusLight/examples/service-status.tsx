@@ -1,6 +1,6 @@
 /** 比较默认状态灯与项目自定义的服务状态灯。 */
 import { createState, val } from '@/foundation'
-import { Button, Flex, StatusLight, Text, kit, kitPropDefinition, type KitProps, type StatusLightAppearance } from '../../..'
+import { Button, Flex, StatusLight, Text, kit, type KitProps, type StatusLightAppearance } from '../../..'
 
 const projectColors = {
   starting: '#c67b22',
@@ -8,11 +8,10 @@ const projectColors = {
 } satisfies Record<string, StatusLightAppearance>
 
 /** 切换就绪状态，显示文字、颜色和光晕怎样一起变化。 */
-export const ServiceStatusExample = kit<KitProps, { props: object }, typeof kitPropDefinition>(
+export const ServiceStatusExample = kit<KitProps>(
   {
     name: 'ServiceStatusExample',
     componentDescription: '比较服务状态灯亮灭及光晕',
-    propDefinition: kitPropDefinition,
   },
   () => {
     const ready = createState(false)

@@ -1,5 +1,5 @@
 /**
- * NavigationRegion 的输入、字段协议与实例控制声明。
+ * NavigationRegion 的输入与实例控制声明。
  *
  * 以区域名称和子内容共同表达导航范围。
  *
@@ -8,9 +8,7 @@
 import type { Source, JSX } from '@/foundation'
 
 import {
-  kitPropDefinition,
   type KitProps,
-  type KitPropDefinition,
   type KitController,
 } from '../../tools/kit'
 
@@ -27,22 +25,6 @@ export type NavigationRegionProps = Omit<
 > & {
   label: Source<string>
   children?: JSX.Element
-}
-
-/** 自有输入的读取方式；公共字段沿用 Kit 协议。 */
-const navigationRegionOwnPropDefinition = {
-  children: 'tracked-value',
-} as const
-
-/** 自有读取模式与公共协议共同组成完整字段契约。 */
-export type NavigationRegionPropDefinition = KitPropDefinition<
-  typeof navigationRegionOwnPropDefinition
->
-
-/** 与类型契约对应的完整运行时字段定义。 */
-export const navigationRegionPropDefinition: NavigationRegionPropDefinition = {
-  ...kitPropDefinition,
-  ...navigationRegionOwnPropDefinition,
 }
 
 /** 控制导航区域名称、内容与原生节点输入。 */

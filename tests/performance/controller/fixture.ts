@@ -17,7 +17,7 @@ function instance(input: Input) {
     const engine = createPropsController<Input, typeof definition>(input, definition)
     const lookup = __CONTROLLER_MODEL__ === 'baseline'
       ? (key: Field) => (engine as unknown as { states: Record<Field, State<number | undefined>> }).states[key]
-      : (key: Field) => (engine as unknown as { getPropState(key: Field): State<number | undefined> }).getPropState(key)
+      : (key: Field) => engine.getPropStateProxy(key)
     return { lookup, core: engine.props, owner, dispose }
   })
 }
@@ -62,7 +62,8 @@ function trial(count: number) {
     notifications = 0
     timed('setSubscribed', () => views.forEach((view, index) => view.set(index + 2)))
     check(notifications === count && handles.every((handle, index) => handle.core.count === index + 2), '写入未提交到组件输入')
-    check(inputs.every((input, index) => val(input.count) === index + 1), 'Controller写入回写了调用者来源')
+    check(inputs.every((input, index) => val(input.count) === index + (__CONTROLLER_MODEL__ === 'current' ? 2 : 1)),
+      '写入结果与当前模型的来源归属不符')
 
     // 先读后写会隐藏推迟初始化的成本；另计创建到首次未读取写入的完整工作。
     timed('createLookupFirstSet', () => {
@@ -77,19 +78,22 @@ function trial(count: number) {
     if (__CONTROLLER_MODEL__ === 'current') {
       let readonlySum = 0
       timed('readonlyLookupRead', () => { for (const handle of handles) readonlySum += val(handle.lookup('readonlyValue'))! })
-      check(readonlySum === sum + count, '只读视图未交付原来源值')
+      check(readonlySum === 7 * count, '只读视图未跟随共享来源的最新值')
       let missing = 0
       timed('missingLookupRead', () => { for (const handle of handles) if (val(handle.lookup('missing')) === undefined) missing++ })
       check(missing === count, '缺失字段不是undefined视图')
       let rejected = 0
       timed('rejectWrites', () => {
-        for (const handle of handles) for (const field of ['readonlyValue', 'missing'] as const) {
-          try { handle.lookup(field).set(9) } catch (error) { if (!(error instanceof TypeError)) throw error; rejected++ }
+        for (const handle of handles) {
+          try { handle.lookup('readonlyValue').set(9) } catch (error) { if (!(error instanceof TypeError)) throw error; rejected++ }
         }
       })
-      check(rejected === count * 2 && inputs.every((input, index) => val(input.count) === index + 1) &&
-        handles.every((handle, index) => val(handle.lookup('readonlyValue')) === index + 1 && val(handle.lookup('missing')) === undefined),
-      '非法写入没有全部拒绝或修改了视图/原值')
+      check(rejected === count && inputs.every(input => val(input.count) === 7) &&
+        handles.every(handle => val(handle.lookup('readonlyValue')) === 7), '禁写操作改变了共享来源或未抛错')
+      timed('missingFirstSet', () => {
+        for (const handle of handles) handle.lookup('missing').set(9)
+      })
+      check(handles.every(handle => handle.core.missing === 9), '省略字段首次写入未交付给核心')
     }
     // 首次未读写入不能切断原来源；在计时外核对后续来源仍能接回同一字段。
     inputs.forEach((input, index) => input.count.set(index + 3))
@@ -135,7 +139,7 @@ function prepareCold(count: number, mode: 'segmented' | 'interleaved' = 'segment
   const inputs: Input[] = sources.map((source, index) => mode === 'interleaved'
     ? { count: source, readonlyValue: source }
     : { get count() { reads++; readsPerInput[index]++; return source }, readonlyValue: source })
-  // 主trial在冷首写前已消费并更新这些来源；独立同顺序对照在计时外预读同值来源。
+  // 交错试验只对齐操作顺序。两版都从 i+1 开始，不带主试验已有的订阅者。
   if (mode === 'interleaved') sources.forEach(source => val(source))
   let handles: ReturnType<typeof instance>[] = []
   let views: State<number | undefined>[] = []
@@ -165,9 +169,11 @@ function prepareCold(count: number, mode: 'segmented' | 'interleaved' = 'segment
         firstSetMs: committed - lookedUp, totalMs: committed - started, createReads, lookupReads }
     },
     verify() {
-      check(handles.length === count && handles.every(handle => handle.core.count === 7), '诊断冷首写没有完成')
+      // 先核对计时内的 getter 次数，后面验证核心值会产生独立的消费读取。
       if (mode === 'segmented') check(readsPerInput.every(reads => reads === 1), '冷首写每个输入getter必须恰好消费一次')
-      check(sources.every((source, index) => val(source) === index + 1), '诊断写入回写原来源')
+      check(handles.length === count && handles.every(handle => handle.core.count === 7), '诊断冷首写没有完成')
+      check(sources.every((source, index) => val(source) === (__CONTROLLER_MODEL__ === 'current' ? 7 : index + 1)),
+        '冷首写结果与当前模型的来源归属不符')
       sources.forEach((source, index) => source.set(index + 3))
       flush()
       check(handles.every((handle, index) => handle.core.count === index + 3), '诊断首写后没有跟随来源')

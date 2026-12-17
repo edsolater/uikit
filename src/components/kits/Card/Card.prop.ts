@@ -3,13 +3,11 @@
  *
  * 复用 Board 的材质与尺度，为独立信息体声明自己的节点与引用。
  *
- * 字段定义紧邻输入声明，组件实现按这份契约创建内容。
+ * 组件实现按这份输入契约创建内容。
  */
 import type { KitProps, KitController } from '../../tools/kit'
 import type { PivSupportedElementTag } from '../../Piv/domMap'
 import {
-  boardPropDefinition,
-  type BoardPropDefinition,
   type BoardVariantProps,
   type BoardSizeProps,
 } from '../Board/Board.prop'
@@ -31,11 +29,6 @@ export type CardProps = KitProps<{
   CardSizeProps & {
     // 自有输入
   }
-
-/** Card 沿用承载字段读取协议。 */
-export type CardPropDefinition = BoardPropDefinition
-/** Card 的字段定义，与自身实例控制配对。 */
-export const cardPropDefinition: CardPropDefinition = { ...boardPropDefinition }
 
 /** 控制一张 Card 的输入。 */
 export type CardController = KitController<{ props: CardProps }>

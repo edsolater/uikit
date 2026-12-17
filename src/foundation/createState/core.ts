@@ -121,7 +121,7 @@ export class StateCore<T = any> implements PromiseLike<T> {
       (Array.isArray(options.sideEffect) && options.sideEffect.every(isState))
     if (needsSideEffectExecution || options.compute)
       this.#autoTrackRunner = this.#createAutoTrackRunner(options.sideEffect, options.compute)
-    if (isFunction(options.compute)) {
+    if (!isState(options.compute) && isFunction(options.compute)) {
       /** 一次构造结果，可能尚在等待。 */
       const computed = this.#autoTrackRunner!.computeResult
       if (isPromiseLike(computed))
@@ -143,7 +143,7 @@ export class StateCore<T = any> implements PromiseLike<T> {
    * 登记本地写入并通知依赖。函数追加待办，直接值在可用时覆盖旧前缀。
    */
   set(dispatch: Source<T> | ((previous: T) => Source<T>)): this {
-    if (isFunction(dispatch)) {
+    if (!isState(dispatch) && isFunction(dispatch)) {
       this.#setTodoSteps(todoSteps => {
         todoSteps.push({ run: dispatch as (previous: T) => Source<T> })
         return todoSteps

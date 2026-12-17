@@ -5,7 +5,7 @@
  *
  * 用于跟随来源；独立创建可控节点用 createState。
  */
-import { isFunction, type ResultValue } from '@edsolater/fnkit'
+import { isFunction } from '@edsolater/fnkit'
 import { untrack } from 'solid-js'
 import { val, type Val } from './val'
 import { createState, type ComputeValue } from './createState'
@@ -17,7 +17,7 @@ import type { State } from '../state-proxy'
 type StateValue<S> = S extends StateCore ? Val<S> : S extends (...args: never[]) => infer Value ? Val<Value> : Val<S>
 
 /** 补默认值后的完成值类型。 */
-type Defaulted<S, D> = Exclude<Val<S>, null | undefined> | Val<ResultValue<D>>
+type Defaulted<S, D> = Exclude<Val<S>, null | undefined> | StateValue<D>
 
 /**
  * 复用已有 State，保留身份、插件与属性代理。
@@ -78,7 +78,7 @@ export function state(input: unknown, sideEffectOrOptions?: { defaultValue?: unk
 
       /** 空值分支选中的默认来源，可以是值，也可以是按需计算的函数。 */
       const defaultValue = sideEffectOrOptions.defaultValue
-      return isFunction(defaultValue) ? createState(defaultValue) : defaultValue
+      return !isState(defaultValue) && isFunction(defaultValue) ? createState(defaultValue) : defaultValue
     })
   }
 

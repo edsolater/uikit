@@ -4,8 +4,6 @@
 
 UIKit 组件、项目本地组件和业务组合均通过此入口定义。`ComponentIdentityMarker` 仅由 `kit()` 内部使用，组件作者和使用方不得直接导入、调用或手工包裹。需要组件身份时使用 `kit()`，不另建标记包装。App 仍可通过公开的 `ComponentIdentityMarkerStructureViewTrigger` 开关结构查看。
 
-包根暂时保留旧的 Marker 导出，供尚未迁移的项目继续运行。新代码统一通过 `kit()` 建立身份。
-
 以下入口从包根 `@edsolater/uikit` 导入。组合现有组件时，按 [组件嵌套](../guide/组件嵌套.md) 选择内容和承载关系。
 
 设计组件默认、语义输入和样式入口前，先读 [Kit 公约](../guide/Kit公约.md)：调用方组织信息，组件承担呈现。常用字段的含义与边界见[共同词汇](../guide/Kit公约.md#常用-props-的共同词汇)，本页继续说明定义机制。
@@ -14,7 +12,7 @@ UIKit 组件、项目本地组件和业务组合均通过此入口定义。`Comp
 
 关于框架和组件各自负责哪些声明、类型检查到哪一步，见 [Kit 设计专题](../../src/components/tools/kit/docs/reference--Kit设计.md)。
 
-普通组件和泛型组件都直接导出一次 `kit(options, render)` 的返回值。普通组件写 `kit<Props, typeof definition>`，Controller 从 Props 的 `ref` 取得。有样式 Token 时再传第三个泛型。泛型组件优先把业务泛型直接写在 render 上。
+普通组件和泛型组件都直接导出一次 `kit(options, render)` 的返回值。普通组件写 `kit<Props>`，Controller 从 Props 的 `ref` 取得。有样式 Token 时再传第二个泛型。泛型组件优先把业务泛型直接写在 render 上。
 
 组件作者只定义输入和自身提供的能力。Kit 负责生成完整调用签名、关联实例集合和样式 Token。禁止手写 `XxxComponent`、用嵌套工厂或类型断言拼装返回值，也不要在组件中声明登记机制或另列集合要排除的字段。需要引用完整组件类型时使用 `typeof 组件名`。
 
@@ -23,23 +21,21 @@ UIKit 组件、项目本地组件和业务组合均通过此入口定义。`Comp
 | 公开入口 | 填写什么 | 得到什么 |
 | --- | --- | --- |
 | `KitProps<Config>` | 可选的 `$styleConfig`、`controller`、`domTag`。可以省略整个 Config（`KitPropsConfig`） | 公共 Piv 输入、结构查看选项、样式配置和组件 `ref`。缺省为无具体样式字段、通用控制形状和 `div` |
-| `KitPropDefinition<Own>` | 自有字段与读取模式，允许覆盖公共同名字段 | 完整字段表的类型。运行时以 `{ ...kitPropDefinition, ...ownDefinition }` 合成，包含可选字段 |
-| `KitController<Config>` | `props` 和可选的 `controllerMembers` | 实例 `props(key)` 和组件主动交付的业务成员。读取模式只在构造时提供 |
+| `KitController<Config>` | `props` | 框架提供实例 `props(key)`，业务接口继承后直接声明自己的成员 |
 | `KitComponent<Config>` | `props`、`controller`，以及可选的 `$styleTokens`（`KitComponentConfig`） | 组件调用签名和集合查询所需的类型信息，根样式配置字段也可直接作为同名属性传入 |
 | `KitInputProps<Props, Controller>` | 现有 Props，以及需要时显式指定的 Controller | Kit 生成调用签名时使用的公共输入模型。省略 Controller 时从 Props 的 `ref` 类型取得 |
-| `KitGenericProps`、`KitKeyedProps` | 兼容尚未迁移的旧定义，已标记弃用 | 新组件优先直接在 render 上声明条目或行列泛型 |
 
-`KitOptions<Config>` 的具名类型输入为 `props`、`propDefinition` 和可选的 `$styleTokens`，见 `KitOptionsConfig`。实际传入 `kit` 的定义对象填写以下字段。
+`KitOptions<Config>` 的具名类型输入为 `props` 和可选的 `$styleTokens`，见 `KitOptionsConfig`。实际传入 `kit` 的定义对象填写以下字段。
 
 | 定义字段 | 是否必填 | 用途 |
 | --- | --- | --- |
 | `name` | 必填 | 组件固定身份，交给结构查看和核心上下文 |
-| `propDefinition` | 必填 | 普通组件使用完整表。直接在 render 上声明泛型时传自有字段表，由 Kit 补入公共定义。自有表中不写 `ref` |
-| `controllerChildren` | 可选 | 只有自有字段表入口可填 `false`，由组件调用业务工厂。完整表入口只接受 `true` 或省略。兼容期内，含 `ref` 的完整表省略此项时，仍按原有的 `children: 'only-through-prop'` 跳过通用回调 |
+| `readonlyProps` | 可选 | 在统一入口列出禁止指令写入的业务字段 |
+| `controllerChildren` | 可选 | 默认由 Kit 将 Controller 传给函数式子内容。业务内容工厂填 `false`，由组件自行调用 |
 | `componentDescription` | 可选 | 定义端职责说明。实例业务名称用 `label`，由 Piv 转成原生无障碍名称 |
 | `variantGroups` | 可选 | 互斥分组的 `groupName` 和 `candidates`，供受控输入建立缺省分组来源 |
 | `$styleConfig` | 可选，须有对应的 Props 配置契约 | 解释当前根实际消费的样式字段，可以只提供根使用的子集 |
-| `$styleTokens` | 可选，仅完整表入口 | 将声明的 Token 集合原样交给 `getControllers(Component).style` |
+| `$styleTokens` | 可选，普通组件入口 | 将声明的 Token 集合原样交给 `getControllers(Component).style` |
 
 实例创建时执行一次 `render(props, context)`。动态值在实际消费位置读取。`props` 已按定义归一，组件 `ref` 由 Kit 交付。上下文类型为 `KitComponentContext<Members>`。
 
@@ -61,9 +57,7 @@ import {
   Piv,
   createRef,
   kit,
-  kitPropDefinition,
   type KitController,
-  type KitPropDefinition,
   type KitProps,
   type Source,
 } from '@edsolater/uikit'
@@ -72,20 +66,14 @@ type SaveStatusProps = KitProps<{ controller: SaveStatusController }> & {
   status: Source<'待保存' | '已保存'>
 }
 
-const saveStatusPropDefinition = {
-  ...kitPropDefinition,
-  status: 'source',
-} satisfies KitPropDefinition<{ status: 'source' }>
-
 type SaveStatusController = KitController<{
   props: SaveStatusProps
 }>
 
-const SaveStatus = kit<SaveStatusProps, typeof saveStatusPropDefinition>(
+const SaveStatus = kit<SaveStatusProps>(
   {
     name: 'SaveStatus',
     componentDescription: '显示保存状态',
-    propDefinition: saveStatusPropDefinition,
   },
   (props, { name }) => (
     <Piv shadowProps={props} class={name}>
@@ -123,9 +111,9 @@ function SaveStatusExample() {
 
 [`controller.props(key)` 的设计范围](../../src/components/tools/kit/docs/Controller的输入边界.md)是当前组件对外声明的输入。Piv 等下游展开、合并或转换后的属性由消费端管理。
 
-已确认但尚未实现的设计中，每个实例的每个可控字段都有[独立且稳定的 State 对象](../../src/components/tools/kit/docs/本地State的创建时机.md)，也允许[写入创建时省略的可控字段](../../src/components/tools/kit/docs/省略字段的首次写入.md)。多个字段接收同一份可写 State 时，各自的 `set` 会[转接给同一个目标](../../src/components/tools/kit/docs/已有State的写入语义.md)。
+每个实例的每个可控字段都有[独立且稳定的 State 对象](../../src/components/tools/kit/docs/本地State的创建时机.md)，也允许[写入创建时省略的可控字段](../../src/components/tools/kit/docs/省略字段的首次写入.md)。多个字段接收同一份可写 State 时，各自的 `set` 会[转接给同一个目标](../../src/components/tools/kit/docs/已有State的写入语义.md)。
 
-以下表格和说明描述当前实现。
+业务字段默认交付 State。必填函数可以直接调用，可选回调写成 `val(props.onChange)?.(checked)`。下表说明基础设施内部的公共字段规则。
 
 | 字段模式 | 核心取得 | Controller 查询已声明字段 |
 | --- | --- | --- |
@@ -136,7 +124,7 @@ function SaveStatusExample() {
 
 普通声明路径直接消费归一后的声明。`source` 字段仍交付稳定 State，由终端取值。
 
-同一实例按键重复查询取得同一个 State。缺席且无缺省来源的字段读取为 `undefined`，对这类字段或只读字段写入会抛错。写入作用于当前实例，上游来源仍可继续更新。对于 class、style、htmlProps 等累加字段，写入改的是本层直接贡献，字段原有合并规则继续适用。公共类型 `PropDefinition`、`PropsDefinition<Props>`、`ControlledProps<Props, Definition>` 和 `ControllerProps<Props>` 对应模式、完整字段表、核心视图和按键访问器。
+同一实例按键重复查询取得同一个 State。省略且没有缺省来源的字段初次读到 `undefined`，可控字段支持首次写入。只读字段写入会抛错。对于 class、style、htmlProps 等累加字段，写入改的是本层直接贡献，字段原有合并规则继续适用。
 
 ## 实例、引用与集合
 

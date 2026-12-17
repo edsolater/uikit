@@ -8,6 +8,7 @@
  * 组件选择规则见 [Button 设计规格](./Button.spec.md)。
  * 稳定语义见 [Button 基础组件 Guide](../../../../docs/guide/Button基础组件.md)。
  */
+import { val } from '@/foundation'
 import { kit } from '../../tools/kit'
 import { clickable } from '../../plugins/kits/clickable/clickable'
 import { Piv } from '../../Piv/Piv'
@@ -15,7 +16,6 @@ import { createVariantPropsParser } from '../utils/parseVariantProps'
 import { createStatusPropsParser } from '../utils/parseStatusProps'
 import {
   componentName,
-  buttonPropDefinition,
   buttonStatusCandidates,
   buttonVariantGroups,
   type ButtonProps,
@@ -50,11 +50,10 @@ const parseStatusProps = createStatusPropsParser({
  * 呈现可执行动作，按外观和状态输入更新按钮。
  * 用户执行动作时交付 onClick，原生节点声明沿用 Piv 契约。
  */
-export const Button = kit<ButtonProps, typeof buttonPropDefinition, typeof buttonStyleTokens>(
+export const Button = kit<ButtonProps, typeof buttonStyleTokens>(
   {
     name: componentName,
     componentDescription: '执行动作',
-    propDefinition: buttonPropDefinition,
     variantGroups: buttonVariantGroups,
     $styleTokens: buttonStyleTokens,
     $styleConfig: buttonStyleConfig,
@@ -77,7 +76,7 @@ export const Button = kit<ButtonProps, typeof buttonPropDefinition, typeof butto
         ]}
         class={name}
         use={clickable()}
-        on={{ click: props.onClick }}
+        on={{ click: val(props.onClick) }}
       >
         {props.children}
       </Piv>

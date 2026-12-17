@@ -9,12 +9,11 @@ import { Piv } from '../../Piv/Piv'
 import { kit, useAncestorNestingLevel } from '../../tools/kit'
 import {
   componentName,
-  headingPropDefinition,
   type HeadingProps,
   type HeadingLevel,
   type HeadingTag,
 } from './Heading.prop'
-import { check, onMount, Show, untrack } from '@/foundation'
+import { val, check, onMount, Show, untrack } from '@/foundation'
 import { Description } from '../Description/Description'
 import { Content } from '../Content/Content'
 
@@ -36,17 +35,16 @@ export function useHeadingLevel(): HeadingLevel {
  * 主标题超出可用宽度时单行省略，完整文字仍保留在节点和定位 ID 中；说明不受裁切。
  * 定位框只隐藏文字，保留内容、定位身份、排版与更新；链接行为由调用方的Link负责。
  */
-export const Heading = kit<HeadingProps, typeof headingPropDefinition>(
+export const Heading = kit<HeadingProps>(
   {
     name: componentName,
-    propDefinition: headingPropDefinition,
   },
   (props, { name }) => {
     const hasDescription = check(props.description, description =>
       description != null && description !== false && description !== '',
     )
     /** 原生标签与样式共用同一个层级。 */
-    const requestedLevel = props.level
+    const requestedLevel = untrack(() => val(props.level))
     const level = requestedLevel === undefined || requestedLevel === 'auto' ? useHeadingLevel() : requestedLevel
 
     /** 是否声明存在条件在创建时确定。 */

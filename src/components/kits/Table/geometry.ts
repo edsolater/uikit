@@ -24,7 +24,7 @@ export function createSizeScope(props: Pick<TableProps, 'virtual'>, $styleConfig
     () => {
       /** 已有记忆格式中的作用域公共部分。 */
       const parts = [
-        props.virtual?.key ?? localKey,
+        val(props.virtual)?.key ?? localKey,
         Math.floor(val($viewportWidth) / 32),
         val($styleConfig?.$compact),
         val($styleConfig?.$cellPadding),

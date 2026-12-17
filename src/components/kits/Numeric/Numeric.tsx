@@ -9,15 +9,14 @@ import { Text } from '../Text/Text'
 
 import {
   componentName,
-  numericPropDefinition,
   type NumericProps,
 } from './Numeric.prop'
 
 /**
  * 固定显示指定有效位数（默认3）；缺值与非有限数显示斜杠，输入变化持续更新。
  */
-export const Numeric = kit<NumericProps, typeof numericPropDefinition>(
-  { name: componentName, propDefinition: numericPropDefinition },
+export const Numeric = kit<NumericProps>(
+  { name: componentName },
   (props, { name }) => {
     const formatted = srcFormatNumber(props.value, props.significantDigits, props.percent)
     return <Text inline shadowProps={props} class={name} use={tabularNum()}>{formatted}</Text>

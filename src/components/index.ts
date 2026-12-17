@@ -33,11 +33,7 @@ export type {
   UIKitRootProps,
   UIKitRootController,
 } from './kits/UIKitRoot/UIKitRoot.prop'
-export {
-  ComponentIdentityMarker,
-  type ComponentIdentityMarkerProps,
-  type ComponentIdentityMarkerDisplayProps,
-} from './tools/kit'
+export type { ComponentIdentityMarkerDisplayProps } from './tools/kit'
 export { ComponentIdentityMarkerStructureViewTrigger } from './tools/kit/ComponentIdentityMarker/ComponentIdentityMarkerStructureViewTrigger'
 export { componentIdentityMarkerStructureViewTriggerOffset } from './tools/kit'
 export {
@@ -51,10 +47,8 @@ export { Container } from './kits/Container/Container'
 export type { ContainerProps, ContainerController } from './kits/Container/Container.prop'
 export { Flex } from './kits/Flex/Flex'
 export {
-  flexPropDefinition,
   type FlexProps,
   type FlexController,
-  type FlexPropDefinition,
 } from './kits/Flex/Flex.prop'
 export type { FlexStyleConfig } from './kits/Flex/Flex.style'
 export { Page } from './kits/Page/Page'
@@ -91,8 +85,6 @@ export * from './kits/Button/Button.mapping'
 export * from './kits/Button/Button.style'
 export { Button } from './kits/Button/Button'
 export {
-  buttonPropDefinition,
-  type ButtonPropDefinition,
   type ButtonAppearance,
   type ButtonEmphasis,
   type ButtonTone,
@@ -305,36 +297,24 @@ export type {
 export {
   kit,
   getControllers,
-  kitPropDefinition,
-  type KitPropDefinition,
   type KitComponentContext,
   type KitProps,
   type KitPropsConfig,
   type KitControllerProps,
   type KitStyleConfigProps,
   type KitController,
-  type KitControllerConfig,
   type KitOptions,
   type KitOptionsConfig,
   type KitComponent,
   type KitComponentConfig,
   type KitInputProps,
-  type KitGenericProps,
-  type KitKeyedProps,
 } from './tools/kit'
 export type {
   ControllerRegistry,
   ControllerRegistryConfig,
 } from './tools/kit'
-export type {
-  PropDefinition,
-  PropsDefinition,
-  ControlledProps,
-  ControllerProps,
-} from './tools/propDefinition'
-export { pivPropsDefinition } from './Piv/Piv.prop'
+export type { ControllerProps } from './tools/propDefinition'
 export { whenAttachedInDocument } from './tools/whenAttachedInDocument'
-export { componentIdentityMarkerDisplayPropsDefinition } from './tools/kit'
 import './plugins/is.style'
 
 export type { StyleConfig, StyleConfigHandler } from './tools/styleConfig'

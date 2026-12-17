@@ -18,7 +18,7 @@ const frozen = path.join(root, 'agents/run/controller-performance/baseline-865fb
 const baseline = JSON.parse(await readFile(path.join(frozen, 'source.json'), 'utf8'))
 const artifacts = path.join(root, 'agents/run/controller-performance', new Date().toISOString().replaceAll(':', '-'))
 const identity = capturePerformanceIdentity([
-  'src/components/tools/propDefinition.ts', 'src/components/tools/kit/prepareComponentProps.ts',
+  'src/components/tools/propDefinition.ts', 'src/components/tools/kit/createKitProps.ts',
   'src/components/tools/kit/kit.ts', 'src/components/tools/kit/controllerRegistry.ts',
   'src/foundation/createState/state-proxy.ts', 'src/foundation/createState/core.ts', 'tests/performance/controller/fixture.ts',
   'tests/performance/controller/run.ts',
@@ -91,14 +91,14 @@ try {
       browserMode: 'headless', buildMode: 'production', cpu: cpus()[0].model },
     method: { instances: 1000, rounds: 5, warmupRounds: 1, order: '同页AB/BA，独立运行时与所属作用域',
       scope: 'createPropsController字段引擎；不包含完整Kit/Marker/DOM挂载，公共Controller实际接线另由行为tests验证',
-      adapter: 'baseline states.count对应controller.props.count；current getPropState(count)对应controller.props(count)，仅实验区分，不保留生产双API',
+      adapter: 'baseline states.count对应controller.props.count；current getPropStateProxy(count)对应controller.props(count)，仅实验区分，不保留生产双API',
       timing: 'JS工作与flush；Source输入构造、断言、订阅登记和释放在阶段计时外',
       readSemantics: 'read先对1000个字段首次取值，再重复读取，总计10000次；旧版可能已在lookup初始化，新版把这部分推迟到read，不能当成纯热读取比较',
       operations: { createUnread: 1000, firstLookup: 1000, cachedLookup: 10000, read: 10000,
         sourceUpdate: 1000, setSubscribed: 1000, createLookupFirstSet: 1000,
-        readonlyLookupRead: 1000, missingLookupRead: 1000, rejectWrites: 2000 },
-      cumulative: 'createLookupFirstSet包括创建、首次lookup及从未读取值前的首次set，避免把推迟初始化误报为消除工作',
-      newContract: 'readonly/missing访问与拒写只列current，没有旧版等量写入对照' },
+        readonlyLookupRead: 1000, missingLookupRead: 1000, rejectWrites: 1000, missingFirstSet: 1000 },
+      cumulative: 'createLookupFirstSet 包括新实例创建、首次查询和读取前首次写入。来源复用上一阶段的输入，当前版写入还会通知已有订阅者。',
+      newContract: '只读字段拒写与省略字段首次写入只列 current。已有 State 的写入转交来源，旧版只改变本地值。' },
     laziness, correctness: { status: failures.length ? 'failed' : 'passed', failures, completedSamples: samples.length, expectedSamples: 10 },
     performance: { acceptance: 'unassessed', reason: '新旧模型实际成本对照，不设任意耗时通过线。' },
     artifacts: path.relative(root, artifacts).replaceAll('\\', '/'), samples, results, comparisons,

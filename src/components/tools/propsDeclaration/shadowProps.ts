@@ -4,7 +4,7 @@
  * 首次渲染确定来源位置及各自提供的字段，后续从这些位置按需读取当前值。自动交接传递消费权：先读取者取得声明，同一读取者可重复使用。
  * 下层遵守本接口，不通过展开原始对象恢复已经消费的字段。
  */
-import { getOrInsert, isObjectLike, type MayArray } from '@edsolater/fnkit'
+import { isObjectLike, type MayArray } from '@edsolater/fnkit'
 import { createState, state, type State } from '@/foundation'
 import {
   createMemo,
@@ -309,7 +309,8 @@ export function createPropsDeclaration<Props extends object>(
             options.needsSource?.(key) &&
             available(key, owner)
           )
-            return getOrInsert((fieldSources ??= new Map()), key, () =>
+            // 原生缓存保留函数节点，避免把创建结果继续当作默认工厂执行。
+            return (fieldSources ??= new Map()).getOrInsertComputed(key, () =>
               runWithOwner(componentOwner, () =>
                 accumulates(key)
                   ? createAccumulatedSource(key)

@@ -1,6 +1,6 @@
 # createKitProps 的浅加工边界
 
-**目标设计和分步示例。** [createKitProps](../prepareComponentProps.ts) 已使用新入口名和分步注释。当前仍通过原有声明工具接入合并和字段控制，完整的惰性代理与职责分离尚未实现。函数级注释说明加工到哪里为止。每个步骤前单独写一行 `//` 说明目的，步骤之间留一个空行。
+**目标设计和分步示例。** [createKitProps](../createKitProps.ts) 已使用新入口名和分步注释。本层直接输入和消费视图分别交给字段控制。函数级注释说明加工到哪里为止。每个步骤前单独写一行 `//` 说明目的，步骤之间留一个空行。
 
 ## 怎样判断加工到哪一层
 
@@ -24,14 +24,14 @@
  * 才在代理内部建立本地可写状态。下游始终按普通 State 使用字段对象。
  *
  * @param rawProps 调用方传给本实例的外部输入。
- * @param options 组件定义提供的字段读取模式和输入规则。
+ * @param options 组件定义提供的写入限制、缺省分组和样式规则。
  * @returns props 供组件核心按声明读取，getPropStateProxy 供 Controller 按键访问，
  *          markerProps 供结构查看借读说明字段。
  * @see [createKitProps 的浅加工边界](./docs/createKitProps的职责.md)
  */
 function createKitProps(rawProps, options) {
-  // 以组件声明确定可访问的字段，让本次省略的可控字段也能在之后写入。
-  const fields = bindDeclaredFields(rawProps, options.propDefinition)
+  // 保留输入来源和写入限制，省略的可控字段仍可在之后写入。
+  const fields = bindDeclaredFields(rawProps, options.readonlyProps)
 
   // 把缓存限定在本实例内，避免两个实例因传入同一个 State 而共用字段对象。
   let proxies
@@ -42,10 +42,10 @@ function createKitProps(rawProps, options) {
     proxies ??= new Map()
 
     // 复用已交付的字段对象，让之前的消费者在首次写入后仍能观察到变化。
-    return getOrInsert(proxies, key, () => createFieldProxy(fields, key))
+    return proxies.getOrInsertComputed(key, () => createFieldProxy(fields, key))
   }
 
-  // 按字段模式交付来源、当前值或原始输入，让组件核心沿用声明的读法。
+  // 交付业务来源，公共输入沿用各自的消费规则。
   const props = createCoreProps(fields, getPropStateProxy)
 
   // 结构查看只借读说明字段，避免把查看操作记成组件核心已经消费了该字段。
@@ -65,6 +65,6 @@ function createKitProps(rawProps, options) {
 
 ## 对照现有实现
 
-当前 [createKitProps](../prepareComponentProps.ts#L41) 还负责连接补充声明、归一化样式输入、接入 Variant 缺省规则、记录字段消费和认领样式配置。示例聚焦浅加工边界。这些现有工作仍需逐项核对归属，不能因示例省略就删除。
+当前 [createKitProps](../createKitProps.ts#L41) 还负责连接补充声明、归一化样式输入、接入 Variant 缺省规则、记录字段消费和认领样式配置。示例聚焦浅加工边界。这些现有工作仍需逐项核对归属，不能因示例省略就删除。
 
 审阅时可用两个问题检查注释是否足够。只读函数级注释，能否判断下游的类名合并应该放在哪里？只扫步骤注释，能否解释为什么两个实例共用同一个输入 State 时，[字段对象仍然各自独立](已有State的写入语义.md)？

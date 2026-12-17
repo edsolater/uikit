@@ -5,16 +5,15 @@ import { onMount } from '@/foundation'
 import { cssRoot } from '@/style-system'
 import { kit } from '../../tools/kit'
 import { Piv } from '../../Piv/Piv'
-import { componentName, uikitRootPropDefinition, type UIKitRootProps } from './UIKitRoot.prop'
+import { componentName, type UIKitRootProps } from './UIKitRoot.prop'
 import './UIKitRoot.style'
 
 /** 在读取子内容前提交静态样式，文档级宿主不随组件卸载移除。 */
-export const UIKitRoot = kit<UIKitRootProps, typeof uikitRootPropDefinition>(
+export const UIKitRoot = kit<UIKitRootProps>(
   {
     name: componentName,
     contextRoot: true,
     componentDescription: '接入 UIKit 应用根',
-    propDefinition: uikitRootPropDefinition,
   },
   (props, { name }) => {
     cssRoot.mount({ createHost: true })

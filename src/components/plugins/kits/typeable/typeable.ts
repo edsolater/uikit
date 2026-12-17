@@ -40,7 +40,8 @@ export function typeable<Element extends TypeableElement = HTMLInputElement>(opt
   return createInactivePlugin<TypeableOptions<Element>, TypeableController<Element>>({
     name: 'typeable',
     pluginCore({ pluginOptions, addProps }) {
-      const element = createState<TypeableElement | undefined>(undefined, { ownedWrite: true }) as State<Element | undefined>
+      /** 当前挂载的输入节点，类型与交付给事件回调的节点一致。 */
+      const element = createState<Element | undefined>(undefined, { ownedWrite: true }) as State<Element | undefined>
       const { plugin: letFocusable, controller } = focusable({
         $headless: true,
         onFocus: ({ element, event }) => pluginOptions.onFocus?.({ element: element as Element, event }),

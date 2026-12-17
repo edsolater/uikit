@@ -3,6 +3,7 @@ import { createRoot, flush } from 'solid-js'
 import { expect, expectTypeOf, test, vi } from 'vitest'
 import { createState } from './createState'
 import type { State } from '../index'
+import { state } from './state'
 import { val } from './val'
 import { withDefault } from './with-default'
 
@@ -76,4 +77,30 @@ test('只补全空值，跟随 State 更新且写入不回写来源', () => {
   } finally {
     scope.dispose()
   }
+})
+
+test('回调 State 作为默认值时保留函数身份与参数，不当作默认工厂执行', () => {
+  /** 回调只供最终消费者执行。 */
+  const handler = vi.fn((text: string) => text.length)
+
+  /** 默认来源可以持有必填参数的函数。 */
+  const fallback = createState(() => handler)
+
+  /** 直接读取和持续跟随都交付函数本身。 */
+  const direct = val(undefined, fallback)
+
+  /** 持续跟随回调。 */
+  const tracked = state(undefined, { defaultValue: fallback })
+
+  /** 普通空值直接选中整个来源。 */
+  const selected = withDefault(undefined, fallback)
+  expectTypeOf(direct).toEqualTypeOf<typeof handler>()
+  expectTypeOf(tracked).toEqualTypeOf<State<typeof handler>>()
+  expectTypeOf(selected).toEqualTypeOf<typeof fallback>()
+  expectTypeOf(val(undefined, () => fallback)).toEqualTypeOf<typeof handler>()
+  expect(val(undefined, { result: () => fallback })).toBe(handler)
+  expect(direct).toBe(handler)
+  expect(val(tracked)).toBe(handler)
+  expect(selected).toBe(fallback)
+  expect(handler).not.toHaveBeenCalled()
 })

@@ -203,7 +203,7 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
       : undefined
 
   /** 构造计算的同一份结果，Promise 不重新创建。 */
-  const computeResult = isFunction(compute)
+  const computeResult = !isState(compute) && isFunction(compute)
     ? untrack(() => runWithReadWave(compute, fixedDependencies))
     : undefined
   if (inputStates) inputStates.forEach(state => fixedDependencies.add(state))
@@ -414,7 +414,7 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
 
     /** 单项直接传值，元组按声明顺序传值。 */
     const input = Array.isArray(stateInput) ? inputStates.map(readInputValue) : readInputValue(inputStates[0])
-    return isFunction(sideEffect) ? untrackStateReads(() => sideEffect(input)) : input
+    return !isState(sideEffect) && isFunction(sideEffect) ? untrackStateReads(() => sideEffect(input)) : input
   }
 
   /**

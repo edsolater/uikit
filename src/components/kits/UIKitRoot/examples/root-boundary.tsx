@@ -3,14 +3,13 @@ import { UIKitRoot } from '../UIKitRoot'
 import { Card } from '../../Card/Card'
 import { Heading } from '../../Heading/Heading'
 import { Text } from '../../Text/Text'
-import { kit, kitPropDefinition, type KitProps } from '../../../tools/kit'
+import { kit, type KitProps } from '../../../tools/kit'
 
 /** 组件目录中的独立应用示例，不要求外部准备样式宿主。 */
-export const RootBoundaryExample = kit<KitProps, { props: object }, typeof kitPropDefinition>(
+export const RootBoundaryExample = kit<KitProps>(
   {
     name: 'RootBoundaryExample',
     componentDescription: '展示 UIKit 应用根接入',
-    propDefinition: kitPropDefinition,
   },
   () => (
     <UIKitRoot label="阅读应用根">

@@ -4,7 +4,7 @@ import { createMemo } from 'solid-js'
 import { createState, Errored, flush, Loading, render, state, val, type Source } from '@/foundation'
 import { Button } from '@/components/kits/Button/Button'
 import type { ButtonSize } from '@/components/kits/Button/Button.prop'
-import { kit, kitPropDefinition, type KitComponent, type KitProps, type KitController, type KitPropDefinition } from '@/components/tools/kit'
+import { kit, type KitProps, type KitController } from '@/components/tools/kit'
 import { createPropsDeclaration } from '@/components/tools/propsDeclaration/shadowProps'
 
 let dispose: (() => void) | undefined
@@ -115,15 +115,7 @@ type MappingFixtureProps = KitProps<{
 }> & {
   size?: Source<ButtonSize | undefined>
 }
-type MappingFixtureDefinition = KitPropDefinition<{ size: 'source' }>
-interface MappingFixtureController extends KitController<{
-  props: MappingFixtureProps
-  propDefinition: MappingFixtureDefinition
-}> {}
-const stateFixtureDefinition: MappingFixtureDefinition = {
-  ...kitPropDefinition,
-  size: 'source',
-}
+interface MappingFixtureController extends KitController<{ props: MappingFixtureProps }> {}
 
 for (const controlled of [false, true]) {
   test(`Kit ${controlled ? '受控' : '非受控'}输入通过字段派生尺寸，保留普通值、State、getter、换源及异步边界`, async () => {
@@ -133,11 +125,8 @@ for (const controlled of [false, true]) {
     const other = createState<ButtonSize | undefined>('small')
     const selected = createState({ size: current })
     const request = Promise.withResolvers<ButtonSize>()
-    const Fixture: KitComponent<{
-      props: MappingFixtureProps
-      controller: MappingFixtureController
-    }> = kit(
-      { name: 'MappingFieldFixture', propDefinition: stateFixtureDefinition },
+    const Fixture = kit<MappingFixtureProps>(
+      { name: 'MappingFieldFixture' },
       props => {
         const size = state(() => props.size)
         return (

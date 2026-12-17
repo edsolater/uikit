@@ -13,7 +13,7 @@ import { clickFromKeyboard } from '../../plugins/kits/clickable/clickable'
 import { createInactivePlugin } from '../../plugins/tools/createInactivePlugin'
 import { kit, type KitProps, type KitController } from '../../tools/kit'
 import { StableCell } from '../StableCell/StableCell'
-import { stableCellPropDefinition, type StableCellProps } from '../StableCell/StableCell.prop'
+import type { StableCellProps } from '../StableCell/StableCell.prop'
 import type { TableColumnKey, TableProps } from './Table.prop'
 import {
   cellStyleConfig,
@@ -42,8 +42,6 @@ type TableCellProps = TableCellSizeProps & KitProps<{ $styleConfig: TableCellSty
 /** 表头独立解释样式，尺寸行为交给 StableCell。 */
 type TableHeaderProps = TableCellSizeProps & KitProps<{ $styleConfig: TableHeaderStyleConfig; controller: TableHeaderController }>
 
-/** 正文格仅增加选择输入，尺寸字段仍沿用 StableCell 的输入协议。 */
-const cellPropDefinition = { ...stableCellPropDefinition, selectable: 'source', onSelect: 'only-through-prop' } as const
 /** 内部表头控制字段由统一 Kit 协议生成。 */
 type TableHeaderController = KitController<{ props: TableHeaderProps }>
 /** 内部正文格控制字段由统一 Kit 协议生成。 */
@@ -75,11 +73,10 @@ const selectableCell = createInactivePlugin<{
 })
 
 /** 表头格拥有列头语义与自身 Token 覆盖。 */
-const Header = kit<TableHeaderProps, typeof stableCellPropDefinition>(
+const Header = kit<TableHeaderProps>(
   {
     name: 'TableHeader',
     componentDescription: '表格列头',
-    propDefinition: stableCellPropDefinition,
     $styleConfig: headerStyleConfig,
   },
   (props, { name }) => (
@@ -90,11 +87,11 @@ const Header = kit<TableHeaderProps, typeof stableCellPropDefinition>(
 )
 
 /** 正文格拥有选择交互、单元格语义及自身 Token 覆盖。 */
-const Cell = kit<TableCellProps, typeof cellPropDefinition>(
+const Cell = kit<TableCellProps>(
   {
     name: 'TableCell',
     componentDescription: '表格单元格',
-    propDefinition: cellPropDefinition,
+    readonlyProps: ['onSelect'],
     $styleConfig: cellStyleConfig,
   },
   (props, { name }) => {
@@ -119,7 +116,7 @@ function selectCell(props: Pick<TableProps, 'selectableColumns' | 'onCellSelect'
   const rows = val(currentRows)
   const rowIndex = rows === val(rowKeys) ? val(rowIndexByKey).get(rowKey) : rows.indexOf(rowKey)
   if (rowIndex !== undefined && rowIndex >= 0) {
-    props.onCellSelect?.({ rowKey, rowIndex, columnKey: key })
+    val(props.onCellSelect)?.({ rowKey, rowIndex, columnKey: key })
   }
 }
 
@@ -140,7 +137,7 @@ type CellContext = {
 export function renderHeader(context: CellContext, key: TableColumnKey, windowWork: WindowWork) {
   const { props, memory, scope, coords: { columnIndexByKey }, layout: { columnLayout, $columnMinWidths, $styleConfig } } = context
   const headerView = windowWork.publication(() => 1)
-  const render = headerView(() => props.renderHeader?.(val(columnIndexByKey).get(key)!))
+  const render = headerView(() => val(props.renderHeader)?.(val(columnIndexByKey).get(key)!))
   const content = headerView(() => val(render()))
   return (
     <Header
@@ -180,11 +177,11 @@ function renderCell(
     if (r < val(props.rowCount) && c !== undefined) return read(r, c)
   }
   // 分开订阅渲染结果及其内容，Promise 兑现时无需再次执行渲染器。
-  const render = rowView(() => readCell(props.renderCell))
-  const content = rowView(() => val(render()))
-  const title = rowView(() => readCell(props.cellTitle))
-  const label = rowView(() => val(selectableColumns).has(key) ? readCell(props.cellAriaLabel) : undefined)
-  const intensity = rowView(() => readCell(props.cellIntensity))
+  const render = rowView(() => readCell(val(props.renderCell)))
+  const content = state(rowView(() => val(render())))
+  const title = rowView(() => readCell(val(props.cellTitle)))
+  const label = rowView(() => val(selectableColumns).has(key) ? readCell(val(props.cellAriaLabel)) : undefined)
+  const intensity = rowView(() => readCell(val(props.cellIntensity)))
   /** Piv 分字段订阅。更新文字标签时，列号、标题和选择属性继续保有各自的依赖。 */
   const attributes = {
     get 'aria-colindex'() { return val(columnIndexByKey).get(key)! + 1 },
@@ -209,7 +206,7 @@ function renderCell(
       $styleConfig={$styleConfig?.$cellStyleConfig}
       htmlProps={attributes}
     >
-      {content()}
+      {content}
     </Cell>
   )
 }
@@ -231,7 +228,7 @@ export function renderRow(context: CellContext, entry: MountedTableRow, windowWo
   const attributes = {
     role: 'row',
     'data-row-key': entry.key,
-    get 'aria-rowindex'() { return val(entry.index) + (props.renderHeader ? 2 : 1) },
+    get 'aria-rowindex'() { return val(entry.index) + (val(props.renderHeader) ? 2 : 1) },
   } satisfies HTMLPropsRecord
   return (
     <Piv

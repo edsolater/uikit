@@ -17,6 +17,35 @@ val(label) // '帮助说明'
 
 缓存字段节点与父 State 共享创建作用域。首次访问字段的子作用域退出后，同一字段节点仍能被其他消费者复用并跟随父值更新。
 
+## 函数值与直接调用
+
+必填回调的 State 可以直接调用，保留参数检查和返回类型。可选回调先用 `val` 取得当前值，再做可选调用。即使没有回调，字段节点也存在，`node?.()` 只检查节点本身。
+
+```ts
+const form = createState<{ submit: (text: string) => number, cancel?: () => void }>({
+  submit: text => text.length,
+})
+const submit = form.submit // 保存节点，不读来源。
+submit('保存') // 2
+form.set({ submit: () => 10 })
+submit('保存') // 10，仍使用原节点。
+val(form.cancel)?.() // 缺省时跳过。
+```
+
+每次调用读取最新完成值并执行一次，原样交付返回值，等待和异常交给调用方。通过父节点调用对象方法时，方法中的 `this` 是当前父值。把方法节点交给其他对象再调用，接收者由调用现场决定。
+
+公开节点使用 FNKit 的 `createCallableProxy`，所有节点共用一个空函数取得调用能力。普通 State 和轻量字段各自保有独立实例。插件成员直接安装在对应实例上，覆盖后删除不会恢复原有自有成员。扩展属性应保持可配置。节点不支持冻结、密封或禁止扩展，禁写由节点的写入行为决定。
+
+| 要判断或使用什么 | 写法 | 是否读取来源 |
+| --- | --- | --- |
+| State 身份 | `isState(node)` | 否 |
+| 原生调用能力 | FNKit 的 `isCallable(node)` | 否。公开代理均可调用，即便完成值是数字 |
+| 当前值是否为普通函数 | FNKit 的 `isFunction(node)` | 是。数字和带对象标记的可调用实体都返回假 |
+| 取得当前函数，暂不调用 | `val(node)` | 是 |
+| 把读取能力交给需要 accessor 的入口 | `node.accessor` | 取得时不读，执行读端时才读 |
+
+构造、派生、写入和默认值选择先识别 State。传入函数值 State 时跟随来源，不把其中的回调作为计算函数、更新器或默认工厂执行。普通函数仍沿用各入口的参数约定。例如用 `createState(() => handler)` 交付函数数据，用 `node.set(() => nextHandler)` 替换它。组件用例见[回调作为 Source](../../components/tools/kit/docs/回调作为Source.md)。
+
 ## compute 与 sideEffect
 
 本节是已确认的行为契约。实现差异列在本节末尾，示例同时表达后续验收预期。

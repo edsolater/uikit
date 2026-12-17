@@ -217,6 +217,7 @@ export function installStatePlugins<T>(
 
   /** plugin 是当前要执行并安装到宿主的插件。 */
   for (const plugin of plugins) {
+    // 扩展须可配置，不能返回冻结或密封的成员表。覆盖实例自有成员后再删除也不会恢复原值。
     Object.defineProperties(state, Object.getOwnPropertyDescriptors(plugin.exec(context)))
   }
 }

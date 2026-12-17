@@ -1,7 +1,7 @@
 /** 显式字段组合的原生标签关联和隔离。 */
 import { expect, test } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { createState, flush, render, type Source } from '@/foundation'
+import { createState, flush, render, val, type Source } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import { useController } from '../../tools/kit'
 import { Field } from './Field'
@@ -68,15 +68,19 @@ test('字段说明跟随来源更新和替换', async () => {
 
     /** 新来源接管已经打开的说明。 */
     const replacement = createState('替换说明')
+    const ordinary = createState<string | undefined>('更新说明')
+    ordinary.set(replacement)
     field.props('tooltip').set(replacement)
     flush()
     expect(surface()?.textContent).toBe('替换说明')
-    tooltip.set('旧来源继续变化')
+    expect(val(tooltip)).toBe('替换说明')
+    ordinary.set('输入继续变化')
+    tooltip.set('输入继续变化')
     flush()
-    expect(surface()?.textContent).toBe('替换说明')
+    expect(surface()?.textContent).toBe(val(ordinary))
     replacement.set('新来源继续变化')
     flush()
-    expect(surface()?.textContent).toBe('新来源继续变化')
+    expect(surface()?.textContent).toBe(val(ordinary))
   } finally {
     dispose()
     host.remove()

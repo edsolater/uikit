@@ -10,7 +10,6 @@ import { Piv } from '../../Piv/Piv'
 import { kit } from '../../tools/kit'
 import {
   componentName,
-  markdownPropDefinition,
   type MarkdownProps,
 } from './Markdown.prop'
 import { renderMarkdown } from './renderer'
@@ -27,11 +26,10 @@ import './Markdown.style'
  *   {'## 认识 **UIKit**'}
  * </Markdown>
  */
-export const Markdown = kit<MarkdownProps, typeof markdownPropDefinition>(
+export const Markdown = kit<MarkdownProps>(
   {
     name: componentName,
     componentDescription: '阅读 Markdown 内容',
-    propDefinition: markdownPropDefinition,
   },
   (props, { name }) => {
     const content = source(props.children, parseMarkdown)

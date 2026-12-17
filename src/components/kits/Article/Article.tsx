@@ -9,7 +9,6 @@ import { Content } from '../Content/Content'
 import { kit } from '../../tools/kit'
 import {
   componentName,
-  articlePropDefinition,
   type ArticleProps,
 } from './Article.prop'
 
@@ -18,11 +17,10 @@ import {
  *
  * 常规承载写成 <Card><Article>正文</Article></Card>；正文中的内容卡片也可放在 Article 内。
  */
-export const Article = kit<ArticleProps, typeof articlePropDefinition>(
+export const Article = kit<ArticleProps>(
   {
     name: componentName,
     componentDescription: '承载独立正文',
-    propDefinition: articlePropDefinition,
   },
   (props, { name }) => (
     <Content as="article" shadowProps={props} class={name}>

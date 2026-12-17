@@ -6,7 +6,7 @@ import type { EventCallback } from '../../Piv/on/event-listeners'
 import { kit, type KitComponentContext } from '../../tools/kit'
 import { createFieldElementId } from '../Field/id'
 import { Tab } from '../Tab/Tab'
-import { tabsOwnPropDefinition, type TabsProps } from './Tabs.prop'
+import { type TabsProps } from './Tabs.prop'
 import './Tabs.style'
 
 const enabledTabSelector = '[role="tab"]:not([aria-disabled="true"])'
@@ -23,7 +23,7 @@ export const Tabs = kit(
     name: 'Tabs',
     componentDescription: '在同一区域切换面板',
     controllerChildren: false,
-    propDefinition: tabsOwnPropDefinition,
+    readonlyProps: ['children'] satisfies (keyof TabsProps)[],
   },
   <Value extends string>(props: TabsProps<Value>, { name }: KitComponentContext) => {
     /** 名称同时交给根与标签列表，先取一次来源，避免重复消费同一字段。 */
@@ -88,7 +88,7 @@ export const Tabs = kit(
                 htmlProps={{ tabIndex: val(tabbableValue) === item.value ? 0 : -1 }}
                 on={{ focusin: () => { if (!item.disabled) focusedValue.set(item.value) } }}
                 onSelect={() => {
-                  if (val(props.value) !== item.value) props.onChange(item.value)
+                  if (val(props.value) !== item.value) val(props.onChange)(item.value)
                 }}
               >
                 {item.label}

@@ -62,7 +62,7 @@ export function planWindow(coords: Coordinates, mounts: Mounts, geometry: Measur
 export function syncMounts(props: Pick<TableProps, 'virtual'>, coords: Coordinates, mounts: Mounts, windowWork: WindowWork) {
   const { requestedRows, requestedColumns } = coords
   createEffect(
-    () => [val(requestedRows), val(requestedColumns), props.virtual] as const,
+    () => [val(requestedRows), val(requestedColumns), val(props.virtual)] as const,
     ([rows, columns, virtual]) => {
       if (virtual) {
         windowWork.invalidate()

@@ -13,6 +13,20 @@ afterEach(() => {
   document.body.replaceChildren()
 })
 
+test('面板工厂替换后当前面板立即使用新函数', () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  const factory = createState(() => (value: string) => '旧' + value)
+  dispose = render(() => (
+    <Tabs label="视图" items={[{ value: 'a', label: '甲' }]} value="a" onChange={() => {}}>
+      {factory}
+    </Tabs>
+  ), host)
+  expect(host.querySelector('[role="tabpanel"]')?.textContent).toBe('旧a')
+  factory.set(() => value => '新' + value)
+  flush()
+  expect(host.querySelector('[role="tabpanel"]')?.textContent).toBe('新a')
+})
+
 test('方向键只移动焦点，确认后挂载新面板，并支持外部选择更新', async () => {
   const items = [
     { value: 'one', label: '第一项' },

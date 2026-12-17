@@ -1,5 +1,5 @@
 /**
- * Article 的输入、字段协议与实例控制声明。
+ * Article 的输入与实例控制声明。
  *
  * 固定 article 根，保留独立正文的内容与原生节点声明。
  *
@@ -7,9 +7,7 @@
  */
 
 import {
-  kitPropDefinition,
   type KitProps,
-  type KitPropDefinition,
   type KitController,
 } from '../../tools/kit'
 
@@ -22,17 +20,6 @@ export type ArticleProps = Omit<
   'as'
 > & {
   // 自有输入
-}
-
-/** 固定根语义不公开的公共字段。 */
-const { as: _as, ...articleCommonPropDefinition } = kitPropDefinition
-
-/** 自有读取模式与公共协议共同组成完整字段契约。 */
-export type ArticlePropDefinition = Omit<KitPropDefinition<{}>, 'as'>
-
-/** 与类型契约对应的完整运行时字段定义。 */
-export const articlePropDefinition: ArticlePropDefinition = {
-  ...articleCommonPropDefinition,
 }
 
 /** 正文实例的原生输入控制。 */

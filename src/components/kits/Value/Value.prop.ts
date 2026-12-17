@@ -1,6 +1,6 @@
 /** Value 的子值、格式选项及实例控制契约。 */
 import type { Source } from '@/foundation'
-import { kitPropDefinition, type KitController, type KitGenericProps, type KitPropDefinition, type KitProps } from '../../tools/kit'
+import { type KitController, type KitProps } from '../../tools/kit'
 import type { JSXable } from '../../tools/toJSX'
 import type { TextStyleConfig } from '../Text/Text.style'
 
@@ -13,7 +13,7 @@ export type ValueKind = 'number' | 'string' | 'boolean' | 'date'
 /** 允许省略转换方式，或只提供一个显式模式。 */
 type ValueKindProps = { [Kind in ValueKind]?: never } | {
   [Kind in ValueKind]: { [Other in Exclude<ValueKind, Kind>]?: never } &
-    { [Selected in Kind]: boolean }
+    { [Selected in Kind]: Source<boolean> }
 }[ValueKind]
 
 /** 检查读取后的原值，命中后返回应插入 Value 的内容。 */
@@ -42,29 +42,5 @@ export type ValueProps<ValueType = unknown> = Omit<KitProps<{
   maxLength?: Source<number | undefined>
 } & ValueKindProps
 
-/** 格式参数保留来源，子内容沿用 Kit 通用读取协议。 */
-const valueOwnPropDefinition = {
-  render: 'source',
-  number: 'tracked-value',
-  string: 'tracked-value',
-  boolean: 'tracked-value',
-  date: 'tracked-value',
-  percent: 'source',
-  significantDigits: 'source',
-  dateFormat: 'source',
-  maxLength: 'source',
-} as const
-
-/** Value 的完整运行时字段协议。 */
-export const valuePropDefinition: KitPropDefinition<typeof valueOwnPropDefinition> = {
-  ...kitPropDefinition,
-  ...valueOwnPropDefinition,
-}
-
 /** 控制子值及当前实例声明的格式选项。 */
 export interface ValueController extends KitController<{ props: ValueProps }> {}
-
-/** 使用每次调用交付的子值类型约束自定义规则。 */
-export interface ValueInput extends KitGenericProps {
-  props: ValueProps<this['item']>
-}

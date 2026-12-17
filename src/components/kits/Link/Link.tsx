@@ -9,7 +9,6 @@ import { Piv } from '../../Piv/Piv'
 import { kit } from '../../tools/kit'
 import {
   componentName,
-  linkPropDefinition,
   type LinkProps,
 } from './Link.prop'
 import { link } from '../../plugins/kits/link/link'
@@ -17,11 +16,10 @@ import { link } from '../../plugins/kits/link/link'
 /**
  * 保留原生导航和另开页面语义的链接。
  */
-export const Link = kit<LinkProps, typeof linkPropDefinition>(
+export const Link = kit<LinkProps>(
   {
     name: componentName,
     componentDescription: '导航到目标页面',
-    propDefinition: linkPropDefinition,
   },
   props => (
     <Piv<'a'>

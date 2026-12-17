@@ -1,5 +1,5 @@
 /**
- * Label 的输入、字段协议与实例控制声明。
+ * Label 的输入与实例控制声明。
  *
  * 聚合字段关联、可见标题与辅助说明。
  *
@@ -8,9 +8,7 @@
 import type { Source } from '@/foundation'
 import type { PivProps } from '../../Piv/Piv'
 import {
-  kitPropDefinition,
   type KitProps,
-  type KitPropDefinition,
   type KitController,
 } from '../../tools/kit'
 
@@ -27,25 +25,6 @@ export type LabelProps = Omit<
   tooltip?: PivProps['children']
   /** 替换默认问号的显示内容，不嵌入另一个交互控件。 */
   tooltipTrigger?: PivProps['children']
-}
-
-/** 自有输入的读取方式；公共字段沿用 Kit 协议。 */
-const labelOwnPropDefinition = {
-  for: 'source',
-  children: 'source',
-  tooltip: 'source',
-  tooltipTrigger: 'source',
-} as const
-
-/** 自有读取模式与公共协议共同组成完整字段契约。 */
-export type LabelPropDefinition = KitPropDefinition<
-  typeof labelOwnPropDefinition
->
-
-/** 与类型契约对应的完整运行时字段定义。 */
-export const labelPropDefinition: LabelPropDefinition = {
-  ...kitPropDefinition,
-  ...labelOwnPropDefinition,
 }
 
 /** 控制字段关联、标题来源与辅助说明。 */

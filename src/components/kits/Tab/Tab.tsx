@@ -3,14 +3,13 @@ import { val } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import { clickable } from '../../plugins/kits/clickable/clickable'
 import { kit } from '../../tools/kit'
-import { tabPropDefinition, type TabProps } from './Tab.prop'
+import { type TabProps } from './Tab.prop'
 import './Tab.style'
 
-export const Tab = kit<TabProps, typeof tabPropDefinition>(
+export const Tab = kit<TabProps>(
   {
     name: 'Tab',
     componentDescription: '选择关联面板',
-    propDefinition: tabPropDefinition,
   },
   (props, { name }) => (
     <Piv

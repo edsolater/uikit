@@ -57,7 +57,7 @@ describe('Input', () => {
 
     controller.props('invalid').set(true)
     flush()
-    expect(val(invalid)).toBe(false)
+    expect(val(invalid)).toBe(true)
     expect(val(controller.invalid)).toBe(true)
     expect(input.getAttribute('aria-invalid')).toBe('true')
 

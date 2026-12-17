@@ -15,7 +15,7 @@ import {
 } from 'solid-js'
 import { isArray, isFunction } from '@edsolater/fnkit'
 import { val, type Val } from './createState/tools/val'
-import { isState } from './createState/core'
+import { isState, type StateCore } from './createState/core'
 import { isPromiseLike } from './createState/promise-like'
 
 
@@ -30,6 +30,7 @@ type EffectValues<Sources extends unknown[]> = {
  * Agent 使用或改写前先看 [Effect 推荐写法与简化示例](./SPEC.md#响应式副作用)，
  * 优先直接传 State 或来源 tuple，避免重复的函数包装与 val 解包。
  */
+export function createEffect<T>(source: StateCore<T>, action: EffectAction<Val<T>>): void
 export function createEffect<T>(
   compute: () => T | PromiseLike<T>,
   action: EffectAction<Awaited<T>>,
@@ -52,6 +53,11 @@ export function createEffect(source: unknown, action: EffectAction<any>): void {
  * 使用相同来源契约，来源已就绪时默认首次同步提交，并透传原有原生选项。
  * Agent 先看 [Render Effect 用法](./SPEC.md#渲染阶段的副作用)，优先使用直接来源的简洁写法。
  */
+export function createRenderEffect<T>(
+  source: StateCore<T>,
+  action: EffectAction<Val<T>>,
+  options?: EffectOptions,
+): void
 export function createRenderEffect<T>(
   compute: () => T | PromiseLike<T>,
   action: EffectAction<Awaited<T>>,
@@ -80,7 +86,7 @@ export function createRenderEffect(
 }
 
 function normalizeEffectSource(source: unknown): () => unknown {
-  return isFunction(source)
+  return !isState(source) && isFunction(source)
     ? () => {
         const result = source()
         if (isState(result)) return val(result)

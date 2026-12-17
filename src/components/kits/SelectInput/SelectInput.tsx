@@ -9,7 +9,6 @@ import { createState, For, Show, src, val } from '@/foundation'
 import { kit } from '../../tools/kit'
 import {
   componentName,
-  selectInputPropDefinition,
   type SelectInputProps,
   type SelectInputOption,
 } from './SelectInput.prop'
@@ -28,11 +27,11 @@ import './SelectInput.style'
  * 点击输入框展开候选；方向键和 Enter 选择，Escape 恢复 value。
  * 未编辑时显示 value 和最多三个标签；关闭候选时调用 onClose。
  */
-export const SelectInput = kit<SelectInputProps, typeof selectInputPropDefinition>(
+export const SelectInput = kit<SelectInputProps>(
   {
     name: componentName,
     componentDescription: '搜索并选择一项',
-    propDefinition: selectInputPropDefinition,
+    readonlyProps: ['pagination', 'onQuery', 'onSelect', 'onClose'],
   },
   (props, { name }) => {
     const id = createFieldId(props, useFieldId())
@@ -52,7 +51,7 @@ export const SelectInput = kit<SelectInputProps, typeof selectInputPropDefinitio
         onToggle: ({ open }) => {
           if (!open) {
             isEditing.set(false)
-            props.onClose?.()
+            val(props.onClose)?.()
           }
         },
       },
@@ -63,7 +62,7 @@ export const SelectInput = kit<SelectInputProps, typeof selectInputPropDefinitio
     const openOptions = () => {
       if (!val(popoverController.isOpen)) {
         activeOptionIndex.set(0)
-        if (props.searchable !== false) props.onQuery?.('')
+        if (val(props.searchable) !== false) val(props.onQuery)?.('')
         popoverController.showPopover()
       }
     }
@@ -98,9 +97,9 @@ export const SelectInput = kit<SelectInputProps, typeof selectInputPropDefinitio
             }}
             htmlProps={{
               'value': val(isEditing) ? searchText : props.value,
-              'readOnly': props.searchable === false,
+              'readOnly': val(props.searchable) === false,
               'role': 'combobox',
-              'aria-autocomplete': props.searchable === false ? 'none' : 'list',
+              'aria-autocomplete': val(props.searchable) === false ? 'none' : 'list',
               'aria-controls': optionsId,
               'aria-expanded': val(popoverController.isOpen) ? 'true' : 'false',
               'aria-activedescendant': val(popoverController.isOpen) && val(currentOptionIndex) !== undefined
@@ -109,12 +108,12 @@ export const SelectInput = kit<SelectInputProps, typeof selectInputPropDefinitio
             }}
             on={{
               input: ({ element }) => {
-                if (props.searchable === false) return
+                if (val(props.searchable) === false) return
                 const value = (element as HTMLInputElement).value
                 searchText.set(value)
                 isEditing.set(true)
                 activeOptionIndex.set(0)
-                props.onQuery?.(value)
+                val(props.onQuery)?.(value)
                 if (!val(popoverController.isOpen)) popoverController.showPopover()
               },
               keydown: {
@@ -182,7 +181,7 @@ export const SelectInput = kit<SelectInputProps, typeof selectInputPropDefinitio
               )}
             </For>
           </Piv>
-          <Show when={props.pagination}>
+          <Show when={val(props.pagination)}>
             {pagination => (
               <Piv
                 label="候选分页"

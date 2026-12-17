@@ -7,9 +7,7 @@
  */
 import type { JSX, Source } from '@/foundation'
 import {
-  kitPropDefinition,
   type KitProps,
-  type KitPropDefinition,
   type KitController,
 } from '../../tools/kit'
 
@@ -84,24 +82,6 @@ export type MarkdownProps = Omit<
 > & {
   children: Source<string>
   renderers?: Source<MarkdownRenderers | undefined>
-}
-
-const { as: _as, ...markdownCommonPropDefinition } = kitPropDefinition
-const markdownOwnPropDefinition = {
-  children: 'source',
-  renderers: 'source',
-} as const
-
-/** 原文与渲染器整体保留来源，解析与呈现处才读取当前值。 */
-export type MarkdownPropDefinition = Omit<
-  KitPropDefinition<typeof markdownOwnPropDefinition>,
-  'as'
->
-
-/** 与公开 Props 对应的完整字段协议。 */
-export const markdownPropDefinition: MarkdownPropDefinition = {
-  ...markdownCommonPropDefinition,
-  ...markdownOwnPropDefinition,
 }
 
 /** 控制原文、渲染配置和组件公共输入。 */

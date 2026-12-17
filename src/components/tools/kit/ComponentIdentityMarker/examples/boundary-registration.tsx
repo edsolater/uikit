@@ -12,15 +12,13 @@ import {
   ComponentIdentityMarkerStructureViewTrigger,
   Text,
   kit,
-  kitPropDefinition,
   type KitProps,
 } from '../../../..'
 
-const ReadingSummary = kit<KitProps, { props: object }, typeof kitPropDefinition>(
+const ReadingSummary = kit<KitProps>(
   {
     name: 'ReadingSummary',
     componentDescription: '汇总阅读信息',
-    propDefinition: kitPropDefinition,
   },
   () => (
     <Card>
@@ -35,11 +33,10 @@ const ReadingSummary = kit<KitProps, { props: object }, typeof kitPropDefinition
 /**
  * 呈现带自定义组件身份的信息组，查看开关初始关闭。
  */
-export const BoundaryRegistrationExample = kit<KitProps, { props: object }, typeof kitPropDefinition>(
+export const BoundaryRegistrationExample = kit<KitProps>(
   {
     name: 'BoundaryRegistrationExample',
     componentDescription: '展示组件的透明身份边界',
-    propDefinition: kitPropDefinition,
   },
   () => (
     <Flex $col>

@@ -1,11 +1,10 @@
 /**
- * Input 有效性判断的输入、结果与字段协议。
+ * Input 有效性判断的输入与结果。
  *
  * invalid 与 validIf 继续作为来源交给原有效性计算消费。
  *
- * 将校验契约与读取方式集中声明，计算实现只消费这些事实。
+ * 集中声明校验契约，计算实现只消费这些事实。
  */
-import type { PropsDefinition } from '../../tools/propDefinition'
 import type { MayArraySource, Source, State } from '@/foundation'
 import type { StatusProps } from '../utils/parseStatusProps'
 
@@ -34,9 +33,3 @@ export type InputValidityProps = StatusProps<'invalid'> & {
 export type InputValidity = {
   isValid: State<boolean>
 }
-
-/** 有效性判断持续消费 invalid 与 validIf 的来源。 */
-export const inputValidityPropDefinition = {
-  invalid: 'source',
-  validIf: 'source',
-} satisfies PropsDefinition<InputValidityProps>

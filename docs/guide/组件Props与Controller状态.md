@@ -30,7 +30,7 @@ flowchart LR
 
 Kit 自动提供 `context.controller`。从后代调用 `useKitContext()` 或 `useController()`，直接取得最近的上级 Kit 的上下文或 Controller。传入组件定义时，沿上级链找最近的匹配实例。普通组件保留具体的 Controller 类型，泛型组件提供基础 Controller 类型。手工 `KitContext` 的 `payloads` 可按名称或属性查询。组件自行声明的内容工厂沿用本身的参数，例如 Loop 的回调接收条目。
 
-只取得或转交 Controller 时，字段控制保持未启用。调用 `controller.props(key)` 才取得对应字段的控制视图，其写权限由原有字段协议决定。已经挂载的组件也通过同一字段来源响应之后的首次写入。这里的实例上下文供后代查询，`kit()` 传给核心渲染函数的 `KitComponentContext` 则继续服务组件自身的定义与渲染。
+只取得或转交 Controller 时，字段控制保持未启用。调用 `controller.props(key)` 才取得对应字段的控制视图，其写权限由定义端的禁写声明或公共输入协议决定。已经挂载的组件也通过同一字段来源响应之后的首次写入。这里的实例上下文供后代查询，`kit()` 传给核心渲染函数的 `KitComponentContext` 则继续服务组件自身的定义与渲染。
 
 ## 按目的聚合组件定义
 
@@ -45,11 +45,11 @@ Kit 自动提供 `context.controller`。从后代调用 `useKitContext()` 或 `u
 
 `KitProps<{ $styleConfig: Config; controller: Controller; domTag: Tag }>` 聚合 Piv 节点声明、组件用途说明、样式输入与组件 ref；domTag 缺省为 div。`children` 保留为统一公共输入及控制字段；当前组件使用业务值产生内容，不意味着公共协议需要删除这个入口，也不要求组件额外创建另一套内容回落。Article、Heading 与 Text 的固定根语义仍由各自声明表达。确有字段形状差异时，先核对共同模型，再处理必要的语义覆盖，避免按每个当前消费者分割公共协议。
 
-Kit 的信息整合类型统一接收具名配置对象。`KitProps` 的 $styleConfig、controller、domTag 及整个配置对象均可省略；缺省分别为无具体字段的样式配置、通用输入控制形状和 div。组件需要精确 ref 时仍显式填写自己的 controller。其他聚合类型沿各自契约声明 props、propDefinition、controller 或 styleTokens，详见[信息整合类泛型的设计准则](信息整合类泛型的设计准则.md)。
+Kit 的信息整合类型统一接收具名配置对象。`KitProps` 的 $styleConfig、controller、domTag 及整个配置对象均可省略；缺省分别为无具体字段的样式配置、通用输入控制形状和 div。组件需要精确 ref 时仍显式填写自己的 controller。其他聚合类型沿各自契约声明 props、controller 或 styleTokens，详见[信息整合类泛型的设计准则](信息整合类泛型的设计准则.md)。
 
 所有 Kit 组件统一使用 `$styleConfig` 选择样式契约，公共字段表提供同一个读取入口。
 
-`KitPropDefinition<OwnDefinition>` 只接收自有字段模式，并在内部覆盖同名公共模式。公开 `kitPropDefinition` 完整组合各字段拥有者的定义；私有 `kitCommonPropDefinition` 只拥有 ref 与 $styleConfig。组件无自有字段时，Props 和自有模式仍保留明确的空槽。
+Kit 内部的 `commonFields` 组合 Piv、结构查看和 Kit 自有的公共规则。业务输入与子内容统一按来源交付，组件只需在 Props 中声明字段。
 
 以 Flex 的现役声明为例，以下内容分别归对应文件：
 
@@ -63,20 +63,15 @@ export type FlexProps = KitProps<{
 }> & {
   // 自有输入
 }
-export type FlexPropDefinition = KitPropDefinition<{}>
-export const flexPropDefinition: FlexPropDefinition = {
-  ...kitPropDefinition,
-}
 export interface FlexController extends KitController<{
   props: FlexProps
 }> {}
 
 // Flex.tsx
-export const Flex = kit<FlexProps, typeof flexPropDefinition>(
+export const Flex = kit<FlexProps>(
   {
     name: componentName,
     componentDescription: '组织内容方向',
-    propDefinition: flexPropDefinition,
     $styleConfig: flexStyleConfig,
   },
   (props, { name }) => (
@@ -87,9 +82,9 @@ export const Flex = kit<FlexProps, typeof flexPropDefinition>(
 )
 ```
 
-普通组件在 `kit<Props, typeof propDefinition>()` 调用处声明类型，Controller 从 Props 的 ref 取得。提供样式 Token 的组件在第三个类型参数声明 `typeof styleTokens`。Kit 依据完整字段表检查交付类型。无具体配置字段的组件使用 `KitProps<{ controller: Controller }>`，仍保留对象配置及其 Source 输入，允许 `{}` 和 `undefined` 清空，不接受原始字符串等值。根解释集合可以省略，也可以显式声明 `{}`。
+普通组件在 `kit<Props>()` 调用处声明类型，Controller 从 Props 的 ref 取得。提供样式 Token 的组件在第二个类型参数声明 `typeof styleTokens`。Kit 为业务字段提供稳定的 State。无具体配置字段的组件使用 `KitProps<{ controller: Controller }>`，仍保留对象配置及其 Source 输入，允许 `{}` 和 `undefined` 清空，不接受原始字符串等值。根解释集合可以省略，也可以显式声明 `{}`。
 
-按每次调用推导业务参数时，优先在 render 上声明泛型，并传入自有字段的读取模式。通用函数式 children 取得当前 Controller。Loop 和 Tabs 使用 `controllerChildren: false`，其工厂由组件自行调用。[构造选项](../reference/Kit.md#定义组件)说明了完整表在迁移期间的缺省行为。
+按每次调用推导业务参数时，优先在 render 上声明泛型。通用函数式 children 取得当前 Controller。Loop 和 Tabs 使用 `controllerChildren: false`，其工厂由组件自行调用。[构造选项](../reference/Kit.md#定义组件)说明了实际调用方式。
 
 每个组件的 `componentName` 统一定义在自身 `.prop.ts` 的元数据位置，组件实现与自有根样式引用同一身份。它不从包根汇总为同名出口，子部件和 Token 的独立名称保持各自含义。
 
@@ -108,9 +103,9 @@ label.set(undefined)
 
 字段携带的数据仍由业务决定。例如 Database 的 `data` 可以换成一批新记录，既有 `children` 可以换成新的 JSX。这个约束也不规定 `htmlProps`、`style` 等值内部的字段合并规则。
 
-**当前实现**中，在已取得的 Controller 上调用 `controller.props('invalid')` 总会得到 State。同一实例重复查询同一字段沿用同一节点。显式传入 `invalid={undefined}` 占有字段，定义允许写入时可直接调用 `controller.props('invalid').set(true)`。省略且没有缺省来源时，查询返回共享的 `undefinedState`，读取为 undefined，写入立即抛错，实例字段集合保持原样。
+**当前实现**中，在已取得的 Controller 上调用 `controller.props('invalid')` 总会得到 State。同一实例重复查询同一字段沿用同一节点。显式传入 `invalid={undefined}` 占有字段，定义允许写入时可直接调用 `controller.props('invalid').set(true)`。省略且没有缺省来源时，读取为 undefined，首次合法写入会通知已有读者。
 
-**已确认、尚未实现的设计**中，每个实例的每个可控字段都交付[独立且稳定的普通 State](../../src/components/tools/kit/docs/本地State的创建时机.md)。调用方可在创建后[写入省略的可控字段](../../src/components/tools/kit/docs/省略字段的首次写入.md)。若两个实例传入同一份可写 State，各自查询到的字段对象彼此不同，也都区别于传入的对象。对任一字段调用 `set`，写入都会[转接给同一个目标](../../src/components/tools/kit/docs/已有State的写入语义.md)。
+每个实例的每个可控字段都交付[独立且稳定的普通 State](../../src/components/tools/kit/docs/本地State的创建时机.md)。调用方可在创建后[写入省略的可控字段](../../src/components/tools/kit/docs/省略字段的首次写入.md)。若两个实例传入同一份可写 State，各自查询到的字段对象彼此不同，也都区别于传入的对象。对任一字段调用 `set`，写入都会[转接给同一个目标](../../src/components/tools/kit/docs/已有State的写入语义.md)。
 
 ## 公共声明与逐层消费
 
@@ -139,9 +134,9 @@ flowchart LR
 
 创建时提供有效组件 `ref`，或直接传入 Kit 通用函数式 `children`，会把该实例纳入 `getControllers(Component)` 返回的集合。更换 `ref` 接收器会交付同一个 Controller，实例在卸载时退出集合。仅通过 Context 取得 Controller 不登记实例。组件 `ref` 交付 Controller，`domRef` 交付原生节点。
 
-## 字段协议决定读取与控制入口
+## 业务字段与公共字段的读取方式
 
-Controller 用 `props(key)` 查询字段，组件定义决定已声明字段的写权限。原生字段由 Dode 声明，来源与节点能力由 Piv 组合，用途说明由 ComponentIdentityMarker 提供，组件只补充自有字段及确有不同语义的覆盖。
+Controller 用 `props(key)` 查询字段，组件定义决定已声明字段的写权限。原生字段由 Dode 声明，来源与节点能力由 Piv 组合，用途说明由 ComponentIdentityMarker 提供，业务字段由统一入口提供 State。禁写字段通过 `readonlyProps` 声明。下表描述公共输入的内部规则。
 
 | 字段定义            | 核心取得的内容                                       | 已声明字段的 Controller 视图 |
 | ------------------- | ---------------------------------------------------- | ---------------- |
@@ -154,15 +149,15 @@ Controller 用 `props(key)` 查询字段，组件定义决定已声明字段的�
 
 Kit 的公共 `children` 默认采用 `tracked-value`。普通 JSX 在实际渲染位置读取，子组件因此能取得该位置的 Context。通过 `controller.props('children').set(...)` 可替换已声明的普通内容。将内容视为文字数据的组件可以声明 `source`。Loop 的条目工厂由上游 Props 提供，Controller 只读。
 
-字段状态、只读来源视图与默认来源工厂归输入控制创建时的实例作用域，按实际读取需要建立并缓存。只取得节点累加字段的核心来源视图时，不预建其直接贡献的可写 State；Controller 仍按需取得可写 State。缺省工厂在第一次实际需要缺省来源时构建一次，其交付的 Source 持续读取。查询只交付节点。首次指令写入尚未消费的可写字段时，State 接通该字段的来源，后续上游变化仍能传入。尚未完成的来源可以被本地值覆盖，透传或缺席字段的写入会在求值前抛错。
+字段状态、只读来源视图与默认来源工厂归输入控制创建时的实例作用域，按实际读取需要建立并缓存。只取得节点累加字段的核心来源视图时，不预建其直接贡献的可写 State；Controller 仍按需取得可写 State。缺省工厂在第一次实际需要缺省来源时构建一次，其交付的 Source 持续读取。查询只交付节点。首次指令写入尚未消费的可写字段时，State 接通该字段的来源，后续上游变化仍能传入。尚未完成的来源可以被本地值覆盖，禁止写入的字段的写入会在求值前抛错。
 
-显式 undefined 仍是已声明输入，不调用默认工厂。当前实现中，Controller 对已声明字段的写入只改变本层的值，上游对象和本层字段集合保持原样。直接传入可写 State 时，当前行为与[已确认的共享写入设计](../../src/components/tools/kit/docs/已有State的写入语义.md)有差异。普通字段的 State 同时供核心与 Controller 使用，不用 Effect 复制一份值。
+显式 undefined 仍是已声明输入，不调用默认工厂。Controller 写入已有 State 时[转接给传入的目标](../../src/components/tools/kit/docs/已有State的写入语义.md)。普通来源在首次合法写入时才需要本地可写状态。
 
 class 的每一层独立贡献类名，本层没有类名时仍使用补充层的类名。其他累加字段跨层转交时，保留字段的读取方式和显式 undefined 截断低优先级声明的结果。即使受控字段以稳定 Source 提供，下层也沿用原声明的截断结果。Source 当前读到 undefined 时，低优先级声明仍可参与合并。
 
 class、style、id、htmlProps、on、domRef、label 等节点累加字段按来源层处理：Controller 只干预本层直接声明，核心与 Marker 取得该直接贡献和补充来源经原规则合并的结果。未干预时保留原始 Source 形态；对 class 以外的这些字段，直接 undefined 和 Controller 显式清空会截断补充来源，直接交给组件的 Source 当前为空时，仍保留它的声明身份。Controller 写入后，字段合并读取该层当前值来判定截断。各层读到的顶层 undefined 不贡献值。默认来源和本层干预不是本层外部输入声明；它们被上层显式交付后，会成为下一层的输入。
 
-同一实例有三种读取用途。组件核心通过 Props 消费声明，同层可重复读取，下层自动接收尚未消费的字段。Controller 通过 `props(key)` 取得字段的控制视图。结构查看借读 `label` 和 `descriptionDisplay`，字段仍可在真实节点上正常消费。三者从同一份输入解释取得结果，由 [Props 准备入口](../../src/components/tools/kit/prepareComponentProps.ts) 统一交付。
+同一实例有三种读取用途。组件核心通过 Props 消费声明，同层可重复读取，下层自动接收尚未消费的字段。Controller 通过 `props(key)` 取得字段的控制视图。结构查看借读 `label` 和 `descriptionDisplay`，字段仍可在真实节点上正常消费。三者从同一份输入解释取得结果，由 [Props 准备入口](../../src/components/tools/kit/createKitProps.ts) 统一交付。
 
 组件核心只执行一次。原生 `as`、Text 的 `inline`／`strong`、Heading 的 `level` 在创建时选择根标签。Piv 的 `if` 在字段存在时启用显隐，首次显示创建元素，后续复用。`Loop.each` 保留列表来源，由精确实例 ref 控制。`Database.keys` 按当前值决定显式列或默认字段列。
 

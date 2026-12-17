@@ -85,21 +85,21 @@ tooltip 插件继续负责简短辅助信息的悬停／焦点／Escape、延迟
 
 ### 声明与组件创建
 
-公开 Kit 组件先声明 Props、字段协议与 Controller，由 `kit()` 根据这些输入推导完整组件类型。`KitProps<{ $styleConfig: Config; controller: Controller; domTag: Tag }>` 聚合 Piv、结构查看显示选择、样式输入与组件 ref；固定语义根按职责收窄或移除字段。`KitPropDefinition<OwnDefinition>` 只接收自有模式，内部覆盖同名公共模式；公开 `kitPropDefinition` 完整组合 Dode/Piv、ComponentIdentityMarker 与 Kit 自有规则，私有 `kitCommonPropDefinition` 只拥有 ref/$styleConfig。
+公开 Kit 组件先声明 Props 与 Controller，由 `kit()` 根据这些输入推导完整组件类型。`KitProps<{ $styleConfig: Config; controller: Controller; domTag: Tag }>` 聚合 Piv、结构查看显示选择、样式输入与组件 ref；固定语义根按职责收窄或移除字段。Kit 内部的 `commonFields` 组合 Piv、结构查看和 Kit 自有的公共规则。业务输入与子内容统一按来源交付，组件只需在 Props 中声明字段。
 
 KitProps、KitComponent、KitController、KitOptions 与 ControllerRegistry 以具名配置表达所整合的信息，各字段职责在使用处直接可见。KitProps 的三个字段及整份配置可省略；样式配置默认为无具体字段，controller 默认为通用输入控制形状，domTag 默认为 div。Database 的 Row/ColumnKey、元素变换工具及插件配置仍沿自身契约表达，见[信息整合类泛型的设计准则](docs/guide/信息整合类泛型的设计准则.md)。
 
 KitInputProps 统一普通与泛型组件的调用输入。没有补充来源时保留必填字段，显式 shadowProps/use 可提供业务必填字段，children/ref 保持原直接契约。节点累加字段的 Controller State 只持本层直接贡献，最终只读来源沿同一声明图与补充贡献合并。Field 的有效身份由 `FieldController.id` 提供，实际控件领取身份后继续直接交接其余 Props。
 
-Piv 将字段匹配、原始参与者选择和完成值累加作为一份 `pivPropAccumulation` 策略交给声明工具。Kit 通过 `createKitProps(rawProps, options)` 一次取得核心 `props`、字段查询函数 `getPropStateProxy` 和结构查看字段 `markerProps`。`prepareComponentProps.ts` 负责补充输入展开、样式归一与按读记录字段使用权。Variant 缺省分组和候选省略由一份规则共同生成。实例准备先连接补充声明，再取得核心消费视图。内部 `propDefinition.ts` 统一处理直接贡献与字段读取模式，惰性累加来源由声明工具构建并由字段记录缓存。
+Piv 将字段匹配、原始参与者选择和完成值累加作为一份 `pivPropAccumulation` 策略交给声明工具。Kit 通过 `createKitProps(rawProps, options)` 一次取得核心 `props`、字段查询函数 `getPropStateProxy` 和结构查看字段 `markerProps`。`createKitProps.ts` 负责补充输入展开、样式归一与按读记录字段使用权。Variant 缺省分组和候选省略由一份规则共同生成。实例准备先连接补充声明，再取得核心消费视图。内部 `propDefinition.ts` 统一处理直接贡献与字段读取模式，惰性累加来源由声明工具构建并由字段记录缓存。
 
-每个组件的 `.prop.ts` 聚合 Props、字段协议类型和值、Controller 声明及候选事实，相关定义保持紧邻。`.style.ts` 聚合 StyleConfig 类型、箭头解释函数、Token 与规则；`.tsx` 负责装配、渲染和实际业务能力。`components/tools/kit/kit.ts` 中 KitOptions 与 kit 属于同一组件定义与创建板块。PropsOf、ControllerOf、旧 Inputs、自动输入补全及 directorOptions 已退出，不保留旧签名适配。
+每个组件的 `.prop.ts` 聚合 Props、Controller 声明及候选事实，相关定义保持紧邻。`.style.ts` 聚合 StyleConfig 类型、箭头解释函数、Token 与规则；`.tsx` 负责装配、渲染和实际业务能力。`components/tools/kit/kit.ts` 中 KitOptions 与 kit 属于同一组件定义与创建板块。普通定义用 `kit<Props>`。业务泛型由 render 传递。
 
-`kit(options, render)` 固定身份、定义职责 `componentDescription`、完整字段表及可选样式解释。Kit 根据输入契约推导核心 props 和 Context 的类型。name 与 Marker 共用组件身份，exposeController 接收已声明业务成员，onCleanup 绑定当前实例 owner；这些能力不依赖祖先 KitContext 或 App 根。
+`kit(options, render)` 固定身份、定义职责 `componentDescription`、函数式子内容的调用权及可选样式解释。Kit 根据输入契约推导核心 props 和 Context 的类型。name 与 Marker 共用组件身份，exposeController 接收已声明业务成员，onCleanup 绑定当前实例 owner；这些能力不依赖祖先 KitContext 或 App 根。
 
 ### 输入控制与实例生命周期
 
-每个实例默认通过 Kit Context 提供普通 Controller 对象。`ref`、通用函数式 `children` 与 `useController(Component)` 交付同一个对象，`props(key)` 按字段取得控制视图。核心与控制端共用字段来源，按字段协议消费 Source、跟踪当前值、不跟踪当前值或原样透传。创建时提供 `ref` 或通用函数式 `children` 的实例进入对应组件的实例集合。Kit 按组件函数身份关联集合，公开工具 `getControllers(Component)` 返回同一份实时访问器。清空 `ref` 后实例仍在集合中，卸载时退出。完整契约见[组件 Props 与 Controller 状态](docs/guide/组件Props与Controller状态.md)。
+每个实例默认通过 Kit Context 提供普通 Controller 对象。`ref`、通用函数式 `children` 与 `useController(Component)` 交付同一个对象，`props(key)` 按字段取得控制视图。Kit 业务输入默认按来源交付。Controller 取得当前实例的稳定字段对象，第一次写入时转交原 State 或为普通来源接入本地可写节点。消费视图另行处理补充声明。见[字段代理](src/foundation/createState/field-state.ts)与[可调用 State](src/components/tools/kit/docs/回调作为Source.md)。创建时提供 `ref` 或通用函数式 `children` 的实例进入对应组件的实例集合。Kit 按组件函数身份关联集合，公开工具 `getControllers(Component)` 返回同一份实时访问器。清空 `ref` 后实例仍在集合中，卸载时退出。完整契约见[组件 Props 与 Controller 状态](docs/guide/组件Props与Controller状态.md)。
 
 业务核心提供自身能力后，kit 组合通用 `.props(key)`、登记并交付 Controller；没有业务成员时无需公开空对象。Button 状态解析器直接连接输入来源，Input 有效性能力沿原规则产生最终 invalid 状态。Button、Board、Card 通过 variantGroups 复用候选声明，由 kit 统一连接缺省分组与候选省略。
 
@@ -123,7 +123,7 @@ Parser 在消费时聚合已声明的样式快捷字段与显式配置，普通�
 
 `components/tools/styleConfigShortcuts.ts` 的 `interpretStyleConfig` 直接解释平铺定义：函数是实际效果，布尔快捷使用一层目标对象。Flex 在自身样式文件写 `$row: { $direction: 'row' }`、`$col: { $direction: 'column' }`，`$direction` 保留原函数效果。工具为每个目标先选唯一值，再按原函数定义顺序调用一次，不生成第二份 handler 表。显式配置来源高于直接输入；同来源实际字段优先，快捷之间按输入出现顺序后者优先。显式实际字段 undefined 清空该组，Controller 写入的普通对象按当前对象自身顺序作为一层来源消费。
 
-整体与字段 Source 在消费时读取，Controller 通过 `props('$styleConfig')` 取得 State 并 干预最终配置，写入清空不会再补回入口别名。
+整体与字段 Source 在消费时读取，Controller 通过 `props('$styleConfig')` 取得 State 并干预最终配置，写入清空不会再补回入口别名。
 
 kit 同步调用原有解释函数，Token.set 收集当前实例的 CSS 标量覆盖，Piv 应用与清理；共享 Token 默认值保持不变。无配置时直接采用默认效果，无配置字段的组件不创建空解释对象。Flex 的方向与排列差异、Grid 的列结构均归 `.style.ts`，原生 style 由 Piv 保留为不推荐的底层逃生舱。
 

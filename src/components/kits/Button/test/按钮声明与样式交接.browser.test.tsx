@@ -13,7 +13,6 @@ import {
 import { untrack } from '@/foundation'
 import { Button } from '../Button'
 import {
-  buttonPropDefinition,
   type ButtonProps,
   type ButtonController,
   type ButtonSize,
@@ -21,11 +20,8 @@ import {
 import { createInactivePlugin } from '../../../plugins/tools/createInactivePlugin'
 import {
   kit,
-  kitPropDefinition,
-  type KitComponent,
   type KitProps,
   type KitController,
-  type KitPropDefinition,
 } from '../../../tools/kit'
 import { createPropsDeclaration } from '../../../tools/propsDeclaration/shadowProps'
 import { componentBoundaries } from '../../../tools/kit'
@@ -86,15 +82,7 @@ type MappingFixtureProps = KitProps<{
 }> & {
   size?: Source<ButtonSize | undefined>
 }
-type MappingFixtureDefinition = KitPropDefinition<{ size: 'source' }>
-interface MappingFixtureController extends KitController<{
-  props: MappingFixtureProps
-  propDefinition: MappingFixtureDefinition
-}> {}
-const stateFixtureDefinition: MappingFixtureDefinition = {
-  ...kitPropDefinition,
-  size: 'source',
-}
+interface MappingFixtureController extends KitController<{ props: MappingFixtureProps }> {}
 
 for (const controlled of [false, true]) {
   test(`Kit ${controlled ? '受控' : '非受控'}输入通过字段派生尺寸，保留普通值、State、getter、换源及异步边界`, async () => {
@@ -104,11 +92,8 @@ for (const controlled of [false, true]) {
     const other = createState<ButtonSize | undefined>('small')
     const selected = createState({ source: current })
     const request = Promise.withResolvers<ButtonSize>()
-    const Fixture: KitComponent<{
-      props: MappingFixtureProps
-      controller: MappingFixtureController
-    }> = kit(
-      { name: 'MappingFieldFixture', propDefinition: stateFixtureDefinition },
+    const Fixture = kit<MappingFixtureProps>(
+      { name: 'MappingFieldFixture' },
       props => {
         const size = state(() => props.size)
         return (
@@ -235,11 +220,8 @@ test('use 注入 Button 字段与节点能力，构建、事件、节点接入�
 
 test('父 Kit 认领的业务字段不自动进入 Button，显式再交付可以使用', () => {
   const host = document.body.appendChild(document.createElement('main'))
-  const Parent: KitComponent<{
-    props: ButtonProps
-    controller: ButtonController
-  }> = kit(
-    { name: 'ConsumptionParent', propDefinition: buttonPropDefinition },
+  const Parent = kit<ButtonProps>(
+    { name: 'ConsumptionParent' },
     props => {
       const disabled = untrack(() => props.disabled)
       return (
@@ -320,23 +302,16 @@ test('本层已解释的样式配置不再自动交给下层 Kit，根声明仍�
   const applied = vi.fn()
   const gap = createState('17px')
   let childHasConfig = true
-  const Child: KitComponent<{
-    props: ButtonProps
-    controller: ButtonController
-  }> = kit(
-    { name: 'StyleChild', propDefinition: buttonPropDefinition },
+  const Child = kit<ButtonProps>(
+    { name: 'StyleChild' },
     props => {
       childHasConfig = untrack(() => '$styleConfig' in props)
       return <Button shadowProps={props}>根节点</Button>
     },
   )
-  const Parent: KitComponent<{
-    props: ButtonProps
-    controller: ButtonController
-  }> = kit(
+  const Parent = kit<ButtonProps>(
     {
       name: 'StyleParent',
-      propDefinition: buttonPropDefinition,
       $styleConfig: { $gap: applied },
     },
     props => <Child shadowProps={props} />,

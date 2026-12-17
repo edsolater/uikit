@@ -15,15 +15,14 @@ import { kit } from '../../tools/kit'
 
 import {
   componentName,
-  percentPropDefinition,
   type PercentProps,
 } from './Percent.prop'
 
 /**
  * 将分子与分母的比值呈现为百分数；缺值、非有限数或零分母整项显示斜杠。
  */
-export const Percent = kit<PercentProps, typeof percentPropDefinition>(
-  { name: componentName, propDefinition: percentPropDefinition },
+export const Percent = kit<PercentProps>(
+  { name: componentName },
   (props, { name }) => {
     const percentage = srcCalculatePercentage(props.numerator, props.denominator)
     return (

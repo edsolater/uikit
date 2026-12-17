@@ -3,7 +3,7 @@
  *
  * 覆盖引用门控、实例身份与配置解释的来源消费。
  *
- * 测试模板与 Flex/Button 一样先声明公共输入及完整字段协议。
+ * 测试组件与 Flex、Button 一样通过 Props 声明输入。
  */
 import { afterEach, expect, expectTypeOf, test, vi } from 'vitest'
 import { createContext, createState, flush, onCleanup, render, Show, useContext, val, type Source } from '@/foundation'
@@ -14,11 +14,8 @@ import type { FlexStyleConfig } from '../../kits/Flex/Flex.style'
 import { cssRoot } from '@/style-system'
 import {
   kit,
-  kitPropDefinition,
-  type KitPropDefinition,
   type KitProps,
   type KitController,
-  type KitComponent,
 } from './kit'
 import { getControllers } from './controllerRegistry'
 import { componentBoundaries } from './ComponentIdentityMarker/ComponentIdentityMarker'
@@ -26,6 +23,8 @@ import type { StyleConfig } from '../styleConfig'
 import { Flex } from '../../kits/Flex/Flex'
 import type { FlexController } from '../../kits/Flex/Flex.prop'
 import { Button } from '../../kits/Button/Button'
+import { Checkbox } from '../../kits/Checkbox/Checkbox'
+import { NumberInput } from '../../kits/NumberInput/NumberInput'
 import type { ButtonController } from '../../kits/Button/Button.prop'
 import { Input } from '../../kits/Input/Input'
 import type { InputController } from '../../kits/Input/Input.prop'
@@ -46,14 +45,8 @@ type FixtureProps = KitProps<{
 }> & {
   value?: Source<string | undefined>
 }
-type FixtureDefinition = KitPropDefinition<{ value: 'source' }>
-const fixtureDefinition: FixtureDefinition = {
-  ...kitPropDefinition,
-  value: 'source',
-}
 interface FixtureController extends KitController<{
   props: FixtureProps
-  propDefinition: FixtureDefinition
 }> {}
 let dispose: (() => void) | undefined
 
@@ -61,6 +54,50 @@ afterEach(() => {
   dispose?.()
   dispose = undefined
   document.body.replaceChildren()
+})
+
+test('必填与可选回调在事件发生时读取最新函数，缺席时跳过', () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  const first = vi.fn()
+  const next = vi.fn()
+  const input = createState(() => (value: string) => first(value))
+  const change = createState<((value: boolean) => void) | undefined>()
+  dispose = render(() => (
+    <>
+      <NumberInput value="2" onInput={input} />
+      <Checkbox label="选项" checked={false} onChange={change} />
+      <Checkbox label="未提供" checked={false} />
+    </>
+  ), host)
+  const [editor, checkbox, missing] = host.querySelectorAll('input')
+  editor.value = '3'
+  editor.dispatchEvent(new Event('input', { bubbles: true }))
+  checkbox.click()
+  missing.click()
+  expect(first).toHaveBeenCalledExactlyOnceWith('3')
+  input.set(() => value => next(value))
+  change.set(() => value => next(value))
+  flush()
+  expect(next).not.toHaveBeenCalled()
+  editor.value = '4'
+  editor.dispatchEvent(new Event('input', { bubbles: true }))
+  checkbox.click()
+  expect(next.mock.calls).toEqual([['4'], [checkbox.checked]])
+  expect(first).toHaveBeenCalledTimes(1)
+})
+
+test('未消费的异步子内容不因判断 Controller 回调提前读取', () => {
+  const read = vi.fn(() => new Promise<string>(() => {}))
+  const child = createState(read)
+  const Parent = kit<FixtureProps>(
+    { name: 'Parent' },
+    () => <span>尚未读取</span>,
+  )
+  const host = document.body.appendChild(document.createElement('main'))
+  dispose = render(() => <Parent children={child} />, host)
+  expect(read).not.toHaveBeenCalled()
+  expect(host.textContent).toBe('尚未读取')
+  expect(getControllers(Parent)).toHaveLength(0)
 })
 
 test('函数子内容无需ref即可取得完整实例并修改输入与业务状态', () => {
@@ -118,8 +155,8 @@ test('函数子内容与ref和实例集合共享同一个Controller', () => {
 test('普通后代按定义读取最近祖先，手工 payload 与应用根各自保留边界', () => {
   const host = document.body.appendChild(document.createElement('main'))
   function defineSameName() {
-    const Fixture: KitComponent<{ props: FixtureProps; controller: FixtureController }> = kit(
-      { name: 'SameName', propDefinition: fixtureDefinition, $styleConfig: {} },
+    const Fixture = kit<FixtureProps>(
+      { name: 'SameName', $styleConfig: {} },
       props => <Piv>{props.children}</Piv>,
     )
     return Fixture
@@ -177,8 +214,8 @@ test('已挂载输入响应从 ref 和后代 Context 晚取得的字段写入', 
   const host = document.body.appendChild(document.createElement('main'))
   let fromRef!: InputController
   let fromContext!: FixtureController
-  const Fixture: KitComponent<{ props: FixtureProps; controller: FixtureController }> = kit(
-    { name: 'LateInput', propDefinition: fixtureDefinition, $styleConfig: {} },
+  const Fixture = kit<FixtureProps>(
+    { name: 'LateInput', $styleConfig: {} },
     props => <Piv><Input htmlProps={{ value: props.value }} />{props.children}</Piv>,
   )
   function Probe() {
@@ -209,8 +246,8 @@ test('已挂载输入响应从 ref 和后代 Context 晚取得的字段写入', 
 test('未消费的普通 JSX 子内容保持惰性，未提供交付入口的实例不登记', () => {
   const host = document.body.appendChild(document.createElement('main'))
   let reads = 0
-  const Unread: KitComponent<{ props: FixtureProps; controller: FixtureController }> = kit(
-    { name: 'UnreadChildren', propDefinition: fixtureDefinition },
+  const Unread = kit<FixtureProps>(
+    { name: 'UnreadChildren' },
     () => <Piv>固定内容</Piv>,
   )
   const props = {
@@ -257,15 +294,13 @@ test('空配置保留对象及Source入口，空解释对象可显式提供并�
   type Props = KitProps<{ $styleConfig: {}; controller: Controller }> & {}
   interface Controller extends KitController<{
     props: Props
-    propDefinition: KitPropDefinition<{}>
   }> {}
   /**
    * 以空根解释集合接入公共配置，当前不增加具体样式字段。
    */
-  const Empty: KitComponent<{ props: Props; controller: Controller }> = kit(
+  const Empty = kit<Props>(
     {
       name: 'EmptyConfig',
-      propDefinition: kitPropDefinition,
       $styleConfig: {},
     },
     props => <Piv shadowProps={props}>{props.children}</Piv>,
@@ -394,13 +429,9 @@ test('美元配置沿同根声明顺序合并，真实根自己的配置优先�
     /**
      * 为同一真实根提供上层间距声明，保留实际 Flex 自己的配置所有权。
      */
-    const Parent: KitComponent<{
-      props: FixtureProps
-      controller: FixtureController
-    }> = kit(
+    const Parent = kit<FixtureProps>(
       {
         name: 'Parent',
-        propDefinition: fixtureDefinition,
         $styleConfig: { $gap: (value: string) => flexGap.set(value) },
       },
       props => <Flex $gap="8px">{props.children}</Flex>,
@@ -548,13 +579,9 @@ test('创建时ref门控控制，换接保留实例，迟到ref不补建，卸�
   /**
    * 转交原生声明并显示业务来源，登记本实例清理。
    */
-  const RenderFixture: KitComponent<{
-    props: FixtureProps
-    controller: FixtureController
-  }> = kit(
+  const RenderFixture = kit<FixtureProps>(
     {
       name: 'Fixture',
-      propDefinition: fixtureDefinition,
       $styleConfig: { $gap: (value: string) => flexGap.set(value) },
     },
     (props, context) => {
@@ -587,7 +614,8 @@ test('创建时ref门控控制，换接保留实例，迟到ref不补建，卸�
   expect(val(controller.props('ref'))).toBe(val(receiver))
   expect(() => controller.props('ref').set(() => vi.fn())).toThrow(TypeError)
   expect(val(controller.props('id'))).toBeUndefined()
-  expect(() => controller.props('id').set('迟到身份')).toThrow(TypeError)
+  controller.props('id').set('迟到身份')
+  expect(val(controller.props('id'))).toBe('迟到身份')
   value.set('来源更新')
   flush()
   expect(host.firstElementChild!.textContent).toBe('来源更新')
@@ -618,10 +646,8 @@ test('独立配置解释不要求Token，null继续交付，undefined清空不�
     $styleConfig: MessageConfig
     controller: Controller
   }> & {}
-  type Definition = KitPropDefinition<{}>
   interface Controller extends KitController<{
     props: Props
-    propDefinition: Definition
   }> {}
   const values: (string | null)[] = []
   const message = createState<string | null>('初值')
@@ -635,13 +661,9 @@ test('独立配置解释不要求Token，null继续交付，undefined清空不�
   /**
    * 保持固定节点，记录配置解释收到的当前输入。
    */
-  const RenderInterpreter: KitComponent<{
-    props: Props
-    controller: Controller
-  }> = kit(
+  const RenderInterpreter = kit<Props>(
     {
       name: 'Interpreter',
-      propDefinition: kitPropDefinition,
       $styleConfig: config,
     },
     props => {
@@ -683,10 +705,9 @@ type ListProps<Item> = Omit<KitProps<{ controller: ListController<Item> }>, 'chi
 }
 interface ListController<Item> extends KitController<{ props: ListProps<Item> }> {}
 
-const listFields = { each: 'source', children: 'only-through-prop' }
 function createTestList() {
   return kit(
-    { name: 'List', controllerChildren: false, propDefinition: listFields },
+    { name: 'List', controllerChildren: false, readonlyProps: ['children'] },
     <Item,>(props: ListProps<Item>) => <span>{props.children(val(props.each)[0])}</span>,
   )
 }
@@ -716,10 +737,10 @@ test('业务回调只收到条目，只有提供 ref 的实例登记并随卸载
   expect(getControllers(List).length).toBe(0)
 })
 
-test('业务表不再决定函数调用权，默认提供实例 Controller', () => {
+test('默认提供实例 Controller，禁写不改变调用权', () => {
   const host = document.body.appendChild(document.createElement('main'))
   const Default = kit(
-    { name: 'Default', propDefinition: { children: 'only-through-prop' } },
+    { name: 'Default', readonlyProps: ['children'] },
     (props: KitProps) => <Piv>{props.children}</Piv>,
   )
   let received: unknown
@@ -734,31 +755,21 @@ test('业务表不再决定函数调用权，默认提供实例 Controller', () 
   expect(received).toBe(getControllers(Default)[0])
 })
 
-test('无效读取模式在加载定义时指出组件、字段和模式', () => {
-  expect(() => kit(
-    { name: 'BadList', controllerChildren: false, propDefinition: { ...listFields, each: 'typo' } },
-    (props: ListProps<number>) => props.children(1),
-  )).toThrow(/BadList.*each.*typo/)
-})
-
 function verifyListContract() {
   const List = createTestList()
   // @ts-expect-error 业务内容工厂不能省略。
   const missing = <List each={[1]} />
   // @ts-expect-error 条目不接受 Controller 的访问方式。
   const wrong = <List each={[1]}>{item => item.props('each')}</List>
-  // @ts-expect-error 缺少业务字段的读取方式。
-  kit({ name: 'Incomplete', controllerChildren: false, propDefinition: { children: 'only-through-prop' } }, (props: ListProps<number>) => null)
   const Custom = kit(
-    { name: 'Custom', controllerChildren: false, propDefinition: { children: 'only-through-prop' } },
+    { name: 'Custom', controllerChildren: false },
     (props: KitProps) => <Piv>{props.children}</Piv>,
   )
   // @ts-expect-error 关闭通用回调后不能额外接收 Controller 工厂。
   const callback = <Custom>{(controller: { props: object }) => '错误'}</Custom>
-  // @ts-expect-error 字段表不得包含业务声明以外的键。
-  kit({ name: 'Extra', propDefinition: { unknownField: 'source' } }, (props: KitProps) => null)
-  // @ts-expect-error 普通数值消费不能接收 source 模式交付的 State。
-  kit({ name: 'Count', propDefinition: { count: 'source' } }, (props: KitProps & { count: number }) => props.count.toFixed())
-  void [missing, wrong, callback]
+  // @ts-expect-error 工厂的来源仍须接受真实条目类型。
+  const badFactory = <List each={[1]}>{Promise.resolve((item: string) => item)}</List>
+  const asyncFactory = <List each={[1]}>{Promise.resolve((item: number) => String(item))}</List>
+  void [badFactory, asyncFactory, missing, wrong, callback]
 }
 void verifyListContract

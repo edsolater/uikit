@@ -11,7 +11,6 @@ import { mapArray, createEffect, createState } from '@/foundation'
 
 import {
   componentName,
-  loopOwnPropDefinition,
   type LoopProps,
 } from './Loop.prop'
 
@@ -23,7 +22,7 @@ export const Loop = kit(
     name: componentName,
     componentDescription: '排列重复内容',
     controllerChildren: false,
-    propDefinition: loopOwnPropDefinition,
+    readonlyProps: ['children'] satisfies (keyof LoopProps<unknown>)[],
   },
   <Item,>(props: LoopProps<Item>, { name }: KitComponentContext) => {
     /** 已挂载的列表容器，提供原生视图过渡入口。 */
@@ -45,7 +44,8 @@ export const Loop = kit(
       },
     )
 
-    const mapped = mapArray(innerState.accessor, props.children, {
+    const render = props.children
+    const mapped = mapArray(innerState.accessor, (item, index) => <>{render(item, index)}</>, {
       fallback: () => props.fallback,
     })
 

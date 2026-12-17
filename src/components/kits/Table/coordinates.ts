@@ -15,8 +15,8 @@ function createRowKeys(props: Pick<TableProps, 'rowCount' | 'rowKey' | 'rowIdent
   let previous = new Map<unknown, string[]>()
   return createState(() => {
     const count = val(props.rowCount)
-    const key = props.rowKey
-    const identity = props.rowIdentity
+    const key = val(props.rowKey)
+    const identity = val(props.rowIdentity)
     if (key || !identity) return Array.from({ length: count }, (_, index) => key ? key(index) : String(index))
     const active = new Map<unknown, string[]>()
     const rows = Array.from({ length: count }, (_, index) => {
@@ -41,15 +41,15 @@ export function createCoordinates(
 ) {
   /** 位置用于默认身份，行列重排时按调用方提供的稳定键复用节点。 */
   const currentColumns = state(() => Array.from(
-    { length: val(props.columnCount) }, (_, index) => props.columnKey?.(index) ?? index,
+    { length: val(props.columnCount) }, (_, index) => val(props.columnKey)?.(index) ?? index,
   ))
   const requestedColumns = state(rootView(() => val(currentColumns)))
   const currentRows = createRowKeys(props)
   const requestedRows = state(rootView(() => val(currentRows)))
   /** 一次交付成对的完整行列顺序；已退出的作用域在旧坐标上先逐项释放。 */
   const coordinates = createState<{ rows: string[]; columns: TableColumnKey[] } | undefined>(undefined, { ownedWrite: true })
-  const rowKeys = state(() => props.virtual ? val(coordinates)?.rows ?? val(requestedRows) : val(requestedRows))
-  const columnKeys = state(() => props.virtual ? val(coordinates)?.columns ?? val(requestedColumns) : val(requestedColumns))
+  const rowKeys = state(() => val(props.virtual) ? val(coordinates)?.rows ?? val(requestedRows) : val(requestedRows))
+  const columnKeys = state(() => val(props.virtual) ? val(coordinates)?.columns ?? val(requestedColumns) : val(requestedColumns))
   /**
    * 带类型编码的完整尺寸身份。
    */

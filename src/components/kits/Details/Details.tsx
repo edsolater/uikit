@@ -5,23 +5,22 @@
  *
  * 调用方决定正文的信息意义及其布局。
  */
-import { withDefault } from '@/foundation'
+import { val, withDefault } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import { kit } from '../../tools/kit'
 import {
   componentName,
-  detailsPropDefinition,
   type DetailsProps,
 } from './Details.prop'
 
 /**
  * 保留原生键盘与展开语义的按需阅读区域。
  */
-export const Details = kit<DetailsProps, typeof detailsPropDefinition>(
+export const Details = kit<DetailsProps>(
   {
     name: componentName,
     componentDescription: '按需展开内容',
-    propDefinition: detailsPropDefinition,
+    readonlyProps: ['domRef'],
   },
   (props, { name }) => {
     const open = withDefault(props.open, true)
@@ -33,7 +32,7 @@ export const Details = kit<DetailsProps, typeof detailsPropDefinition>(
         htmlProps={{ open }}
         on={{
           toggle: ({ element }) => {
-            props.onToggle?.((element as HTMLDetailsElement).open)
+            val(props.onToggle)?.((element as HTMLDetailsElement).open)
           },
         }}
       >

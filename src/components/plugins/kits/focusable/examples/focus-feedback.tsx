@@ -1,7 +1,7 @@
 /** 默认焦点、宿主自绘与后代焦点使用同一插件能力。 */
 import { focusable } from '../focusable'
 import { Piv } from '../../../../Piv/Piv'
-import { kit, kitPropDefinition, type KitProps } from '../../../../tools/kit'
+import { kit, type KitProps } from '../../../../tools/kit'
 import { Card } from '../../../../kits/Card/Card'
 import { Flex } from '../../../../kits/Flex/Flex'
 import { Heading } from '../../../../kits/Heading/Heading'
@@ -9,11 +9,10 @@ import { Text } from '../../../../kits/Text/Text'
 import './focus-feedback.style'
 
 /** 用真实按钮演示 Tab 和原生焦点，headless 保留示例自己声明的轮廓。 */
-export const FocusFeedbackExample = kit<KitProps, { props: object }, typeof kitPropDefinition>(
+export const FocusFeedbackExample = kit<KitProps>(
   {
     name: 'FocusFeedbackExample',
     componentDescription: '比较焦点外观与范围',
-    propDefinition: kitPropDefinition,
   },
   () => {
     const { plugin: letFocusable } = focusable()

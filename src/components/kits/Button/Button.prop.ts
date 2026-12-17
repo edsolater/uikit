@@ -1,16 +1,10 @@
 /**
  * Button 的公共输入、候选与实例控制声明。
  *
- * 在同一处声明分类与状态事实，并组合完整字段协议。
- *
  * 动作执行与状态能力由同名组件实现，样式配置由样式文件拥有。
  */
-import {
-  kitPropDefinition,
-  type KitController,
-  type KitPropDefinition,
-  type KitProps,
-} from '../../tools/kit'
+import type { Source } from '@/foundation'
+import type { KitController, KitProps } from '../../tools/kit'
 import type { EventListenerInput } from '../../Piv/on/event-declarations'
 import type { VariantProps } from '../utils/parseVariantProps'
 import type { StatusProps, StatusController } from '../utils/parseStatusProps'
@@ -101,41 +95,10 @@ export type ButtonProps = KitProps<{
   VariantProps<'size', ButtonSize> &
   StatusProps<ButtonStatus> & {
     /** 用户执行这个按钮动作时触发。Button 在内部把它翻译成 Piv 的 click 事件声明。 */
-    onClick?: EventListenerInput<'click'>
+    onClick?: Source<EventListenerInput<'click'>>
   }
 
-/** Source 交原消费者读取；普通值跟踪读取；原创建字段取消跟踪但不缓存。 */
-const buttonOwnPropDefinition = {
-  appearance: 'source',
-  filled: 'source',
-  outlined: 'source',
-  plain: 'source',
-  emphasis: 'source',
-  soft: 'source',
-  strong: 'source',
-  tone: 'source',
-  danger: 'source',
-  size: 'source',
-  small: 'source',
-  large: 'source',
-  xlarge: 'source',
-  loading: 'source',
-  disabled: 'source',
-  onClick: 'tracked-value',
-} as const
-
-/** 自有事实只定义一次，完整模式由通用协议与自有模式组合。 */
-export type ButtonPropDefinition = KitPropDefinition<
-  typeof buttonOwnPropDefinition
->
-
-/** 完整运行时字段定义与声明类型一一对应。 */
-export const buttonPropDefinition: ButtonPropDefinition = {
-  ...kitPropDefinition,
-  ...buttonOwnPropDefinition,
-}
-
-/** 顶层状态能力与按字段协议构造的输入控制共同组成按钮协议。 */
+/** 按钮的输入控制与状态操作。 */
 export interface ButtonController
   extends
     KitController<{ props: ButtonProps }>,

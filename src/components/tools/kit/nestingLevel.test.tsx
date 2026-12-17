@@ -1,20 +1,20 @@
 // @vitest-environment jsdom
 
+import { val, untrack } from '@/foundation'
 import { render } from '@solidjs/web'
 import { expect, test } from 'vitest'
 import { Piv } from '../../Piv/Piv'
 import { UIKitRoot } from '../../kits/UIKitRoot/UIKitRoot'
-import { kit, kitPropDefinition, type KitProps } from './kit'
+import { kit, type KitProps } from './kit'
 import { useNestingLevel, type NestingLevel } from './nestingLevel'
 
 test('层级按组件定义查找祖先，保留显式起点、上限和独立应用根', () => {
   type LevelProps = KitProps & { level?: NestingLevel }
-  const propDefinition = { ...kitPropDefinition, level: 'only-through-prop' } as const
   function createLevelledKit(maxNestingLevel?: number) {
-    const Component = kit<LevelProps, { props: object }, typeof propDefinition>(
-      { name: 'LevelledKit', propDefinition, maxNestingLevel },
+    const Component = kit<LevelProps>(
+      { name: 'LevelledKit', maxNestingLevel },
       props => {
-        const level = useNestingLevel(Component, props.level)
+        const level = useNestingLevel(Component, untrack(() => val(props.level)))
         return <Piv htmlProps={{ 'data-level': level }}>{props.children}</Piv>
       },
     )

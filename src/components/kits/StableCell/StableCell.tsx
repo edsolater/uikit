@@ -10,7 +10,6 @@ import { Piv } from '../../Piv/Piv'
 import { kit } from '../../tools/kit'
 import {
   componentName,
-  stableCellPropDefinition,
   type StableCellProps,
 } from './StableCell.prop'
 import { createStableCellMemory } from './stableCellMemory'
@@ -20,16 +19,15 @@ import { stableCellSizeStyleConfig, stableCellStyleConfig } from './StableCell.s
 /**
  * 按有效布局作用域观察自然内容，卸载只释放本次观察。
  */
-export const StableCell = kit<StableCellProps, typeof stableCellPropDefinition>(
+export const StableCell = kit<StableCellProps>(
   {
     name: componentName,
     componentDescription: '稳定内容尺寸',
-    propDefinition: stableCellPropDefinition,
     $styleConfig: stableCellStyleConfig,
   },
   (props, { name }) => {
     /** 调用方提供的记录器。共享布局从这里读取多个格子的测量结果，统一分配空间。 */
-    const sharedMemory = untrack(() => props.memory)
+    const sharedMemory = untrack(() => val(props.memory))
     /** 独立实例对尺寸结果的订阅版本。 */
     const revision = sharedMemory ? undefined : createState(0, { ownedWrite: true })
     /**
@@ -39,11 +37,10 @@ export const StableCell = kit<StableCellProps, typeof stableCellPropDefinition>(
     /**
      * 独立实例同时记录自身高度；表头等共享实例保留调用方分组。
      */
-    const identity = state(() =>
-      sharedMemory
-        ? props.identity
-        : { ...props.identity, heightKey: props.identity.heightKey ?? props.identity.source },
-    )
+    const identity = state(() => {
+      const current = val(props.identity)
+      return sharedMemory ? current : { ...current, heightKey: current.heightKey ?? current.source }
+    })
     /** 独立使用时，内容就绪前以记忆或估计占位。共享模式由外部布局分配空间，每格只交付实测。 */
     const $placeholderSizeStyle = sharedMemory ? undefined : bindStyleConfig(stableCellSizeStyleConfig, {
       /**

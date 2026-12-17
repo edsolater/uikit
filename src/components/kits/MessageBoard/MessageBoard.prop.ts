@@ -1,5 +1,5 @@
 /**
- * MessageBoard 的输入、字段协议与实例控制声明。
+ * MessageBoard 的输入与实例控制声明。
  *
  * 声明反馈语气与消息内容，承载样式由 Board 复用。
  *
@@ -8,9 +8,7 @@
 import type { Source, JSX } from '@/foundation'
 
 import {
-  kitPropDefinition,
   type KitProps,
-  type KitPropDefinition,
   type KitController,
 } from '../../tools/kit'
 
@@ -23,23 +21,6 @@ export type MessageBoardProps = Omit<KitProps<{
 }>, 'children'> & {
   tone?: Source<'info' | 'success' | 'warning' | 'error' | undefined>
   children?: JSX.Element
-}
-
-/** 自有输入的读取方式；公共字段沿用 Kit 协议。 */
-const messageBoardOwnPropDefinition = {
-  tone: 'source',
-  children: 'tracked-value',
-} as const
-
-/** 自有读取模式与公共协议共同组成完整字段契约。 */
-export type MessageBoardPropDefinition = KitPropDefinition<
-  typeof messageBoardOwnPropDefinition
->
-
-/** 与类型契约对应的完整运行时字段定义。 */
-export const messageBoardPropDefinition: MessageBoardPropDefinition = {
-  ...kitPropDefinition,
-  ...messageBoardOwnPropDefinition,
 }
 
 /** 控制反馈语气、内容及承载节点输入。 */

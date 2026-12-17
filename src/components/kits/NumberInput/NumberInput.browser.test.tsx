@@ -295,7 +295,7 @@ test('来源更新、整数边界与替换校验函数均作用于原生输入',
   expect([input.min, input.getAttribute('max')]).toEqual(['0', null])
 })
 
-test('真实外部更新替换编辑草稿，实例 Controller 改写输入且不回写调用方', async () => {
+test('真实外部更新替换编辑草稿，实例 Controller 写入原 State', async () => {
   const value = createState('2')
   const visible = createState(false)
   let controller!: NumberInputController
@@ -329,7 +329,7 @@ test('真实外部更新替换编辑草稿，实例 Controller 改写输入且�
   controller.props('value').set('8')
   flush()
   expect(input.value).toBe('8')
-  expect(val(value)).toBe('2')
+  expect(val(value)).toBe('8')
   input.blur()
   flush()
   expect(input.value).toBe('8.00')

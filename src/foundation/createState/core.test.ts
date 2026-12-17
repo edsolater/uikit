@@ -348,7 +348,7 @@ test('State 实例提供稳定的 accessor，取出时保持惰性，传给原�
   const values: number[] = []
   const scope = createRoot(dispose => {
     const count = createState(() => ++calls)
-    expect(typeof count).toBe('object')
+    expect(isState(count)).toBe(true)
     const read = count.accessor
     expect(count.accessor).toBe(read)
     expect(calls).toBe(0)

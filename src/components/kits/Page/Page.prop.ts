@@ -1,5 +1,5 @@
 /**
- * Page 的输入、字段协议与实例控制声明。
+ * Page 的输入与实例控制声明。
  *
  * 聚合页面标题、副标题、动作与主要内容。
  *
@@ -8,9 +8,7 @@
 import type { Source, JSX } from '@/foundation'
 
 import {
-  kitPropDefinition,
   type KitProps,
-  type KitPropDefinition,
   type KitController,
 } from '../../tools/kit'
 
@@ -27,23 +25,6 @@ export type PageProps = Omit<KitProps<{
   subtitle?: Source<string | undefined>
   actions?: JSX.Element
   children?: JSX.Element
-}
-
-/** 自有输入的读取方式；公共字段沿用 Kit 协议。 */
-const pageOwnPropDefinition = {
-  title: 'source',
-  subtitle: 'source',
-  actions: 'tracked-value',
-  children: 'tracked-value',
-} as const
-
-/** 自有读取模式与公共协议共同组成完整字段契约。 */
-export type PagePropDefinition = KitPropDefinition<typeof pageOwnPropDefinition>
-
-/** 与类型契约对应的完整运行时字段定义。 */
-export const pagePropDefinition: PagePropDefinition = {
-  ...kitPropDefinition,
-  ...pageOwnPropDefinition,
 }
 
 /** 控制页面标题、副标题、动作与正文输入。 */

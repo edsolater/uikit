@@ -4,7 +4,7 @@
 
 ## 同一字段，两种错误
 
-[Database](../../../kits/Database/Database.prop.ts) 的 `rowKey` 接收一个从记录取出字符串标识的函数，并明确声明为 `only-through-prop`。假设当前实例已经通过 Props 提供了 `rowKey`，记录类型是 `{ id: string }`。
+[Database](../../../kits/Database/Database.prop.ts) 的 `rowKey` 接收一个从记录取出字符串标识的函数，并在[构造选项](../../../kits/Database/Database.tsx)的 `readonlyProps` 中明确禁写。假设当前实例已经通过 Props 提供了 `rowKey`，记录类型是 `{ id: string }`。
 
 | 指令 | 检查位置 | 原因 |
 | --- | --- | --- |

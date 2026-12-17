@@ -22,29 +22,20 @@ import {
   type ArticleProps,
   kit,
   Piv,
-  type KitComponent,
   type KitProps,
   type KitController,
-  type KitPropDefinition,
-  kitPropDefinition,
   createPropsDeclaration,
 } from '@/components'
-import { articlePropDefinition } from '../../kits/Article/Article.prop'
 import { createInactivePlugin } from '../../plugins/tools/createInactivePlugin'
 
 let dispose: (() => void) | undefined
 
 type CaptureProps = KitProps<{ controller: CaptureController }>
-interface CaptureController extends KitController<{
-  props: CaptureProps
-  propDefinition: KitPropDefinition<{}>
-  controllerMembers: { capture(): CaptureProps['class'] }
-}> {}
-const CaptureFixture: KitComponent<{
-  props: CaptureProps
-  controller: CaptureController
-}> = kit(
-  { name: 'CaptureFixture', propDefinition: kitPropDefinition },
+interface CaptureController extends KitController<{ props: CaptureProps }> {
+  capture(): CaptureProps['class']
+}
+const CaptureFixture = kit<CaptureProps>(
+  { name: 'CaptureFixture' },
   (props, { exposeController }) => {
     exposeController({ capture: () => props.class })
     return <Piv>捕获观察</Piv>
@@ -295,11 +286,8 @@ test('核心取得的受控累加Source保持身份与动态值，包含直接�
   }
   const host = document.body.appendChild(document.createElement('main'))
   let controller!: ArticleController
-  const Fixture: KitComponent<{
-    props: ArticleProps
-    controller: ArticleController
-  }> = kit(
-    { name: 'CapturedSource', propDefinition: articlePropDefinition },
+  const Fixture = kit<ArticleProps>(
+    { name: 'CapturedSource' },
     props => {
       const source = props.class
       expect(Object.is(props.class, source)).toBe(true)
@@ -449,11 +437,8 @@ test('取得累加Source即占有上游声明，尚未求值时其他分支不�
   const upstream = createPropsDeclaration({ class: value }).markUsedOnRead()
   let initialReads = -1
   let availableAgain = true
-  const Fixture: KitComponent<{
-    props: ArticleProps
-    controller: ArticleController
-  }> = kit(
-    { name: 'ClaimedSource', propDefinition: articlePropDefinition },
+  const Fixture = kit<ArticleProps>(
+    { name: 'ClaimedSource' },
     props => {
       const source = props.class
       initialReads = reads
@@ -479,11 +464,8 @@ test('下层Marker借读上层名称后，业务取得Source仍认领最初来�
     label: '上游名称',
   }).markUsedOnRead()
   let availableAgain = true
-  const Child: KitComponent<{
-    props: ArticleProps
-    controller: ArticleController
-  }> = kit(
-    { name: 'BorrowedChild', propDefinition: articlePropDefinition },
+  const Child = kit<ArticleProps>(
+    { name: 'BorrowedChild' },
     props => {
       const label = props.label
       const remaining = createPropsDeclaration({
@@ -493,11 +475,8 @@ test('下层Marker借读上层名称后，业务取得Source仍认领最初来�
       return <Piv label={label} />
     },
   )
-  const Parent: KitComponent<{
-    props: ArticleProps
-    controller: ArticleController
-  }> = kit(
-    { name: 'BorrowedParent', propDefinition: articlePropDefinition },
+  const Parent = kit<ArticleProps>(
+    { name: 'BorrowedParent' },
     props => <Child shadowProps={props} ref={() => {}} />,
   )
   dispose = render(() => <Parent shadowProps={upstream} ref={() => {}} />, host)

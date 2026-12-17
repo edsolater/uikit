@@ -14,13 +14,13 @@ import {
   Article,
   Button,
   Card,
-  ComponentIdentityMarker,
   Loop,
   Input,
   Piv,
   ComponentIdentityMarkerStructureViewTrigger,
   Table,
 } from '@/components'
+import { ComponentIdentityMarker } from './ComponentIdentityMarker'
 import { createPopoverPlugins } from '@/components/plugins/kits/Popover/popover'
 import '@/css/uikit-root.css'
 

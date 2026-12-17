@@ -15,7 +15,6 @@ import { kit } from '../../tools/kit'
 
 import {
   componentName,
-  labelPropDefinition,
   type LabelProps,
 } from './Label.prop'
 import './Label.style'
@@ -24,8 +23,8 @@ import { useFieldId } from '../Field/id'
 /**
  * 显示标题与说明，保持原生表单关联，浮层不参与字段布局。
  */
-export const Label = kit<LabelProps, typeof labelPropDefinition>(
-  { name: componentName, propDefinition: labelPropDefinition },
+export const Label = kit<LabelProps>(
+  { name: componentName },
   (props, { name }) => {
     const fieldId = useFieldId()
     const targetId = withDefault(props.for, fieldId)

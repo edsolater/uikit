@@ -3,14 +3,11 @@
  *
  * 在同一处声明承载材质、容纳尺度和原生根的关联。
  *
- * 字段定义紧邻输入声明，组件实现按这份契约创建内容。
+ * 组件实现按这份输入契约创建内容。
  */
 import {
-  kitPropDefinition,
   type KitProps,
-  type KitPropDefinition,
   type KitController,
-  type KitGenericProps,
   type KitRegistryOf,
 } from '../../tools/kit'
 import type { PivSupportedElementTag } from '../../Piv/domMap'
@@ -43,39 +40,10 @@ export type BoardProps<Tag extends PivSupportedElementTag = 'div'> = KitProps<{
   domTag: Tag
 }> & BoardVariantProps & BoardSizeProps
 
-/** 组件自有输入的读取方式。 */
-export const boardOwnPropDefinition = {
-  variant: 'source',
-  soft: 'source',
-  solid: 'source',
-  size: 'source',
-  small: 'source',
-  large: 'source',
-  xlarge: 'source',
-} as const
-
-/** 完整字段协议，公共输入由 Kit 提供。 */
-export type BoardPropDefinition = KitPropDefinition<
-  typeof boardOwnPropDefinition
->
-
-/** 运行时协议与输入类型共同约束读取方式。 */
-export const boardPropDefinition: BoardPropDefinition = {
-  ...kitPropDefinition,
-  ...boardOwnPropDefinition,
-}
-
 /** 指定原生根的承载实例控制。 */
 export interface BoardController<
   Tag extends PivSupportedElementTag = 'div',
 > extends KitController<{ props: BoardProps<Tag> }> {}
-
-/** @deprecated 业务泛型已由组件的渲染函数直接提供。 */
-export interface BoardInput extends KitGenericProps {
-  item: PivSupportedElementTag
-  defaultItem: 'div'
-  props: BoardProps<this['item']>
-}
 
 /** 异构节点的实例集合。 */
 export type BoardControllerRegistry = KitRegistryOf<typeof Board>

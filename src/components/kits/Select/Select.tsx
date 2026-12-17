@@ -8,7 +8,6 @@
 import { kit } from '../../tools/kit'
 import {
   componentName,
-  selectPropDefinition,
   type SelectProps,
 } from './Select.prop'
 import { For, val } from '@/foundation'
@@ -19,11 +18,10 @@ import { createFieldId, useFieldId } from '../Field/id'
 /**
  * 有限选项的原生单选字段，持续消费值和选项来源。
  */
-export const Select = kit<SelectProps, typeof selectPropDefinition>(
+export const Select = kit<SelectProps>(
   {
     name: componentName,
     componentDescription: '从有限选项中选择',
-    propDefinition: selectPropDefinition,
   },
   (props, { name }) => {
     const id = createFieldId(props, useFieldId())
@@ -41,7 +39,7 @@ export const Select = kit<SelectProps, typeof selectPropDefinition>(
         }}
         on={{
           change: ({ element }) => {
-            props.onChange?.((element as HTMLSelectElement).value)
+            val(props.onChange)?.((element as HTMLSelectElement).value)
           },
         }}
       >

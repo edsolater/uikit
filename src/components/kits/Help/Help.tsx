@@ -12,7 +12,6 @@ import { tooltip } from '../../plugins/kits/tooltip/tooltip'
 import { kit } from '../../tools/kit'
 import {
   componentName,
-  helpPropDefinition,
   type HelpProps,
 } from './Help.prop'
 import './Help.style'
@@ -20,11 +19,10 @@ import './Help.style'
 /**
  * 显示可独立使用的帮助入口，浮层定位与阅读交互交给 tooltip。
  */
-export const Help = kit<HelpProps, typeof helpPropDefinition>(
+export const Help = kit<HelpProps>(
   {
     name: componentName,
     componentDescription: '查看补充说明',
-    propDefinition: helpPropDefinition,
   },
   (props, { name }) => {
     const label = withDefault(props.label, '帮助说明')

@@ -1,7 +1,6 @@
 /** Stat 的内容与高度策略。 */
 import type { JSX, Source } from '@/foundation'
 import {
-  kitPropDefinition,
   type KitController,
   type KitProps,
 } from '../../tools/kit'
@@ -20,13 +19,5 @@ export type StatProps = Omit<KitProps<{
   /** 内容已就绪并可记录自然高度。缺省时以非零自然高度判断。 */
   ready?: Source<boolean | undefined>
 }
-
-export const statPropDefinition = {
-  ...kitPropDefinition,
-  fitContent: 'source',
-  heightKey: 'source',
-  ready: 'source',
-  children: 'tracked-value',
-} as const
 
 export interface StatController extends KitController<{ props: StatProps }> {}

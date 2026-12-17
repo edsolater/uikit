@@ -38,7 +38,7 @@ import { BoundaryRegistrationExample } from '@/components/tools/kit/ComponentIde
 import { StructureViewExample } from '@/components/tools/kit/ComponentIdentityMarker/examples/structure-view'
 import { AsyncStateExample } from '@/foundation/createState/AsyncState.example'
 import { AppearanceAndStateExample } from '@/components/kits/Button/examples/appearance-and-state'
-import { Card, Flex, Piv, kit, kitPropDefinition, type KitProps } from '@/components'
+import { Card, Flex, Piv, kit, type KitProps } from '@/components'
 import { AppearanceAndSizeExample } from '@/components/kits/Card/examples/appearance-and-size'
 import { ContentBoundaryExample } from '@/components/kits/Content/examples/content-boundary'
 import { ArticleReadingExample } from '@/components/kits/Article/examples/article-reading'
@@ -481,11 +481,10 @@ export const exampleEntries: ExampleEntry[] = [
   },
 ]
 
-const ExampleDashboard = kit<KitProps, { props: object }, typeof kitPropDefinition>(
+const ExampleDashboard = kit<KitProps>(
   {
     name: 'ExampleDashboard',
     componentDescription: '浏览组件示例和运行结果',
-    propDefinition: kitPropDefinition,
   },
   () => {
     const pathname = createState(window.location.pathname)

@@ -45,7 +45,7 @@ flowchart TD
 | --- | --- | --- |
 | [Kit 创建入口](../../src/components/tools/kit/kit.ts) | 创建时根据 `ref` 或通用函数子内容选择 Props 控制路径 | 每个实例持有一个 Controller。`exposeController` 填充业务成员，组件原有的 `ref` 交付时序与函数子内容协议继续成立。判断子内容是否为通用回调，仅用于决定如何调用它 |
 | [KitContext](../../src/components/tools/kit/kitContext.tsx) | 手工提供具名祖先数据，以 App 根隔离 | Kit 自动提供带组件定义身份与直接成员 `controller` 的实例上下文。`useKitContext(Component)` 返回最近的同定义实例上下文。`useController(Component)` 等价于读取 `useKitContext(Component)?.controller`。自定义数据仍归 `payloads`，保留已有按名称和 payload 属性查询 |
-| [Props 准备](../../src/components/tools/kit/prepareComponentProps.ts)与[字段协议](../../src/components/tools/propDefinition.ts) | 启用控制后才接入控制视图，部分字段已按需准备 | 普通渲染和 Controller 汇入同一份字段来源。沿用已有字段协议、声明合并和作用域清理，按键准备控制视图与本地写入能力 |
+| [Props 准备](../../src/components/tools/kit/createKitProps.ts)与[字段协议](../../src/components/tools/propDefinition.ts) | 启用控制后才接入控制视图，部分字段已按需准备 | 普通渲染和 Controller 汇入同一份字段来源。沿用已有字段协议、声明合并和作用域清理，按键准备控制视图与本地写入能力 |
 | [Controller 集合](../../src/components/tools/kit/controllerRegistry.ts) | 批量入口枚举受控实例 | 本 Plan 保留现有可观察的枚举范围和卸载行为。原有 `ref`、通用函数子内容的实例登记与输入控制解耦。Context 查找和取得壳不扩大集合，`controllers.style` 保持独立 |
 | [Field](../../src/components/kits/Field/Field.tsx)与原 FormField | Field 回调传字符串 ID，FormField 提供上下文和紧密布局 | Field 接管字段身份与默认排列，语义标题和单控件共享一份有效 ID。迁移调用方后删除 FormField 和旧上下文入口，保留正常的标题自定义场景。Loop 的条目工厂继续接收条目 |
 

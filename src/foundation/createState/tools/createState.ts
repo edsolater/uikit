@@ -29,7 +29,7 @@ function readInitialValue(input: unknown): unknown {
 
 /** 执行一次构造计算；直接传入的 State 数组按下标取值。 */
 function computeOnce(input: unknown): unknown {
-  if (isFunction(input)) return readInitialValue(input())
+  if (!isState(input) && isFunction(input)) return readInitialValue(input())
   if (!Array.isArray(input) || !input.every(isState)) return readInitialValue(input)
 
   /** 按原顺序取得的构造结果。 */
@@ -122,11 +122,10 @@ function selectInitializer(options: CreateStateOptions | undefined, compute: unk
 type StateInput<T> = Source<T> | (() => Source<T>)
 
 /** compute 参数的完成值，显式 State 元组按原顺序读取。 */
-export type ComputeValue<C> = C extends () => infer Result
-  ? Val<Result>
-  : C extends readonly StateCore[]
-    ? StateTupleValues<C>
-    : Val<C>
+export type ComputeValue<C> = C extends StateCore ? Val<C>
+  : C extends () => infer Result ? Val<Result>
+  : C extends readonly StateCore[] ? StateTupleValues<C>
+  : Val<C>
 
 /** 活输入只交付读取结果，其余 compute 可先交付构造完成值。 */
 type StateValue<C, T> = C extends StateCore | readonly StateCore[] ? Val<T> : ComputeValue<C> | Val<T>
@@ -143,6 +142,8 @@ export function createState<const T extends readonly StateCore[]>(sideEffect: T)
 
 /**
  * 创建可读写的 State，接受值、Promise、State 或计算函数。
+ * 不要用 Object.freeze、Object.seal 或 Object.preventExtensions 限制 State。
+ * 这些操作不受支持，也无法控制 set 的写入权限。插件扩展须保留属性的可配置性。
  * 函数按需执行，重复读取复用结果；异步等待期间保留已有完成值。
  * 写入不回写上游，plugin 的成员安装到同一实例。
  * 对象字段、数组索引和数组 length 可直接取得 State；字符串属性先用 val 读取。
@@ -256,8 +257,11 @@ export function createState(first?: unknown, second?: unknown, third?: CreateSta
   /** 显式 compute 的原始输入，选项 getter 只读取一次。 */
   const compute = hasPositionalCompute ? first : options && 'compute' in options ? options.compute : undefined
 
+  /** 函数值 State 是直接来源，不执行其中的业务函数。 */
+  const hasCallback = !isState(sideEffect) && isFunction(sideEffect)
+
   /** 持续输入在读取时取值，不参与一次性构造求值。 */
-  const liveCompute = isFunction(sideEffect) && (
+  const liveCompute = hasCallback && (
     isState(compute) || Array.isArray(compute) && compute.every(isState)
   ) ? compute : undefined
 
@@ -270,7 +274,7 @@ export function createState(first?: unknown, second?: unknown, third?: CreateSta
   let computed: unknown
 
   /** compute 参数先在追踪语境取得，用户函数自身不登记额外依赖。 */
-  const shouldBindComputedValue = isFunction(sideEffect) && initialize
+  const shouldBindComputedValue = hasCallback && initialize
 
   /** 智能参数识别的结果交给既有 Core 对象配置入口。 */
   const coreOptions = {

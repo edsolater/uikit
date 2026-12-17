@@ -149,6 +149,8 @@ function verifyGenericCalls() {
   } })
   // @ts-expect-error 同一个值不能同时选择两种显式转换。
   Value({ number: true, date: true, children: 1 })
+  // @ts-expect-error 自定义规则按实际子值推断，金额记录没有 name。
+  Value({ children: { amount: 1 }, render: [{ when: () => true, render: value => value.name }] })
   const field = (
     <Field
       label="字段"

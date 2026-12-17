@@ -9,7 +9,7 @@ import { createState, onCleanup, state, For, val, untrack, Show } from '@/founda
 import { Piv } from '../../Piv/Piv'
 import { kit } from '../../tools/kit'
 import { parseStyleConfigProps } from '../../tools/parseStyleConfigProps'
-import { propDefinition, componentName, type TableSettings, type TableProps } from './Table.prop'
+import { componentName, type TableSettings, type TableProps } from './Table.prop'
 import { createColumnLayout, createGridStyle } from './column-layout'
 import { createCoordinates } from './coordinates'
 import { createGeometry, createSizeScope, retainMeasurements } from './geometry'
@@ -29,19 +29,22 @@ export function settingsToProps(settings: TableSettings = {}) {
 /**
  * 以同一条尺寸、身份和发布链维护普通及虚拟模式。
  */
-export const Table = kit<TableProps, typeof propDefinition>(
+export const Table = kit<TableProps>(
   {
     name: componentName,
     componentDescription: '按坐标呈现二维表格',
-    propDefinition,
+    readonlyProps: [
+      'rowKey', 'rowIdentity', 'columnKey', 'renderHeader', 'renderCell',
+      'cellTitle', 'cellIntensity', 'cellAriaLabel', 'onCellSelect',
+    ],
   },
   (props, { name }) => {
     const root = createState<HTMLElement | undefined>(undefined, { ownedWrite: true })
     const viewport = createViewport()
     // 调度器在挂载后按需读取最新视口。
     const windowWork: WindowWork = createWorkScheduler(
-      () => props.virtual ? planWindow(coords, mounts, measurements.geometry, viewport, windowWork) : [],
-      () => !!props.virtual,
+      () => val(props.virtual) ? planWindow(coords, mounts, measurements.geometry, viewport, windowWork) : [],
+      () => !!val(props.virtual),
     )
     onCleanup(() => windowWork.dispose())
     const rootView = windowWork.publication(() => 0)
@@ -66,7 +69,7 @@ export const Table = kit<TableProps, typeof propDefinition>(
     syncMounts(props, coords, mounts, windowWork)
 
     /** 同列所有记录共用选择资格；列或回调变更时只重建一次成员集合。 */
-    const selectableColumns = state(rootView(() => new Set(props.onCellSelect ? val(props.selectableColumns) : undefined)))
+    const selectableColumns = state(rootView(() => new Set(val(props.onCellSelect) ? val(props.selectableColumns) : undefined)))
     const cells = { props, coords, layout, memory, scope, selectableColumns }
 
     return (
@@ -83,11 +86,11 @@ export const Table = kit<TableProps, typeof propDefinition>(
           shadowProps={$gridStyle}
           htmlProps={{
             'role': 'table',
-            'aria-rowcount': val(rowKeys.length) + (props.renderHeader ? 1 : 0),
+            'aria-rowcount': val(rowKeys.length) + (val(props.renderHeader) ? 1 : 0),
             'aria-colcount': columnKeys.length,
           }}
         >
-          <Show when={!!props.renderHeader}>
+          <Show when={!!val(props.renderHeader)}>
             <Piv class="Table-header" htmlProps={{ 'role': 'row', 'aria-rowindex': 1 }}>
               <For each={mounts.readHeaderKeys()} keyed={key => key}>
                 {key => renderHeader(cells, untrack(key), windowWork)}

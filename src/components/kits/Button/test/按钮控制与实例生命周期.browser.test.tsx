@@ -209,7 +209,7 @@ test('顶层状态操作尊重外部声明，props逃生入口仍可干预并继
 
   button.props!('loading').set(true)
   flush()
-  expect(val(loading)).toBe(false)
+  expect(val(loading)).toBe(true)
   expect(val(button.loading)).toBe(true)
   expect(element.getAttribute('aria-busy')).toBe('true')
 

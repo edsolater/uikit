@@ -13,7 +13,6 @@ import { Flex } from '../Flex/Flex'
 import { kit } from '../../tools/kit'
 import {
   componentName,
-  pagePropDefinition,
   type PageProps,
 } from './Page.prop'
 
@@ -22,16 +21,15 @@ import './Page.style'
 /**
  * 页面根负责阅读范围；标题、说明与动作可省略，没有这些内容时保留原正文顺序。
  */
-export const Page = kit<PageProps, typeof pagePropDefinition>(
+export const Page = kit<PageProps>(
   {
     name: componentName,
     componentDescription: '组织页面标题、说明、动作与内容',
-    propDefinition: pagePropDefinition,
   },
   (props, { name }) => {
     return (
       <Main shadowProps={props} class={name}>
-        <Show when={val(props.title) || val(props.subtitle) || props.actions}>
+        <Show when={val(props.title) || val(props.subtitle) || val(props.actions)}>
           <Flex $col>
             <Show when={props.title}>
               <Heading>{props.title}</Heading>

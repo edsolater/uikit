@@ -5,8 +5,9 @@
  *
  * 选项标题与字段状态属于组件，业务选择规则留给调用方。
  */
+import { val } from '@/foundation'
 import { kit } from '../../tools/kit'
-import { componentName, checkboxPropDefinition, type CheckboxProps } from './Checkbox.prop'
+import { componentName, type CheckboxProps } from './Checkbox.prop'
 import { Label } from '../Label/Label'
 import { Piv } from '../../Piv/Piv'
 import { createFieldElementId, createFieldId } from '../Field/id'
@@ -15,11 +16,10 @@ import './Checkbox.style'
 /**
  * 带可点击标题的二态表单选择。
  */
-export const Checkbox = kit<CheckboxProps, typeof checkboxPropDefinition>(
+export const Checkbox = kit<CheckboxProps>(
   {
     name: componentName,
     componentDescription: '切换二态选项',
-    propDefinition: checkboxPropDefinition,
   },
   (props, { name }) => {
     const id = createFieldId(props, createFieldElementId())
@@ -39,7 +39,7 @@ export const Checkbox = kit<CheckboxProps, typeof checkboxPropDefinition>(
           }}
           on={{
             change: ({ element }) => {
-              props.onChange?.((element as HTMLInputElement).checked)
+              val(props.onChange)?.((element as HTMLInputElement).checked)
             },
           }}
         />

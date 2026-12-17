@@ -1,6 +1,6 @@
 /** Database 管理同一组记录的视图，只有表格使用列定义。 */
 import { IdGenerator, isBoolean } from '@edsolater/fnkit'
-import { createState, Show, state, val } from '@/foundation'
+import { createState, Show, state, untrack, val } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import { kit, type KitComponentContext } from '../../tools/kit'
 import { Content } from '../Content/Content'
@@ -12,7 +12,6 @@ import { Table, settingsToProps } from '../Table/Table'
 import { Tabs } from '../Tabs/Tabs'
 import {
   componentName,
-  databaseOwnPropDefinition,
   type DatabaseColumnKey,
   type DatabaseCellValue,
   type DatabaseProps,
@@ -59,7 +58,7 @@ function resolveColumnKeys<Row, K extends DatabaseColumnKey>(props: Pick<Databas
 type ColumnContent<Row, K extends DatabaseColumnKey> = Pick<DatabaseProps<Row, K>, 'columns' | 'renderParts'>
 
 function renderColumnTitle<Row, K extends DatabaseColumnKey, Key extends DatabaseColumnKey>(props: ColumnContent<Row, K>, column: number, key: Key) {
-  return val(props.columns)?.[column]?.title ?? props.renderParts?.tableHead?.[key]?.(key) ?? key
+  return val(props.columns)?.[column]?.title ?? val(props.renderParts)?.tableHead?.[key]?.(key) ?? key
 }
 
 /** 自定义列直接读取记录，字段列还可按键格式化其原值。 */
@@ -70,13 +69,13 @@ function renderRecordCell<Row, K extends DatabaseColumnKey, Key extends Database
   if (definition) return definition.render(row, index)
   // 运行时读取同一个键；将编译器无法从宽键证明的关联限制在这一处。
   const value = (row as Row & Record<Key, DatabaseCellValue<Row, Key>>)[key]
-  return props.renderParts?.tableCell?.[key]?.(value, key, row, index) ?? (value as JSXable)
+  return val(props.renderParts)?.tableCell?.[key]?.(value, key, row, index) ?? (value as JSXable)
 }
 
 /** 只在进入表格视图后建立坐标与记录的映射。 */
 function renderTableView<Row, K extends DatabaseColumnKey>(props: DatabaseProps<Row, K>) {
   const { rowKey, onCellSelect } = props
-  const settings = state(() => settingsToProps(props.tableSettings))
+  const settings = state(() => settingsToProps(val(props.tableSettings)))
   const keys = state(() => resolveColumnKeys(props))
   const columnKey = (column: number) => val(keys[column])
   // 保留长度与单行各自的订阅，更新一行时不触发整张表重新布局。
@@ -89,20 +88,20 @@ function renderTableView<Row, K extends DatabaseColumnKey>(props: DatabaseProps<
         shadowProps={val(settings)}
         rowCount={data.length}
         columnCount={keys.length}
-        rowKey={rowKey && (index => rowKey(rowAt(index)))}
+        rowKey={val(rowKey) && (index => val(rowKey)!(rowAt(index)))}
         rowIdentity={rowAt}
         columnKey={columnKey}
         renderHeader={column => renderColumnTitle(props, column, columnKey(column))}
         renderCell={(index, column) => renderRecordCell(props, rowAt(index), index, column, columnKey(column))}
-        cellTitle={(row, column) => props.cellTitle?.[columnKey(column)]?.(rowAt(row), row)}
-        cellIntensity={(row, column) => props.cellIntensity?.[columnKey(column)]?.(rowAt(row), row)}
-        cellAriaLabel={(row, column) => props.cellAriaLabel?.[columnKey(column)]?.(rowAt(row), row)}
+        cellTitle={(row, column) => val(props.cellTitle)?.[columnKey(column)]?.(rowAt(row), row)}
+        cellIntensity={(row, column) => val(props.cellIntensity)?.[columnKey(column)]?.(rowAt(row), row)}
+        cellAriaLabel={(row, column) => val(props.cellAriaLabel)?.[columnKey(column)]?.(rowAt(row), row)}
         selectableColumns={props.selectableColumns}
         cellSelection={props.cellSelection}
         onCellSelect={
           // Table 仅对 selectableColumns 内的键发出选择事件。
-          onCellSelect &&
-          (({ rowIndex, columnKey }) => onCellSelect({ row: rowAt(rowIndex), rowIndex, columnKey: columnKey as K }))
+          val(onCellSelect) &&
+          (({ rowIndex, columnKey }) => val(onCellSelect)!({ row: rowAt(rowIndex), rowIndex, columnKey: columnKey as K }))
         }
       />
     </Show>
@@ -120,11 +119,11 @@ export const Database = kit(
   {
     name: componentName,
     componentDescription: '以表格或 JSON 查看同一组记录',
-    propDefinition: databaseOwnPropDefinition,
+    readonlyProps: ['rowKey', 'onCellSelect'] satisfies (keyof DatabaseProps)[],
   },
   <Row = object, K extends DatabaseColumnKey = keyof Row & DatabaseColumnKey>(props: DatabaseProps<Row, K>, { name }: KitComponentContext) => {
     const description = createDescription(props.description)
-    const views = createViews(props.views, props.defaultView)
+    const views = createViews(props.views, untrack(() => val(props.defaultView)))
     const renderSelectedView = (view: DatabaseView) => renderView(view, props)
 
     return (
