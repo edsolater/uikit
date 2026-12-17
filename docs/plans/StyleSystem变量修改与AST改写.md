@@ -1,12 +1,12 @@
-历史记录：本文涉及旧基础绑定、组包装及按名关联的部分已由[2026-10-18修正计划](20261018_变量规则函数化与整组换色.md)替代；现役用法见[Variable](../../src/style-system/doc/变量定义与消费.md)。其余历史推导保留，不作为新接口契约。
+历史记录：本文涉及旧基础绑定、组包装及按名关联的部分已由[2026-10-18修正计划](20261018_变量规则函数化与整组换色.md)替代；现役用法见[Variable](../../src/style-system/docs/Token定义与消费.md)。其余历史推导保留，不作为新接口契约。
 
 > 2026-10-20纠正：非根据地显式声明不再发布states，语义父链和内部资源路径桥接已退出。当前责任及验收见[根据地状态与旧机制清理](20261020_Variable根据地状态与旧机制清理.md)。
 
 # Variable 局部定义与修改的 AST 实现 Plan
 
-历史方案：本文保留当时的设计与验收记录；完整修改规则和函数 declare／modify 的现役契约见 [__spec.md](../../src/style-system/doc/behaviors/__spec.md)，旧方法与通道设施不作为当前接口。
+历史方案：本文保留当时的设计与验收记录；完整修改规则和函数 declare／modify 的现役契约见 [__spec.md](../../src/style-system/docs/behaviors/__spec.md)，旧方法与通道设施不作为当前接口。
 
-状态：按最新职责裁决完成实现，验证证据见 [实施详情](StyleSystem变量修改与AST改写_实施详情.md)。Variable 的稳定目的与能力以 [__spec.md](../../src/style-system/doc/behaviors/__spec.md) 为准；本文只规定修改途径和实现边界。
+状态：按最新职责裁决完成实现，验证证据见 [实施详情](StyleSystem变量修改与AST改写_实施详情.md)。Variable 的稳定目的与能力以 [__spec.md](../../src/style-system/docs/behaviors/__spec.md) 为准；本文只规定修改途径和实现边界。
 
 ## 从入口到 CSS
 
@@ -66,7 +66,7 @@ src/style-system/
             resource-compilation.ts
             join.ts
         content-nodes-to-css-string.ts
-    doc/
+    docs/
         变量定义与消费.md
     test/
         变量修改与条件组合.test.ts

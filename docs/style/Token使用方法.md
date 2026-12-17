@@ -24,9 +24,9 @@ flowchart LR
 
 `name` 给值一个能说明其含义的名字。具名 Token 被消费时，编译器会把名称表达为 CSS 变量名。没有显式名称的 Token 也可以因状态变化等原因输出为变量，名称由编译器生成。作者判断的是值是否需要管理、由谁定义、谁会复用。直接输出值还是使用 CSS 变量，是编译结果。
 
-组件独有、具有稳定视觉含义且可由外部独立控制的量，应先独立命名并导出，再在属性消费处统一引用。Button 的 gap、两向 padding、字重等即使只消费一次，也各有独立的控制意义。外部读取、引用和组合也属于使用这些控制点。[样式书写的一些权衡建议](../../src/style-system/doc/样式书写的一些权衡建议.md)
+组件独有、具有稳定视觉含义且可由外部独立控制的量，应先独立命名并导出，再在属性消费处统一引用。Button 的 gap、两向 padding、字重等即使只消费一次，也各有独立的控制意义。外部读取、引用和组合也属于使用这些控制点。[样式书写的一些权衡建议](../../src/style-system/docs/样式书写的一些权衡建议.md)
 
-Token 名称在同一逻辑链中保留共同的语义，例如 `buttonColorSource`、`buttonSurfaceColor`、`buttonContentColor`。公共基础材料以自身的作用命名，例如 `baseSpace` 和 `baseBorderWidth`。命名细节见 [样式系统命名](../../src/style-system/doc/样式系统命名.md)。
+Token 名称在同一逻辑链中保留共同的语义，例如 `buttonColorSource`、`buttonSurfaceColor`、`buttonContentColor`。公共基础材料以自身的作用命名，例如 `baseSpace` 和 `baseBorderWidth`。命名细节见 [样式系统命名](../../src/style-system/docs/样式系统命名.md)。
 
 普通 Token 写明语义 `name`。从已有语义 `prefixName` 的生成器创建 Token 时可以省略。
 
@@ -39,7 +39,7 @@ export const buttonContentColor = token(contentColor, {
 rules(button, [paint({ content: buttonContentColor })])
 ```
 
-`token()` 第一个参数是基础内容，第二个参数提供名称、状态和定义位置等配置。显式 `address` 固定定义位置，省略时，编译器按实际消费位置发布需要的变量声明。全局共享材料显式指定 `:root`。表达式显式定义在祖先时，后代继承祖先计算出的值。具体输出见 [Token 的定义与消费](../../src/style-system/doc/Token定义与消费.md)。
+`token()` 第一个参数是基础内容，第二个参数提供名称、状态和定义位置等配置。显式 `address` 固定定义位置，省略时，编译器按实际消费位置发布需要的变量声明。全局共享材料显式指定 `:root`。表达式显式定义在祖先时，后代继承祖先计算出的值。具体输出见 [Token 的定义与消费](../../src/style-system/docs/Token定义与消费.md)。
 
 ## Context Token
 
@@ -79,14 +79,14 @@ const strength = token(2, { address: button, state: feedback })
 
 `state` 可以直接写入定义，也可以把同一组条件抽出复用。输入支持对象、Map、条件条目与嵌套集合，辅助函数优先返回对象或条件条目，由入口归一。同一条件后写的值覆盖前值，保留该条件第一次出现的位置。归一后的 `Token.state` 是 Map，可直接参与新的组合。
 
-组件级状态优先用现有快捷名，例如 `hover` 和 `active`。没有现成快捷名时，用 `stateCondition(...)` 表达局部条件。需要直接传 CSS 条件时，用条件条目或 Map。快捷名由 Style System 的 Pieces 条件模块维护，未知快捷名会报错。Style System 内部优先复用已有条件对象。`rules()` 的地址仍按 CSS 地址解释，在那里复用状态条件要传条件对象。各状态独立匹配，按选择器权重和定义顺序层叠，有明确的组合需求时再定义交集。[主体状态条件](../../src/style-system/doc/主体状态条件.md)
+组件级状态优先用现有快捷名，例如 `hover` 和 `active`。没有现成快捷名时，用 `stateCondition(...)` 表达局部条件。需要直接传 CSS 条件时，用条件条目或 Map。快捷名由 Style System 的 Pieces 条件模块维护，未知快捷名会报错。Style System 内部优先复用已有条件对象。`rules()` 的地址仍按 CSS 地址解释，在那里复用状态条件要传条件对象。各状态独立匹配，按选择器权重和定义顺序层叠，有明确的组合需求时再定义交集。[主体状态条件](../../src/style-system/docs/主体状态条件.md)
 
 直接把已有 Token 交给 `token()` 时，新定义继承来源的配置并引用其内容，名称由自身决定。追加 `state` 按条件合并。颜色或数值只需计算时，使用 `colorMix`、`oklch`、`add`、`multiply` 等表达式。新的独立用途则通过普通函数组合定义，返回新 Token。生产函数用于延迟求值等实际需要。
 
 ## 覆盖当前实例或修改既有定义
 
-通过组件样式配置调用 `Token.set`，只覆盖当前实例，默认值继续由 Token 定义。目标必须具名并由样式规则消费。调用方式见 [实例配置中的 set](../../src/style-system/doc/Token定义与消费.md#实例配置中的-set)。
+通过组件样式配置调用 `Token.set`，只覆盖当前实例，默认值继续由 Token 定义。目标必须具名并由样式规则消费。调用方式见 [实例配置中的 set](../../src/style-system/docs/Token定义与消费.md#实例配置中的-set)。
 
 正常组件把缺省值、状态和定义地址写在负责这个值的位置，再把它交给属性消费。手动 `declare` 或 `[existingToken, value]` 会在原定义之外再加一个赋值位置，只用于有明确归属需要的场合；环境发布正是这种有明确归属的场合。独立的局部配置应有自己的定义和消费位置。
 
-`modify` 在明确的位置或条件下修改同一个 Token，保留其身份并使编译结果采用 CSS 变量。编译器先收齐相关修改，包括 `onFirstScan` 等过程中附加的修改，再确定怎样输出。各消费位置的最终值按 CSS 层叠确定。[定义组合与 modify](../../src/style-system/doc/behaviors/Token的定义组合与modify.md)
+`modify` 在明确的位置或条件下修改同一个 Token，保留其身份并使编译结果采用 CSS 变量。编译器先收齐相关修改，包括 `onFirstScan` 等过程中附加的修改，再确定怎样输出。各消费位置的最终值按 CSS 层叠确定。[定义组合与 modify](../../src/style-system/docs/behaviors/Token的定义组合与modify.md)

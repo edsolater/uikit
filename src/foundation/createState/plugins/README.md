@@ -6,4 +6,4 @@
 | --- | --- |
 | [`stateHistoryStack`](stateHistoryStack/README.md) | 保存 State 已生效的旧值，通过响应式 `prev` 读取上一值。 |
 
-[State 使用契约](../../doc/State%20API契约与示例.md)
+[State 使用契约](../../docs/State%20API契约与示例.md)

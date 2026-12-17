@@ -2,7 +2,7 @@
 
 > 本文保留历史方案与运行事实。状态入口以当前 [State 统一来源与映射入口](261121_State统一来源与映射入口.md)及 [State SPEC](../../src/foundation/createState/SPEC.md)为准。本文接口表述已按当前统一名称整理，历史实现不作为现役设计依据。
 
-按用户2026-10-20要求，重新判断全部35篇Style System Behavior的当前目的、有效条款与测试去向。将共同完成一项使用任务的条款合并，删除旧载体，不以篇数减少或测试通过代替业务验收。稳定定义留在[__spec.md](../../src/style-system/doc/behaviors/__spec.md)，本Plan只保存去留、执行与验证记录。
+按用户2026-10-20要求，重新判断全部35篇Style System Behavior的当前目的、有效条款与测试去向。将共同完成一项使用任务的条款合并，删除旧载体，不以篇数减少或测试通过代替业务验收。稳定定义留在[__spec.md](../../src/style-system/docs/behaviors/__spec.md)，本Plan只保存去留、执行与验证记录。
 
 本轮文档范围包括Behavior/__spec、现役教程/API/架构链接与必要文字、Button颜色控制规格，以及历史Plan中的失效链接。生产实现及新增测试由同时进行的代码任务负责，文档整理不修改其源码。用户暂存内容保留，不进行Git暂存、提交或回退。
 

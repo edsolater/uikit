@@ -1,6 +1,6 @@
 # Style System 架构
 
-本文件保留通用编译职责与运行链，内容模型按 Token 目标设计更新；Token 相关源码已完成迁移，公开入口已提供 Token。目标定义与坍缩规则以 [Token 设计](doc/Token设计.md) 为准。对象语义和组件样式书写方式见 [样式系统对象与行为.md](doc/样式系统对象与行为.md)，命名见 [样式系统命名.md](doc/样式系统命名.md)，可证伪的行为边界见 [__spec.md](doc/behaviors/__spec.md)。
+本文件保留通用编译职责与运行链，内容模型按 Token 目标设计更新；Token 相关源码已完成迁移，公开入口已提供 Token。目标定义与坍缩规则以 [Token 设计](docs/Token设计.md) 为准。对象语义和组件样式书写方式见 [样式系统对象与行为.md](docs/样式系统对象与行为.md)，命名见 [样式系统命名.md](docs/样式系统命名.md)，可证伪的行为边界见 [__spec.md](docs/behaviors/__spec.md)。
 
 ## 全局字体族
 
@@ -82,17 +82,17 @@ compileCSS 只返回字符串；cssRoot.mount 默认要求已有有效的 style#
 | test                                                          | 验证 Style System 多文件协作与完整业务流程                                         |
 | test/helpers                                                  | 流程测试复用的辅助代码，不进入生产导出                                             |
 | test/fixtures                                                 | 测试使用的固定参考数据                                                             |
-| doc                                                           | 面向使用和设计阅读的对象契约                                                       |
+| docs                                                          | 面向使用和设计阅读的对象契约                                                       |
 
-Token 的公开接口见 [API 参考](doc/样式系统API参考.md)。上表列出当前源码的实际职责；对象定义见 [Token 设计](doc/Token设计.md)。
+Token 的公开接口见 [API 参考](docs/样式系统API参考.md)。上表列出当前源码的实际职责；对象定义见 [Token 设计](docs/Token设计.md)。
 
-Key 文件的用途边界与收录依据见 [Key 注册表文件职责](doc/Key注册表文件职责.md)。
+Key 文件的用途边界与收录依据见 [Key 注册表文件职责](docs/Key注册表文件职责.md)。
 现役预置表包含 545 个属性、87 个用途文件；废弃、前缀及未满足收录证据的项不预置。
 这不限制调用方通过合法原生名称、自定义属性或显式登记扩展声明目标。
 
 ## 内容扩展与位置记录
 
-公开扩展的输入、返回、同步位置、等待和撤销结果见[内容扩展与AST编辑.md](doc/behaviors/内容扩展与AST编辑.md)。本节记录当前机制，不将节点字段、内部数量或算法固定为对外承诺。
+公开扩展的输入、返回、同步位置、等待和撤销结果见[内容扩展与AST编辑.md](docs/behaviors/内容扩展与AST编辑.md)。本节记录当前机制，不将节点字段、内部数量或算法固定为对外承诺。
 
 ### 节点队列
 
@@ -135,7 +135,7 @@ onCompile(context, ast) {
 
 ## 节点查询编辑与撤销
 
-当前Controller把这些操作交给同一编译会话；公开参数及可观察效果由[内容扩展与AST编辑.md](doc/behaviors/内容扩展与AST编辑.md)负责：
+当前Controller把这些操作交给同一编译会话；公开参数及可观察效果由[内容扩展与AST编辑.md](docs/behaviors/内容扩展与AST编辑.md)负责：
 
 | 目的               | 调用                                                                                                                |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------- |
@@ -158,7 +158,7 @@ onCompile(context, ast) {
 
 节点的内容身份未变但编译前提改变时，递增 `node.compileRevision` 使旧编译及同址聚合结果失效。无法继续时写入 `node.deferredReason`，或使用快捷方法 `defer(node, message)`；每次尝试前清除旧原因，后续波继续推进未完成的内容，不重复调用已经执行的对象生命周期，也不撤回已执行的内容设定或队列操作。队列无进展时报告原因。`setContent` 仅在对应同步通知内有效，旧上下文不能继续操作位置记录。内容对象的 `compileWaveIndex` 指定最早编译波；当前波次由编译器内部掌握，不进入上下文或 Controller。激活只由编译器内部处理，引用环和超过上限的内容链会明确失败。
 
-当前消费者用context.session作为私有WeakMap键，编译会话的身份与公开改写效果见[内容扩展与AST编辑.md](doc/behaviors/内容扩展与AST编辑.md)。
+当前消费者用context.session作为私有WeakMap键，编译会话的身份与公开改写效果见[内容扩展与AST编辑.md](docs/behaviors/内容扩展与AST编辑.md)。
 
 ## 内容链与 Token 坍缩
 
@@ -182,13 +182,13 @@ Token 的注册配方使用 `resourceAddress` 查找同址资源、`productTag` 
 
 ## 状态与变量接入
 
-状态按 Token.state 的 Map 次序发布。快捷名映射不改写选择器，不添加 :where()，也不提供优先级；条件保留自身 CSS 特异度，同权重时按定义顺序层叠。可观察结果由[states与条件选择.md](doc/behaviors/states与条件选择.md)负责。
+状态按 Token.state 的 Map 次序发布。快捷名映射不改写选择器，不添加 :where()，也不提供优先级；条件保留自身 CSS 特异度，同权重时按定义顺序层叠。可观察结果由[states与条件选择.md](docs/behaviors/states与条件选择.md)负责。
 
-Token 在指定根据地选择有效基础，修改链按声明位置连接。选择门保存原地址的条件选择，阶段结果引用前序CSS内容；现有颜色实现用完整Modification内容，不按每个通道建立业务控制对象。每步结果的辅助变量组织是当前实现成本，不构成对外固定数量。晚到内容顺序、局部基础和继承结果见[Token 的定义组合与 modify](doc/behaviors/Token的定义组合与modify.md)。
+Token 在指定根据地选择有效基础，修改链按声明位置连接。选择门保存原地址的条件选择，阶段结果引用前序CSS内容；现有颜色实现用完整Modification内容，不按每个通道建立业务控制对象。每步结果的辅助变量组织是当前实现成本，不构成对外固定数量。晚到内容顺序、局部基础和继承结果见[Token 的定义组合与 modify](docs/behaviors/Token的定义组合与modify.md)。
 
-操作入口通过FNKit的DataShape/matchShape读取自然材料，modify按变化材料的领域选择应用；定义组合由普通函数完成。校验和转译留在操作领域。协议的公开输入与拒绝边界见[rule与rules的登记和撤销.md](doc/behaviors/rule与rules的登记和撤销.md)，不要求信息体知道操作实现。
+操作入口通过FNKit的DataShape/matchShape读取自然材料，modify按变化材料的领域选择应用；定义组合由普通函数完成。校验和转译留在操作领域。协议的公开输入与拒绝边界见[rule与rules的登记和撤销.md](docs/behaviors/rule与rules的登记和撤销.md)，不要求信息体知道操作实现。
 
-当前同址聚合收集获选贡献的有序内容视图，保留输入内容时读取原位置已编译内容，改写content后由结果位置消费新内容。JSSContentNode输出只读已完成内容，不重新运行生产函数；位置视图与编译记录的共享方式是当前实现，join的外界扩展结果由[rule与rules的登记和撤销.md](doc/behaviors/rule与rules的登记和撤销.md)负责。
+当前同址聚合收集获选贡献的有序内容视图，保留输入内容时读取原位置已编译内容，改写content后由结果位置消费新内容。JSSContentNode输出只读已完成内容，不重新运行生产函数；位置视图与编译记录的共享方式是当前实现，join的外界扩展结果由[rule与rules的登记和撤销.md](docs/behaviors/rule与rules的登记和撤销.md)负责。
 
 ## Button 接入
 

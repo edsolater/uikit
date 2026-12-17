@@ -2,7 +2,7 @@
 
 ## 目标与边界
 
-依据 [Token 设计](../../src/style-system/doc/Token设计.md) 和用户本轮裁决：
+依据 [Token 设计](../../src/style-system/docs/Token设计.md) 和用户本轮裁决：
 普通属性通过 rules 的对象或 entry 自动声明；Token 通过 default、state、address 建立自身定义。
 手动 declare 和外部 Token 赋值保留为 dangerous 操作，靠君子协定限制，不加运行时拒绝、警告或类型禁用。
 

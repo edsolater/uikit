@@ -82,7 +82,7 @@ Variable 的自动默认定义、显式赋值、注册与依赖各确定一个�
 
 只验证同名源码业务契约的测试靠近受测文件；跨文件协作和完整 Style System 流程的测试放在 `test/`。临时回归测试验证后归入合适位置，不留下重复断言堆。删除过程断言时记录替代的需求验证，不靠删测试取得通过。
 
-实现后同步 [样式系统对象与行为.md](../../src/style-system/doc/样式系统对象与行为.md)、[architecture.md](../../src/style-system/architecture.md)、[主体状态条件.md](../../src/style-system/doc/主体状态条件.md)，在完整草案中补充分析与裁决，不覆盖历史问题依据。
+实现后同步 [样式系统对象与行为.md](../../src/style-system/docs/样式系统对象与行为.md)、[architecture.md](../../src/style-system/architecture.md)、[主体状态条件.md](../../src/style-system/docs/主体状态条件.md)，在完整草案中补充分析与裁决，不覆盖历史问题依据。
 
 在本 Plan 记录每个区域：原职责、改动原因、最终职责、上下游关系、删除机制的接管位置，以及刻意未改的内容。不得只列文件数量或缩减行数。
 

@@ -1,6 +1,6 @@
 # State 契约
 
-State 通过原生 async value 向业务交付完成值，并通过标准 Promise 交付一次读取的完整结果。本文定义 State 的公开行为；状态与阶段边界见[唯一现役 Plan](../../../docs/plans/261122_State等待完成值并兼容Promise协议.md)。用法见 [State API 契约与示例](../doc/State%20API契约与示例.md)，因果说明见 [State 默认惰性设计](../doc/State默认惰性设计.md)。
+State 通过原生 async value 向业务交付完成值，并通过标准 Promise 交付一次读取的完整结果。本文定义 State 的公开行为；状态与阶段边界见[唯一现役 Plan](../../../docs/plans/261122_State等待完成值并兼容Promise协议.md)。用法见 [State API 契约与示例](../docs/State%20API契约与示例.md)，因果说明见 [State 默认惰性设计](../docs/State默认惰性设计.md)。
 
 ## 主要用法
 

@@ -265,7 +265,7 @@ type-check、build、git diff --check 通过；unit 63 文件 483 项、browser 
 | createState/source.ts、read.ts、createEffect.ts          | Promise类型人为附undefined，显式泛型可能把Promise交动作                  | Source/Val/Effect统一完成值类型，tuple位置和函数数据语义保留                                     |
 | createState/createReactiveRunner.ts、hooks/stateUtils.ts | 动作在compute执行，结果只存local；followState在计算中写State             | runner建立真实native结果，必要动作分compute/effect；followState读取和转换留compute，写入留effect |
 | foundation UI入口                                        | 尚无包根异步边界                                                         | 只公开最小原生Loading/Errored，验证真实UI的pending/完成/失败/释放                                |
-| SPEC.md、doc/State API契约与示例.md                      | 仍描述旧undefined及runner契约                                            | 同步成立的新契约、示例和native接入白名单                                                         |
+| SPEC.md、docs/State API契约与示例.md                      | 仍描述旧undefined及runner契约                                            | 同步成立的新契约、示例和native接入白名单                                                         |
 
 ## 实施顺序与验证
 

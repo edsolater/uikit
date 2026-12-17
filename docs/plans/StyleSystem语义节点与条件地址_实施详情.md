@@ -43,7 +43,7 @@
 
 `style-nodes.ts` 删除 `deferredStateConditions` 字段；`compile-css.ts` 在形成节点时完整解析状态名称，空内容也保留已登记状态身份，未知状态在编译时拒绝。改写后的 `stateConditionPath` 继续决定 parsed 输出地址和 Variable 求值作用域。此前仅为未知状态空内容维持旧报错时机的 helper 与 parsed 阶段复查同时退出。`records.ts` 与相邻测试更名为 `group-parsed-style-nodes.ts` 和 `group-parsed-style-nodes.test.ts`，编译器直接导入新文件；不存在旧文件名的兼容转发。
 
-文档例外逐项依据：`src/style-system/architecture.md` 原职责表把 `compiler/records.ts` 列为现役文件，文件更名后该路径不存在，故仅更正该行。`src/style-system/doc/JSS样式节点树.md` 原文称链“尚未实现”、特殊节点“待定义”、编译器“当前直接形成 CSS 输出记录”，与现役 `style-nodes.ts`、`rule.ts` 及 `resolveRules()` → `parseStyleNodes()` → `stringifyCSS()` 矛盾，故仅更正这些阶段事实。`src/style-system/doc/behaviors/浏览器层叠不能被编译改写.md` 的原“现状线索”含两个旧文件链接，`嵌套样式必须留在原作用域.md` 的原“现状线索”含一个旧测试链接；更名后均会成为死链。总监针对这三处给予临时文档例外，仅机械更正路径和可见标签，未改目的、案例、反例或验收语义。两份 Plan 未由执行层修改；属性值聚合仍由独立 Plan 承担。
+文档例外逐项依据：`src/style-system/architecture.md` 原职责表把 `compiler/records.ts` 列为现役文件，文件更名后该路径不存在，故仅更正该行。`src/style-system/docs/JSS样式节点树.md` 原文称链“尚未实现”、特殊节点“待定义”、编译器“当前直接形成 CSS 输出记录”，与现役 `style-nodes.ts`、`rule.ts` 及 `resolveRules()` → `parseStyleNodes()` → `stringifyCSS()` 矛盾，故仅更正这些阶段事实。`src/style-system/docs/behaviors/浏览器层叠不能被编译改写.md` 的原“现状线索”含两个旧文件链接，`嵌套样式必须留在原作用域.md` 的原“现状线索”含一个旧测试链接；更名后均会成为死链。总监针对这三处给予临时文档例外，仅机械更正路径和可见标签，未改目的、案例、反例或验收语义。两份 Plan 未由执行层修改；属性值聚合仍由独立 Plan 承担。
 
 本轮执行层验证：`bun run type-check` 通过；`bun run test:unit -- src/style-system` 为 75/75；`bun run test:browser -- src/style-system` 为 37/37；Button 单元 8/8、浏览器 12/12。新增正式入口反例验证了未知 Variable 状态即使内容为空也不能静默输出普通声明；已登记状态的空内容可被 Rule 观察、补值，Variable 目标依赖仍激活。
 

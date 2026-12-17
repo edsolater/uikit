@@ -1,4 +1,4 @@
-历史记录：本文涉及旧基础绑定、组包装及按名关联的部分已由[2026-10-18修正计划](20261018_变量规则函数化与整组换色.md)替代；现役用法见[Variable](../../src/style-system/doc/变量定义与消费.md)。其余历史推导保留，不作为新接口契约。
+历史记录：本文涉及旧基础绑定、组包装及按名关联的部分已由[2026-10-18修正计划](20261018_变量规则函数化与整组换色.md)替代；现役用法见[Variable](../../src/style-system/docs/Token定义与消费.md)。其余历史推导保留，不作为新接口契约。
 
 # Variable 函数内容与命名修正 Plan
 
@@ -9,7 +9,7 @@
 本 Plan 分两步完成：
 
 1. Variable 可以保存直接 `ValueInput`，也可以保存 `() => ValueInput`。函数在创建 Variable 时不执行，编译实际消费该 Variable 时才执行；返回结果继续按统一 ValueInput 协议编译。
-2. 按 [Style System 命名](../../src/style-system/doc/样式系统命名.md) 检查全部 Variable 与 Variable Cluster。名字必须表达用途与存在形式，成员键继续只表达 default、soft、line 等组内选择。
+2. 按 [Style System 命名](../../src/style-system/docs/样式系统命名.md) 检查全部 Variable 与 Variable Cluster。名字必须表达用途与存在形式，成员键继续只表达 default、soft、line 等组内选择。
 
 两步不同时实施。第一阶段通过后停止，由用户判断是否进入第二阶段。
 
@@ -133,7 +133,7 @@ git diff --check
 - `neutralBaseColor` 实际就是中性色阶 0，改为 `neutralZeroColor`，CSS 名字统一为 `neutral-0-color`。danger 的默认入口实际选择 strong 颜色，原 `dangerBaseColor` 改为 `dangerStrongColor`，由 default 与 strong 共同引用。
 - Button、通用材料与 Mixin 的其余 Variable／Cluster 均已核对；名字已经表达用途与形式，没有为了制造改名数量而改写。
 - 文档示例统一使用 `toneDefaultColor`、`toneSoftColor`、`toneLineColor` 等完整名字。
-- Style System 自身的设计说明进入 `src/style-system/doc/`，架构保留在 Style System 根目录。`docs/style/**` 不属于本 Plan 的修改范围，保持原样。
+- Style System 自身的设计说明进入 `src/style-system/docs/`，架构保留在 Style System 根目录。`docs/style/**` 不属于本 Plan 的修改范围，保持原样。
 
 ### 命名重新裁决表
 
@@ -211,5 +211,5 @@ rules(
 - Button 实际编译结果使用 `--button-surface-color-default`、`--button-foreground-color-default`、`--button-opacity`、四档 `--control-size-*`、`--text-size-extra-extra-large` 和 `--danger-color-strong`；旧顺序名字不再输出。
 - neutral Cluster 的单元测试确认成员 0 与默认入口都使用 `neutral-color-0`，并且 Cluster 类型不再把数字成员宽化为任意 number。
 - `palette.ts` 与对应测试入口已删除；`neutralColor` 直接由 `neutral.ts` 定义为 Variable Cluster，`brandColor` 由独立职责文件提供。
-- `src/style-system/architecture.md` 负责代码结构；`src/style-system/doc/` 只保存 Style System 自身的设计说明。`docs/style/**` 未纳入本轮改动。
+- `src/style-system/architecture.md` 负责代码结构；`src/style-system/docs/` 只保存 Style System 自身的设计说明。`docs/style/**` 未纳入本轮改动。
 - 本次涉及的 Markdown 本地链接检查与 `git diff --check`：通过。

@@ -55,4 +55,4 @@ Core／Origin／Range／node 结构已落盘，State.unobserved／loadingValue �
 
 [旧整体单测](../../agents/run/state-request-inputs/final-facade-unit.log) · [旧浏览器测试](../../agents/run/state-request-inputs/final-facade-browser.log) · [旧类型检查](../../agents/run/state-request-inputs/final-facade-type-check.log) · [旧性能结果](../../agents/run/state-performance/2026-11-22T04-20-26-986Z/results.json)
 
-[State SPEC](../../src/foundation/createState/SPEC.md) · [惰性设计](../../src/foundation/doc/State默认惰性设计.md) · [API 契约与示例](../../src/foundation/doc/State%20API契约与示例.md)
+[State SPEC](../../src/foundation/createState/SPEC.md) · [惰性设计](../../src/foundation/docs/State默认惰性设计.md) · [API 契约与示例](../../src/foundation/docs/State%20API契约与示例.md)

@@ -28,7 +28,7 @@
 - `rule-parser.ts` 按 Content 位置隔离 parse 状态；解析返回值接回原位置，但不写回源 Value 或任何复合对象的 `contents`。由于现役 CSSFunction 的序列化闭包捕获原始输入，解析器以本位置 WeakMap 映射原对象至 parse 返回值，再从该位置序列化。共享 Value 跨 `.AuditA`/`.AuditB`、同一 Rules 连续编译两次的回归用例确认两处状态定义均在且 Value 原内容身份保留；CSSRoot 多次编译和 Button 浏览器消费也正常。
 - 内容对象插入节点相对当前节点进入同一有序队列。后续解析对象通过 `findByKey` 观察前项插入并将其改为 `11px` 的正式入口测试通过；最终 Parsed 节点从完整解析后的队列输出，已解析节点后续被 Controller 修改时会重置对应位置快照并再次处理。内容深度 256 上限用持续返回全新 parseable 的反例验证，在运行时栈溢出前给出明确错误；Watchdog 已复核并关闭终止性阻断项。
 - 同名按需依赖按地址替换完整规则；同名 Variable 注册用资源地址替换整组旧 `@property` 声明。Controller 的 `replaceResource`／`insertResource` 已同步写入 JSS Guide 操作清单。状态内嵌套引用与 Cluster、局部赋值、CSS `@function` 作用域、资源撤销等现役回归测试通过。
-- 原 `src/style-system/doc/JSS样式节点树.md` 载体保留并按 Root/Content 次波链改写，保留 Condition/State 身份、声明顺序与不聚合语义；不保留旧 `rewriteStyleNodes` 描述。Architecture 与行为文档中的活动实现链接已迁至现行文件。
+- 原 `src/style-system/docs/JSS样式节点树.md` 载体保留并按 Root/Content 次波链改写，保留 Condition/State 身份、声明顺序与不聚合语义；不保留旧 `rewriteStyleNodes` 描述。Architecture 与行为文档中的活动实现链接已迁至现行文件。
 - 文档编辑时曾先移除再重建该 Guide 路径；经技术总监指出父 Plan 历史和活动链接仍要求保留载体后，已恢复同一路径并更新内容。最终工作树中它是修改文件，不是删除项。
 - 仅用于跨波跳过已完成子树的 `completed*Objects` 缓存未保留；Plan 明确允许缓存但不要求。本轮保留按 Content 位置隔离的 `parsed*Objects` 和必要的 CSSFunction 原对象返回值映射，不影响正确性边界。
 - 已执行：`bun run type-check` 通过；`bun run test:unit --reporter=dot` 32 files、135 tests 通过；`bun run test:browser --reporter=dot` 14 files、74 tests 通过。额外深链反例 1/1 通过；Content 波正式入口测试 3/3 通过；跨地址 CSS 输出顺序测试 1/1 通过，覆盖可调用 ASTParseable 在 Variable source 与状态内容中的 parse 分类、既有队列节点修改及源对象内容连接不变。独立实施审查最终 PASS，审查人独立重跑全部门禁。未执行 Git 写操作。
