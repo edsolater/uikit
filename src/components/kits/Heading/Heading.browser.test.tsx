@@ -305,7 +305,7 @@ describe('Heading', () => {
   })
 })
 
-test('弃用的 Title 是 Heading 同一个公开定义', () => {
+test('Title 与 Heading 共用公开定义、输入和控制器', () => {
   expect(Title).toBe(Heading)
   expectTypeOf<TitleProps>().toEqualTypeOf<HeadingProps>()
   expectTypeOf<TitleController>().toEqualTypeOf<HeadingController>()

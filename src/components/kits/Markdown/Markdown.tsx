@@ -23,8 +23,8 @@ import './Markdown.style'
  * 原文与配置均持续更新；原生 HTML 默认显示为文本。
  *
  * @example
- * // 此自定义渲染器把原文的 H2 显式改为 H3。
- * <Markdown renderers={{ h2: ({ content }) => <Heading level={3}>{content}</Heading> }}>
+ * // 此自定义渲染器为标题加前缀，沿用所在内容块的层级。
+ * <Markdown renderers={{ h2: ({ content }) => <Title>主题：{content}</Title> }}>
  *   {'## 认识 **UIKit**'}
  * </Markdown>
  */

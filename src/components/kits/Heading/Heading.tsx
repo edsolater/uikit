@@ -1,7 +1,7 @@
 /**
  * Heading 是界面板块标题和内容定位组件。
  *
- * 按指定层级呈现标题，并将最终文字同步为定位 ID。
+ * 按内容结构呈现标题，并将最终文字同步为定位 ID。
  *
  * 让板块层级和导航位置由同一份标题内容表达。
  */
@@ -20,6 +20,11 @@ import { Description } from '../Description/Description'
 import { Content } from '../Content/Content'
 
 import './Heading.style'
+
+/** 共享标题与富标题按同一条 Content 祖先链选择原生层级。 */
+export function useHeadingLevel(): HeadingLevel {
+  return Math.min(useAncestorNestingLevel(Content) ?? 1, 6) as HeadingLevel
+}
 
 /**
  * Heading 是界面板块的 H1 至 H6 结构与导航定位节点。
@@ -43,10 +48,7 @@ export const Heading = kit<HeadingProps, HeadingController, typeof headingPropDe
     )
     /** 原生标签与样式共用同一个层级。 */
     const requestedLevel = props.level
-    const resolvedLevel = requestedLevel === undefined || requestedLevel === 'auto'
-      ? useAncestorNestingLevel(Content) ?? 1
-      : requestedLevel
-    const level = Math.min(resolvedLevel, 6) as HeadingLevel
+    const level = requestedLevel === undefined || requestedLevel === 'auto' ? useHeadingLevel() : requestedLevel
 
     /** 是否声明存在条件在创建时确定。 */
     const hasCondition = untrack(() => 'if' in props)
@@ -92,5 +94,5 @@ export const Heading = kit<HeadingProps, HeadingController, typeof headingPropDe
   },
 )
 
-/** @deprecated 使用 Heading。 */
+/** 文档流中的内容标题，和界面标题 Heading 共用同一个定义。 */
 export const Title = Heading

@@ -5,7 +5,7 @@
  *
  * 让调用方直接看到同一份原文怎样使用不同呈现配置。
  */
-import { Button, Flex, Heading, Markdown, Text } from '../../..'
+import { Button, Flex, Heading, Markdown, Text, Title } from '../../..'
 import { createState } from '@/foundation'
 
 const initialMarkdown = `## 认识 **Markdown**
@@ -54,10 +54,7 @@ export function BasicUsageExample() {
       <Markdown>{content}</Markdown>
       <Markdown
         renderers={{
-          h2: ({ content }) => (
-            // 示例刻意将原文的 H2 渲染为 H3，以展示覆盖原文层级。
-            <Heading level={3}>自定义标题：{content}</Heading>
-          ),
+          h2: ({ content }) => <Title>自定义标题：{content}</Title>,
         }}
       >
         {content}

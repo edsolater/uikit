@@ -13,6 +13,7 @@ import {
   Content,
   Markdown,
   Heading,
+  Title,
   type MarkdownRenderers,
   type MarkdownController,
 } from '@/components'
@@ -167,8 +168,8 @@ describe('Markdown', () => {
       ),
       host,
     )
-    expect(host.querySelectorAll('h1,h2,h3,h4,h5,h6')).toHaveLength(6)
-    expect(host.querySelectorAll('.Heading')).toHaveLength(4)
+    expect([...host.querySelectorAll('.Heading')].map(node => node.tagName))
+      .toEqual(['H1', 'H2', 'H3', 'H4', 'H5', 'H6'])
     expect(host.querySelector('ol')?.start).toBe(3)
     expect(host.querySelector('ol > li > ul > li')?.textContent).toBe('子列表')
     expect(host.querySelector('ol > li > p')).toBeNull()
@@ -204,7 +205,7 @@ describe('Markdown', () => {
       () => (
         <Markdown
           renderers={{
-            h2: ({ content }) => <Heading level={3}>自定义：{content}</Heading>,
+            h2: ({ content }) => <Title>自定义：{content}</Title>,
             strong: ({ content }) => (
               <span data-custom="strong">强调：{content}</span>
             ),
@@ -218,10 +219,10 @@ describe('Markdown', () => {
       ),
       host,
     )
-    expect(host.querySelector('h3')?.textContent).toBe(
+    expect(host.querySelector('h1')?.textContent).toBe(
       '自定义：认识 强调：UIKit',
     )
-    expect(host.querySelector('h3 > span[data-custom]')?.textContent).toBe(
+    expect(host.querySelector('h1 > span[data-custom]')?.textContent).toBe(
       '强调：UIKit',
     )
     expect(host.querySelector('p')?.textContent).toBe('普通段落')

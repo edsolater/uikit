@@ -8,27 +8,13 @@
 import type { MarkdownNode } from './syntax-tree'
 import type { JSX } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
-import { Heading } from '../Heading/Heading'
+import { Title } from '../Heading/Heading'
 import { Link } from '../Link/Link'
 import type { MarkdownRendererInputs, MarkdownRenderers } from './Markdown.prop'
 
 /** 默认呈现只拥有自己生成的节点，不覆盖 Heading、Link 或调用方组件的样式。 */
-const defaultRenderers: Required<MarkdownRenderers> = {
-  // Markdown 标题在渲染树中彼此并列，层级以原文的 # 数量为准。
-  h1: ({ content }) => <Heading level={1}>{content}</Heading>,
-  h2: ({ content }) => <Heading level={2}>{content}</Heading>,
-  h3: ({ content }) => <Heading level={3}>{content}</Heading>,
-  h4: ({ content }) => <Heading level={4}>{content}</Heading>,
-  h5: ({ content }) => (
-    <Piv as="h5" class="Markdown-heading">
-      {content}
-    </Piv>
-  ),
-  h6: ({ content }) => (
-    <Piv as="h6" class="Markdown-heading">
-      {content}
-    </Piv>
-  ),
+type NonHeadingKey = Exclude<keyof MarkdownRendererInputs, `h${number}`>
+const defaultRenderers: { [K in NonHeadingKey]: (input: MarkdownRendererInputs[K]) => JSX.Element } = {
   paragraph: ({ content }) => (
     <Piv as="p" class="Markdown-paragraph">
       {content}
@@ -128,7 +114,7 @@ export function renderMarkdown(
   /**
    * 选择当前类型的渲染函数，未声明时才使用默认呈现。
    */
-  function render<Key extends keyof MarkdownRendererInputs>(
+  function render<Key extends NonHeadingKey>(
     type: Key,
     input: MarkdownRendererInputs[Key],
   ): JSX.Element {
@@ -140,10 +126,12 @@ export function renderMarkdown(
   function renderNodes(items: MarkdownNode[], tight = false): JSX.Element {
     return items.map(node => {
       switch (node.type) {
-        case 'heading':
-          return render(`h${node.level}`, {
-            content: renderNodes(node.children),
-          })
+        case 'heading': {
+          // 层级来自原文的 # 数量，Markdown 语法树中的标题彼此并列。
+          const content = renderNodes(node.children)
+          const custom = renderers?.[`h${node.level}`]
+          return custom ? custom({ content }) : <Title level={node.level}>{content}</Title>
+        }
         case 'paragraph':
           return tight
             ? renderNodes(node.children)

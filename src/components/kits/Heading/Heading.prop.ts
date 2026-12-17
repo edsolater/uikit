@@ -23,7 +23,7 @@ export type HeadingTag = `h${HeadingLevel}`
 export type HeadingProps = Omit<KitProps<{ controller: HeadingController; domTag: HeadingTag | 'a' }>, 'as' | 'id'> & {
   /**
    * 通常省略，使用默认的 auto。沿用最近 Content 的层级，独立使用为一级，最高六级。
-   * 仅当外部文档语义明确要求固定层级、且 Content 结构无法表达时，才传数字并说明原因。数字只影响当前标题。
+   * 只有用户明确指定固定层级时才传数字。Agent 不得自行指定 level，层级异常时检查内容归属与嵌套。
    */
   level?: NestingLevel<HeadingLevel>
   /** 附属于本板块标题的补充说明。 */
@@ -54,8 +54,8 @@ export interface HeadingController extends KitController<{
   propDefinition: HeadingPropDefinition
 }> {}
 
-/** @deprecated 使用 HeadingProps。 */
+/** 内容标题与界面标题共用输入。 */
 export type TitleProps = HeadingProps
 
-/** @deprecated 使用 HeadingController。 */
+/** 内容标题与界面标题共用控制器。 */
 export type TitleController = HeadingController

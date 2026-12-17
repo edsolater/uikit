@@ -16,11 +16,6 @@ rules('.Markdown-paragraph', {
   'overflow-wrap': 'break-word',
   'text-wrap': 'pretty',
 })
-rules('.Markdown-heading', {
-  'margin-block': markdownBlockSpace,
-  'text-wrap': 'balance',
-  'overflow-wrap': 'break-word',
-})
 rules('.Markdown-image', {
   'display': 'block',
   'max-inline-size': '100%',

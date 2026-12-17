@@ -5,28 +5,28 @@
  *
  * 让使用者按内容结构选择标题，而非把字号当作层级。
  */
-import { Heading, Section, Text } from '../../..'
+import { Title, Section, Text } from '../../..'
 
 /**
- * Section 的嵌套决定大纲，每个 Heading 直接读取所属章节的层级。
+ * Section 的嵌套决定大纲，每个 Title 直接读取所属章节的层级。
  */
 export function HeadingLevelsExample() {
   return (
     <Section label="使用指南">
-      <Heading description="了解如何按内容组织标题。">
+      <Title description="了解如何按内容组织标题。">
         使用指南
-      </Heading>
+      </Title>
       <Text strong>先找内容块的主题</Text>
       <Text>H1 是整篇页面或文档的主题总入口。</Text>
       <Section label="标题结构">
-        <Heading>标题结构</Heading>
+        <Title>标题结构</Title>
         <Text>H2 划分主要职责或领域。</Text>
         <Section label="层级选择">
-          <Heading>层级选择</Heading>
+          <Title>层级选择</Title>
           <Text>H3 定位一个可以独立讨论的具体议题。</Text>
           <Section label="最小子主题">
-            <Heading>最小子主题</Heading>
-            <Text>H4 是最小可定位引用的子主题。更细内容使用正文、列表或表格。</Text>
+            <Title>最小子主题</Title>
+            <Text>H4 表示本节下的子主题。</Text>
           </Section>
         </Section>
       </Section>
