@@ -105,7 +105,6 @@ const Cell = kit<TableCellProps>(
   {
     name: 'TableCell',
     componentDescription: '表格单元格',
-    readonlyProps: ['onSelect'],
     $styleConfig: cellStyleConfig,
   },
   (props, { name }) => {

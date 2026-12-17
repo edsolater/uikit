@@ -30,7 +30,7 @@ flowchart LR
 
 Kit 自动提供 `context.controller`。从后代调用 `useKitContext()` 或 `useController()`，直接取得最近的上级 Kit 的上下文或 Controller。传入组件定义时，沿上级链找最近的匹配实例。普通组件保留具体的 Controller 类型，泛型组件提供基础 Controller 类型。手工 `KitContext` 的 `payloads` 可按名称或属性查询。组件自行声明的内容工厂沿用本身的参数，例如 Loop 的回调接收条目。
 
-只取得或转交 Controller 时，字段控制保持未启用。调用 `controller.props(key)` 才取得对应字段的控制视图，其写权限由定义端的禁写声明或公共输入协议决定。已经挂载的组件也通过同一字段来源响应之后的首次写入。这里的实例上下文供后代查询，`kit()` 传给核心渲染函数的 `KitComponentContext` 则继续服务组件自身的定义与渲染。
+只取得或转交 Controller 时，字段控制保持未启用。调用 `controller.props(key)` 才取得对应字段的控制视图，业务字段统一支持写入。已经挂载的组件也通过同一字段来源响应之后的首次写入。这里的实例上下文供后代查询，`kit()` 传给核心渲染函数的 `KitComponentContext` 则继续服务组件自身的定义与渲染。
 
 ## 按目的聚合组件定义
 
@@ -138,7 +138,7 @@ flowchart LR
 
 ## 业务字段与公共字段的读取方式
 
-Controller 用 `props(key)` 查询字段，组件定义决定已声明字段的写权限。原生字段由 Dode 声明，来源与节点能力由 Piv 组合，用途说明由 ComponentIdentityMarker 提供，业务字段由统一入口提供 State。禁写字段通过 `readonlyProps` 声明。下表描述公共输入的内部规则。
+Controller 用 `props(key)` 查询字段。原生字段由 Dode 声明，来源与节点能力由 Piv 组合，用途说明由 ComponentIdentityMarker 提供，业务字段由统一入口提供 State。下表描述公共输入的内部规则。
 
 | 字段定义            | 核心取得的内容                                       | 已声明字段的 Controller 视图 |
 | ------------------- | ---------------------------------------------------- | ---------------- |
@@ -149,7 +149,7 @@ Controller 用 `props(key)` 查询字段，组件定义决定已声明字段的�
 
 `source` 字段由声明拥有层交付稳定 State。普通字段跟随当前选中的声明，累加字段保留原合并规则。取得 State 不会求值，来源更新后，消费者仍读取同一个 State。
 
-Kit 的公共 `children` 默认采用 `tracked-value`。普通 JSX 在实际渲染位置读取，子组件因此能取得该位置的 Context。通过 `controller.props('children').set(...)` 可替换已声明的普通内容。将内容视为文字数据的组件可以声明 `source`。Loop 的条目工厂由上游 Props 提供，Controller 只读。
+Kit 将 `children` 作为来源交付。普通 JSX 在实际渲染位置读取，子组件因此能取得该位置的 Context。通过 `controller.props('children').set(...)` 可替换普通内容。Loop 和 Tabs 自行调用业务工厂，用 `set(() => nextFactory)` 替换工厂。
 
 字段状态、只读来源视图与默认来源工厂归输入控制创建时的实例作用域，按实际读取需要建立并缓存。只取得节点累加字段的核心来源视图时，不预建其直接贡献的可写 State；Controller 仍按需取得可写 State。缺省工厂在第一次实际需要缺省来源时构建一次，其交付的 Source 持续读取。查询只交付节点。首次指令写入尚未消费的可写字段时，State 接通该字段的来源，后续上游变化仍能传入。尚未完成的来源可以被本地值覆盖，禁止写入的字段的写入会在求值前抛错。
 

@@ -56,7 +56,7 @@ export type PropsDefinition<Props> = { [Key in keyof Props]-?: PropDefinition }
 /** 按公开字段名取得 State；能否写入由字段协议决定。 */
 export type ControllerProps<Props> = <Key extends keyof Props>(key: Key) => State<Val<Props[Key]>>
 
-/** 数字键与同名字符串指向同一个属性，查询和禁写检查必须采用相同的键。 */
+/** 查询和读取复用同一个属性键。 */
 function fieldKey(key: PropertyKey) {
   return typeof key === 'number' ? String(key) : key
 }
@@ -86,8 +86,6 @@ export type PropsControllerOptions<
    * 首次需要时构建一次，之后读取同一来源；持续计算须返回 Source。
    */
   defaultSources?: DefaultPropSources<Props, Definition>
-  /** 业务字段可以单独限制写入，不改变读取方式。 */
-  readonlyProps?: readonly PropertyKey[]
   /**
    * 沿用直接 Props、shadowProps 和 Plugin 的合并规则。
    * 累加字段只改本层直接声明：class 为 A、补充为 B 时，写 C 得到 B 与 C。
@@ -134,7 +132,7 @@ export function createPropsController<
   const owner = getOwner()
   /** 初次需要缺省值时才向组件定义索取来源。 */
   const defaultSources = options?.defaultSources
-  /** 公共字段保留自己的读取规则，统一来源的业务字段单独检查写入限制。 */
+  /** 公共字段保留自己的读取规则，其余业务输入统一交付来源。 */
   const modes = definition as Partial<Record<PropertyKey, PropDefinition>>
   function modeOf(key: string | symbol) {
     if (Object.hasOwn(definition, key)) return modes[key]
@@ -219,7 +217,7 @@ export function createPropsController<
     const key = fieldKey(name)
     const mode = modeOf(key)
     if (!mode && !declaredInputKeys.has(key)) return undefinedState
-    if (mode && mode !== 'only-through-prop' && !options?.readonlyProps?.some(item => fieldKey(item) === key))
+    if (mode && mode !== 'only-through-prop')
       return getLocalState(key)
 
     /** 透传值仍由上游提供，Controller 通过独立读端观察它。 */
@@ -306,7 +304,7 @@ export function createPropsController<
     const mode = modeOf(key)
     if (!mode || mode === 'only-through-prop') return declaredInputKeys.has(key) ? Reflect.get(normalizedProps, key) : undefined
     if (mode === 'source') {
-      if (key === 'children' && declaredInputKeys.has(key) && !options?.readonlyProps?.includes(key)) {
+      if (key === 'children' && declaredInputKeys.has(key)) {
         // 渲染重跑时新出口可以先建立，随后旧作用域的清理不能误删新出口。
         const outlet = createMemo(() => Reflect.get(normalizedProps, key), { lazy: true })
         readChildren = outlet

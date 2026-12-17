@@ -31,7 +31,6 @@ UIKit 组件、项目本地组件和业务组合均通过此入口定义。`Comp
 | 定义字段 | 是否必填 | 用途 |
 | --- | --- | --- |
 | `name` | 必填 | 组件固定身份，交给结构查看和核心上下文 |
-| `readonlyProps` | 可选 | 在统一入口列出禁止指令写入的业务字段 |
 | `controllerChildren` | 可选 | 默认由 Kit 将 Controller 传给函数式子内容。业务内容工厂填 `false`，由组件自行调用 |
 | `componentDescription` | 可选 | 定义端职责说明。实例业务名称用 `label`，由 Piv 转成原生无障碍名称 |
 | `variantGroups` | 可选 | 互斥分组的 `groupName` 和 `candidates`，供受控输入建立缺省分组来源 |
@@ -114,7 +113,7 @@ function SaveStatusExample() {
 
 每个实例的每个可控字段都有[独立且稳定的 State 对象](../../src/components/tools/kit/docs/本地State的创建时机.md)，也允许[写入创建时省略的可控字段](../../src/components/tools/kit/docs/省略字段的首次写入.md)。多个字段接收同一份可写 State 时，各自的 `set` 会[转接给同一个目标](../../src/components/tools/kit/docs/已有State的写入语义.md)。
 
-业务字段默认交付 State。必填函数可以直接调用，可选回调写成 `val(props.onChange)?.(checked)`。下表说明基础设施内部的公共字段规则。
+业务字段统一交付稳定的 State。组件按声明的 Source 消费，回调通过 `val` 取值，可选回调写成 `val(props.onChange)?.(checked)`。下表说明基础设施内部的公共字段规则。
 
 | 字段模式 | 核心取得 | Controller 查询已声明字段 |
 | --- | --- | --- |
@@ -125,7 +124,7 @@ function SaveStatusExample() {
 
 普通声明路径直接消费归一后的声明。`source` 字段仍交付稳定 State，由终端取值。
 
-同一实例按键重复查询取得同一个 State。省略且没有缺省来源的字段初次读到 `undefined`，可控字段支持首次写入。只读字段写入会抛错。对于 class、style、htmlProps 等累加字段，写入改的是本层直接贡献，字段原有合并规则继续适用。
+同一实例按键重复查询取得同一个 State。省略且没有缺省来源的字段初次读到 `undefined`，可控字段支持首次写入。业务回调和内容工厂可用 `set(() => nextCallback)` 替换。Kit 自己交付实例的 `ref` 只允许上游提供，写入会抛错。对于 class、style、htmlProps 等累加字段，写入改的是本层直接贡献，字段原有合并规则继续适用。
 
 ## 实例、引用与集合
 

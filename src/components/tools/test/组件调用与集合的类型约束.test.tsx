@@ -6,7 +6,7 @@
  * 只检查公开调用契约，不约束包装内部实现。
  */
 import { expectTypeOf, test } from 'vitest'
-import type { State } from '@/foundation'
+import type { State, Val } from '@/foundation'
 import type { RefReceiver } from '@/capabilities/createRef'
 import { createPopoverPlugins } from '../../plugins/kits/Popover/popover'
 import { createInactivePlugin } from '../../plugins/tools/createInactivePlugin'
@@ -129,8 +129,10 @@ function verifyGenericCalls() {
         expectTypeOf(controller.props('each')).toEqualTypeOf<
           State<{ name: string }[] | undefined>
         >()
-        // 只读字段也提供 State 视图；此处只检查类型，实际写入由运行期权限拒绝。
-        controller.props('children').set(() => (_item: unknown) => null)
+        type Factory = Val<LoopProps<{ name: string }>['children']>
+        expectTypeOf(controller.props('children')).toEqualTypeOf<State<Factory>>()
+        const next: Factory = (item, index) => item.name + index()
+        controller.props('children').set(() => next)
       }}
     >
       {(item, index) => {
@@ -268,7 +270,7 @@ function verifyGenericCalls() {
 
   // @ts-expect-error 混合列表集合不承诺统一的项类型，each 只在精确实例 ref 中操作。
   getControllers(Loop).forEach(controller => controller.props('each').set([{}]))
-  // @ts-expect-error 异构集合不公开条目工厂；精确实例仍可取得其只读 State。
+  // @ts-expect-error 异构集合不公开条目工厂；精确实例可取得对应的工厂 State。
   getControllers(Loop).forEach(controller => controller.props('children').set(() => (_item: unknown) => null))
   // @ts-expect-error 即使是标题，也通过具体实例操作。
   getControllers(Database).forEach(controller => controller.props('title').set('记录'))

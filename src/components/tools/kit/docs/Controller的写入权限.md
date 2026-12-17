@@ -1,20 +1,19 @@
-# Controller 的写入权限由谁检查？
+# Controller 可以写入哪些字段？
 
-**字段名和值类型由 TypeScript 检查，写入权限由 Kit 在执行指令时检查。** Controller 是声明式 Props 之外的指令式逃生舱。调用方通过 `ref` 或通用函数式 `children` 取得实例时，仍应自动得到准确的字段类型和业务方法签名。
+**业务字段统一可写。** 组件作者在 Props 中声明字段和值域，Kit 负责把指令交给本实例的字段代理。写入只针对[本层输入](Controller的输入边界.md)。如果输入是可写 State，代理把写入交给它。普通值和省略的字段在首次写入时才接入本地状态。
 
-## 同一字段，两种错误
+## 替换函数
 
-[Database](../../../kits/Database/Database.prop.ts) 的 `rowKey` 接收一个从记录取出字符串标识的函数，并在[构造选项](../../../kits/Database/Database.tsx)的 `readonlyProps` 中明确禁写。假设当前实例已经通过 Props 提供了 `rowKey`，记录类型是 `{ id: string }`。
+State 把传给 set 的函数当作更新函数。替换回调或内容工厂时，用更新函数返回新的函数。
 
-| 指令 | 检查位置 | 原因 |
-| --- | --- | --- |
-| `controller.props('rowKey').set(42)` | 编译时 | 数字不符合回调类型 |
-| `controller.props('rowKey').set(() => row => row.id)` | 运行时 | 更新函数返回符合签名的回调，但这个字段只允许通过 Props 提供。执行 `set` 时 Kit 抛出带字段名的 `TypeError` |
+```ts
+controller.props('onInput').set(() => nextCallback)
+```
 
-## 为什么保留统一的 State 类型？
+[NumberInput](../../../kits/NumberInput/NumberInput.browser.test.tsx) 的同一个输入框会在下次输入时调用新回调。[Loop](../../../kits/Loop/Loop.browser.test.tsx) 和 [Tabs](../../../kits/Tabs/Tabs.browser.test.tsx) 的内容工厂也支持替换。工厂接收哪些参数由[调用方职责](函数式children的调用权.md)决定。
 
-[`ControllerProps<Props>`](../../propDefinition.ts#L57) 按键返回 `State<Val<Props[Key]>>`，字段名和值类型都能从 Props 取得。能看到 `set` 方法不代表当前字段有写入权限。
+## Kit 交付实例的 ref
 
-要让第二条指令也在编译期报错，就要把字段模式传到 Controller 类型中，再为不同模式计算可用的方法。对于偶尔使用的指令式操作，[写入时直接指出哪个字段不允许修改](../../propDefinition.ts#L237) 已能定位错误。Kit 保留统一的 State 类型，不引入按模式区分的只读类型，也无需为此给 [KitController 增加字段协议泛型](组件定义的泛型参数.md)。
+[公共字段规则](../commonFields.ts)将 `ref` 交给 Kit 直接读取。上游换接引用时，Kit 交付已有实例。调用 `controller.props('ref').set(...)` 会在执行时抛出带字段名的 TypeError。组件传给原生节点的 `domRef` 另由 Piv 消费，引用替换和清理由 Piv 管理。
 
-通用判断依据见[声明式输入与指令式操作](../../../../../docs/guide/类型设计.md#声明式输入与指令式操作)。
+[ControllerProps](../../propDefinition.ts) 保留字段名和值类型的推断。公共字段的特殊规则由运行时执行，见[声明式输入与指令式操作](../../../../../docs/guide/类型设计.md#声明式输入与指令式操作)。

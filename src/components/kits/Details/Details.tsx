@@ -20,7 +20,6 @@ export const Details = kit<DetailsProps>(
   {
     name: componentName,
     componentDescription: '按需展开内容',
-    readonlyProps: ['domRef'],
   },
   (props, { name }) => {
     const open = withDefault(props.open, true)

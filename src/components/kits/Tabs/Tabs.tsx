@@ -23,7 +23,6 @@ export const Tabs = kit(
     name: 'Tabs',
     componentDescription: '在同一区域切换面板',
     controllerChildren: false,
-    readonlyProps: ['children'] satisfies (keyof TabsProps)[],
   },
   <Value extends string>(props: TabsProps<Value>, { name }: KitComponentContext) => {
     /** 名称同时交给根与标签列表，先取一次来源，避免重复消费同一字段。 */

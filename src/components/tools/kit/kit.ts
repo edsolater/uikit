@@ -106,7 +106,7 @@ type InstanceProps<Props> = {
     Key extends 'children' ? Exclude<Props[Key], (controller: KitRefController<Props>) => unknown> : Props[Key]
 }
 
-/** 业务接口继承 KitController 并直接声明额外能力，组件定义决定字段写权限。 */
+/** 业务接口继承 KitController 并直接声明额外能力。 */
 export interface KitController<Config extends { props: object }> {
   props: ControllerProps<InstanceProps<Config['props']>>
 }
@@ -160,8 +160,6 @@ export interface KitOptionsConfig<Props extends object = object> {
 
 /** 定义输入读取与根样式解释，样式 Token 集合缺省为 undefined。 */
 export type KitOptions<Config extends KitOptionsConfig> = {
-  /** 限制 Controller 写入的业务字段，读取方式不受影响。 */
-  readonlyProps?: readonly (keyof Config['props'])[]
   /** 默认由 Kit 传入 Controller。业务内容工厂自行调用时显式关闭。 */
   controllerChildren?: true
   /** 所有实例共用的组件身份，同时交给 Marker 与核心上下文。 */
@@ -205,7 +203,7 @@ type KitRenderer<Props, Controller> = (
  * 将组件定义和核心渲染函数组合为组件入口，并提供已登记的实例集合。
  *
  * 普通定义从 ref 取得实例类型。泛型定义在 render 上直接声明业务关联。
- * options 固定身份、禁写字段与样式解释；render 创建实例内容，并在返回前交付已声明的业务能力。
+ * options 固定身份与样式解释；render 创建实例内容，并在返回前交付已声明的业务能力。
  * 引用交付由 Kit 负责，核心不消费 ref。
  *
  * 每个实例都有 Controller。创建时提供 ref 或通用函数式 children 的实例可从 getControllers 查询。

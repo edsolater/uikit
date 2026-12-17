@@ -24,14 +24,14 @@
  * 才在代理内部建立本地可写状态。下游始终按普通 State 使用字段对象。
  *
  * @param rawProps 调用方传给本实例的外部输入。
- * @param options 组件定义提供的写入限制、缺省分组和样式规则。
+ * @param options 组件定义提供的缺省分组和样式规则。
  * @returns props 供组件核心按声明读取，getPropStateProxy 供 Controller 按键访问，
  *          markerProps 供结构查看借读说明字段。
  * @see [createKitProps 的浅加工边界](./docs/createKitProps的职责.md)
  */
 function createKitProps(rawProps, options) {
-  // 保留输入来源和写入限制，省略的可控字段仍可在之后写入。
-  const fields = bindDeclaredFields(rawProps, options.readonlyProps)
+  // 保留输入来源，省略的可控字段仍可在之后写入。
+  const fields = bindDeclaredFields(rawProps)
 
   // 把缓存限定在本实例内，避免两个实例因传入同一个 State 而共用字段对象。
   let proxies

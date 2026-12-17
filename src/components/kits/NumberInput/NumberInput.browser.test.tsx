@@ -35,6 +35,25 @@ afterEach(() => {
   style.remove()
 })
 
+test('Controller 在同一个输入框上换接引用和输入回调', () => {
+  let controller!: NumberInputController
+  const first = vi.fn()
+  const next = vi.fn()
+  const receive = vi.fn()
+  dispose = render(() => (
+    <NumberInput value="1" onInput={first} ref={current => { controller = current }} />
+  ), host)
+  const input = host.querySelector('input')!
+  controller.props('inputRef').set(() => receive)
+  controller.props('onInput').set(() => next)
+  flush()
+  expect(receive).toHaveBeenCalledWith(input)
+  input.value = '2'
+  input.dispatchEvent(new InputEvent('input', { bubbles: true }))
+  expect(next).toHaveBeenCalledWith('2', true)
+  expect(first).not.toHaveBeenCalled()
+})
+
 test.each([false, true])('范围来源贯穿验证与背景计算，启用 Controller：%s', enableController => {
   const mode = createState<NumberInputMode>('natural')
   const minimum = createState(-5)

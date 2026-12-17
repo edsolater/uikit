@@ -22,7 +22,6 @@ import { createPropsDeclaration } from '../propsDeclaration/shadowProps'
 
 /** 组件定义中的输入规则。 */
 interface ComponentPropsOptions {
-  readonlyProps?: readonly PropertyKey[]
   variantGroups?: readonly Pick<VariantPropsGroup, 'groupName' | 'candidates'>[]
   $styleConfig?: object
 }
@@ -52,7 +51,6 @@ export function createKitProps<
       accumulates: declarations.accumulates,
       createAccumulatedSource: declarations.createAccumulatedSource,
     },
-    readonlyProps: options.readonlyProps,
     ...(options.variantGroups
       ? createVariantInputRules(options.variantGroups, normalizedProps)
       : {}),

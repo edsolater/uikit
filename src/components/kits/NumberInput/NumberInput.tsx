@@ -63,7 +63,6 @@ export const NumberInput = kit<NumberInputProps>(
   {
     name: componentName,
     componentDescription: '编辑与调整数字',
-    readonlyProps: ['inputRef', 'onInput', 'onCommit'],
   },
   (props, { name }) => {
     /** Field 与实际获得焦点的原生输入使用同一身份。 */

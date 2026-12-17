@@ -14,20 +14,6 @@ import { createPropsController, type PropsDefinition } from './propDefinition'
 import { createPropsDeclaration } from './propsDeclaration/shadowProps'
 import { mergePivProps, pivPropAccumulation } from '../Piv/plugin/mergePivProps'
 
-test('数字禁写键在核心和 Controller 中指向同一只读字段', () => {
-  const source = createState(1)
-  const { props, getPropStateProxy, dispose } = createRoot(dispose => ({
-    ...createPropsController({ 0: source }, {}, { readonlyProps: [0] }),
-    dispose,
-  }))
-  try {
-    const field = getPropStateProxy(0)
-    expect(field).toBe(props[0])
-    expect(() => field.set(2)).toThrow('字段 0')
-    expect(val(source)).toBe(1)
-  } finally { dispose() }
-})
-
 test('字段订阅中再次写入时每次成立的指令只通知一次', () => {
   const { field, dispose } = createRoot(dispose => ({
     field: createPropsController({ count: createState(0) }, { count: 'source' }).props.count,

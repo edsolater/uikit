@@ -31,7 +31,6 @@ export const SelectInput = kit<SelectInputProps>(
   {
     name: componentName,
     componentDescription: '搜索并选择一项',
-    readonlyProps: ['pagination', 'onQuery', 'onSelect', 'onClose'],
   },
   (props, { name }) => {
     const id = createFieldId(props, useFieldId())

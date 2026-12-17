@@ -707,7 +707,7 @@ interface ListController<Item> extends KitController<{ props: ListProps<Item> }>
 
 function createTestList() {
   return kit(
-    { name: 'List', controllerChildren: false, readonlyProps: ['children'] },
+    { name: 'List', controllerChildren: false },
     <Item,>(props: ListProps<Item>) => {
       function renderFirst() {
         const items = val(props.each)
@@ -744,10 +744,10 @@ test('业务回调只收到条目，只有提供 ref 的实例登记并随卸载
   expect(getControllers(List).length).toBe(0)
 })
 
-test('默认提供实例 Controller，禁写不改变调用权', () => {
+test('通用子内容默认取得已登记的实例 Controller', () => {
   const host = document.body.appendChild(document.createElement('main'))
   const Default = kit<KitProps>(
-    { name: 'Default', readonlyProps: ['children'] },
+    { name: 'Default' },
     props => <Piv>{props.children}</Piv>,
   )
   let received: unknown

@@ -109,7 +109,7 @@ test('Card 承载独立 Article，引用与输入各归自身节点', () => {
   expect(getControllers(Card).length).toBe(0)
 })
 
-test('构建工厂只通过 Props 提供，普通状态更新不重放，已有 fallback 可在后续空分支读取', async () => {
+test('修改用途不重建条目，替换内容工厂更新已挂载条目，空列表读取最新占位', async () => {
   const host = document.body.appendChild(document.createElement('main'))
   let loop!: LoopController<number>
   const items = createState([1])
@@ -135,11 +135,13 @@ test('构建工厂只通过 Props 提供，普通状态更新不重放，已有 
     .poll(() => host.querySelector('.Loop')?.textContent)
     .toBe('项目1')
   expect(val(loop.props('children'))).toBe(createItem)
-  expect(() => loop.props('children').set(() => () => null)).toThrow(TypeError)
-  loop.props!('label').set('更新用途')
+  loop.props('label').set('更新用途')
   flush()
   expect(createItem).toHaveBeenCalledOnce()
-  loop.props!('fallback').set('更新占位')
+  loop.props('children').set(() => (item, index) => `新项目${item}，位置${index()}`)
+  flush()
+  await expect.poll(() => host.querySelector('.Loop')?.textContent).toBe('新项目1，位置0')
+  loop.props('fallback').set('更新占位')
   items.set([])
   flush()
   await expect

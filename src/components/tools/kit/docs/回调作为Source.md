@@ -3,8 +3,8 @@
 调用方仍可传普通函数。Kit 交给组件核心的是稳定的 State。函数身份和调用由 Foundation 处理，Kit 无需为每个回调另写转发函数。
 
 ```ts
-// NumberInput 的必填回调直接调用。
-props.onInput(text, valid)
+// NumberInput 在输入发生时读取最新回调，保留原来的调用接收者。
+val(props.onInput).call(props, text, valid)
 
 // Checkbox 的可选回调先取当前值。
 val(props.onChange)?.(checked)

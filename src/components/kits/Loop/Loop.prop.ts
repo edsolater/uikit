@@ -14,7 +14,7 @@ import type { Accessor, JSX, Source } from '@/foundation'
 /** 组件统一身份，供创建声明和样式关联引用。 */
 export const componentName = 'Loop'
 
-/** 列表来源与条目内容；内容工厂只由上游提供。 */
+/** 列表来源与条目内容工厂共用同一个条目类型。 */
 export type LoopProps<Item> = Omit<KitProps<{ props: LoopProps<Item>; controller: LoopController<Item> }>, 'children'> & {
   /** 可由补充声明提供，列表提交前必须取得条目。 */
   each?: Source<Item[]>

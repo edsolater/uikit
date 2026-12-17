@@ -5,10 +5,32 @@
  *
  * 防止重命名和组合变化丢失阅读入口。
  */
-import { expect, test } from 'vitest'
+import { expect, test, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { createState, Loading, render } from '@/foundation'
+import { createState, flush, Loading, render } from '@/foundation'
 import { Details } from './Details'
+import type { DetailsController } from './Details.prop'
+
+test('Controller 替换原生引用后，旧接收器清理，新接收器取得原节点', () => {
+  const host = document.body.appendChild(document.createElement('div'))
+  let controller!: DetailsController
+  const cleanup = vi.fn()
+  const next = vi.fn()
+  const dispose = render(() => (
+    <Details summary="摘要" ref={current => { controller = current }} domRef={() => cleanup} />
+  ), host)
+  try {
+    const element = host.querySelector('details')!
+    expect(cleanup).not.toHaveBeenCalled()
+    controller.props('domRef').set(() => next)
+    flush()
+    expect(next).toHaveBeenCalledWith(element)
+    expect(cleanup).toHaveBeenCalledTimes(1)
+  } finally {
+    dispose()
+    host.remove()
+  }
+})
 
 test('异步摘要显示后保留原生键盘展开行为', async () => {
   const host = document.body.appendChild(document.createElement('div'))

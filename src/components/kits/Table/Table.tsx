@@ -33,10 +33,6 @@ export const Table = kit<TableProps>(
   {
     name: componentName,
     componentDescription: '按坐标呈现二维表格',
-    readonlyProps: [
-      'rowKey', 'rowIdentity', 'columnKey', 'renderHeader', 'renderCell',
-      'cellTitle', 'cellIntensity', 'cellAriaLabel', 'onCellSelect',
-    ],
   },
   (props, { name }) => {
     const root = createState<HTMLElement | undefined>(undefined, { ownedWrite: true })

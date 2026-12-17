@@ -5,6 +5,7 @@ import { page, userEvent } from 'vitest/browser'
 import { Tab } from '../Tab/Tab'
 import { UIKitRoot } from '../UIKitRoot/UIKitRoot'
 import { Tabs } from './Tabs'
+import type { TabsController } from './Tabs.prop'
 
 let dispose: (() => void) | undefined
 
@@ -16,8 +17,10 @@ afterEach(() => {
 test('面板工厂替换后当前面板立即使用新函数', () => {
   const host = document.body.appendChild(document.createElement('main'))
   const factory = createState(() => (value: string) => '旧' + value)
+  let controller!: TabsController<string>
   dispose = render(() => (
-    <Tabs label="视图" items={[{ value: 'a', label: '甲' }]} value="a" onChange={() => {}}>
+    <Tabs label="视图" items={[{ value: 'a', label: '甲' }]} value="a" onChange={() => {}}
+      ref={current => { controller = current }}>
       {factory}
     </Tabs>
   ), host)
@@ -25,6 +28,10 @@ test('面板工厂替换后当前面板立即使用新函数', () => {
   factory.set(() => value => '新' + value)
   flush()
   expect(host.querySelector('[role="tabpanel"]')?.textContent).toBe('新a')
+  controller.props('children').set(() => value => '替换' + value)
+  flush()
+  expect(val(factory)('b')).toBe('替换b')
+  expect(host.querySelector('[role="tabpanel"]')?.textContent).toBe('替换a')
 })
 
 test('方向键只移动焦点，确认后挂载新面板，并支持外部选择更新', async () => {

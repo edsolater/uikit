@@ -127,7 +127,6 @@ export const Database = kit(
   {
     name: componentName,
     componentDescription: '以表格或 JSON 查看同一组记录',
-    readonlyProps: ['rowKey', 'onCellSelect'] satisfies (keyof DatabaseProps)[],
   },
   <Row = object, K extends DatabaseColumnKey = keyof Row & DatabaseColumnKey>(props: DatabaseProps<Row, K>, { name }: KitComponentContext) => {
     const description = createDescription(props.description)

@@ -12,7 +12,7 @@ import { cssTokenName } from '@/style-system/token/css'
 import { Table } from './Table'
 import { Database } from '../Database/Database'
 import type { DatabaseController } from '../Database/Database.prop'
-import type { TableSettings } from './Table.prop'
+import type { TableController, TableSettings } from './Table.prop'
 import { columnWidthToken, columnMinWidthToken } from './Table.style'
 import { RecordTableExample } from './examples/record-table'
 import '@/css/uikit-root.css'
@@ -35,6 +35,21 @@ afterEach(() => {
   style.remove()
   if (originalTheme === null) document.documentElement.removeAttribute('data-theme')
   else document.documentElement.setAttribute('data-theme', originalTheme)
+})
+
+test('Controller 替换行键函数后按新顺序复用原有行', () => {
+  let controller!: TableController
+  dispose = render(() => (
+    <Table rowCount={2} columnCount={1} rowKey={index => String(index)}
+      renderCell={index => index} ref={current => { controller = current }} />
+  ), host)
+  const rows = () => host.querySelectorAll('[role="row"]')
+  const [first, second] = rows()
+  controller.props('rowKey').set(() => index => String(1 - index))
+  flush()
+  expect(rows()[0]).toBe(second)
+  expect(rows()[1]).toBe(first)
+  expect(rows()[0].textContent).toBe('0')
 })
 
 test('无表头的乘法表按坐标直接生成，首行从 1 开始计数', () => {
