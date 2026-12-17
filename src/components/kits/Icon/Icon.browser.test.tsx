@@ -177,8 +177,9 @@ test('生产样式把默认值发布在 root，消费处裸引用，提供方只
   expect(contextDisplay.address).toBe(':root')
 
   /** 提供方在自身规则用 Token 目标声明发布环境值。 */
+  const textSelector = ':is(.Text, .Value)'
   const providers = [
-    ['.Text', 'inline-block'],
+    [textSelector, 'inline-block'],
     ['.Heading', 'inline-block'],
     ['.Flex', 'block'],
     ['.Grid', 'block'],
@@ -191,6 +192,7 @@ test('生产样式把默认值发布在 root，消费处裸引用，提供方只
   }
 
   /** Text 和 Heading 没有自己的 display；Flex 和 Grid 保留自己的布局值。 */
+  expect(blockOf(textSelector)).not.toMatch(/^\s*display\s*:/m)
   expect(blockOf('.Text')).not.toMatch(/^\s*display\s*:/m)
   expect(blockOf('.Heading')).not.toMatch(/^\s*display\s*:/m)
   expect(blockOf('.Flex')).toContain('display: flex;')

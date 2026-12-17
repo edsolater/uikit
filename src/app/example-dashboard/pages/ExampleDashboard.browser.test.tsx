@@ -278,7 +278,8 @@ describe('ExampleDashboard', () => {
     const documents = host.querySelectorAll('.Markdown')
     expect(documents).toHaveLength(3)
     expect(documents[0].querySelector('h2')?.textContent).toBe('认识 Markdown')
-    expect(documents[1].querySelector('h3')?.textContent).toBe(
+    // 自定义渲染器使用自动层级的 Title，独立示例没有 Content 祖先。
+    expect(documents[1].querySelector('h1.Heading')?.textContent).toBe(
       '自定义标题：认识 Markdown',
     )
     expect(documents[2].querySelector('h3')?.textContent).toBe(

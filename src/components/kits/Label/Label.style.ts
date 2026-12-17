@@ -7,10 +7,13 @@
  */
 import { componentName } from './Label.prop'
 import { rules } from '@/style-system'
+import { helpSize } from '../Help/Help.style'
 
 rules(`.${componentName}`, {
   'display': 'inline-flex',
   'align-items': 'center',
+  // 文字盒收缩时，增减帮助入口仍保持标题等高。
+  'min-block-size': helpSize,
   'gap': '4px',
   'font-size': '13px',
   'color': '#64748b',

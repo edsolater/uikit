@@ -29,7 +29,7 @@ test('Select 跟随值来源，候选对象替换后仍选中非首项', () => {
   const dispose = render(() => <Select value={value} options={options} />, host)
   try {
     const select = host.querySelector('select')!
-    const originalOption = select.options[1]
+    const [first, second] = select.options
     expect([select.value, select.options[1].selected]).toEqual(['second', true])
     value.set('first')
     flush()
@@ -42,7 +42,9 @@ test('Select 跟随值来源，候选对象替换后仍选中非首项', () => {
     ])
     flush()
     expect(host.querySelector('select')).toBe(select)
-    expect(select.options[1]).not.toBe(originalOption)
+    expect(select.options[0]).not.toBe(first)
+    expect(select.options[0].value).toBe('third')
+    expect(select.options[1]).toBe(second)
     expect([select.value, select.options[1].selected, select.options[1].text]).toEqual(['second', true, '更新的二'])
     value.set('third')
     flush()
