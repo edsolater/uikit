@@ -1,6 +1,6 @@
 /** Value 的子值、格式选项及实例控制契约。 */
 import type { Source } from '@/foundation'
-import { kitPropDefinition, type KitController, type KitPropDefinition, type KitProps } from '../../tools/kit'
+import { kitPropDefinition, type KitController, type KitGenericProps, type KitPropDefinition, type KitProps } from '../../tools/kit'
 import type { JSXable } from '../../tools/toJSX'
 import type { TextStyleConfig } from '../Text/Text.style'
 
@@ -66,3 +66,8 @@ export interface ValueController extends KitController<{
   props: ValueProps
   propDefinition: typeof valuePropDefinition
 }> {}
+
+/** 使用每次调用交付的子值类型约束自定义规则。 */
+export interface ValueInput extends KitGenericProps {
+  props: ValueProps<this['item']>
+}

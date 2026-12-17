@@ -23,12 +23,12 @@ import type { StyleConfig } from '../../tools/styleConfig'
 import { componentName, type TableColumnKey } from './Table.prop'
 
 /** 自动列的理想阅读宽度，以根字号为单位。 */
-export const readingWidthRem = { compact: 8, auto: 24, wide: 40 } as const
+export const readingWidthRem = { compact: 8, auto: 24, wide: 40 }
 /** 按内容定宽的三种阅读档位。 */
 export type TableColumnWidthPreset = keyof typeof readingWidthRem
 
 /** 表格唯一的公开样式配置。 */
-export interface TableStyleConfig<ColumnKey extends TableColumnKey = TableColumnKey> {
+export interface TableStyleConfig {
   /** 缩小空间并保持单行。 */
   $compact?: boolean
   /** 统一单元格内边距。 */
@@ -38,9 +38,9 @@ export interface TableStyleConfig<ColumnKey extends TableColumnKey = TableColumn
   /** 未单独指定宽度的列使用此阅读档位，缺省为 auto。 */
   $defaultColumnWidth?: TableColumnWidthPreset
   /** 逐列指定 compact、auto、wide 阅读档位，或直接给出 CSS 宽度。 */
-  $columnWidths?: Partial<Record<ColumnKey, Source<string | undefined>>>
+  $columnWidths?: Record<TableColumnKey, Source<string | undefined>>
   /** 逐列最小宽度，单位 CSS px。 */
-  $columnMinWidths?: Partial<Record<ColumnKey, Source<number | undefined>>>
+  $columnMinWidths?: Record<TableColumnKey, Source<number | undefined>>
   /** 固定纵向表头。 */
   $stickyHeader?: boolean
   /** 固定横向首列。 */

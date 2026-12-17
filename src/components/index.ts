@@ -304,6 +304,7 @@ export type {
 
 export {
   kit,
+  getControllers,
   kitPropDefinition,
   type KitPropDefinition,
   type KitComponentContext,
@@ -318,6 +319,8 @@ export {
   type KitComponent,
   type KitComponentConfig,
   type KitInputProps,
+  type KitGenericProps,
+  type KitKeyedProps,
 } from './tools/kit'
 export type {
   ControllerRegistry,

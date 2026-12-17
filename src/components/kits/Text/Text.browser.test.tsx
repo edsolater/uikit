@@ -19,6 +19,7 @@ import { cssRoot } from '@/style-system'
 import { createState, Show, Loading, val } from '@/foundation'
 import { createRef } from '@/capabilities/createRef'
 import {
+  getControllers,
   Button,
   Piv,
   ComponentIdentityMarkerStructureViewTrigger,
@@ -224,8 +225,8 @@ describe('Text', () => {
       host,
     )
     const element = host.querySelector<HTMLElement>('.Text')!
-    expect(Text.controllers.length).toBe(1)
-    expect('ref' in Text.controllers[0]).toBe(false)
+    expect(getControllers(Text).length).toBe(1)
+    expect('ref' in getControllers(Text)[0]).toBe(false)
     text.props!('children').set('运行期文字')
     text.props!('class').set('updated-text')
     flush()
@@ -253,7 +254,7 @@ describe('Text', () => {
     expect(getComputedStyle(element).visibility).toBe('hidden')
     dispose()
     dispose = undefined
-    expect(Text.controllers.length).toBe(0)
+    expect(getControllers(Text).length).toBe(0)
   })
 
   test('定位框隐藏文字但保留尺寸与节点，隐藏期间继续更新并恢复最新内容', async () => {

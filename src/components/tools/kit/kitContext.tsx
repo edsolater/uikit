@@ -8,6 +8,7 @@
 import type { AnyRecord } from '@edsolater/fnkit'
 import { createComponent, createContext, useContext, type JSX } from '@/foundation'
 import type { UnspecifiedKitController } from './controller'
+import type { ComponentIdentity, KitDefinition, KitRegistryOf } from './controllerRegistry'
 import type { NestingLevelState } from './nestingLevel'
 
 /** 手工共享数据的上下文节点。应用根只划定查找边界。 */
@@ -22,14 +23,6 @@ export type KitContextNode =
 
 /** UIKitRoot 为每个实例提供独立根节点；底层缺少提供者时沿用原生 Context 错误。 */
 export const KitContextRoot = createContext<KitContextNode>()
-
-/** 组件函数本身用于比较定义身份。 */
-type ComponentIdentity = (...args: never[]) => unknown
-
-/** 可据其公开实例集合推导 Controller 类型的 Kit 定义。 */
-export type KitDefinition = ComponentIdentity & {
-  controllers: ReadonlyArray<unknown>
-}
 
 /** Kit 按组件定义提供的实例能力。 */
 export interface KitInstanceContext<Controller> {
@@ -106,7 +99,7 @@ export function useKitContext(): KitInstanceContext<UnspecifiedKitController> | 
  */
 export function useKitContext<Component extends KitDefinition>(
   component: Component,
-): KitInstanceContext<Component['controllers'][number]> | undefined
+): KitInstanceContext<KitRegistryOf<Component>[number]> | undefined
 /**
  * 按名称或属性读取最近匹配的手工 `payloads`，未找到时返回 undefined。
  * 手工查询需要 `KitContextRoot`。

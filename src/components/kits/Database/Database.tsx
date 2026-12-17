@@ -13,9 +13,8 @@ import { Tabs } from '../Tabs/Tabs'
 import {
   componentName,
   propDefinition,
-  type DatabaseComponent,
   type DatabaseColumnKey,
-  type DatabaseController,
+  type DatabaseInput,
   type DatabaseProps,
   type DatabaseView,
 } from './Database.prop'
@@ -26,10 +25,7 @@ const labels = { json: 'JSON', table: '表格' }
 
 type RecordRow = Record<DatabaseColumnKey, unknown>
 
-type ViewInput = Pick<DatabaseProps<RecordRow, DatabaseColumnKey>,
-  'columns' | 'keys' | 'rowKey' | 'renderParts' | 'cellTitle' | 'cellIntensity' | 'cellAriaLabel' |
-  'selectableColumns' | 'cellSelection' | 'onCellSelect' | 'tableSettings'
-> & {
+type ViewInput = Omit<DatabaseProps<RecordRow, DatabaseColumnKey>, 'data' | 'ref'> & {
   data: State<RecordRow[]>
 }
 
@@ -46,7 +42,7 @@ function createDescription(description: DatabaseProps['description']) {
 
 /** 当前选择不可用时展示首个视图。未配置视图的实例默认只展示表格。 */
 function createViews(views: DatabaseProps['views'], defaultView: DatabaseView | undefined) {
-  const available = state<readonly DatabaseView[]>(() => val(views) ?? ['table'])
+  const available = state<DatabaseView[]>(() => val(views) ?? ['table'])
   const selected = createState(defaultView)
   const current = state(() => val(available).find(view => view === val(selected)) ?? val(available)[0])
   const items = state(() => val(available).map(value => ({ value, label: labels[value] })))
@@ -121,11 +117,7 @@ function renderView(view: DatabaseView, props: ViewInput) {
   }
 }
 
-const component = kit<
-  DatabaseProps<RecordRow, DatabaseColumnKey>,
-  DatabaseController<RecordRow, DatabaseColumnKey>,
-  typeof propDefinition
->(
+export const Database = kit<DatabaseInput, typeof propDefinition>(
   {
     name: componentName,
     componentDescription: '以表格或 JSON 查看同一组记录',
@@ -168,5 +160,3 @@ const component = kit<
     )
   },
 )
-
-export const Database: DatabaseComponent = component as unknown as DatabaseComponent

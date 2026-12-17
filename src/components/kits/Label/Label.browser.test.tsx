@@ -1,4 +1,5 @@
 /** 在真实浏览器验证字段关联、悬停阅读和键盘退出，不绑定内部状态。 */
+import { getControllers } from '@/components/tools/kit'
 import { afterEach, beforeEach, expect, test } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { render, createState, flush, val } from '@/foundation'
@@ -60,8 +61,8 @@ test('组件ref可改变字段关联并添加和移除缺省提示，集合随�
     ),
     host,
   )
-  expect(Label.controllers.length).toBe(1)
-  expect('ref' in Label.controllers[0]).toBe(false)
+  expect(getControllers(Label).length).toBe(1)
+  expect('ref' in getControllers(Label)[0]).toBe(false)
   expect(host.querySelector('button')).toBeNull()
   label.props!('for').set('next-input')
   label.props!('children').set('新标题')
@@ -88,7 +89,7 @@ test('组件ref可改变字段关联并添加和移除缺省提示，集合随�
   expect(host.querySelector('[role="tooltip"]')).toBeNull()
   dispose()
   dispose = undefined
-  expect(Label.controllers.length).toBe(0)
+  expect(getControllers(Label).length).toBe(0)
 })
 
 test('标题聚焦独立输入，空说明不生成问号，动态标题持续更新', async () => {

@@ -6,7 +6,7 @@ import type { EventCallback } from '../../Piv/on/event-listeners'
 import { kit } from '../../tools/kit'
 import { createFieldElementId } from '../Field/id'
 import { Tab } from '../Tab/Tab'
-import { tabsPropDefinition, type TabsComponent, type TabsController, type TabsProps } from './Tabs.prop'
+import { tabsPropDefinition, type TabsInput } from './Tabs.prop'
 import './Tabs.style'
 
 const enabledTabSelector = '[role="tab"]:not([aria-disabled="true"])'
@@ -18,7 +18,7 @@ function formatTabsId(baseId: MayArray<ID>, value: string, part: 'tab' | 'panel'
   return `${String(baseId)}-${part}-${encodeURIComponent(value)}`
 }
 
-const tabsComponent = kit<TabsProps, TabsController, typeof tabsPropDefinition>(
+export const Tabs = kit<TabsInput, typeof tabsPropDefinition>(
   {
     name: 'Tabs',
     componentDescription: '在同一区域切换面板',
@@ -114,5 +114,3 @@ const tabsComponent = kit<TabsProps, TabsController, typeof tabsPropDefinition>(
     )
   },
 )
-
-export const Tabs = tabsComponent as unknown as TabsComponent

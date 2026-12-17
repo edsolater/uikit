@@ -132,7 +132,7 @@ flowchart LR
 
 ## Controller 的交付与实例集合
 
-创建时提供有效组件 `ref`，或直接传入 Kit 通用函数式 `children`，会把该实例纳入 `.controllers` 批量入口。更换 `ref` 接收器会交付同一个 Controller，实例在卸载时退出集合。仅通过 Context 取得 Controller 不登记实例。组件 `ref` 交付 Controller，`domRef` 交付原生节点。
+创建时提供有效组件 `ref`，或直接传入 Kit 通用函数式 `children`，会把该实例纳入 `getControllers(Component)` 返回的集合。更换 `ref` 接收器会交付同一个 Controller，实例在卸载时退出集合。仅通过 Context 取得 Controller 不登记实例。组件 `ref` 交付 Controller，`domRef` 交付原生节点。
 
 ## 字段协议决定读取与控制入口
 
@@ -221,16 +221,17 @@ Flex 默认横排，通常不必写 `$row`；需要明确覆盖方向时再使�
 
 ## 泛型调用与实例集合
 
-Board、Loop、Database 的具体 ref 保留 Tag、条目或 Row/ColumnKey 的精确关联。Card 的 `as` 决定运行时原生根，所有根元素共用同一个 `CardController` 类型。
+Board、Loop、Tabs 和 Database 的实例 `ref` 分别保留原生标签、条目、选项值和行列之间的类型关联。Value 从子内容推导自定义渲染规则的输入，各种格式共用 `ValueController`。Card 的 `as` 决定运行时原生根，所有根元素共用同一个 `CardController` 类型。
 
-Card 的 `.controllers` 返回每个实例原有的 `CardController`，可以操作 `as`、`htmlProps` 等输入，也可以查询 `ref`。调用方根据目标实例决定怎样操作原生节点；单个实例和集合访问使用同一套控制协议。
+`getControllers(Card)` 返回每个实例原有的 `CardController`，可以操作 `as`、`htmlProps` 等输入，也可以查询 `ref`。调用方根据目标实例决定怎样操作原生节点；单个实例和集合访问使用同一套控制协议。
 
-Board、Loop 和 Database 的集合继续使用各自的泛型协议，并通过单个实例查询 `ref`。以下字段由这些组件的单个实例提供：
+同一个集合可能包含不同类型的实例。通过单个实例的 `ref` 操作下表中的字段，可以保留该实例的类型约束。
 
 | 组件集合     | 由精确实例 ref 操作的字段                         |
 | ------------ | ------------------------------------------------- |
 | Board        | as、htmlProps、on、domRef、shadowProps、use        |
 | Loop         | each、children（内容工厂只读）                    |
+| Tabs         | items、value、onChange、children                  |
 | Database     | data、columns、keys、renderParts、cellTitle、cellIntensity |
 
 这是公开集合类型的边界，不增加运行过滤或第二份状态。Card 复用 Board 的承载字段与渲染行为，但两者各有 Marker 和实例集合。Article 固定 article 根，正文与 Card 容器分别拥有自己的实例；组合方向由信息含义决定，见[组件嵌套](组件嵌套.md)。
@@ -239,7 +240,7 @@ Popover 等 Plugin 通过能力结果的 controller 使用，不接入组件 `.p
 
 ## 正常使用与特殊干预
 
-日常界面与初始状态用 Props 声明。回调或生命周期中的特殊需要可通过实例 Controller 操作，已声明 loading 的实例可执行 `button.props('loading').set(true)`。当每个目标都声明了 loading，可执行 `Button.controllers.forEach(button => button.props('loading').set(true))`；遇到缺席字段会抛错。调用方负责通过业务关系选择本次要修改的实例。使用 `createRef` 时，实例交付前仍需等待 ref 或使用其可选方法。
+日常界面与初始状态用 Props 声明。回调或生命周期中的特殊需要可通过实例 Controller 操作，已声明 loading 的实例可执行 `button.props('loading').set(true)`。当每个目标都声明了 loading，可执行 `getControllers(Button).forEach(button => button.props('loading').set(true))`；遇到缺席字段会抛错。调用方负责通过业务关系选择本次要修改的实例。使用 `createRef` 时，实例交付前仍需等待 ref 或使用其可选方法。
 
 函数输入按字段协议读取，不因读取而调用。通过 State 替换函数时，使用 `field.set(() => nextCallback)` 保留原可写计算协议。ref 使用 only-through-prop，`val(controller.props('ref'))` 读到原接收器，只有上游能替换它。
 

@@ -13,22 +13,11 @@ import type { Mounts } from './mounts'
 import type { Viewport } from './viewport'
 import type { WindowWork } from './work-scheduler'
 
-/** 当前期望的二维窗口，终点不含。 */
-interface TableRange {
-  /** 首行索引。 */
-  rowStart: number
-  /** 末行排他索引。 */
-  rowEnd: number
-  /** 普通列首项，首列另外常驻。 */
-  columnStart: number
-  /** 普通列末项排他索引。 */
-  columnEnd: number
-}
-
 /** 未测量时先挂载样本。随后优先显示可见格，并沿滚动方向预留更多内容。 */
 function resolveWindow(axes: Geometry, rows: string[], columns: TableColumnKey[], viewport: Viewport) {
   const { top, left, height, width, firstWidth, verticalLead, horizontalLead } = viewport
-  const range: TableRange = axes.measured ? {
+  // 行列范围都不含终点，首列单独常驻，不计入普通列范围。
+  const range = axes.measured ? {
     rowStart: axes.rows.findIndexAt(Math.max(0, top - height - verticalLead)),
     rowEnd: Math.min(rows.length, axes.rows.findIndexAt(top + 2 * height + verticalLead) + 1),
     columnStart: Math.max(0, axes.columns.findIndexAt(Math.max(0, left + firstWidth - width - horizontalLead)) - 1),

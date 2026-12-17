@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { getControllers } from '@/components/tools/kit'
 import { render } from '@solidjs/web'
 import { afterEach, describe, expect, test, vi } from 'vitest'
 import { Card } from '../Card/Card'
@@ -31,7 +32,7 @@ describe('Article', () => {
     expect(article.textContent).toBe('正文')
     expect(host.children).toHaveLength(1)
     expect(receive).toHaveBeenCalledOnce()
-    expect(receive.mock.lastCall?.[0]).toBe(Article.controllers[0])
+    expect(receive.mock.lastCall?.[0]).toBe(getControllers(Article)[0])
   })
 
   test('Card 在外承载 Article，保留各自容器与语义边界', () => {

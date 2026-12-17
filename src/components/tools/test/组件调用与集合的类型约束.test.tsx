@@ -11,12 +11,15 @@ import type { RefReceiver } from '@/capabilities/createRef'
 import { createPopoverPlugins } from '../../plugins/kits/Popover/popover'
 import { createInactivePlugin } from '../../plugins/tools/createInactivePlugin'
 import {
+  getControllers,
   Article,
   Board,
   Button,
   Card,
   Field,
   Loop,
+  Tabs,
+  Value,
   Database,
   Piv,
   useController,
@@ -24,6 +27,9 @@ import {
   type ArticleController,
   type ArticleProps,
   type BoardController,
+  type BoardControllerRegistry,
+  type TabsController,
+  type ValueController,
   type CardController,
   type FieldController,
 } from '@/components'
@@ -66,7 +72,7 @@ function verifyGenericCalls() {
   // @ts-expect-error 没有 pluginIs Props。
   Piv({ pluginIs: capability })
   const board = (
-    <Board<'button'>
+    <Board
       as="button"
       ref={controller => {
         expectTypeOf(controller).toEqualTypeOf<BoardController<'button'>>()
@@ -75,7 +81,12 @@ function verifyGenericCalls() {
       domRef={element => {
         expectTypeOf(element).toEqualTypeOf<HTMLButtonElement>()
       }}
-    />
+    >
+      {controller => {
+        expectTypeOf(controller).toEqualTypeOf<BoardController<'button'>>()
+        return '按钮'
+      }}
+    </Board>
   )
   const card = (
     <Card
@@ -110,6 +121,31 @@ function verifyGenericCalls() {
   )
   // @ts-expect-error 列表项必须符合明确指定的 number。
   Loop<number>({ each: ['错误'], children: item => item })
+  Board({ ref: controller => {
+    expectTypeOf(controller).toEqualTypeOf<BoardController<'div'>>()
+  } })
+  const boards: BoardControllerRegistry = getControllers(Board)
+  boards.forEach(controller => controller.props('size').set('small'))
+  type View = 'table' | 'json'
+  const tabs = (
+    <Tabs
+      label="视图"
+      items={[{ value: 'table', label: '表格' }, { value: 'json', label: '原始记录' }]}
+      value="table"
+      onChange={view => { expectTypeOf(view).toEqualTypeOf<View>() }}
+      ref={controller => { expectTypeOf(controller).toEqualTypeOf<TabsController<View>>() }}
+    >
+      {view => {
+        expectTypeOf(view).toEqualTypeOf<View>()
+        return view
+      }}
+    </Tabs>
+  )
+  // @ts-expect-error 不同标签组的可选值不一定相同。
+  getControllers(Tabs).forEach(controller => controller.props('value').set('json'))
+  expectTypeOf(getControllers(Value)[0]).toEqualTypeOf<ValueController>()
+  // @ts-expect-error 同一个值不能同时选择两种显式转换。
+  Value({ number: true, date: true, children: 1 })
   const field = (
     <Field
       label="字段"
@@ -140,8 +176,33 @@ function verifyGenericCalls() {
       }}
     />
   )
-  // @ts-expect-error 列选择必须来自 Row 的 key。
+  // 显式合成列保留独立的列键，原始记录上没有对应值。
+  Database<{ amount: number }, 'total'>({
+    data: [{ amount: 1 }],
+    renderParts: {
+      tableCell: {
+        total: (value, key, row) => {
+          expectTypeOf(value).toEqualTypeOf<undefined>()
+          expectTypeOf(key).toEqualTypeOf<'total'>()
+          return row.amount
+        },
+      },
+    },
+  })
+  // @ts-expect-error 未经补充来源提供记录时，data 必填。
+  Database({})
+  // 显示列允许为空，查询不要求命中记录字段。
   Database<{ amount: number }>({ data: [{ amount: 1 }], keys: ['missing'] })
+  Database<{ amount: number }>({
+    data: [{ amount: 1 }],
+    // @ts-expect-error 自定义列必须提供可调用的 render。
+    columns: [{ title: '金额', render: 1 }],
+  })
+  Database<{ amount?: number }>({
+    data: [{}],
+    // @ts-expect-error 缺值时不能直接调用数字方法。
+    renderParts: { tableCell: { amount: value => value.toFixed(2) } },
+  })
   Database<{ amount: number }>({
     data: [{ amount: 1 }],
     // @ts-expect-error 单元格渲染器必须接收该列的 number。
@@ -177,31 +238,32 @@ function verifyGenericCalls() {
   Article({ ref: (_controller: number) => {} })
 
   // @ts-expect-error 混合列表集合不承诺统一的项类型，each 只在精确实例 ref 中操作。
-  Loop.controllers.forEach(controller => controller.props('each').set([{}]))
+  getControllers(Loop).forEach(controller => controller.props('each').set([{}]))
   // @ts-expect-error 异构集合不公开条目工厂；精确实例仍可取得其只读 State。
-  Loop.controllers.forEach(controller => controller.props('children').set(() => (_item: unknown) => null))
+  getControllers(Loop).forEach(controller => controller.props('children').set(() => (_item: unknown) => null))
+  getControllers(Database).forEach(controller => controller.props('title').set('记录'))
   // @ts-expect-error 异构 Row 集合不能用宽类型改写精确实例的数据。
-  Database.controllers.forEach(controller => controller.props('data').set([{}]))
+  getControllers(Database).forEach(controller => controller.props('data').set([{}]))
   // @ts-expect-error 异构 Row 集合不能改写专属列。
-  Database.controllers.forEach(controller => controller.props('keys').set(['missing']))
+  getControllers(Database).forEach(controller => controller.props('keys').set(['missing']))
   // @ts-expect-error 异构 Row 集合不能替换专属渲染器。
-  Database.controllers.forEach(controller => controller.props('renderParts').set({}))
+  getControllers(Database).forEach(controller => controller.props('renderParts').set({}))
   // @ts-expect-error 混合原生节点集合不能改写节点专属引用。
-  Board.controllers.forEach(controller => controller.props('domRef').set(() => (_element: HTMLButtonElement) => {}))
-  Card.controllers.forEach(controller => {
+  getControllers(Board).forEach(controller => controller.props('domRef').set(() => (_element: HTMLButtonElement) => {}))
+  getControllers(Card).forEach(controller => {
     expectTypeOf(controller).toEqualTypeOf<CardController>()
     controller.props('as').set('button')
     controller.props('htmlProps').set({ type: 'submit' })
     controller.props('ref')
   })
   // @ts-expect-error 插件也绑定原生节点类型，只通过精确实例 ref 操作。
-  Board.controllers.forEach(controller => controller.props('plugin').set(() => {}))
+  getControllers(Board).forEach(controller => controller.props('plugin').set(() => {}))
   // @ts-expect-error 异构根的 ref 回调不能当成通用 Controller 接收器读取。
-  Board.controllers.forEach(controller => controller.props('ref'))
+  getControllers(Board).forEach(controller => controller.props('ref'))
   // @ts-expect-error Loop 的 ref 仍绑定其具体条目类型。
-  Loop.controllers.forEach(controller => controller.props('ref'))
+  getControllers(Loop).forEach(controller => controller.props('ref'))
   // @ts-expect-error Database 的 ref 仍绑定其具体记录类型。
-  Database.controllers.forEach(controller => controller.props('ref'))
+  getControllers(Database).forEach(controller => controller.props('ref'))
   const {
     plugins: { trigger: popoverTrigger, body: popoverBody },
     controller: popoverController,
@@ -214,11 +276,13 @@ function verifyGenericCalls() {
   )
   popoverController.body.togglePopover({ force: true })
 
-  void [board, card, field, loop, table, article, ownProps, floating]
+  void [board, card, field, loop, tabs, table, article, ownProps, floating]
 }
 void verifyGenericCalls
 
 test('kit 接入保留泛型调用与安全集合边界', () => {
-  expectTypeOf(Loop.controllers.props).not.toHaveProperty('each')
-  expectTypeOf(Database.controllers.props).not.toHaveProperty('data')
+  expectTypeOf(Database).not.toHaveProperty('controllers')
+  expectTypeOf(getControllers(Database)).not.toHaveProperty('style')
+  expectTypeOf(getControllers(Loop).props).not.toHaveProperty('each')
+  expectTypeOf(getControllers(Database).props).not.toHaveProperty('data')
 })

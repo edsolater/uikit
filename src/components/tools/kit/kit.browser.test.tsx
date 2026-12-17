@@ -20,6 +20,7 @@ import {
   type KitController,
   type KitComponent,
 } from './kit'
+import { getControllers } from './controllerRegistry'
 import { componentBoundaries } from './ComponentIdentityMarker/ComponentIdentityMarker'
 import type { StyleConfig } from '../styleConfig'
 import { Flex } from '../../kits/Flex/Flex'
@@ -74,7 +75,7 @@ test('函数子内容无需ref即可取得完整实例并修改输入与业务�
     }}</Button>
   ), host)
   expect(calls).toBe(1)
-  expect(controller).toBe(Button.controllers[0])
+  expect(controller).toBe(getControllers(Button)[0])
   expect(typeof controller.setStatus).toBe('function')
   const button = host.querySelector('button')!
   controller.props('size').set('large')
@@ -105,13 +106,13 @@ test('函数子内容与ref和实例集合共享同一个Controller', () => {
   expect(receive).toHaveBeenCalledOnce()
   expect(receive).toHaveBeenCalledWith(fromChildren)
   expect(fromContext).toBe(fromChildren)
-  expect(Button.controllers[0]).toBe(fromChildren)
+  expect(getControllers(Button)[0]).toBe(fromChildren)
   const original = fromChildren
   fromChildren.props('disabled').set(true)
   flush()
   expect(host.querySelector('button')!.disabled).toBe(true)
   expect(receive).toHaveBeenCalledOnce()
-  expect(Button.controllers[0]).toBe(original)
+  expect(getControllers(Button)[0]).toBe(original)
 })
 
 test('普通后代按定义读取最近祖先，手工 payload 与应用根各自保留边界', () => {
@@ -125,6 +126,8 @@ test('普通后代按定义读取最近祖先，手工 payload 与应用根各�
   }
   const First = defineSameName()
   const Second = defineSameName()
+  /** 挂载前取得的集合应随同一组件的登记与卸载更新。 */
+  const instances = getControllers(First)
   const manual = { title: '手工数据' }
   const found: Array<FixtureController | undefined> = []
   function Probe(props: { isolated?: boolean }) {
@@ -160,13 +163,14 @@ test('普通后代按定义读取最近祖先，手工 payload 与应用根各�
     expect(found).toHaveLength(1)
     expect(found[0]).toBeDefined()
     expect(found[0]).not.toBe(outer)
-    expect(First.controllers).toHaveLength(1)
-    expect(Second.controllers).toHaveLength(0)
+    expect(instances).toHaveLength(1)
+    expect(getControllers(Second)).toHaveLength(0)
   } finally {
     dispose?.()
     dispose = undefined
     style.remove()
   }
+  expect(instances).toHaveLength(0)
 })
 
 test('已挂载输入响应从 ref 和后代 Context 晚取得的字段写入', () => {
@@ -190,7 +194,7 @@ test('已挂载输入响应从 ref 和后代 Context 晚取得的字段写入', 
   const [refInput, contextInput] = host.querySelectorAll('input')
   expect(refInput.type).toBe('text')
   expect(contextInput.value).toBe('原值')
-  expect(Fixture.controllers).toHaveLength(0)
+  expect(getControllers(Fixture)).toHaveLength(0)
   fromRef.props('type').set('color')
   const value = fromContext.props('value')
   value.set('后写的值')
@@ -218,7 +222,7 @@ test('未消费的普通 JSX 子内容保持惰性，未提供交付入口的实
   dispose = render(() => <Unread {...props} />, host)
   expect(reads).toBe(0)
   expect(host.textContent).toBe('固定内容')
-  expect(Unread.controllers.length).toBe(0)
+  expect(getControllers(Unread).length).toBe(0)
 })
 
 test('函数子内容中的条件子树继承上下文并在移除和卸载时清理', () => {
@@ -578,7 +582,7 @@ test('创建时ref门控控制，换接保留实例，迟到ref不补建，卸�
     ),
     host,
   )
-  expect(RenderFixture.controllers.length).toBe(1)
+  expect(getControllers(RenderFixture).length).toBe(1)
   expect(componentBoundaries.size).toBe(boundaryCount + 2)
   expect(val(controller.props('ref'))).toBe(val(receiver))
   expect(() => controller.props('ref').set(() => vi.fn())).toThrow(TypeError)
@@ -599,11 +603,11 @@ test('创建时ref门控控制，换接保留实例，迟到ref不补建，卸�
   flush()
   expect(replacement).toBe(controller)
   expect(cleanup).toHaveBeenCalledTimes(1)
-  expect(RenderFixture.controllers.length).toBe(1)
+  expect(getControllers(RenderFixture).length).toBe(1)
   expect(creations).toBe(2)
   dispose()
   dispose = undefined
-  expect(RenderFixture.controllers.length).toBe(0)
+  expect(getControllers(RenderFixture).length).toBe(0)
   expect(componentBoundaries.size).toBe(boundaryCount)
   expect(resourceCleanup).toHaveBeenCalledTimes(2)
 })

@@ -1,13 +1,13 @@
 /** 在原生子内容消费处选择 Value 的自定义或内置呈现。 */
 import { formatDate, isFinite, isJSDate } from '@edsolater/fnkit'
-import { val, type JSX, type Source } from '@/foundation'
+import { val } from '@/foundation'
 import { PivInternal } from '../../Piv/Piv'
-import { kit, type KitInputProps } from '../../tools/kit'
+import { kit } from '../../tools/kit'
 import type { JSXable } from '../../tools/toJSX'
 import { Numeric } from '../Numeric/Numeric'
 import { Text } from '../Text/Text'
 import { textStyleConfig } from '../Text/Text.style'
-import { componentName, valuePropDefinition, type ValueController, type ValueKind, type ValueProps } from './Value.prop'
+import { componentName, valuePropDefinition, type ValueInput, type ValueKind, type ValueProps } from './Value.prop'
 
 /** 内置规则按照值类型自动匹配，也能由同名属性显式选中。 */
 const builtInRules: Record<ValueKind, {
@@ -36,7 +36,7 @@ const builtInRules: Record<ValueKind, {
 const builtInKinds = Object.keys(builtInRules) as ValueKind[]
 
 /** Dode 交付原值时，根据当前实例选项选择渲染规则。 */
-const ValueKit = kit<ValueProps, ValueController, typeof valuePropDefinition>(
+export const Value = kit<ValueInput, typeof valuePropDefinition>(
   { name: componentName, propDefinition: valuePropDefinition, $styleConfig: textStyleConfig },
   (props, { name }) => {
     /** 自定义规则收到转换前的值，首个命中的空结果同样生效。 */
@@ -56,18 +56,6 @@ const ValueKit = kit<ValueProps, ValueController, typeof valuePropDefinition>(
     )
   },
 )
-
-/** 保留互斥模式的分支，同时为函数式子内容提供明确的 Controller 类型。 */
-type WithControllerChildren<Props, Child> = Props extends unknown
-  ? Omit<Props, 'children'> & { children: (controller: ValueController) => Source<Child> }
-  : never
-
-/** 自动识别子值，或使用显式格式与自定义规则呈现。 */
-export const Value = ValueKit as {
-  <ValueType>(props: WithControllerChildren<KitInputProps<ValueProps<ValueType>, ValueController>, ValueType>): JSX.Element
-  <ValueType>(props: KitInputProps<ValueProps<ValueType>, ValueController>): JSX.Element
-  controllers: typeof ValueKit.controllers
-}
 
 /** 给被截断的文本补一个省略号。 */
 function formatString(value: string, maxLength?: number): string {

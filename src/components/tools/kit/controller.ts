@@ -1,5 +1,6 @@
 import type { KitController } from './kit'
-import { useKitContext, type KitDefinition } from './kitContext'
+import { useKitContext } from './kitContext'
+import type { KitDefinition, KitRegistryOf } from './controllerRegistry'
 
 /** 未指定组件定义时只知道实例提供字段访问入口，具体字段由组件定义确定。 */
 export type UnspecifiedKitController = KitController<{ props: object; propDefinition: {} }>
@@ -15,7 +16,7 @@ export function useController(): UnspecifiedKitController | undefined
  */
 export function useController<Component extends KitDefinition>(
   component: Component,
-): Component['controllers'][number] | undefined
+): KitRegistryOf<Component>[number] | undefined
 export function useController(component?: KitDefinition): unknown {
   return (component === undefined ? useKitContext() : useKitContext(component))?.controller
 }

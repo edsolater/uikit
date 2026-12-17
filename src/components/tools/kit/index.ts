@@ -14,6 +14,9 @@ export {
   type KitComponent,
   type KitComponentConfig,
   type KitInputProps,
+  type KitGenericProps,
+  type KitHostIndependentProps,
+  type KitKeyedProps,
 } from './kit'
 export {
   KitContext,
@@ -24,9 +27,11 @@ export {
 } from './kitContext'
 export { useController } from './controller'
 export { useAncestorNestingLevel, useNestingLevel, type NestingLevel } from './nestingLevel'
-export type {
-  ControllerRegistry,
-  ControllerRegistryConfig,
+export {
+  getControllers,
+  type ControllerRegistry,
+  type ControllerRegistryConfig,
+  type KitRegistryOf,
 } from './controllerRegistry'
 export {
   ComponentIdentityMarker,

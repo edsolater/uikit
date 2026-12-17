@@ -43,6 +43,7 @@ import {
 import {
   createControllerRegistry,
   type ControllerRegistry,
+  type KitRegistryBinding,
 } from './controllerRegistry'
 import { pivPropsDefinition, type PivPropDefinition } from '../../Piv/Piv.prop'
 import type { PropsDeclarationInput } from '../propsDeclaration/shadowProps'
@@ -105,6 +106,12 @@ export type KitProps<Config extends KitPropsConfig = {}> = PivProps<
         : NonNullable<Config['controller']>
       : KitPropsDefaults['controller']
   >
+
+/** 输入与宿主标签无关，可由不同宿主的实例共同控制。 */
+export type KitHostIndependentProps = Omit<
+  KitProps,
+  'as' | 'htmlProps' | 'on' | 'domRef' | 'shadowProps' | 'use' | 'ref'
+>
 
 /** Kit 自己拥有的读取规则；不包含 Piv 或结构查看显示字段。 */
 const kitCommonPropDefinition = {
@@ -248,9 +255,77 @@ export type KitComponent<Config extends KitComponentConfig> = {
       ? KitInputProps<Config['props'], Config['controller']>
       : StyleConfigInputProps<Config['props']>,
   ): JSX.Element
-  /** 当前已登记且存活的实例。声明了样式 Token 时可通过 `style` 读取。 */
-  controllers: ControllerRegistry<Config>
+} & KitRegistryBinding<ControllerRegistry<Config>>
+
+type KitInputKey = string | number
+
+/** 条目类型由每次调用提供。组件可以声明约束、默认条目类型及共用字段。 */
+export interface KitGenericProps {
+  item: unknown
+  props: { children?: unknown }
+  commonProps?: object
+  defaultItem?: unknown
 }
+
+/** 输入也可随业务键变化。 */
+export interface KitKeyedProps extends KitGenericProps {
+  key: KitInputKey
+  commonProps: object
+}
+
+type KitGenericPropsAt<Family extends KitGenericProps, Item, Key extends KitInputKey = KitInputKey> =
+  (Family & { item: Item; key: Key })['props']
+
+type KitGenericBaseProps<Family extends KitGenericProps> = KitGenericPropsAt<
+  Family,
+  Family extends KitKeyedProps ? Record<KitInputKey, unknown> : Family['item']
+>
+
+type KitGenericCommonProps<Family extends KitGenericProps> = Pick<
+  KitGenericBaseProps<Family>,
+  Exclude<keyof Family['commonProps'], 'ref'> & keyof KitGenericBaseProps<Family>
+>
+
+type KitDefaultItem<Family extends KitGenericProps> =
+  Family extends { defaultItem: Family['item'] } ? Family['defaultItem'] : Family['item']
+
+/** 宿主和条目使用同一值域时，让显式 as 参与条目推导。 */
+type KitGenericHostInput<Family extends KitGenericProps, Item> =
+  KitGenericBaseProps<Family> extends { as?: infer Tag extends PivTag }
+    ? [Family['item'], Tag] extends [Tag, Family['item']] ? { as?: Item } : {}
+    : {}
+
+type KitFunctionChildrenInput<Props extends { children?: unknown }, Input = KitInputProps<Props>> =
+  Input extends unknown
+    ? Omit<Input, 'children'> & {
+        children: (controller: KitRefController<Props>) => Props['children']
+      }
+    : never
+
+export type KitGenericComponent<Family extends KitGenericProps, StyleTokens, Definition> = (
+  Family extends KitKeyedProps
+    ? {
+        <Item, Key extends KitInputKey = keyof Item & KitInputKey>(
+          props: KitInputProps<KitGenericPropsAt<Family, Item, Key>>,
+        ): JSX.Element
+      }
+    : (Definition extends { children: 'only-through-prop' }
+      ? {}
+      : {
+          <Item extends Family['item'] = KitDefaultItem<Family>>(
+            props: KitFunctionChildrenInput<KitGenericPropsAt<Family, Item>> & KitGenericHostInput<Family, Item>,
+          ): JSX.Element
+        }) & {
+        <Item extends Family['item'] = KitDefaultItem<Family>>(
+          props: KitInputProps<KitGenericPropsAt<Family, Item>> & KitGenericHostInput<Family, Item>,
+        ): JSX.Element
+      }
+) & KitRegistryBinding<ControllerRegistry<{
+  controller: Family extends { commonProps: object }
+    ? { props: ControllerProps<KitGenericCommonProps<Family>> }
+    : KitRefController<KitGenericBaseProps<Family>>
+  $styleTokens: StyleTokens
+}>>
 
 // =============================================================================
 // 组件定义与创建
@@ -297,20 +372,36 @@ export type KitOptions<
     >,
     'groupName' | 'candidates'
   >[]
-  /** 原样登记到 controllers.style 的 Token 集合，不是某个实例的样式配置值。 */
+  /** 原样登记到 getControllers(Component).style 的定义级 Token 集合。 */
   $styleTokens?: '$styleTokens' extends keyof Config
     ? Config['$styleTokens']
     : undefined
 } & StyleRequirement<Config['props']>
 
+type KitDefinitionOptions<
+  Props extends object,
+  Definition extends PropsDefinition<Props>,
+  StyleTokens,
+> = KitOptions<{
+  props: Omit<Props, 'ref'>
+  propDefinition: Definition
+  $styleTokens: StyleTokens
+}>
+
+type KitRenderer<Props, Controller, Definition extends PropsDefinition<Props>> = (
+  props: KitRenderProps<Props, Definition>,
+  context: KitComponentContext<Omit<Controller, 'props'>>,
+) => JSX.Element
+
 /**
  * 将组件定义和核心渲染函数组合为组件入口，并提供已登记的实例集合。
  *
- * 调用时指定 Props、Controller 与字段定义，返回值自动取得 KitComponent 类型，render 参数随之推导。
+ * 普通定义可以显式指定 Props、Controller 和字段定义。按条目和键变化的定义可以传入
+ * KitGenericProps 或 KitKeyedProps 映射和字段定义，由 Kit 生成泛型调用签名与集合入口。
  * options 固定身份、字段读取与样式解释；render 创建实例内容，并在返回前交付已声明的业务能力。
  * render 的输入契约不包含 ref，引用交付由 kit 负责。
  *
- * 每个实例都有 Controller。创建时提供 ref 或通用函数式 children 的实例进入 controllers。
+ * 每个实例都有 Controller。创建时提供 ref 或通用函数式 children 的实例可从 getControllers 查询。
  * 函数式 children 在子内容消费处取得当前 Controller，与 ref 和 useController 共用同一实例。
  * 请直接传入回调，例如 JSX 中的箭头函数或回调变量。普通 JSX 保持惰性，Loop 等
  * 将 children 声明为 only-through-prop 的组件沿用自己的函数参数。
@@ -346,29 +437,44 @@ export function kit<
   Definition extends PropsDefinition<Props> & { ref: 'only-through-prop' },
   StyleTokens extends Record<string, Token> | undefined = undefined,
 >(
-  options: KitOptions<{
-    props: Omit<Props, 'ref'>
-    propDefinition: Definition
-    $styleTokens: StyleTokens
-  }> &
-    NoInfer<
-      ValidKitOptions<{
-        props: Props
-        controller: Controller
-        propDefinition: Definition
-      }>
-    >,
-  render: (
-    props: KitRenderProps<Props, Definition>,
-    context: KitComponentContext<Omit<Controller, 'props'>>,
-  ) => JSX.Element,
+  options: KitDefinitionOptions<Props, Definition, StyleTokens> & NoInfer<
+    ValidKitOptions<{
+      props: Props
+      controller: Controller
+      propDefinition: Definition
+    }>
+  >,
+  render: KitRenderer<Props, Controller, Definition>,
 ): KitComponent<{
   props: Props
   controller: Controller
   $styleTokens: StyleTokens
-}> {
+}>
+export function kit<
+  Family extends KitGenericProps,
+  Definition extends PropsDefinition<KitGenericBaseProps<Family>> & { ref: 'only-through-prop' },
+  StyleTokens extends Record<string, Token> | undefined = undefined,
+>(
+  options: KitDefinitionOptions<KitGenericBaseProps<Family>, Definition, StyleTokens> & NoInfer<
+    ValidKitOptions<{
+      props: KitGenericBaseProps<Family>
+      controller: KitRefController<KitGenericBaseProps<Family>>
+      propDefinition: Definition
+    }> & ValidKitGenericProps<Family>
+  >,
+  render: KitRenderer<KitGenericBaseProps<Family>, KitRefController<KitGenericBaseProps<Family>>, Definition>,
+): KitGenericComponent<Family, StyleTokens, Definition>
+export function kit<
+  Props extends ComponentIdentityMarkerDisplayProps & Pick<PivProps, 'label'>,
+  Controller extends { props: object },
+  Definition extends PropsDefinition<Props> & { ref: 'only-through-prop' },
+  StyleTokens extends Record<string, Token> | undefined = undefined,
+>(
+  options: KitDefinitionOptions<Props, Definition, StyleTokens>,
+  render: KitRenderer<Props, Controller, Definition>,
+) {
   // 同一定义的实例共用注册入口；输入状态由实例各自持有。
-  const [controllers, registry] = createControllerRegistry<
+  const registry = createControllerRegistry<
     Controller,
     StyleTokens
   >()
@@ -489,12 +595,16 @@ export function kit<
       }
     }
   }
-  return Object.assign(Component, { controllers })
+  return registry.bindTo(Component)
 }
 
 // =============================================================================
 // 定义的静态校验细节
 // =============================================================================
+
+/** 共用输入字段必须来自组件的实际声明。 */
+type ValidKitGenericProps<Family extends KitGenericProps> =
+  Exclude<keyof Family['commonProps'], keyof KitGenericBaseProps<Family>> extends never ? unknown : never
 
 /** 从已声明的样式配置输入还原值域，解开整体及字段 Source，不从处理函数反推。 */
 type StyleContract<Config> = [NonNullable<Val<Config>>] extends [never]

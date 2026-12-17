@@ -1,4 +1,5 @@
-import { useKitInstance, type KitDefinition, type KitInstanceNode } from './kitContext'
+import { useKitInstance, type KitInstanceNode } from './kitContext'
+import type { KitDefinition } from './controllerRegistry'
 
 /** 由同定义祖先推导，或显式指定当前层级。 */
 export type NestingLevel<Explicit extends number = number> = 'auto' | Explicit

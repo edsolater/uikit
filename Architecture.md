@@ -85,7 +85,7 @@ tooltip 插件继续负责简短辅助信息的悬停／焦点／Escape、延迟
 
 ### 声明与组件创建
 
-公开 Kit 组件先声明 Props、字段协议与 Controller，再以 `KitComponent<{ props: Props; controller: Controller }>` 约束实现。`KitProps<{ $styleConfig: Config; controller: Controller; domTag: Tag }>` 聚合 Piv、结构查看显示选择、样式输入与组件 ref；固定语义根按职责收窄或移除字段。`KitPropDefinition<OwnDefinition>` 只接收自有模式，内部覆盖同名公共模式；公开 `kitPropDefinition` 完整组合 Dode/Piv、ComponentIdentityMarker 与 Kit 自有规则，私有 `kitCommonPropDefinition` 只拥有 ref/$styleConfig。
+公开 Kit 组件先声明 Props、字段协议与 Controller，由 `kit()` 根据这些输入推导完整组件类型。`KitProps<{ $styleConfig: Config; controller: Controller; domTag: Tag }>` 聚合 Piv、结构查看显示选择、样式输入与组件 ref；固定语义根按职责收窄或移除字段。`KitPropDefinition<OwnDefinition>` 只接收自有模式，内部覆盖同名公共模式；公开 `kitPropDefinition` 完整组合 Dode/Piv、ComponentIdentityMarker 与 Kit 自有规则，私有 `kitCommonPropDefinition` 只拥有 ref/$styleConfig。
 
 KitProps、KitComponent、KitController、KitOptions 与 ControllerRegistry 以具名配置表达所整合的信息，各字段职责在使用处直接可见。KitProps 的三个字段及整份配置可省略；样式配置默认为无具体字段，controller 默认为通用输入控制形状，domTag 默认为 div。Database 的 Row/ColumnKey、元素变换工具及插件配置仍沿自身契约表达，见[信息整合类泛型的设计准则](docs/guide/信息整合类泛型的设计准则.md)。
 
@@ -95,15 +95,15 @@ Piv 将字段匹配、原始参与者选择和完成值累加作为一份 `pivPr
 
 每个组件的 `.prop.ts` 聚合 Props、字段协议类型和值、Controller 声明及候选事实，相关定义保持紧邻。`.style.ts` 聚合 StyleConfig 类型、箭头解释函数、Token 与规则；`.tsx` 负责装配、渲染和实际业务能力。`components/tools/kit/kit.ts` 中 KitOptions 与 kit 属于同一组件定义与创建板块。PropsOf、ControllerOf、旧 Inputs、自动输入补全及 directorOptions 已退出，不保留旧签名适配。
 
-`kit(options, render)` 固定身份、定义职责 `componentDescription`、完整字段表及可选样式解释。已声明的 KitComponent 为核心 props 和 Context 提供上下文，核心参数不再标注类型。name 与 Marker 共用组件身份，exposeController 接收已声明业务成员，onCleanup 绑定当前实例 owner；这些能力不依赖祖先 KitContext 或 App 根。
+`kit(options, render)` 固定身份、定义职责 `componentDescription`、完整字段表及可选样式解释。Kit 根据输入契约推导核心 props 和 Context 的类型。name 与 Marker 共用组件身份，exposeController 接收已声明业务成员，onCleanup 绑定当前实例 owner；这些能力不依赖祖先 KitContext 或 App 根。
 
 ### 输入控制与实例生命周期
 
-每个实例默认通过 Kit Context 提供普通 Controller 对象。`ref`、通用函数式 `children` 与 `useController(Component)` 交付同一个对象，`props(key)` 按字段取得控制视图。核心与控制端共用字段来源，按字段协议消费 Source、跟踪当前值、不跟踪当前值或原样透传。创建时提供 `ref` 或通用函数式 `children` 的实例进入 `.controllers`。清空 `ref` 后实例仍在集合中，卸载时退出。完整契约见[组件 Props 与 Controller 状态](docs/guide/组件Props与Controller状态.md)。
+每个实例默认通过 Kit Context 提供普通 Controller 对象。`ref`、通用函数式 `children` 与 `useController(Component)` 交付同一个对象，`props(key)` 按字段取得控制视图。核心与控制端共用字段来源，按字段协议消费 Source、跟踪当前值、不跟踪当前值或原样透传。创建时提供 `ref` 或通用函数式 `children` 的实例进入对应组件的实例集合。Kit 按组件函数身份关联集合，公开工具 `getControllers(Component)` 返回同一份实时访问器。清空 `ref` 后实例仍在集合中，卸载时退出。完整契约见[组件 Props 与 Controller 状态](docs/guide/组件Props与Controller状态.md)。
 
 业务核心提供自身能力后，kit 组合通用 `.props(key)`、登记并交付 Controller；没有业务成员时无需公开空对象。Button 状态解析器直接连接输入来源，Input 有效性能力沿原规则产生最终 invalid 状态。Button、Board、Card 通过 variantGroups 复用候选声明，由 kit 统一连接缺省分组与候选省略。
 
-Board、Card、Loop、Database 保留泛型调用与精确实例 ref；异构 `.controllers` 集合中的实例用 `props(key)` 查询共同安全字段，原生 Tag 相关输入、列表 each、Database 的记录和列配置留给精确 ref。Loop.children 是只由 Props 提供的条目工厂。Field 使用 Kit 的通用函数式子内容。Card 复用 Board 的字段与承载渲染行为，两者各有 Marker 和实例集合。Content 与 Card 组合时也各自保留实例，见[组件嵌套](docs/guide/组件嵌套.md)。
+Board、Loop、Database 和 Tabs 保留泛型调用与精确实例 ref。异构集合通过 `props(key)` 查询共同安全字段，原生 Tag 相关输入、列表 each、Database 的记录和列配置留给精确 ref。Loop.children 是只由 Props 提供的条目工厂。Field 使用 Kit 的通用函数式子内容。Card 复用 Board 的字段与承载渲染行为，两者各有 Marker 和实例集合。Content 与 Card 组合时也各自保留实例，见[组件嵌套](docs/guide/组件嵌套.md)。
 
 ### 根声明、样式与组件身份
 

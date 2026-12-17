@@ -1,6 +1,8 @@
 /** Table 只接收二维坐标、渲染函数及显示和交互配置。 */
-import { kitPropDefinition, type KitStyleConfigProps, type KitProps, type KitController } from '../../tools/kit'
-import type { Source, Val } from '@/foundation'
+import { kitPropDefinition, type KitProps, type KitController } from '../../tools/kit'
+import type { StyleConfigInputProps } from '../../tools/parseStyleConfigProps'
+import type { PropDefinition } from '../../tools/propDefinition'
+import type { Source } from '@/foundation'
 import type { JSXable } from '../../tools/toJSX'
 import type { TableStyleConfig } from './Table.style'
 
@@ -31,9 +33,7 @@ export type TableProps = KitProps<{
 }
 
 /** 组合组件可转交的表格配置，行列内容和坐标由组合组件提供。 */
-type TableStyles<Key extends TableColumnKey> = KitStyleConfigProps<TableStyleConfig<Key>>
-export type TableSettings<Key extends TableColumnKey = TableColumnKey> =
-  TableStyles<Key> & NonNullable<Val<TableStyles<Key>['$styleConfig']>> & Pick<TableProps, 'virtual'>
+export type TableSettings = StyleConfigInputProps<Pick<TableProps, '$styleConfig' | 'virtual'>>
 
 export const propDefinition = {
   ...kitPropDefinition,
@@ -51,7 +51,7 @@ export const propDefinition = {
   cellSelection: 'source',
   onCellSelect: 'only-through-prop',
   virtual: 'tracked-value',
-} as const
+} satisfies Record<string, PropDefinition>
 
 export interface TableController extends KitController<{
   props: TableProps

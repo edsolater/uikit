@@ -8,6 +8,7 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { createState, flush, render, val } from '@/foundation'
 import {
+  getControllers,
   Article,
   Board,
   Card,
@@ -76,10 +77,10 @@ test('Card 承载独立 Article，引用与输入各归自身节点', () => {
   expect(visual.getAttribute('data-size')).toBe('small')
   expect(val(card.props!('size'))).toBe('small')
   expect(receiver).toHaveBeenCalledOnce()
-  expect(Article.controllers.length).toBe(1)
-  expect(Card.controllers.length).toBe(1)
-  expect(val(Article.controllers[0].props('size' as never))).toBeUndefined()
-  expect(val(Article.controllers[0].props('as' as never))).toBeUndefined()
+  expect(getControllers(Article).length).toBe(1)
+  expect(getControllers(Card).length).toBe(1)
+  expect(val(getControllers(Article)[0].props('size' as never))).toBeUndefined()
+  expect(val(getControllers(Article)[0].props('as' as never))).toBeUndefined()
   const click = vi.fn()
   expect(element.textContent).toBe('')
   article.props!('children').set('更新后的正文')
@@ -92,7 +93,7 @@ test('Card 承载独立 Article，引用与输入各归自身节点', () => {
   expect(host.firstElementChild).toBe(visual)
   expect(element.parentElement).toBe(visual)
   expect(element.textContent).toBe('更新后的正文')
-  expect(Card.controllers.length).toBe(1)
+  expect(getControllers(Card).length).toBe(1)
   expect(visual.isConnected).toBe(true)
   expect(element.classList.contains('updated-article')).toBe(true)
   expect(element.classList.contains('Article')).toBe(true)
@@ -104,8 +105,8 @@ test('Card 承载独立 Article，引用与输入各归自身节点', () => {
   expect(click).toHaveBeenCalledOnce()
   dispose()
   dispose = undefined
-  expect(Article.controllers.length).toBe(0)
-  expect(Card.controllers.length).toBe(0)
+  expect(getControllers(Article).length).toBe(0)
+  expect(getControllers(Card).length).toBe(0)
 })
 
 test('构建工厂只通过 Props 提供，普通状态更新不重放，已有 fallback 可在后续空分支读取', async () => {
@@ -167,11 +168,11 @@ test('kit 接入的 Board 与 Card 保留缺省候选来源和独立集合', () 
   const [first, second] = [...host.children]
   expect(first.getAttribute('data-variant')).toBe('soft')
   expect(second.getAttribute('data-variant')).toBe('solid')
-  expect(Board.controllers.length).toBe(1)
-  expect(Card.controllers.length).toBe(1)
+  expect(getControllers(Board).length).toBe(1)
+  expect(getControllers(Card).length).toBe(1)
   board.props!('soft').set(false)
   board.props!('solid').set(true)
-  Board.controllers.forEach(controller => controller.props('size').set('large'))
+  getControllers(Board).forEach(controller => controller.props('size').set('large'))
   card.props!('children').set('独立卡片')
   flush()
   expect(first.getAttribute('data-variant')).toBe('solid')
@@ -180,6 +181,6 @@ test('kit 接入的 Board 与 Card 保留缺省候选来源和独立集合', () 
   expect(second.textContent).toBe('独立卡片')
   dispose()
   dispose = undefined
-  expect(Board.controllers.length).toBe(0)
-  expect(Card.controllers.length).toBe(0)
+  expect(getControllers(Board).length).toBe(0)
+  expect(getControllers(Card).length).toBe(0)
 })

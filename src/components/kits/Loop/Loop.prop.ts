@@ -10,22 +10,21 @@ import {
   type KitProps,
   type KitPropDefinition,
   type KitController,
-  type KitInputProps,
+  type KitControllerProps,
+  type KitGenericProps,
 } from '../../tools/kit'
 import type { Accessor, JSX, Source } from '@/foundation'
-import type { ControllerRegistry } from '../../tools/kit'
-import type { ControllerProps } from '../../tools/propDefinition'
 
 /** 组件统一身份，供创建声明和样式关联引用。 */
 export const componentName = 'Loop'
 
 /** 列表来源与条目内容；内容工厂只由上游提供。 */
-export type LoopProps<Item> = Omit<
-  KitProps<{ controller: LoopController<Item> }>,
-  'children'
-> & {
-  each: Source<Item[]>
+type LoopCommonProps = Omit<KitProps, 'children' | 'ref'> & {
   fallback?: JSX.Element
+}
+
+export type LoopProps<Item> = LoopCommonProps & KitControllerProps<LoopController<Item>> & {
+  each: Source<Item[]>
   children: (item: Item, index: Accessor<number>) => JSX.Element
 }
 
@@ -51,12 +50,8 @@ export interface LoopController<Item> extends KitController<{
   propDefinition: LoopPropDefinition
 }> {}
 
-/** 列表入口保留条目关联；异构集合不泛化条目来源、内容工厂或实例引用。 */
-export interface LoopComponent {
-  <Item>(props: KitInputProps<LoopProps<Item>>): JSX.Element
-  controllers: ControllerRegistry<{
-    controller: {
-      props: ControllerProps<Omit<LoopProps<unknown>, 'each' | 'children' | 'ref'>>
-    }
-  }>
+/** 列表输入由每次调用提供的条目类型决定。 */
+export interface LoopInput extends KitGenericProps {
+  props: LoopProps<this['item']>
+  commonProps: LoopCommonProps
 }

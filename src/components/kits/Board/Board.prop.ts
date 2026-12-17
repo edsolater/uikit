@@ -10,13 +10,13 @@ import {
   type KitProps,
   type KitPropDefinition,
   type KitController,
-  type KitInputProps,
+  type KitGenericProps,
+  type KitHostIndependentProps,
+  type KitRegistryOf,
 } from '../../tools/kit'
-import type { JSX } from '@/foundation'
 import type { PivSupportedElementTag } from '../../Piv/domMap'
-import type { ControllerProps } from '../../tools/propDefinition'
-import type { ControllerRegistry } from '../../tools/kit'
 import type { VariantProps } from '../utils/parseVariantProps'
+import type { Board } from './Board'
 
 /** 组件统一身份，供创建声明和样式关联引用。 */
 export const componentName = 'Board'
@@ -42,11 +42,7 @@ export type BoardSizeProps = VariantProps<
 export type BoardProps<Tag extends PivSupportedElementTag = 'div'> = KitProps<{
   controller: BoardController<Tag>
   domTag: Tag
-}> &
-  BoardVariantProps &
-  BoardSizeProps & {
-    // 自有输入
-  }
+}> & BoardVariantProps & BoardSizeProps
 
 /** 组件自有输入的读取方式。 */
 const boardOwnPropDefinition = {
@@ -78,20 +74,13 @@ export interface BoardController<
   propDefinition: BoardPropDefinition
 }> {}
 
-/** 异构节点集合只公开各 Tag 共同安全的输入。 */
-export type BoardControllerRegistry = ControllerRegistry<{
-  controller: {
-    props: ControllerProps<Omit<
-      BoardProps<PivSupportedElementTag>,
-      'as' | 'htmlProps' | 'on' | 'domRef' | 'shadowProps' | 'use' | 'ref'
-    >>
-  }
-}>
-
-/** 调用端保留 Tag 与 ref 的关联，集合不假定具体 Tag。 */
-export interface BoardComponent {
-  <Tag extends PivSupportedElementTag = 'div'>(
-    props: KitInputProps<BoardProps<Tag>>,
-  ): JSX.Element
-  controllers: BoardControllerRegistry
+/** 以每次调用的原生根选择输入和引用类型。 */
+export interface BoardInput extends KitGenericProps {
+  item: PivSupportedElementTag
+  defaultItem: 'div'
+  props: BoardProps<this['item']>
+  commonProps: KitHostIndependentProps & BoardVariantProps & BoardSizeProps
 }
+
+/** 异构节点集合只公开各 Tag 共同安全的输入。 */
+export type BoardControllerRegistry = KitRegistryOf<typeof Board>

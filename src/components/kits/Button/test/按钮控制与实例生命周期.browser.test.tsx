@@ -9,7 +9,7 @@ import type { ButtonController, ButtonProps } from '../Button.prop'
 import { AppearanceAndStateExample } from '../examples/appearance-and-state'
 import * as buttonStyle from '../Button.style'
 import { cssRoot } from '@/style-system'
-import { componentBoundaries } from '../../../tools/kit'
+import { componentBoundaries, getControllers } from '../../../tools/kit'
 
 const { buttonStyleConfig, ...buttonStyleTokens } = buttonStyle
 
@@ -223,7 +223,7 @@ test('顶层状态操作尊重外部声明，props逃生入口仍可干预并继
 })
 
 test('组件引用控制状态，DOM 引用聚焦按钮，整体命令只包含主动接入的实例', () => {
-  expect(Button.controllers.style).toEqual(buttonStyleTokens)
+  expect(getControllers(Button).style).toEqual(buttonStyleTokens)
   const host = document.body.appendChild(document.createElement('div'))
   const [button, receiveButton] = createRef<ButtonController>()
   const [buttonElement, receiveButtonElement] =
@@ -252,20 +252,20 @@ test('组件引用控制状态，DOM 引用聚焦按钮，整体命令只包含�
   expect(second.getAttribute('aria-busy')).not.toBe('true')
   expect(val(button.props!('loading'))).toBe(true)
 
-  const results = Button.controllers.map(controller => controller.props('disabled').set(true))
+  const results = getControllers(Button).map(controller => controller.props('disabled').set(true))
   flush()
   expect(Array.from(results)).toHaveLength(1)
   expect(first.disabled).toBe(true)
   expect(second.disabled).toBe(false)
-  expect(Button.controllers.map(controller => val(controller.props('loading')))).toEqual([
+  expect(getControllers(Button).map(controller => val(controller.props('loading')))).toEqual([
     true,
   ])
   expect(
-    Button.controllers.map(controller => val(controller.props('disabled'))).join(','),
+    getControllers(Button).map(controller => val(controller.props('disabled'))).join(','),
   ).toBe('true')
   externallyDisabled.set(true)
   flush()
-  Button.controllers.forEach(controller => controller.props('disabled').set(false))
+  getControllers(Button).forEach(controller => controller.props('disabled').set(false))
   flush()
   expect(first.disabled).toBe(false)
   expect(second.disabled).toBe(true)
@@ -288,7 +288,7 @@ test('显隐保留 DOM 引用与实例，组件销毁才释放，新实例不继
     ),
     host,
   )
-  Button.controllers.forEach(controller => controller.props('loading').set(true))
+  getControllers(Button).forEach(controller => controller.props('loading').set(true))
   flush()
   expect(buttonElement.getAttribute?.('aria-busy')).toBe('true')
   const firstElement = host.querySelector('button')!
@@ -300,9 +300,9 @@ test('显隐保留 DOM 引用与实例，组件销毁才释放，新实例不继
   expect(host.querySelector('button')).toBeNull()
   button.props!('disabled').set(true)
   button.props!('class').set('隐藏期间的类名')
-  Button.controllers.forEach(controller => controller.props('loading').set(false))
+  getControllers(Button).forEach(controller => controller.props('loading').set(false))
   flush()
-  expect(Button.controllers.map(controller => val(controller.props('loading')))).toEqual([
+  expect(getControllers(Button).map(controller => val(controller.props('loading')))).toEqual([
     false,
   ])
 
@@ -319,9 +319,9 @@ test('显隐保留 DOM 引用与实例，组件销毁才释放，新实例不继
   flush()
   expect(button.props).toBeUndefined()
   expect(buttonElement.focus).toBeUndefined()
-  expect(Button.controllers.length).toBe(0)
+  expect(getControllers(Button).length).toBe(0)
 
-  Button.controllers.forEach(controller => controller.props('loading').set(true))
+  getControllers(Button).forEach(controller => controller.props('loading').set(true))
   mounted.set(true)
   flush()
   expect(host.querySelector('button')!.getAttribute('aria-busy')).not.toBe(
@@ -381,7 +381,7 @@ test('组件ref才启用控制层，单独domRef与undefined组件ref仍是普�
   )
   expect(receive).toHaveBeenCalledOnce()
   expect(host.querySelectorAll('button')).toHaveLength(2)
-  expect(Array.from(Button.controllers)).toHaveLength(0)
+  expect(Array.from(getControllers(Button))).toHaveLength(0)
 })
 
 test('缺省分类与状态可在运行时指令修改，确定描述词和回调复用原消费链', () => {
@@ -451,7 +451,7 @@ test('上游状态仍跟随原Source，ref只能由Prop换接并释放接收器'
   dispose()
   dispose = undefined
   expect(cleanupNext).toHaveBeenCalledOnce()
-  expect(Array.from(Button.controllers)).toHaveLength(0)
+  expect(Array.from(getControllers(Button))).toHaveLength(0)
 })
 
 test('初值为空的内容和DOM响应字段通过同一Props链更新', () => {

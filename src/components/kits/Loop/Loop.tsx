@@ -12,15 +12,13 @@ import { mapArray, createEffect, createState } from '@/foundation'
 import {
   componentName,
   loopPropDefinition,
-  type LoopProps,
-  type LoopController,
-  type LoopComponent,
+  type LoopInput,
 } from './Loop.prop'
 
 /**
  * 创建列表实例，内容工厂在条目作用域消费原始条目。
  */
-const loopComponent = kit<LoopProps<unknown>, LoopController<unknown>, typeof loopPropDefinition>(
+export const Loop = kit<LoopInput, typeof loopPropDefinition>(
   {
     name: componentName,
     componentDescription: '排列重复内容',
@@ -60,9 +58,3 @@ const loopComponent = kit<LoopProps<unknown>, LoopController<unknown>, typeof lo
     )
   },
 )
-
-/**
- * 公开列表入口，保留每次调用的条目、内容工厂与 ref 类型。
- * 集合只暴露共同字段；FNKit 可变数组快照的泛型结构不能直接表达这项收窄。
- */
-export const Loop: LoopComponent = loopComponent as unknown as LoopComponent

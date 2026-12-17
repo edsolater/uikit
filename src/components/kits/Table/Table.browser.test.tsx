@@ -381,7 +381,7 @@ test('默认列来自当前首行，示例实际呈现普通、合成与大数�
 
 test.each([false, true])('初始无配置的表格在启用ref=%s时，表头和正文跟随业务列宽的增删与替换', withRef => {
   const row = { name: '合同', amount: 100 }
-  const declarations = createState<{ $columnWidths?: Partial<Record<keyof typeof row, string>> }>({})
+  const declarations = createState<TableSettings>({})
   dispose = render(
     () => <Database data={[row]} tableSettings={val(declarations)} ref={withRef ? () => {} : undefined} />,
     host,
@@ -393,7 +393,7 @@ test.each([false, true])('初始无配置的表格在启用ref=%s时，表头和
   declarations.set({ $columnWidths: { name: '80px', amount: '140px' } })
   flush()
   expect(widths()).toEqual(['80px', '140px', '80px', '140px'])
-  declarations.set({ $columnWidths: { amount: '96px' } })
+  declarations.set({ $columnWidths: { amount: '96px', other: '120px' } })
   flush()
   expect(widths()).toEqual(['', '96px', '', '96px'])
   declarations.set({})
@@ -407,7 +407,7 @@ test('统一配置按列绑定动态宽度，清空恢复根默认且保持原�
   const $ratioWidth = createState('90px')
   const $nameMinWidth = createState<number | undefined>(80)
   const $compact = createState(true)
-  const $styleConfig = createState<Val<TableSettings<keyof Row>['$styleConfig']>>({
+  const $styleConfig = createState<Val<TableSettings['$styleConfig']>>({
     $compact,
     $columnWidths: { name: $nameWidth, ratio: $ratioWidth },
     $columnMinWidths: { name: $nameMinWidth, ratio: 40 },

@@ -2,7 +2,7 @@
 import { expect, test, vi } from 'vitest'
 import { page } from 'vitest/browser'
 import { createState, flush, render, val } from '@/foundation'
-import { componentBoundaries } from '@/components/tools/kit'
+import { componentBoundaries, getControllers } from '@/components/tools/kit'
 import { Grid, Heading, Panel, Section, Text, type PanelController, type SectionController } from '@/components'
 
 test('Section 与 Panel 在同一布局里保留语义、单节点和各自的 Controller', async () => {
@@ -37,8 +37,8 @@ test('Section 与 Panel 在同一布局里保留语义、单节点和各自的 C
       .map(boundary => boundary.componentName)
     expect(identitiesFor(section)).toEqual(['Section', 'Content'])
     expect(identitiesFor(panel)).toEqual(['Panel', 'Content'])
-    expect(receiveSection).toHaveBeenCalledExactlyOnceWith(Section.controllers[0])
-    expect(receivePanel).toHaveBeenCalledExactlyOnceWith(Panel.controllers[0])
+    expect(receiveSection).toHaveBeenCalledExactlyOnceWith(getControllers(Section)[0])
+    expect(receivePanel).toHaveBeenCalledExactlyOnceWith(getControllers(Panel)[0])
     expect(val(receiveSection.mock.calls[0]![0].props('label'))).toBe('回测结果')
     panelLabel.set('口径与限制')
     flush()

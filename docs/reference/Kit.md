@@ -12,15 +12,21 @@ UIKit 组件、项目本地组件和业务组合均通过此入口定义。`Comp
 
 ## 定义组件
 
-在模块中调用 `kit(options, render)`，得到可在 JSX 中使用、带 `.controllers` 的组件。先声明公开类型，再用它约束定义，`render` 的两个参数由这份契约提供类型。
+普通组件和泛型组件都直接导出一次 `kit(options, render)` 的返回值。优先从实际的 `options` 和渲染函数推导类型。推导不足时，在同一次 `kit` 调用上显式传入所需的 Props、Controller、字段协议或样式 Token 类型。
+
+组件作者只定义输入和自身提供的能力。Kit 负责生成完整调用签名、关联实例集合和样式 Token。禁止手写 `XxxComponent`、用嵌套工厂或类型断言拼装返回值，也不要在组件中声明登记机制或另列集合要排除的字段。需要引用完整组件类型时使用 `typeof 组件名`。
+
+例如，Database 用 `kit<DatabaseInput, typeof propDefinition>(options, render)` 定义。字段协议只说明如何读取数据，具体的记录类型要到调用时才知道。[DatabaseInput](../../src/components/kits/Database/Database.prop.ts) 把当次的条目和键传给 `DatabaseProps`。列渲染函数和实例 `ref` 保留这一关联，`getControllers(Database)` 可以统一修改标题，记录数据则由具体实例控制。
 
 | 公开入口 | 填写什么 | 得到什么 |
 | --- | --- | --- |
 | `KitProps<Config>` | 可选的 `$styleConfig`、`controller`、`domTag`。可以省略整个 Config（`KitPropsConfig`） | 公共 Piv 输入、结构查看选项、样式配置和组件 `ref`。缺省为无具体样式字段、通用控制形状和 `div` |
 | `KitPropDefinition<Own>` | 自有字段与读取模式，允许覆盖公共同名字段 | 完整字段表的类型。运行时以 `{ ...kitPropDefinition, ...ownDefinition }` 合成，包含可选字段 |
 | `KitController<Config>` | `props`、`propDefinition`，以及可选的 `controllerMembers`（`KitControllerConfig`） | 实例 `props(key)` 和组件主动交付的业务成员 |
-| `KitComponent<Config>` | `props`、`controller`，以及可选的 `$styleTokens`（`KitComponentConfig`） | 公开调用签名和已登记的实例集合，根样式配置字段也可直接作为同名属性传入 |
-| `KitInputProps<Props, Controller>` | 现有 Props，以及需要时显式指定的 Controller | 自定义泛型调用签名使用的公共输入模型。省略 Controller 时从 Props 的 `ref` 类型取得 |
+| `KitComponent<Config>` | `props`、`controller`，以及可选的 `$styleTokens`（`KitComponentConfig`） | 组件调用签名和集合查询所需的类型信息，根样式配置字段也可直接作为同名属性传入 |
+| `KitInputProps<Props, Controller>` | 现有 Props，以及需要时显式指定的 Controller | Kit 生成调用签名时使用的公共输入模型。省略 Controller 时从 Props 的 `ref` 类型取得 |
+| `KitGenericProps` | 用 `this['item']` 表达输入随调用变化的部分。实例控制范围随类型变化时，`commonProps` 引用共用的输入 | 例如 Loop 的 `each` 决定条目类型，内容函数和实例 `ref` 都使用同一个条目类型 |
+| `KitKeyedProps` | 在条目之外，用 `this['key']` 表达键和字段值的关系 | 每次调用分别推导条目和键。默认键为条目的字符串或数字字段名 |
 
 `KitOptions<Config>` 的具名类型输入为 `props`、`propDefinition` 和可选的 `$styleTokens`，见 `KitOptionsConfig`。实际传入 `kit` 的定义对象填写以下字段。
 
@@ -31,7 +37,7 @@ UIKit 组件、项目本地组件和业务组合均通过此入口定义。`Comp
 | `componentDescription` | 可选 | 定义端职责说明。实例业务名称用 `label`，由 Piv 转成原生无障碍名称 |
 | `variantGroups` | 可选 | 互斥分组的 `groupName` 和 `candidates`，供受控输入建立缺省分组来源 |
 | `$styleConfig` | 可选，须有对应的 Props 配置契约 | 解释当前根实际消费的样式字段，可以只提供根使用的子集 |
-| `$styleTokens` | 可选 | 将声明的 Token 集合原样交给 `Component.controllers.style` |
+| `$styleTokens` | 可选 | 将声明的 Token 集合原样交给 `getControllers(Component).style` |
 
 实例创建时执行一次 `render(props, context)`。动态值在实际消费位置读取。`props` 已按定义归一，组件 `ref` 由 Kit 交付。上下文类型为 `KitComponentContext<Members>`。
 
@@ -54,7 +60,6 @@ import {
   createRef,
   kit,
   kitPropDefinition,
-  type KitComponent,
   type KitController,
   type KitPropDefinition,
   type KitProps,
@@ -75,10 +80,7 @@ type SaveStatusController = KitController<{
   propDefinition: typeof saveStatusPropDefinition
 }>
 
-const SaveStatus: KitComponent<{
-  props: SaveStatusProps
-  controller: SaveStatusController
-}> = kit(
+const SaveStatus = kit<SaveStatusProps, SaveStatusController, typeof saveStatusPropDefinition>(
   {
     name: 'SaveStatus',
     componentDescription: '显示保存状态',
@@ -141,11 +143,11 @@ function SaveStatusExample() {
 | `useHeadingLevel()` | 当前内容块的标题层级 | 富标题组件复用 Heading 的自动层级，读取最近 Content，独立使用为一级，最高六级。普通标题直接使用 Heading 或 Title |
 | `useNestingLevel(Component, level)` | 当前实例解析后的数字层级 | 在渲染函数中登记。省略或传 `auto` 时继承同定义祖先的层级并加一，见[组件的嵌套层级](../../src/components/tools/kit/kitContext.spec.md#组件的嵌套层级) |
 | `domRef` | 实际 HTMLElement 或对应标签类型的节点 | 由 Piv/Dode 在节点首次创建时接入，按节点声明和作用域清理 |
-| `Component.controllers` | 当前登记的存活实例，可遍历并访问共同成员 | 创建时通过 ref 或通用函数式子内容登记。清空组件 ref 后仍在集合，卸载时退出 |
+| `getControllers(Component)` | 当前登记的存活实例，可遍历并访问共同成员 | 创建时通过 ref 或通用函数式子内容登记。清空组件 ref 后仍在集合，卸载时退出 |
 
 每个 Kit 实例默认拥有 Controller。`props(key)` 按字段取得控制视图。用于 `ref` 和通用函数子内容的批量登记在创建时确定，晚到的 `ref` 不改变登记范围。`ControllerRegistry<Config>` 描述集合形状，Config（`ControllerRegistryConfig`）的 `controller` 决定实例成员，`$styleTokens` 决定是否有 `.style`。
 
-用 `SaveStatus.controllers.length` 查看已登记的实例数，用 `SaveStatus.controllers.forEach(instance => instance.props('status').set('已保存'))` 批量更新它们。这些实例都已声明必填的 `status`。泛型组件的集合只提供安全的公共成员，精确输入通过实例 `ref` 获取。详见[泛型调用与实例集合](../guide/组件Props与Controller状态.md#泛型调用与实例集合)。
+从 `@edsolater/uikit` 导入 `getControllers`。传入同一个组件函数会取得同一份实时集合，组件同名也不会共享集合。用 `getControllers(SaveStatus).length` 查看已登记的实例数，用 `getControllers(SaveStatus).forEach(instance => instance.props('status').set('已保存'))` 批量更新它们。这些实例都已声明必填的 `status`。泛型组件的集合只提供安全的公共成员，精确输入通过实例 `ref` 获取。详见[泛型调用与实例集合](../guide/组件Props与Controller状态.md#泛型调用与实例集合)。
 
 ## 样式配置
 
@@ -154,7 +156,7 @@ function SaveStatusExample() {
 | 调用方 | `<Flex $col $gap="1rem">` | 直接表达通常的实例配置 |
 | 调用方 | `$styleConfig`（`KitStyleConfigProps<Config>`） | 支持整个配置及字段 Source，字段与直接属性同名。显式对象同名字段优先，即使该值为 `undefined` |
 | 组件定义 | `options.$styleConfig` | 根样式解释声明，按最终值调用 `Token.set`，交给真实根应用实例覆盖。清空撤销覆盖，共享默认值保持 |
-| 组件定义 | `options.$styleTokens` | 提供组件的 Token 命名空间，可从 `.controllers.style` 查询 |
+| 组件定义 | `options.$styleTokens` | 提供组件的 Token 命名空间，可从 `getControllers(Component).style` 查询 |
 
 写组件样式时，值域由组件声明，用公共 `StyleConfig<Config>` 校验解释表。普通字段提供函数，静态布尔快捷可以提供目标映射。内部区域有自己的解释位置。见 [样式配置约定](../guide/组件Props与Controller状态.md#样式配置与原生样式)与 [结构查看](../guide/组件结构查看.md)。
 

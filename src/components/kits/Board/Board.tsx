@@ -15,8 +15,7 @@ import {
   boardPropDefinition,
   boardVariantGroups,
   type BoardProps,
-  type BoardController,
-  type BoardComponent,
+  type BoardInput,
 } from './Board.prop'
 import './Board.style'
 
@@ -28,11 +27,7 @@ const parseBoardVariantProps = createVariantPropsParser(boardVariantGroups)
 /**
  * 固定定义供不同原生根使用，实例状态由 kit 各自创建。
  */
-const boardComponent = kit<
-  BoardProps<PivSupportedElementTag>,
-  BoardController<PivSupportedElementTag>,
-  typeof boardPropDefinition
->(
+export const Board = kit<BoardInput, typeof boardPropDefinition>(
   {
     name: componentName,
     componentDescription: '承载上层信息主体',
@@ -41,11 +36,6 @@ const boardComponent = kit<
   },
   (props, { name }) => renderBoard(props, name),
 )
-
-/**
- * 呈现承载节点；公开契约保持每次调用的 Tag 与 ref 对应。
- */
-export const Board: BoardComponent = boardComponent as BoardComponent
 
 /**
  * 按调用方选择的样式类呈现承载节点，保留原生字段及动态材质、尺寸。

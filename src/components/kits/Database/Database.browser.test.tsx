@@ -27,6 +27,14 @@ afterEach(() => {
   style.remove()
 })
 
+test('记录缺少显示字段时保留空单元格和后续列', () => {
+  dispose = render(
+    () => <Database<{ amount: number }> data={[{ amount: 12 }]} keys={['missing', 'amount']} />,
+    host,
+  )
+  expect([...host.querySelectorAll('[role="cell"]')].map(cell => cell.textContent)).toEqual(['', '12'])
+})
+
 test('宽度关键字和列级覆盖持续读取 Source，表头与数据共用轨道', async () => {
   type Row = { description: string; rate: string }
   const defaultColumnWidth = createState<TableColumnWidthPreset | undefined>()

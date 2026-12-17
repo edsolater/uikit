@@ -8,6 +8,7 @@
 import { expect, expectTypeOf, test } from 'vitest'
 import { createState, val, type State, type Val } from '@/foundation'
 import {
+  getControllers,
   kit,
   kitPropDefinition,
   type KitPropDefinition,
@@ -236,12 +237,17 @@ function verifyStyleConfigInputProps() {
   expectTypeOf<Extract<Parameters<ButtonController['props']>[0], 'styleConfig'>>().toEqualTypeOf<never>()
   Database<{ name: string }>({
     data: [{ name: '甲' }],
-    tableSettings: { $columnMinWidths: { name: 120 } },
+    tableSettings: { $columnMinWidths: { name: 120, other: 80 } },
   })
   Database<{ name: string }>({
     data: [{ name: '甲' }],
-    // @ts-expect-error 表格配置保留字段键约束。
-    tableSettings: { $columnMinWidths: { missing: 120 } },
+    // @ts-expect-error 即使本表没有该列，最小宽度也必须是像素数值。
+    tableSettings: { $columnMinWidths: { other: '120px' } },
+  })
+  Database<{ name: string }>({
+    data: [{ name: '甲' }],
+    // @ts-expect-error 外层配置名由 Table 定义。
+    tableSettings: { $columnWidth: { name: '120px' } },
   })
   Database<{ name: string }>({
     data: [{ name: '甲' }],
@@ -332,11 +338,13 @@ test('Button只补业务模式，候选声明和值域共享同一份事实', ()
   expect(buttonPropDefinition.as).toBe(kitPropDefinition.as)
   expect(buttonPropDefinition.onClick).toBe('tracked-value')
   expect(buttonPropDefinition.appearance).toBe('source')
-  expect(Button.controllers.style).toEqual(buttonTokens)
-  expect(Object.hasOwn(Button.controllers.style, 'buttonStyleConfig')).toBe(
+  expect(Object.hasOwn(Button, 'controllers')).toBe(false)
+  expect(getControllers(Button)).toBe(getControllers(Button))
+  expect(getControllers(Button).style).toEqual(buttonTokens)
+  expect(Object.hasOwn(getControllers(Button).style, 'buttonStyleConfig')).toBe(
     false,
   )
-  expect(Button.controllers.style.buttonGap).toBe(buttonStyle.buttonGap)
+  expect(getControllers(Button).style.buttonGap).toBe(buttonStyle.buttonGap)
 })
 
 /**
