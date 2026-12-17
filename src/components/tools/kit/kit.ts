@@ -19,7 +19,6 @@ import {
   untrack,
   type JSX,
   type Source,
-  type Val,
 } from '@/foundation'
 import type { RefReceiver } from '@/capabilities/createRef'
 import { provideKitInstanceContext } from './kitContext'
@@ -27,7 +26,8 @@ import type { PivProps } from '../../Piv/Piv'
 import type { PivTag } from '../../Piv/domMap'
 import type { Token } from '@/style-system'
 import type { VariantPropsGroup } from '../../kits/utils/parseVariantProps'
-import { bindStyleConfig, type StyleConfig } from '../styleConfig'
+import { bindStyleConfig } from '../styleConfig'
+import type { StyleConfigDefinition } from '../styleConfigShortcuts'
 import { ElementDeclarationsContext } from '../../Piv/elementDeclarations'
 import {
   ComponentIdentityMarker,
@@ -183,11 +183,13 @@ export type KitOptions<Config extends KitOptionsConfig> = {
     >,
     'groupName' | 'candidates'
   >[]
+  /** 根节点绑定的样式解释表。字段值域由样式文件中的 StyleConfig 校验。 */
+  $styleConfig?: StyleConfigDefinition
   /** 原样登记到 getControllers(Component).style 的定义级 Token 集合。 */
   $styleTokens?: '$styleTokens' extends keyof Config
     ? Config['$styleTokens']
     : undefined
-} & StyleRequirement<Config['props']>
+}
 
 type KitDefinitionOptions<Props extends object, StyleTokens> = KitOptions<{
   props: Omit<Props, 'ref'>
@@ -244,11 +246,8 @@ export function kit<
   $styleTokens: StyleTokens
 }>
 /** 业务泛型从 render 传播至调用，只有明确关闭 Controller 时才交给业务工厂。 */
-export function kit<
-  Props extends { $styleConfig?: unknown },
->(
-  options: Omit<KitDefinitionOptions<Record<string, unknown>, undefined>,
-    'controllerChildren' | '$styleConfig'> & NoInfer<StyleRequirement<Props>> & {
+export function kit<Props extends object>(
+  options: Omit<KitDefinitionOptions<Record<string, unknown>, undefined>, 'controllerChildren'> & {
     controllerChildren?: boolean
   },
   render: (
@@ -391,25 +390,3 @@ export function kit<
   }
   return registry.bindTo(Component)
 }
-
-// =============================================================================
-// 定义的静态校验细节
-// =============================================================================
-
-/** 从已声明的样式配置输入还原值域，解开整体及字段 Source，不从处理函数反推。 */
-type StyleContract<Config> = [NonNullable<Val<Config>>] extends [never]
-  ? {}
-  : {
-      [Key in keyof NonNullable<Val<Config>>]: Val<
-        NonNullable<Val<Config>>[Key]
-      >
-    }
-
-/** 根元素只解释本作用域使用的配置子集；配置形状仍来自公开输入，处理函数不反向定义它。 */
-type StyleRequirement<Props> = '$styleConfig' extends keyof Props
-  ? {
-      $styleConfig?: NoInfer<
-        Partial<StyleConfig<StyleContract<Props['$styleConfig']>>> & object
-      >
-    }
-  : { $styleConfig?: never }
