@@ -21,6 +21,7 @@ import {
 import { getOwner, runWithOwner, untrack } from '@/foundation'
 import type { RefReceiver } from '@/capabilities/createRef'
 import { provideKitInstanceContext } from './kitContext'
+import type { UnspecifiedKitController } from './controller'
 import type { PivProps } from '../../Piv/Piv'
 import type { PivTag } from '../../Piv/domMap'
 import type { Token } from '@/style-system'
@@ -106,12 +107,6 @@ export type KitProps<Config extends KitPropsConfig = {}> = PivProps<
         : NonNullable<Config['controller']>
       : KitPropsDefaults['controller']
   >
-
-/** 输入与宿主标签无关，可由不同宿主的实例共同控制。 */
-export type KitHostIndependentProps = Omit<
-  KitProps,
-  'as' | 'htmlProps' | 'on' | 'domRef' | 'shadowProps' | 'use' | 'ref'
->
 
 /** Kit 自己拥有的读取规则；不包含 Piv 或结构查看显示字段。 */
 const kitCommonPropDefinition = {
@@ -259,18 +254,16 @@ export type KitComponent<Config extends KitComponentConfig> = {
 
 type KitInputKey = string | number
 
-/** 条目类型由每次调用提供。组件可以声明约束、默认条目类型及共用字段。 */
+/** 条目类型由每次调用提供。组件可以声明约束和默认条目类型。 */
 export interface KitGenericProps {
   item: unknown
   props: { children?: unknown }
-  commonProps?: object
   defaultItem?: unknown
 }
 
 /** 输入也可随业务键变化。 */
 export interface KitKeyedProps extends KitGenericProps {
   key: KitInputKey
-  commonProps: object
 }
 
 type KitGenericPropsAt<Family extends KitGenericProps, Item, Key extends KitInputKey = KitInputKey> =
@@ -279,11 +272,6 @@ type KitGenericPropsAt<Family extends KitGenericProps, Item, Key extends KitInpu
 type KitGenericBaseProps<Family extends KitGenericProps> = KitGenericPropsAt<
   Family,
   Family extends KitKeyedProps ? Record<KitInputKey, unknown> : Family['item']
->
-
-type KitGenericCommonProps<Family extends KitGenericProps> = Pick<
-  KitGenericBaseProps<Family>,
-  Exclude<keyof Family['commonProps'], 'ref'> & keyof KitGenericBaseProps<Family>
 >
 
 type KitDefaultItem<Family extends KitGenericProps> =
@@ -321,9 +309,7 @@ export type KitGenericComponent<Family extends KitGenericProps, StyleTokens, Def
         ): JSX.Element
       }
 ) & KitRegistryBinding<ControllerRegistry<{
-  controller: Family extends { commonProps: object }
-    ? { props: ControllerProps<KitGenericCommonProps<Family>> }
-    : KitRefController<KitGenericBaseProps<Family>>
+  controller: UnspecifiedKitController
   $styleTokens: StyleTokens
 }>>
 
@@ -460,7 +446,7 @@ export function kit<
       props: KitGenericBaseProps<Family>
       controller: KitRefController<KitGenericBaseProps<Family>>
       propDefinition: Definition
-    }> & ValidKitGenericProps<Family>
+    }>
   >,
   render: KitRenderer<KitGenericBaseProps<Family>, KitRefController<KitGenericBaseProps<Family>>, Definition>,
 ): KitGenericComponent<Family, StyleTokens, Definition>
@@ -601,10 +587,6 @@ export function kit<
 // =============================================================================
 // 定义的静态校验细节
 // =============================================================================
-
-/** 共用输入字段必须来自组件的实际声明。 */
-type ValidKitGenericProps<Family extends KitGenericProps> =
-  Exclude<keyof Family['commonProps'], keyof KitGenericBaseProps<Family>> extends never ? unknown : never
 
 /** 从已声明的样式配置输入还原值域，解开整体及字段 Source，不从处理函数反推。 */
 type StyleContract<Config> = [NonNullable<Val<Config>>] extends [never]

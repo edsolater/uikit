@@ -91,7 +91,7 @@ export const KitContext = (props: {
 
 /**
  * 读取当前可见范围内最近的 Kit 实例上下文，未找到时返回 undefined。
- * 需要具体组件的 Controller 类型时，传入组件定义。
+ * 传入普通组件定义可推导具体 Controller，泛型组件按定义查询时只提供基础类型。
  */
 export function useKitContext(): KitInstanceContext<UnspecifiedKitController> | undefined
 /**

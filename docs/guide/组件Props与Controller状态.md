@@ -26,7 +26,7 @@ flowchart LR
   Descendant[后代组件] -->|useController 按组件定义查找| Context
 ```
 
-Kit 自动提供 `context.controller`。从后代调用 `useKitContext()` 或 `useController()`，直接取得最近的上级 Kit 的上下文或 Controller。传入组件定义时，沿上级链找最近的匹配实例，并取得该组件的具体类型。手工 `KitContext` 的 `payloads` 可按名称或属性查询。组件自行声明的内容工厂沿用本身的参数，例如 Loop 的回调接收条目。
+Kit 自动提供 `context.controller`。从后代调用 `useKitContext()` 或 `useController()`，直接取得最近的上级 Kit 的上下文或 Controller。传入组件定义时，沿上级链找最近的匹配实例。普通组件保留具体的 Controller 类型，泛型组件提供基础 Controller 类型。手工 `KitContext` 的 `payloads` 可按名称或属性查询。组件自行声明的内容工厂沿用本身的参数，例如 Loop 的回调接收条目。
 
 只取得或转交 Controller 时，字段控制保持未启用。调用 `controller.props(key)` 才取得对应字段的控制视图，其写权限由原有字段协议决定。已经挂载的组件也通过同一字段来源响应之后的首次写入。这里的实例上下文供后代查询，`kit()` 传给核心渲染函数的 `KitComponentContext` 则继续服务组件自身的定义与渲染。
 
@@ -225,16 +225,9 @@ Board、Loop、Tabs 和 Database 的实例 `ref` 分别保留原生标签、条�
 
 `getControllers(Card)` 返回每个实例原有的 `CardController`，可以操作 `as`、`htmlProps` 等输入，也可以查询 `ref`。调用方根据目标实例决定怎样操作原生节点；单个实例和集合访问使用同一套控制协议。
 
-同一个集合可能包含不同类型的实例。通过单个实例的 `ref` 操作下表中的字段，可以保留该实例的类型约束。
+Board、Loop、Tabs、Database 和 Value 通过泛型入口定义。按组件定义查询时，`getControllers`、`useController` 和 `useKitContext` 只能确定基础 Controller 类型。可以查询集合数量、遍历和比对实例。需要操作字段时，优先使用实例 `ref` 或接收 Controller 的函数式 `children`。已确认目标实例时，也可以在使用处用 `as` 补充类型，见[类型设计](类型设计.md#controller-需要推导到哪一步)。
 
-| 组件集合     | 由精确实例 ref 操作的字段                         |
-| ------------ | ------------------------------------------------- |
-| Board        | as、htmlProps、on、domRef、shadowProps、use        |
-| Loop         | each、children（内容工厂只读）                    |
-| Tabs         | items、value、onChange、children                  |
-| Database     | data、columns、keys、renderParts、cellTitle、cellIntensity |
-
-这是公开集合类型的边界，不增加运行过滤或第二份状态。Card 复用 Board 的承载字段与渲染行为，但两者各有 Marker 和实例集合。Article 固定 article 根，正文与 Card 容器分别拥有自己的实例；组合方向由信息含义决定，见[组件嵌套](组件嵌套.md)。
+这项限制只影响编译期，不改变实例登记和运行时字段。Card 复用 Board 的承载字段与渲染行为，但两者各有 Marker 和实例集合。Article 固定 article 根，正文与 Card 容器分别拥有自己的实例；组合方向由信息含义决定，见[组件嵌套](组件嵌套.md)。
 
 Popover 等 Plugin 通过能力结果的 controller 使用，不接入组件 `.props`。实际 Button、Card 或其他节点仍拥有组件身份与样式，Plugin 只负责其功能与 DOM 绑定生命周期。
 

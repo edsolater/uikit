@@ -10,7 +10,6 @@ import {
   type KitProps,
   type KitPropDefinition,
   type KitController,
-  type KitControllerProps,
   type KitGenericProps,
 } from '../../tools/kit'
 import type { Accessor, JSX, Source } from '@/foundation'
@@ -19,12 +18,9 @@ import type { Accessor, JSX, Source } from '@/foundation'
 export const componentName = 'Loop'
 
 /** 列表来源与条目内容；内容工厂只由上游提供。 */
-type LoopCommonProps = Omit<KitProps, 'children' | 'ref'> & {
-  fallback?: JSX.Element
-}
-
-export type LoopProps<Item> = LoopCommonProps & KitControllerProps<LoopController<Item>> & {
+export type LoopProps<Item> = Omit<KitProps<{ controller: LoopController<Item> }>, 'children'> & {
   each: Source<Item[]>
+  fallback?: JSX.Element
   children: (item: Item, index: Accessor<number>) => JSX.Element
 }
 
@@ -53,5 +49,4 @@ export interface LoopController<Item> extends KitController<{
 /** 列表输入由每次调用提供的条目类型决定。 */
 export interface LoopInput extends KitGenericProps {
   props: LoopProps<this['item']>
-  commonProps: LoopCommonProps
 }

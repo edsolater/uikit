@@ -15,7 +15,6 @@ export {
   type KitComponentConfig,
   type KitInputProps,
   type KitGenericProps,
-  type KitHostIndependentProps,
   type KitKeyedProps,
 } from './kit'
 export {

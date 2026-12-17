@@ -3,7 +3,6 @@ import type { JSX, Source } from '@/foundation'
 import {
   kitPropDefinition,
   type KitController,
-  type KitControllerProps,
   type KitGenericProps,
   type KitProps,
 } from '../../tools/kit'
@@ -14,12 +13,12 @@ export interface TabsItem<Value extends string = string> {
   disabled?: boolean
 }
 
-type TabsCommonProps = Omit<KitProps, 'children' | 'label' | 'ref'> & {
-  label: NonNullable<KitProps['label']>
-}
-
 /** 标签值定义选择和面板内容共用的值域。 */
-export type TabsProps<Value extends string = string> = TabsCommonProps & KitControllerProps<TabsController<Value>> & {
+export type TabsProps<Value extends string = string> = Omit<
+  KitProps<{ controller: TabsController<Value> }>,
+  'children' | 'label'
+> & {
+  label: NonNullable<KitProps['label']>
   items: Source<readonly TabsItem<Value>[]>
   value: Source<Value>
   onChange: (value: Value) => void
@@ -43,5 +42,4 @@ export type TabsController<Value extends string = string> = KitController<{
 export interface TabsInput extends KitGenericProps {
   item: string
   props: TabsProps<this['item']>
-  commonProps: TabsCommonProps
 }

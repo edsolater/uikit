@@ -103,7 +103,7 @@ Piv 将字段匹配、原始参与者选择和完成值累加作为一份 `pivPr
 
 业务核心提供自身能力后，kit 组合通用 `.props(key)`、登记并交付 Controller；没有业务成员时无需公开空对象。Button 状态解析器直接连接输入来源，Input 有效性能力沿原规则产生最终 invalid 状态。Button、Board、Card 通过 variantGroups 复用候选声明，由 kit 统一连接缺省分组与候选省略。
 
-Board、Loop、Database 和 Tabs 保留泛型调用与精确实例 ref。异构集合通过 `props(key)` 查询共同安全字段，原生 Tag 相关输入、列表 each、Database 的记录和列配置留给精确 ref。Loop.children 是只由 Props 提供的条目工厂。Field 使用 Kit 的通用函数式子内容。Card 复用 Board 的字段与承载渲染行为，两者各有 Marker 和实例集合。Content 与 Card 组合时也各自保留实例，见[组件嵌套](docs/guide/组件嵌套.md)。
+Board、Loop、Database、Tabs 和 Value 保留泛型调用与精确实例 `ref`。按泛型组件定义查询集合或祖先实例时，Kit 提供基础 Controller 类型。Loop.children 是只由 Props 提供的条目工厂。Field 使用 Kit 的通用函数式子内容。Card 复用 Board 的字段与承载渲染行为，两者各有 Marker 和实例集合。Content 与 Card 组合时也各自保留实例，见[组件嵌套](docs/guide/组件嵌套.md)。
 
 ### 根声明、样式与组件身份
 

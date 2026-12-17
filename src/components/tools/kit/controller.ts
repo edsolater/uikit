@@ -7,7 +7,7 @@ export type UnspecifiedKitController = KitController<{ props: object; propDefini
 
 /**
  * 读取最近的 Kit 实例的 Controller，未找到时返回 undefined。
- * 需要组件特有的成员或字段类型时，传入组件定义。
+ * 传入普通组件定义可推导具体 Controller，泛型组件按定义查询时只提供基础类型。
  */
 export function useController(): UnspecifiedKitController | undefined
 /**

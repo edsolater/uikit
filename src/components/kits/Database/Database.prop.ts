@@ -3,7 +3,6 @@ import {
   kitPropDefinition,
   type KitProps,
   type KitController,
-  type KitControllerProps,
   type KitKeyedProps,
 } from '../../tools/kit'
 import type { Source } from '@/foundation'
@@ -33,15 +32,6 @@ export type DatabaseCellValue<Row, Key> =
 /** 单元格的受控行列身份。 */
 export type DatabaseCellSelection<ColumnKey> = { rowIndex: number; columnKey: ColumnKey }
 
-type DatabaseCommonProps = Omit<KitProps<{ domTag: ContentTag }>, 'ref'> & {
-  title?: Source<JSXable>
-  description?: Source<JSXable>
-  views?: Source<DatabaseView[] | undefined>
-  defaultView?: DatabaseView
-  /** 表格视图配置由 Table 定义并解释。 */
-  tableSettings?: TableSettings
-}
-
 /**
  * 表格数据、列选择与单元格表达；根节点声明沿用 Kit。
  * 公共 children 保留统一输入位置，按列定义或字段生成表格内容。
@@ -49,7 +39,17 @@ type DatabaseCommonProps = Omit<KitProps<{ domTag: ContentTag }>, 'ref'> & {
 export type DatabaseProps<
   Row = object,
   ColumnKey extends DatabaseColumnKey = keyof Row & DatabaseColumnKey,
-> = DatabaseCommonProps & KitControllerProps<DatabaseController<Row, ColumnKey>> & {
+> = KitProps<{
+  domTag: ContentTag
+  controller: DatabaseController<Row, ColumnKey>
+}> & {
+  title?: Source<JSXable>
+  description?: Source<JSXable>
+  views?: Source<DatabaseView[] | undefined>
+  defaultView?: DatabaseView
+  /** 表格视图配置由 Table 定义并解释。 */
+  tableSettings?: TableSettings
+
   /** 自定义展示列优先于从记录字段生成的列。 */
   columns?: Source<DatabaseColumn<Row>[] | undefined>
   /** 同构对象队列；第一行对象的 key 决定默认列顺序，允许接收动态派生值。 */
@@ -131,5 +131,4 @@ export interface DatabaseController<
 /** 把当前调用的行和列键应用到 Database 的输入。 */
 export interface DatabaseInput extends KitKeyedProps {
   props: DatabaseProps<this['item'], this['key']>
-  commonProps: DatabaseCommonProps
 }

@@ -149,13 +149,13 @@ test('构建工厂只通过 Props 提供，普通状态更新不重放，已有 
 })
 
 test('kit 接入的 Board 与 Card 保留缺省候选来源和独立集合', () => {
-  const [board, receiveBoard] = createRef<BoardController>()
+  let board!: BoardController
   const [card, receiveCard] = createRef<CardController>()
   const host = document.body.appendChild(document.createElement('main'))
   dispose = render(
     () => (
       <>
-        <Board soft solid={false} size={undefined} ref={receiveBoard}>
+        <Board soft solid={false} size={undefined} ref={controller => { board = controller }}>
           承载
         </Board>
         <Card solid ref={receiveCard}>
@@ -170,9 +170,12 @@ test('kit 接入的 Board 与 Card 保留缺省候选来源和独立集合', () 
   expect(second.getAttribute('data-variant')).toBe('solid')
   expect(getControllers(Board).length).toBe(1)
   expect(getControllers(Card).length).toBe(1)
-  board.props!('soft').set(false)
-  board.props!('solid').set(true)
-  getControllers(Board).forEach(controller => controller.props('size').set('large'))
+  board.props('soft').set(false)
+  board.props('solid').set(true)
+  const [registered] = getControllers(Board)
+  expect(registered).toBe(board)
+  const instance = registered as BoardController
+  instance.props('size').set('large')
   card.props!('children').set('独立卡片')
   flush()
   expect(first.getAttribute('data-variant')).toBe('solid')

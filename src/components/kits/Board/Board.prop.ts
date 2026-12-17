@@ -11,7 +11,6 @@ import {
   type KitPropDefinition,
   type KitController,
   type KitGenericProps,
-  type KitHostIndependentProps,
   type KitRegistryOf,
 } from '../../tools/kit'
 import type { PivSupportedElementTag } from '../../Piv/domMap'
@@ -79,8 +78,7 @@ export interface BoardInput extends KitGenericProps {
   item: PivSupportedElementTag
   defaultItem: 'div'
   props: BoardProps<this['item']>
-  commonProps: KitHostIndependentProps & BoardVariantProps & BoardSizeProps
 }
 
-/** 异构节点集合只公开各 Tag 共同安全的输入。 */
+/** 异构节点的实例集合。 */
 export type BoardControllerRegistry = KitRegistryOf<typeof Board>

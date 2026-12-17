@@ -36,7 +36,7 @@ declare const kitRegistryType: unique symbol
 
 /** 组件定义与它的批量访问类型的关联。 */
 export type KitRegistryBinding<Registry extends unknown[]> = {
-  /** 普通组件使用自身的 Controller，泛型组件可以声明共同安全的成员。 */
+  /** 普通组件使用自身的 Controller，泛型组件提供基础访问入口。 */
   [kitRegistryType]: Registry
 }
 

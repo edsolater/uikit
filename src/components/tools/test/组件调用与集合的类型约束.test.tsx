@@ -125,6 +125,7 @@ function verifyGenericCalls() {
     expectTypeOf(controller).toEqualTypeOf<BoardController<'div'>>()
   } })
   const boards: BoardControllerRegistry = getControllers(Board)
+  // @ts-expect-error 集合不再为泛型组件单独维护可写字段。
   boards.forEach(controller => controller.props('size').set('small'))
   type View = 'table' | 'json'
   const tabs = (
@@ -143,7 +144,9 @@ function verifyGenericCalls() {
   )
   // @ts-expect-error 不同标签组的可选值不一定相同。
   getControllers(Tabs).forEach(controller => controller.props('value').set('json'))
-  expectTypeOf(getControllers(Value)[0]).toEqualTypeOf<ValueController>()
+  Value({ children: 1, ref: controller => {
+    expectTypeOf(controller).toEqualTypeOf<ValueController>()
+  } })
   // @ts-expect-error 同一个值不能同时选择两种显式转换。
   Value({ number: true, date: true, children: 1 })
   const field = (
@@ -241,6 +244,7 @@ function verifyGenericCalls() {
   getControllers(Loop).forEach(controller => controller.props('each').set([{}]))
   // @ts-expect-error 异构集合不公开条目工厂；精确实例仍可取得其只读 State。
   getControllers(Loop).forEach(controller => controller.props('children').set(() => (_item: unknown) => null))
+  // @ts-expect-error 即使是标题，也通过具体实例操作。
   getControllers(Database).forEach(controller => controller.props('title').set('记录'))
   // @ts-expect-error 异构 Row 集合不能用宽类型改写精确实例的数据。
   getControllers(Database).forEach(controller => controller.props('data').set([{}]))

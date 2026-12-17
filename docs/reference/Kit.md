@@ -16,7 +16,7 @@ UIKit 组件、项目本地组件和业务组合均通过此入口定义。`Comp
 
 组件作者只定义输入和自身提供的能力。Kit 负责生成完整调用签名、关联实例集合和样式 Token。禁止手写 `XxxComponent`、用嵌套工厂或类型断言拼装返回值，也不要在组件中声明登记机制或另列集合要排除的字段。需要引用完整组件类型时使用 `typeof 组件名`。
 
-例如，Database 用 `kit<DatabaseInput, typeof propDefinition>(options, render)` 定义。字段协议只说明如何读取数据，具体的记录类型要到调用时才知道。[DatabaseInput](../../src/components/kits/Database/Database.prop.ts) 把当次的条目和键传给 `DatabaseProps`。列渲染函数和实例 `ref` 保留这一关联，`getControllers(Database)` 可以统一修改标题，记录数据则由具体实例控制。
+例如，Database 用 `kit<DatabaseInput, typeof propDefinition>(options, render)` 定义。字段协议只说明如何读取数据，具体的记录类型要到调用时才知道。[DatabaseInput](../../src/components/kits/Database/Database.prop.ts) 把当次的条目和键传给 `DatabaseProps`。列渲染函数和实例 `ref` 保留这一关联。通过实例 `ref` 可以修改标题和记录，`getControllers(Database)` 提供基础 Controller 类型。
 
 | 公开入口 | 填写什么 | 得到什么 |
 | --- | --- | --- |
@@ -25,7 +25,7 @@ UIKit 组件、项目本地组件和业务组合均通过此入口定义。`Comp
 | `KitController<Config>` | `props`、`propDefinition`，以及可选的 `controllerMembers`（`KitControllerConfig`） | 实例 `props(key)` 和组件主动交付的业务成员 |
 | `KitComponent<Config>` | `props`、`controller`，以及可选的 `$styleTokens`（`KitComponentConfig`） | 组件调用签名和集合查询所需的类型信息，根样式配置字段也可直接作为同名属性传入 |
 | `KitInputProps<Props, Controller>` | 现有 Props，以及需要时显式指定的 Controller | Kit 生成调用签名时使用的公共输入模型。省略 Controller 时从 Props 的 `ref` 类型取得 |
-| `KitGenericProps` | 用 `this['item']` 表达输入随调用变化的部分。实例控制范围随类型变化时，`commonProps` 引用共用的输入 | 例如 Loop 的 `each` 决定条目类型，内容函数和实例 `ref` 都使用同一个条目类型 |
+| `KitGenericProps` | 用 `this['item']` 表达输入随调用变化的部分 | 例如 Loop 的 `each` 决定条目类型，内容函数和实例 `ref` 都使用同一个条目类型 |
 | `KitKeyedProps` | 在条目之外，用 `this['key']` 表达键和字段值的关系 | 每次调用分别推导条目和键。默认键为条目的字符串或数字字段名 |
 
 `KitOptions<Config>` 的具名类型输入为 `props`、`propDefinition` 和可选的 `$styleTokens`，见 `KitOptionsConfig`。实际传入 `kit` 的定义对象填写以下字段。
@@ -147,7 +147,7 @@ function SaveStatusExample() {
 
 每个 Kit 实例默认拥有 Controller。`props(key)` 按字段取得控制视图。用于 `ref` 和通用函数子内容的批量登记在创建时确定，晚到的 `ref` 不改变登记范围。`ControllerRegistry<Config>` 描述集合形状，Config（`ControllerRegistryConfig`）的 `controller` 决定实例成员，`$styleTokens` 决定是否有 `.style`。
 
-从 `@edsolater/uikit` 导入 `getControllers`。传入同一个组件函数会取得同一份实时集合，组件同名也不会共享集合。用 `getControllers(SaveStatus).length` 查看已登记的实例数，用 `getControllers(SaveStatus).forEach(instance => instance.props('status').set('已保存'))` 批量更新它们。这些实例都已声明必填的 `status`。泛型组件的集合只提供安全的公共成员，精确输入通过实例 `ref` 获取。详见[泛型调用与实例集合](../guide/组件Props与Controller状态.md#泛型调用与实例集合)。
+从 `@edsolater/uikit` 导入 `getControllers`。传入同一个组件函数会取得同一份实时集合，组件同名也不会共享集合。用 `getControllers(SaveStatus).length` 查看已登记的实例数，用 `getControllers(SaveStatus).forEach(instance => instance.props('status').set('已保存'))` 批量更新它们。这些实例都已声明必填的 `status`。泛型组件的集合只提供基础 Controller 类型。需要操作具体字段时，优先通过实例 `ref` 获取精确类型。详见[泛型调用与实例集合](../guide/组件Props与Controller状态.md#泛型调用与实例集合)。
 
 ## 样式配置
 
