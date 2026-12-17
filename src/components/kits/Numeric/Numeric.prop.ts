@@ -15,6 +15,7 @@ export const componentName = 'Numeric'
 
 /** Numeric 的公共输入与自有信息；引用接收器由 Kit 统一提供。 */
 export type NumericProps = KitProps<{
+  props: NumericProps
   controller: NumericController
   domTag: 'span'
 }> & {

@@ -47,7 +47,9 @@ test('字段订阅中再次写入时每次成立的指令只通知一次', () =>
 
 test('读取字段的派生状态收到首次写入，已消费过的旧切片不受影响', async () => {
   const { field, doubled, dispose } = createRoot(dispose => {
-    const field = createPropsController({ count: 1 }, { count: 'source' }).props.count
+    const fields = createPropsController({ count: 1 }, { count: 'source' })
+    const field = fields.getPropStateProxy('count')
+    expect(fields.props.count).toBe(field)
     return { field, doubled: createState(() => val(field) * 2), dispose }
   })
   try {
@@ -65,7 +67,9 @@ test('读取字段的派生状态收到首次写入，已消费过的旧切片�
 
 test('普通字段的既有读者、属性和订阅跨越首次写入，切片仍保留原值', async () => {
   const { field, observed, dispose } = createRoot(dispose => {
-    const field = createPropsController({ data: { id: 1 } }, { data: 'source' }).props.data
+    const fields = createPropsController({ data: { id: 1 } }, { data: 'source' })
+    const field = fields.getPropStateProxy('data')
+    expect(fields.props.data).toBe(field)
     return { field, observed: createMemo(() => val(field.id)), dispose }
   })
   try {

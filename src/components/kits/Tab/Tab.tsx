@@ -32,7 +32,7 @@ export const Tab = kit<TabProps>(
         },
       }}
       use={clickable({ onClick: () => {
-        if (!val(props.disabled)) props.onSelect()
+        if (!val(props.disabled)) val(props.onSelect).call(props)
       } })}
     >
       {props.children}

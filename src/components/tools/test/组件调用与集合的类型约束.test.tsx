@@ -17,6 +17,8 @@ import {
   Button,
   Card,
   Field,
+  Label,
+  Markdown,
   Loop,
   Tabs,
   Value,
@@ -32,6 +34,9 @@ import {
   type ValueController,
   type CardController,
   type FieldController,
+  type LabelController,
+  type LoopController,
+  type LoopProps,
 } from '@/components'
 
 /**
@@ -101,12 +106,28 @@ function verifyGenericCalls() {
   Card({ as: 'button', htmlProps: { type: 'button' } })
   Card({ as: 'a', htmlProps: { href: '/' } })
 
+  // 公开签名直接使用业务 Props，补充来源和直接输入共用条目类型。
+  expectTypeOf<Parameters<typeof Loop<number>>[0]>().toEqualTypeOf<LoopProps<number>>()
+  Loop({ shadowProps: { each: [{ name: '项' }] }, ref: controller => {
+    expectTypeOf(controller).toEqualTypeOf<LoopController<{ name: string }>>()
+  }, children: item => item.name })
+  // @ts-expect-error 普通内容由组件声明为必填，不能因接入通用回调而缺省。
+  Label({})
+  // @ts-expect-error Markdown 原文必须直接提供。
+  Markdown({ shadowProps: {} })
+  Label({ children: controller => {
+    expectTypeOf(controller).toEqualTypeOf<LabelController>()
+    expectTypeOf(controller.props('children')).toEqualTypeOf<State<string>>()
+    return '名称'
+  } })
+  // @ts-expect-error Markdown 的 Controller 回调也必须返回字符串来源。
+  Markdown({ children: () => 123 })
   const loop = (
     <Loop
       each={[{ name: '项' }]}
       ref={controller => {
         expectTypeOf(controller.props('each')).toEqualTypeOf<
-          State<{ name: string }[]>
+          State<{ name: string }[] | undefined>
         >()
         // 只读字段也提供 State 视图；此处只检查类型，实际写入由运行期权限拒绝。
         controller.props('children').set(() => (_item: unknown) => null)
@@ -145,7 +166,9 @@ function verifyGenericCalls() {
   // @ts-expect-error 不同标签组的可选值不一定相同。
   getControllers(Tabs).forEach(controller => controller.props('value').set('json'))
   Value({ children: 1, ref: controller => {
-    expectTypeOf(controller).toEqualTypeOf<ValueController>()
+    expectTypeOf(controller).toEqualTypeOf<ValueController<number>>()
+    // @ts-expect-error 数值实例不能接收文本写入。
+    controller.props('children').set('错误')
   } })
   // @ts-expect-error 同一个值不能同时选择两种显式转换。
   Value({ number: true, date: true, children: 1 })
@@ -176,7 +199,7 @@ function verifyGenericCalls() {
       }}
       ref={controller => {
         expectTypeOf(controller.props('data')).toEqualTypeOf<
-          State<{ amount: number; title: string }[]>
+          State<{ amount: number; title: string }[] | undefined>
         >()
       }}
     />
@@ -194,8 +217,6 @@ function verifyGenericCalls() {
       },
     },
   })
-  // @ts-expect-error 未经补充来源提供记录时，data 必填。
-  Database({})
   // 显示列允许为空，查询不要求命中记录字段。
   Database<{ amount: number }>({ data: [{ amount: 1 }], keys: ['missing'] })
   Database<{ amount: number }>({

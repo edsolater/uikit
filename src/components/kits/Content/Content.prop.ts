@@ -11,6 +11,7 @@ export type ContentTag = 'div' | 'main' | 'article' | 'section' | 'aside' | 'ul'
 
 /** 普通内容容器及其原生节点输入。 */
 export type ContentProps = KitProps<{
+  props: ContentProps
   controller: ContentController
   domTag: ContentTag
 }>

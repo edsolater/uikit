@@ -5,7 +5,7 @@
  *
  * 上层主体复用同一承载行为，并保留自己的语义身份。
  */
-import { Piv } from '../../Piv/Piv'
+import { Piv, type PivProps } from '../../Piv/Piv'
 import { kit, type KitComponentContext } from '../../tools/kit'
 
 import type { PivSupportedElementTag } from '../../Piv/domMap'
@@ -49,7 +49,8 @@ export function renderBoard<Tag extends PivSupportedElementTag>(
       shadowProps={[props, ...variantEffectResultProps]}
       class={className}
     >
-      {props.children}
+      {/* 泛型签名保留上游回调，Kit 在交给根节点前已绑定实例。 */}
+      {props.children as PivProps['children']}
     </Piv>
   )
 }

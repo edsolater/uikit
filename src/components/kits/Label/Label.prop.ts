@@ -16,12 +16,13 @@ import {
 export const componentName = 'Label'
 
 /** Label 的公共输入与自有信息；引用接收器由 Kit 统一提供。 */
-export type LabelProps = Omit<
-  KitProps<{ controller: LabelController; domTag: 'span' }>,
-  'children'
-> & {
-  for?: Source<string | undefined>
+export type LabelProps = KitProps<{
+  props: LabelProps
+  controller: LabelController
+  domTag: 'span'
   children: Source<string>
+}> & {
+  for?: Source<string | undefined>
   tooltip?: PivProps['children']
   /** 替换默认问号的显示内容，不嵌入另一个交互控件。 */
   tooltipTrigger?: PivProps['children']

@@ -15,10 +15,11 @@ import type { Accessor, JSX, Source } from '@/foundation'
 export const componentName = 'Loop'
 
 /** 列表来源与条目内容；内容工厂只由上游提供。 */
-export type LoopProps<Item> = Omit<KitProps<{ controller: LoopController<Item> }>, 'children'> & {
-  each: Source<Item[]>
+export type LoopProps<Item> = Omit<KitProps<{ props: LoopProps<Item>; controller: LoopController<Item> }>, 'children'> & {
+  /** 可由补充声明提供，列表提交前必须取得条目。 */
+  each?: Source<Item[]>
   fallback?: Source<JSX.Element>
-  children: (item: Item, index: Accessor<number>) => JSX.Element
+  children: Source<(item: Item, index: Accessor<number>) => JSX.Element>
 }
 
 /** 指定条目类型的列表输入控制。 */

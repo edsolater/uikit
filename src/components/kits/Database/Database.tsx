@@ -42,6 +42,12 @@ function createViews(views: DatabaseProps['views'], defaultView: DatabaseView | 
   return { current, items, select: (view: DatabaseView) => selected.set(view) }
 }
 
+/** 记录可由补充声明交付。按需检查记录或长度，保留列表长度的独立订阅。 */
+function requireData<Value>(value: Value | undefined): Value {
+  if (value === undefined) throw new TypeError('Database 缺少 data')
+  return value
+}
+
 /** 同构记录未指定列时，按第一条记录的可枚举字段顺序自动收集。 */
 function collectFields(records: unknown[]) {
   return Object.keys(records[0] ?? {})
@@ -52,7 +58,7 @@ function resolveColumnKeys<Row, K extends DatabaseColumnKey>(props: Pick<Databas
   const columns = val(props.columns)
   if (columns) return columns.map((_, index) => index)
   const keys = val(props.keys)
-  return keys ? [...new Set(keys)] : collectFields(val(props.data))
+  return keys ? [...new Set(keys)] : collectFields(requireData(val(props.data)))
 }
 
 type ColumnContent<Row, K extends DatabaseColumnKey> = Pick<DatabaseProps<Row, K>, 'columns' | 'renderParts'>
@@ -80,13 +86,15 @@ function renderTableView<Row, K extends DatabaseColumnKey>(props: DatabaseProps<
   const columnKey = (column: number) => val(keys[column])
   // 保留长度与单行各自的订阅，更新一行时不触发整张表重新布局。
   const data = state(props.data)
+  // 表格订阅稳定的行数来源，不能在 JSX 中先取快照打断行身份更新。
+  const rowCount = state(() => requireData(val(data.length)))
   // 记录数组的每一项是行本身，State 的属性代理在这里解包单行。
   const rowAt = (index: number) => val(data[index]) as Row
   return (
     <Show when={val(props.columns)?.length !== 0}>
       <Table
         shadowProps={val(settings)}
-        rowCount={data.length}
+        rowCount={rowCount}
         columnCount={keys.length}
         rowKey={val(rowKey) && (index => val(rowKey)!(rowAt(index)))}
         rowIdentity={rowAt}
@@ -110,7 +118,7 @@ function renderTableView<Row, K extends DatabaseColumnKey>(props: DatabaseProps<
 
 function renderView<Row, K extends DatabaseColumnKey>(view: DatabaseView, props: DatabaseProps<Row, K>) {
   switch (view) {
-    case 'json': return <Json data={props.data} />
+    case 'json': return <Json data={requireData(val(props.data))} />
     case 'table': return renderTableView(props)
   }
 }

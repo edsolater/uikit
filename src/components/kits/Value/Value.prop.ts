@@ -23,13 +23,14 @@ export interface ValueRenderRule<ValueType = unknown> {
 }
 
 /** 子内容是唯一的数据输入，格式选项可随各自 Source 更新。 */
-export type ValueProps<ValueType = unknown> = Omit<KitProps<{
-  controller: ValueController
+export type ValueProps<ValueType = unknown> = KitProps<{
+  props: ValueProps<ValueType>
+  controller: ValueController<ValueType>
   domTag: 'span'
   $styleConfig: TextStyleConfig
-}>, 'children'> & {
   /** 省略或传入空值时显示斜杠。 */
   children?: Source<ValueType>
+}> & {
   /** 按声明顺序匹配原值。首个命中的结果直接显示，允许返回空内容。 */
   render?: Source<readonly ValueRenderRule<NoInfer<ValueType>>[] | undefined>
   /** 数字以比值为输入，启用后以百分比显示。 */
@@ -43,4 +44,4 @@ export type ValueProps<ValueType = unknown> = Omit<KitProps<{
 } & ValueKindProps
 
 /** 控制子值及当前实例声明的格式选项。 */
-export interface ValueController extends KitController<{ props: ValueProps }> {}
+export interface ValueController<ValueType = unknown> extends KitController<{ props: ValueProps<ValueType> }> {}

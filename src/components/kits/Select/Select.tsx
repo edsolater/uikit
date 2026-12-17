@@ -25,6 +25,12 @@ export const Select = kit<SelectProps>(
   },
   (props, { name }) => {
     const id = createFieldId(props, useFieldId())
+    // For 允许缺省列表，Select 则要求明确提供选项，空数组也有效。
+    function readOptions() {
+      const options = val(props.options)
+      if (options === undefined) throw new TypeError('Select 缺少 options')
+      return options
+    }
     return (
       <Piv
         as="select"
@@ -43,7 +49,7 @@ export const Select = kit<SelectProps>(
           },
         }}
       >
-        <For each={props.options} keyed={option => option.value}>
+        <For each={readOptions()} keyed={option => option.value}>
           {option => (
             <Piv as="option" class="Select-option" htmlProps={{ value: option().value, selected: val(props.value) === option().value }}>
               {option().label}

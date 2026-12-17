@@ -16,7 +16,7 @@ export const componentName = 'Article'
 
 /** Article 的公共输入与自有信息；引用接收器由 Kit 统一提供。 */
 export type ArticleProps = Omit<
-  KitProps<{ controller: ArticleController; domTag: 'article' }>,
+  KitProps<{ props: ArticleProps; controller: ArticleController; domTag: 'article' }>,
   'as'
 > & {
   // 自有输入

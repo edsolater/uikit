@@ -16,15 +16,13 @@ import {
 export const componentName = 'NavigationRegion'
 
 /** NavigationRegion 的公共输入与自有信息；引用接收器由 Kit 统一提供。 */
-export type NavigationRegionProps = Omit<
-  KitProps<{
-    controller: NavigationRegionController
-    domTag: 'nav'
-  }>,
-  'label' | 'children'
-> & {
-  label: Source<string>
+export type NavigationRegionProps = Omit<KitProps<{
+  props: NavigationRegionProps
+  controller: NavigationRegionController
+  domTag: 'nav'
   children?: JSX.Element
+}>, 'label'> & {
+  label: Source<string>
 }
 
 /** 控制导航区域名称、内容与原生节点输入。 */

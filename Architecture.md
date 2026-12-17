@@ -89,7 +89,7 @@ tooltip 插件继续负责简短辅助信息的悬停／焦点／Escape、延迟
 
 KitProps、KitComponent、KitController、KitOptions 与 ControllerRegistry 以具名配置表达所整合的信息，各字段职责在使用处直接可见。KitProps 的三个字段及整份配置可省略；样式配置默认为无具体字段，controller 默认为通用输入控制形状，domTag 默认为 div。Database 的 Row/ColumnKey、元素变换工具及插件配置仍沿自身契约表达，见[信息整合类泛型的设计准则](docs/guide/信息整合类泛型的设计准则.md)。
 
-KitInputProps 统一普通与泛型组件的调用输入。没有补充来源时保留必填字段，显式 shadowProps/use 可提供业务必填字段，children/ref 保持原直接契约。节点累加字段的 Controller State 只持本层直接贡献，最终只读来源沿同一声明图与补充贡献合并。Field 的有效身份由 `FieldController.id` 提供，实际控件领取身份后继续直接交接其余 Props。
+组件的公开调用签名直接使用自己的 `XxxProps`。`KitProps` 通过 `props: XxxProps` 取得补充声明的字段，通过 `controller` 提供 ref 和通用函数式 children，通过 `$styleConfig` 提供样式快捷字段。必填性由各业务字段声明，Kit 不根据补充容器统一放宽约束。节点累加字段的 Controller State 只持本层直接贡献，最终只读来源沿同一声明图与补充贡献合并。Field 的有效身份由 `FieldController.id` 提供，实际控件领取身份后继续直接交接其余 Props。
 
 Piv 将字段匹配、原始参与者选择和完成值累加作为一份 `pivPropAccumulation` 策略交给声明工具。Kit 通过 `createKitProps(rawProps, options)` 一次取得核心 `props`、字段查询函数 `getPropStateProxy` 和结构查看字段 `markerProps`。`createKitProps.ts` 负责补充输入展开、样式归一与按读记录字段使用权。Variant 缺省分组和候选省略由一份规则共同生成。实例准备先连接补充声明，再取得核心消费视图。内部 `propDefinition.ts` 统一处理直接贡献与字段读取模式，惰性累加来源由声明工具构建并由字段记录缓存。
 

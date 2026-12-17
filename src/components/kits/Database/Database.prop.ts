@@ -37,6 +37,7 @@ export type DatabaseProps<
   Row = object,
   ColumnKey extends DatabaseColumnKey = keyof Row & DatabaseColumnKey,
 > = KitProps<{
+  props: DatabaseProps<Row, ColumnKey>
   domTag: ContentTag
   controller: DatabaseController<Row, ColumnKey>
 }> & {
@@ -49,8 +50,8 @@ export type DatabaseProps<
 
   /** 自定义展示列优先于从记录字段生成的列。 */
   columns?: Source<DatabaseColumn<Row>[] | undefined>
-  /** 同构对象队列；第一行对象的 key 决定默认列顺序，允许接收动态派生值。 */
-  data: Source<Row[]>
+  /** 同构对象队列；第一行对象的 key 决定默认列顺序，可由补充声明提供，视图读取记录时必须有值。 */
+  data?: Source<Row[]>
 
   /** 显示列及顺序，允许合成列；未提供时使用第一行对象的全部字段。空数据仍保留显式列。 */
   keys?: Source<DatabaseColumnKey[] | undefined>

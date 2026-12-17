@@ -26,7 +26,6 @@ import {
 import { createPropsDeclaration } from '../../../tools/propsDeclaration/shadowProps'
 import { componentBoundaries } from '../../../tools/kit'
 import { cssRoot } from '@/style-system'
-import type { StyleConfigInputProps } from '../../../tools/parseStyleConfigProps'
 
 let dispose: (() => void) | undefined
 afterEach(() => {
@@ -404,7 +403,7 @@ test('首轮声明的快捷样式更新和清空，具体undefined仍清空快�
   const style = document.head.appendChild(document.createElement('style'))
   style.id = 'css-root'
   cssRoot.mount()
-  const input = createState<StyleConfigInputProps<Partial<ButtonProps>>>({ $gap: undefined, $styleConfig: undefined })
+  const input = createState<Partial<ButtonProps>>({ $gap: undefined, $styleConfig: undefined })
   const host = document.body.appendChild(document.createElement('main'))
   try {
     dispose = render(

@@ -19,6 +19,7 @@ export const componentName = 'Text'
 
 /** Text 的公共输入与自有信息；引用接收器由 Kit 统一提供。 */
 export type TextProps = KitProps<{
+  props: TextProps
   $styleConfig: TextStyleConfig
   controller: TextController
   domTag: PivSupportedElementTag

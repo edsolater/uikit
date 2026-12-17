@@ -71,7 +71,7 @@ export const SelectInput = kit<SelectInputProps>(
      */
     const selectOption = (option: SelectInputOption) => {
       isEditing.set(false)
-      props.onSelect(option)
+      val(props.onSelect).call(props, option)
       popoverController.hidePopover()
     }
     const { plugin: letFocusable } = focusable({ includeChildren: true })

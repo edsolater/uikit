@@ -1,6 +1,6 @@
 /** 验证实际组件接管声明、显式字段路由与旧过滤视图退出后的生命周期。 */
 import { afterEach, expect, test, vi } from 'vitest'
-import { createState, flush, render, val } from '@/foundation'
+import { createState, Errored, flush, render, val } from '@/foundation'
 import { untrack } from '@/foundation'
 import {
   Board,
@@ -12,6 +12,7 @@ import {
   Input,
   InputRange,
   Label,
+  Loop,
   Select,
   SelectInput,
   Database,
@@ -45,6 +46,22 @@ afterEach(() => {
   dispose?.()
   dispose = undefined
   document.body.replaceChildren()
+})
+
+test('补充来源未提供必要数据时，消费组件指出缺失字段', async () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  dispose = render(() => (
+    <>
+      <Errored fallback={error => String(error())}><Loop shadowProps={{}}>{() => null}</Loop></Errored>
+      <Errored fallback={error => String(error())}><Database /></Errored>
+      <Errored fallback={error => String(error())}><TextArea /></Errored>
+      <Errored fallback={error => String(error())}><Select value="a" /></Errored>
+    </>
+  ), host)
+  await expect.poll(() => host.textContent).toContain('Loop 缺少 each')
+  expect(host.textContent).toContain('Database 缺少 data')
+  expect(host.textContent).toContain('TextArea 缺少 value')
+  expect(host.textContent).toContain('Select 缺少 options')
 })
 
 test('字段控件直接交接消费视图，Plugin事件和domRef仅接入一次且动态退出', () => {
@@ -109,8 +126,7 @@ test('全部字段控件的补充原生声明与身份只路由到实际控件',
         />
         <Select
           value="a"
-          options={[{ value: 'a', label: '甲' }]}
-          shadowProps={{ id: '选择身份', disabled: true }}
+          shadowProps={{ id: '选择身份', disabled: true, options: [{ value: 'a', label: '甲' }] }}
         />
         <SelectInput
           value="当前"
@@ -143,7 +159,11 @@ test('全部字段控件的补充原生声明与身份只路由到实际控件',
   expect(host.querySelector<HTMLTextAreaElement>('textarea')?.placeholder).toBe(
     '补充提示',
   )
-  expect(host.querySelector<HTMLSelectElement>('select')?.disabled).toBe(true)
+  expect(host.querySelector('textarea')?.value).toBe('补充正文')
+  const select = host.querySelector('select')!
+  expect(select.disabled).toBe(true)
+  expect(select.value).toBe('a')
+  expect(select.selectedOptions[0].text).toBe('甲')
   expect(
     host.querySelector<HTMLInputElement>('[type="checkbox"]')?.disabled,
   ).toBe(true)

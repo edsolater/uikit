@@ -7,11 +7,12 @@ import {
 
 export const componentName = 'Stat'
 
-export type StatProps = Omit<KitProps<{
+export type StatProps = KitProps<{
+  props: StatProps
   controller: StatController
   domTag: 'div'
-}>, 'children'> & {
   children?: JSX.Element
+}> & {
   /** 按当前内容收放，空内容可收至零高。 */
   fitContent?: Source<boolean | undefined>
   /** 位置稳定的持久化键，用于复用相近宽度下的历史高度。 */

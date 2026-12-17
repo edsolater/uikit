@@ -6,7 +6,7 @@
 
 | 声明 | 必须知道的类型 | 解决的问题 |
 | --- | --- | --- |
-| `JsonProps` 继承 `KitProps` | `controller: JsonController` | 让 `ref` 的接收者知道当前实例提供哪些能力 |
+| `JsonProps` 继承 `KitProps` | `props: JsonProps`、`controller: JsonController` | 让补充声明识别业务字段，ref 和函数式 children 取得实例类型 |
 | `JsonController` 继承 `KitController` | `props: JsonProps` | 让 `props(key)` 检查字段名并按字段确定 State 的值类型 |
 
 这两条引用构成类型循环。两端已有名字，TypeScript 可以直接引用它们。运行时 Kit 为每个实例创建一个 Controller，`ref` 接收的就是它。无需为消除类型循环重新组织实例创建过程。

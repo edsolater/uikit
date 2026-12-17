@@ -16,26 +16,29 @@
 | `LoopInput`、`DatabaseInput` 等与 `KitGenericProps`、`KitKeyedProps`、`KitGenericPropsAt`、`KitGenericBaseProps` | 已移除映射，由 render 上的业务泛型传递关联 | 同一组件两次调用可以推导不同条目。Database 的记录、列键和回调仍有关联 |
 | `KitDefaultItem`、`KitGenericHostInput` | 默认值、约束和宿主关系由拥有它们的组件表达 | Board 的宿主能力不因简化丢失，Kit 无需用值域猜业务关系 |
 | `KitFunctionChildrenInput`、`KitGenericComponent` 中依赖 Definition 的分支 | 去掉对读取模式的依赖。业务路径复用原签名，默认路径仅补必要的 Controller 回调 | 不能把两种回调合成任意可选的联合，不能把必填 children 变成可选 |
-| `KitRenderProps`、`ControlledProps`、`KitPropDefinition` | 移除 KitPropDefinition。KitRenderProps 复用 ControlledProps 表达公共字段的实际读取结果并排除 ref | 内部确实依赖 State 能力的代码仍能安全消费，保留惰性和订阅行为 |
-| `KitInputProps`、`KitProvidedInput`、样式相关类型 | 单独验证调用和渲染的差异，只保留确有作用的部分 | 补充来源、样式快捷字段和 Token 查询仍可用 |
+| `KitRenderProps` | 普通组件沿用业务字段的声明类型，排除已由框架消费的 ref、shadowProps 和 use，并沿用实例的样式与子内容处理 | 业务字段按 Source 消费，字段代理保留惰性和订阅行为 |
+| 调用签名 | 直接使用业务 Props，公共能力由 KitProps 组成 | 补充来源、样式快捷字段和 Token 查询仍可用 |
 
 业务字段表退出后，Kit 不再检查表中的额外键和读取模式。普通组件从 ref 取得 Controller，检查接收器能否接收实际的字段访问器。组件通过 exposeController 交付业务成员。检查方法参数、回调负载和记录类型的正反例见 [Kit 类型测试](../kit.test.ts)。
 
 ## 当前实现
 
-普通组件从 ref 取得 Controller，核心按业务字段推导 State 类型，保留精确的实例集合和样式 Token。Loop、Tabs、Board、Value 和 Database 在 render 上直接声明泛型，旧 Input 映射已移除。Kit 保留 `KitInputProps` 支持补充输入，泛型组件按定义查询只提供基础 Controller。
+普通组件从 ref 取得 Controller，保留精确的实例集合和样式 Token。Loop、Tabs、Board、Value 和 Database 在 render 上直接声明泛型，旧 Input 映射已移除。泛型组件按定义查询只提供基础 Controller。
+
+组件声明 `checked: Source<boolean>`，render 就按这个类型消费。运行时交付的 State Proxy 满足 Source 契约。组件可以继续转交来源，或在消费点通过 `val` 取值。需要指令式写入时，`controller.props('checked')` 仍提供 State。
+
+直接使用底层 `createPropsController` 时，消费视图和缺省工厂也沿用传入的 Props。若只传入 `{ count: 1 }`，TypeScript 会推断为数字，无法反映 source 模式下实际交付的代理。动态字段应按 `Source<number>` 声明，并用 `val` 读取。底层测试通过 `getPropStateProxy` 取得节点并核对它与消费视图中的普通来源字段是否为同一对象。
 
 新入口通过组件函数身份查询集合。遵守项目中所有组件均由 `kit()` 构造的约定，类型签名不再要求登记标记。普通函数不会凭空拥有集合，不能把未经过 Kit 构造的函数交给 `getControllers`。
 
 Database 通过 `state(props.data)` 保留单行与长度的独立订阅。若先对整个数组取值再访问索引或长度，滚动中的行刷新会提前触发。Value 的子值既参与转换回调推断，又允许由 Controller 回调提供，由 [Value](../../../kits/Value/Value.tsx) 在 render 上声明泛型。默认值域写作 `{} | null | undefined`，保留所有值并让 TypeScript 能给函数式子内容提供 Controller 上下文。子值由函数返回且转换规则依赖记录形状时，显式传入记录类型，见 [Value 测试](../../../kits/Value/Value.test.tsx)。
 
-## 迁移前的类型实验说明了什么
+## 直接使用业务 Props
 
-隔离实验采用真实业务 Props，调整了 Kit 类型入口和登记类型，未更改项目实现。
+组件的公开调用签名直接使用自己的 `XxxProps`。`KitProps` 通过 `props: XxxProps` 取得补充声明的字段，通过 `controller` 提供 ref 和通用函数式 children，通过 `$styleConfig` 提供样式快捷字段。
 
-1. 单参数 render 原样返回函数类型的实验只验证了 Loop 的直接输入、条目、索引和 ref 推断。另一组实验由 render 推导 P，返回接受 P 的组件时，只通过 `shadowProps` 提供 `each` 会失败。改用现有 `KitInputProps<P>` 描述调用入口后通过。尚不能认定整个 Kit 都可以返回原函数类型。
-2. `LoopProps<Item> & KitInputProps<LoopProps<unknown>>` 会要求同一个回调同时接受 Item 和 unknown。合法的显式条目回调被拒绝，部分错误访问却漏过。公共能力不能把已经明确的业务字段再覆盖一遍。
-3. Loop、Tabs、Database 的样例能省掉专用 Input。Loop 内部列表须保留 Item。Database 须把 Row、Key 传到列回调。最小改动样例在动态索引和表格返回键处增加了两处局部断言。另一版增加了自有键判断和选列查找，可能改变行为。两版均未证明运行等价。Board 只在放宽部分 options 约束后通过，Value 的转换回调仍与底层 unknown 参数冲突。
-4. 纯函数返回类型再交叉登记标记时，样例失去高阶泛型传播。登记生命周期和样式 Token 访问仍有用途。应验证它们能否独立于业务调用签名，不能把标记转移到每个组件的 Props 就算完成。
+例如 [LoopProps](../../../kits/Loop/Loop.prop.ts) 将自身交给 KitProps。Kit 在读取 shadowProps 的类型时才展开字段，避免在定义阶段递归展开整个组件。生成的调用签名为 `<Item>(props: LoopProps<Item>) => JSX.Element`。直接输入和补充输入都能推断条目类型，内容工厂与 ref 共享同一个 Item。
 
-这些实验只说明类型关系。[重构计划](../../../../../docs/plans/261217_Kit保留业务推断并简化组件声明.md)另行验收真实回调与实例行为。[统一 Source 的浏览器对照](../../../../../docs/todo/261217_Kit所有Props统一作为Source.md)记录了直接替换读取模式时的差异。
+声明为必填的字段必须直接提供。允许只从 `shadowProps` 或插件取得的业务字段在 Props 中声明为可选。Kit 不推测补充来源是否齐全。Loop 的 `each`、Database 的 `data`、Select 的 `options`、TextArea 的 `value` 在消费时仍然缺失就抛错。空数组和空字符串是有效输入。 可选字段在 Controller 读取结果中也包含 `undefined`。
+
+组件调用与实例字段仍有区别。样式快捷字段在入口归入 `$styleConfig`，普通函数式 children 在 Kit 绑定 Controller 后交付。Loop、Tabs 自行调用工厂，显式接受函数来源。

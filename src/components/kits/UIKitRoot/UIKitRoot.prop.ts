@@ -6,6 +6,7 @@ export const componentName = 'UIKitRoot'
 
 /** 公共节点输入与子内容交给同一个真实应用根。 */
 export type UIKitRootProps = KitProps<{
+  props: UIKitRootProps
   controller: UIKitRootController
 }>
 

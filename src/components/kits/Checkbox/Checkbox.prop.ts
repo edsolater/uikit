@@ -17,7 +17,7 @@ export const componentName = 'Checkbox'
 
 /** Checkbox 的公共声明与自有业务输入。 */
 export type CheckboxProps = Omit<
-  KitProps<{ controller: CheckboxController }>,
+  KitProps<{ props: CheckboxProps; controller: CheckboxController }>,
   'label'
 > & {
   name?: Source<string | undefined>

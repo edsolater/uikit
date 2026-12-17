@@ -20,6 +20,7 @@ export const componentName = 'Input'
 
 /** Input 的公共声明与自有业务输入。 */
 export type InputProps = KitProps<{
+  props: InputProps
   controller: InputController
   domTag: 'input'
 }> &

@@ -307,7 +307,6 @@ export {
   type KitOptionsConfig,
   type KitComponent,
   type KitComponentConfig,
-  type KitInputProps,
 } from './tools/kit'
 export type {
   ControllerRegistry,

@@ -107,7 +107,7 @@ export const Tabs = kit(
                 'tabIndex': 0,
               }}
             >
-              <Show when={val(props.value) === item.value}>{props.children(item.value)}</Show>
+              <Show when={val(props.value) === item.value}>{val(props.children)(item.value)}</Show>
             </Piv>
           )}
         </For>

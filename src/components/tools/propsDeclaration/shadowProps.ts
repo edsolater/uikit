@@ -15,12 +15,14 @@ import {
 import { collectPluginDeclarations } from './plugins'
 import type { PluginInput } from '../../plugins/tools/createInactivePlugin'
 
+/** 分别提取联合的每个分支，避免合并后丢失判别字段与值的对应关系。 */
+type SupplementalFields<Props> = Props extends unknown
+  ? Partial<Omit<Props, 'children' | 'ref' | 'shadowProps' | 'use'>>
+  : never
+
 /** 组件共同拥有的补充声明入口，具体字段来自接收层的 Props。 */
 export interface PropsDeclarationInput<Props extends object = object> {
-  shadowProps?: MayArray<
-    Partial<Omit<Props, 'children' | 'ref' | 'shadowProps' | 'use'>> &
-      PropsDeclarationInput<Props>
-  >
+  shadowProps?: MayArray<SupplementalFields<Props> & PropsDeclarationInput<Props>>
   use?: MayArray<PluginInput>
 }
 

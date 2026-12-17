@@ -15,6 +15,7 @@ export const componentName = 'StableCell'
 
 /** 内容的稳定身份及可选共享尺寸控制器。 */
 export type StableCellProps = KitProps<{
+  props: StableCellProps
   controller: StableCellController
   $styleConfig: StableCellStyleConfig
 }> & {

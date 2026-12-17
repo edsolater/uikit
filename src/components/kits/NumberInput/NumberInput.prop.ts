@@ -16,7 +16,7 @@ export const componentName = 'NumberInput'
 export type NumberInputMode = 'positive' | 'natural' | 'negative'
 
 /** 数字编辑、验证、背景调值和提交的公开声明。 */
-export type NumberInputProps = KitProps<{ controller: NumberInputController }> & {
+export type NumberInputProps = KitProps<{ props: NumberInputProps; controller: NumberInputController }> & {
   /** 默认宽度、紧凑宽度或填满已分配宽度。 */
   size?: Source<'standard' | 'compact' | 'fluid' | undefined>
   /** 调用方持有的数字串，空串表示未填写。 */

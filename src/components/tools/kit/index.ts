@@ -10,7 +10,6 @@ export {
   type KitOptionsConfig,
   type KitComponent,
   type KitComponentConfig,
-  type KitInputProps,
 } from './kit'
 export {
   KitContext,

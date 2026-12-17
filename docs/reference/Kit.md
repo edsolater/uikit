@@ -20,10 +20,11 @@ UIKit 组件、项目本地组件和业务组合均通过此入口定义。`Comp
 
 | 公开入口 | 填写什么 | 得到什么 |
 | --- | --- | --- |
-| `KitProps<Config>` | 可选的 `$styleConfig`、`controller`、`domTag`。可以省略整个 Config（`KitPropsConfig`） | 公共 Piv 输入、结构查看选项、样式配置和组件 `ref`。缺省为无具体样式字段、通用控制形状和 `div` |
+| `KitProps<Config>` | 业务组件声明 `props`、`controller`，按需指定 `$styleConfig` 和 `domTag` | Piv 公共输入、补充声明、结构查看、样式快捷字段、ref 与通用函数式 children。默认宿主为 div |
 | `KitController<Config>` | `props` | 框架提供实例 `props(key)`，业务接口继承后直接声明自己的成员 |
 | `KitComponent<Config>` | `props`、`controller`，以及可选的 `$styleTokens`（`KitComponentConfig`） | 组件调用签名和集合查询所需的类型信息，根样式配置字段也可直接作为同名属性传入 |
-| `KitInputProps<Props, Controller>` | 现有 Props，以及需要时显式指定的 Controller | Kit 生成调用签名时使用的公共输入模型。省略 Controller 时从 Props 的 `ref` 类型取得 |
+
+普通内容需要限定值域时，在 `KitProps` 的配置里声明 `children: Source<string>` 或 `children?: JSX.Element`。Kit 沿用必填性，并为回调提供该组件的 Controller。Loop 和 Tabs 自行覆盖 `children` 并关闭通用回调。
 
 `KitOptions<Config>` 的具名类型输入为 `props` 和可选的 `$styleTokens`，见 `KitOptionsConfig`。实际传入 `kit` 的定义对象填写以下字段。
 
@@ -62,7 +63,7 @@ import {
   type Source,
 } from '@edsolater/uikit'
 
-type SaveStatusProps = KitProps<{ controller: SaveStatusController }> & {
+type SaveStatusProps = KitProps<{ props: SaveStatusProps; controller: SaveStatusController }> & {
   status: Source<'待保存' | '已保存'>
 }
 
@@ -103,7 +104,7 @@ function SaveStatusExample() {
 | `shadowProps` | 对象或对象数组，补充组件或节点字段 | 组件与 Piv 共用声明交接，直接 Props 在合并中优先 |
 | `use` | 一个已配置 Plugin、含 `plugin` 的结果，或它们的数组 | 接入已收集的声明，Plugin core 已在配置时运行 |
 
-直接调用保留业务必填项。显式提供补充来源时，可以由该来源供应业务字段，调用方负责实际提供所需值。`children` 和组件 `ref` 仍由直接输入提供。
+声明为必填的字段必须直接提供。允许只从 `shadowProps` 或插件取得的业务字段在 Props 中声明为可选。Kit 不推测补充来源是否齐全。Loop 的 `each`、Database 的 `data`、Select 的 `options`、TextArea 的 `value` 在消费时仍然缺失就抛错。空数组和空字符串是有效输入。 `children` 和 `ref` 由调用方直接提供。
 
 第一次渲染确定字段名和来源位置，之后更新已经声明的字段值。显式 `undefined` 也算声明。核心读取字段后，同层可继续读取，下一层自动接收尚未消费的声明。需要下层继续使用该值时显式交付结果。通常以 `<Piv shadowProps={props}>` 转交公共节点输入，以 `{props.children}` 提供本组件渲染的内容。节点属性的累加与覆盖规则见 [Piv 的补充声明](Piv.md#补充声明与-plugin)。
 

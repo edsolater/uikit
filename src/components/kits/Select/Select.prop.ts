@@ -16,13 +16,14 @@ export const componentName = 'Select'
 
 /** Select 的公共声明与自有业务输入。 */
 export type SelectProps = KitProps<{
+  props: SelectProps
   controller: SelectController
   domTag: 'select'
 }> & {
   name?: Source<string | undefined>
   value: Source<string>
-  /** value标识选项；同值的新文字更新原选项，不重建其DOM身份。 */
-  options: Source<{ value: string; label: string }[]>
+  /** 可由补充声明提供。value 标识选项，同值的新文字更新原节点。 */
+  options?: Source<{ value: string; label: string }[]>
   disabled?: Source<boolean | undefined>
   required?: Source<boolean | undefined>
   onChange?: Source<((value: string) => void) | undefined>

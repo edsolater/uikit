@@ -154,7 +154,7 @@ export const NumberInput = kit<NumberInputProps>(
     const publish = (element: HTMLInputElement, text: string) => {
       rememberDraft(element.value, text)
       setValidity(element, element.value, val(props.pattern), val(props.acceptValue))
-      props.onInput(text, element.validity.valid)
+      val(props.onInput).call(props, text, element.validity.valid)
     }
 
     /**
@@ -174,7 +174,7 @@ export const NumberInput = kit<NumberInputProps>(
         element.value = text
         rememberDraft(text, text)
       }
-      if (!alreadyPublished && (text !== original || text !== val(props.value))) props.onInput(text, true)
+      if (!alreadyPublished && (text !== original || text !== val(props.value))) val(props.onInput).call(props, text, true)
       val(props.onCommit)?.(text)
     }
 

@@ -699,16 +699,23 @@ test('独立配置解释不要求Token，null继续交付，undefined清空不�
 })
 
 /** 条目回调由组件在消费时调用，Kit 无须知道业务泛型名。 */
-type ListProps<Item> = Omit<KitProps<{ controller: ListController<Item> }>, 'children'> & {
-  each: Source<Item[]>
-  children: (item: Item) => string
+type ListProps<Item> = Omit<KitProps<{ props: ListProps<Item>; controller: ListController<Item> }>, 'children'> & {
+  each?: Source<Item[]>
+  children: Source<(item: Item) => string>
 }
 interface ListController<Item> extends KitController<{ props: ListProps<Item> }> {}
 
 function createTestList() {
   return kit(
     { name: 'List', controllerChildren: false, readonlyProps: ['children'] },
-    <Item,>(props: ListProps<Item>) => <span>{props.children(val(props.each)[0])}</span>,
+    <Item,>(props: ListProps<Item>) => {
+      function renderFirst() {
+        const items = val(props.each)
+        if (!items) throw new TypeError('List 缺少 each')
+        return val(props.children)(items[0])
+      }
+      return <span>{renderFirst()}</span>
+    },
   )
 }
 
@@ -739,9 +746,9 @@ test('业务回调只收到条目，只有提供 ref 的实例登记并随卸载
 
 test('默认提供实例 Controller，禁写不改变调用权', () => {
   const host = document.body.appendChild(document.createElement('main'))
-  const Default = kit(
+  const Default = kit<KitProps>(
     { name: 'Default', readonlyProps: ['children'] },
-    (props: KitProps) => <Piv>{props.children}</Piv>,
+    props => <Piv>{props.children}</Piv>,
   )
   let received: unknown
   dispose = render(() => (
@@ -761,12 +768,8 @@ function verifyListContract() {
   const missing = <List each={[1]} />
   // @ts-expect-error 条目不接受 Controller 的访问方式。
   const wrong = <List each={[1]}>{item => item.props('each')}</List>
-  const Custom = kit(
-    { name: 'Custom', controllerChildren: false },
-    (props: KitProps) => <Piv>{props.children}</Piv>,
-  )
-  // @ts-expect-error 关闭通用回调后不能额外接收 Controller 工厂。
-  const callback = <Custom>{(controller: { props: object }) => '错误'}</Custom>
+  // @ts-expect-error 列表声明的工厂接收条目，不能改为接收 Controller。
+  const callback = <List<number> each={[1]}>{(controller: ListController<number>) => '错误'}</List>
   // @ts-expect-error 工厂的来源仍须接受真实条目类型。
   const badFactory = <List each={[1]}>{Promise.resolve((item: string) => item)}</List>
   const asyncFactory = <List each={[1]}>{Promise.resolve((item: number) => String(item))}</List>

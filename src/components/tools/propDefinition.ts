@@ -64,18 +64,6 @@ function fieldKey(key: PropertyKey) {
 /** 公共规则只列基础设施字段，其余字段统一交付来源。 */
 type FieldMode<Definition, Key> = Key extends keyof Definition ? Definition[Key] : 'source'
 
-/** 核心实际取得的输入视图，字段按各自协议保留来源或读取当前值。 */
-export type ControlledProps<
-  Props,
-  Definition extends Record<string, PropDefinition>,
-> = {
-  [Key in keyof Props]: FieldMode<Definition, Key> extends 'only-through-prop'
-    ? Props[Key]
-    : FieldMode<Definition, Key> extends 'source'
-      ? State<Val<Props[Key]>>
-      : Val<Props[Key]>
-}
-
 /** 可控字段的缺省来源工厂，可从传入视图读取其它字段来计算默认来源。 */
 export type DefaultPropSources<
   Props,
@@ -85,7 +73,7 @@ export type DefaultPropSources<
     Key in keyof Props as FieldMode<Definition, Key> extends 'only-through-prop'
       ? never
       : Key
-  ]?: (input: ControlledProps<Props, Definition>) => Props[Key]
+  ]?: (input: Props) => Props[Key]
 }
 
 /** 定义端提供缺省来源与输出字段选择，沿用同一字段协议。 */
@@ -114,6 +102,9 @@ export type PropsControllerOptions<
 
 /**
  * 接收已归一的 Props 与公共字段规则，为当前实例建立读取和修改入口。
+ * 消费视图和缺省工厂沿用声明的 Props。直接调用时，动态字段应声明为 Source<T>，
+ * 通过 val 取值。仅从普通初值推断的类型无法表达运行时交付的 State。
+ * 需要操作字段节点时使用 getPropStateProxy。
  * 缺省来源与字段隐藏由 options 决定；写入直接传入的 State 会修改该来源。
  * 传入 declaration 时沿用补充声明的合并，累加字段的写入只替换直接值。
  *
@@ -181,7 +172,7 @@ export function createPropsController<
   const getOverriddenDirectKeys = () =>
     (overriddenDirectKeys ??= runWithOwner(owner, () => createState<(string | symbol)[]>([])))
   /** 只有需要执行缺省工厂时才建立它的输入视图。 */
-  let propsForDefaults: ControlledProps<Props, Definition> | undefined
+  let propsForDefaults: Props | undefined
   /**
    * 取得该字段的共享记录，不因此读取上游或创建可写 State。
    */
@@ -371,7 +362,7 @@ export function createPropsController<
           }
         },
       },
-    ) as ControlledProps<Props, Definition>
+    ) as Props
   }
   return {
     props: createInputView(defaultSources, options),

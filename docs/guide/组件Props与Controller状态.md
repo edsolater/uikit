@@ -43,7 +43,7 @@ Kit 自动提供 `context.controller`。从后代调用 `useKitContext()` 或 `u
 | `Component.tsx`           | 组件装配、内容渲染，以及实际业务 Controller 的创建与交付                                  |
 | `components/tools/kit/kit.ts` | 公共输入、字段协议、组件创建与实例装配；KitOptions 紧邻 kit，不按类型与实现拆开           |
 
-`KitProps<{ $styleConfig: Config; controller: Controller; domTag: Tag }>` 聚合 Piv 节点声明、组件用途说明、样式输入与组件 ref；domTag 缺省为 div。`children` 保留为统一公共输入及控制字段；当前组件使用业务值产生内容，不意味着公共协议需要删除这个入口，也不要求组件额外创建另一套内容回落。Article、Heading 与 Text 的固定根语义仍由各自声明表达。确有字段形状差异时，先核对共同模型，再处理必要的语义覆盖，避免按每个当前消费者分割公共协议。
+`KitProps<{ props: Props; $styleConfig: Config; controller: Controller; domTag: Tag }>` 聚合 Piv 节点声明、组件用途说明、样式输入与组件 ref；domTag 缺省为 div。`children` 保留为统一公共输入及控制字段；当前组件使用业务值产生内容，不意味着公共协议需要删除这个入口，也不要求组件额外创建另一套内容回落。Article、Heading 与 Text 的固定根语义仍由各自声明表达。确有字段形状差异时，先核对共同模型，再处理必要的语义覆盖，避免按每个当前消费者分割公共协议。
 
 Kit 的信息整合类型统一接收具名配置对象。`KitProps` 的 $styleConfig、controller、domTag 及整个配置对象均可省略；缺省分别为无具体字段的样式配置、通用输入控制形状和 div。组件需要精确 ref 时仍显式填写自己的 controller。其他聚合类型沿各自契约声明 props、controller 或 styleTokens，详见[信息整合类泛型的设计准则](信息整合类泛型的设计准则.md)。
 
@@ -58,6 +58,7 @@ Kit 内部的 `commonFields` 组合 Piv、结构查看和 Kit 自有的公共规
 export const componentName = 'Flex'
 
 export type FlexProps = KitProps<{
+  props: FlexProps
   $styleConfig: FlexStyleConfig
   controller: FlexController
 }> & {
@@ -82,7 +83,7 @@ export const Flex = kit<FlexProps>(
 )
 ```
 
-普通组件在 `kit<Props>()` 调用处声明类型，Controller 从 Props 的 ref 取得。提供样式 Token 的组件在第二个类型参数声明 `typeof styleTokens`。Kit 为业务字段提供稳定的 State。无具体配置字段的组件使用 `KitProps<{ controller: Controller }>`，仍保留对象配置及其 Source 输入，允许 `{}` 和 `undefined` 清空，不接受原始字符串等值。根解释集合可以省略，也可以显式声明 `{}`。
+普通组件在 `kit<Props>()` 调用处声明类型，Controller 从 Props 的 ref 取得。提供样式 Token 的组件在第二个类型参数声明 `typeof styleTokens`。Kit 为业务字段提供稳定的 State。无具体配置字段的组件使用 `KitProps<{ props: Props; controller: Controller }>`，仍保留对象配置及其 Source 输入，允许 `{}` 和 `undefined` 清空，不接受原始字符串等值。根解释集合可以省略，也可以显式声明 `{}`。
 
 按每次调用推导业务参数时，优先在 render 上声明泛型。通用函数式 children 取得当前 Controller。Loop 和 Tabs 使用 `controllerChildren: false`，其工厂由组件自行调用。[构造选项](../reference/Kit.md#定义组件)说明了实际调用方式。
 
@@ -115,7 +116,8 @@ label.set(undefined)
 - Plugin 条目的认领与注入字段的消费分开：上层已经接入的条目不在下层再次展开，其尚未消费的字段仍可继续交接。
 - 显式 `undefined` 是已声明的值，高优先级声明覆盖低优先级；具体配置同名字段优于快捷方式，包括 `undefined`。
 - 原始数据可以共享。下层遵守正常消费和交接协议，不直接枚举、展开原对象来恢复已消费声明；框架内部探测和接线不算业务消费。
-- 普通组件与泛型入口统一使用 `KitInputProps` 扩充调用契约：没有补充来源时保留原必填字段；显式提供非空类型的 shadowProps 或 use 容器时，可由该来源提供业务字段。children、ref 维持原直接调用契约，补充字段的值域与泛型关联不放宽；来源是否实际提供所需字段由调用方负责。
+- 组件的公开调用签名直接使用自己的 `XxxProps`。`KitProps` 通过 `props: XxxProps` 取得补充声明的字段，通过 `controller` 提供 ref 和通用函数式 children，通过 `$styleConfig` 提供样式快捷字段。
+- 声明为必填的字段必须直接提供。允许只从 `shadowProps` 或插件取得的业务字段在 Props 中声明为可选。Kit 不推测补充来源是否齐全。Loop 的 `each`、Database 的 `data`、Select 的 `options`、TextArea 的 `value` 在消费时仍然缺失就抛错。空数组和空字符串是有效输入。
 
 ```mermaid
 flowchart LR

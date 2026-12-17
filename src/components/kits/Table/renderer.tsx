@@ -32,7 +32,11 @@ import type { Publication, WindowWork } from './work-scheduler'
 type TableCellSizeProps = Pick<StableCellProps, 'identity' | 'memory' | 'scope' | 'ready'>
 
 /** 内部正文格的尺寸、样式与选择输入。 */
-type TableCellProps = TableCellSizeProps & KitProps<{ $styleConfig: TableCellStyleConfig; controller: TableCellController }> & {
+type TableCellProps = TableCellSizeProps & KitProps<{
+  props: TableCellProps
+  $styleConfig: TableCellStyleConfig
+  controller: TableCellController
+}> & {
   /** 当前格是否接受选择。 */
   selectable?: Source<boolean | undefined>
   /** 选择当前格，记录及索引由 Table 解释。 */
@@ -40,7 +44,11 @@ type TableCellProps = TableCellSizeProps & KitProps<{ $styleConfig: TableCellSty
 }
 
 /** 表头独立解释样式，尺寸行为交给 StableCell。 */
-type TableHeaderProps = TableCellSizeProps & KitProps<{ $styleConfig: TableHeaderStyleConfig; controller: TableHeaderController }>
+type TableHeaderProps = TableCellSizeProps & KitProps<{
+  props: TableHeaderProps
+  $styleConfig: TableHeaderStyleConfig
+  controller: TableHeaderController
+}>
 
 /** 内部表头控制字段由统一 Kit 协议生成。 */
 type TableHeaderController = KitController<{ props: TableHeaderProps }>
@@ -80,7 +88,13 @@ const Header = kit<TableHeaderProps>(
     $styleConfig: headerStyleConfig,
   },
   (props, { name }) => (
-    <StableCell shadowProps={omitProps(props, '$styleConfig')} class={name} htmlProps={{ role: 'columnheader' }}>
+    <StableCell
+      identity={props.identity}
+      scope={props.scope}
+      shadowProps={omitProps(props, '$styleConfig', 'identity', 'scope')}
+      class={name}
+      htmlProps={{ role: 'columnheader' }}
+    >
       {props.children}
     </StableCell>
   ),
@@ -98,7 +112,9 @@ const Cell = kit<TableCellProps>(
     const selection = selectableCell({ selectable: props.selectable, onSelect: props.onSelect })
     return (
       <StableCell
-        shadowProps={omitProps(props, '$styleConfig')}
+        identity={props.identity}
+        scope={props.scope}
+        shadowProps={omitProps(props, '$styleConfig', 'identity', 'scope')}
         class={name}
         use={selection}
         htmlProps={{ role: 'cell' }}

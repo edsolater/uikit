@@ -11,6 +11,7 @@ export const componentName = 'Flex'
 
 /** 一维界面排列的公开输入；横排和纵排均由 Flex 的样式配置指定。 */
 export type FlexProps = KitProps<{
+  props: FlexProps
   $styleConfig: FlexStyleConfig
   controller: FlexController
 }>

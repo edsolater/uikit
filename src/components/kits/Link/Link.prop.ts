@@ -16,12 +16,13 @@ import {
 export const componentName = 'Link'
 
 /** Link 的公共输入与自有信息；引用接收器由 Kit 统一提供。 */
-export type LinkProps = Omit<KitProps<{
+export type LinkProps = KitProps<{
+  props: LinkProps
   controller: LinkController
   domTag: 'a'
-}>, 'children'> & {
-  href: Source<string>
   children?: JSX.Element
+}> & {
+  href: Source<string>
   /** 当前是否另开标签页；来源为空或为 false 时沿用原生导航。 */
   openInNewTab?: Source<boolean | undefined>
 }

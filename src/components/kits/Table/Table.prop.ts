@@ -1,6 +1,5 @@
 /** Table 只接收二维坐标、渲染函数及显示和交互配置。 */
 import { type KitProps, type KitController } from '../../tools/kit'
-import type { StyleConfigInputProps } from '../../tools/parseStyleConfigProps'
 import type { Source } from '@/foundation'
 import type { JSXable } from '../../tools/toJSX'
 import type { TableStyleConfig } from './Table.style'
@@ -10,6 +9,7 @@ export type TableColumnKey = string | number
 export type TableCellSelection = { rowIndex: number; columnKey: TableColumnKey }
 
 export type TableProps = KitProps<{
+  props: TableProps
   $styleConfig: TableStyleConfig
   controller: TableController
 }> & {
@@ -32,6 +32,6 @@ export type TableProps = KitProps<{
 }
 
 /** 组合组件可转交的表格配置，行列内容和坐标由组合组件提供。 */
-export type TableSettings = StyleConfigInputProps<Pick<TableProps, '$styleConfig' | 'virtual'>>
+export type TableSettings = Pick<TableProps, '$styleConfig' | 'virtual' | keyof TableStyleConfig>
 
 export interface TableController extends KitController<{ props: TableProps }> {}

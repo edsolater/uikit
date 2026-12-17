@@ -8,7 +8,7 @@ export const componentName = 'StatusLight'
 export type StatusLightAppearance = string | { color: string; glow?: boolean }
 
 export type StatusLightProps = Omit<
-  KitProps<{ controller: StatusLightController; domTag: 'span' }>,
+  KitProps<{ props: StatusLightProps; controller: StatusLightController; domTag: 'span' }>,
   'as' | 'children'
 > & {
   status: Source<string | boolean>

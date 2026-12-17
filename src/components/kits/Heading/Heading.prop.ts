@@ -21,7 +21,7 @@ export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6
 export type HeadingTag = `h${HeadingLevel}`
 
 /** Heading 的公共输入与自有信息；引用接收器由 Kit 统一提供。 */
-export type HeadingProps = Omit<KitProps<{ controller: HeadingController; domTag: HeadingTag | 'a' }>, 'as' | 'id'> & {
+export type HeadingProps = Omit<KitProps<{ props: HeadingProps; controller: HeadingController; domTag: HeadingTag | 'a' }>, 'as' | 'id'> & {
   /**
    * 通常省略，使用默认的 auto。沿用最近 Content 的层级，独立使用为一级，最高六级。
    * 只有用户明确指定固定层级时才传数字。Agent 不得自行指定 level，层级异常时检查内容归属与嵌套。

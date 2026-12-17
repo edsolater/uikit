@@ -36,6 +36,7 @@ export type SelectInputPagination = {
 
 /** SelectInput 的公共声明与自有业务输入。 */
 export type SelectInputProps = KitProps<{
+  props: SelectInputProps
   controller: SelectInputController
 }> & {
   value: Source<string>

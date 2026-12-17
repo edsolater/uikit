@@ -50,7 +50,7 @@ test('显式转换在 Controller 子函数之后执行', () => {
   const dispose = render(() => (
     <>
       <Value number significantDigits={4}>{controller => {
-        expectTypeOf(controller).toEqualTypeOf<ValueController>()
+        expectTypeOf(controller).toEqualTypeOf<ValueController<{} | null | undefined>>()
         return controller.props('significantDigits')
       }}</Value>
       <Value string>{false}</Value>
@@ -66,7 +66,7 @@ test('显式转换在 Controller 子函数之后执行', () => {
         },
         render: value => value.amount,
       }]}>{controller => {
-        expectTypeOf(controller).toEqualTypeOf<ValueController>()
+        expectTypeOf(controller).toEqualTypeOf<ValueController<{ amount: number }>>()
         return { amount: 2 }
       }}</Value>
       <Value />

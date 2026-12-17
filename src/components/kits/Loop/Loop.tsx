@@ -7,7 +7,7 @@
  */
 import { Piv } from '../../Piv/Piv'
 import { kit, type KitComponentContext } from '../../tools/kit'
-import { mapArray, createEffect, createState } from '@/foundation'
+import { mapArray, createEffect, createState, val } from '@/foundation'
 
 import {
   componentName,
@@ -33,6 +33,7 @@ export const Loop = kit(
       [props.each, container],
       ([items, element]) => {
         if (!element) return
+        if (items === undefined) throw new TypeError('Loop 缺少 each')
         /** 本次列表提交对应的原生过渡，重跑或卸载时结束动画。 */
         const transition = element.startViewTransition(() => {
           // 这里才会有 viewTransition 的动画，所以外部数据也要在这里提交。
@@ -45,7 +46,7 @@ export const Loop = kit(
     )
 
     const render = props.children
-    const mapped = mapArray(innerState.accessor, (item, index) => <>{render(item, index)}</>, {
+    const mapped = mapArray(innerState.accessor, (item, index) => <>{val(render)(item, index)}</>, {
       fallback: () => props.fallback,
     })
 

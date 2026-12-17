@@ -35,7 +35,11 @@ export const TextArea = kit<TextAreaProps>(
         use={typeable<HTMLTextAreaElement>({ onInput: text => val(props.onInput)?.(text) })}
         htmlProps={{
           name: props.name,
-          value: props.value,
+          get value() {
+            const value = val(props.value)
+            if (value === undefined) throw new TypeError('TextArea 缺少 value')
+            return value
+          },
           placeholder: props.placeholder,
           disabled: props.disabled,
           required: props.required,

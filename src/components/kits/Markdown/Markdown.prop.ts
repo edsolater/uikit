@@ -76,11 +76,11 @@ export type MarkdownRenderers = {
 }
 
 /** Markdown 原文通过 children 提供，renderers 仅决定解析后的呈现。 */
-export type MarkdownProps = Omit<
-  KitProps<{ controller: MarkdownController }>,
-  'as' | 'children'
-> & {
+export type MarkdownProps = Omit<KitProps<{
+  props: MarkdownProps
+  controller: MarkdownController
   children: Source<string>
+}>, 'as'> & {
   renderers?: Source<MarkdownRenderers | undefined>
 }
 

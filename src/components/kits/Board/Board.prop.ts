@@ -36,6 +36,7 @@ export type BoardSizeProps = VariantProps<
 
 /** 原生根、材质和容纳尺度，引用保留同一 Tag 的控制协议。 */
 export type BoardProps<Tag extends PivSupportedElementTag = 'div'> = KitProps<{
+  props: BoardProps<Tag>
   controller: BoardController<Tag>
   domTag: Tag
 }> & BoardVariantProps & BoardSizeProps

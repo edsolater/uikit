@@ -22,6 +22,7 @@ export type CardSizeProps = BoardSizeProps
 
 /** 独立信息体的原生根、材质及尺度。 */
 export type CardProps = KitProps<{
+  props: CardProps
   controller: CardController
   domTag: PivSupportedElementTag
 }> &

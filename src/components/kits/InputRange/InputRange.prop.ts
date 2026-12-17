@@ -15,6 +15,7 @@ export const componentName = 'InputRange'
 
 /** InputRange 的公共声明与自有业务输入。 */
 export type InputRangeProps = KitProps<{
+  props: InputRangeProps
   controller: InputRangeController
   domTag: 'input'
 }> & {

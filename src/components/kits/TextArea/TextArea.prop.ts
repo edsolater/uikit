@@ -16,11 +16,13 @@ export const componentName = 'TextArea'
 
 /** TextArea 的公共声明与自有业务输入。 */
 export type TextAreaProps = KitProps<{
+  props: TextAreaProps
   controller: TextAreaController
   domTag: 'textarea'
 }> & {
   name?: Source<string | undefined>
-  value: Source<string>
+  /** 允许由补充声明提供，原生编辑框读取时必须有值。 */
+  value?: Source<string>
   placeholder?: Source<string | undefined>
   disabled?: Source<boolean | undefined>
   required?: Source<boolean | undefined>

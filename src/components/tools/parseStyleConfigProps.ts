@@ -5,17 +5,12 @@
  *
  * 组件可以单独读取所需样式。只取列宽时，其余字段的 getter 不会因此求值或被订阅。
  */
-import { untrack, val, type Val } from '@/foundation'
+import { untrack, val } from '@/foundation'
 import { isString } from '@edsolater/fnkit'
 import {
   styleConfigOrigins,
   type StyleConfigFieldOrigin,
 } from './styleConfigShortcuts'
-
-/** 调用端从原配置值域取得美元前缀属性，规范化 Props 与 Controller 不增加别名字段。 */
-export type StyleConfigInputProps<Props> = '$styleConfig' extends keyof Props
-  ? Props & NonNullable<Val<Props['$styleConfig']>>
-  : Props
 
 /**
  * 将美元前缀属性归入组件声明的配置入口，普通属性保持原值与身份。

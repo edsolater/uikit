@@ -18,7 +18,7 @@ export const componentName = 'Field'
 
 /** Field 的公共输入与自有信息；引用接收器由 Kit 统一提供。 */
 export type FieldProps = Omit<
-  KitProps<{ controller: FieldController }>,
+  KitProps<{ props: FieldProps; controller: FieldController }>,
   'label'
 > & {
   /** 提供默认可见标题；使用自定义 Label 时省略。 */
