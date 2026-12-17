@@ -433,7 +433,7 @@ export const exampleEntries: ExampleEntry[] = [
     level: 2,
     title: 'Table',
     category: exampleCategories.component,
-    summary: '记录、列顺序与中文表头。',
+    summary: '按坐标生成二维表格，按需渲染千行指标矩阵。',
     thumbnail: new URL('../thumbnails/table.webp', import.meta.url).href,
     content: RecordTableExample,
   },

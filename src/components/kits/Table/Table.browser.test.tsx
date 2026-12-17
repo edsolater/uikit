@@ -10,8 +10,10 @@ import { createState, flush, render, val, type Val } from '@/foundation'
 import { cssRoot } from '@/style-system'
 import { cssTokenName } from '@/style-system/token/css'
 import { Table } from './Table'
-import type { TableController, TableProps } from './Table.prop'
-import { tableColumnWidth, tableColumnMinWidth } from './Table.style'
+import { Database } from '../Database/Database'
+import type { DatabaseController } from '../Database/Database.prop'
+import type { TableSettings } from './Table.prop'
+import { columnWidthToken, columnMinWidthToken } from './Table.style'
 import { RecordTableExample } from './examples/record-table'
 import '@/css/uikit-root.css'
 
@@ -35,12 +37,27 @@ afterEach(() => {
   else document.documentElement.setAttribute('data-theme', originalTheme)
 })
 
+test('无表头的乘法表按坐标直接生成，首行从 1 开始计数', () => {
+  const count = createState(9)
+  dispose = render(() => (
+    <Table rowCount={count} columnCount={9} renderCell={(row, column) => (row + 1) * (column + 1)} />
+  ), host)
+  const table = host.querySelector('[role="table"]')!
+  expect(table.querySelector('[role="columnheader"]')).toBeNull()
+  expect(table.getAttribute('aria-rowcount')).toBe('9')
+  expect(table.querySelector('[role="row"]')?.getAttribute('aria-rowindex')).toBe('1')
+  expect(table.querySelectorAll('[role="cell"]')[80]?.textContent).toBe('81')
+  count.set(2)
+  flush()
+  expect(table.querySelectorAll('[role="cell"]')).toHaveLength(18)
+})
+
 test('JSX 属性直接读取 State 属性节点，行列计数和索引持续更新', () => {
   const first = { name: '甲', value: 1 }
   const second = { name: '乙', value: 2 }
   const rows = createState([first])
   const keys = createState<(keyof typeof first)[]>(['name'])
-  dispose = render(() => <Table data={rows} keys={keys} />, host)
+  dispose = render(() => <Database data={rows} keys={keys} />, host)
   const table = host.querySelector('[role="table"]')!
   const firstRow = host.querySelector('.Table-row')!
   expect(table.getAttribute('aria-rowcount')).toBe('2')
@@ -55,15 +72,17 @@ test('JSX 属性直接读取 State 属性节点，行列计数和索引持续更
   expect(host.querySelectorAll('.Table-row')[1]).toBe(firstRow)
 })
 
-test('普通模式按身份复用重复记录与列，不重复发布同一挂载成员', () => {
+test('重复记录各自占行，相同列键只挂载一次', () => {
   const row = { name: '同一记录', amount: 5 }
   const rows = createState([row, row])
   const keys = createState<(keyof typeof row)[]>(['name', 'amount', 'name'])
-  dispose = render(() => <Table data={rows} keys={keys} />, host)
+  dispose = render(() => <Database data={rows} keys={keys} />, host)
   const bodyRow = host.querySelector('.Table-body .Table-row')!
   const cell = bodyRow.querySelector('[role="cell"]')!
-  expect(host.querySelectorAll('.Table-body .Table-row')).toHaveLength(1)
+  expect(host.querySelectorAll('.Table-body .Table-row')).toHaveLength(2)
   expect(host.querySelectorAll('[role="columnheader"]')).toHaveLength(2)
+  expect(host.querySelector('[role="table"]')?.getAttribute('aria-colcount')).toBe('2')
+  expect(cell.getAttribute('aria-colindex')).toBe('1')
   expect(bodyRow.querySelectorAll('[role="cell"]')).toHaveLength(2)
   rows.set([row])
   flush()
@@ -75,7 +94,7 @@ test('普通表格在容器改变后收敛，不因共享单元格过渡持续�
   host.style.width = '700px'
   dispose = render(
     () => (
-      <Table
+      <Database
         data={[
           { name: '甲', value: '第一项', note: '内容' },
           { name: '乙', value: '第二项', note: '更多内容' },
@@ -101,10 +120,10 @@ test('替换或清空渲染器更新原表头和单元格，不重建行列', ()
   const originalHeading = vi.fn(() => Symbol('原表头'))
   const nextHeading = vi.fn((key: string) => `新表头：${key}`)
   const amount = createState(12n)
-  let controller!: TableController<Row>
+  let controller!: DatabaseController<Row>
   dispose = render(
     () => (
-      <Table
+      <Database
         data={[row]}
         renderParts={{
           tableHead: { name: originalHeading },
@@ -158,11 +177,10 @@ test('空数据保留合成表头，原行与行号持续更新，提示和比�
   const $compact = createState(true)
   dispose = render(
     () => (
-      <Table
+      <Database
         data={rows}
         keys={keys}
-        $columnMinWidths={{ summary: 240 }}
-        $compact={$compact}
+        tableSettings={{ $columnMinWidths: { summary: 240 }, $compact }}
 
         cellTitle={{ summary: (row, index) => `${row.detail.owner}:${index}` }}
         cellIntensity={{ ratio: row => row.ratio }}
@@ -231,7 +249,7 @@ test.each([false, true])('列来源在启用ref=%s时持续更新，清空后回
   type Row = { name: string; ratio: number }
   const keys = createState<(keyof Row)[] | undefined>(['name'])
   dispose = render(
-    () => <Table data={[{ name: '甲', ratio: 0.5 }]} keys={val(keys)} ref={withRef ? () => {} : undefined} />,
+    () => <Database data={[{ name: '甲', ratio: 0.5 }]} keys={val(keys)} ref={withRef ? () => {} : undefined} />,
     host,
   )
   expect([...host.querySelectorAll('[role="columnheader"]')].map(cell => cell.textContent)).toEqual(['name'])
@@ -261,7 +279,7 @@ test('可选单元格提示未提供或清空时没有原生title，提示随原
   const hint = createState<string | undefined>(undefined)
   dispose = render(
     () => (
-      <Table
+      <Database
         data={rows}
         keys={['p95', 'summary']}
         cellTitle={{
@@ -296,7 +314,7 @@ test('可选单元格提示未提供或清空时没有原生title，提示随原
 test('默认列来自当前首行，示例实际呈现普通、合成与大数据表格', async () => {
   dispose = render(
     () => (
-      <Table
+      <Database
         data={['共同', '新增']}
         keys={['summary']}
         renderParts={{
@@ -312,7 +330,7 @@ test('默认列来自当前首行，示例实际呈现普通、合成与大数�
   dispose()
   const first = createState('初始')
   const rows = createState<Record<string, string | typeof first>[]>([{ first }])
-  dispose = render(() => <Table data={rows} />, host)
+  dispose = render(() => <Database data={rows} />, host)
   expect(host.querySelector('[role="columnheader"]')!.textContent).toBe('first')
   first.set('字段更新')
   flush()
@@ -324,11 +342,11 @@ test('默认列来自当前首行，示例实际呈现普通、合成与大数�
   dispose()
   dispose = render(
     () => (
-      <Table
+      <Database
         data={[{ nested: '外表' }]}
-        $columnMinWidths={{ nested: 240 }}
+        tableSettings={{ $columnMinWidths: { nested: 240 } }}
         renderParts={{
-          tableCell: { nested: () => <Table data={[{ value: '内表' }]} /> },
+          tableCell: { nested: () => <Database data={[{ value: '内表' }]} /> },
         }}
       />
     ),
@@ -363,13 +381,13 @@ test('默认列来自当前首行，示例实际呈现普通、合成与大数�
 
 test.each([false, true])('初始无配置的表格在启用ref=%s时，表头和正文跟随业务列宽的增删与替换', withRef => {
   const row = { name: '合同', amount: 100 }
-  const declarations = createState<{ $columnWidths?: Partial<Record<keyof typeof row, string>> }>({ $columnWidths: undefined })
+  const declarations = createState<{ $columnWidths?: Partial<Record<keyof typeof row, string>> }>({})
   dispose = render(
-    () => <Table data={[row]} shadowProps={val(declarations)} ref={withRef ? () => {} : undefined} />,
+    () => <Database data={[row]} tableSettings={val(declarations)} ref={withRef ? () => {} : undefined} />,
     host,
   )
   const cells = [...host.querySelectorAll<HTMLElement>('[role="columnheader"], [role="cell"]')]
-  const widthToken = cssTokenName(tableColumnWidth)
+  const widthToken = cssTokenName(columnWidthToken)
   const widths = () => cells.map(cell => cell.style.getPropertyValue(widthToken))
   expect(widths()).toEqual(['', '', '', ''])
   declarations.set({ $columnWidths: { name: '80px', amount: '140px' } })
@@ -389,23 +407,23 @@ test('统一配置按列绑定动态宽度，清空恢复根默认且保持原�
   const $ratioWidth = createState('90px')
   const $nameMinWidth = createState<number | undefined>(80)
   const $compact = createState(true)
-  const $styleConfig = createState<Val<TableProps<Row>['$styleConfig']>>({
+  const $styleConfig = createState<Val<TableSettings<keyof Row>['$styleConfig']>>({
     $compact,
     $columnWidths: { name: $nameWidth, ratio: $ratioWidth },
     $columnMinWidths: { name: $nameMinWidth, ratio: 40 },
   })
-  let controller!: TableController<Row>
+  let controller!: DatabaseController<Row>
   dispose = render(
     () => (
       <>
-        <Table
+        <Database
           data={[{ name: '甲', ratio: 0.5 }]}
-          $styleConfig={$styleConfig}
+          tableSettings={{ $styleConfig }}
           ref={current => {
             controller = current
           }}
         />
-        <Table data={[{ name: '默认', ratio: 0 }]} />
+        <Database data={[{ name: '默认', ratio: 0 }]} />
       </>
     ),
     host,
@@ -414,10 +432,10 @@ test('统一配置按列绑定动态宽度，清空恢复根默认且保持原�
   const heads = roots[0]!.querySelectorAll<HTMLElement>('[role="columnheader"]')
   const cells = roots[0]!.querySelectorAll<HTMLElement>('[role="cell"]')
   const defaultCell = roots[1]!.querySelector<HTMLElement>('[role="cell"]')!
-  const widthName = cssTokenName(tableColumnWidth)
-  const minWidthName = cssTokenName(tableColumnMinWidth)
-  const widthDefault = tableColumnWidth.default
-  const minWidthDefault = tableColumnMinWidth.default
+  const widthName = cssTokenName(columnWidthToken)
+  const minWidthName = cssTokenName(columnMinWidthToken)
+  const widthDefault = columnWidthToken.default
+  const minWidthDefault = columnMinWidthToken.default
 
   expect(getComputedStyle(heads[0]!).getPropertyValue(widthName)).toBe('180px')
   expect(getComputedStyle(cells[0]!).getPropertyValue(widthName)).toBe('180px')
@@ -447,22 +465,22 @@ test('统一配置按列绑定动态宽度，清空恢复根默认且保持原�
   expect(getComputedStyle(cells[0]!).getPropertyValue(widthName)).toBe('auto')
   expect(getComputedStyle(cells[1]!).getPropertyValue(widthName)).toBe('130px')
 
-  controller.props('$styleConfig').set({
+  controller.props('tableSettings').set({
     $columnWidths: { name: '75px' },
     $columnMinWidths: { name: 55 },
   })
   flush()
   expect(getComputedStyle(cells[0]!).getPropertyValue(widthName)).toBe('75px')
   expect(getComputedStyle(cells[0]!).minWidth).toBe('55px')
-  controller.props('$styleConfig').set(undefined)
+  controller.props('tableSettings').set(undefined)
   flush()
   expect(cells[0]!.style.getPropertyValue(widthName)).toBe('')
   expect(cells[1]!.style.getPropertyValue(widthName)).toBe('')
   expect(getComputedStyle(cells[0]!).minWidth).toBe('auto')
   expect(getComputedStyle(cells[1]!).getPropertyValue(widthName)).toBe('auto')
   expect(roots[0]!.querySelector('[role="cell"]')).toBe(cells[0])
-  expect(tableColumnWidth.default).toBe(widthDefault)
-  expect(tableColumnMinWidth.default).toBe(minWidthDefault)
+  expect(columnWidthToken.default).toBe(widthDefault)
+  expect(columnMinWidthToken.default).toBe(minWidthDefault)
 })
 
 test('表面颜色配置通过 Token.set 局部绑定，支持直传、更新与清空恢复', () => {
@@ -470,8 +488,8 @@ test('表面颜色配置通过 Token.set 局部绑定，支持直传、更新与
   dispose = render(
     () => (
       <>
-        <Table data={[{ name: '甲', value: '内容' }]} $tableSurfaceColor={$tableSurfaceColor} />
-        <Table data={[{ name: '乙' }]} $tableSurfaceColor="#f0e5d5" />
+        <Database data={[{ name: '甲', value: '内容' }]} tableSettings={{ $tableSurfaceColor }} />
+        <Database data={[{ name: '乙' }]} tableSettings={{ $tableSurfaceColor: "#f0e5d5" }} />
       </>
     ),
     host,
@@ -524,16 +542,18 @@ test('Table 与内部表头、正文格分别消费自身 Token，吸附阴影�
   })
   dispose = render(
     () => (
-      <Table
+      <Database
         data={Array.from({ length: 12 }, (_, index) => ({ name: `行${index}`, value: index }))}
-        $stickyHeader
-        $stickyFirstColumn
-        $maxHeight="120px"
-        $columnWidths={{ name: '200px', value: '200px' }}
-        $tableCellPadding="4px"
-        $tableCellFontSize="18px"
-        $headerStyleConfig={$headerStyleConfig}
-        $cellStyleConfig={{ $bodyColor: '#ddffaa', $weight: '600', $firstShadow: '5px 0px 8px rgb(56 34 12)' }}
+        tableSettings={{
+          $stickyHeader: true,
+          $stickyFirstColumn: true,
+          $maxHeight: "120px",
+          $columnWidths: { name: '200px', value: '200px' },
+          $tableCellPadding: "4px",
+          $tableCellFontSize: "18px",
+          $headerStyleConfig,
+          $cellStyleConfig: { $bodyColor: '#ddffaa', $weight: '600', $firstShadow: '5px 0px 8px rgb(56 34 12)' },
+        }}
       />
     ),
     host,
@@ -569,13 +589,15 @@ test('表头和首列可随配置固定并恢复，首列保留强度着色', ()
   host.style.width = '220px'
   dispose = render(
     () => (
-      <Table
+      <Database
         data={Array.from({ length: 12 }, (_, index) => ({ name: `行${index}`, amount: index }))}
-        $stickyHeader={$sticky}
-        $stickyFirstColumn={$sticky}
-        $maxHeight="120px"
-        $columnMinWidths={{ name: 160, amount: 160 }}
-        $compact
+        tableSettings={{
+          $stickyHeader: $sticky,
+          $stickyFirstColumn: $sticky,
+          $maxHeight: "120px",
+          $columnMinWidths: { name: 160, amount: 160 },
+          $compact: true,
+        }}
         cellIntensity={{ name: () => 1 }}
       />
     ),
@@ -620,7 +642,7 @@ test('可选列受控选择并保留普通单元格和键盘点击', () => {
   )
   dispose = render(
     () => (
-      <Table
+      <Database
         data={[{ name: '甲', amount: 2 }]}
         selectableColumns={columns}
         cellSelection={selection}
@@ -658,12 +680,14 @@ test('原生吸附仅在真实滚动后出现方向阴影并在返回时消失',
   host.style.width = '220px'
   dispose = render(
     () => (
-      <Table
+      <Database
         data={Array.from({ length: 12 }, (_, n) => ({ name: `行${n}`, amount: n }))}
-        $stickyHeader
-        $stickyFirstColumn
-        $maxHeight="120px"
-        $columnMinWidths={{ name: 160, amount: 160 }}
+        tableSettings={{
+          $stickyHeader: true,
+          $stickyFirstColumn: true,
+          $maxHeight: "120px",
+          $columnMinWidths: { name: 160, amount: 160 },
+        }}
       />
     ),
     host,
@@ -724,13 +748,16 @@ test.each([false, true])('短内容按需占宽并保留最小宽度，收窄容
   const key = crypto.randomUUID()
   dispose = render(
     () => (
-      <Table
+      <Database
         data={[{ name: '甲', value: '短内容' }]}
         keys={['name', 'value']}
-        $columnWidths={{ name: '80px' }}
-        $columnMinWidths={{ value: 120 }}
-        $maxHeight="180px"
-        virtual={virtual ? { key, rowKey: row => row.name } : undefined}
+        rowKey={row => row.name}
+        tableSettings={{
+          $columnWidths: { name: '80px' },
+          $columnMinWidths: { value: 120 },
+          $maxHeight: "180px",
+          virtual: virtual ? { key } : undefined,
+        }}
         renderParts={{ tableCell: { value: value => <div>{value}</div> } }}
       />
     ),
@@ -757,16 +784,19 @@ test.each([false, true])('列宽档位限制长文本的阅读空间，按列覆
   const columnWidth = createState<string | undefined>('compact')
   const description = '可以换行的长段说明文字。'.repeat(12)
   dispose = render(() => (
-    <Table
+    <Database
       data={[{ amount: 3, description }]}
       keys={['amount', 'description']}
-      $defaultColumnWidth={defaultWidth}
-      $columnWidths={{ description: columnWidth }}
+      rowKey={() => '记录'}
+      tableSettings={{
+        $defaultColumnWidth: defaultWidth,
+        $columnWidths: { description: columnWidth },
+        virtual: virtual ? { key: crypto.randomUUID() } : undefined,
+      }}
       renderParts={{
         tableHead: { amount: () => '量', description: () => '说明' },
         tableCell: { description: value => <div data-description>{value}</div> },
       }}
-      virtual={virtual ? { key: crypto.randomUUID(), rowKey: () => '记录' } : undefined}
     />
   ), host)
 
@@ -799,16 +829,19 @@ test.each([false, true])('自动列为不可压缩的画布和不换行的正文
   host.style.width = '1000px'
   const singleLine = createState(false)
   dispose = render(() => (
-    <Table
+    <Database
       data={[{ plot: '', title: '保留单行阅读的长标题。'.repeat(8) }]}
       keys={['plot', 'title']}
-      $defaultColumnWidth="compact"
-      $compact={singleLine}
+      rowKey={() => '记录'}
+      tableSettings={{
+        $defaultColumnWidth: "compact",
+        $compact: singleLine,
+        virtual: virtual ? { key: crypto.randomUUID() } : undefined,
+      }}
       renderParts={{ tableCell: {
         plot: () => <canvas width={400} height={20} />,
         title: value => <span data-title>{value}</span>,
       } }}
-      virtual={virtual ? { key: crypto.randomUUID(), rowKey: () => '记录' } : undefined}
     />
   ), host)
   const clippedWidth = (selector: string) => {
@@ -828,11 +861,10 @@ test('嵌套表格不继承外层单元格的吸附阴影', async () => {
   host.style.width = '200px'
   dispose = render(
     () => (
-      <Table
+      <Database
         data={[{ nested: '内表', other: '后列' }]}
-        $stickyFirstColumn
-        $columnMinWidths={{ nested: 240, other: 240 }}
-        renderParts={{ tableCell: { nested: () => <Table data={[{ value: '内表' }]} /> } }}
+        tableSettings={{ $stickyFirstColumn: true, $columnMinWidths: { nested: 240, other: 240 } }}
+        renderParts={{ tableCell: { nested: () => <Database data={[{ value: '内表' }]} /> } }}
       />
     ),
     host,
@@ -851,11 +883,10 @@ test('虚拟行窗口保留绝对行号并在数据缩短后回到有效范围',
   const select = vi.fn()
   dispose = render(
     () => (
-      <Table
+      <Database
         data={rows}
-        $maxHeight="120px"
-        $cellPadding="0px"
-        virtual={{ key: 'row-shortening-test', rowKey: row => row.name }}
+        rowKey={row => row.name}
+        tableSettings={{ $maxHeight: "120px", $cellPadding: "0px", virtual: { key: 'row-shortening-test' } }}
         selectableColumns={['amount']}
         onCellSelect={select}
         renderParts={{
@@ -897,14 +928,13 @@ test('虚拟行窗口保留绝对行号并在数据缩短后回到有效范围',
 test('虚拟窗口只渲染视口附近内容，关闭后恢复完整渲染', async () => {
   type Row = { amount: number }
   const renderCell = vi.fn((value: number) => `值${value}`)
-  let controller!: TableController<Row>
+  let controller!: DatabaseController<Row>
   dispose = render(
     () => (
-      <Table
+      <Database
         data={Array.from({ length: 15 }, (_, amount) => ({ amount }))}
-        $maxHeight="100px"
-        $cellPadding="0px"
-        virtual={{ key: 'content-lazy-test', rowKey: row => String(row.amount) }}
+        rowKey={row => String(row.amount)}
+        tableSettings={{ $maxHeight: "100px", $cellPadding: "0px", virtual: { key: 'content-lazy-test' } }}
         renderParts={{ tableCell: { amount: renderCell } }}
         ref={value => {
           controller = value
@@ -920,7 +950,7 @@ test('虚拟窗口只渲染视口附近内容，关闭后恢复完整渲染', as
   root.scrollTop = root.scrollHeight
   await expect.poll(() => root.textContent?.includes('值14')).toBe(true)
   await expect.poll(() => root.textContent?.includes('值0')).toBe(false)
-  controller.props('virtual').set(undefined)
+  controller.props('tableSettings').set(undefined)
   flush()
   await expect.poll(() => root.textContent?.includes('值0')).toBe(true)
 })
@@ -929,15 +959,15 @@ test('列窗口保留完整滚宽与首列，滚到末列仍交付原始 key', a
   const keys = createState(['name', ...Array.from({ length: 20 }, (_, index) => `c${index}`)])
   const row: Record<string, string> = Object.fromEntries(val(keys).map(key => [key, key]))
   const select = vi.fn()
-  let controller!: TableController<Record<string, string>, string>
+  let controller!: DatabaseController<Record<string, string>, string>
   host.style.width = '220px'
   dispose = render(
     () => (
-      <Table
+      <Database
         data={[row]}
         keys={keys}
-        $stickyFirstColumn
-        virtual={{ key: 'column-window-test', rowKey: row => row.name }}
+        rowKey={row => row.name}
+        tableSettings={{ $stickyFirstColumn: true, virtual: { key: 'column-window-test' } }}
         selectableColumns={val(keys).slice(1)}
         onCellSelect={select}
         ref={value => {
@@ -961,7 +991,7 @@ test('列窗口保留完整滚宽与首列，滚到末列仍交付原始 key', a
     .poll(() => root.querySelectorAll('.Table-header [role="columnheader"]:not(.Table-column-spacer)').length)
     .toBe(3)
   expect(root.textContent).toContain('c1')
-  controller.props('virtual').set(undefined)
+  controller.props('tableSettings').set(undefined)
   flush()
   expect(root.querySelectorAll('.Table-header [role="columnheader"]')).toHaveLength(3)
   expect(getComputedStyle(root.querySelector('[role="table"]')!).display).toBe('grid')
@@ -973,12 +1003,13 @@ test.each([false, true])('动态缩短列时原表与列窗口均可更新（窗
   host.style.width = '220px'
   dispose = render(
     () => (
-      <Table
+      <Database
         data={[row]}
         keys={keys}
         selectableColumns={val(keys).slice(1)}
         onCellSelect={() => {}}
-        virtual={enabled ? { key: 'column-dynamic-test', rowKey: row => row.name } : undefined}
+        rowKey={row => row.name}
+        tableSettings={{ virtual: enabled ? { key: 'column-dynamic-test' } : undefined }}
       />
     ),
     host,
@@ -998,12 +1029,13 @@ test('异步列来源完成时安全退出窗口', async () => {
   host.style.width = '220px'
   dispose = render(
     () => (
-      <Table
+      <Database
         data={[row]}
         keys={keys}
         selectableColumns={val(keys).slice(1)}
         onCellSelect={() => {}}
-        virtual={{ key: 'column-async-test', rowKey: row => row.name }}
+        rowKey={row => row.name}
+        tableSettings={{ virtual: { key: 'column-async-test' } }}
       />
     ),
     host,
@@ -1029,12 +1061,13 @@ test('同 key 切换选择资格时保留单元格节点', async () => {
   try {
     dispose = render(
       () => (
-        <Table
+        <Database
           data={data}
           keys={['name', 'value']}
           selectableColumns={selectable}
           onCellSelect={select}
-          virtual={{ key: 'selection-toggle-test', rowKey: row => row.name }}
+          rowKey={row => row.name}
+          tableSettings={{ virtual: { key: 'selection-toggle-test' } }}
         />
       ),
       host,
@@ -1081,10 +1114,11 @@ test.each([false, true])('首列重排保留同 key 节点（窗口 %s）', asyn
   const keys = createState(['a', 'b'])
   dispose = render(
     () => (
-      <Table
+      <Database
         data={[{ a: 'a', b: 'b' }]}
         keys={keys}
-        virtual={enabled ? { key: 'column-reorder-test', rowKey: row => row.a } : undefined}
+        rowKey={row => row.a}
+        tableSettings={{ virtual: enabled ? { key: 'column-reorder-test' } : undefined }}
       />
     ),
     host,
@@ -1104,7 +1138,8 @@ test('非固定首列的列窗口保留横向滚动后左侧可见列', async ()
   const keys = ['name', ...Array.from({ length: 10 }, (_, i) => `c${i}`)]
   const row = Object.fromEntries(keys.map(key => [key, key]))
   dispose = render(
-    () => <Table data={[row]} keys={keys} virtual={{ key: 'nonsticky-test', rowKey: row => row.name }} />,
+    () => <Database data={[row]} keys={keys} rowKey={row => row.name}
+        tableSettings={{ virtual: { key: 'nonsticky-test' } }} />,
     host,
   )
   const root = host.querySelector<HTMLElement>('.Table')!

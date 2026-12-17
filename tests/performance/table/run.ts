@@ -71,7 +71,7 @@ const failures: Failure[] = []
 const report: Report = { present, control, failures, trials: [] }
 /** 与本次构建同一时刻取得的有限源码身份。 */
 const identity = capturePerformanceIdentity(['src/components/kits/Table/Table.tsx',
-  'src/components/kits/Table/tableWorkScheduler.ts', 'tests/performance/table/run.ts',
+  'src/components/kits/Table/work-scheduler.ts', 'tests/performance/table/run.ts',
   'tests/performance/table/trace.ts', 'tests/performance/table/display.ts', 'tests/performance/table/fixture.tsx'])
 
 /**

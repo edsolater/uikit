@@ -245,7 +245,7 @@ describe('组件结构查看', () => {
               <Button onClick={clicks}>执行</Button>
               <Button disabled>禁止</Button>
               <Input htmlProps={{ value: '保留草稿' }} />
-              <Table data={[{ 名称: '记录' }]} />
+              <Table rowCount={1} columnCount={1} renderHeader={() => '名称'} renderCell={() => '记录'} />
               <Button use={popoverTrigger}>补充</Button>
               <Card use={popoverBody}>浮层正文</Card>
               <Loop each={['一项']}>{item => <p>{item}</p>}</Loop>
@@ -279,7 +279,7 @@ describe('组件结构查看', () => {
           '组织独立信息',
           '执行动作',
           '编辑单行内容',
-          '按列展示记录',
+          '按坐标呈现二维表格',
           '排列重复内容',
         ]),
       )

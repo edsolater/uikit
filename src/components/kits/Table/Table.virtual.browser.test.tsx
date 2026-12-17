@@ -4,7 +4,7 @@ import { cssRoot } from '@/style-system'
 import '@/css/uikit-root.css'
 import { createState, flush, render, val } from '@/foundation'
 import { createIndexedDBStore } from '@/capabilities/browser/indexedDB/store'
-import { Table } from './Table'
+import { Database } from '../Database/Database'
 
 let dispose: (() => void) | undefined
 let style: HTMLStyleElement
@@ -28,8 +28,9 @@ test('首批实测与持久历史相同也会在原位补齐首屏', async () =>
   /** 相同布局使用独立持久身份，区分冷测量与只依靠历史恢复的暖启动。 */
   function mount(key: string) {
     dispose = render(() => (
-      <Table data={rows} keys={['name', 'first', 'second', 'third']}
-        $stickyHeader $stickyFirstColumn $maxHeight="320px" virtual={{ key, rowKey: row => row.name }} />
+      <Database data={rows} keys={['name', 'first', 'second', 'third']}
+        rowKey={row => row.name}
+        tableSettings={{ $stickyHeader: true, $stickyFirstColumn: true, $maxHeight: "320px", virtual: { key } }} />
     ), host)
     return host.querySelector<HTMLElement>('.Table')!
   }
@@ -63,11 +64,11 @@ test('滚动窗口保留仍在范围内的格与其内容', async () => {
   const rows = Array.from({ length: 60 }, (_, id) => ({ id: String(id), value: `项目${id}` }))
   dispose = render(
     () => (
-      <Table
+      <Database
         data={rows}
         keys={['id', 'value']}
-        $maxHeight="160px"
-        virtual={{ key: 'table-window-identity-test', rowKey: row => row.id }}
+        rowKey={row => row.id}
+        tableSettings={{ $maxHeight: "160px", virtual: { key: 'table-window-identity-test' } }}
         cellAriaLabel={{ value: row => row.id }}
         selectableColumns={['value']}
         onCellSelect={() => {}}
@@ -105,11 +106,11 @@ test('数据前插后保持可见行的屏幕位置', async () => {
   const rows = createState(Array.from({ length: 60 }, (_, id) => ({ id: String(id), value: `项目${id}` })))
   dispose = render(
     () => (
-      <Table
+      <Database
         data={rows}
         keys={['id', 'value']}
-        $maxHeight="160px"
-        virtual={{ key: 'table-reorder-anchor-test', rowKey: row => row.id }}
+        rowKey={row => row.id}
+        tableSettings={{ $maxHeight: "160px", virtual: { key: 'table-reorder-anchor-test' } }}
         cellAriaLabel={{ value: row => row.id }}
         selectableColumns={['value']}
         onCellSelect={() => {}}
@@ -141,12 +142,11 @@ test('内容增高时锚点不跳且内容高度平滑抵达完整终态', async
   const key = `transition-${crypto.randomUUID()}`
   dispose = render(
     () => (
-      <Table
+      <Database
         data={rows}
         keys={['id', 'value']}
-        $maxHeight="180px"
-        $stickyHeader
-        virtual={{ key, rowKey: row => row.id }}
+        rowKey={row => row.id}
+        tableSettings={{ $maxHeight: "180px", $stickyHeader: true, virtual: { key } }}
         cellAriaLabel={{ value: row => row.id }}
         selectableColumns={['value']}
         onCellSelect={() => {}}
@@ -194,7 +194,8 @@ test('表头内容变宽时保持字形并揭示完整新宽度', async () => {
   host.style.width = '300px'
   const key = `width-transition-${crypto.randomUUID()}`
   dispose = render(
-    () => <Table data={[{ id: '1', title: '短' }]} keys={['id', 'title']} virtual={{ key, rowKey: row => row.id }} />,
+    () => <Database data={[{ id: '1', title: '短' }]} keys={['id', 'title']} rowKey={row => row.id}
+        tableSettings={{ virtual: { key } }} />,
     host,
   )
   await expect.poll(() => host.querySelectorAll('.Table-header [role="columnheader"]').length).toBe(2)
@@ -220,15 +221,18 @@ test('显式窄列按实际宽度测量换行高度，最小宽度仍参与整�
   host.style.width = '220px'
   dispose = render(
     () => (
-      <Table
+      <Database
         data={Array.from({ length: 20 }, (_, id) => ({
           id: String(id),
           value: '这段自然内容在窄列中需要换行并撑开真实空间。',
         }))}
         keys={['id', 'value']}
-        $columnWidths={{ id: '80px', value: '100px' }}
-        $maxHeight="160px"
-        virtual={{ key: 'allocated-width-' + crypto.randomUUID(), rowKey: row => row.id }}
+        rowKey={row => row.id}
+        tableSettings={{
+          $columnWidths: { id: '80px', value: '100px' },
+          $maxHeight: "160px",
+          virtual: { key: 'allocated-width-' + crypto.randomUUID() },
+        }}
       />
     ),
     host,
@@ -243,12 +247,15 @@ test('显式窄列按实际宽度测量换行高度，最小宽度仍参与整�
   dispose()
   dispose = render(
     () => (
-      <Table
+      <Database
         data={[{ id: 'one', value: '内容' }]}
         keys={['id', 'value']}
-        $columnMinWidths={{ id: 100, value: 180 }}
-        $maxHeight="160px"
-        virtual={{ key: 'minimum-width-' + crypto.randomUUID(), rowKey: row => row.id }}
+        rowKey={row => row.id}
+        tableSettings={{
+          $columnMinWidths: { id: 100, value: 180 },
+          $maxHeight: "160px",
+          virtual: { key: 'minimum-width-' + crypto.randomUUID() },
+        }}
       />
     ),
     host,
@@ -265,14 +272,14 @@ test('离屏焦点格保持节点和键盘焦点，焦点离开后回收', async
   const host = document.body.appendChild(document.createElement('main'))
   dispose = render(
     () => (
-      <Table
+      <Database
         data={Array.from({ length: 80 }, (_, id) => ({ id: String(id), value: String(id) }))}
         keys={['id', 'value']}
-        $maxHeight="160px"
+        rowKey={row => row.id}
+        tableSettings={{ $maxHeight: "160px", virtual: { key: 'focus-' + crypto.randomUUID() } }}
         selectableColumns={['value']}
         onCellSelect={() => {}}
         cellAriaLabel={{ value: row => '选择' + row.id }}
-        virtual={{ key: 'focus-' + crypto.randomUUID(), rowKey: row => row.id }}
       />
     ),
     host,
@@ -300,11 +307,14 @@ test('前方宽列收窄后横向阅读锚保留列和屏幕偏移', async () =>
     ...Object.fromEntries(later.map(key => [key, key])),
   }
   dispose = render(() => (
-    <Table
+    <Database
       data={[row]}
       keys={['description', ...later]}
-      $columnWidths={{ description: width, ...Object.fromEntries(later.map(key => [key, '100px'])) }}
-      virtual={{ key: crypto.randomUUID(), rowKey: () => 'row' }}
+      rowKey={() => 'row'}
+      tableSettings={{
+        $columnWidths: { description: width, ...Object.fromEntries(later.map(key => [key, '100px'])) },
+        virtual: { key: crypto.randomUUID() },
+      }}
     />
   ), host)
   const root = host.querySelector<HTMLElement>('.Table')!

@@ -103,7 +103,7 @@ label.set(undefined)
 
 这个 Piv 从创建起就有 `label` 声明。设置文字会更新原生名称，清空文字后 `label` 仍在；另一处直接写 `<Piv>归档</Piv>` 的实例则没有这项声明。若能力需要按条件启停，在创建时声明字段，再用该字段支持的布尔值或空值表达条件。Controller 同样只干预已纳入实例的字段值。
 
-字段携带的数据仍由业务决定。例如 Table 的 `data` 可以换成一批新记录，既有 `children` 可以换成新的 JSX。这个约束也不规定 `htmlProps`、`style` 等值内部的字段合并规则。
+字段携带的数据仍由业务决定。例如 Database 的 `data` 可以换成一批新记录，既有 `children` 可以换成新的 JSX。这个约束也不规定 `htmlProps`、`style` 等值内部的字段合并规则。
 
 在已取得的 Controller 上调用 `controller.props('invalid')` 总会得到 State。同一实例重复查询同一字段沿用同一节点。显式传入 `invalid={undefined}` 占有字段，定义允许写入时可直接调用 `controller.props('invalid').set(true)`。省略且没有缺省来源时，查询返回共享的 `undefinedState`，读取为 undefined，写入立即抛错，实例字段集合保持原样。
 
@@ -159,7 +159,7 @@ class、style、id、htmlProps、on、domRef、label 等节点累加字段按来
 
 同一实例有三种读取用途。组件核心通过 Props 消费声明，同层可重复读取，下层自动接收尚未消费的字段。Controller 通过 `props(key)` 取得字段的控制视图。结构查看借读 `label` 和 `descriptionDisplay`，字段仍可在真实节点上正常消费。三者从同一份输入解释取得结果，由 [Props 准备入口](../../src/components/tools/kit/prepareComponentProps.ts) 统一交付。
 
-组件核心只执行一次。原生 `as`、Text 的 `inline`／`strong`、Heading 的 `level` 在创建时选择根标签。Piv 的 `if` 在字段存在时启用显隐，首次显示创建元素，后续复用。`Loop.each` 保留列表来源，由精确实例 ref 控制。`Table.keys` 按当前值决定显式列或默认字段列。
+组件核心只执行一次。原生 `as`、Text 的 `inline`／`strong`、Heading 的 `level` 在创建时选择根标签。Piv 的 `if` 在字段存在时启用显隐，首次显示创建元素，后续复用。`Loop.each` 保留列表来源，由精确实例 ref 控制。`Database.keys` 按当前值决定显式列或默认字段列。
 
 字段身份沿用 Piv 的 ID 值域与 `String` 规范。Field 生成持续读取的身份 Source，并通过 `FieldController.id` 提供。Label 与适配控件默认读取最近的 Field，标题与控件共同跟随更新。控件显式声明的 `id`（包括 `undefined`）优先于字段上下文。Field 和自带 Label 的 Checkbox 在需要关联时生成缺省身份，独立原生控件没有身份输入时保持无 ID。
 
@@ -221,17 +221,17 @@ Flex 默认横排，通常不必写 `$row`；需要明确覆盖方向时再使�
 
 ## 泛型调用与实例集合
 
-Board、Loop、Table 的具体 ref 保留 Tag、条目或 Row/ColumnKey 的精确关联。Card 的 `as` 决定运行时原生根，所有根元素共用同一个 `CardController` 类型。
+Board、Loop、Database 的具体 ref 保留 Tag、条目或 Row/ColumnKey 的精确关联。Card 的 `as` 决定运行时原生根，所有根元素共用同一个 `CardController` 类型。
 
 Card 的 `.controllers` 返回每个实例原有的 `CardController`，可以操作 `as`、`htmlProps` 等输入，也可以查询 `ref`。调用方根据目标实例决定怎样操作原生节点；单个实例和集合访问使用同一套控制协议。
 
-Board、Loop、Table 和 Database 的集合继续使用各自的泛型协议，并通过单个实例查询 `ref`。以下字段由这些组件的单个实例提供：
+Board、Loop 和 Database 的集合继续使用各自的泛型协议，并通过单个实例查询 `ref`。以下字段由这些组件的单个实例提供：
 
 | 组件集合     | 由精确实例 ref 操作的字段                         |
 | ------------ | ------------------------------------------------- |
 | Board        | as、htmlProps、on、domRef、shadowProps、use        |
 | Loop         | each、children（内容工厂只读）                    |
-| Table        | data、keys、renderParts、cellTitle、cellIntensity |
+| Database     | data、columns、keys、renderParts、cellTitle、cellIntensity |
 
 这是公开集合类型的边界，不增加运行过滤或第二份状态。Card 复用 Board 的承载字段与渲染行为，但两者各有 Marker 和实例集合。Article 固定 article 根，正文与 Card 容器分别拥有自己的实例；组合方向由信息含义决定，见[组件嵌套](组件嵌套.md)。
 

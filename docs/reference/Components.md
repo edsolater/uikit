@@ -17,6 +17,7 @@
 | 标题、说明与文字 | 一个内容块最多拥有一个 `Heading`，默认沿用所属 `Content` 的层级。`Heading` 可传 `description` 取得所属 `Description`。旧的 `Title` 导出已弃用，是同一个组件。`Text` 默认段落，`inline` 用于真实行内语义或正常行内格式，排版容器同行无需额外指定；`strong` 表达原生重要性。辅助提示使用 `tone="hint"` | [标题与说明](../../src/components/kits/Heading/examples/heading-levels.tsx)、[文字来源](../../src/components/kits/Text/examples/text-sources.tsx) |
 | 同一正文中的显式断点 | `Divider` 标记确需表达的内容断点 | [场景转场](../../src/components/kits/Divider/examples/scene-transition.tsx) |
 | 按需展开阅读 | `Details` 提供原生展开语义 | [展开正文](../../src/components/kits/Details/examples/disclosure.tsx) |
+| JSON 内容 | `Json` 展示可序列化的值，保留缩进并允许长字段折行 | [Json 用法](../../src/components/kits/Json/SPEC.md) |
 | Markdown 内容 | `Markdown` 渲染受支持的语法，可通过 `renderers` 变更指定节点的呈现 | [基础与自定义渲染](../../src/components/kits/Markdown/examples/basic-usage.tsx) |
 
 ## 表单、动作与反馈
@@ -53,7 +54,7 @@ export function ProjectFields(props: { onSave: () => void }) {
 | 要表达什么 | 组件及用法 | 示例或规格 |
 | --- | --- | --- |
 | 对一组数据重复渲染 | `Loop` 通过 `each` 提供集合，内容函数取得当前条目 | [响应式列表](../../src/components/kits/Loop/examples/reactive-list.tsx) |
-| 表格及数据库式列展示 | `Table` 按记录行、列和渲染配置显示表格，`Database` 按列定义展示并支持说明 | [记录表格](../../src/components/kits/Table/examples/record-table.tsx)、[数据列展示](../../src/components/kits/Database/examples/market-events.tsx) |
+| 表格及数据库式列展示 | `Table` 按二维坐标渲染，`Database` 组织记录、列、标题及 Json 和 Table 视图 | [记录表格](../../src/components/kits/Table/examples/record-table.tsx)、[数据列展示](../../src/components/kits/Database/examples/market-events.tsx) |
 | 保持尺寸稳定的动态单元格 | `StableCell` 按内容身份稳定尺寸，可配合 `createStableCellMemory` | [动态单元格](../../src/components/kits/StableCell/examples/stable-cell.tsx) |
 | 读数与指标 | `Numeric` 和 `Percent` 呈现数字与百分比，`Stat` 组织指标 | [指标规格](../../src/components/kits/Stat/Stat.spec.md) |
 

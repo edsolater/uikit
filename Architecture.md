@@ -18,6 +18,7 @@ Style System 的样式名称、语义主体与 CSS 实现位置见 [Style System
 
 - `src/components/Piv`：基础 DOM 原子。对外 Piv 管理元素身份、显示、声明来源及公共拖放能力；内部 Dode 定义和处理 id、class、style、HTML props、事件、domRef 与 children。两者共用一个真实元素，不承载具体 kit 的业务语义；职责与生命周期见 [SPEC.md](src/components/Piv/SPEC.md)。
 - `src/components/kits`：可供组合的界面构件，包括基础承载与完整用途组件。Popover 与 Tooltip 的浮层能力归 plugins，旧 `kits/Popover` 的 Surface／显隐生产设施已退出；物理残留清理状态见[本轮实施详情](agents/运行方案/261106_Popover与Tooltip能力重构_实施详情.md#旧设施退出与清理受阻)。组件在各自目录内维护主体、样式、测试与 Example；语义层级区分组织承载能力、独立信息体与常用信息聚合模式，具体契约见 [组件职责与样式归属](docs/guide/组件职责与样式归属.md#零级零点五级一级与二级组件)。Card 与 Board 共享承载实现，以不同名称表达独立信息体和底层承载角色；MessageBoard 使用 Board，公共库不提供 Form。
+- [Table 领域架构](src/components/kits/Table/Architecture.md) 说明二维表格的坐标、布局、虚拟滚动与交互。[Database](src/components/kits/Database/SPEC.md) 组织记录、标题和视图，将表格内容按坐标交给 Table，将原始记录交给 [Json](src/components/kits/Json/SPEC.md)。[StableCell](src/components/kits/StableCell/SPEC.md) 提供单元格测量与尺寸记忆。
 - `src/components/plugins`：可挂接到 `Piv` 的交互和结构能力。`plugins/tools` 负责 Plugin 定义入口；每次在组件内调用插件创建函数 只构建一次，返回 `{ plugin, controller }`，单元的 `plugin` 在创建前提交已准备声明，`controller` 直接使用；组合工具统一返回角色能力结果集合 `plugins` 与对应的 `controller` 集合，各端能力通过 `plugins.role` 交给节点。拖放组合能力、draggable、droppable 及其示例归 `plugins/kits/dragAndDrop`；成对浮层能力 `createPopoverPlugins` 归 `plugins/kits/Popover`，只处理显隐、关联、状态和功能定位。
 - `src/components/tools`：服务构件定义、控制与检查的工具。`tools/kit` 收纳 Kit 定义、上下文及实例能力，领域外从 `tools/kit/index.ts` 取得能力。`tools/propsDeclaration` 由 Kit 和 Piv 共用，组织 shadowProps、use 与逐层消费；各构件直接交接消费视图，字段身份与业务值由当前层显式路由。`tools/kit/ComponentIdentityMarker` 为 Kit 构件及使用方组合提供透明边界、用途说明和手动结构查看，不改变原主体或自动挂载开关。
 - `src/foundation`：基础状态、Effect、Context 契约及 Solid 运行时接入。它拥有 UIKit 对框架的唯一导入边界，向其余领域提供项目自己的能力契约。状态工具 `state` 的实现位于 [createState/tools/](src/foundation/createState/tools/)，行为契约见 [State 规范](src/foundation/createState/SPEC.md)。允许直接引用 Solid 的实现边界见 [Foundation SPEC](src/foundation/SPEC.md)。
@@ -86,7 +87,7 @@ tooltip 插件继续负责简短辅助信息的悬停／焦点／Escape、延迟
 
 公开 Kit 组件先声明 Props、字段协议与 Controller，再以 `KitComponent<{ props: Props; controller: Controller }>` 约束实现。`KitProps<{ $styleConfig: Config; controller: Controller; domTag: Tag }>` 聚合 Piv、结构查看显示选择、样式输入与组件 ref；固定语义根按职责收窄或移除字段。`KitPropDefinition<OwnDefinition>` 只接收自有模式，内部覆盖同名公共模式；公开 `kitPropDefinition` 完整组合 Dode/Piv、ComponentIdentityMarker 与 Kit 自有规则，私有 `kitCommonPropDefinition` 只拥有 ref/$styleConfig。
 
-KitProps、KitComponent、KitController、KitOptions 与 ControllerRegistry 以具名配置表达所整合的信息，各字段职责在使用处直接可见。KitProps 的三个字段及整份配置可省略；样式配置默认为无具体字段，controller 默认为通用输入控制形状，domTag 默认为 div。业务 Table 的 Row/ColumnKey、元素变换工具及插件配置仍沿自身契约表达，见[信息整合类泛型的设计准则](docs/guide/信息整合类泛型的设计准则.md)。
+KitProps、KitComponent、KitController、KitOptions 与 ControllerRegistry 以具名配置表达所整合的信息，各字段职责在使用处直接可见。KitProps 的三个字段及整份配置可省略；样式配置默认为无具体字段，controller 默认为通用输入控制形状，domTag 默认为 div。Database 的 Row/ColumnKey、元素变换工具及插件配置仍沿自身契约表达，见[信息整合类泛型的设计准则](docs/guide/信息整合类泛型的设计准则.md)。
 
 KitInputProps 统一普通与泛型组件的调用输入。没有补充来源时保留必填字段，显式 shadowProps/use 可提供业务必填字段，children/ref 保持原直接契约。节点累加字段的 Controller State 只持本层直接贡献，最终只读来源沿同一声明图与补充贡献合并。Field 的有效身份由 `FieldController.id` 提供，实际控件领取身份后继续直接交接其余 Props。
 
@@ -102,7 +103,7 @@ Piv 将字段匹配、原始参与者选择和完成值累加作为一份 `pivPr
 
 业务核心提供自身能力后，kit 组合通用 `.props(key)`、登记并交付 Controller；没有业务成员时无需公开空对象。Button 状态解析器直接连接输入来源，Input 有效性能力沿原规则产生最终 invalid 状态。Button、Board、Card 通过 variantGroups 复用候选声明，由 kit 统一连接缺省分组与候选省略。
 
-Board、Card、Loop、Table 保留泛型调用与精确实例 ref；异构 `.controllers` 集合中的实例用 `props(key)` 查询共同安全字段，原生 Tag 相关输入、列表 each、表格行列和单元格配置留给精确 ref。Loop.children 是只由 Props 提供的条目工厂。Field 使用 Kit 的通用函数式子内容。Card 复用 Board 的字段与承载渲染行为，两者各有 Marker 和实例集合。Content 与 Card 组合时也各自保留实例，见[组件嵌套](docs/guide/组件嵌套.md)。
+Board、Card、Loop、Database 保留泛型调用与精确实例 ref；异构 `.controllers` 集合中的实例用 `props(key)` 查询共同安全字段，原生 Tag 相关输入、列表 each、Database 的记录和列配置留给精确 ref。Loop.children 是只由 Props 提供的条目工厂。Field 使用 Kit 的通用函数式子内容。Card 复用 Board 的字段与承载渲染行为，两者各有 Marker 和实例集合。Content 与 Card 组合时也各自保留实例，见[组件嵌套](docs/guide/组件嵌套.md)。
 
 ### 根声明、样式与组件身份
 
@@ -110,7 +111,7 @@ kit 的透明 ComponentIdentityMarker 建立身份与用途边界，`Piv/element
 
 Kit 根据用途选择自己的语义根，或通过已有的承载组件取得真实根。Piv/Dode 创建元素，Kit 提供组件的透明 Marker。普通内容流由 [Content](src/components/kits/Content/SPEC.md) 维护同级内容留白和四周裁切。Flex 和 Grid 用各自的根 ID 限定直系子项的外边距清零规则，并由 `gap` 排列子项。
 
-StyleConfig 独立声明配置值域，解释函数仅接受该契约校验。KitComponent 的公开调用类型复用该契约中的 `$direction` 等同名样式属性；Table 的泛型入口复用相同类型规则，组件内部 Props、字段协议与 Controller 不新增别名字段。
+StyleConfig 独立声明配置值域，解释函数仅接受该契约校验。KitComponent 的公开调用类型复用该契约中的 `$direction` 等同名样式属性；Table 的样式快捷属性复用相同类型规则，组件内部 Props、字段协议与 Controller 不新增别名字段。
 
 kit 在输入控制前调用独立的 `components/tools/parseStyleConfigProps.ts`，所有组件统一使用 `$styleConfig`，Parser 按同名美元字段聚合，不再去掉前缀；显式 `$styleConfig` 的同名字段优先，包括值为 undefined 的字段。
 
@@ -186,7 +187,7 @@ Example Dashboard 只负责发现、导航和展示各主体旁边的 Example，
 
 # Markdown 解析与呈现
 
-Markdown 自行解析常用 Markdown 语法，块结构与行内语法分别由 `parser.ts`、`inline-parser.ts` 负责，通过内部内容树交给 `renderer.tsx`；公开 `renderers` 接收已渲染的 `content`。默认节点由 Piv 创建，一级至四级标题复用 Heading，链接复用 Link；现有 Table 的对象记录协议不参与 Markdown 表格。支持标题、段落、代码、引用、嵌套列表、任务列表、表格、强调、删除线及链接图片，支持范围不等同完整 GFM。原生 HTML 显示为文本，未知标记及未闭合的行内语法保留文字；未闭合围栏按代码读取到文档结尾。实体只解码数字实体及 amp、lt、gt、quot、apos、nbsp 六种常用名称，代码保持原样。块缩进以空格识别，代码内的制表符原样保留。地址只保留阅读所需的相对路径与协议。
+Markdown 自行解析常用 Markdown 语法，块结构与行内语法分别由 `parser.ts`、`inline-parser.ts` 负责，通过内部内容树交给 `renderer.tsx`；公开 `renderers` 接收已渲染的 `content`。默认节点由 Piv 创建，一级至四级标题复用 Heading，链接复用 Link；Markdown 表格通过 Piv 呈现原生表格标签，不经过 Database 和 Table。支持标题、段落、代码、引用、嵌套列表、任务列表、表格、强调、删除线及链接图片，支持范围不等同完整 GFM。原生 HTML 显示为文本，未知标记及未闭合的行内语法保留文字；未闭合围栏按代码读取到文档结尾。实体只解码数字实体及 amp、lt、gt、quot、apos、nbsp 六种常用名称，代码保持原样。块缩进以空格识别，代码内的制表符原样保留。地址只保留阅读所需的相对路径与协议。
 
 # 文档边界
 

@@ -9,7 +9,7 @@
 /**
  * 将已解析尺寸转换为完整累计坐标，末项为完整长度。
  */
-export function createTableAxis(sizes: number[]) {
+export function createAxis(sizes: number[]) {
   /** 项目起点和完整末端。 */
   const offsets = [0]
   for (const size of sizes) offsets.push(offsets[offsets.length - 1] + size)

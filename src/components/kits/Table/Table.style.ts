@@ -23,9 +23,9 @@ import type { StyleConfig } from '../../tools/styleConfig'
 import { componentName, type TableColumnKey } from './Table.prop'
 
 /** 自动列的理想阅读宽度，以根字号为单位。 */
-export const tableReadingWidthRem = { compact: 8, auto: 24, wide: 40 } as const
+export const readingWidthRem = { compact: 8, auto: 24, wide: 40 } as const
 /** 按内容定宽的三种阅读档位。 */
-export type TableColumnWidthPreset = keyof typeof tableReadingWidthRem
+export type TableColumnWidthPreset = keyof typeof readingWidthRem
 
 /** 表格唯一的公开样式配置。 */
 export interface TableStyleConfig<ColumnKey extends TableColumnKey = TableColumnKey> {
@@ -154,23 +154,23 @@ const bodyCell = address + ' > .Table-grid > .Table-body > .Table-row > .Table-c
 /** 表头格选择器。 */
 const headCell = address + ' > .Table-grid > .Table-header > .Table-header-cell'
 /** 表头和首列蒙层的实例颜色来源。 */
-const tableSurfaceColor = token(surfaceColorTheme, { name: 'table-surface-color', address })
+const surfaceColor = token(surfaceColorTheme, { name: 'table-surface-color', address })
 /** 完整列轨道。 */
-const tableColumns = token('none', { name: 'table-columns', address })
+const gridColumns = token('none', { name: 'table-columns', address })
 /** 完整行轨道。 */
-const tableRows = token('none', { name: 'table-rows', address })
+const gridRows = token('none', { name: 'table-rows', address })
 /** 单元格默认空间。 */
-export const tableCellPadding = token('12px', { name: 'table-cell-padding', address })
+export const cellPadding = token('12px', { name: 'table-cell-padding', address })
 /** 正文换行规则。 */
-export const tableCellWhiteSpace = token('normal', { name: 'table-cell-white-space', address })
+export const cellWhiteSpace = token('normal', { name: 'table-cell-white-space', address })
 /** 正文字号。 */
-export const tableCellFontSize = token('inherit', { name: 'table-cell-font-size', address })
+export const cellFontSize = token('inherit', { name: 'table-cell-font-size', address })
 /** 首选宽度。 */
-export const tableColumnWidth = token('auto', { name: 'table-column-width', address })
+export const columnWidthToken = token('auto', { name: 'table-column-width', address })
 /** 最小宽度。 */
-export const tableColumnMinWidth = token('auto', { name: 'table-column-min-width', address })
+export const columnMinWidthToken = token('auto', { name: 'table-column-min-width', address })
 /** 强度数值。 */
-export const tableCellIntensity = token(0, { name: 'table-cell-intensity', address })
+export const cellIntensity = token(0, { name: 'table-cell-intensity', address })
 /** Grid 直接采用格子已有的无障碍绝对列号；显式单格覆盖仍优先。 */
 const cellColumn = token('attr(aria-colindex type(<integer>), 1)', { name: 'table-cell-column', address: headCell + ',' + bodyCell })
 /** 行公布一次绝对位置，正文格继承该行的轨道号。 */
@@ -192,25 +192,25 @@ const firstLeft = token('auto', { name: 'table-first-left', address })
 const cornerPosition = token('relative', { name: 'table-corner-position', address })
 
 /** 根样式解释，不读取滚动位置。 */
-export const tableStyleConfig = {
+export const rootStyleConfig = {
   /**
    * 紧凑显示时统一收小内容空间。
    */
   $compact: value => {
     if (value) {
-      tableCellPadding.set('10px 8px')
-      tableCellWhiteSpace.set('nowrap')
-      tableCellFontSize.set('13px')
+      cellPadding.set('10px 8px')
+      cellWhiteSpace.set('nowrap')
+      cellFontSize.set('13px')
     }
   },
   /**
    * 覆盖统一空间。
    */
-  $cellPadding: value => tableCellPadding.set(value),
+  $cellPadding: value => cellPadding.set(value),
   /**
    * 将颜色写入当前表格实例的表面 Token 覆盖。
    */
-  $tableSurfaceColor: value => tableSurfaceColor.set(value),
+  $tableSurfaceColor: value => surfaceColor.set(value),
   /**
    * 启用表头固定。
    */
@@ -235,11 +235,11 @@ export const tableStyleConfig = {
    * 限制宿主高度。
    */
   $maxHeight: value => maxHeight.set(value),
-  $tableColumns: value => tableColumns.set(value),
-  $tableRows: value => tableRows.set(value),
-  $tableCellPadding: value => tableCellPadding.set(value),
-  $tableCellWhiteSpace: value => tableCellWhiteSpace.set(value),
-  $tableCellFontSize: value => tableCellFontSize.set(value),
+  $tableColumns: value => gridColumns.set(value),
+  $tableRows: value => gridRows.set(value),
+  $tableCellPadding: value => cellPadding.set(value),
+  $tableCellWhiteSpace: value => cellWhiteSpace.set(value),
+  $tableCellFontSize: value => cellFontSize.set(value),
   $headerPosition: value => headerPosition.set(value),
   $headerTop: value => headerTop.set(value),
   $firstPosition: value => firstPosition.set(value),
@@ -248,7 +248,7 @@ export const tableStyleConfig = {
 } satisfies StyleConfig<TableRootStyleConfig>
 
 /** 表头与正文都在自己的元素上提交布局覆盖。 */
-const tableCellLayoutStyleConfig = {
+const cellLayoutStyleConfig = {
   /**
    * 完整列索引。
    */
@@ -260,26 +260,26 @@ const tableCellLayoutStyleConfig = {
   /**
    * 首选宽度。
    */
-  $width: value => tableColumnWidth.set(value),
+  $width: value => columnWidthToken.set(value),
   /**
    * 最小宽度。
    */
-  $minWidth: value => tableColumnMinWidth.set(String(value) + 'px'),
+  $minWidth: value => columnMinWidthToken.set(String(value) + 'px'),
   /**
    * 强度数值。
    */
-  $intensity: value => tableCellIntensity.set(value ?? 0),
+  $intensity: value => cellIntensity.set(value ?? 0),
   $cellColumn: value => cellColumn.set(value),
   $cellRow: value => cellRow.set(value),
-  $tableColumnWidth: value => tableColumnWidth.set(value),
-  $tableColumnMinWidth: value => tableColumnMinWidth.set(value),
-  $tableCellIntensity: value => tableCellIntensity.set(value),
+  $tableColumnWidth: value => columnWidthToken.set(value),
+  $tableColumnMinWidth: value => columnMinWidthToken.set(value),
+  $tableCellIntensity: value => cellIntensity.set(value),
   $background: value => background.set(value),
 } satisfies StyleConfig<TableCellLayoutStyleConfig>
 
 /** 正文样式在格子自身绑定，覆盖同址状态声明。 */
-export const tableCellStyleConfig = {
-  ...tableCellLayoutStyleConfig,
+export const cellStyleConfig = {
+  ...cellLayoutStyleConfig,
   $weight: value => weight.set(value),
   $bodyPosition: value => bodyPosition.set(value),
   $bodyLeft: value => bodyLeft.set(value),
@@ -290,8 +290,8 @@ export const tableCellStyleConfig = {
 } satisfies StyleConfig<TableCellStyleConfig>
 
 /** 表头样式在表头自身绑定，固定状态仍由 CSS 处理。 */
-export const tableHeaderStyleConfig = {
-  ...tableCellLayoutStyleConfig,
+export const headerStyleConfig = {
+  ...cellLayoutStyleConfig,
   $effectiveHeaderPosition: value => effectiveHeaderPosition.set(value),
   $headerLeft: value => headerLeft.set(value),
   $headerLayer: value => headerLayer.set(value),
@@ -301,15 +301,15 @@ export const tableHeaderStyleConfig = {
 } satisfies StyleConfig<TableHeaderStyleConfig>
 
 /** 完整轨道只在几何发布时变化。 */
-export const tableWindowStyleConfig = {
+export const windowStyleConfig = {
   /**
    * 解释列轨道。
    */
-  $columns: value => tableColumns.set(value),
+  $columns: value => gridColumns.set(value),
   /**
    * 解释行轨道。
    */
-  $rows: value => tableRows.set(value),
+  $rows: value => gridRows.set(value),
 } satisfies StyleConfig<TableWindowStyleConfig>
 
 /** 第一列按完整列身份判定，与挂载顺序无关。 */
@@ -318,8 +318,8 @@ const firstColumn = stateCondition('&[aria-colindex="1"]')
 const hasIntensity = stateCondition('&[data-intensity="true"]')
 /** 单元格业务着色。 */
 const intensityColor = createJSSContent(
-  resolve => 'rgb(from ' + resolve(accentColorTheme) + ' r g b / calc(0.04 + ' + resolve(tableCellIntensity) + ' * 0.23))',
-  [accentColorTheme, tableCellIntensity],
+  resolve => 'rgb(from ' + resolve(accentColorTheme) + ' r g b / calc(0.04 + ' + resolve(cellIntensity) + ' * 0.23))',
+  [accentColorTheme, cellIntensity],
 )
 /** 普通格透明，只有声明强度时着色。 */
 const background = token('transparent', {
@@ -357,8 +357,8 @@ const headerContainer = token('table-sticky-header', {
 rules(address, { 'overflow': 'auto', 'max-height': maxHeight, 'overflow-anchor': 'none' })
 rules(address + ' > .Table-grid', {
   'display': 'grid',
-  'grid-template-columns': tableColumns,
-  'grid-template-rows': tableRows,
+  'grid-template-columns': gridColumns,
+  'grid-template-rows': gridRows,
   'min-width': '100%',
   'width': 'max-content',
   'justify-content': 'start',
@@ -371,12 +371,12 @@ rules(
 rules(headCell + ',' + bodyCell, {
   'grid-column': cellColumn,
   'grid-row': cellRow,
-  'padding': tableCellPadding,
-  'white-space': tableCellWhiteSpace,
+  'padding': cellPadding,
+  'white-space': cellWhiteSpace,
   'overflow-wrap': 'anywhere',
-  'font-size': tableCellFontSize,
-  'min-width': tableColumnMinWidth,
-  'width': tableColumnWidth,
+  'font-size': cellFontSize,
+  'min-width': columnMinWidthToken,
+  'width': columnWidthToken,
   'border-bottom': joinTokens(['1px', 'solid', lineColor(contentColor)], 'in-sequence'),
   'text-align': 'left',
   'align-self': 'stretch',
@@ -435,7 +435,7 @@ rules([headCell + ',' + bodyCell + '[aria-colindex="1"]', '&::before'], {
   'left': '0',
   'z-index': -1,
   'background-image': intensityOverlay,
-  'background-color': colorMix([tableSurfaceColor, 0.9], 'transparent'),
+  'background-color': colorMix([surfaceColor, 0.9], 'transparent'),
   'backdrop-filter': 'blur(6px)',
   'transition': 'box-shadow 480ms ease-out',
   'pointer-events': 'none',

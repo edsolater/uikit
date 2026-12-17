@@ -1,6 +1,6 @@
 /** 检查真实任务已有交付以后，滚动、退出数据及卸载对剩余步骤的作用。 */
 import { expect, test } from 'vitest'
-import { createTableWorkScheduler, type TableItemWork } from './tableWorkScheduler'
+import { createWorkScheduler, type TableItemWork } from './work-scheduler'
 
 test('已交付首个格的任务按最新需求续做，过期工作和卸载不能再提交', async () => {
   const published: string[] = []
@@ -23,7 +23,7 @@ test('已交付首个格的任务按最新需求续做，过期工作和卸载�
       }
     }
   }
-  const work = createTableWorkScheduler(plan)
+  const work = createWorkScheduler(plan)
   try {
     work.invalidate()
     await expect.poll(() => published.slice()).toEqual(['甲1'])

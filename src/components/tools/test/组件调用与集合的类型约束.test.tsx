@@ -17,7 +17,6 @@ import {
   Card,
   Field,
   Loop,
-  Table,
   Database,
   Piv,
   useController,
@@ -123,7 +122,7 @@ function verifyGenericCalls() {
   )
 
   const table = (
-    <Table
+    <Database
       data={[{ amount: 1, title: '项' }]}
       renderParts={{
         tableHead: { amount: () => Promise.resolve(12n) },
@@ -142,8 +141,8 @@ function verifyGenericCalls() {
     />
   )
   // @ts-expect-error 列选择必须来自 Row 的 key。
-  Table<{ amount: number }>({ data: [{ amount: 1 }], keys: ['missing'] })
-  Table<{ amount: number }>({
+  Database<{ amount: number }>({ data: [{ amount: 1 }], keys: ['missing'] })
+  Database<{ amount: number }>({
     data: [{ amount: 1 }],
     // @ts-expect-error 单元格渲染器必须接收该列的 number。
     renderParts: { tableCell: { amount: (value: string) => value } },
@@ -182,11 +181,11 @@ function verifyGenericCalls() {
   // @ts-expect-error 异构集合不公开条目工厂；精确实例仍可取得其只读 State。
   Loop.controllers.forEach(controller => controller.props('children').set(() => (_item: unknown) => null))
   // @ts-expect-error 异构 Row 集合不能用宽类型改写精确实例的数据。
-  Table.controllers.forEach(controller => controller.props('data').set([{}]))
+  Database.controllers.forEach(controller => controller.props('data').set([{}]))
   // @ts-expect-error 异构 Row 集合不能改写专属列。
-  Table.controllers.forEach(controller => controller.props('keys').set(['missing']))
+  Database.controllers.forEach(controller => controller.props('keys').set(['missing']))
   // @ts-expect-error 异构 Row 集合不能替换专属渲染器。
-  Table.controllers.forEach(controller => controller.props('renderParts').set({}))
+  Database.controllers.forEach(controller => controller.props('renderParts').set({}))
   // @ts-expect-error 混合原生节点集合不能改写节点专属引用。
   Board.controllers.forEach(controller => controller.props('domRef').set(() => (_element: HTMLButtonElement) => {}))
   Card.controllers.forEach(controller => {
@@ -201,8 +200,6 @@ function verifyGenericCalls() {
   Board.controllers.forEach(controller => controller.props('ref'))
   // @ts-expect-error Loop 的 ref 仍绑定其具体条目类型。
   Loop.controllers.forEach(controller => controller.props('ref'))
-  // @ts-expect-error Table 的 ref 仍绑定其具体记录和列。
-  Table.controllers.forEach(controller => controller.props('ref'))
   // @ts-expect-error Database 的 ref 仍绑定其具体记录类型。
   Database.controllers.forEach(controller => controller.props('ref'))
   const {
@@ -223,5 +220,5 @@ void verifyGenericCalls
 
 test('kit 接入保留泛型调用与安全集合边界', () => {
   expectTypeOf(Loop.controllers.props).not.toHaveProperty('each')
-  expectTypeOf(Table.controllers.props).not.toHaveProperty('data')
+  expectTypeOf(Database.controllers.props).not.toHaveProperty('data')
 })

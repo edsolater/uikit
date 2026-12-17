@@ -1,6 +1,6 @@
 /** 展示 Style System 公共颜色材料在当前主题下的实际值。 */
 import { onMount, createState } from '@/foundation'
-import { Piv, Table } from '@/components'
+import { Piv, Database } from '@/components'
 import { cssTokenName } from '@/style-system/token/css'
 import { colorShowcaseMaterials } from './colorShowcaseMaterials'
 import './ColorShowcaseTable.style'
@@ -42,7 +42,7 @@ export function ColorShowcaseTable() {
   })
 
   return (
-    <Table
+    <Database
       data={rows}
       keys={['name', 'value', 'preview']}
       renderParts={{

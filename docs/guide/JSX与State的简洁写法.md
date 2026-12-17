@@ -81,14 +81,14 @@ Kit 把声明为 `source` 的输入作为 State 交给组件核心。例如 `pro
 
 ### children 已由 Piv 消费时，直接交付内容
 
-Table 的表头和正文都通过 StableCell 把子内容交给 Piv。Dode 在插入 DOM 前读取整个 children 的当前值，将单个 `bigint` 或 `symbol` 转成文本，保留已有 JSX 节点。表头只需决定显示自定义内容还是列名。
+Table 的表头和正文都通过 StableCell 把子内容交给 Piv。Dode 在插入 DOM 前读取整个 children 的当前值，将单个 `bigint` 或 `symbol` 转成文本，保留已有 JSX 节点。Database 决定字段表头内容，Table 按列坐标读取。
 
 ```tsx
 // 多余：把刚转换好的结果再交给同一个内容消费入口。
-<TableHeader>{toJSX(props.renderParts?.tableHead?.[key]?.(key) ?? key)}</TableHeader>
+<TableHeader>{toJSX(props.renderHeader?.(column))}</TableHeader>
 
 // 直接交付：渲染器返回 12n 时显示“12”，返回 JSX 时保留原节点。
-<TableHeader>{props.renderParts?.tableHead?.[key]?.(key) ?? key}</TableHeader>
+<TableHeader>{props.renderHeader?.(column)}</TableHeader>
 ```
 
 带来源的子内容同样直接写 `<Piv>{content}</Piv>`。若当前函数自身必须返回 JSX 值，且没有 Piv 接手，才需要显式转换，例如 `function renderCount(count: bigint): JSX.Element { return toJSX(count) }`。

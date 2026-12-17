@@ -225,8 +225,10 @@ export type {
   ArticleProps,
   ArticleController,
 } from './kits/Article/Article.prop'
+export { Json } from './kits/Json/Json'
+export type { JsonProps, JsonController } from './kits/Json/Json.prop'
 export { Table } from './kits/Table/Table'
-export type { TableProps, TableController } from './kits/Table/Table.prop'
+export type { TableProps, TableSettings, TableController } from './kits/Table/Table.prop'
 export type { TableStyleConfig, TableColumnWidthPreset } from './kits/Table/Table.style'
 export { StableCell } from './kits/StableCell/StableCell'
 export type { StableCellProps, StableCellController } from './kits/StableCell/StableCell.prop'
@@ -236,7 +238,7 @@ export { Database } from './kits/Database/Database'
 export type {
   DatabaseProps,
   DatabaseColumn,
-  DatabaseWidth,
+  DatabaseView,
   DatabaseController,
 } from './kits/Database/Database.prop'
 export {

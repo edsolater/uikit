@@ -1,46 +1,55 @@
 # 意图
 
-Database 负责数据管理。搜索、筛选决定哪些记录进入结果集，同一份结果可以用不同视图呈现。选用表格视图时，Database 应直接使用 [Table](../Table/SPEC.md)，提供要展示的记录和列。实际列宽、滚动及窗口内行列的按需渲染由 Table 负责。
+Database 管理同一组记录的展示方式。表格视图直接使用 [Table](../Table/SPEC.md)，由 Table 负责列宽、滚动与单元格渲染。JSON 视图将当前记录直接交给 [Json](../Json/SPEC.md)。
 
-# 当前实现
+# 标题归属
 
-Database 目前仅提供表格展示，自行用 Grid 与 Subgrid 排列表头和记录，尚未接入 Table，也没有搜索或筛选入口。
+Database 通过 Content 组织自己的标题、控件和当前视图。`title` 标识整组数据。标题层级从所在内容结构自动取得。页面仍可拥有描述外层主题的独立标题。
 
-写同组信息时，只声明每列的表头、内容和可选的阅读宽度倾向。Database 从这份列定义取得列数，用同一组轨道对齐表头和每条记录，并根据内容分配宽度。增加一列只修改列定义。短数字按需占宽，长描述可以获得更多阅读空间，业务代码无需为每列填具体长度。
+`description` 说明整组记录的背景或统计口径。有标题时由 Heading 展示说明，省略标题时由 Description 独立展示。Database 通过 `aria-describedby` 关联这份说明。标题和说明位于控件上方，切换视图时保留，表格横向滚动时保持原位。
+
+# 视图
+
+省略 `views` 时只显示表格。传入 `views={['json', 'table']}` 时显示切换标签。只有一种视图时隐藏标签。初次显示 `defaultView` 指定的可用视图，未指定或不可用时取第一项。切换由组件实例管理。
+
+Json 只接收原始记录，表格的列渲染器、合成列和数字格式不影响 JSON 内容。
 
 # 列与记录
 
 `columns` 和 `data` 都接受 Source。列定义的顺序同时决定表头与每条记录的顺序。用 `title` 声明表头，通过 `render(row, index)` 生成内容。记录清空后保留表头，列定义清空后收起表格。
 
-`caption` 接受 Source，适合放同组定义或说明。它在表头上方横跨全部列，在列已有的空间内换行。窄容器优先使用可用空间，列内容放不下时在 Database 内横向滚动。
+只解释某列的内容放在该列的 `title` 中。
 
-# 宽度
+省略 `columns` 时，Database 以 `keys` 指定字段及顺序，未提供 `keys` 时采用第一条记录的可枚举字符串字段。默认以字段名作为表头、以字段值作为内容。`renderParts.tableHead` 可指定表头，`renderParts.tableCell` 接收字段值、列键、原始记录与绝对行号。合成列没有对应字段时，字段值为 `undefined`。
 
-- `auto` 按同列内容分配通常的阅读空间，省略宽度时使用这一档。
-- `compact` 提供较小的理想上限，适合简短标签和数值。
-- `wide` 提供较大的理想上限，适合长描述。
+Database 把记录和列映射成坐标。重复字段键只保留第一次出现的位置。可用 `rowKey(row)` 描述记录的唯一身份，例如同一条记录重新请求后对象引用发生变化，仍可按业务编号识别。省略时由 Table 管理节点复用。
 
-在 Database 上用 `$defaultItemWidth` 设置整组默认宽度，在列定义中用 `$width` 覆盖单列。两处都接受三档字面值或 Source。单列显式传 `auto` 时也会覆盖整组宽度。短内容按需占宽，实际宽度还受容器和可折行位置影响。
+`selectableColumns` 指定允许选择的列，`cellSelection` 由调用方持有。Table 校验选择资格并返回当前坐标，Database 按行号取出对应的记录，将原始记录、当前行号和列键交给 `onCellSelect`。提示、无障碍名称与着色强度分别通过 `cellTitle`、`cellAriaLabel`、`cellIntensity` 按列提供。
 
-首版由 Grid 计算轨道，表头与数据行通过 Subgrid 共享这些轨道。Database 根据 Source 生成列模板，通过组件自己的 CSS variable 交给 Grid。各档理想上限由组件样式维护，可随实际使用调整。
+# 表格配置
+
+`tableSettings` 使用 [Table](../Table/SPEC.md) 公开的 `TableSettings`。Database 只把配置交给 Table，行列数量、内容和记录回调仍由 Database 提供。配置中的 `$columnWidths` 按字段键指定宽度，使用 `columns` 时按从零开始的列序号指定。
 
 # 用法
 
 ```tsx
-const defaultItemWidth = createState<DatabaseWidth>('auto')
+const defaultColumnWidth = createState<TableColumnWidthPreset>('auto')
 <Database
-  $defaultItemWidth={defaultItemWidth}
-  caption="同一背景下比较各个阈值"
+  tableSettings={{
+    $defaultColumnWidth: defaultColumnWidth,
+    $columnWidths: { 1: 'compact' },
+  }}
+  title="阈值比较"
+  description="同一背景下比较各个阈值"
   data={records}
   columns={[
     { title: '事件描述', render: row => row.description },
     {
       title: '触发率',
       render: row => <Percent numerator={row.triggered} denominator={row.total} />,
-      $width: 'compact',
     },
   ]}
 />
 ```
 
-更新 `defaultItemWidth` 会调整事件描述列的阅读空间。触发率列使用自己的 `compact`。
+更新 `defaultColumnWidth` 会调整事件描述列的阅读空间。触发率列使用自己的 `compact`。

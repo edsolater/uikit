@@ -3,7 +3,7 @@ import { afterEach, expect, test } from 'vitest'
 import { createState, flush, Loading, render, val } from '@/foundation'
 import { cssRoot } from '@/style-system'
 import '@/css/uikit-root.css'
-import { Table } from './Table'
+import { Database } from '../Database/Database'
 
 let teardown: (() => void) | undefined
 afterEach(() => { teardown?.(); document.body.replaceChildren() })
@@ -27,8 +27,8 @@ test('滚动中只登记来源变化，停稳后交付最新内容、列和样�
   let starts = 0
   const unmount = render(() => (
     <Loading fallback="等待">
-      <Table data={data} keys={keys} $maxHeight="200px" $columnWidths={{ text: width }}
-        virtual={{ key: '真实原生滚动暂停交付', rowKey: row => row.id }}
+      <Database data={data} keys={keys} rowKey={row => row.id}
+        tableSettings={{ $maxHeight: "200px", $columnWidths: { text: width }, virtual: { key: '真实原生滚动暂停交付' } }}
         cellTitle={{ text: () => val(label) }}
         renderParts={{ tableCell: {
           text: (_, key, row) => {
@@ -112,8 +112,8 @@ test('缩短数据后分项退出旧行，已经开始的更新可以被原生�
   const full = Array.from({ length: 1000 }, (_, id) => ({ id: String(id), amount: id }))
   const data = createState(full)
   const unmount = render(() => (
-    <Table data={data} keys={['id', 'amount']} $maxHeight="480px"
-      virtual={{ key: '收缩中继续滚动', rowKey: row => row.id }}/>
+    <Database data={data} keys={['id', 'amount']} rowKey={row => row.id}
+        tableSettings={{ $maxHeight: "480px", virtual: { key: '收缩中继续滚动' } }}/>
   ), host)
   teardown = () => { unmount(); style.remove() }
   const root = host.querySelector<HTMLElement>('.Table')!
@@ -160,8 +160,9 @@ test('重排行序一次发布，正文仍在按行更新时点击取得当前�
   const records = createState(initial)
   let clicked: { row: typeof initial[number]; rowIndex: number } | undefined
   const unmount = render(() => (
-    <Table data={records} keys={['id', 'text']} selectableColumns={['text']} onCellSelect={event => { clicked = event }}
-      $maxHeight="230px" virtual={{ key: '已发布的行序', rowKey: row => row.id }}/>
+    <Database data={records} keys={['id', 'text']} selectableColumns={['text']} onCellSelect={event => { clicked = event }}
+      rowKey={row => row.id}
+      tableSettings={{ $maxHeight: "230px", virtual: { key: '已发布的行序' } }}/>
   ), host)
   teardown = () => { unmount(); style.remove() }
   const root = host.querySelector<HTMLElement>('.Table')!

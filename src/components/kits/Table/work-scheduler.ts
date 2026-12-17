@@ -22,7 +22,7 @@ export interface TableItemWork {
 /**
  * 独立拥有本表的滚动状态；不暂停相邻表格或格内组件自己的交互。
  */
-export function createTableWorkScheduler(planWindow: () => Iterable<TableItemWork>, isVirtual: () => boolean = () => true) {
+export function createWorkScheduler(planWindow: () => Iterable<TableItemWork>, isVirtual: () => boolean = () => true) {
   /** 只有已经发生输入变化的读端才需要在停滚后重新交付。 */
   const dirty = new Map<TableItemWork['key'], TableItemWork & { priority(): number }>()
   /** 本宿主已发生真实位移，仍未收到本次原生滚动结束。 */
@@ -171,3 +171,8 @@ export function createTableWorkScheduler(planWindow: () => Iterable<TableItemWor
   }
 }
 
+/** 当前表格的挂载和内容发布调度。 */
+export type WindowWork = ReturnType<typeof createWorkScheduler>
+
+/** 按当前优先级交付一个响应式取值函数。 */
+export type Publication = ReturnType<WindowWork['publication']>

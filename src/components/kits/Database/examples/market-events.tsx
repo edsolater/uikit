@@ -5,8 +5,9 @@ import {
   Database,
   Flex,
   Heading,
+  Help,
   Percent,
-  type DatabaseWidth,
+  type TableColumnWidthPreset,
 } from '../../..'
 
 const widths = [
@@ -34,7 +35,7 @@ const events = [
 ]
 
 export function MarketEventsExample() {
-  const defaultItemWidth = createState<DatabaseWidth>('auto')
+  const defaultColumnWidth = createState<TableColumnWidthPreset>('auto')
   return (
     <Flex $col>
       <Heading>市场事件记录</Heading>
@@ -42,12 +43,12 @@ export function MarketEventsExample() {
         {widths.map(option => (
           <Button
             small
-            appearance={val(defaultItemWidth) === option.value ? 'filled' : 'outlined'}
+            appearance={val(defaultColumnWidth) === option.value ? 'filled' : 'outlined'}
             htmlProps={{
-              'aria-pressed': val(defaultItemWidth) === option.value ? 'true' : 'false',
+              'aria-pressed': val(defaultColumnWidth) === option.value ? 'true' : 'false',
             }}
             onClick={() => {
-              defaultItemWidth.set(option.value)
+              defaultColumnWidth.set(option.value)
             }}
           >
             {option.label}
@@ -56,16 +57,14 @@ export function MarketEventsExample() {
       </Flex>
       <Database
         label="市场事件"
-        caption="以下出现率均以同一批 200 个观察窗口为分母。"
-        $defaultItemWidth={defaultItemWidth}
+        tableSettings={{ $defaultColumnWidth: defaultColumnWidth, $columnWidths: { 0: 'compact', 2: 'compact' } }}
         data={events}
         columns={[
-          { title: '事件', render: row => row.name, $width: 'compact' },
+          { title: '事件', render: row => row.name },
           { title: '定义', render: row => row.description },
           {
-            title: '出现率',
+            title: <Flex $gap="compact">出现率<Help label="解释出现率" tooltip="以同一批 200 个观察窗口为分母。" /></Flex>,
             render: row => <Percent numerator={row.count} denominator={200} />,
-            $width: 'compact',
           },
         ]}
       />

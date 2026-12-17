@@ -26,7 +26,7 @@ import {
   flexPropDefinition,
 } from '../../kits/Flex/Flex.prop'
 import { Flex } from '../../kits/Flex/Flex'
-import { Table } from '../../kits/Table/Table'
+import { Database } from '../../kits/Database/Database'
 import { Grid } from '../../kits/Grid/Grid'
 import { Loop } from '../../kits/Loop/Loop'
 import { Board } from '../../kits/Board/Board'
@@ -62,10 +62,10 @@ import {
   type SelectInputController,
 } from '../../kits/SelectInput/SelectInput.prop'
 import {
-  tablePropDefinition,
-  type TableProps,
-  type TableController,
-} from '../../kits/Table/Table.prop'
+  propDefinition as databasePropDefinition,
+  type DatabaseProps,
+  type DatabaseController,
+} from '../../kits/Database/Database.prop'
 import {
   inputPropDefinition,
   type InputProps,
@@ -234,18 +234,33 @@ function verifyStyleConfigInputProps() {
   const oldGridColumns: GridInput = { $styleConfig: { columns: 3 } }
   expectTypeOf<Extract<Parameters<ButtonController['props']>[0], '$styleConfig'>>().toEqualTypeOf<'$styleConfig'>()
   expectTypeOf<Extract<Parameters<ButtonController['props']>[0], 'styleConfig'>>().toEqualTypeOf<never>()
-  Table<{ name: string }>({
+  Database<{ name: string }>({
     data: [{ name: '甲' }],
-    $columnMinWidths: { name: 120 },
+    tableSettings: { $columnMinWidths: { name: 120 } },
   })
-  Table<{ name: string }>({
+  Database<{ name: string }>({
     data: [{ name: '甲' }],
-    // @ts-expect-error 泛型表格别名保留列键关系。
-    $columnMinWidths: { missing: 120 },
+    // @ts-expect-error 表格配置保留字段键约束。
+    tableSettings: { $columnMinWidths: { missing: 120 } },
   })
-  Table<{ name: string }>({
+  Database<{ name: string }>({
     data: [{ name: '甲' }],
-    // @ts-expect-error 泛型 Table 不再接收普通配置容器。
+    // @ts-expect-error 记录数量由 Database 提供。
+    tableSettings: { rowCount: 12 },
+  })
+  Database<{ name: string }>({
+    data: [{ name: '甲' }],
+    // @ts-expect-error 虚拟滚动只能在表格设置中声明。
+    virtual: { key: 'example' },
+  })
+  Database<{ name: string }>({
+    data: [{ name: '甲' }],
+    // @ts-expect-error Database 不接收表格样式快捷属性。
+    $compact: true,
+  })
+  Database<{ name: string }>({
+    data: [{ name: '甲' }],
+    // @ts-expect-error Database 不接收普通配置容器。
     styleConfig: { columnMinWidths: { name: 120 } },
   })
   void [
@@ -280,8 +295,8 @@ test('各组件保留统一children输入与控制字段，不按当前业务呈
   expectTypeOf<Extract<Parameters<SelectController['props']>[0], 'children'>>().toEqualTypeOf<'children'>()
   expectTypeOf<SelectInputProps>().toHaveProperty('children')
   expectTypeOf<Extract<Parameters<SelectInputController['props']>[0], 'children'>>().toEqualTypeOf<'children'>()
-  expectTypeOf<TableProps>().toHaveProperty('children')
-  expectTypeOf<Extract<Parameters<TableController['props']>[0], 'children'>>().toEqualTypeOf<'children'>()
+  expectTypeOf<DatabaseProps>().toHaveProperty('children')
+  expectTypeOf<Extract<Parameters<DatabaseController['props']>[0], 'children'>>().toEqualTypeOf<'children'>()
   expectTypeOf<InputProps>().toHaveProperty('children')
   expectTypeOf<Extract<Parameters<InputController['props']>[0], 'children'>>().toEqualTypeOf<'children'>()
   expectTypeOf<InputRangeProps>().toHaveProperty('children')
@@ -294,7 +309,7 @@ test('各组件保留统一children输入与控制字段，不按当前业务呈
     percentPropDefinition,
     selectPropDefinition,
     selectInputPropDefinition,
-    tablePropDefinition,
+    databasePropDefinition,
     inputPropDefinition,
     inputRangePropDefinition,
     textAreaPropDefinition,
@@ -495,19 +510,19 @@ void verifyContextualRender
 /** source 数组在核心已是 State，字段节点可直接参与 JSX 的终端读取。 */
 function verifySourceFieldRender() {
   const RenderRows: KitComponent<{
-    props: TableProps<{ amount: number }>
-    controller: TableController<{ amount: number }>
+    props: DatabaseProps<{ amount: number }>
+    controller: DatabaseController<{ amount: number }>
   }> = kit(
     {
       name: 'Rows',
-      propDefinition: tablePropDefinition,
+      propDefinition: databasePropDefinition,
       $styleConfig: {},
     },
     props => {
       expectTypeOf(props.data).toEqualTypeOf<State<{ amount: number }[]>>()
       expectTypeOf(props.data.length).toEqualTypeOf<State<number>>()
       expectTypeOf(val(props.data.length) + 1).toEqualTypeOf<number>()
-      expectTypeOf(props.renderParts).toEqualTypeOf<TableProps<{ amount: number }>['renderParts']>()
+      expectTypeOf(props.renderParts).toEqualTypeOf<DatabaseProps<{ amount: number }>['renderParts']>()
       return null
     },
   )
@@ -517,7 +532,7 @@ void verifySourceFieldRender
 
 /** 验证公开补充入口能提供必填业务字段，原直接调用与泛型关联仍受约束。 */
 function verifyProvidedInputs() {
-  Table({
+  Database({
     shadowProps: {
       data: [{ amount: 3 }],
       renderParts: {
@@ -533,7 +548,7 @@ function verifyProvidedInputs() {
   const capability = createInactivePlugin<
     {},
     {},
-    TableProps<{ amount: number }>
+    DatabaseProps<{ amount: number }>
   >({
     name: '记录来源',
     pluginCore({ addProps }) {
@@ -541,7 +556,7 @@ function verifyProvidedInputs() {
       return {}
     },
   })()
-  Table<{ amount: number }>({ use: capability })
+  Database<{ amount: number }>({ use: capability })
   Loop({
     shadowProps: { each: [1, 2] },
     children(item) {
@@ -550,11 +565,11 @@ function verifyProvidedInputs() {
     },
   })
   // @ts-expect-error 没有任何补充来源时，data仍是必填输入。
-  Table({})
+  Database({})
   // @ts-expect-error undefined容器不能承诺提供必填字段。
-  Table({ shadowProps: undefined })
+  Database({ shadowProps: undefined })
   // @ts-expect-error 来源不能改变data的记录值域。
-  Table<{ amount: number }>({ shadowProps: { data: [{ amount: '错误' }] } })
+  Database<{ amount: number }>({ shadowProps: { data: [{ amount: '错误' }] } })
   // @ts-expect-error children构建工厂仍须直接提供，不能因补充入口而省略。
   Loop<number>({ shadowProps: { each: [1] } })
   // @ts-expect-error 已选择button的根不能由补充输入改成a。

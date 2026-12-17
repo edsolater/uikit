@@ -7,11 +7,8 @@
  * 普通表格整批对齐成员；虚拟表格先发布可见行，再回收离屏成员和补齐预留，保留焦点所在的格子。
  */
 import { createState, state, val, type Source, type State } from '@/foundation'
-import type { TableItemWork } from './tableWorkScheduler'
+import type { TableItemWork } from './work-scheduler'
 import type { TableColumnKey } from './Table.prop'
-
-/** Table 内部的记录视图；公开组件仍保留调用方记录的精确字段类型。 */
-export type TableDataRow = Record<TableColumnKey, unknown>
 
 /** 以业务列序为准，把已挂载的列交给 For。 */
 class MountedColumns {
@@ -72,22 +69,18 @@ class MountedColumns {
   }
 }
 
-/** JSX 读取当前记录和绝对行号；退出数据的旧行保留最后有效的值以便释放。 */
+/** 每个挂载行只持有稳定身份、列集合和绝对行号。 */
 export interface MountedTableRow {
   /** 完整数据中的稳定行身份。 */
   key: string
   /** 已挂载的正文列。 */
   columns: MountedColumns
-  /** 本行最新原始记录。 */
-  record: State<TableDataRow>
   /** 当前完整数据中的零基行号。 */
   index: State<number>
 }
 
-/** 每片窗口工作从当前数据取记录；行列顺序和根节点决定哪些成员可见、哪些焦点要保留。 */
+/** 行列顺序和根节点决定哪些成员可见、哪些焦点要保留。 */
 interface TableMountSources {
-  /** 为新挂载的行取得本次原始记录。 */
-  data: Source<TableDataRow[]>
   /** 过滤已退出的数据，并给挂载行排序。 */
   rowOrder: Source<Map<string, number>>
   /** 从焦点格的绝对列号还原业务列键。 */
@@ -119,7 +112,7 @@ interface TableMountWindow {
 /**
  * 管理本表的稳定行实例与已挂载列。表体和表头分别读取本次已发布的成员。
  */
-export function createTableMounts({ data, rowOrder, columnKeys, columnOrder, root }: TableMountSources) {
+export function createMounts({ rowOrder, columnKeys, columnOrder, root }: TableMountSources) {
   /** 稳定行条目只在第一次挂载时创建，离屏回收后移除。 */
   const entries = new Map<string, MountedTableRow>()
   /** 行增减后通知表体重新读取原 Map；增减单格只发布所属行的列集合。 */
@@ -128,14 +121,13 @@ export function createTableMounts({ data, rowOrder, columnKeys, columnOrder, roo
   const headers = new MountedColumns(columnOrder)
 
   /**
-   * 为尚未出现的行键登记记录和绝对索引。调用方决定在本片或整批完成后发布。
+   * 为尚未出现的行键登记绝对索引。调用方决定在本片或整批完成后发布。
    */
-  function addRow(key: string, index: number, record: TableDataRow) {
-    /** 新行从当前记录开始；列会随对应挂载模式加入。 */
+  function addRow(key: string, index: number) {
+    /** 新行从当前坐标开始；列会随对应挂载模式加入。 */
     const entry: MountedTableRow = {
       key,
       columns: new MountedColumns(columnOrder),
-      record: createState(record, { ownedWrite: true }),
       index: state(() => val(rowOrder).get(key) ?? index),
     }
     entries.set(key, entry)
@@ -162,17 +154,7 @@ export function createTableMounts({ data, rowOrder, columnKeys, columnOrder, roo
     }
   }
 
-  /** 已有行每次交付前取得最新记录和绝对位置。数据已退出时禁止它的迟到内容发布。 */
-  function synchronizeRow(row: MountedTableRow) {
-    const index = val(rowOrder).get(row.key)
-    if (index === undefined) return false
-    const record = val(data)[index]
-    if (val(row.record) !== record) row.record.set(record)
-    return true
-  }
-
   return {
-    synchronizeRow,
     /** 坐标切换前逐项收回消失的业务身份。留下的行列随后一次采用同一份新坐标。 */
     *retireMissing(rows: Set<string>, columns: Set<TableColumnKey>): Generator<TableItemWork> {
       if (headers.outside(columns)) yield {
@@ -205,15 +187,11 @@ export function createTableMounts({ data, rowOrder, columnKeys, columnOrder, roo
     /**
      * 普通表格在一次更新中对齐完整行列，保留仍有效的行实例。
      */
-    mountTable(records: TableDataRow[], order: Map<string, number>, columns: TableColumnKey[]) {
+    mountAll(order: Map<string, number>, columns: TableColumnKey[]) {
       /** 离屏删除与同一轮新增可能数目相同，分别识别这两种成员变化。 */
       let removed = false
-      for (const [key, row] of entries) {
-        /** 同一身份在最新数据中的位置，退出的记录保留最后一次有效快照。 */
-        const index = order.get(key)
-        if (index !== undefined) {
-          row.record.set(records[index])
-        } else {
+      for (const key of entries.keys()) {
+        if (!order.has(key)) {
           entries.delete(key)
           removed = true
         }
@@ -225,7 +203,7 @@ export function createTableMounts({ data, rowOrder, columnKeys, columnOrder, roo
       const retainedCount = entries.size
       for (const [key, index] of order) {
         /** 已有行保留正文格实例，新行从本次记录开始。 */
-        const row = entries.get(key) ?? addRow(key, index, records[index])
+        const row = entries.get(key) ?? addRow(key, index)
         row.columns.mountAll(allColumns)
       }
       if (removed || entries.size !== retainedCount) publishedRows.set(entries)
@@ -235,18 +213,17 @@ export function createTableMounts({ data, rowOrder, columnKeys, columnOrder, roo
      * 位置或业务身份变化时由 Table 换用新窗口；未变化时从上一项继续。
      */
     *windowMembers({ rowKeys, range: { rowStart, rowEnd }, visibleRows, visibleColumns, columns }: TableMountWindow): Generator<TableItemWork> {
-      /** 创建任务描述不创建 DOM。执行获准后才读取该业务行的当前原始记录。 */
+      /** 创建任务描述时不挂载格子。 */
       function* build(index: number, keys: TableColumnKey[], visible: boolean) {
         const key = rowKeys[index]
         const existing = entries.get(key)
-        if (!keys.length || (existing && !existing.columns.needs(keys) && val(existing.record) === val(data)[index] && val(existing.index) === index)) return
+        if (!keys.length || (existing && !existing.columns.needs(keys) && val(existing.index) === index)) return
         let cursor = 0
         yield {
           key: JSON.stringify([visible ? 'visible' : 'reserve', key]), visible,
           publish() {
             const existing = entries.get(key)
-            const row = existing ?? addRow(key, index, val(data)[index])
-            if (existing) synchronizeRow(row)
+            const row = existing ?? addRow(key, index)
             while (cursor < keys.length) {
               if (row.columns.mountOne(keys[cursor++])) break
             }
@@ -287,3 +264,5 @@ export function createTableMounts({ data, rowOrder, columnKeys, columnOrder, roo
   }
 }
 
+/** 挂载集合与成员发布任务的入口。 */
+export type Mounts = ReturnType<typeof createMounts>

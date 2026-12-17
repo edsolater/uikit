@@ -14,7 +14,7 @@ import {
   Label,
   Select,
   SelectInput,
-  Table,
+  Database,
   TextArea,
   type InputController,
   type InputProps,
@@ -197,7 +197,7 @@ test('多层泛型承载接收自己的补充分类，表格补充渲染器保�
       <>
         <Board as="section" shadowProps={{ size: 'large', variant: 'solid' }} />
         <Card as="article" shadowProps={{ size: 'small', variant: 'soft' }} />
-        <Table
+        <Database
           shadowProps={{
             data: [{ amount: 3 }],
             renderParts: { tableCell: { amount: value => `金额${value}` } },
@@ -509,7 +509,7 @@ test('泛型表格的必填记录可全部来自当前层Plugin', () => {
   const capability = createInactivePlugin<
     {},
     {},
-    import('../../kits/Table/Table.prop').TableProps<{ amount: number }>
+    import('../../kits/Database/Database.prop').DatabaseProps<{ amount: number }>
   >({
     name: '表格记录',
     pluginCore({ addProps }) {
@@ -518,6 +518,6 @@ test('泛型表格的必填记录可全部来自当前层Plugin', () => {
     },
   })()
   const host = document.body.appendChild(document.createElement('main'))
-  dispose = render(() => <Table<{ amount: number }> use={capability} />, host)
+  dispose = render(() => <Database<{ amount: number }> use={capability} />, host)
   expect(host.querySelector('[role="table"] [role="cell"]')?.textContent).toBe('7')
 })

@@ -5,7 +5,7 @@
  * 避免为验证显示内容而进行的布局读取污染时间线。
  */
 import { createState, flush, render, val, type Source } from '@/foundation'
-import { Table } from '@/components/kits/Table/Table'
+import { Database } from '@/components/kits/Database/Database'
 import type { TableStyleConfig } from '@/components/kits/Table/Table.style'
 import { cssRoot } from '@/style-system'
 import '@/css/all-base.css'
@@ -231,11 +231,16 @@ async function mount(mode: MeasurementMode) {
   gauge.remove()
   host.style.width = (800 + scrollbarWidth) + 'px'
   dispose = render(() => <>
-    <Table<RecordRow, string> data={data} keys={keys} $stickyHeader $stickyFirstColumn $maxHeight={(400 + scrollbarHeight) + 'px'}
-      virtual={{ key: scope, rowKey: row => row.name }}
+    <Database<RecordRow, string> data={data} keys={keys} rowKey={row => row.name}
+                                                         tableSettings={{
+                                                           $stickyHeader: true,
+                                                           $stickyFirstColumn: true,
+                                                           $maxHeight: (400 + scrollbarHeight) + 'px',
+                                                           virtual: { key: scope },
+                                                           $styleConfig: styleConfig,
+                                                         }}
       selectableColumns={keys.slice(1)} cellSelection={selected}
-      cellAriaLabel={labels} onCellSelect={({ rowIndex, columnKey }) => selected.set({ rowIndex, columnKey })}
-      $styleConfig={styleConfig} renderParts={{ tableHead: headers, tableCell: body }} />
+      cellAriaLabel={labels} onCellSelect={({ rowIndex, columnKey }) => selected.set({ rowIndex, columnKey })} renderParts={{ tableHead: headers, tableCell: body }} />
     <output>{(() => {
       const selection = val(selected)
       return selection ? String(val(val(data)[selection.rowIndex][selection.columnKey])) : '尚未选择'
