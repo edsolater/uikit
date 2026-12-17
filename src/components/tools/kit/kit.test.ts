@@ -12,11 +12,9 @@ import {
   kit,
   type KitProps,
   type KitController,
-  type KitComponent,
+  ButtonStyleTokens,
   type KitControllerProps,
   type KitOptions,
-  type KitOptionsConfig,
-  type ControllerRegistry,
 } from '@/index'
 import {
   type FlexProps,
@@ -70,7 +68,7 @@ import {
   type TextAreaController,
 } from '../../kits/TextArea/TextArea.prop'
 
-const { buttonStyleConfig, ...buttonTokens } = buttonStyle
+const { buttonStyleConfig } = buttonStyle
 
 /**
  * 具名角色独立选用，缺省保持公共契约；可选属性仍保留其声明的值域。
@@ -107,40 +105,8 @@ function verifyNamedAggregateContracts() {
   const wrongStyle: NamedStyle = { $styleConfig: { $direction: 'diagonal' } }
   type NamedController = KitProps<{ controller?: FlexController }>
   expectTypeOf<NamedController['ref']>().toEqualTypeOf<FlexProps['ref']>()
-  interface NamedOptions extends KitOptionsConfig<FlexProps> {
-    $styleTokens?: typeof buttonTokens
-  }
-  const options: KitOptions<NamedOptions> = {
-    name: 'Flex',
-    $styleTokens: buttonTokens,
-  }
-  expectTypeOf<
-    ControllerRegistry<{
-      controller: FlexController
-      $styleTokens?: typeof buttonTokens
-    }>
-  >().toEqualTypeOf<
-    | ControllerRegistry<{ controller: FlexController }>
-    | ControllerRegistry<{
-        controller: FlexController
-        $styleTokens: typeof buttonTokens
-      }>
-  >()
-  expectTypeOf<
-    ControllerRegistry<{ controller: FlexController }>
-  >().not.toHaveProperty('style')
-  expectTypeOf<
-    ControllerRegistry<{ controller: FlexController; $styleTokens: undefined }>
-  >().not.toHaveProperty('style')
-  // 这里只声明集合角色，不额外收窄原有调用输入与集合成员的值域。
-  type PrimitiveComponent = KitComponent<{ props: string; controller: number }>
-  expectTypeOf<Parameters<PrimitiveComponent>[0]>().toEqualTypeOf<string>()
-  type PrimitiveRegistry = ControllerRegistry<{ controller: number }>
-  // @ts-expect-error 组件契约必须声明控制器角色。
-  type MissingComponentController = KitComponent<{ props: FlexProps }>
-  expectTypeOf<KitController<{ props: FlexProps }>['props']>().toEqualTypeOf<FlexController['props']>()
-  // @ts-expect-error 集合契约必须声明实例成员。
-  type MissingRegistryController = ControllerRegistry<{}>
+  const options: KitOptions<FlexProps> = { name: 'Flex' }
+  expectTypeOf(getControllers(Flex)[0]).toEqualTypeOf<FlexController>()
   // @ts-expect-error 已改为具名配置，不保留旧位置参数。
   type PositionalProps = KitProps<{}, FlexController>
   void [named, button, wrongTag, styled, wrongStyle, options]
@@ -294,14 +260,13 @@ test('各组件保留统一children输入与控制字段，不按当前业务呈
   expectTypeOf<Extract<Parameters<TextAreaController['props']>[0], 'children'>>().toEqualTypeOf<'children'>()
 })
 
-test('Button 实例集合与样式 Token 共用组件定义', () => {
+test('Button 直接公开原样式 Token，集合只访问实例', () => {
   expect(Object.hasOwn(Button, 'controllers')).toBe(false)
   expect(getControllers(Button)).toBe(getControllers(Button))
-  expect(getControllers(Button).style).toEqual(buttonTokens)
-  expect(Object.hasOwn(getControllers(Button).style, 'buttonStyleConfig')).toBe(
-    false,
-  )
-  expect(getControllers(Button).style.buttonGap).toBe(buttonStyle.buttonGap)
+  expectTypeOf(getControllers(Button)).not.toHaveProperty('style')
+  expectTypeOf(getControllers(Button)[0]).toEqualTypeOf<ButtonController>()
+  expect(Object.hasOwn(ButtonStyleTokens, 'buttonStyleConfig')).toBe(false)
+  expect(ButtonStyleTokens.buttonGap).toBe(buttonStyle.buttonGap)
 })
 
 /**
@@ -325,15 +290,10 @@ function verifyDefinitionContract(flow: FlexController) {
   }
   // @ts-expect-error 按钮标签契约不退化为默认 div。
   const wrongButton: ButtonProps = { as: 'div' }
-  const RenderMissingActions: KitComponent<{
-    props: ButtonProps
-    controller: ButtonController
-    $styleTokens: typeof buttonTokens
-  }> = kit<ButtonProps, typeof buttonTokens>(
+  const RenderMissingActions = kit<ButtonProps>(
     {
       name: 'MissingActions',
       $styleConfig: buttonStyleConfig,
-      $styleTokens: buttonTokens,
     },
     (_props, { exposeController }) => {
       // @ts-expect-error 交付的业务能力必须满足已声明的按钮 Controller。
@@ -356,10 +316,7 @@ void verifyDefinitionContract
  * 已声明的公开组件契约为两个未注解的渲染参数提供类型。
  */
 function verifyContextualRender() {
-  const RenderDeclared: KitComponent<{
-    props: FlexProps
-    controller: FlexController
-  }> = kit<FlexProps>(
+  const RenderDeclared = kit<FlexProps>(
     {
       name: 'Declared',
       $styleConfig: flexStyleConfig,
@@ -383,10 +340,7 @@ void verifyContextualRender
 
 /** 核心沿用数组和渲染回调的声明，取值后仍能推断记录字段。 */
 function verifySourceFieldRender() {
-  const RenderRows: KitComponent<{
-    props: DatabaseProps<{ amount: number }>
-    controller: DatabaseController<{ amount: number }>
-  }> = kit<DatabaseProps<{ amount: number }>>(
+  const RenderRows = kit<DatabaseProps<{ amount: number }>>(
     {
       name: 'Rows',
       $styleConfig: {},
@@ -482,10 +436,7 @@ type ContentProps = KitProps<{ props: ContentProps }> & (
 
 /** 公开调用应保留判别字段与业务值、分支专属字段的关联。 */
 function verifyUnionInputs(
-  Content: KitComponent<{
-    props: ContentProps
-    controller: { props: object }
-  }>,
+  Content: (props: ContentProps) => unknown,
   capability: NonNullable<KitProps['use']>,
 ) {
   Content({ kind: 'text', entry: '说明', textOnly: true })

@@ -7,8 +7,7 @@
  */
 import type { AnyRecord } from '@edsolater/fnkit'
 import { createComponent, createContext, useContext, type JSX } from '@/foundation'
-import type { UnspecifiedKitController } from './controller'
-import type { ComponentIdentity, KitDefinition, KitRegistryOf } from './controllerRegistry'
+import type { ComponentIdentity, InstanceController, UnspecifiedKitController } from './controller'
 import type { NestingLevelState } from './nestingLevel'
 
 /** 手工共享数据的上下文节点。应用根只划定查找边界。 */
@@ -97,9 +96,9 @@ export function useKitContext(): KitInstanceContext<UnspecifiedKitController> | 
 /**
  * 在当前可见范围内按组件定义读取最近的实例上下文，未找到时返回 undefined。
  */
-export function useKitContext<Component extends KitDefinition>(
+export function useKitContext<Component extends ComponentIdentity>(
   component: Component,
-): KitInstanceContext<KitRegistryOf<Component>[number]> | undefined
+): KitInstanceContext<InstanceController<Component>> | undefined
 /**
  * 按名称或属性读取最近匹配的手工 `payloads`，未找到时返回 undefined。
  * 手工查询需要 `KitContextRoot`。
@@ -108,7 +107,7 @@ export function useKitContext<Payloads = AnyRecord>(
   query: { target: string } | { payloadKey: string },
 ): Payloads | undefined
 export function useKitContext(
-  query?: KitDefinition | { target: string } | { payloadKey: string },
+  query?: ComponentIdentity | { target: string } | { payloadKey: string },
 ): unknown {
   if (query === undefined) return useKitInstance() ?? undefined
   if (typeof query === 'function') {

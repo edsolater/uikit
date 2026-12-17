@@ -8,11 +8,9 @@
 import {
   type KitProps,
   type KitController,
-  type KitRegistryOf,
 } from '../../tools/kit'
 import type { PivSupportedElementTag } from '../../Piv/domMap'
 import type { VariantProps } from '../utils/parseVariantProps'
-import type { Board } from './Board'
 
 /** 组件统一身份，供创建声明和样式关联引用。 */
 export const componentName = 'Board'
@@ -45,6 +43,3 @@ export type BoardProps<Tag extends PivSupportedElementTag = 'div'> = KitProps<{
 export interface BoardController<
   Tag extends PivSupportedElementTag = 'div',
 > extends KitController<{ props: BoardProps<Tag> }> {}
-
-/** 异构节点的实例集合。 */
-export type BoardControllerRegistry = KitRegistryOf<typeof Board>

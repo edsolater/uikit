@@ -11,7 +11,6 @@ import * as buttonStyle from '../Button.style'
 import { cssRoot } from '@/style-system'
 import { componentBoundaries, getControllers } from '../../../tools/kit'
 
-const { buttonStyleConfig, ...buttonStyleTokens } = buttonStyle
 
 let dispose: (() => void) | undefined
 
@@ -223,7 +222,6 @@ test('顶层状态操作尊重外部声明，props逃生入口仍可干预并继
 })
 
 test('组件引用控制状态，DOM 引用聚焦按钮，整体命令只包含主动接入的实例', () => {
-  expect(getControllers(Button).style).toEqual(buttonStyleTokens)
   const host = document.body.appendChild(document.createElement('div'))
   const [button, receiveButton] = createRef<ButtonController>()
   const [buttonElement, receiveButtonElement] =

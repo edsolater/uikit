@@ -17,13 +17,13 @@
 | `KitDefaultItem`、`KitGenericHostInput` | 默认值、约束和宿主关系由拥有它们的组件表达 | Board 的宿主能力不因简化丢失，Kit 无需用值域猜业务关系 |
 | `KitFunctionChildrenInput`、`KitGenericComponent` 中依赖 Definition 的分支 | 去掉对读取模式的依赖。业务路径复用原签名，默认路径仅补必要的 Controller 回调 | 不能把两种回调合成任意可选的联合，不能把必填 children 变成可选 |
 | `KitRenderProps` | 普通组件沿用业务字段的声明类型，排除已由框架消费的 ref、shadowProps 和 use，并沿用实例的样式与子内容处理 | 业务字段按 Source 消费，字段代理保留惰性和订阅行为 |
-| 调用签名 | 直接使用业务 Props，公共能力由 KitProps 组成 | 补充来源、样式快捷字段和 Token 查询仍可用 |
+| 调用签名 | 直接使用业务 Props，公共能力由 KitProps 组成 | 补充来源和样式快捷字段仍可用 |
 
 组件作者按约定让自己的 Controller 继承 `KitController<{ props: XxxProps }>`，并在 KitProps 中声明对应的 Controller。Kit 信任这份声明，构造组件时不再反推字段访问器并重复校验。组件通过 exposeController 交付业务成员。调用方的 ref 和通用函数式 children 从同一份声明推断实例类型，见 [Field 和 Board 的类型测试](../../test/组件调用与集合的类型约束.test.tsx)。
 
 ## 当前实现
 
-普通组件从 ref 取得 Controller，保留精确的实例集合和样式 Token。Loop、Tabs、Board、Value 和 Database 在 render 上直接声明泛型，旧 Input 映射已移除。泛型组件按定义查询只提供基础 Controller。
+普通组件从 ref 取得 Controller，实例查询与集合查询共用该类型。样式 Token 由组件直接导出。Loop、Tabs、Board、Value 和 Database 在 render 上直接声明泛型，旧 Input 映射已移除。泛型组件按定义查询只提供基础 Controller。[查询类型](../controller.ts) 用 FNKit 的 TypeEquals 比较原签名与展开参数后重建的签名。两者不一致时，不能把丢失实参的 LoopProps<unknown> 当成所有实例都能接受的输入。
 
 组件声明 `checked: Source<boolean>`，render 就按这个类型消费。运行时交付的 State Proxy 满足 Source 契约。组件可以继续转交来源，或在消费点通过 `val` 取值。需要指令式写入时，`controller.props('checked')` 仍提供 State。
 

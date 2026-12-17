@@ -24,7 +24,6 @@ import type { RefReceiver } from '@/capabilities/createRef'
 import { provideKitInstanceContext } from './kitContext'
 import type { PivProps } from '../../Piv/Piv'
 import type { PivTag } from '../../Piv/domMap'
-import type { Token } from '@/style-system'
 import type { VariantPropsGroup } from '../../kits/utils/parseVariantProps'
 import { bindStyleConfig } from '../styleConfig'
 import type { StyleConfigDefinition } from '../styleConfigShortcuts'
@@ -34,11 +33,7 @@ import {
   type ComponentIdentityMarkerDisplayProps,
 } from './ComponentIdentityMarker/ComponentIdentityMarker'
 import type { ControllerProps } from '../propDefinition'
-import {
-  createControllerRegistry,
-  type ControllerRegistry,
-  type KitRegistryBinding,
-} from './controllerRegistry'
+import { createControllerRegistry } from './controllerRegistry'
 import type { PropsDeclarationInput } from '../propsDeclaration/shadowProps'
 import { createKitProps } from './createKitProps'
 
@@ -129,21 +124,9 @@ export interface KitComponentContext<
   exposeController(members: ControllerMembers & object): void
 }
 
-/** 组件的调用输入、实例控制器与可选样式 Token 集合。 */
-export interface KitComponentConfig {
-  props: unknown
-  controller: unknown
-  $styleTokens?: unknown
-}
-
-type KitRefController<Props> = Props extends { ref?: RefReceiver<infer Controller> }
+export type KitRefController<Props> = Props extends { ref?: RefReceiver<infer Controller> }
   ? Controller
   : never
-
-/** 组件函数直接使用组件声明的 Props，集合类型独立保留。 */
-export type KitComponent<Config extends KitComponentConfig> = {
-  (props: Config['props']): JSX.Element
-} & KitRegistryBinding<ControllerRegistry<Config>>
 
 // =============================================================================
 // 组件定义与创建
@@ -152,14 +135,8 @@ export type KitComponent<Config extends KitComponentConfig> = {
 /** ref 由 Kit 交付，补充容器由声明层合并。核心消费合并后的各个字段。 */
 type KitRenderProps<Props> = Omit<InstanceProps<Props>, 'ref' | 'shadowProps' | 'use'>
 
-/** 组件创建时固定的定义事实，与每个实例传入的 Props 分开。 */
-export interface KitOptionsConfig<Props extends object = object> {
-  props: Props
-  $styleTokens?: unknown
-}
-
-/** 定义输入读取与根样式解释，样式 Token 集合缺省为 undefined。 */
-export type KitOptions<Config extends KitOptionsConfig> = {
+/** 定义输入读取与根样式解释。 */
+export type KitOptions<Props extends object> = {
   /** 默认由 Kit 传入 Controller。业务内容工厂自行调用时显式关闭。 */
   controllerChildren?: true
   /** 所有实例共用的组件身份，同时交给 Marker 与核心上下文。 */
@@ -176,23 +153,14 @@ export type KitOptions<Config extends KitOptionsConfig> = {
   /** 互斥分组和候选字段，供未声明的分组取得默认来源。 */
   variantGroups?: readonly Pick<
     VariantPropsGroup<
-      Extract<keyof Config['props'], string>,
-      Extract<keyof Config['props'], string>
+      Extract<keyof Props, string>,
+      Extract<keyof Props, string>
     >,
     'groupName' | 'candidates'
   >[]
   /** 根节点绑定的样式解释表。字段值域由样式文件中的 StyleConfig 校验。 */
   $styleConfig?: StyleConfigDefinition
-  /** 原样登记到 getControllers(Component).style 的定义级 Token 集合。 */
-  $styleTokens?: '$styleTokens' extends keyof Config
-    ? Config['$styleTokens']
-    : undefined
 }
-
-type KitDefinitionOptions<Props extends object, StyleTokens> = KitOptions<{
-  props: Omit<Props, 'ref'>
-  $styleTokens: StyleTokens
-}>
 
 type KitRenderer<Props, Controller> = (
   props: Props,
@@ -234,18 +202,13 @@ type KitRenderer<Props, Controller> = (
  */
 export function kit<
   Props extends ComponentIdentityMarkerDisplayProps & Pick<PivProps, 'label'>,
-  StyleTokens extends Record<string, Token> | undefined = undefined,
 >(
-  options: KitDefinitionOptions<Props, StyleTokens>,
+  options: KitOptions<Omit<Props, 'ref'>>,
   render: KitRenderer<KitRenderProps<Props>, KitRefController<Props>>,
-): KitComponent<{
-  props: Props
-  controller: KitRefController<Props>
-  $styleTokens: StyleTokens
-}>
+): (props: Props) => JSX.Element
 /** 业务泛型从 render 传播至调用，只有明确关闭 Controller 时才交给业务工厂。 */
 export function kit<Props extends object>(
-  options: Omit<KitDefinitionOptions<Record<string, unknown>, undefined>, 'controllerChildren'> & {
+  options: Omit<KitOptions<Record<string, unknown>>, 'controllerChildren'> & {
     controllerChildren?: boolean
   },
   render: (
@@ -256,21 +219,13 @@ export function kit<Props extends object>(
 export function kit<
   Props extends ComponentIdentityMarkerDisplayProps & Pick<PivProps, 'label'>,
   Controller extends { props: object },
-  StyleTokens extends Record<string, Token> | undefined = undefined,
 >(
-  options: Omit<KitDefinitionOptions<Props, StyleTokens>, 'controllerChildren'> & {
+  options: Omit<KitOptions<Omit<Props, 'ref'>>, 'controllerChildren'> & {
     controllerChildren?: boolean
   },
   render: KitRenderer<Props, Controller>,
 ) {
   const { controllerChildren = true } = options
-
-  // 同一定义的实例共用注册入口；输入状态由实例各自持有。
-  const registry = createControllerRegistry<
-    Controller,
-    StyleTokens
-  >()
-  if (options.$styleTokens) registry.addStyleTokens(options.$styleTokens)
 
   /**
    * 接收上游输入，创建带身份说明与根声明的实例内容。
@@ -375,7 +330,7 @@ export function kit<
       function renderCore() {
         const content = render(renderProps, renderContext)
         if (includeInRegistry) {
-          onCleanup(registry.register(controller))
+          onCleanup(register(controller))
           // 只跟踪接收器的替换，不重跑核心或重建 Controller。
           createRenderEffect(
             () => rawProps.ref,
@@ -386,5 +341,7 @@ export function kit<
       }
     }
   }
-  return registry.bindTo(Component)
+
+  const register = createControllerRegistry<Controller>(Component)
+  return Component
 }

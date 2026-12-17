@@ -7,9 +7,6 @@ export {
   type KitStyleConfigProps,
   type KitController,
   type KitOptions,
-  type KitOptionsConfig,
-  type KitComponent,
-  type KitComponentConfig,
 } from './kit'
 export {
   KitContext,
@@ -20,12 +17,7 @@ export {
 } from './kitContext'
 export { useController } from './controller'
 export { useAncestorNestingLevel, useNestingLevel, type NestingLevel } from './nestingLevel'
-export {
-  getControllers,
-  type ControllerRegistry,
-  type ControllerRegistryConfig,
-  type KitRegistryOf,
-} from './controllerRegistry'
+export { getControllers } from './controllerRegistry'
 export {
   componentBoundaries,
   type ComponentIdentityMarkerDisplayProps,

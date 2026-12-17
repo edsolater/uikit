@@ -83,7 +83,7 @@ export { Tabs } from './kits/Tabs/Tabs'
 export type { TabsProps, TabsController, TabsItem } from './kits/Tabs/Tabs.prop'
 export * from './kits/Button/Button.mapping'
 export * from './kits/Button/Button.style'
-export { Button } from './kits/Button/Button'
+export { Button, ButtonStyleTokens } from './kits/Button/Button'
 export {
   type ButtonAppearance,
   type ButtonEmphasis,
@@ -190,7 +190,6 @@ export type {
   BoardVariantProps,
   BoardSizeProps,
   BoardController,
-  BoardControllerRegistry,
 } from './kits/Board/Board.prop'
 export { boardBorder } from './kits/Board/Board.style'
 export { Article } from './kits/Article/Article'
@@ -304,13 +303,6 @@ export {
   type KitStyleConfigProps,
   type KitController,
   type KitOptions,
-  type KitOptionsConfig,
-  type KitComponent,
-  type KitComponentConfig,
-} from './tools/kit'
-export type {
-  ControllerRegistry,
-  ControllerRegistryConfig,
 } from './tools/kit'
 export type { ControllerProps } from './tools/propDefinition'
 export { whenAttachedInDocument } from './tools/whenAttachedInDocument'

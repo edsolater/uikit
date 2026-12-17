@@ -29,7 +29,6 @@ import {
   type ArticleController,
   type ArticleProps,
   type BoardController,
-  type BoardControllerRegistry,
   type TabsController,
   type ValueController,
   type CardController,
@@ -43,8 +42,13 @@ import {
  * 编译期检查组件调用；不运行这些 JSX，避免给类型验收创建 DOM。
  */
 function verifyGenericCalls() {
+  expectTypeOf(getControllers(Field)[0]).toEqualTypeOf<FieldController>()
   expectTypeOf(useController(Field)).toEqualTypeOf<FieldController | undefined>()
   expectTypeOf(useKitContext(Field)?.controller).toEqualTypeOf<FieldController | undefined>()
+  // 按定义查询没有当前调用的类型实参，不能假定具体的业务输入。
+  const unspecified = useController()
+  expectTypeOf(useController(Value)).toEqualTypeOf<typeof unspecified>()
+  expectTypeOf(useKitContext(Loop)?.controller).toEqualTypeOf<typeof unspecified>()
   const capability = createInactivePlugin({
     name: 'capability',
     pluginCore({ addProps }) {
@@ -147,7 +151,7 @@ function verifyGenericCalls() {
   Board({ ref: controller => {
     expectTypeOf(controller).toEqualTypeOf<BoardController<'div'>>()
   } })
-  const boards: BoardControllerRegistry = getControllers(Board)
+  const boards = getControllers(Board)
   // @ts-expect-error 集合不再为泛型组件单独维护可写字段。
   boards.forEach(controller => controller.props('size').set('small'))
   type View = 'table' | 'json'

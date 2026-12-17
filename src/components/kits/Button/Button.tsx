@@ -23,7 +23,8 @@ import {
 import { buttonMapping } from './Button.mapping'
 import * as buttonStyle from './Button.style'
 
-const { buttonStyleConfig, ...buttonStyleTokens } = buttonStyle
+const { buttonStyleConfig, ...ButtonStyleTokens } = buttonStyle
+export { ButtonStyleTokens }
 
 /**
  * 将按钮的外观分类转换为节点声明，保留同组描述的互斥关系。
@@ -50,12 +51,11 @@ const parseStatusProps = createStatusPropsParser({
  * 呈现可执行动作，按外观和状态输入更新按钮。
  * 用户执行动作时交付 onClick，原生节点声明沿用 Piv 契约。
  */
-export const Button = kit<ButtonProps, typeof buttonStyleTokens>(
+export const Button = kit<ButtonProps>(
   {
     name: componentName,
     componentDescription: '执行动作',
     variantGroups: buttonVariantGroups,
-    $styleTokens: buttonStyleTokens,
     $styleConfig: buttonStyleConfig,
   },
   (props, { name, exposeController }) => {

@@ -12,9 +12,9 @@ UIKit 组件、项目本地组件和业务组合均通过此入口定义。`Comp
 
 关于框架和组件各自负责哪些声明、类型检查到哪一步，见 [Kit 设计专题](../../src/components/tools/kit/docs/reference--Kit设计.md)。
 
-普通组件和泛型组件都直接导出一次 `kit(options, render)` 的返回值。普通组件写 `kit<Props>`，Controller 从 Props 的 `ref` 取得。有样式 Token 时再传第二个泛型。泛型组件优先把业务泛型直接写在 render 上。
+普通组件和泛型组件都直接导出一次 `kit(options, render)` 的返回值。普通组件写 `kit<Props>`，Controller 从 Props 的 `ref` 取得。泛型组件优先把业务泛型直接写在 render 上。
 
-组件作者只定义输入和自身提供的能力。Kit 负责生成完整调用签名、关联实例集合和样式 Token。禁止手写 `XxxComponent`、用嵌套工厂或类型断言拼装返回值，也不要在组件中声明登记机制或另列集合要排除的字段。需要引用完整组件类型时使用 `typeof 组件名`。
+组件作者只定义输入和自身提供的能力。Kit 返回接收业务 Props 的函数，用该函数的身份关联实例集合。禁止手写 `XxxComponent`、用嵌套工厂或类型断言拼装返回值，也不要在组件中声明登记机制或另列集合要排除的字段。需要引用完整组件类型时使用 `typeof 组件名`。
 
 以 [Loop](../../src/components/kits/Loop/Loop.tsx) 为例，render 直接接收 `LoopProps<Item>`。调用方从 `each` 推导条目类型，内容工厂和实例 `ref` 共享该类型。选项 `controllerChildren: false` 让 Loop 自行向工厂提供条目和索引。普通组件省略该选项，Kit 便向函数式子内容提供当前实例的 Controller。详见[函数式 children 的调用权](../../src/components/tools/kit/docs/函数式children的调用权.md)。
 
@@ -22,11 +22,10 @@ UIKit 组件、项目本地组件和业务组合均通过此入口定义。`Comp
 | --- | --- | --- |
 | `KitProps<Config>` | 业务组件声明 `props`、`controller`，按需指定 `$styleConfig` 和 `domTag` | Piv 公共输入、补充声明、结构查看、样式快捷字段、ref 与通用函数式 children。默认宿主为 div |
 | `KitController<Config>` | `props` | 框架提供实例 `props(key)`，业务接口继承后直接声明自己的成员 |
-| `KitComponent<Config>` | `props`、`controller`，以及可选的 `$styleTokens`（`KitComponentConfig`） | 组件调用签名和集合查询所需的类型信息，根样式配置字段也可直接作为同名属性传入 |
 
 普通内容需要限定值域时，在 `KitProps` 的配置里声明 `children: Source<string>` 或 `children?: JSX.Element`。Kit 沿用必填性，并为回调提供该组件的 Controller。Loop 和 Tabs 自行覆盖 `children` 并关闭通用回调。
 
-`KitOptions<Config>` 的具名类型输入为 `props` 和可选的 `$styleTokens`，见 `KitOptionsConfig`。实际传入 `kit` 的定义对象填写以下字段。
+`KitOptions<Props>` 使用组件输入确定互斥分组的候选字段。实际传入 `kit` 的定义对象填写以下字段。
 
 | 定义字段 | 是否必填 | 用途 |
 | --- | --- | --- |
@@ -35,7 +34,6 @@ UIKit 组件、项目本地组件和业务组合均通过此入口定义。`Comp
 | `componentDescription` | 可选 | 定义端职责说明。实例业务名称用 `label`，由 Piv 转成原生无障碍名称 |
 | `variantGroups` | 可选 | 互斥分组的 `groupName` 和 `candidates`，供受控输入建立缺省分组来源 |
 | `$styleConfig` | 可选，须有对应的 Props 配置契约 | 解释当前根实际消费的样式字段，可以只提供根使用的子集 |
-| `$styleTokens` | 可选，普通组件入口 | 将声明的 Token 集合原样交给 `getControllers(Component).style` |
 
 实例创建时执行一次 `render(props, context)`。动态值在实际消费位置读取。`props` 已按定义归一，组件 `ref` 由 Kit 交付。上下文类型为 `KitComponentContext<Members>`。
 
@@ -140,9 +138,11 @@ function SaveStatusExample() {
 | `domRef` | 实际 HTMLElement 或对应标签类型的节点 | 由 Piv/Dode 在节点首次创建时接入，按节点声明和作用域清理 |
 | `getControllers(Component)` | 当前登记的存活实例，可遍历并访问共同成员 | 创建时通过 ref 或通用函数式子内容登记。清空组件 ref 后仍在集合，卸载时退出 |
 
-每个 Kit 实例默认拥有 Controller。`props(key)` 按字段取得控制视图。用于 `ref` 和通用函数子内容的批量登记在创建时确定，晚到的 `ref` 不改变登记范围。`ControllerRegistry<Config>` 描述集合形状，Config（`ControllerRegistryConfig`）的 `controller` 决定实例成员，`$styleTokens` 决定是否有 `.style`。
+每个 Kit 实例默认拥有 Controller。`props(key)` 按字段取得控制视图。用于 `ref` 和通用函数子内容的批量登记在创建时确定，晚到的 `ref` 不改变登记范围。集合复用 FNKit 的 `VirtualBatchAccessor`，成员类型从组件的 `ref` 取得。
 
 从 `@edsolater/uikit` 导入 `getControllers`。传入同一个组件函数会取得同一份实时集合，组件同名也不会共享集合。用 `getControllers(SaveStatus).length` 查看已登记的实例数，用 `getControllers(SaveStatus).forEach(instance => instance.props('status').set('已保存'))` 批量更新它们。这些实例都已声明必填的 `status`。泛型组件的集合只提供基础 Controller 类型。需要操作具体字段时，优先通过实例 `ref` 获取精确类型。详见[泛型调用与实例集合](../guide/组件Props与Controller状态.md#泛型调用与实例集合)。
+
+查询泛型组件时传原函数，例如 `getControllers(Loop)`。写成 `getControllers(Loop<number>)` 会让 TypeScript 按数字条目推断，但运行时仍返回同一份集合，其中可能还有字符串条目的实例。
 
 ## 样式配置
 
@@ -151,7 +151,7 @@ function SaveStatusExample() {
 | 调用方 | `<Flex $col $gap="1rem">` | 直接表达通常的实例配置 |
 | 调用方 | `$styleConfig`（`KitStyleConfigProps<Config>`） | 支持整个配置及字段 Source，字段与直接属性同名。显式对象同名字段优先，即使该值为 `undefined` |
 | 组件定义 | `options.$styleConfig` | 根样式解释声明，按最终值调用 `Token.set`，交给真实根应用实例覆盖。清空撤销覆盖，共享默认值保持 |
-| 组件定义 | `options.$styleTokens` | 提供组件的 Token 命名空间，可从 `getControllers(Component).style` 查询 |
+| 样式模块 | `ButtonStyleTokens.buttonGap` | 从 `@edsolater/uikit` 直接导入 `ButtonStyleTokens`，无需挂载组件或查询实例 |
 
 写组件样式时，值域由组件声明，用公共 `StyleConfig<Config>` 校验解释表。普通字段提供函数，静态布尔快捷可以提供目标映射。内部区域有自己的解释位置。见 [样式配置约定](../guide/组件Props与Controller状态.md#样式配置与原生样式)与 [结构查看](../guide/组件结构查看.md)。
 
