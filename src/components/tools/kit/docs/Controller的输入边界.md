@@ -17,4 +17,4 @@
 
 ## 当前实现与设计边界
 
-[createKitProps](../createKitProps.ts) 分别交付本层输入与解析后的消费视图。[字段控制](../../propDefinition.ts) 在本层选择写入目标，消费视图另行组合各层贡献。
+[createKitProps](../createKitProps.ts) 分别交付本层输入与解析后的消费视图。[字段控制](../../createPropsController.ts) 在本层选择写入目标，消费视图另行组合各层贡献。

@@ -1,6 +1,6 @@
 /** 验证同源指令写入、输入声明形状与分阶段输出，不涉及具体组件。 */
-import { createMemo } from '@/foundation'
-import { expect, expectTypeOf, test, vi } from 'vitest'
+import { createMemo, untrack } from '@/foundation'
+import { expect, test, vi } from 'vitest'
 import {
   createRoot,
   createState,
@@ -10,13 +10,13 @@ import {
   val,
   type Source,
 } from '@/foundation'
-import { createPropsController, type PropsDefinition } from './propDefinition'
+import { createPropsController } from './createPropsController'
 import { createPropsDeclaration } from './propsDeclaration/shadowProps'
 import { mergePivProps, pivPropAccumulation } from '../Piv/plugin/mergePivProps'
 
 test('字段订阅中再次写入时每次成立的指令只通知一次', () => {
   const { field, dispose } = createRoot(dispose => ({
-    field: createPropsController({ count: createState(0) }, { count: 'source' }).props.count,
+    field: createPropsController({ count: createState(0) }).props.count,
     dispose,
   }))
   try {
@@ -33,7 +33,7 @@ test('字段订阅中再次写入时每次成立的指令只通知一次', () =>
 
 test('读取字段的派生状态收到首次写入，已消费过的旧切片不受影响', async () => {
   const { field, doubled, dispose } = createRoot(dispose => {
-    const fields = createPropsController({ count: 1 }, { count: 'source' })
+    const fields = createPropsController({ count: 1 })
     const field = fields.getPropStateProxy('count')
     expect(fields.props.count).toBe(field)
     return { field, doubled: createState(() => val(field) * 2), dispose }
@@ -53,7 +53,7 @@ test('读取字段的派生状态收到首次写入，已消费过的旧切片�
 
 test('普通字段的既有读者、属性和订阅跨越首次写入，切片仍保留原值', async () => {
   const { field, observed, dispose } = createRoot(dispose => {
-    const fields = createPropsController({ data: { id: 1 } }, { data: 'source' })
+    const fields = createPropsController({ data: { id: 1 } })
     const field = fields.getPropStateProxy('data')
     expect(fields.props.data).toBe(field)
     return { field, observed: createMemo(() => val(field.id)), dispose }
@@ -82,9 +82,7 @@ test('补充声明交给消费视图，Controller 不读写补充层的 State', 
     const supplied = createState('补充')
     type Props = { title?: Source<string>; shadowProps: { title: Source<string> } }
     const declaration = createPropsDeclaration<Props>({ shadowProps: { title: supplied } })
-    const fields = createPropsController(declaration.resolvedProps, {
-      title: 'source', shadowProps: 'only-through-prop',
-    }, { declaration })
+    const fields = createPropsController(declaration.resolvedProps, { declaration })
     return { field: fields.getPropStateProxy('title'), props: fields.props, supplied, dispose }
   })
   try {
@@ -97,9 +95,9 @@ test('补充声明交给消费视图，Controller 不读写补充层的 State', 
   } finally { dispose() }
 })
 
-test.each(['source', 'tracked-value', 'untracked-value'] as const)(
-  '输入控制直接交付完整累加字段，%s保留干预、清空和上游恢复',
-  mode => {
+test(
+  '输入控制直接交付完整累加字段，保留干预、清空和上游恢复',
+  () => {
     const { upstream, controlled, props, dispose } = createRoot(dispose => {
       type Props = {
         class?: Source<string | string[] | undefined>
@@ -112,7 +110,6 @@ test.each(['source', 'tracked-value', 'untracked-value'] as const)(
       )
       const controlled = createPropsController(
         declaration.resolvedProps,
-        { class: mode, shadowProps: 'only-through-prop' },
         { declaration },
       )
       declaration.connectSupplementalProps(controlled.props)
@@ -129,14 +126,14 @@ test.each(['source', 'tracked-value', 'untracked-value'] as const)(
     upstream.set('恢复')
     flush()
     expect(val(props.class)).toEqual(['补充', '恢复'])
-    expect(controlled.readProp('class')).toEqual(['补充', '恢复'])
+    expect(val(controlled.props.class)).toEqual(['补充', '恢复'])
     dispose()
   },
 )
 
-test.each(['tracked-value', 'untracked-value'] as const)(
-  '累加字段的%s遵守外层依赖收集协议',
-  mode => {
+test.each([true, false])(
+  '消费端决定累加字段是否跟踪依赖，跟踪=%s',
+  track => {
     const { upstream, props, observed, dispose } = createRoot(dispose => {
       const upstream = createState('初始')
       const declaration = createPropsDeclaration(
@@ -145,34 +142,31 @@ test.each(['tracked-value', 'untracked-value'] as const)(
       )
       const controlled = createPropsController(
         declaration.resolvedProps,
-        { class: mode },
         { declaration },
       )
       declaration.connectSupplementalProps(controlled.props)
       const props = declaration.markUsedOnRead(controlled.props)
-      const observed = createMemo(() => props.class)
+      const observed = createMemo(() => track ? val(props.class) : untrack(() => val(props.class)))
       return { upstream, props, observed, dispose }
     })
     expect(observed()).toBe('初始')
     upstream.set('更新')
     flush()
-    expect(observed()).toBe(mode === 'untracked-value' ? '初始' : '更新')
-    expect(props.class).toBe('更新')
+    expect(observed()).toBe(track ? '更新' : '初始')
+    expect(val(props.class)).toBe('更新')
     dispose()
   },
 )
 
 test('取得Source视图不提前读取输入，Controller首次指令仍在初始化后执行', () => {
   const read = vi.fn(() => 2)
-  const { props, getPropStateProxy, readProp, dispose } = createRoot(dispose => ({
+  const { props, getPropStateProxy, dispose } = createRoot(dispose => ({
     ...createPropsController(
       {
         get count() {
           return read()
         },
-      },
-      {},
-    ),
+      }),
     dispose,
   }))
   const source = props.count
@@ -180,7 +174,7 @@ test('取得Source视图不提前读取输入，Controller首次指令仍在初�
   getPropStateProxy('count').set(value => value + 1)
   flush()
   expect(val(source)).toBe(3)
-  expect(readProp('count')).toBe(3)
+  expect(val(props.count)).toBe(3)
   expect(read).toHaveBeenCalledOnce()
   dispose()
 })
@@ -198,7 +192,6 @@ test('初始缺省使用同一工厂，之后新增外部字段不接管该来�
           get: (_, key) => Reflect.get(val(current), key),
         },
       ) as { count?: Source<number | undefined> },
-      { count: 'source' },
       { defaultSources: { count: factory } },
     ),
     dispose,
@@ -223,7 +216,7 @@ test('初始缺省使用同一工厂，之后新增外部字段不接管该来�
 test('省略字段可首次写入，实例创建后新增的缺省工厂不参与读取', () => {
   const defaults: { count?: () => number } = {}
   const { props, getPropStateProxy, dispose } = createRoot(dispose => ({
-    ...createPropsController({} as { count?: number }, { count: 'tracked-value' }, { defaultSources: defaults }),
+    ...createPropsController({} as { count?: number }, { defaultSources: defaults }),
     dispose,
   }))
   try {
@@ -232,10 +225,10 @@ test('省略字段可首次写入，实例创建后新增的缺省工厂不参�
     expect(getPropStateProxy('count')).toBe(missing)
     expect('count' in props).toBe(false)
     expect(Object.keys(props)).toEqual([])
-    expect(props.count).toBeUndefined()
+    expect(val(props.count)).toBeUndefined()
     missing.set(1)
     flush()
-    expect(props.count).toBe(1)
+    expect(val(props.count)).toBe(1)
     expect(defaults.count).not.toHaveBeenCalled()
   } finally {
     dispose()
@@ -248,77 +241,26 @@ test('上游列出已被认领的字段时，组件的缺省声明只枚举一�
     has: () => false,
   })
   const { props, getPropStateProxy, dispose } = createRoot(dispose => ({
-    ...createPropsController(input, { size: 'tracked-value' }, { defaultSources: { size: () => 2 } }),
+    ...createPropsController(input, { defaultSources: { size: () => 2 } }),
     dispose,
   }))
   try {
     expect(Object.keys(props)).toEqual(['size'])
-    expect(props.size).toBe(2)
+    expect(val(props.size)).toBe(2)
     getPropStateProxy('size').set(3)
-    expect(props.size).toBe(3)
+    expect(val(props.size)).toBe(3)
   } finally {
     dispose()
   }
 })
 
-test('透传视图跟随函数来源，拒绝写入时不会调用函数或更新器', () => {
-  const first = vi.fn()
-  const next = vi.fn()
-  const receiver = createState(() => first)
-  const { props, getPropStateProxy, readProp, dispose } = createRoot(dispose => ({
-    ...createPropsController(
-      {
-        get ref() {
-          return val(receiver)
-        },
-        payload: receiver,
-        count: 0,
-      },
-      {
-        ref: 'only-through-prop',
-        payload: 'only-through-prop',
-        count: 'tracked-value',
-      },
-    ),
-    dispose,
-  }))
-  expectTypeOf(readProp('payload')).toEqualTypeOf<typeof receiver>()
-  expect(readProp('payload')).toBe(receiver)
-  expect(readProp('ref')).toBe(first)
-  expect(props.ref).toBe(first)
-  expect('ref' in props).toBe(true)
-  const ref = getPropStateProxy('ref')
-  const payload = getPropStateProxy('payload')
-  const watched = createRoot(dispose => ({ current: createMemo(() => val(ref)), dispose }))
-  const write = vi.fn(() => next)
-  expect(getPropStateProxy('ref')).toBe(ref)
-  expect(() => ref.set(write)).toThrow(TypeError)
-  expect(write).not.toHaveBeenCalled()
-  expect(val(ref)).toBe(first)
-  expect(watched.current()).toBe(first)
-  expect(val(payload)).toBe(first)
-  receiver.set(() => next)
-  flush()
-  expect(props.ref).toBe(next)
-  expect(val(ref)).toBe(next)
-  expect(watched.current()).toBe(next)
-  expect(val(payload)).toBe(next)
-  expect(first).not.toHaveBeenCalled()
-  expect(next).not.toHaveBeenCalled()
-  watched.dispose()
-  dispose()
-})
-
-test('查询不求值，省略字段首次写入能通知已有消费者，透传字段禁止子字段写入', async () => {
+test('查询不求值，省略字段首次写入能通知已有消费者', async () => {
   const request = Promise.withResolvers<string>()
   const read = vi.fn(() => request.promise)
-  const record = { text: '原文' }
-  type Props = { title: Source<string>; info: typeof record; absent?: string }
+  type Props = { title: Source<string>; absent?: string }
   const { getPropStateProxy, props, observed, dispose } = createRoot(dispose => {
-    const fields = createPropsController<Props, PropsDefinition<Props>>(
-      { get title() { return read() }, info: record },
-      { title: 'source', info: 'only-through-prop', absent: 'source' },
-    )
+    const fields = createPropsController<Props>(
+      { get title() { return read() } })
     return { ...fields, observed: createMemo(() => val(fields.props.absent)), dispose }
   })
   const title = getPropStateProxy('title')
@@ -335,16 +277,14 @@ test('查询不求值，省略字段首次写入能通知已有消费者，透�
   expect(props.absent).toBe(absent)
   expect(observed()).toBe('写入')
   expect('absent' in props).toBe(false)
-  expect(() => getPropStateProxy('info').text.set('改写')).toThrow(TypeError)
-  expect(record.text).toBe('原文')
   dispose()
 })
 
 test('不同实例的字段身份独立，先写未消费的视图也会转接到共享来源', () => {
   const upstream = createState(1)
   const { props, getPropStateProxy, other, dispose } = createRoot(dispose => ({
-    ...createPropsController({ count: upstream }, { count: 'source' }),
-    other: createPropsController({ count: upstream }, { count: 'source' }).props.count,
+    ...createPropsController({ count: upstream }),
+    other: createPropsController({ count: upstream }).props.count,
     dispose,
   }))
   const count = getPropStateProxy('count')
@@ -366,7 +306,7 @@ test('未完成的初始来源允许直接覆盖，旧 Promise 完成后仍保�
   const pending = Promise.withResolvers<number>()
   const upstream = createState(pending.promise)
   const { getPropStateProxy, dispose } = createRoot(dispose => ({
-    ...createPropsController({ count: upstream }, { count: 'source' }),
+    ...createPropsController({ count: upstream }),
     dispose,
   }))
   try {
@@ -385,20 +325,16 @@ test('未完成的初始来源允许直接覆盖，旧 Promise 完成后仍保�
   }
 })
 
-test('查询不执行失败的 getter，透传写入先拒绝，可写字段的首次连接保留业务错误', () => {
+test('查询不执行失败的 getter，可写字段的首次连接保留业务错误', () => {
   const error = new Error('读取声明失败')
   const read = vi.fn((): number => { throw error })
   const { getPropStateProxy, dispose } = createRoot(dispose => ({
     ...createPropsController(
-      { get count() { return read() }, get label() { return read() } },
-      { count: 'source', label: 'only-through-prop' },
-    ),
+      { get count() { return read() } }),
     dispose,
   }))
   try {
     const count = getPropStateProxy('count')
-    const label = getPropStateProxy('label')
-    expect(() => label.set(3)).toThrow(TypeError)
     expect(read).not.toHaveBeenCalled()
     expect(() => count.set(3)).toThrow(expect.objectContaining({ cause: error }))
     expect(read).toHaveBeenCalledOnce()
@@ -417,10 +353,7 @@ test('已声明空值可被指令更新，未读字段保持惰性', () => {
     },
   }
   const { props, getPropStateProxy, dispose } = createRoot(dispose => ({
-    ...createPropsController(raw, {
-      active: 'source',
-      hidden: 'tracked-value',
-    }),
+    ...createPropsController(raw),
     dispose,
   }))
   expect('active' in props).toBe(true)
@@ -438,16 +371,11 @@ test('指令修改计算来源后仍跟随原生依赖更新，回调保存函�
   const second = () => 2
   const { props, getPropStateProxy, dispose } = createRoot(dispose => ({
     ...createPropsController(
-      { count: source, callback: first },
-      {
-        count: 'source',
-        callback: 'tracked-value',
-      },
-    ),
+      { count: source, callback: first }),
     dispose,
   }))
   expect(val(props.count)).toBe(1)
-  expect(props.callback).toBe(first)
+  expect(val(props.callback)).toBe(first)
   getPropStateProxy('count').set(7)
   flush()
   expect(val(props.count)).toBe(7)
@@ -456,7 +384,7 @@ test('指令修改计算来源后仍跟随原生依赖更新，回调保存函�
   expect(val(props.count)).toBe(2)
   getPropStateProxy('callback').set(() => second)
   flush()
-  expect(props.callback).toBe(second)
+  expect(val(props.callback)).toBe(second)
   dispose()
 })
 
@@ -472,7 +400,6 @@ test('首次消费缺省来源时构建工厂，输出投影不改变输入视�
     }
     const { props, getPropStateProxy } = createPropsController(
       raw,
-      { group: 'source', candidate: 'source' },
       {
         defaultSources: {
           group(original) {
@@ -514,23 +441,23 @@ test('显式undefined不被默认来源覆盖，额外属性与冻结输入可�
   const dispose = createRoot(dispose => {
     const { props } = createPropsController(
       raw,
-      { label: 'untracked-value', extra: 'tracked-value' },
       {
         defaultSources: { label: fallback },
       },
     )
-    expect(props.label).toBeUndefined()
+    expect(val(props.label)).toBeUndefined()
     expect(fallback).not.toHaveBeenCalled()
-    expect({ ...props }).toEqual({ label: undefined, extra: '原样' })
+    const copy = { ...props }
+    expect(val(copy.extra)).toBe('原样')
+    expect(copy.label).toBe(props.label)
     const inherited = createPropsController(
       Object.create({ label: undefined }) as { label?: string },
-      { label: 'untracked-value' },
       { defaultSources: { label: fallback } },
     ).props
     expect('label' in inherited).toBe(true)
     expect(Object.hasOwn(inherited, 'label')).toBe(false)
     expect({ ...inherited }).toEqual({})
-    expect(inherited.label).toBeUndefined()
+    expect(val(inherited.label)).toBeUndefined()
     expect(fallback).not.toHaveBeenCalled()
     return dispose
   })
@@ -543,7 +470,6 @@ test('默认工厂捕获另一缺省字段的同一Source，首次写入及后�
   const { props, getPropStateProxy, dispose } = createRoot(dispose => ({
     ...createPropsController(
       {} as Props,
-      { label: 'source', count: 'source' },
       {
         defaultSources: {
           count: countSource,
@@ -570,7 +496,6 @@ test('首次从短命作用域读取的字段仍由输入控制原作用域释�
   const { props, getPropStateProxy, dispose } = createRoot(dispose => ({
     ...createPropsController(
       {} as { label?: Source<string> },
-      { label: 'source' },
       {
         defaultSources: {
           label() {
@@ -595,19 +520,18 @@ test('首次从短命作用域读取的字段仍由输入控制原作用域释�
   expect(cleanup).toHaveBeenCalledOnce()
 })
 
-test.each([undefined, 'source', 'tracked-value', 'untracked-value'] as const)(
-  '跨层 class 合并跳过空声明并保留各层类名，模式=%s',
-  mode =>
+test.each([false, true])(
+  '跨层 class 合并跳过空声明并保留各层类名，通过 Kit=%s',
+  useKit =>
     createRoot(dispose => {
       for (const directValue of [undefined, '保留']) {
         const declaration = createPropsDeclaration(
           { class: directValue, shadowProps: { class: undefined } },
           { accumulate: pivPropAccumulation },
         )
-        const controlled = mode
+        const controlled = useKit
           ? createPropsController(
               declaration.resolvedProps,
-              { class: mode, shadowProps: 'only-through-prop' },
               { declaration },
             )
           : undefined
@@ -635,18 +559,17 @@ test.each([undefined, 'source', 'tracked-value', 'untracked-value'] as const)(
     }),
 )
 
-test.each([undefined, 'source', 'tracked-value', 'untracked-value'] as const)(
-  '上层 Source 当前为 undefined 不截断低优先级来源，模式=%s',
-  mode =>
+test.each([false, true])(
+  '上层 Source 当前为 undefined 不截断低优先级来源，通过 Kit=%s',
+  useKit =>
     createRoot(dispose => {
       const declaration = createPropsDeclaration(
         { class: createState<string | undefined>(undefined) },
         { accumulate: pivPropAccumulation },
       )
-      const controlled = mode
+      const controlled = useKit
         ? createPropsController(
             declaration.resolvedProps,
-            { class: mode },
             { declaration },
           )
         : undefined
@@ -674,12 +597,11 @@ test('各层 class 独立响应 Controller 修改及上游恢复，Marker 借读
       )
       const controlled = createPropsController(
         declaration.resolvedProps,
-        { class: 'source', shadowProps: 'tracked-value' },
         { declaration },
       )
       declaration.connectSupplementalProps(controlled.props)
       const upper = declaration.markUsedOnRead(controlled.props)
-      expect(controlled.readProp('class')).toEqual(['内部', '直接'])
+      expect(val(controlled.props.class)).toEqual(['内部', '直接'])
       const lower = mergePivProps({ shadowProps: [{ class: '外部' }, upper] })
       return { upstream, controlled, upper, lower, dispose }
     },
@@ -733,7 +655,6 @@ test('取得跨层稳定 Source 不求值上游 Source', () =>
     )
     const parentControl = createPropsController(
       parent.resolvedProps,
-      { class: 'source' },
       { declaration: parent },
     )
     const upper = parent.markUsedOnRead(parentControl.props)
@@ -746,7 +667,6 @@ test('取得跨层稳定 Source 不求值上游 Source', () =>
     )
     const childControl = createPropsController(
       child.resolvedProps,
-      { shadowProps: 'only-through-prop', class: 'source' },
       { declaration: child },
     )
     const lower = child.markUsedOnRead(childControl.props)

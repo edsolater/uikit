@@ -10,6 +10,7 @@ import {
   createComponent,
   getOwner,
   isState,
+  val,
   mergeProps,
   omitProps,
   useContext,
@@ -32,19 +33,19 @@ import {
   ComponentIdentityMarker,
   type ComponentIdentityMarkerDisplayProps,
 } from './ComponentIdentityMarker/ComponentIdentityMarker'
-import type { ControllerProps } from '../propDefinition'
+import type { ControllerProps } from '../createPropsController'
 import { createControllerRegistry } from './controllerRegistry'
 import type { PropsDeclarationInput } from '../propsDeclaration/shadowProps'
 import { createKitProps } from './createKitProps'
 
 // =============================================================================
-// 公共输入与字段协议
+// 公共输入
 // =============================================================================
 
 /** 由上游接收当前实例的 Controller；ref 本身不属于可干预的输入。 */
 export interface KitControllerProps<Controller> {
   /** 初始接入有效 ref 时登记实例。换接收器仍交付同一个 Controller。 */
-  ref?: RefReceiver<Controller>
+  ref?: Source<RefReceiver<Controller> | undefined>
 }
 
 /** 样式快捷字段和配置对象共用同一份字段声明。 */
@@ -124,7 +125,7 @@ export interface KitComponentContext<
   exposeController(members: ControllerMembers & object): void
 }
 
-export type KitRefController<Props> = Props extends { ref?: RefReceiver<infer Controller> }
+export type KitRefController<Props> = Props extends KitControllerProps<infer Controller>
   ? Controller
   : never
 
@@ -247,10 +248,10 @@ export function kit<
       const directChildValue = !controllerChildren
         ? undefined
         : Object.getOwnPropertyDescriptor(rawProps, 'children')?.value
-      /** Kit 通用回调取得 Controller，业务自有的内容工厂沿用其字段协议。 */
+      /** Kit 通用回调取得 Controller，业务内容工厂由组件自行调用。 */
       const renderControllerChildren = !isState(directChildValue) && isFunction(directChildValue) ? directChildValue : undefined
       /** 登记只依赖创建时的交付入口，与字段是否被读取无关。 */
-      const includeInRegistry = Boolean(renderControllerChildren || untrack(() => rawProps.ref))
+      const includeInRegistry = Boolean(renderControllerChildren || untrack(() => val(rawProps.ref)))
       /**
        * 为通用函数式子内容提供当前 Controller，等实际渲染子内容才调用回调。
        */
@@ -267,7 +268,15 @@ export function kit<
         renderControllerChildren ? bindControllerToChildren(renderControllerChildren) : rawProps,
         options,
       )
-      getPropStateProxy = lookup
+      // ref 接收 Kit 交付的实例，换接收器由上游负责。
+      function rejectRefWrite(): never {
+        throw new TypeError('字段 ref 只允许通过 Props 提供，无法由 Controller 写入')
+      }
+      getPropStateProxy = key => {
+        const field = lookup(key)
+        if (key === 'ref') field.set = rejectRefWrite
+        return field
+      }
       // 准备同根组合与本实例能力，资源仍绑定当前组件作用域。
       const inheritedDeclarations = useContext(ElementDeclarationsContext)
       const owner = getOwner()
@@ -333,7 +342,7 @@ export function kit<
           onCleanup(register(controller))
           // 只跟踪接收器的替换，不重跑核心或重建 Controller。
           createRenderEffect(
-            () => rawProps.ref,
+            () => val(rawProps.ref),
             receive => receive?.(controller),
           )
         }

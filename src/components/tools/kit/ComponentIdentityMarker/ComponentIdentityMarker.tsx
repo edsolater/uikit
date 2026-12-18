@@ -7,13 +7,13 @@
  * 组件作者和使用方通过公开 kit() 定义组件，不得直接导入、调用或手工包裹本组件。
  */
 import { resolvePivLabel } from '../../../Piv/label'
-import { createContext, onCleanup, useContext, type JSX } from '@/foundation'
+import { createContext, onCleanup, useContext, val, type Source, type JSX } from '@/foundation'
 import type { PivProps } from '../../../Piv/Piv'
 
 /** 组件实例在结构查看中的显示选择，不影响正常界面内容。 */
 export interface ComponentIdentityMarkerDisplayProps {
   /** false时定位模式隐藏本体与自身、子组件标注，保留原布局和来源。 */
-  descriptionDisplay?: boolean
+  descriptionDisplay?: Source<boolean | undefined>
 }
 
 /** 标注优先使用实例名称，没有实例名称时使用组件定义职责。 */
@@ -62,7 +62,7 @@ export function ComponentIdentityMarker(
     end: document.createComment('component:end'),
     colorIndex: nextColorIndex++ % 4,
     readDescriptionDisplay: () =>
-      props.descriptionDisplay ?? (boundary.readLabel() ? true : undefined),
+      val(props.descriptionDisplay) ?? (boundary.readLabel() ? true : undefined),
     readLabel: () =>
       resolvePivLabel(props.label) || props.componentDescription || undefined,
   }

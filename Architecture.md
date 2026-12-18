@@ -85,13 +85,13 @@ tooltip 插件继续负责简短辅助信息的悬停／焦点／Escape、延迟
 
 ### 声明与组件创建
 
-公开 Kit 组件先声明 Props 与 Controller，由 `kit()` 根据这些输入推导完整组件类型。`KitProps<{ $styleConfig: Config; controller: Controller; domTag: Tag }>` 聚合 Piv、结构查看显示选择、样式输入与组件 ref；固定语义根按职责收窄或移除字段。Kit 内部的 `commonFields` 组合 Piv、结构查看和 Kit 自有的公共规则。业务输入与子内容统一按来源交付，组件只需在 Props 中声明字段。
+公开 Kit 组件先声明 Props 与 Controller，由 `kit()` 根据这些输入推导完整组件类型。`KitProps<{ $styleConfig: Config; controller: Controller; domTag: Tag }>` 聚合 Piv、结构查看显示选择、样式输入与组件 ref；固定语义根按职责收窄或移除字段。Kit 对业务字段和公共字段统一交付 Source。转交时保留来源，取值时由消费者选择 `val` 或 `untrack(() => val(...))`。
 
 KitProps、KitComponent、KitController、KitOptions 与 ControllerRegistry 以具名配置表达所整合的信息，各字段职责在使用处直接可见。KitProps 的三个字段及整份配置可省略；样式配置默认为无具体字段，controller 默认为通用输入控制形状，domTag 默认为 div。Database 的 Row/ColumnKey、元素变换工具及插件配置仍沿自身契约表达，见[信息整合类泛型的设计准则](docs/guide/信息整合类泛型的设计准则.md)。
 
 组件的公开调用签名直接使用自己的 `XxxProps`。`KitProps` 通过 `props: XxxProps` 取得补充声明的字段，通过 `controller` 提供 ref 和通用函数式 children，通过 `$styleConfig` 提供样式快捷字段。必填性由各业务字段声明，Kit 不根据补充容器统一放宽约束。节点累加字段的 Controller State 只持本层直接贡献，最终只读来源沿同一声明图与补充贡献合并。Field 的有效身份由 `FieldController.id` 提供，实际控件领取身份后继续直接交接其余 Props。
 
-Piv 将字段匹配、原始参与者选择和完成值累加作为一份 `pivPropAccumulation` 策略交给声明工具。Kit 通过 `createKitProps(rawProps, options)` 一次取得核心 `props`、字段查询函数 `getPropStateProxy` 和结构查看字段 `markerProps`。`createKitProps.ts` 负责补充输入展开、样式归一与按读记录字段使用权。Variant 缺省分组和候选省略由一份规则共同生成。实例准备先连接补充声明，再取得核心消费视图。内部 `propDefinition.ts` 统一处理直接贡献与字段读取模式，惰性累加来源由声明工具构建并由字段记录缓存。
+Piv 将字段匹配、原始参与者选择和完成值累加作为一份 `pivPropAccumulation` 策略交给声明工具。Kit 通过 `createKitProps(rawProps, options)` 一次取得核心 `props`、字段查询函数 `getPropStateProxy` 和结构查看字段 `markerProps`。`createKitProps.ts` 负责补充输入展开、样式归一与按读记录字段使用权。Variant 缺省分组和候选省略由一份规则共同生成。实例准备先连接补充声明，再取得核心消费视图。内部 `createPropsController.ts` 分离本层写入目标与合并后的消费来源，惰性累加来源由声明工具构建并由字段记录缓存。
 
 每个组件的 `.prop.ts` 聚合 Props、Controller 声明及候选事实，相关定义保持紧邻。`.style.ts` 聚合 StyleConfig 类型、箭头解释函数、Token 与规则；`.tsx` 负责装配、渲染和实际业务能力。`components/tools/kit/kit.ts` 中 KitOptions 与 kit 属于同一组件定义与创建板块。普通定义用 `kit<Props>`。业务泛型由 render 传递。
 

@@ -4,7 +4,7 @@ import { createRoot, flush } from 'solid-js'
 import { createState, val } from '@/foundation'
 import { createPropsDeclaration, hasPropDeclaration } from './shadowProps'
 import { createInactivePlugin } from '../../plugins/tools/createInactivePlugin'
-import { createPropsController } from '../propDefinition'
+import { createPropsController } from '../createPropsController'
 import { pivPropAccumulation } from '../../Piv/plugin/mergePivProps'
 
 describe('逐层声明消费', () => {
@@ -57,9 +57,7 @@ describe('逐层声明消费', () => {
   test('输入声明查询区分本层Controller写入，上层交付后仍是下层输入', () => {
     const { props, directed, dispose } = createRoot(dispose => {
       const declaration = createPropsDeclaration<{ disabled?: boolean }>({})
-      const directed = createPropsController(declaration.resolvedProps, {
-        disabled: 'source',
-      }, { defaultSources: { disabled: () => false } })
+      const directed = createPropsController(declaration.resolvedProps, { defaultSources: { disabled: () => false } })
       declaration.connectSupplementalProps(directed.props)
       const props = declaration.markUsedOnRead(directed.props)
       return { props, directed, dispose }
@@ -234,12 +232,7 @@ describe('逐层声明消费', () => {
         shadowProps: typeof first
       }>({ shadowProps: first })
       const controlled = createPropsController(
-        middleDeclaration.resolvedProps,
-        {
-          value: 'source',
-          shadowProps: 'only-through-prop',
-        },
-      )
+        middleDeclaration.resolvedProps)
       middleDeclaration.connectSupplementalProps(controlled.props)
       const middle = middleDeclaration.markUsedOnRead(controlled.props)
       const last = createPropsDeclaration({

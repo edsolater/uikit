@@ -507,6 +507,10 @@ test('受控实例持续消费补充声明、能力和DOM引用换接，根元�
   const secondRef = vi.fn(() => secondCleanup)
   const pluginCleanup = vi.fn()
   let controller!: FlexController
+  const shadow = createState({ htmlProps: { title: '原说明' } })
+  const click = vi.fn()
+  const listeners = createState({ click })
+  const nodeReceiver = createState(() => firstRef)
   let capability!: PluginResult<{}>
   dispose = render(() => {
     capability = createInactivePlugin({
@@ -519,11 +523,13 @@ test('受控实例持续消费补充声明、能力和DOM引用换接，根元�
         return {}
       },
     })()
+    const plugin = createState<PluginResult<{}> | undefined>(capability)
     return (
       <Flex
-        use={capability}
-        shadowProps={{ htmlProps: { title: '原说明' } }}
-        domRef={firstRef}
+        use={plugin}
+        shadowProps={shadow}
+        on={listeners}
+        domRef={nodeReceiver}
         ref={current => {
           controller = current
         }}
@@ -540,6 +546,15 @@ test('受控实例持续消费补充声明、能力和DOM引用换接，根元�
   flush()
   expect(host.firstElementChild).toBe(element)
   expect(element.title).toBe('新说明')
+  expect(val(shadow).htmlProps.title).toBe('新说明')
+  element.click()
+  expect(click).toHaveBeenCalledOnce()
+  const nextClick = vi.fn()
+  listeners.set({ click: nextClick })
+  flush()
+  element.click()
+  expect(click).toHaveBeenCalledOnce()
+  expect(nextClick).toHaveBeenCalledOnce()
   controller.props('use').set(capability)
   flush()
   expect(host.firstElementChild).toBe(element)
@@ -551,6 +566,7 @@ test('受控实例持续消费补充声明、能力和DOM引用换接，根元�
 
   controller.props('domRef').set(() => secondRef)
   flush()
+  expect(val(nodeReceiver)).toBe(secondRef)
   expect(host.firstElementChild).toBe(element)
   expect(firstCleanup).toHaveBeenCalledOnce()
   expect(secondRef).toHaveBeenCalledOnce()
@@ -590,29 +606,24 @@ test('创建时ref门控控制，换接保留实例，迟到ref不补建，卸�
       return <Piv shadowProps={props}>{props.value}</Piv>
     },
   )
-  const first = {
-    get ref() {
-      return val(receiver)
-    },
-  }
-  const second = {
-    get ref() {
-      return val(late)
-    },
-  }
   dispose = render(
     () => (
       <>
-        <RenderFixture {...first} value={value} />
-        <RenderFixture {...second} value="非受控" />
+        <RenderFixture ref={receiver} value={value} />
+        <RenderFixture ref={late} value="非受控" />
       </>
     ),
     host,
   )
   expect(getControllers(RenderFixture).length).toBe(1)
   expect(componentBoundaries.size).toBe(boundaryCount + 2)
-  expect(val(controller.props('ref'))).toBe(val(receiver))
-  expect(() => controller.props('ref').set(() => vi.fn())).toThrow(TypeError)
+  const ref = controller.props('ref')
+  expect(ref).not.toBe(receiver)
+  expect(val(ref)).toBe(val(receiver))
+  const write = vi.fn(() => vi.fn())
+  expect(() => ref.set(write)).toThrow(TypeError)
+  expect(write).not.toHaveBeenCalled()
+  expect(controller.props('ref')).toBe(ref)
   expect(val(controller.props('id'))).toBeUndefined()
   controller.props('id').set('迟到身份')
   expect(val(controller.props('id'))).toBe('迟到身份')

@@ -1,6 +1,6 @@
 /** 在原生子内容消费处选择 Value 的自定义或内置呈现。 */
 import { formatDate, isFinite, isJSDate } from '@edsolater/fnkit'
-import { val } from '@/foundation'
+import { untrack, val } from '@/foundation'
 import { PivInternal } from '../../Piv/Piv'
 import { kit } from '../../tools/kit'
 import type { JSXable } from '../../tools/toJSX'
@@ -53,7 +53,7 @@ export const Value = kit(
     }
 
     return (
-      <PivInternal as={props.as ?? 'span'} shadowProps={props} class={name} _transformChild={transformChild}>
+      <PivInternal as={untrack(() => val(props.as)) ?? 'span'} shadowProps={props} class={name} _transformChild={transformChild}>
         {props.children}
       </PivInternal>
     )

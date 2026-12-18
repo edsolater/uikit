@@ -5,7 +5,7 @@
  * 下层遵守本接口，不通过展开原始对象恢复已经消费的字段。
  */
 import { isObjectLike, type MayArray } from '@edsolater/fnkit'
-import { createState, state, type State } from '@/foundation'
+import { createState, state, val, type Source, type State } from '@/foundation'
 import {
   createMemo,
   getOwner,
@@ -22,8 +22,8 @@ type SupplementalFields<Props> = Props extends unknown
 
 /** 组件共同拥有的补充声明入口，具体字段来自接收层的 Props。 */
 export interface PropsDeclarationInput<Props extends object = object> {
-  shadowProps?: MayArray<SupplementalFields<Props> & PropsDeclarationInput<Props>>
-  use?: MayArray<PluginInput>
+  shadowProps?: Source<MayArray<SupplementalFields<Props> & PropsDeclarationInput<Props>> | undefined>
+  use?: Source<MayArray<PluginInput> | undefined>
 }
 
 /** 单字段的来源保留惰性，普通字段不执行 Source。 */
@@ -519,8 +519,8 @@ function createDeclarationSources(
       /** 每个已登记位置共享同一容器的当前结果，避免重复调用容器 getter。 */
       const readLayers = createMemo(() => {
         const value = readContainer() as PropsDeclarationInput | undefined
-        if (kind === 'use') return collectPluginDeclarations(value?.use)
-        const shadow = value?.shadowProps
+        if (kind === 'use') return collectPluginDeclarations(val(value?.use))
+        const shadow = val(value?.shadowProps)
         return Array.isArray(shadow) ? shadow : shadow ? [shadow] : []
       })
       /** 后续添加的位置没有初始字段，不加入这次实例的输入。 */

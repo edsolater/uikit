@@ -38,7 +38,11 @@ try {
     await mkdir(artifacts, { recursive: true })
     for (const version of ['baseline', 'current'] satisfies Version[]) await build({ configFile: false,
       root: path.join(root, 'tests/performance/controller'),
-      resolve: { alias: { '@': version === 'baseline' ? path.join(root, 'agents/run/controller-performance/baseline-865fb41d/src') : path.join(root, 'src') } },
+      resolve: { alias: {
+        '@/components/tools/createPropsController': version === 'baseline'
+          ? path.join(root, 'agents/run/controller-performance/baseline-865fb41d/src/components/tools/propDefinition.ts')
+          : path.join(root, 'src/components/tools/createPropsController.ts'),
+        '@': version === 'baseline' ? path.join(root, 'agents/run/controller-performance/baseline-865fb41d/src') : path.join(root, 'src') } },
       define: { __CONTROLLER_MODEL__: JSON.stringify(version) }, plugins: [solid({ performanceTracks: false })],
       build: { target: 'esnext', outDir: path.join(artifacts, version), minify: false } })
   }

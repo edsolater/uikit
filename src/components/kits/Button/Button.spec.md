@@ -6,7 +6,7 @@
 
 Controller 的 `props` 是 Kit 提供的通用输入干预入口；顶层的 `loading`、`disabled`、`setStatus` 和 `hasStatus` 是 Button 公开的组件能力。二者是不同机制，Kit 不根据同名字段建立联系。状态解析器在创建 State 时连接输入来源，组件状态操作不回写 `props`，Button 不通过 Effect 复制状态。
 
-ref 定义为 only-through-prop，`button.props('ref')` 交付只读 State。写入已声明的可控字段时，Controller 修改实例本地的输入。构建和初始输入使用 Props；特殊运行期回调通过 `button.props('loading').set(true)` 干预输入，通过 `button.setStatus?.('loading', true)` 操作组件内部状态，通过 `val(button.loading)` 读取组件状态。已由外部声明的状态不接受 `setStatus` 接管，但通用 Props 入口仍可干预其输入；干预不回写上游，后续上游变化仍会传入。函数输入更新使用 `button.props('onClick').set(() => nextCallback)`。
+Kit 消费组件 ref，`button.props('ref')` 交付只读 State。写入已声明的可控字段时，Controller 修改实例本地的输入。构建和初始输入使用 Props；特殊运行期回调通过 `button.props('loading').set(true)` 干预输入，通过 `button.setStatus?.('loading', true)` 操作组件内部状态，通过 `val(button.loading)` 读取组件状态。已由外部声明的状态不接受 `setStatus` 接管，但通用 Props 入口仍可干预其输入；传入可写 State 时，指令转交给该 State。函数输入更新使用 `button.props('onClick').set(() => nextCallback)`。
 
 缺省分组工厂提供的分类字段可以在运行期写入，组件内部状态仍由状态解析器管理。as 固定、if 初始存在性、插件与 domRef 等按原创建阶段消费，不因写 State 重放已经执行的动作。组件 ref 接收器替换则由外层清理旧引用并交付同一 Controller。
 

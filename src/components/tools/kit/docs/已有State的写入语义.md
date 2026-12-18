@@ -34,6 +34,6 @@ Kit 内部的对象关系如下。图中的 target 仅说明转接关系，下�
 
 ## 适用范围与验证
 
-[字段写入权限](Controller的写入权限.md)仍然有效。即使传入可写 State，`only-through-prop` 字段也必须拒绝 Controller 写入。对于自身没有写入能力的普通 Source，见[本地 State 的创建时机](本地State的创建时机.md)。
+[字段写入权限](Controller的写入权限.md)仍然有效。即使传入可写 State，组件 `ref`也必须拒绝 Controller 写入。对于自身没有写入能力的普通 Source，见[本地 State 的创建时机](本地State的创建时机.md)。
 
-[共享输入测试](../../propDefinition.test.ts) 同时检查两个字段和原 State。只观察发起写入的组件，无法区分本地改值和转接写入。
+[共享输入测试](../../createPropsController.test.ts) 同时检查两个字段和原 State。只观察发起写入的组件，无法区分本地改值和转接写入。

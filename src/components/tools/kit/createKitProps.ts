@@ -12,11 +12,7 @@ import {
   type VariantPropsGroup,
 } from '../../kits/utils/parseVariantProps'
 import { pivPropAccumulation } from '../../Piv/plugin/mergePivProps'
-import {
-  createPropsController,
-  type PropsControllerOptions,
-} from '../propDefinition'
-import { commonFields } from './commonFields'
+import { createPropsController, type PropsControllerOptions } from '../createPropsController'
 import { parseStyleConfigProps } from '../parseStyleConfigProps'
 import { createPropsDeclaration } from '../propsDeclaration/shadowProps'
 
@@ -44,7 +40,7 @@ export function createKitProps<
   const normalizedProps = parseStyleConfigProps(declarations.resolvedProps)
 
   // 缺省 Variant 分组与核心字段视图从创建时就共享来源。
-  const propViews = createPropsController(normalizedProps, commonFields, {
+  const propViews = createPropsController(normalizedProps, {
     // 直接输入也要归一化样式快捷字段，但不能把补充层的值当作写入目标。
     declaration: {
       directProps: parseStyleConfigProps(rawProps),
@@ -54,7 +50,7 @@ export function createKitProps<
     ...(options.variantGroups
       ? createVariantInputRules(options.variantGroups, normalizedProps)
       : {}),
-  } as PropsControllerOptions<Props, typeof commonFields>)
+  } as PropsControllerOptions<Props>)
 
   // 先接回处理后的 shadowProps/use，使 Controller 的修改也能参与合并。
   declarations.connectSupplementalProps(propViews.props)
@@ -66,14 +62,5 @@ export function createKitProps<
   if (options.$styleConfig) declarations.claim('$styleConfig')
 
   // 结构查看只在需要时取显示字段，不占用核心尚未使用的字段。
-  const markerProps = {
-    get label() {
-      return propViews.readProp('label')
-    },
-    get descriptionDisplay() {
-      return propViews.readProp('descriptionDisplay')
-    },
-  }
-
-  return { props, getPropStateProxy: propViews.getPropStateProxy, markerProps }
+  return { props, getPropStateProxy: propViews.getPropStateProxy, markerProps: propViews.props }
 }

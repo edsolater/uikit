@@ -34,22 +34,20 @@ Kit 自动提供 `context.controller`。从后代调用 `useKitContext()` 或 `u
 
 ## 按目的聚合组件定义
 
-所有公开 Kit 组件先声明 Props、字段协议与 Controller，再让实现满足声明。公开类型不从组件实现反推。
+所有公开 Kit 组件先声明 Props 与 Controller，再让实现满足声明。公开类型不从组件实现反推。
 
 | 负责位置                  | 聚合内容                                                                                  |
 | ------------------------- | ----------------------------------------------------------------------------------------- |
-| `Component.prop.ts`       | 主体命名的 Props、PropsDefinition 类型与值、Controller 声明，以及候选事实和紧邻的派生类型 |
+| `Component.prop.ts`       | 主体命名的 Props、Controller 声明，以及候选事实和紧邻的派生类型 |
 | `Component.style.ts`      | 本组件的 StyleConfig 类型、箭头解释函数、Token 与样式规则                                 |
 | `Component.tsx`           | 组件装配、内容渲染，以及实际业务 Controller 的创建与交付                                  |
-| `components/tools/kit/kit.ts` | 公共输入、字段协议、组件创建与实例装配；KitOptions 紧邻 kit，不按类型与实现拆开           |
+| `components/tools/kit/kit.ts` | 公共输入、组件创建与实例装配；KitOptions 紧邻 kit，不按类型与实现拆开           |
 
 `KitProps<{ props: Props; $styleConfig: Config; controller: Controller; domTag: Tag }>` 聚合 Piv 节点声明、组件用途说明、样式输入与组件 ref；domTag 缺省为 div。`children` 保留为统一公共输入及控制字段；当前组件使用业务值产生内容，不意味着公共协议需要删除这个入口，也不要求组件额外创建另一套内容回落。Article、Heading 与 Text 的固定根语义仍由各自声明表达。确有字段形状差异时，先核对共同模型，再处理必要的语义覆盖，避免按每个当前消费者分割公共协议。
 
 Kit 的信息整合类型统一接收具名配置对象。`KitProps` 的 $styleConfig、controller、domTag 及整个配置对象均可省略；缺省分别为无具体字段的样式配置、通用输入控制形状和 div。组件需要精确 ref 时仍显式填写自己的 controller。其他聚合类型沿各自契约声明 props、controller 或 styleTokens，详见[信息整合类泛型的设计准则](信息整合类泛型的设计准则.md)。
 
-所有 Kit 组件统一使用 `$styleConfig` 选择样式契约，公共字段表提供同一个读取入口。
-
-Kit 内部的 `commonFields` 组合 Piv、结构查看和 Kit 自有的公共规则。业务输入与子内容统一按来源交付，组件只需在 Props 中声明字段。
+所有 Kit 组件统一使用 `$styleConfig` 选择样式契约，快捷字段在入口归入同一份配置。
 
 以 Flex 的现役声明为例，以下内容分别归对应文件：
 
@@ -138,16 +136,7 @@ flowchart LR
 
 ## 业务字段与公共字段的读取方式
 
-Controller 用 `props(key)` 查询字段。原生字段由 Dode 声明，来源与节点能力由 Piv 组合，用途说明由 ComponentIdentityMarker 提供，业务字段由统一入口提供 State。下表描述公共输入的内部规则。
-
-| 字段定义            | 核心取得的内容                                       | 已声明字段的 Controller 视图 |
-| ------------------- | ---------------------------------------------------- | ---------------- |
-| `source`            | 来源 State，交给实际消费者读取                   | 可写 State       |
-| `tracked-value`     | 当前值，本次读取参与响应依赖收集                     | 可写 State       |
-| `untracked-value`   | 当前值，不收集本次外层响应依赖；再次读取仍取得当时值 | 可写 State       |
-| `only-through-prop` | 上游原声明，不解包、不缓存                           | 只读 State，写入抛错 |
-
-`source` 字段由声明拥有层交付稳定 State。普通字段跟随当前选中的声明，累加字段保留原合并规则。取得 State 不会求值，来源更新后，消费者仍读取同一个 State。
+Kit 对业务字段和公共字段统一交付 Source。转交时保留来源，取值时由消费者选择 `val` 或 `untrack(() => val(...))`。Controller 用 `props(key)` 查询本层输入。普通字段跟随当前选中的声明，累加字段保留原合并规则。取得 State 不会求值，来源更新后，消费者仍读取同一个 State。
 
 Kit 将 `children` 作为来源交付。普通 JSX 在实际渲染位置读取，子组件因此能取得该位置的 Context。通过 `controller.props('children').set(...)` 可替换普通内容。Loop 和 Tabs 自行调用业务工厂，用 `set(() => nextFactory)` 替换工厂。
 
@@ -235,8 +224,8 @@ Popover 等 Plugin 通过能力结果的 controller 使用，不接入组件 `.p
 
 ## 正常使用与特殊干预
 
-日常界面与初始状态用 Props 声明。回调或生命周期中的特殊需要可通过实例 Controller 操作，已声明 loading 的实例可执行 `button.props('loading').set(true)`。当每个目标都声明了 loading，可执行 `getControllers(Button).forEach(button => button.props('loading').set(true))`；遇到缺席字段会抛错。调用方负责通过业务关系选择本次要修改的实例。使用 `createRef` 时，实例交付前仍需等待 ref 或使用其可选方法。
+日常界面与初始状态用 Props 声明。回调或生命周期中的特殊需要可通过实例 Controller 操作，已声明 loading 的实例可执行 `button.props('loading').set(true)`。当每个目标都声明了 loading，可执行 `getControllers(Button).forEach(button => button.props('loading').set(true))`。调用方负责通过业务关系选择本次要修改的实例。使用 `createRef` 时，实例交付前仍需等待 ref 或使用其可选方法。
 
-函数输入按字段协议读取，不因读取而调用。通过 State 替换函数时，使用 `field.set(() => nextCallback)` 保留原可写计算协议。ref 使用 only-through-prop，`val(controller.props('ref'))` 读到原接收器，只有上游能替换它。
+函数输入用 `val` 读取，不因读取而调用。通过 State 替换函数时，使用 `field.set(() => nextCallback)` 保留原可写计算协议。Kit 负责交付实例引用，`val(controller.props('ref'))` 读到原接收器，只有上游能替换它。
 
-公开组件只保留这一套声明方式，不提供 PropsOf、ControllerOf、自动输入补全、旧 Inputs 或 directorOptions 适配。节点字段见 [Piv 与通用 Props](../reference/Piv.md)，实现见 [kit](../../src/components/tools/kit/kit.ts) 和 [输入控制](../../src/components/tools/propDefinition.ts)。
+公开组件只保留这一套声明方式，不提供 PropsOf、ControllerOf、自动输入补全、旧 Inputs 或 directorOptions 适配。节点字段见 [Piv 与通用 Props](../reference/Piv.md)，实现见 [kit](../../src/components/tools/kit/kit.ts) 和 [输入控制](../../src/components/tools/createPropsController.ts)。

@@ -304,7 +304,7 @@ export {
   type KitController,
   type KitOptions,
 } from './tools/kit'
-export type { ControllerProps } from './tools/propDefinition'
+export type { ControllerProps } from './tools/createPropsController'
 export { whenAttachedInDocument } from './tools/whenAttachedInDocument'
 import './plugins/is.style'
 

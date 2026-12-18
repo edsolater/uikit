@@ -50,7 +50,7 @@ export const Heading = kit<HeadingProps>(
     /** 是否声明存在条件在创建时确定。 */
     const hasCondition = untrack(() => 'if' in props)
     // 链接能力占用现有区域节点，原生标题仍由 Content 层级决定。
-    const linkHost = untrack(() => Reflect.get(props, 'as') === 'a')
+    const linkHost = untrack(() => val(Reflect.get(props, 'as')) === 'a')
     return (
       <Piv<HeadingTag | 'a'>
         as={linkHost ? 'a' : undefined}

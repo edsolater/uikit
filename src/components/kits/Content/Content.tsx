@@ -4,6 +4,7 @@
  * 容器负责收齐内容的四周边缘，并按内容顺序保留留白。
  * 横排、纵排和网格由 Flex、Grid 负责；完整的独立文章使用 Article。
  */
+import { untrack, val } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import { kit, useNestingLevel } from '../../tools/kit'
 import {
@@ -20,7 +21,7 @@ export const Content = kit<ContentProps>(
     componentDescription: '组织内容排版',
   },
   (props, { name }) => {
-    const as = props.as
+    const as = untrack(() => val(props.as))
     useNestingLevel(Content, as === 'main' ? 1 : 'auto')
     return (
       <Piv<ContentTag> as={as} shadowProps={props} class={name}>

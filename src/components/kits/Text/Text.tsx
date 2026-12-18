@@ -26,7 +26,7 @@ export const Text = kit<TextProps>(
   },
   (props, { name }) => (
     <Piv
-      as={props.as ?? untrack(() => val(props.strong) ? 'strong' : val(props.inline) ? 'span' : 'p')}
+      as={untrack(() => val(props.as) ?? (val(props.strong) ? 'strong' : val(props.inline) ? 'span' : 'p'))}
       shadowProps={props}
       class={name}
       htmlProps={{ 'data-tone': props.tone }}

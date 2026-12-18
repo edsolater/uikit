@@ -6,9 +6,9 @@
 
 ## 当前边界
 
-Kit 内部的 `commonFields` 组合 Piv、结构查看和 Kit 自有的公共规则。业务输入与子内容统一按来源交付，组件只需在 Props 中声明字段。业务字段可通过 Controller 写入。Kit 的 `ref` 仍由上游提供。
+Kit 对业务字段和公共字段统一交付 Source。转交时保留来源，取值时由消费者选择 `val` 或 `untrack(() => val(...))`。业务字段可通过 Controller 写入。Kit 的 `ref` 仍由上游提供。
 
-只有所有 Props 都能统一作为 Source 使用，包括上述各种 `children`，才不再需要 `propDefinition`。只要还有一个字段需要特殊的读取模式，就继续[逐字段声明读取模式](../../src/components/tools/kit/docs/业务字段的读取模式.md)。统一读取方式不意味着所有字段都允许 Controller 写入。
+公共字段表已删除。不同字段的消费位置见[输入的读取方式](../../src/components/tools/kit/docs/业务字段的读取模式.md)。
 
 ## 首次浏览器对照
 

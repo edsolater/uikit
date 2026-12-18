@@ -14,6 +14,6 @@ controller.props('onInput').set(() => nextCallback)
 
 ## Kit 交付实例的 ref
 
-[公共字段规则](../commonFields.ts)将 `ref` 交给 Kit 直接读取。上游换接引用时，Kit 交付已有实例。调用 `controller.props('ref').set(...)` 会在执行时抛出带字段名的 TypeError。组件传给原生节点的 `domRef` 另由 Piv 消费，引用替换和清理由 Piv 管理。
+[Kit](../kit.ts) 在登记和交付实例时读取 `ref` 的当前接收器。上游换接引用时，Kit 交付已有实例。调用 `controller.props('ref').set(...)` 会在执行时抛出带字段名的 TypeError。组件传给原生节点的 `domRef` 另由 Piv 消费，引用替换和清理由 Piv 管理。
 
-[ControllerProps](../../propDefinition.ts) 保留字段名和值类型的推断。公共字段的特殊规则由运行时执行，见[声明式输入与指令式操作](../../../../../docs/guide/类型设计.md#声明式输入与指令式操作)。
+[ControllerProps](../../createPropsController.ts) 保留字段名和值类型的推断。公共字段的特殊规则由运行时执行，见[声明式输入与指令式操作](../../../../../docs/guide/类型设计.md#声明式输入与指令式操作)。

@@ -1,6 +1,6 @@
 # Kit 使用参考
 
-`kit` 定义一个具有独立界面身份的组件，接入结构标记、字段协议、根样式和实例控制。组件决定呈现什么，Piv 负责创建真实节点并消费节点声明。已有组件的节点能力可通过 [Plugin](Plugin.md) 接入。
+`kit` 定义一个具有独立界面身份的组件，接入结构标记、输入来源、根样式和实例控制。组件决定呈现什么，Piv 负责创建真实节点并消费节点声明。已有组件的节点能力可通过 [Plugin](Plugin.md) 接入。
 
 UIKit 组件、项目本地组件和业务组合均通过此入口定义。`ComponentIdentityMarker` 仅由 `kit()` 内部使用，组件作者和使用方不得直接导入、调用或手工包裹。需要组件身份时使用 `kit()`，不另建标记包装。App 仍可通过公开的 `ComponentIdentityMarkerStructureViewTrigger` 开关结构查看。
 
@@ -111,16 +111,7 @@ function SaveStatusExample() {
 
 每个实例的每个可控字段都有[独立且稳定的 State 对象](../../src/components/tools/kit/docs/本地State的创建时机.md)，也允许[写入创建时省略的可控字段](../../src/components/tools/kit/docs/省略字段的首次写入.md)。多个字段接收同一份可写 State 时，各自的 `set` 会[转接给同一个目标](../../src/components/tools/kit/docs/已有State的写入语义.md)。
 
-业务字段统一交付稳定的 State。组件按声明的 Source 消费，回调通过 `val` 取值，可选回调写成 `val(props.onChange)?.(checked)`。下表说明基础设施内部的公共字段规则。
-
-| 字段模式 | 核心取得 | Controller 查询已声明字段 |
-| --- | --- | --- |
-| `source` | 稳定的 State，交给实际消费点取值 | 可写 State |
-| `tracked-value` | 当前值，本次读取收集响应依赖 | 可写 State |
-| `untracked-value` | 当前值，本次读取不收集响应依赖 | 可写 State |
-| `only-through-prop` | 上游原声明，保留 Source 或回调本身 | 返回 State，调用 `set` 时抛出 `TypeError` |
-
-普通声明路径直接消费归一后的声明。`source` 字段仍交付稳定 State，由终端取值。
+Kit 对业务字段和公共字段统一交付 Source。转交时保留来源，取值时由消费者选择 `val` 或 `untrack(() => val(...))`。例如，Dode 创建元素时只取一次标签值，显隐条件则在响应式位置持续读取。可选回调写成 `val(props.onChange)?.(checked)`。
 
 同一实例按键重复查询取得同一个 State。省略且没有缺省来源的字段初次读到 `undefined`，可控字段支持首次写入。业务回调和内容工厂可用 `set(() => nextCallback)` 替换。Kit 自己交付实例的 `ref` 只允许上游提供，写入会抛错。对于 class、style、htmlProps 等累加字段，写入改的是本层直接贡献，字段原有合并规则继续适用。
 
@@ -155,4 +146,4 @@ function SaveStatusExample() {
 
 写组件样式时，值域由组件声明，用公共 `StyleConfig<Config>` 校验解释表。普通字段提供函数，静态布尔快捷可以提供目标映射。内部区域有自己的解释位置。见 [样式配置约定](../guide/组件Props与Controller状态.md#样式配置与原生样式)与 [结构查看](../guide/组件结构查看.md)。
 
-领域入口见 [Kit](../../src/components/tools/kit/index.ts) 和 [字段协议](../../src/components/tools/propDefinition.ts)。
+领域入口见 [Kit](../../src/components/tools/kit/index.ts) 和 [字段控制](../../src/components/tools/createPropsController.ts)。

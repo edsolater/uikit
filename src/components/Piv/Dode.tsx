@@ -40,7 +40,7 @@ import { normalizeJSXChildren, normalizeJSXValue, type JSXable } from '../tools/
 /** 底层 DOM 声明契约；Piv 组合该契约，不重复定义或解析字段。 */
 export type DodeDOMProps<Tag extends PivTag = 'div'> = {
   /** 首次创建时确定元素类型，默认 div；之后保持固定。 */
-  as?: Tag
+  as?: Source<Tag | undefined>
   /** 属性存在时启用条件显隐；首次显示创建一次，之后复用同一元素。 */
   if?: Source<boolean>
   /** 全局身份，支持 Source 与列表，沿来源合并规则消费。 */
@@ -59,9 +59,9 @@ export type DodeDOMProps<Tag extends PivTag = 'div'> = {
    * 订阅 DOM 事件，监听生命周期归原始声明。`on.click` 也可接收后代冒泡的点击。
    * 组件自身的交互能力由 Piv 的 `use` 声明。
    */
-  on?: EventListeners
+  on?: Source<EventListeners | undefined>
   /** 初始化字段后取得真实 DOM 的命令式入口。 */
-  domRef?: PivDomRef<Tag>
+  domRef?: Source<PivDomRef<Tag> | undefined>
   /** 普通 JSX、bigint、symbol 或整体可替换的 Source。 */
   children?: Source<JSXable>
 }
@@ -106,7 +106,7 @@ export function Dode<Tag extends PivTag>(
    */
   function createAndBindElement() {
     /** 未指定 as 的元素使用默认 div。 */
-    const tag = (hasDeclaredTag && props.as) || 'div'
+    const tag = (hasDeclaredTag && untrack(() => val(props.as))) || 'div'
     return createDodeElement(
       domMap[tag as PivSupportedElementTag] as CreatePivElement<Tag>,
       props,
@@ -173,7 +173,7 @@ function createDodeElement<Tag extends PivTag>(
       case 'on':
         // 原始声明身份拥有监听作用域，其他字段变化不重置 once 或提前清理监听。
         mapArray(
-          () => toEventListenersList(props.on),
+          () => toEventListenersList(val(props.on)),
           declaration => {
             createRenderEffect(declaration, eventDeclaration =>
               consumeEventListeners(element, eventDeclaration),
@@ -190,7 +190,7 @@ function createDodeElement<Tag extends PivTag>(
         )
         break
       case 'domRef':
-        consumeDomRefs(element, () => props.domRef)
+        consumeDomRefs(element, () => val(props.domRef))
         break
       case 'children': {
         if (ignoredChildrenTags.includes(element.localName)) break

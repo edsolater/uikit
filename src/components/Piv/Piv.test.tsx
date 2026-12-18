@@ -19,8 +19,7 @@ import * as refBinding from './domRef'
 import * as eventBinding from './on/event-declarations'
 import type { PivProps } from './Piv'
 import { bindStyleConfig } from '../tools/styleConfig'
-import { createPropsController } from '../tools/propDefinition'
-import { pivPropsDefinition } from './Piv.prop'
+import { createPropsController } from '../tools/createPropsController'
 import { Piv } from './Piv'
 import { ElementDeclarationsContext } from './elementDeclarations'
 import { createInactivePlugin } from '@/components/plugins/tools/createInactivePlugin'
@@ -1272,9 +1271,8 @@ test('首次渲染缺席的字段不会因代理后续新增而建立绑定，�
 
 test('省略字段允许首次指令写入，已声明 label 更新保持同一节点', () => {
   const host = document.createElement('main')
-  const directed = createPropsController<PivProps, typeof pivPropsDefinition>(
-    { label: undefined }, pivPropsDefinition,
-  )
+  const directed = createPropsController<PivProps>(
+    { label: undefined })
   const dispose = render(() => Piv(directed.props), host)
   try {
     expect(val(directed.getPropStateProxy('shadowProps'))).toBeUndefined()

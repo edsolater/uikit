@@ -186,12 +186,10 @@ describe('Text', () => {
       ;<Text block>旧字段</Text>
       // @ts-expect-error emphasis 不再作为布尔原生标签开关。
       ;<Text emphasis>旧字段</Text>
-      // @ts-expect-error 原生标签为创建配置，不接受 Source。
-      ;<Text as={tag}>来源</Text>
     }
     const host = document.body.appendChild(document.createElement('main'))
     dispose = render(() => <>
-      <Text as={val(tag)}>{content}</Text>
+      <Text as={tag}>{content}</Text>
       <Text strong>快捷重要性</Text>
       <Text strong={false}>默认段落</Text>
       <Text strong as="p">显式段落</Text>
@@ -413,7 +411,7 @@ describe('Text', () => {
     dispose = render(
       () => (
         <>
-          <Text label={description} descriptionDisplay={val(display)}>
+          <Text label={description} descriptionDisplay={display}>
             动态说明文字
           </Text>
           <ComponentIdentityMarkerStructureViewTrigger />

@@ -6,7 +6,7 @@
  * 管理语义在本层完成，Dode 只绑定原生声明；两者共用一个真实元素。
  */
 import { toArray, type MayArray } from '@edsolater/fnkit'
-import { val, type JSX, type MayArraySource } from '@/foundation'
+import { val, type JSX, type Source, type MayArraySource } from '@/foundation'
 import { createComponent, untrack } from '@/foundation'
 import { resolvePivLabel } from './label'
 import type { HTMLPropsRecord } from './html-props'
@@ -27,12 +27,12 @@ export interface PivProps<
    */
   label?: MayArraySource<string | undefined>
   /** 上层组件转交的低优先级声明，接受一份或一维数组。 */
-  shadowProps?: MayArray<ShadowProps<Tag>>
+  shadowProps?: Source<MayArray<ShadowProps<Tag>> | undefined>
   /**
    * 对应插件是交互能力的唯一声明入口。点击用 `clickable()`，独立焦点用 `focusable()`，拖动用 `draggable()`。
    * `as` 只选择宿主。`as="button"` 也须接入 Clickable，由它复用原生激活。这是组件实现约定。
    */
-  use?: MayArray<PluginInput>
+  use?: Source<MayArray<PluginInput> | undefined>
 }
 
 /** 内部转换只接收直接子内容，不加入 Kit 的通用 Props。 */
