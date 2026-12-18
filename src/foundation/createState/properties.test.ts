@@ -6,7 +6,7 @@ import { createEffect } from '../createEffect'
 import { defineStatePlugin, isState, slice, undefinedState, val, type Source, type State } from '../index'
 import { set } from './tools/set'
 import { createState } from './tools/createState'
-import { getStateProxyCore } from './state-proxy-cache'
+import { getStateCore } from './core'
 
 test('共享空节点的普通属性链复用同一 State，写入当场抛错', async () => {
   const leaf = undefinedState.items[0].label
@@ -88,15 +88,15 @@ test('子作用域首次创建属性节点，退出后重新消费同一属性�
 
 test('首次访问只登记当前节点，后来增加的实例及原型成员仍优先于缓存字段', () => {
   const row = createState({ header: { title: '初值' } })
-  expect(getStateProxyCore(row)).toBeUndefined()
+  expect(getStateCore(row)).toBeUndefined()
   const header = row.header
-  expect(getStateProxyCore(row)).toBeDefined()
-  expect(getStateProxyCore(header)).toBeUndefined()
+  expect(getStateCore(row)).toBeDefined()
+  expect(getStateCore(header)).toBeUndefined()
   const title = header.title
-  expect(getStateProxyCore(header)).toBeDefined()
-  expect(getStateProxyCore(title)).toBeUndefined()
+  expect(getStateCore(header)).toBeDefined()
+  expect(getStateCore(title)).toBeUndefined()
   expect(val(title)).toBe('初值')
-  expect(getStateProxyCore(title)).toBeDefined()
+  expect(getStateCore(title)).toBeDefined()
   expect(row.header.title).toBe(title)
 
   Object.defineProperty(header, 'title', { configurable: true, value: '实例成员' })
@@ -124,7 +124,7 @@ test('不同实例的同名属性节点和插件分别读写各自的父值', ()
   flush()
   expect([val(left), val(right)]).toEqual(['甲二', '乙一'])
   expect([a.stamp, b.stamp]).toEqual([{ name: '甲二' }, { name: '乙一' }])
-  expect(getStateProxyCore(a)).not.toBe(getStateProxyCore(b))
+  expect(getStateCore(a)).not.toBe(getStateCore(b))
 })
 
 test('快捷读取保留插件读方法及访问器的当前接收者，外层代理继续按原协议读取', () => {
@@ -140,7 +140,7 @@ test('快捷读取保留插件读方法及访问器的当前接收者，外层�
   expect(val(node)).toBe(7)
   const outer = new Proxy(node, {})
   expect(val(outer)).toBe(3)
-  expect(getStateProxyCore(outer)).toBeUndefined()
+  expect(getStateCore(outer)).toBeUndefined()
 
   Object.defineProperty(node, '_read', {
     get(this: unknown) {

@@ -238,7 +238,7 @@ return <Piv htmlProps={{ title: data.name }}>{val(data).set}</Piv>
 | 原生转换协议 | `Symbol.toPrimitive`；其他未知 Symbol 不创建字段节点 |
 | 已安装的 State 插件 | 以该实例实际安装的成员为准，例如历史插件的 `prev`；未安装时不占用该名字 |
 
-成员清单以 [State Core](../../src/foundation/createState/core.ts)、[属性代理](../../src/foundation/createState/state-proxy.ts) 和对应插件的声明为准。新增成员时同步维护这里的命名边界，避免使用方靠猜测保留多余取值。
+成员清单以 [State Core](../../src/foundation/createState/core.ts)、[State 属性与调用](../../src/foundation/createState/tools/state.ts) 和对应插件的声明为准。新增成员时同步维护这里的命名边界，避免使用方靠猜测保留多余取值。
 
 ## 避免先取快照，再包装 State
 

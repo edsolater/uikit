@@ -11,7 +11,7 @@
 | 操作 | 定义者 Props 上的含义 |
 | --- | --- |
 | `controller.props('class')` | 取得本实例 `class` 输入的字段对象，初次读取为 `'active'` |
-| `controller.props('class').set('disabled')` | 按[字段代理的转接规则](已有State的写入语义.md)把写入交给 `className`，不改写 `shadowProps` 中的 `class` |
+| `controller.props('class').set('disabled')` | 按[字段的写入规则](已有State的写入语义.md)把写入交给 `className`，不改写 `shadowProps` 中的 `class` |
 
 `shadowProps` 作为输入字段本身，与它展开后提供的 `class` 是两件事。即使调用方只通过 `shadowProps` 或 Plugin 提供了类名，消费端取得的类名也不会因此成为本层 `class` 的直接输入。最终使用哪些类名由消费端决定。
 

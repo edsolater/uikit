@@ -62,5 +62,5 @@ export function createKitProps<
   if (options.$styleConfig) declarations.claim('$styleConfig')
 
   // 结构查看只在需要时取显示字段，不占用核心尚未使用的字段。
-  return { props, getPropStateProxy: propViews.getPropStateProxy, markerProps: propViews.props }
+  return { props, getPropState: propViews.getPropState, markerProps: propViews.props }
 }

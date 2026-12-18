@@ -91,7 +91,7 @@ KitProps、KitController 和 KitOptions 以具名配置表达所整合的信息�
 
 组件作者在 `KitProps` 的 `props` 中写业务完成值。Kit 只给顶层字段加上 `Source`，按定义保留消费时的必填性。调用签名使用 `Partial<XxxProps>`，所有输入均可省略，已提供的值仍须符合声明。节点累加字段的 Controller State 只持本层直接贡献，最终只读来源沿同一声明图与补充贡献合并。Field 的有效身份由 `FieldController.id` 提供，实际控件领取身份后继续直接交接其余 Props。
 
-Piv 将字段匹配、原始参与者选择和完成值累加作为一份 `pivPropAccumulation` 策略交给声明工具。Kit 通过 `createKitProps(rawProps, options)` 一次取得核心 `props`、字段查询函数 `getPropStateProxy` 和结构查看字段 `markerProps`。`createKitProps.ts` 负责补充输入展开、样式归一与按读记录字段使用权。Variant 缺省分组和候选省略由一份规则共同生成。实例准备先连接补充声明，再取得核心消费视图。内部 `createPropsController.ts` 分离本层写入目标与合并后的消费来源，惰性累加来源由声明工具构建并由字段记录缓存。
+Piv 将字段匹配、原始参与者选择和完成值累加作为一份 `pivPropAccumulation` 策略交给声明工具。Kit 通过 `createKitProps(rawProps, options)` 一次取得核心 `props`、字段查询函数 `getPropState` 和结构查看字段 `markerProps`。`createKitProps.ts` 负责补充输入展开、样式归一与按读记录字段使用权。Variant 缺省分组和候选省略由一份规则共同生成。实例准备先连接补充声明，再取得核心消费视图。内部 `createPropsController.ts` 分离本层写入目标与合并后的消费来源，惰性累加来源由声明工具构建并由字段记录缓存。
 
 每个组件的 `.prop.ts` 聚合 Props、Controller 声明及候选事实，相关定义保持紧邻。`.style.ts` 聚合 StyleConfig 类型、箭头解释函数、Token 与规则；`.tsx` 负责装配、渲染和实际业务能力。`components/tools/kit/kit.ts` 中 KitOptions 与 kit 属于同一组件定义与创建板块。普通定义用 `kit<Props>`。业务泛型由 render 传递。
 
@@ -99,7 +99,7 @@ Piv 将字段匹配、原始参与者选择和完成值累加作为一份 `pivPr
 
 ### 输入控制与实例生命周期
 
-每个实例默认通过 Kit Context 提供普通 Controller 对象。`ref`、通用函数式 `children` 与 `useController(Component)` 交付同一个对象，`props(key)` 按字段取得控制视图。Kit 业务输入默认按来源交付。Controller 取得当前实例的稳定字段对象，第一次写入时转交原 State 或为普通来源接入本地可写节点。消费视图另行处理补充声明。见[字段代理](src/foundation/createState/field-state.ts)与[可调用 State](src/components/tools/kit/docs/回调作为Source.md)。创建时提供 `ref` 或通用函数式 `children` 的实例进入对应组件的实例集合。Kit 按组件函数身份关联集合，公开工具 `getControllers(Component)` 返回同一份实时访问器。清空 `ref` 后实例仍在集合中，卸载时退出。完整契约见[组件 Props 与 Controller 状态](docs/guide/组件Props与Controller状态.md)。
+每个实例默认通过 Kit Context 提供普通 Controller 对象。`ref`、通用函数式 `children` 与 `useController(Component)` 交付同一个对象，`props(key)` 按字段取得控制视图。Kit 业务输入默认按来源交付。Controller 取得当前实例的稳定字段对象，写入时转交当前来源的 State，普通来源首次写入时启用本地队列。消费视图另行处理补充声明。见[按需包装来源的 state()](src/foundation/createState/tools/state.ts)与[可调用 State](src/components/tools/kit/docs/回调作为Source.md)。创建时提供 `ref` 或通用函数式 `children` 的实例进入对应组件的实例集合。Kit 按组件函数身份关联集合，公开工具 `getControllers(Component)` 返回同一份实时访问器。清空 `ref` 后实例仍在集合中，卸载时退出。完整契约见[组件 Props 与 Controller 状态](docs/guide/组件Props与Controller状态.md)。
 
 业务核心提供自身能力后，kit 组合通用 `.props(key)`、登记并交付 Controller；没有业务成员时无需公开空对象。Button 状态解析器直接连接输入来源，Input 有效性能力沿原规则产生最终 invalid 状态。Button、Board、Card 通过 variantGroups 复用候选声明，由 kit 统一连接缺省分组与候选省略。
 

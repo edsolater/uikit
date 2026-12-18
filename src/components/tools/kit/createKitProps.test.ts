@@ -26,18 +26,18 @@ test('无需在创建时选择输入控制，晚取得的字段更新已经订�
   type Props = { value: Source<string>; count: Source<number>; label?: string }
   const value = createState('起始值')
   const count = createState(1)
-  const { captured, observed, getPropStateProxy, dispose } = createRoot(dispose => {
-    const { props, getPropStateProxy } = createKitProps<Props>({ value, count }, {})
+  const { captured, observed, getPropState, dispose } = createRoot(dispose => {
+    const { props, getPropState } = createKitProps<Props>({ value, count }, {})
     const captured = props.value
     const observed = createMemo(() => [val(captured), val(props.count)])
-    return { captured, observed, getPropStateProxy, dispose }
+    return { captured, observed, getPropState, dispose }
   })
 
   try {
     expect(observed()).toEqual(['起始值', 1])
 
-    const valueControl = getPropStateProxy('value')
-    const countControl = getPropStateProxy('count')
+    const valueControl = getPropState('value')
+    const countControl = getPropState('count')
     expect(valueControl).toBe(captured)
     valueControl.set('实例覆盖')
     countControl.set(2)

@@ -6,7 +6,7 @@
 import { isState, type StateCore } from '../core'
 import { isPromiseLike } from '../promise-like'
 import type { Val } from './val'
-import type { State } from '../state-proxy'
+import type { State } from './state'
 import { createState } from './createState'
 
 /** 映射结果保留输入来源的同步、异步或动态语义。 */

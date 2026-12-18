@@ -2,7 +2,7 @@
 import { createRoot, flush, resolve } from 'solid-js'
 import { and, is, isString, not } from '@edsolater/fnkit'
 import { expect, expectTypeOf, test, vi } from 'vitest'
-import type { State } from '../state-proxy'
+import type { State } from './state'
 import type { Source } from '../source'
 import { val } from './val'
 import { createState } from './createState'

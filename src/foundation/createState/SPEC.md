@@ -193,7 +193,7 @@ Promise 完成后才替换当前值，已经交出的切片保留所选请求。
 
 ## 对象字段节点
 
-createState 的返回边界提供字段节点，Core 保持值、待办与通知职责。`data.field` 是持续跟随父值的 State；取得字段节点不读取父值、不运行业务，同一字段保留节点身份。嵌套字段和数组索引、length 使用同一规则，调用 `val` 或消费切片时才计算字段值。
+`state` 和 `createState` 共用字段节点与函数调用实现，Core 保持值、待办与通知职责。`data.field` 是持续跟随父值的 State；取得字段节点不读取父值、不运行业务，同一字段保留节点身份。嵌套字段和数组索引、length 使用同一规则，调用 `val` 或消费切片时才计算字段值。
 
 普通 State 的父值或中间字段完成为 `undefined` 或 `null` 时，继续读取已声明的字段得到 `undefined`。例如 `config.header.title` 始终是同一个字段节点，配置补齐后会读到标题，配置清空后又读到 `undefined`。若父节点还在等待首次完成，字段仍沿用原生等待；已失败的来源继续传播原错误。
 
@@ -371,6 +371,8 @@ FNKit createSubscribable 的 result 求值和 thenable 同化不能直接承载�
 - `set(source, next)` 返回更新后的来源。State 委托现有写入并保留身份。其余来源直接替换；相对更新只在需要旧值时等待。
 - `slice(source)` 总是返回 Promise。对 State 在调用时选定本次工作，后来写入不改变该切片。五个入口的业务示例见[保持无知](../../../docs/guide/保持无知.md)。
 - `state(input)` 表达取得、跟随来源与展示计算；返回完整 State，按只读方式使用是约定，不额外限制写入。转换具有幂等性：`const node = state(input)` 之后，`state(node) === node`，插件也随原节点保留。需要调用方主动建立并控制根节点时使用 `createState`。
+- `state(input)` 包装普通输入时先保存来源。未进入响应式计算时，普通标量可直接读取。计算来源、切片、需要依赖追踪的读取和本地写入按需启动队列。取得子属性不会执行父节点的来源。
+- `state(read, { writeThrough: true })` 适合来源会切换的场合。读取时调用 read 取得当前来源，写入时若取得 State 就写回该对象，否则由包装节点接管本地写入。可选的 `afterWrite` 在指令返回前执行，Kit 用它记录本层的显式覆盖。同值写入也会执行它，订阅只通知实际成立的写入。
 - `state(input, { defaultValue })` 创建带默认值的独立节点，来源完成为 `null` 或 `undefined` 时选用默认值；`false`、`0` 和空字符串保留。来源与默认值的后续变化持续传入，写入该节点只改变自身。函数默认值在选中且实际读取时执行，未变化时复用结果。异步来源按来源协议完成后判断是否回退。空 options 与省略 options 一样保留已有 State 的身份。
 - `withDefault(input, fallback)` 对普通值直接选择结果，对 Promise 在完成后选择。State 输入沿既有默认值机制创建独立派生节点，只有缺值分支会跟随默认工厂读取的依赖。
 - `src(fn)` 为普通函数提供接受 Source 参数、返回计算 Source 的入口，原函数保持不变。预包装函数统一使用 `src` 前缀，调用处直接表达业务关系，见 [src 用法与简化示例](#src)。
@@ -378,7 +380,7 @@ FNKit createSubscribable 的 result 求值和 thenable 同化不能直接承载�
 - `state(fn)` 登记计算来源，按需求值并跟随函数内的真实依赖。交付函数数据使用 `state(() => handler)`，实际完成值为 handler，不再执行它。`val(handler)` 仍直接保留普通函数值。
 - State 之间通过 [auto-track-runner.ts](./auto-track-runner.ts) 的内部完成读端接续本次工作，供下游切片等待上游所选结果。State 依赖变化只登记工作，不在通知时消费业务。
 - 由已有普通计算函数派生时，优先通过 [src](#src) 预包装后直接传来源。需要按条件选择来源等独立计算时仍用 `state(() => …)`，按实际读取追踪依赖；返回 State 或 Promise 时沿同一读取链跟随。
-- state(input, sideEffect) 先复用或创建一次来源 State，再委托 createState(node, sideEffect)。函数来源保持惰性缓存；这与 createState(functionCompute, sideEffect) 的构造一次不同。不提供 options.map；defaultValue 配置与 withDefault 仍保留。函数或异步来源需要独立缓存时，先建立一次 `base = state(input)`，再在计算函数中消费它。
+- state(input, sideEffect) 先复用或包装来源，再按需启动转换节点的计算。函数来源保持惰性缓存；这与 createState(functionCompute, sideEffect) 的构造一次不同。不提供 options.map；defaultValue 配置与 withDefault 仍保留。函数或异步来源需要独立缓存时，先建立一次 `base = state(input)`，再在计算函数中消费它。
 - 从 State 继续派生时，mapper 在实际读取时执行。映射保留 mapper 交回的结果或 Promise 身份，再递归读取完成值。若 mapper 返回 U，派生节点类型为 `State<Val<U>>`，后继 mapper 接收完成值。Promise 兑现为 State 后继续跟随该视图的变化。完成值相等时沿用已有发布结果，消费者动作仍可去重。
 - `val(input, defaultValue)` 递归取得完成值，只在结果为 `null` 或 `undefined` 时选用默认值。省略默认值则保留原值。函数默认值仅在选中时执行，其结果沿同一协议读取。
 

@@ -1,13 +1,13 @@
 /** 本层输入与组件消费视图共用稳定的 Source，补充声明只参与消费。 */
 import {
   createState,
+  state,
   undefinedState,
   val,
   type State,
   type Val,
 } from '@/foundation'
 import { createMemo, getOwner, onCleanup, runWithOwner, untrack } from '@/foundation'
-import { createFieldState } from '@/foundation/createState/field-state'
 import { cacheFn, getOrInsert } from '@edsolater/fnkit'
 import type {
   PropsDeclaration,
@@ -118,9 +118,12 @@ export function createPropsController<Props extends object>(
       const source = key === 'children'
         ? () => (readChildren ?? readSource)()
         : createMemo(readSource, { lazy: true })
-      return createFieldState(source, () => {
-        if (accumulated || (!hasInput && declaredInputKeys.has(key)))
-          getOverriddenDirectKeys().set(keys => (keys.includes(key) ? keys : [...keys, key]))
+      return state(source, {
+        writeThrough: true,
+        afterWrite() {
+          if (accumulated || (!hasInput && declaredInputKeys.has(key)))
+            getOverriddenDirectKeys().set(keys => (keys.includes(key) ? keys : [...keys, key]))
+        },
       })
     }))
   }
@@ -131,8 +134,8 @@ export function createPropsController<Props extends object>(
   }
 
   /** 查询不求值，省略的输入也能在首次写入时通知已有消费者。 */
-  function getPropStateProxy<Key extends keyof Props>(key: Key): State<Val<Props[Key]>>
-  function getPropStateProxy(name: PropertyKey): unknown {
+  function getPropState<Key extends keyof Props>(key: Key): State<Val<Props[Key]>>
+  function getPropState(name: PropertyKey): unknown {
     const key = fieldKey(name)
     return isInput(key) ? getLocalState(key) : undefinedState
   }
@@ -237,6 +240,6 @@ export function createPropsController<Props extends object>(
   }
   return {
     props: createInputView(defaultSources, options),
-    getPropStateProxy,
+    getPropState,
   }
 }

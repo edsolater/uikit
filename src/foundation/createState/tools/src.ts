@@ -2,7 +2,7 @@
 import { val, type Val } from './val'
 import type { StateCore } from '../core'
 import type { Source } from '../source'
-import type { State } from '../state-proxy'
+import type { State } from './state'
 import { state } from './state'
 
 /** 按原参数位置接受来源，保留可选参数和剩余参数。 */

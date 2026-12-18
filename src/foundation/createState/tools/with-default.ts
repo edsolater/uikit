@@ -6,7 +6,7 @@
 import { isFunction } from '@edsolater/fnkit'
 import { isState, type StateCore } from '../core'
 import { isPromiseLike } from '../promise-like'
-import type { State } from '../state-proxy'
+import type { State } from './state'
 import type { Val } from './val'
 import { state } from './state'
 

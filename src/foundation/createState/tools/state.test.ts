@@ -22,6 +22,33 @@ test('state 将来源转成可写节点，并保留已有节点的身份和类�
   expect(val(state(() => format))).toBe(format)
 })
 
+test('同一包装在普通值和共享来源间切换，写入只影响当前目标', () => {
+  const scope = createRoot(dispose => {
+    const shared = createState(5)
+    const [useShared, select] = createSignal(false)
+    const read = vi.fn(() => useShared() ? shared : 1)
+    const node = state(read, { writeThrough: true })
+    return { dispose, shared, select, read, node }
+  })
+  const { shared, select, read, node } = scope
+  try {
+    expect(read).not.toHaveBeenCalled()
+    expect(val(node)).toBe(1)
+    node.set(2)
+    expect(val(node)).toBe(2)
+    select(true)
+    flush()
+    expect(val(node)).toBe(5)
+    expect(node.set(6)).toBe(node)
+    expect(val(shared)).toBe(6)
+    select(false)
+    flush()
+    node.set(3)
+    expect(val(node)).toBe(3)
+    expect(val(shared)).toBe(6)
+  } finally { scope.dispose() }
+})
+
 test('函数来源按一次调用的结果推断可写值', () => {
   expectTypeOf(state(() => 3)).toEqualTypeOf<State<number>>()
   expectTypeOf(state<() => number>(() => 3)).toEqualTypeOf<State<number>>()

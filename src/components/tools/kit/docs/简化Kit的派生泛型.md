@@ -16,7 +16,7 @@
 | `LoopInput`、`DatabaseInput` 等与 `KitGenericProps`、`KitKeyedProps`、`KitGenericPropsAt`、`KitGenericBaseProps` | 已移除映射，由 render 上的业务泛型传递关联 | 同一组件两次调用可以推导不同条目。Database 的记录、列键和回调仍有关联 |
 | `KitDefaultItem`、`KitGenericHostInput` | 默认值、约束和宿主关系由拥有它们的组件表达 | Board 的宿主能力不因简化丢失，Kit 无需用值域猜业务关系 |
 | `KitFunctionChildrenInput`、`KitGenericComponent` 中依赖 Definition 的分支 | 去掉对读取模式的依赖。业务路径复用原签名，默认路径仅补必要的 Controller 回调 | 不能把两种回调合成任意可选的联合，消费端保留业务工厂的必填性 |
-| `KitRenderProps` | 普通组件沿用业务字段的声明类型，排除已由框架消费的 ref、shadowProps 和 use，并沿用实例的样式与子内容处理 | 业务字段按 Source 消费，字段代理保留惰性和订阅行为 |
+| `KitRenderProps` | 普通组件沿用业务字段的声明类型，排除已由框架消费的 ref、shadowProps 和 use，并沿用实例的样式与子内容处理 | 业务字段按 Source 消费，字段 State 保留惰性和订阅行为 |
 | 调用签名 | 仅在调用端应用 `Partial` | 补充来源和样式快捷字段仍可用 |
 
 组件作者按约定让自己的 Controller 继承 `KitController<{ props: XxxProps }>`，并在 KitProps 中声明对应的 Controller。Kit 信任这份声明，构造组件时不再反推字段访问器并重复校验。组件通过 exposeController 交付业务成员。调用方的 ref 和通用函数式 children 从同一份声明推断实例类型，见 [Field 和 Board 的类型测试](../../test/组件调用与集合的类型约束.test.tsx)。
@@ -25,9 +25,9 @@
 
 普通组件从 ref 取得 Controller，实例查询与集合查询共用该类型。样式 Token 由组件直接导出。Loop、Tabs、Board、Value 和 Database 在 render 上直接声明泛型，旧 Input 映射已移除。泛型组件按定义查询只提供基础 Controller。[查询类型](../controller.ts) 用 FNKit 的 TypeEquals 比较原签名与展开参数后重建的签名。两者不一致时，不能把丢失实参的 LoopProps<unknown> 当成所有实例都能接受的输入。
 
-组件声明 `checked: boolean`，render 按 `Source<boolean>` 消费。运行时交付的 State Proxy 满足 Source 契约。组件可以继续转交来源，或在消费点通过 `val` 取值。需要指令式写入时，`controller.props('checked')` 仍提供 State。
+组件声明 `checked: boolean`，render 按 `Source<boolean>` 消费。运行时交付的 State 满足 Source 契约。组件可以继续转交来源，或在消费点通过 `val` 取值。需要指令式写入时，`controller.props('checked')` 仍提供 State。
 
-直接使用底层 `createPropsController` 时，消费视图和缺省工厂也沿用传入的 Props。若只传入 `{ count: 1 }`，TypeScript 会推断为数字，无法反映 source 模式下实际交付的代理。动态字段应按 `Source<number>` 声明，并用 `val` 读取。底层测试通过 `getPropStateProxy` 取得节点并核对它与消费视图中的普通来源字段是否为同一对象。
+直接使用底层 `createPropsController` 时，消费视图和缺省工厂也沿用传入的 Props。若只传入 `{ count: 1 }`，TypeScript 会推断为数字，无法反映 source 模式下实际交付的 State。动态字段应按 `Source<number>` 声明，并用 `val` 读取。底层测试通过 `getPropState` 取得节点并核对它与消费视图中的普通来源字段是否为同一对象。
 
 新入口通过组件函数身份查询集合。遵守项目中所有组件均由 `kit()` 构造的约定，类型签名不再要求登记标记。普通函数不会凭空拥有集合，不能把未经过 Kit 构造的函数交给 `getControllers`。
 

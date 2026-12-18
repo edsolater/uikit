@@ -12,7 +12,7 @@ import { isFunction, isObjectLiteral } from '@edsolater/fnkit'
 import { NotReadyError, resolve } from 'solid-js'
 import { isPromiseLike, readPromise } from '../promise-like'
 import { untrackStateReads } from '../auto-track-runner'
-import { createStateProxy, type State } from '../state-proxy'
+import { exposeState, type State } from './state'
 
 /** 取得单项构造值。State 等待本次选定的结果，函数数据原样保留。 */
 function readInitialValue(input: unknown): unknown {
@@ -303,13 +303,13 @@ export function createState(first?: unknown, second?: unknown, third?: CreateSta
       : sideEffect,
   }
 
-  if (!plugin?.length) return createStateProxy(new StateCore(coreOptions))
+  if (!plugin?.length) return exposeState(new StateCore(coreOptions))
 
   /** 当前实例的完成值监听，供插件累积变化前后的值。 */
   const listeners: Array<(previous: any, current: any) => void> = []
 
   /** 插件与调用方共享的状态实例。 */
-  const node = createStateProxy(new StateCore({
+  const node = exposeState(new StateCore({
     ...coreOptions,
     onValueChange: (previous, current) => {
       for (const listener of listeners) listener(previous, current)

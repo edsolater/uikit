@@ -15,8 +15,7 @@ import {
 } from '@edsolater/fnkit'
 import { isPromiseLike, readPromise } from '../promise-like'
 import type { Source } from '../source'
-import { isState, type StateCore } from '../core'
-import { getStateProxyCore } from '../state-proxy-cache'
+import { getStateCore, isState, type StateCore } from '../core'
 
 /** 来源的完成值类型。 */
 export type Val<S> =
@@ -103,7 +102,7 @@ export function val(input: any, defaultValue?: any) {
   // input 在每一轮代表尚待解包的来源，循环结束时才是完成值。
   while (isObjectLike(input)) {
     /** 插件的 getter 和读方法可能通过 this 访问公开 State，直读 Core 时两者仍应看到同一代理。 */
-    const core = getStateProxyCore(input)
+    const core = getStateCore(input)
     if (core) input = Reflect.apply(Reflect.get(core, '_read', input), input, [])
     else if (isState(input)) input = input._read()
     else if (isPromiseLike(input)) input = readPromise(input)

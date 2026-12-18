@@ -24,6 +24,7 @@ import {
   type Setter,
   type SignalOptions,
 } from 'solid-js'
+import { val } from './tools/val'
 import { isPromiseLike } from './promise-like'
 import type { Source } from './source'
 import { createTodoStepsManager, includesTodoStepsManager, type TodoStepsManager, type TodoStep, type StateProduct, type CompletedResult } from './state-steps'
@@ -34,18 +35,6 @@ import { createAutoTrackRunner, collectStateDependency, readTrackedStateResult }
  */
 export function isState(value: unknown): value is StateCore {
   return value instanceof StateCore
-}
-
-/**
- * 直接写入会替换尚未执行的来源步骤。先读取一次，让本地覆盖后的节点仍能收到上游更新。
- * 来源尚未就绪时仍允许写入；来源本身出错时，调用者会收到原错误。
- */
-export function connectStateBeforeWrite(state: StateCore) {
-  try {
-    untrack(state.accessor)
-  } catch (error) {
-    if (!(error instanceof NotReadyError)) throw error
-  }
 }
 
 /** 配置调试名称、相等判断和写入作用域。 */
@@ -64,6 +53,11 @@ const markQueuePending = action(function* (queue: Accessor<unknown>, observation
 type StateConstructorOptions = StateSolidjsOptions<any> & {
   /** 普通值直接持有；函数与 State 输入等待读取。 */
   sideEffect: unknown
+  /** 只包装来源时，推迟创建计算与写入设施。 */
+  lazy?: boolean
+  /** 动态来源在写入时选取当前的共享节点。 */
+  writeThrough?: boolean
+  afterWrite?: () => void
 
   /** 函数构造时执行一次；State 输入在每次读取工作中选定。 */
   compute?: Accessor<unknown> | StateCore | readonly StateCore[]
@@ -77,7 +71,7 @@ type StateConstructorOptions = StateSolidjsOptions<any> & {
  */
 export class StateCore<T = any> implements PromiseLike<T> {
   /** 完成值的调试名称、相等规则与变更回调。 */
-  #valueOptions: Pick<StateConstructorOptions, 'name' | 'equals' | 'onValueChange'>
+  #valueOptions!: Pick<StateConstructorOptions, 'name' | 'equals' | 'onValueChange'>
 
   /** 创建时的 Solid 作用域。 */
   #owner = getOwner()
@@ -92,23 +86,48 @@ export class StateCore<T = any> implements PromiseLike<T> {
   #todoStepsManager: TodoStepsManager | undefined
 
   /** 尚未被读取接管的 TodoStep 列表；公约见 {@link TodoStep}。 */
-  #todoSteps: TodoStep[] = []
+  #todoSteps!: TodoStep[]
 
   /** 步骤队列的原生通知读端，与 #todoSteps 共享数组。 */
-  #getTodoSteps: Accessor<TodoStep[]>
+  #getTodoSteps!: Accessor<TodoStep[]>
 
   /** 步骤队列的原生写端，与 #todoSteps 共享数组。 */
-  #setTodoSteps: Setter<TodoStep[]>
+  #setTodoSteps!: Setter<TodoStep[]>
 
   /** compute 与 sideEffect 的执行及依赖追踪器。 */
   #autoTrackRunner: ReturnType<typeof createAutoTrackRunner> | undefined
+
+  /** 轻量包装只保存构造输入，普通 State 创建时就完成初始化。 */
+  #pending?: StateConstructorOptions
+  /** 可切换的来源需要区分本地写入和对共享 State 的写入。 */
+  #binding?: {
+    read: () => unknown
+    afterWrite?: () => void
+    local?: boolean
+    changed?: [Accessor<boolean>, Setter<boolean>]
+  }
+
+  /** 首次需要队列时保留原创建作用域。 */
+  #start(options: StateConstructorOptions) {
+    this.#pending = undefined
+    runWithOwner(this.#owner, () => this.#initialize(options))
+  }
 
   /**
    * 函数 compute 构造时执行一次；普通 sideEffect 值直接覆盖，函数与 State 等待读取。
    */
   constructor(options: StateConstructorOptions) {
-    this.#valueOptions = { name: options.name, equals: options.equals, onValueChange: options.onValueChange }
+    if (options.lazy) {
+      this.#pending = options
+      if (options.writeThrough) {
+        this.#binding = { read: options.sideEffect as () => unknown, afterWrite: options.afterWrite }
+      }
+    } else this.#initialize(options)
+  }
 
+  #initialize(options: StateConstructorOptions) {
+    this.#valueOptions = { name: options.name, equals: options.equals, onValueChange: options.onValueChange }
+    this.#todoSteps = []
     ;[this.#getTodoSteps, this.#setTodoSteps] = createSignal(this.#todoSteps, {
       equals: false,
       ownedWrite: options.ownedWrite,
@@ -136,13 +155,37 @@ export class StateCore<T = any> implements PromiseLike<T> {
       this.#current = options.sideEffect as T
       this.#todoStepsManager = undefined
     }
-    if (this.#owner) onCleanup(() => this.#subscriber?.removeAllListeners())
   }
 
   /**
    * 登记本地写入并通知依赖。函数追加待办，直接值在可用时覆盖旧前缀。
    */
   set(dispatch: Source<T> | ((previous: T) => Source<T>)): this {
+    const binding = this.#binding
+    if (binding) {
+      const target = untrack(binding.read)
+      if (isState(target)) {
+        // 只转发通过本节点发出的有效指令，外部独立写入不触发本地订阅。
+        let written = false
+        if (!this.#subscriber) target.set(dispatch)
+        else {
+          const subscription = target.subscribe(() => { written = true })
+          try { target.set(dispatch) }
+          finally { subscription.unsubscribe() }
+        }
+        binding.afterWrite?.()
+        if (written) this.#subscriber?.emit('localDispatch', [this.accessor])
+        return this
+      }
+      if (!binding.local) {
+        // 首次覆盖前接通动态来源，后续上游变化仍能重新提供值。
+        try { untrack(() => this.collapse()) }
+        catch (error) { if (!(error instanceof NotReadyError)) throw error }
+        binding.local = true
+        binding.changed?.[1](true)
+      }
+    }
+    if (this.#pending) this.#start(this.#pending)
     if (!isState(dispatch) && isFunction(dispatch)) {
       this.#setTodoSteps(todoSteps => {
         todoSteps.push({ run: dispatch as (previous: T) => Source<T> })
@@ -171,7 +214,10 @@ export class StateCore<T = any> implements PromiseLike<T> {
       /** 未接管的步骤或尚未完成的当次工作。 */
       const hasPendingUpdates = this.#todoSteps.length > 0 || this.#todoStepsManager?.finished === false
 
-      if (!hasPendingUpdates && this.#current !== unsettled && this.#valuesEqual(this.#current, dispatch)) return this
+      if (!hasPendingUpdates && this.#current !== unsettled && this.#valuesEqual(this.#current, dispatch)) {
+        binding?.afterWrite?.()
+        return this
+      }
       this.#setTodoSteps(todoSteps => {
         this.#autoTrackRunner?.releaseSideEffectStep()
         this.#todoStepsManager = undefined
@@ -181,6 +227,7 @@ export class StateCore<T = any> implements PromiseLike<T> {
       })
     }
     this.#subscriber?.emit('todoStepsChanged', [])
+    binding?.afterWrite?.()
     this.#subscriber?.emit('localDispatch', [this.accessor])
     return this
   }
@@ -192,6 +239,20 @@ export class StateCore<T = any> implements PromiseLike<T> {
     /** 当前读波已经选定的输入，不重新查询节点内容。 */
     const tracked = readTrackedStateResult(this)
     if (tracked) return tracked.value as T
+    const binding = this.#binding
+    if (binding && !binding.local) {
+      // 只订阅首次本地接管。队列完成也会通知，复用它会让普通读者重复计算。
+      if (getObserver()) {
+        binding.changed ??= runWithOwner(this.#owner, () => createSignal(false))
+        binding.changed[0]()
+      }
+      return val(binding.read()) as T
+    }
+    if (this.#pending) {
+      const input = this.#pending.sideEffect
+      if (typeof input !== 'function' && !Array.isArray(input) && !isPromiseLike(input) && !getObserver()) return input as T
+      this.#start(this.#pending)
+    }
     if (!this.#solidAccessor && !getObserver()) return this.collapse()
     this.#solidAccessor ??= runWithOwner(this.#owner, () =>
       createSignal<CompletedResult>(() => this.#observeCurrentResult(), {
@@ -249,6 +310,7 @@ export class StateCore<T = any> implements PromiseLike<T> {
 
   /** 接管新待办；队列为空时沿用正在执行的工作。 */
   #takeQueuedTodoSteps() {
+    if (this.#pending) this.#start(this.#pending)
     if (this.#todoSteps.length)
       this.#todoStepsManager = this.#createTodoStepsManager(this.#todoSteps.splice(0), this.#todoStepsManager)
     return this.#todoStepsManager
@@ -331,7 +393,11 @@ export class StateCore<T = any> implements PromiseLike<T> {
    * 为首次公开订阅或内部依赖订阅创建通知器。
    */
   #getSubscriber() {
-    return this.#subscriber ??= new EventEmitter()
+    if (!this.#subscriber) {
+      this.#subscriber = new EventEmitter()
+      if (this.#owner) runWithOwner(this.#owner, () => onCleanup(() => this.#subscriber?.removeAllListeners()))
+    }
+    return this.#subscriber
   }
 
   /**
@@ -421,4 +487,24 @@ export class StateCore<T = any> implements PromiseLike<T> {
     if (previous !== unsettled) this.#valueOptions.onValueChange?.(previous, result.value)
     return result
   }
+}
+
+/** 即使索引始终存在，业务代码和作用域都释放的节点也应能被回收。 */
+let cores: WeakMap<object, StateCore> | undefined
+
+/**
+ * 登记公开 State 对应的 Core，供 val 后续取值时直接查找。
+ * 代理在首次读取属性时调用，让创建后从未使用的节点省去登记成本。
+ */
+export function registerState(proxy: StateCore, core: StateCore): void {
+  cores ??= new WeakMap()
+  cores.set(proxy, core)
+}
+
+/**
+ * 返回已登记 State 对应的 Core，未找到时返回 undefined。
+ * 首次读取的 State 和其他来源都可能没有记录，仍由 val 按来源类型读取。
+ */
+export function getStateCore(input: object): StateCore | undefined {
+  return cores?.get(input)
 }

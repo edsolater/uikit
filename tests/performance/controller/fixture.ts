@@ -19,7 +19,7 @@ function instance(input: Input) {
       : createPropsController<Input>(input)
     const lookup = __CONTROLLER_MODEL__ === 'baseline'
       ? (key: Field) => (engine as unknown as { states: Record<Field, State<number | undefined>> }).states[key]
-      : (key: Field) => engine.getPropStateProxy(key)
+      : (key: Field) => engine.getPropState(key)
     return { lookup, core: engine.props, owner, dispose }
   })
 }

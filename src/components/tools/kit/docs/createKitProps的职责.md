@@ -19,13 +19,11 @@
  * 按组件声明为顶层字段提供读取和控制能力，保留调用方传入的来源。
  * 不递归处理字段内容，不展开 shadowProps、执行 Plugin 或计算下游合并结果。
  *
- * 每个可控字段在本实例中有独立、稳定的轻量代理。已有 State 也经过包装。
- * 按实际操作的需要探索来源。只有首次合法写入且来源自身不可写时，
- * 才在代理内部建立本地可写状态。下游始终按普通 State 使用字段对象。
+ * 每个字段按需取得稳定的 State。写入时跟随当前可写来源，普通值首次写入才接管本地状态。
  *
  * @param rawProps 调用方传给本实例的外部输入。
  * @param options 组件定义提供的缺省分组和样式规则。
- * @returns props 供组件核心按声明读取，getPropStateProxy 供 Controller 按键访问，
+ * @returns props 供组件核心按声明读取，getPropState 供 Controller 按键访问，
  *          markerProps 供结构查看借读说明字段。
  * @see [createKitProps 的浅加工边界](./docs/createKitProps的职责.md)
  */
@@ -34,19 +32,19 @@ function createKitProps(rawProps, options) {
   const fields = bindDeclaredFields(rawProps)
 
   // 把缓存限定在本实例内，避免两个实例因传入同一个 State 而共用字段对象。
-  let proxies
+  let states
 
   // 让 Controller 按键取得普通 State，查询本身无需对来源求值。
-  function getPropStateProxy(key) {
-    // 首次需要字段代理时才分配缓存，让未使用的实例省去这笔开销。
-    proxies ??= new Map()
+  function getPropState(key) {
+    // 首次需要字段 State 时才分配缓存，让未使用的实例省去这笔开销。
+    states ??= new Map()
 
     // 复用已交付的字段对象，让之前的消费者在首次写入后仍能观察到变化。
-    return proxies.getOrInsertComputed(key, () => createFieldProxy(fields, key))
+    return states.getOrInsertComputed(key, () => state(() => fields[key], { writeThrough: true }))
   }
 
   // 交付业务来源，公共输入沿用各自的消费规则。
-  const props = createCoreProps(fields, getPropStateProxy)
+  const props = createCoreProps(fields, getPropState)
 
   // 结构查看只借读说明字段，避免把查看操作记成组件核心已经消费了该字段。
   const markerProps = {
@@ -59,7 +57,7 @@ function createKitProps(rawProps, options) {
   }
 
   // 让渲染、实例控制和结构查看使用同一份字段来源，各自从对应入口访问。
-  return { props, getPropStateProxy, markerProps }
+  return { props, getPropState, markerProps }
 }
 ```
 

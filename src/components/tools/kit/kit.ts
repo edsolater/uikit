@@ -248,8 +248,8 @@ export function kit<
    */
   const Component = (sourceInput: object) => {
     /** 字段查询在当前实例上下文内准备，所有交付入口共用下面的 Controller。 */
-    let getPropStateProxy: (key: keyof Props) => unknown
-    const controller = { props: (key: keyof Props) => getPropStateProxy(key) } as Controller
+    let getPropState: (key: keyof Props) => unknown
+    const controller = { props: (key: keyof Props) => getPropState(key) } as Controller
     return provideKitInstanceContext(Component, controller, renderInstance, options)
 
     /**
@@ -276,7 +276,7 @@ export function kit<
       }
       const {
         props: renderProps,
-        getPropStateProxy: lookup,
+        getPropState: lookup,
         markerProps,
       } = createKitProps<Props>(
         renderControllerChildren ? bindControllerToChildren(renderControllerChildren) : rawProps,
@@ -286,7 +286,7 @@ export function kit<
       function rejectRefWrite(): never {
         throw new TypeError('字段 ref 只允许通过 Props 提供，无法由 Controller 写入')
       }
-      getPropStateProxy = key => {
+      getPropState = key => {
         const field = lookup(key)
         if (key === 'ref') field.set = rejectRefWrite
         return field
