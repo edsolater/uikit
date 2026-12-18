@@ -21,6 +21,7 @@ export const Checkbox = kit<CheckboxProps>(
     name: componentName,
     componentDescription: '切换二态选项',
   },
+  // 关联复选框与标签，同步勾选状态
   (props, { name }) => {
     const id = createFieldId(props, createFieldElementId())
     const label = props.label

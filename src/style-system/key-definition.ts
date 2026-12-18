@@ -8,14 +8,22 @@
 import type { ContentView } from './content'
 import type { TokenInput } from '@/style-system/token/core'
 
-/** 原生属性名称。 */
+/** 样式属性键，规定如何输出属性名、展开缩写和合并同名声明。 */
 export interface JSSKeyObject {
+  /**
+   * 输出 CSS 文本。
+   * @returns 当前内容的 CSS 表示
+   */
   toCSSString(): string
   /** 长属性按 CSS 方向排序，各输入长度对应每个方向的值下标。 */
   shorthand?: {
     longhands: readonly JSSKeyDefinition[]
     positions: readonly (readonly number[])[]
-    /** 判断原始值是否为可安全独立展开、再组成缩写的一项。 */
+    /**
+     * 判断原始值是否为可安全独立展开、再组成缩写的一项。
+     * @param value - 待检查的单项值
+     * @returns 可独立展开再合并时为真
+     */
     isLiteral(value: unknown): boolean
   }
   /** 同完整地址的声明等级；普通 Key 省略时为最高档 999。 */
@@ -26,6 +34,8 @@ export interface JSSKeyObject {
    *
    * 保留输入视图时，沿用其原声明位置的编译结果；
    * 改写 content 后，新内容在结果位置编译。
+   * @param values - 按声明顺序排列的同级内容
+   * @returns 合并后的属性值
    */
   join?: (values: ContentView[]) => TokenInput
 }
@@ -46,6 +56,9 @@ export interface JSSKeyDefinition<
  * })
  * rules('.example', [[$stack, 2], [$stack, 3]])
  * compileCSS().includes('z-index: 5;') // true
+ * @param name - 输出到 CSS 的属性名
+ * @param options - 设置同一位置的同名声明怎么合并、缩写怎么展开
+ * @returns 带指定合并方式的属性键
  */
 export function key<K extends string>(
   name: K,
@@ -61,7 +74,12 @@ export function key<K extends string>(
 
 /**
  * 定义依原生顺序赋值的双轴或四边缩写。
- * @example directionalKey('gap', [key('row-gap'), key('column-gap')], isLiteralLength)
+ * @example
+ * directionalKey('gap', [key('row-gap'), key('column-gap')], isLiteralLength)
+ * @param name - 缩写属性名
+ * @param longhands - 按 CSS 顺序排列的长属性
+ * @param isLiteral - 判断值能否独立赋给单侧
+ * @returns 按方向展开的缩写键
  */
 export function directionalKey<K extends string>(
   name: K,
@@ -76,7 +94,12 @@ export function directionalKey<K extends string>(
   return key(name, { shorthand: { longhands, positions, isLiteral } })
 }
 
-/** 识别可直接独立赋值的常用长度和百分比字面量。 */
+/**
+ * 识别可直接独立赋值的常用长度和百分比字面量。
+ * @param value - 候选长度
+ * @param arg2 - 是否接受负值和百分比
+ * @returns 能独立赋给一个方向时为 true
+ */
 export function isLiteralLength(
   value: unknown,
   { negative = false, percentage = true } = {},

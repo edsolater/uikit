@@ -14,6 +14,7 @@ export const FocusFeedbackExample = kit<KitProps>(
     name: 'FocusFeedbackExample',
     componentDescription: '比较焦点外观与范围',
   },
+  // 对比原生聚焦和仅跟踪状态的用法
   () => {
     const { plugin: letFocusable } = focusable()
     const { plugin: letHeadlessFocusable } = focusable({ $headless: true })

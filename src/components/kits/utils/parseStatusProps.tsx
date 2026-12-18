@@ -32,10 +32,18 @@ export type StatusController<StatusName extends string> = Record<
   StatusName,
   State<boolean>
 > & {
-  /** 仅修改既非创建时由外部声明、也未被当前外部声明占用的状态。 */
+  /**
+   * 只修改创建时未由外部声明的状态。
+   * @param status - 状态名
+   * @param value - 是否启用该状态
+   */
   setStatus(status: StatusName, value: boolean | undefined): void
 
-  /** 响应式判断一个状态当前是否成立。 */
+  /**
+   * 响应式判断一个状态当前是否成立。
+   * @param status - 状态名
+   * @returns 跟踪该状态是否生效的来源
+   */
   hasStatus(status: StatusName): Source<boolean>
 }
 
@@ -49,7 +57,7 @@ export type StatusPropsParseResult<StatusName extends string> = {
 
 /**
  * 按候选状态创建解析器，交付节点属性、持续响应的状态来源和内部控制入口。
- * 创建时已声明的状态（包括 undefined），撤去后仍不允许 setStatus 接管；后来新增的声明仅在存在时阻止内部写入。
+ * 创建时只要声明过该状态，即使值为 undefined 或后来撤去声明，setStatus 也不会修改它。
  * 可选 effect 将状态映射为附加节点属性；自动 data-status 与其结果一起进入 effectResult。
  *
  * @example
@@ -59,6 +67,8 @@ export type StatusPropsParseResult<StatusName extends string> = {
  * })
  * const { effectResult, controller } = parseStatus({})
  * const element = <Piv shadowProps={effectResult} />
+ * @param options - 状态候选及转换规则
+ * @returns 读取状态并生成节点声明的函数
  */
 export function createStatusPropsParser<
   const Candidates extends readonly string[],
@@ -69,6 +79,8 @@ export function createStatusPropsParser<
    * 让组件为解析出的状态补充节点声明。
    * 接收本次解析的完整状态 Sources，返回一份 ShadowProps 或不返回。
    * 每次解析调用一次；它不是 Solid Effect，后续状态变化由同一批 Source 传递。
+   * @param status - 按状态名读取各候选状态的来源
+   * @returns 要补充的节点声明
    */
   effect?: (
     status: StatusSources<Candidates[number]>,
@@ -90,40 +102,42 @@ export function createStatusPropsParser<
       untrack(() => candidates.filter(name => hasPropDeclaration(props, name))),
     )
     // 建立可控状态来源与布尔映射节点；内部写入不回写上游。
-    // 候选全集逐项构造同名记录，Object.fromEntries 不保留该键域证明。
+    // 每个候选状态都有同名字段，但 Object.fromEntries 的返回类型没保留这些键名。
     const statusStates = Object.fromEntries(
-      candidates.map(statusName => [
+      candidates.map(
+      // 跟踪每个候选状态的输入
+      statusName => [
         statusName,
         createState(() => props[statusName]),
       ]),
     ) as Record<StatusName, State<boolean | undefined>>
     const statusSources: StatusSources<StatusName> = statusStates
     const statusViews = Object.fromEntries(
-      candidates.map(statusName => [
+      candidates.map(
+      // 将状态值转换为是否启用
+      statusName => [
         statusName,
         source(statusStates[statusName], Boolean),
       ]),
     ) as Record<StatusName, State<boolean>>
-    // 操作入口还要检查当前声明，尊重创建后新增的外部状态。
+    // 按创建时的声明决定哪些状态允许内部修改。
     const statusController: StatusController<StatusName> = {
       ...statusViews,
-      /**
-       * 只修改首轮未交给外部声明的状态，避免业务命令覆盖上游值。
-       */
+      // 只修改首轮未交给外部声明的状态，避免业务命令覆盖上游值
       setStatus(status, value) {
         if (externalStatuses.has(status)) return
         statusStates[status].set(value)
       },
-      /**
-       * 提供该状态是否成立的响应式布尔节点。
-       */
+      // 让调用方随时判断指定状态是否生效
       hasStatus(status) {
         return statusViews[status]
       },
     }
 
     // 首次计算同时领取各状态字段，后续按候选顺序更新 data-status。
-    const statusAttribute = state(() => {
+    const statusAttribute = state(
+    // 筛选生效状态并合并对应声明
+    () => {
       const active = candidates.filter(name => val(statusSources[name]) === true)
       return active.length ? active.join(' ') : undefined
     })

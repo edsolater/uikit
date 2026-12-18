@@ -383,7 +383,7 @@ test('默认列来自当前首行，示例实际呈现普通、合成与大数�
     host.querySelectorAll('[role="table"]')[1]!.querySelector('[role="cell"]')!.getBoundingClientRect().height,
   ).toBeGreaterThan(0)
   const largeTable = host.querySelectorAll<HTMLElement>('.Table')[3]!
-  // 首批真实内容建立自然尺寸种子后再操作滚动条，不把尚未绘制的 1px 冷启动种子当成末端。
+  // 等首批内容测完再滚动，避免把初始的 1px 占位误当成表格末端。
   await expect.poll(() => largeTable.querySelector('.Table-cell')).not.toBeNull()
   await expect.poll(() => largeTable.scrollHeight).toBeGreaterThan(largeTable.clientHeight)
   largeTable.scrollTop = largeTable.scrollHeight

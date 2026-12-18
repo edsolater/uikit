@@ -2,7 +2,11 @@
 import { createState, val } from '@/foundation'
 import { bindThisIfFunction } from '@edsolater/fnkit'
 
-/** 组件通过 ref 交付公开对象；接收方可返回实例退出时的清理动作。 */
+/**
+ * 接收组件公开的对象。
+ * @param value - 当前实例交付的对象
+ * @returns 实例退出时的清理函数，可省略
+ */
 export type RefReceiver<T> = (value: T) => void | (() => void)
 
 /**
@@ -15,6 +19,7 @@ export type RefReceiver<T> = (value: T) => void | (() => void)
  * // 在事件中干预输入：button.props?.('loading').set(true)
  * // 或使用组件能力：button.setStatus?.('loading', true)
  * // 原生元素使用独立的 createDomRef 与 domRef 属性。
+ * @returns 稳定引用和接收控制器的回调
  */
 export function createRef<T extends object>(): [
   reference: Partial<T>,
@@ -25,12 +30,14 @@ export function createRef<T extends object>(): [
     ownedWrite: true,
   })
   const proxy = new Proxy({} as Partial<T>, {
+    // 从当前控制器读取成员
     get(_, key) {
       const controller = val(reference)?.controller
       if (!controller) return undefined
       const value = controller[key as keyof T]
       return bindThisIfFunction(value, controller)
     },
+    // 把赋值转给当前控制器
     set(_, key, value) {
       const controller = val(reference)?.controller
       return controller

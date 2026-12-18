@@ -14,7 +14,10 @@ import {
   type StyleConfigDefinition,
 } from './styleConfigShortcuts'
 
-/** 实际样式字段的效果，只接收本次选中的字段值。 */
+/**
+ * 用最终选中的值设置样式。
+ * @param value - 当前生效的字段值
+ */
 export type StyleConfigHandler<Value> = (value: Value) => void
 
 /** 函数定义实际效果，布尔快捷可用对象映射到字符串字段；值域始终由独立契约校验。 */
@@ -44,6 +47,9 @@ export type StyleConfig<Config> = {
  * type GapConfig = { $gap?: string }
  * const styleConfig = { $gap: (value) => gapToken.set(value) } satisfies StyleConfig<GapConfig>
  * bindStyleConfig(styleConfig, { $styleConfig: { $gap: '2rem' } })
+ * @param definition - 组件的样式定义
+ * @param props - 本次实例属性
+ * @returns 带实例样式的根节点声明
  */
 export function bindStyleConfig(
   definition: StyleConfigDefinition,
@@ -57,6 +63,7 @@ export function bindStyleConfig(
   let scope: StyleValueScope | undefined
   /**
    * 取得材料作用域，并随实例卸载释放。
+   * @returns 当前实例共用的材料作用域
    */
   const getOrCreateMaterialScope = () => {
     if (!scope) {
@@ -66,6 +73,10 @@ export function bindStyleConfig(
     return scope
   }
   const declaration: ElementDeclarations = {
+    /**
+     * 当前配置生成的实例样式。
+     * @returns 作用于根节点的样式声明
+     */
     get style() {
       return collectTokenStyles(
         () => interpretStyleConfig(definition, val(props.$styleConfig)),
@@ -78,6 +89,7 @@ export function bindStyleConfig(
   return new Proxy(declaration, {
     has: (_, key) => key === 'style' && '$styleConfig' in props,
     ownKeys: () => ('$styleConfig' in props ? ['style'] : []),
+    // 为包含样式配置的节点公开 style 字段
     getOwnPropertyDescriptor: (_, key) =>
       key === 'style' && '$styleConfig' in props
         ? { enumerable: true, configurable: true }

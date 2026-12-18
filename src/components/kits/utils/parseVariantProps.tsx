@@ -35,6 +35,8 @@ export interface VariantPropsGroup<
    * 让分组按选中值补充节点声明。
    * 接收本次解析中该组稳定的选中 Source，返回一份 ShadowProps 或不返回。
    * 每次解析对该组调用一次；它不是 Solid Effect，后续变化由同一 Source 传递。
+   * @param selectedVariant - 跟踪组选中项的来源，未选时读到 undefined
+   * @returns 要补充的节点声明
    */
   effect?: (
     selectedVariant: Source<Candidate | undefined>,
@@ -69,6 +71,9 @@ export type VariantPropsParseResult<
  * }])
  * const { effectResult, selectedVariants } = parseVariant({ outlined: true })
  * const element = <Piv shadowProps={effectResult} />
+ * @param groups - 互斥的候选组
+ * @param mapping - 选值对应的节点效果
+ * @returns 选择各组变体的函数
  */
 export function createVariantPropsParser<
   Groups extends readonly VariantPropsGroup[],
@@ -118,6 +123,11 @@ export function createVariantPropsParser<
 /**
  * 把候选输入接成可控分组：缺省时解释候选，并在输出中省略已被分组接管的候选字段。
  * 不执行附加效果，仍由核心解析器完成节点映射和效果应用。
+ * @param groups - 变体组
+ * @param inputProps - 组件原始输入
+ * @returns 分组输入规则与已消费字段的过滤条件
+ * @example
+ * createVariantInputRules(groups, inputProps) // 候选项合并到所属分组
  */
 export function createVariantInputRules(
   groups: readonly VariantPropsGroup[],
@@ -129,8 +139,14 @@ export function createVariantInputRules(
       group => group.groupName,
       group => (input: object) => parseVariantGroup(input, group, true),
     ),
+    /**
+     * 判断字段是否已被分组接收。
+     * @param key - 输入字段名
+     * @returns 是否从剩余输入中省略
+     */
     omit: (key: PropertyKey) =>
       groups.some(
+        // 检查未显式指定的分组是否包含该候选项
         group =>
           group.candidates.some(candidate => candidate === key) &&
           !(group.groupName in inputProps),
@@ -141,6 +157,12 @@ export function createVariantInputRules(
 /**
  * 持续选择一组 Variant；显式分组接管候选，缺省分组模式只检查候选。
  * 构建时检查已声明的分组与候选。后续只读取这些字段的当前值。
+ * @param props - 变体输入
+ * @param group - 当前互斥组
+ * @param candidatesOnly - 是否只看候选字段
+ * @returns 当前组选中的动态值
+ * @example
+ * parseVariantGroup(props, group) // 显式分组优先
  */
 function parseVariantGroup(
   props: object,
@@ -167,8 +189,10 @@ function parseVariantGroup(
     )
   }
 
-  // 选值时即认领实际读取的字段；只访问显式分组或首个成立候选之前的输入。
-  const selected = state(() => {
+  // 只认领读过的字段。声明了分组就只读分组，否则按顺序读到第一个成立的候选项为止。
+  const selected = state(
+  // 只在没声明分组时才查候选项
+  () => {
     if (hasGroupProp)
       return val(propRecord[group.groupName] as Source<string | undefined>)
     return declaredCandidates.find(
@@ -180,7 +204,9 @@ function parseVariantGroup(
 }
 
 /**
- * 将候选名称格式化为冲突说明中的可读列表。
+ * 把候选名称列在冲突提示里。
+ * @param candidates - 要列出的名称
+ * @returns 各名称加双引号，用顿号隔开
  */
 function formatCandidates(candidates: readonly string[]): string {
   return candidates.map(candidate => `“${candidate}”`).join('、')

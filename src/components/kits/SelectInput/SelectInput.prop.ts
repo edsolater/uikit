@@ -29,6 +29,10 @@ export type SelectInputPagination = {
   page: Source<number>
   pageSize: Source<number>
   total: Source<number>
+  /**
+   * 切换选项页。
+   * @param page - 目标页码
+   */
   onPageChange: (page: number) => void
   /** 默认单页隐藏；显式 false 时保留页码及禁用的翻页按钮。 */
   hideOnSinglePage?: boolean
@@ -48,10 +52,19 @@ export type SelectInputProps = KitProps<{
     /** 默认可输入搜索；false 时仅选择，不展示无效的搜索入口。 */
     searchable?: boolean
     pagination?: SelectInputPagination
-    /** 可搜索时交付查询；只读选择模式不调用。 */
+    /**
+     * 可搜索时交付查询；只读选择模式不调用。
+     * @param query - 用户输入的查询词
+     */
     onQuery?: (query: string) => void
-    /** 必填。用户选中一项时接收完整选项。 */
+    /**
+     * 接收选中项。
+     * @param option - 用户选中的完整选项
+     */
     onSelect: (option: SelectInputOption) => void
+    /**
+     * 关闭选项面板时通知调用方。
+     */
     onClose?: () => void
   }
 }>

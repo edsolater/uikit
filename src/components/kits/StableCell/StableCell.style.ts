@@ -31,21 +31,15 @@ const stableCellHeight = token('auto', { name: 'stable-cell-height', address: '.
 
 /** 外部尺寸覆盖归当前 StableCell 实例。 */
 export const stableCellStyleConfig = {
-  /** 覆盖实例宽度。 */
   $stableCellWidth: value => stableCellWidth.set(value),
-  /** 覆盖实例高度。 */
   $stableCellHeight: value => stableCellHeight.set(value),
 } satisfies StyleConfig<StableCellStyleConfig>
 
 /** 独立容器将记忆/估计的结果用于真实占位。 */
 export const stableCellSizeStyleConfig = {
-  /**
-   * 宽度结果转换为 CSS 尺寸。
-   */
+  // 用像素设置占位宽度
   $width: value => stableCellWidth.set(String(value) + 'px'),
-  /**
-   * 高度结果转换为 CSS 尺寸。
-   */
+  // 用像素设置占位高度
   $height: value => stableCellHeight.set(String(value) + 'px'),
 } satisfies StyleConfig<StableCellSizeStyleConfig>
 

@@ -9,6 +9,10 @@ import { oklch } from '../../functions/oklch'
  * // 用纸色定义表面 Token，由消费处自动建立 CSS 定义。
  * const surface = toColorToken(paper, 'example-surface')
  * rules('.Paper', { 'background-color': surface })
+ * @param color - 颜色系统中的材料
+ * @param name - 样式变量名
+ * @param address - 定义颜色的条件位置
+ * @returns 可在样式中引用的颜色 Token
  */
 export function toColorToken(
   color: ColorMaterial,

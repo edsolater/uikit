@@ -65,4 +65,8 @@ export type PivTag = Extract<
   keyof HTMLElementTagNameMap
 >
 export type PivHTMLElement<Tag extends PivTag> = HTMLElementTagNameMap[Tag]
+/**
+ * 创建 Piv 的宿主节点。
+ * @returns 新建的宿主元素
+ */
 export type CreatePivElement<Tag extends PivTag> = () => PivHTMLElement<Tag>

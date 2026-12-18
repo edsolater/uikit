@@ -21,7 +21,12 @@ export type LoopProps<Item> = KitProps<{
     /** 必填。列表提交前须提供条目，可通过补充声明传入。 */
     each: Item[]
     fallback?: JSX.Element
-    /** 必填。逐项生成内容。 */
+    /**
+     * 逐项生成列表内容。
+     * @param item - 当前条目
+     * @param index - 读取当前下标
+     * @returns 该项显示的内容
+     */
     children: (item: Item, index: Accessor<number>) => JSX.Element
   }
 }>

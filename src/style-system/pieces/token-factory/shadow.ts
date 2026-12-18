@@ -13,9 +13,14 @@ export interface ShadowShape {
 
 /**
  * 延迟生成单层阴影。
+ * @param shape - 偏移、模糊、扩散和颜色
+ * @returns 单层阴影 Token
+ * @example
+ * shadowValue({ x: 0, y: '2px' }) // 阴影向下偏移 2px
  */
 export function shadowValue(shape: ShadowShape): Token<ShadowShape> {
   return token<ShadowShape>(shape, {
+    // 收集阴影依赖的长度和颜色
     dependencies: shape => [
       shape.x,
       shape.y,
@@ -23,6 +28,7 @@ export function shadowValue(shape: ShadowShape): Token<ShadowShape> {
       shape.spread,
       shape.color,
     ],
+    // 拼接一层阴影，缺少横向或纵向偏移时不输出
     toCSSString: (shape, resolve) => {
       const x = resolve(shape.x)
       const y = resolve(shape.y)

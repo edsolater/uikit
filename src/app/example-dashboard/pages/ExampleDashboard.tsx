@@ -75,7 +75,7 @@ interface ExampleCategory {
   color: string
 }
 
-/** 类别的识别色属于 Example Home 条目信息；CSS 只消费颜色，不推断业务类别。 */
+/** 在分类条目里指定识别色，CSS 直接用这个颜色。 */
 const exampleCategories = {
   semantic: { label: '语义组件', color: 'oklch(75% 0.07 225 / .9)' },
   component: { label: 'Component', color: 'oklch(75% 0.07 110 / .9)' },
@@ -486,6 +486,7 @@ const ExampleDashboard = kit<KitProps>(
     name: 'ExampleDashboard',
     componentDescription: '浏览组件示例和运行结果',
   },
+  // 按当前网址选择示例，导航时同步浏览器历史
   () => {
     const pathname = createState(window.location.pathname)
     /** 页面语义与展示内容共用当前 URL 选中的示例。 */
@@ -496,6 +497,12 @@ const ExampleDashboard = kit<KitProps>(
     onMount(() => window.addEventListener('popstate', syncLocation))
     onCleanup(() => window.removeEventListener('popstate', syncLocation))
 
+    /**
+     * 接管示例站内的普通左键跳转，组合键点击仍交给浏览器。
+     * @param event - 链接点击事件
+     * @example
+     * navigate(event) // 在当前页打开所选示例
+     */
     const navigate = (event: MouseEvent) => {
       if (
         event.button !== 0 ||
@@ -535,7 +542,20 @@ const ExampleDashboard = kit<KitProps>(
 
 export default ExampleDashboard
 
-function ExampleHome(props: { onNavigate: (event: MouseEvent) => void }) {
+/**
+ * 展示可浏览的示例列表。
+ * @param props - 点击条目时的跳转方式
+ * @returns 示例首页
+ * @example
+ * <ExampleHome onNavigate={navigate} /> // 显示示例入口
+ */
+function ExampleHome(props: {
+  /**
+   * 点击后切换页面。
+   * @param event - 本次导航的点击事件
+   */
+  onNavigate: (event: MouseEvent) => void
+}) {
   return (
     <section class="example-home">
       <header class="example-home-head">
@@ -581,8 +601,19 @@ function ExampleHome(props: { onNavigate: (event: MouseEvent) => void }) {
   )
 }
 
+/**
+ * 展示选中的示例，提供返回入口。
+ * @param props - 示例条目和页面跳转方式
+ * @returns 示例详情页
+ * @example
+ * <ExampleDetail entry={entry} onNavigate={navigate} /> // 渲染条目内容
+ */
 function ExampleDetail(props: {
   entry: ExampleEntry
+  /**
+   * 点击后切换页面。
+   * @param event - 本次导航的点击事件
+   */
   onNavigate: (event: MouseEvent) => void
 }) {
   const Content = props.entry.content
@@ -597,8 +628,19 @@ function ExampleDetail(props: {
   )
 }
 
+/**
+ * 提示找不到示例。
+ * @param props - 缺失的标识和跳转方式
+ * @returns 带返回入口的提示页
+ * @example
+ * <ExampleMissing id="missing" onNavigate={navigate} /> // 提示条目不存在
+ */
 function ExampleMissing(props: {
   id: string
+  /**
+   * 点击后切换页面。
+   * @param event - 本次导航的点击事件
+   */
   onNavigate: (event: MouseEvent) => void
 }) {
   return (

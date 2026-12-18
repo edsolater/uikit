@@ -32,6 +32,7 @@ export const SelectInput = kit<SelectInputProps>(
     name: componentName,
     componentDescription: '搜索并选择一项',
   },
+  // 管理查询、翻页和选项选择
   (props, { name }) => {
     const id = createFieldId(props, useFieldId())
     const optionsId = createFieldElementId()
@@ -47,6 +48,7 @@ export const SelectInput = kit<SelectInputProps>(
         $anchorPosition: 'bottom',
         $anchorGap: 'sm',
         autoFocus: false,
+        // 关闭候选时退出编辑
         onToggle: ({ open }) => {
           if (!open) {
             isEditing.set(false)
@@ -56,7 +58,7 @@ export const SelectInput = kit<SelectInputProps>(
       },
     })
     /**
-     * 展开候选时请求完整列表。
+     * 允许搜索时，展开候选先用空字符串查询。
      */
     const openOptions = () => {
       if (!val(popoverController.isOpen)) {
@@ -67,6 +69,7 @@ export const SelectInput = kit<SelectInputProps>(
     }
     /**
      * 提交所选项并关闭候选。
+     * @param option - 要提交的候选项
      */
     const selectOption = (option: SelectInputOption) => {
       isEditing.set(false)
@@ -81,6 +84,7 @@ export const SelectInput = kit<SelectInputProps>(
           shadowProps={props}
           use={[popoverPlugins.trigger, letFocusable]}
           on={{
+            // 聚焦输入框并展开选项
             click: () => {
               inputElement.focus()
               openOptions()
@@ -106,6 +110,7 @@ export const SelectInput = kit<SelectInputProps>(
                 : false,
             }}
             on={{
+              // 允许搜索时更新搜索词，展开候选并定位到首项
               input: ({ element }) => {
                 if (val(props.searchable) === false) return
                 const value = (element as HTMLInputElement).value
@@ -117,6 +122,7 @@ export const SelectInput = kit<SelectInputProps>(
               },
               keydown: {
                 passive: false,
+                // 处理候选列表中的键盘导航和选择
                 callback: ({ event }) => {
                   const key = event.key,
                     options = val(props.options),
@@ -227,7 +233,7 @@ export const SelectInput = kit<SelectInputProps>(
   },
 )
 
-/** 跟随候选列表收束活动位置，空列表没有活动项。 */
+/** 候选变少时把下标限制在列表内，空列表没有活动项。 */
 const srcResolveOptionIndex = src((options: readonly SelectInputOption[], activeIndex: number) =>
   options.length > 0 ? Math.min(activeIndex, options.length - 1) : undefined,
 )

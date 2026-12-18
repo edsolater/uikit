@@ -32,7 +32,15 @@ export interface MixedColorMaterial extends ColorMaterial {
   sources: readonly { material: ColorMaterial; weight: number }[]
 }
 
-/** 取得指定方向的色相角差，输入角度已归一化。 */
+/**
+ * 取得指定方向的色相角差，输入角度已归一化。
+ * @param a - 起始色相
+ * @param b - 目标色相
+ * @param method - 绕色相环的方向
+ * @returns 带方向的角度差（度）
+ * @example
+ * hueDifference(350, 10, 'increasing') // 20
+ */
 function hueDifference(a: number, b: number, method: HueInterpolation): number {
   let difference = b - a
   if (method === 'shorter') {
@@ -49,7 +57,11 @@ function hueDifference(a: number, b: number, method: HueInterpolation): number {
   return difference
 }
 
-/** 将色相回绕到 0～360°。 */
+/**
+ * 把色相转回一圈以内。
+ * @param hue - 色相角度，可为负数或超过一圈
+ * @returns 从 0° 起、不含 360° 的角度
+ */
 function wrapHue(hue: number): number {
   return ((hue % 360) + 360) % 360
 }
@@ -64,6 +76,9 @@ function wrapHue(hue: number): number {
  * 省略的感知通道按 0 参与；这属于材料规则，不是 CSS 色值规则。
  * 来源有明度目标时按权重与感知比例合成，保持来源响应的加权效果。
  * 不舍入、不压缩色域，不改变输入；至少传入一种颜色。
+ * @param colors - 按混合顺序排列的材料
+ * @param options - 单独传入，包含颜色列表和可选的权重、色相方向
+ * @returns 仍能响应环境的混合材料
  *
  * @example
  * const equal = mix(brand, neutral)
@@ -71,6 +86,7 @@ function wrapHue(hue: number): number {
  */
 export function mix(...colors: ColorMaterial[]): MixedColorMaterial
 export function mix(options: MixOptions): MixedColorMaterial
+// 混合颜色材料，保留各来源对环境的响应
 export function mix(
   ...args: ColorMaterial[] | [MixOptions]
 ): MixedColorMaterial {
@@ -145,6 +161,7 @@ export function mix(
     ) {
       environmentSensitivities[channel] = (base, environment) =>
         sources.reduce(
+          // 累加各材料对环境的加权响应
           (sum, { material, weight }) =>
             sum +
             evaluateSensitivity(
@@ -157,6 +174,7 @@ export function mix(
         )
     } else {
       environmentSensitivities[channel] = sources.reduce(
+        // 累加各材料对环境的加权响应
         (sum, { material, weight }) =>
           sum +
           evaluateSensitivity(
@@ -173,6 +191,7 @@ export function mix(
     source => source.material.environmentTargets?.lightness !== undefined,
   )
     ? {
+        // 按各来源对环境的响应加权计算明度
         lightness: (base, environment) => {
           let totalResponse = 0
           let weightedTarget = 0

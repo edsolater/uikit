@@ -41,6 +41,8 @@ const operations = new WeakMap<
 
 /**
  * 取得稳定的内部完整名；缓存的自动实体不改变 Token 的 CSS 身份。
+ * @param token - 需要稳定名称的样式值
+ * @returns 用于生成变量的完整名称
  */
 export function resolveTokenName(token: Token): string {
   if (token.name !== undefined) return token.name
@@ -50,7 +52,9 @@ export function resolveTokenName(token: Token): string {
 }
 
 /**
- * 将内部完整名映射为 CSS 自定义属性名。
+ * 生成 CSS 自定义属性名。
+ * @param token - 要引用的 Token
+ * @returns 在完整名称前加上两个短横线
  */
 export function cssTokenName(token: Token): string {
   return `--${resolveTokenName(token)}`
@@ -58,6 +62,10 @@ export function cssTokenName(token: Token): string {
 
 /**
  * 在 CSS 边界取得定义的声明材料，不建立另一份样式值模型。
+ * @param token - 对应的样式值
+ * @returns 可用于 CSS 声明的变量信息
+ * @example
+ * cssCustomProperty(token).key // 取得声明所需的变量键
  */
 export function cssCustomProperty(token: Token): CSSCustomProperty {
   let target = properties.get(token)
@@ -88,6 +96,8 @@ export function cssCustomProperty(token: Token): CSSCustomProperty {
 
 /**
  * 创建由编译准备阶段推进的内部 AST 操作，不使用对象生命周期回调重试。
+ * @param prepare - 编译时接收声明上下文和队列控制器
+ * @returns 在编译期执行的样式操作
  */
 export function cssOperation(
   prepare: (context: JSSCompileContext, controller: ASTController) => void,
@@ -98,6 +108,8 @@ export function cssOperation(
 }
 
 /**
- * 取得内部 CSS 操作；普通内容没有编译准备动作。
+ * 查找编译 CSS 前要做的准备工作。
+ * @param input - 要编译的样式内容
+ * @returns 登记的操作，没有准备工作时为 undefined
  */
 export const cssPreparation = (input: object) => operations.get(input)

@@ -11,9 +11,12 @@ import './StatusLight.style'
 /** 用状态对应的颜色和可选光晕提示读者。状态的文字说明由调用方提供。 */
 export const StatusLight = kit<StatusLightProps>(
   { name: componentName, componentDescription: '提示相邻状态' },
+  // 按状态选择指示灯的颜色和光晕
   (props, { name }) => {
     /** 按状态选择颜色，并生成控制默认亮色与光晕的标记。 */
-    const appearance = state(() => {
+    const appearance = state(
+    // 优先读取当前状态指定的颜色
+    () => {
       const status = val(props.status)
       const colors = val(props.statusColor)
       const key = String(status)

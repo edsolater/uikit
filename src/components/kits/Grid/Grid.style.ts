@@ -27,40 +27,25 @@ export interface GridStyleConfig {
 
 /** 按配置提交本实例的排列差异，清空配置即撤销覆盖。 */
 export const gridStyleConfig = {
-  /**
-   * 将列数转换为等宽模板，完整模板直接交给布局消费。
-   */
+  // 将列数转换为等宽模板，已给模板就原样使用
   $columns: value =>
     gridColumns.set(
       typeof value === 'number'
         ? 'repeat(' + value + ', minmax(0, 1fr))'
         : value,
     ),
-  /**
-   * 为当前网格设置它在父网格中占用的列跨度。
-   */
+  // 指定当前网格在父网格里跨几列
   $columnSpan: value => gridColumnSpan.set('span ' + value),
-  /**
-   * 固定布局继续引用实例列模板，避免复制当前列数形成第二份来源。
-   */
+  // 关闭响应式布局时，直接引用当前网格的列模板
   $responsive: value => {
     if (!value) columns.set(gridColumns.toCSSString())
   },
-  /**
-   * 设置当前网格子项之间的间距。
-   */
   $gap: value => gridGap.set(value),
-  /**
-   * 设置列间装饰。
-   */
+  // 在相邻列之间画分隔线
   $columnRule: value => gridColumnRule.set(value),
-  /**
-   * 设置行间装饰。
-   */
+  // 在相邻行之间画分隔线
   $rowRule: value => gridRowRule.set(value),
-  /**
-   * 按需占用父级弹性布局的剩余空间。
-   */
+  // 让网格占满父容器的剩余空间
   $grow: value => {
     if (value) flex.set('1')
   },

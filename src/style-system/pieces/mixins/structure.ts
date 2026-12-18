@@ -20,7 +20,9 @@ export interface SizeMixinOptions {
 }
 
 /**
- * 生成盒子尺寸声明。
+ * 生成最小高度声明。
+ * @param options - 用 minHeight 指定高度下限
+ * @returns 设置 min-height 的声明列表
  */
 export const size = (options: SizeMixinOptions = {}): Declarations => [
   [$minHeight, options.minHeight],
@@ -42,6 +44,10 @@ export interface BoundaryMixinOptions {
 
 /**
  * 生成空间边界声明。
+ * @param options - 边框、圆角和轮廓
+ * @returns 空间边界的样式声明
+ * @example
+ * boundary({ radius: '4px' }) // 圆角为 4px
  */
 export const boundary = (options: BoundaryMixinOptions = {}): Declarations => [
   [

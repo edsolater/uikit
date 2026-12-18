@@ -5,6 +5,8 @@ const nameGenerator = new IdGenerator('temp')
 
 /**
  * 分配自动实体标识，可在结果前附加名称前缀。
+ * @param arg1 - 可选的名称前缀
+ * @returns 本次分配的名称
  */
 export function allocateVariableName({
   prefixName,

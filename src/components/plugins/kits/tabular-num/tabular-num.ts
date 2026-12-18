@@ -5,18 +5,7 @@
  *
  * 适用场景：计时器、计数器、价格、百分比、比分和实时数据这类会更新的数字。
  *
- * 示例：
- *
- * ```tsx
- * import { Piv, tabularNum } from '@edsolater/uikit'
- *
- * <Piv class="timer" use={tabularNum()}>
- *   {elapsedTime()}
- * </Piv>
- *
- * 业务层不应手写 `<Piv class="timer is:tabular-num">`；
- * Plugin 负责把语义能力翻译成真实 DOM class。
- * ```
+ * 通过插件添加功能类，不用手写类名。
  */
 import { createInactivePlugin } from '../../tools/createInactivePlugin'
 import './tabular-num.style'
@@ -26,10 +15,11 @@ import './tabular-num.style'
  * 命名与结果解构见 [Plugin 命名习惯](../../../../../docs/guide/Plugin命名习惯.md)。
  * @example
  * const { plugin: letTabularNum } = tabularNum()
- * <Text use={letTabularNum}>123.45</Text>
+ * const view = <Text use={letTabularNum}>123.45</Text>
  */
 export const tabularNum = createInactivePlugin({
   name: 'tabular-num',
+  // 启用等宽数字
   pluginCore({ addProps }) {
     addProps({ class: 'is:tabular-num' })
     return {}

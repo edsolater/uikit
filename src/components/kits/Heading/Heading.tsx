@@ -19,7 +19,10 @@ import { Content } from '../Content/Content'
 
 import './Heading.style'
 
-/** 共享标题与富标题按同一条 Content 祖先链选择原生层级。 */
+/**
+ * 按 Content 的嵌套层级选择标题级别。
+ * @returns 标题级别从 1 到 6。没有上层记录时用 1，超过 6 层也用 6
+ */
 export function useHeadingLevel(): HeadingLevel {
   return Math.min(useAncestorNestingLevel(Content) ?? 1, 6) as HeadingLevel
 }
@@ -39,6 +42,7 @@ export const Heading = kit<HeadingProps>(
   {
     name: componentName,
   },
+  // 按标题层级呈现标题和可选说明
   (props, { name }) => {
     const hasDescription = check(props.description, description =>
       description != null && description !== false && description !== '',

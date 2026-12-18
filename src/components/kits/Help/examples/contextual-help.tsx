@@ -9,6 +9,9 @@ import { Flex, Heading, Help, Text } from '../../..'
 
 /**
  * 展示不依附字段的问号入口，以及可替换的触发文字和模板说明。
+ * @returns 带帮助入口的内容
+ * @example
+ * <ContextualHelpExample /> // 打开帮助查看说明
  */
 export function ContextualHelpExample() {
   return (

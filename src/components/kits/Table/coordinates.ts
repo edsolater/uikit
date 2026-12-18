@@ -9,17 +9,27 @@ import { createState, source, state, val } from '@/foundation'
 import type { TableColumnKey, TableProps } from './Table.prop'
 import type { Publication } from './work-scheduler'
 
-/** 显式键优先。相同的身份值按出现次序复用节点，只保留本次仍在表中的身份。 */
+/**
+ * 显式键优先。相同的身份值按出现次序复用节点，只保留本次仍在表中的身份。
+ * @param props - 行数和行身份来源
+ * @returns 随记录变化的行标识列表
+ * @example
+ * createRowKeys(props) // 重排后按身份复用行
+ */
 function createRowKeys(props: Pick<TableProps, 'rowCount' | 'rowKey' | 'rowIdentity'>) {
   let nextId = 0
   let previous = new Map<unknown, string[]>()
-  return createState(() => {
+  return createState(
+  // 为当前行生成可复用的标识
+  () => {
     const count = val(props.rowCount)
     const key = val(props.rowKey)
     const identity = val(props.rowIdentity)
     if (key || !identity) return Array.from({ length: count }, (_, index) => key ? key(index) : String(index))
     const active = new Map<unknown, string[]>()
-    const rows = Array.from({ length: count }, (_, index) => {
+    const rows = Array.from({ length: count },
+    // 用出现次序区分身份相同的行
+    (_, index) => {
       const value = identity(index)
       const ids = active.get(value) ?? []
       const id = previous.get(value)?.[ids.length] ?? String(++nextId)
@@ -34,13 +44,22 @@ function createRowKeys(props: Pick<TableProps, 'rowCount' | 'rowKey' | 'rowIdent
   })
 }
 
-/** 交互读取最新坐标，渲染使用同一次发布的行列，避免重排过程中出现行列错配。 */
+/**
+ * 交互读取最新坐标，渲染使用同一次发布的行列，避免重排过程中出现行列错配。
+ * @param props - 记录和列配置
+ * @param rootView - 同步发布行列顺序的读取入口
+ * @returns 行列标识和位置查询入口
+ * @example
+ * createCoordinates(props, rootView) // 重排后可按键查询新位置
+ */
 export function createCoordinates(
   props: Pick<TableProps, 'rowCount' | 'columnCount' | 'rowKey' | 'rowIdentity' | 'columnKey' | 'virtual'>,
   rootView: Publication,
 ) {
   /** 位置用于默认身份，行列重排时按调用方提供的稳定键复用节点。 */
-  const currentColumns = state(() => Array.from(
+  const currentColumns = state(
+  // 没有指定列键时按位置识别
+  () => Array.from(
     { length: val(props.columnCount) }, (_, index) => val(props.columnKey)?.(index) ?? index,
   ))
   const requestedColumns = state(rootView(() => val(currentColumns)))

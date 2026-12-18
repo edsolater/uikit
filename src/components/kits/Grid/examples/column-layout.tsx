@@ -9,6 +9,9 @@ import { Button, Card, Flex, Grid, Heading, Text } from '../../..'
 import { createState } from '@/foundation'
 /**
  * 选择列数，观察等宽分栏及窄屏自动收为单列。
+ * @returns 可调列数的网格
+ * @example
+ * <ColumnLayoutExample /> // 改变列数后重新分栏
  */
 export function ColumnLayoutExample() {
   const columns = createState<1 | 2 | 3>(2)

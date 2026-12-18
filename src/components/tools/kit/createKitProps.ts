@@ -29,6 +29,11 @@ interface ComponentPropsOptions {
  * 定义了样式解释器时，样式配置留在本层解释，不再自动交给下层重复处理。
  *
  * @see [createKitProps 的浅加工边界](./docs/createKitProps的职责.md)
+ * @param rawProps - 调用时传入的原始属性
+ * @param options - 组件定义和默认规则
+ * @returns 组件输入、字段状态查询方法和结构查看用的属性
+ * @example
+ * createKitProps(rawProps, options) // 保留动态字段来源
  */
 export function createKitProps<
   Props extends ComponentIdentityMarkerDisplayProps & Pick<PivProps, 'label'>,

@@ -1,10 +1,12 @@
 /**
- * 这个文件负责提供 UIKit 基础 CSS 的整包入口。
- * 汇总浏览器重置；主题和组件样式由 Style System 提供。
- * 它只负责声明各个领域的 layer 顺序并汇总入口，不承载新的样式定义。
+ * UIKit 基础样式入口。
+ *
+ * 先约定各层的覆盖顺序，再引入浏览器样式重置。
+ *
+ * 主题和组件样式由 Style System 提供。
  */
 
 @layer reset, tokens, is, uikit;
 
-/** 应用基础 CSS 入口；根尺寸与主题由 UIKitRoot 自有样式提供。 */
+/** 只引入浏览器重置，根尺寸和主题由 UIKitRoot 设置。 */
 @import './reset.css';

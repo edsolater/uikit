@@ -155,8 +155,6 @@ export interface ButtonStyleConfig {
 
 /** 按钮的可选样式输入只解释已有间距控制点。 */
 export const buttonStyleConfig = {
-  /**
-   * 设置当前按钮内图标与文字等内容之间的距离。
-   */
+  // 设置按钮里图标和文字的间距
   $gap: value => buttonGap.set(value),
 } satisfies StyleConfig<ButtonStyleConfig>

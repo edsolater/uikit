@@ -9,6 +9,9 @@ import { Button, Flex, Text } from '../../..'
 import { createState } from '@/foundation'
 /**
  * 按默认横排显示同组动作，操作按钮可切换为纵向排列或恢复默认。
+ * @returns 可切换排列方向的操作区
+ * @example
+ * <DirectionSwitchingExample /> // 点击后切换横排和纵排
  */
 export function DirectionSwitchingExample() {
   const column = createState(false)

@@ -16,9 +16,26 @@ export interface TypeableSample<Element extends TypeableElement, EventType exten
 export interface TypeableOptions<Element extends TypeableElement> {
   /** 构建时固定；只控制 typeable 自己选择的外观。 */
   $headless?: boolean
+  /**
+   * 接收编辑后的文本。
+   * @param text - 当前文本
+   * @param sample - 输入节点和事件
+   */
   onInput?: (text: string, sample: TypeableSample<Element>) => void
+  /**
+   * 处理按键。
+   * @param sample - 输入节点和键盘事件
+   */
   onKeyDown?: (sample: TypeableSample<Element, KeyboardEvent>) => void
+  /**
+   * 获得焦点时触发。
+   * @param sample - 聚焦节点及事件
+   */
   onFocus?: (sample: TypeableSample<Element, FocusEvent>) => void
+  /**
+   * 失去焦点时触发。
+   * @param sample - 失焦节点及事件
+   */
   onBlur?: (sample: TypeableSample<Element, FocusEvent>) => void
 }
 
@@ -34,11 +51,14 @@ export interface TypeableController<Element extends TypeableElement> extends Foc
  * 命名与结果解构见 [Plugin 命名习惯](../../../../../docs/guide/Plugin命名习惯.md)。
  * @example
  * const { plugin: letTypeable } = typeable({ onInput: text => save(text) })
- * <Piv as="input" use={letTypeable} />
+ * const view = <Piv as="input" use={letTypeable} />
+ * @param options - 输入回调与焦点配置
+ * @returns 输入插件和控制器
  */
 export function typeable<Element extends TypeableElement = HTMLInputElement>(options: TypeableOptions<Element> = {}) {
   return createInactivePlugin<TypeableOptions<Element>, TypeableController<Element>>({
     name: 'typeable',
+    // 跟踪当前输入节点并转发文本变化
     pluginCore({ pluginOptions, addProps }) {
       /** 当前挂载的输入节点，类型与交付给事件回调的节点一致。 */
       const element = createState<Element | undefined>(undefined, { ownedWrite: true }) as State<Element | undefined>
@@ -53,6 +73,7 @@ export function typeable<Element extends TypeableElement = HTMLInputElement>(opt
       }
       addProps({
         use: letFocusable,
+        // 记录输入节点，退出时解除关联
         domRef: node => {
           element.set(node as Element)
           return () => {
@@ -60,6 +81,7 @@ export function typeable<Element extends TypeableElement = HTMLInputElement>(opt
           }
         },
         on: {
+          // 将编辑后的文本和原始事件交给调用方
           input: ({ element, event }) => {
             const inputElement = element as Element
             pluginOptions.onInput?.(inputElement.value, { element: inputElement, event })

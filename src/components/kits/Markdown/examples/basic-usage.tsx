@@ -30,7 +30,10 @@ const message = '你好，Markdown'
 `
 
 /**
- * 通过编辑来源与局部标题覆盖，展示原文和配置的独立作用。
+ * 切换同一份原文，对照默认标题和自定义标题。
+ * @returns 两份共用原文的 Markdown 预览
+ * @example
+ * <BasicUsageExample /> // 点击“切换原文”同时更新两份预览
  */
 export function BasicUsageExample() {
   const content = createState(initialMarkdown)
@@ -42,6 +45,7 @@ export function BasicUsageExample() {
       </Text>
       <Button
         onClick={() => {
+          // 切换原文，展示内容更新
           content.set(value =>
             value === initialMarkdown
               ? '## 原文已经更新\n\n新的 **内容** 会进入相同的渲染配置。'

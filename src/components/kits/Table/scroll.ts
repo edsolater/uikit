@@ -14,7 +14,17 @@ import type { Geometry, Measurements } from './geometry'
 import { measureViewport, type TableRoot, type Viewport } from './viewport'
 import type { WindowWork } from './work-scheduler'
 
-/** 以首个可见项为锚。锚点已删除时把位置限制在剩余范围内。 */
+/**
+ * 以首个可见项为锚。锚点已删除时把位置限制在剩余范围内。
+ * @param previous - 旧坐标轴
+ * @param next - 新坐标轴
+ * @param previousKeys - 旧顺序
+ * @param keys - 新顺序
+ * @param offset - 原滚动位置
+ * @param extent - 视口长度
+ * @param fixedColumnWidth - 固定列占用的宽度
+ * @returns 调整后的滚动偏移
+ */
 function resolveAnchorOffset<Key>(
   previous: Geometry['rows'], next: Geometry['rows'], previousKeys: Key[], keys: Key[],
   offset: number, extent: number, fixedColumnWidth?: number,
@@ -27,13 +37,24 @@ function resolveAnchorOffset<Key>(
   return next.offsets[target] + offset - previous.offsets[index]
 }
 
-/** 轨道变更前记录阅读位置，渲染后按行列身份恢复偏移。 */
+/**
+ * 轨道变更前记录阅读位置，渲染后按行列身份恢复偏移。
+ * @param root - 表格根元素来源
+ * @param viewport - 当前可见范围
+ * @param coords - 行列标识
+ * @param geometry - 轨道尺寸
+ * @param $styleConfig - 固定行列配置
+ * @param windowWork - 滚动调度器
+ * @example
+ * preserveScrollAnchor(root, viewport, coords, geometry, $styleConfig, windowWork) // 尺寸变化后保持阅读位置
+ */
 export function preserveScrollAnchor(
   root: TableRoot, viewport: Viewport, coords: Coordinates, geometry: Measurements['geometry'],
   $styleConfig: ColumnLayout['$styleConfig'], windowWork: WindowWork,
 ) {
   const { rowKeys, columnKeys } = coords
   createEffect(
+    // 收集布局、滚动位置和行列信息
     () => {
       const element = val(root)
       const next = val(geometry)
@@ -54,6 +75,7 @@ export function preserveScrollAnchor(
         previous: viewport.published, previousFirstWidth: viewport.firstWidth,
       }
     },
+    // 根据新布局调整视口和滚动位置
     ({ element, next, rows, columns, stickyFirstColumn, stickyHeader,
       scrollTop, scrollLeft, atBottom, atRight, previous, previousFirstWidth }) => {
       if (!element) return
@@ -88,17 +110,29 @@ export function preserveScrollAnchor(
   )
 }
 
-/** 原生滚动时暂停交付，停稳后按位移和耗时调整预留范围。 */
+/**
+ * 原生滚动时暂停交付，停稳后按位移和耗时调整预留范围。
+ * @param props - 表格输入
+ * @param viewport - 可见范围
+ * @param windowWork - 窗口调度器
+ * @param memory - 尺寸记录
+ * @param requestRead - 停稳后重新读取布局
+ * @returns 滚动及停止滚动的事件声明
+ * @example
+ * createScrollEvents(props, viewport, windowWork, memory, requestRead) // 滚动时暂停窗口发布
+ */
 export function createScrollEvents(
   props: Pick<TableProps, 'virtual'>, viewport: Viewport, windowWork: WindowWork,
   memory: Measurements['memory'], requestRead: () => void,
 ) {
+  // 开始滚动时暂停窗口更新
   const scroll: EventCallback<'scroll'> = ({ event, element }) => {
     if (event.target !== element || !val(props.virtual) || windowWork.moving) return
     if (element.scrollTop === viewport.top && element.scrollLeft === viewport.left) return
     viewport.timestamp = performance.now()
     windowWork.pause()
   }
+  // 停稳后更新滚动方向和预留范围，恢复渲染
   const scrollend: EventCallback<'scrollend'> = ({ event, element }) => {
     if (event.target !== element || !windowWork.moving) return
     const now = performance.now()

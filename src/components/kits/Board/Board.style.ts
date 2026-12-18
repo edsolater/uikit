@@ -1,9 +1,9 @@
 /**
- * Board的网格承载材质。
+ * Board 的网格布局和面板样式。
  *
- * 按声量与容纳尺度定义背景、边界和内部空间。
+ * 材质决定背景、边框和阴影，尺寸决定内边距、间距和圆角。
  *
- * 语义身份不复制视觉实现，上层主体可消费公开边界材料形成自身反馈。
+ * 上层组件可以复用面板边框，再按消息类型调整边框颜色。
  */
 import { componentName } from './Board.prop'
 import {
@@ -35,7 +35,7 @@ const background = token(colorMix([surfaceColorTheme, 0.78], 'transparent'), {
     [solid, surfaceColorTheme],
   ],
 })
-/** 完整边界材料，允许信息主体派生自己的语义差异。 */
+/** 面板边框，供消息面板等组件调整颜色。 */
 export const boardBorder = token(
   joinTokens([
     baseBorderWidth,

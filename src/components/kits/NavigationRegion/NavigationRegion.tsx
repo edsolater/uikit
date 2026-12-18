@@ -22,6 +22,7 @@ export const NavigationRegion = kit<NavigationRegionProps>(
     name: componentName,
     componentDescription: '组织具名导航区域',
   },
+  // 标记页面导航区域
   (props, { name }) => {
     return (
       <Piv as="nav" shadowProps={props} class={name}>

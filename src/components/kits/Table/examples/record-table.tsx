@@ -9,7 +9,9 @@ import { Flex, Heading, Database, Table, Text } from '../../..'
 import { createState, source, val } from '@/foundation'
 
 /**
- * 用从一开始的项目序号描述当前选择；未选时给出提示。
+ * 提示当前选中了哪一项。
+ * @param rowIndex - 行索引，从 0 开始
+ * @returns 从 1 开始的项目编号和选中提示，未选时提示尚未选择
  */
 function describeSelection(rowIndex: number | undefined) {
   return rowIndex === undefined ? '尚未选择项目' : `已选择项目 ${rowIndex + 1}`
@@ -17,6 +19,9 @@ function describeSelection(rowIndex: number | undefined) {
 
 /**
  * 按名称、负责人和进度展示项目记录，并将字段名转换为中文表头。
+ * @returns 带中文表头的项目表
+ * @example
+ * <RecordTableExample /> // 查看各项目的负责人和进度
  */
 export function RecordTableExample() {
   const selected = createState<{ rowIndex: number; columnKey: 'name' | 'progress' }>()
@@ -25,7 +30,9 @@ export function RecordTableExample() {
   const metricColumns = Array.from({ length: 100 }, (_, index) => index + 1)
   const metric = (row: number, column: number) => row * 100 + column
   const largeSelection = createState<{ rowIndex: number; columnKey: string | number }>()
-  const largeSelectionDescription = source(largeSelection, selection => {
+  const largeSelectionDescription = source(largeSelection,
+  // 把选中位置转换为可读的说明
+  selection => {
     if (!selection) return '尚未选择数据格'
     const { rowIndex, columnKey } = selection
     return `记录 ${rowIndex + 1} · 指标 ${columnKey} · 值 ${metric(rowIndex, Number(columnKey))}`

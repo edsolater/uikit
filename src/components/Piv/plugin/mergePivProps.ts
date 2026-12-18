@@ -19,6 +19,8 @@ export type ShadowProps<Tag extends PivTag> = Omit<PivProps<Tag>, 'children'>
 
 /**
  * 节点的集合字段累加来源，结构字段和普通字段按优先级选择。
+ * @param key - 节点字段名
+ * @returns 是否需要累加各来源
  */
 const isPivAccumulatedProp = (key: PropertyKey) =>
   key === 'id' ||
@@ -31,6 +33,12 @@ const isPivAccumulatedProp = (key: PropertyKey) =>
 
 /**
  * 同一字段只读取真实声明来源，不因消费顺带启用缺省字段。
+ * @param key - 要读取的节点字段
+ * @param sources - 参与合并的声明层
+ * @param direct - 本层直接声明
+ * @returns 选中的声明来源
+ * @example
+ * readPivPropSources('class', sources) // 收集声明过 class 的来源
  */
 function readPivPropSources(
   key: PropertyKey,
@@ -52,7 +60,13 @@ function readPivPropSources(
   return { values: participating, stopsLower: false }
 }
 
-/** 已选中来源的完成值按节点规则累加，不重新读取字段getter。 */
+/**
+ * 合并已选中的来源，不再触发字段的 getter。
+ * @param participating - 已选中的字段来源
+ * @returns 按声明顺序合并的值
+ * @example
+ * mergePivPropValues(['active']) // 只有一个来源，得到 'active'
+ */
 function mergePivPropValues(participating: readonly unknown[]): unknown {
   let firstValue: unknown
   let values: unknown[] | undefined
@@ -74,6 +88,8 @@ export const pivPropAccumulation: PropAccumulation = {
 
 /**
  * 直接 Piv 与 Kit 使用同一个公共声明入口，不重复展开上层已经接入的 Plugin。
+ * @param props - 要合并的节点输入
+ * @returns 统一读取节点声明的入口
  */
 export function mergePivProps<Tag extends PivTag>(
   props: PivProps<Tag>,

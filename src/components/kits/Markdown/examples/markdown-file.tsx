@@ -10,6 +10,9 @@ import readingGuide from './reading-guide.md?raw'
 
 /**
  * 展示通过 ?raw 导入的 Markdown 文件，沿用直接传入原文的组件契约。
+ * @returns 文件内容的渲染结果
+ * @example
+ * <MarkdownFileExample /> // 渲染导入的阅读指南
  */
 export function MarkdownFileExample() {
   return (

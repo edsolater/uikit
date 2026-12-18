@@ -24,6 +24,11 @@ const registrationSessions = new WeakMap<
 /**
  * 按 registration 登记 CSS @property；对象首次消费时替换同址资源。
  * 全部消费者撤销后可再次激活。
+ * @param variable - 需要注册的自定义属性
+ * @param context - 当前使用位置
+ * @param controller - 管理注册节点
+ * @example
+ * activateCSSRegistration(variable, context, controller) // 为声明附加属性注册
  */
 export function activateCSSRegistration(
   variable: CSSCustomProperty,
@@ -46,6 +51,7 @@ export function activateCSSRegistration(
     const inputs = new Set<unknown>()
     consumers.set(context.node, inputs)
     let consuming = true
+    /** 解除当前消费者与注册声明的关联。 */
     const release = () => {
       if (!consuming) return
       consuming = false
@@ -55,6 +61,7 @@ export function activateCSSRegistration(
         controller.release(node, { owner: context.node })
     }
     controller.onRemove(context.node, release)
+    // 队列稳定后检查仍在消费的输入
     controller.addSettlementCheck(() => {
       if (!consuming) return false
       for (const input of inputs)
@@ -89,6 +96,10 @@ export function activateCSSRegistration(
     owner: context.node,
     resourceAddress: address,
     productTag: variable,
+    /**
+     * 给注册节点设置资源地址。
+     * @param node - 当前注册声明节点
+     */
     initialize(node: JSSStyleNode) {
       Object.defineProperty(node, 'resourceAddress', {
         configurable: true,
@@ -108,6 +119,10 @@ export function activateCSSRegistration(
 /**
  * 生成 @property 的字段内容；省略 initialValue 时不提供 initial-value。
  * 生命周期由消费方处理。
+ * @param registration - 属性语法、继承方式和可选初始值
+ * @returns 用于注册属性的键值对
+ * @example
+ * cssRegistrationDeclarations({ syntax: '*', inherits: false }) // 只生成 syntax 和 inherits
  */
 export function cssRegistrationDeclarations(
   registration: NonNullable<TokenOptions['registration']>,

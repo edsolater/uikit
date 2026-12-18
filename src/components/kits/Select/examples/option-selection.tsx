@@ -9,6 +9,9 @@ import { Field, Flex, Select, Text } from '@/components'
 import { createState, val } from '@/foundation'
 /**
  * 选择工作阶段并显示当前结果。
+ * @returns 选项和选中结果
+ * @example
+ * <OptionSelectionExample /> // 选中后显示工作阶段
  */
 export function OptionSelectionExample() {
   const value = createState('pending')

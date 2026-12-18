@@ -36,7 +36,12 @@ export interface StableCellScope {
 /**
  * 汇集各格的实测和历史尺寸，结果变化时通过 onChange 通知布局读取。
  * 需要暂停布局时，调用方用 isPaused 暂缓测量和历史发布，解除暂停后调用 resumeMeasurements。
- * 格子卸载只解除观察；身份实际退出时由 retain 遗忘贡献。
+ * 格子卸载时只停止观察。数据真正移除后，用 retain 清掉对应的尺寸记录。
+ * @param onChange - 尺寸变化后执行
+ * @param isPaused - 当前是否暂停测量
+ * @returns 共享的测量和尺寸查询方法
+ * @example
+ * const memory = createStableCellMemory(onChange, isPaused) // 把同一个 memory 交给需要共享尺寸的格子
  */
 export function createStableCellMemory(onChange: () => void = () => {}, isPaused: () => boolean = () => false) {
   /** 当前布局的持久尺寸对象。 */
@@ -83,6 +88,8 @@ export function createStableCellMemory(onChange: () => void = () => {}, isPaused
 
   /**
    * 将一批内容的自然尺寸写入同一份记录，再通知消费者更新几何。
+   * @example
+   * measure() // 批量更新实测尺寸
    */
   const measure = () => {
     frame = 0
@@ -224,7 +231,9 @@ export function createStableCellMemory(onChange: () => void = () => {}, isPaused
       return
     }
     /** 先读完本批受影响外框的自然尺寸，再开始动画，避免读写交错改变其他格子的起点。 */
-    const $sizeTransitions = [...resized].map(root => {
+    const $sizeTransitions = [...resized].map(
+    // 根据边框位置测量单元格的最终宽度
+    root => {
       /** 自然布局已经分配给这个格子的终点边框。 */
       const rect = root.getBoundingClientRect()
       /** 动画结束后的宽高，也是下一次变化的起点。 */
@@ -294,6 +303,9 @@ export function createStableCellMemory(onChange: () => void = () => {}, isPaused
 
   /**
    * 真实 DOM 退出时解除全部观察，不让离开的节点继续进入自然测量。
+   * @param root - 离开的容器
+   * @example
+   * release(root) // 停止观察该容器
    */
   const release = (root: HTMLElement) => {
     /** 此格的观察范围只有根和自然内容，离开视口时可以直接解除这两项。 */
@@ -322,12 +334,18 @@ export function createStableCellMemory(onChange: () => void = () => {}, isPaused
       restore?.()
       if (dirty.size || resized.size) schedule()
     },
-    /** 首批真实样本是否已建立，冷启动不据 1px 种子扩建全表。 */
+    /**
+     * 判断是否已测过字体，避免按初始的 1px 估算整张表。
+     * @returns 字体样本宽度超过 1px 时为 true
+     */
     get measured() {
       return $initialWidth > 1
     },
     /**
      * 切换有效布局条件并恢复对应历史；本次实测始终优先。
+     * @param next - 新的布局条件
+     * @example
+     * memory.use(next) // 切换布局，异步恢复历史尺寸
      */
     use(next: StableCellScope) {
       if (scope?.width === next.width && scope.height === next.height) return
@@ -336,18 +354,24 @@ export function createStableCellMemory(onChange: () => void = () => {}, isPaused
       const revision = ++scopeRevision
       widthMemory = getElementSizeMemory(next.width)
       heightMemory = getElementSizeMemory(next.height)
-      void Promise.all([widthMemory.loaded, heightMemory.loaded]).then(([widths, heights]) => {
-        // 旧作用域的冷读取可能晚于当前作用域的缓存命中，不能覆盖已等待恢复的当前结果。
+      void Promise.all([widthMemory.loaded, heightMemory.loaded]).then(
+      // 只恢复当前作用域仍在等待的历史尺寸
+      ([widths, heights]) => {
+        // 旧布局读取历史记录可能更慢，别让迟到的结果覆盖当前布局。
         if (disposed || revision !== scopeRevision) return
         /**
-         * 交付属于当前布局的历史贡献。接收后等待恢复的这段时间里仍可能切换作用域，交付时须再次核对。
+         * 恢复当前布局的历史尺寸。暂停期间可能换过布局，写入前再核对一次。
+         * @example
+         * applyHistory() // 补上还没实测的历史尺寸
          */
         function applyHistory() {
           if (disposed || revision !== scopeRevision) return
           widthMemory.restore(
             widths &&
               Object.fromEntries(
-                Object.entries(widths).filter(([identity]) => {
+                Object.entries(widths).filter(
+                // 从历史记录还原宽度分组和来源
+                ([identity]) => {
                   /** 历史贡献的宽度分组和来源。 */
                   const [key, source] = JSON.parse(identity) as string[]
                   return !retained || (retained.widths.has(key) && retained.sources.has(source))
@@ -357,7 +381,9 @@ export function createStableCellMemory(onChange: () => void = () => {}, isPaused
           heightMemory.restore(
             heights &&
               Object.fromEntries(
-                Object.entries(heights).filter(([identity]) => {
+                Object.entries(heights).filter(
+                // 从历史记录还原高度分组和宽度条件
+                ([identity]) => {
                   /** 历史贡献的高度和宽度条件。 */
                   const [key, widthKey] = JSON.parse(identity) as string[]
                   return !retained || (retained.heights.has(key) && retained.widths.has(widthKey))
@@ -373,13 +399,27 @@ export function createStableCellMemory(onChange: () => void = () => {}, isPaused
       schedule()
     },
     /**
-     * 返回完整分组尺寸；未知项在尺寸能力内部使用同类均值。
-     * 同类由消费者明确交付，顺序不代表类别；分配约束只影响占位与高度条件。
+     * 估算缺失的尺寸。宽度用同组平均宽度，高度用已知高度的平均值。
+     * 没有样本时用初始尺寸。
+     * @param widthKeys - 宽度分组
+     * @param heightKeys - 高度分组
+     * @param options - 用 groups 指定宽度分组，可用 allocateWidths 重新分配宽度
+     * @returns 按输入顺序排列的宽度和高度
+     * @example
+     * memory.read(['name', 'city'], heightKeys) // 未分组时，若只测过 name，city 沿用它的宽度
      */
     read(
       widthKeys: string[],
       heightKeys: string[],
-      options: { groups?: string[]; allocateWidths?: (natural: number[], minimum: number[]) => number[] } = {},
+      options: { groups?: string[];
+        /**
+         * 分配各列宽度。
+         * @param natural - 各列的自然宽度
+         * @param minimum - 各列的最小宽度
+         * @returns 按列排列的目标宽度
+         */
+        allocateWidths?: (natural: number[], minimum: number[]) => number[]
+      } = {},
     ): StableCellSizes {
       /** 各宽度分组的最大自然贡献。 */
       const widths = new Map<string, number>()
@@ -407,7 +447,9 @@ export function createStableCellMemory(onChange: () => void = () => {}, isPaused
       /**
        * 本次完整宽度结果。
        */
-      const $estimatedWidths = widthKeys.map((key, index) => {
+      const $estimatedWidths = widthKeys.map(
+      // 用同组样本估算未知项的宽度
+      (key, index) => {
         /** 当前未知项可用的同类样本。 */
         const known = groups.get(options.groups?.[index] ?? 'default')
         /** 本项自然尺寸或同类估计。 */
@@ -443,6 +485,9 @@ export function createStableCellMemory(onChange: () => void = () => {}, isPaused
     },
     /**
      * 只遗忘真正退出的数据身份；离屏不会调用此方法。
+     * @param widthKeys - 仍有效的宽度标识
+     * @param heightKeys - 仍有效的高度标识
+     * @param sources - 仍存在的数据来源
      */
     retain(widthKeys: Set<string>, heightKeys: Set<string>, sources: Set<string>) {
       retained = { widths: widthKeys, heights: heightKeys, sources }
@@ -458,7 +503,13 @@ export function createStableCellMemory(onChange: () => void = () => {}, isPaused
       }
     },
     /**
-     * 登记自然内容；返回清理仅解除本次挂载，不删除记忆。
+     * 跟踪内容的自然尺寸。停止观察后，仍保留测量记录。
+     * @param root - 被测容器
+     * @param content - 提供自然尺寸的内容
+     * @param identity - 本次测量所属的分组
+     * @returns 停止本次观察的函数
+     * @example
+     * memory.observe(root, content, identity) // 内容尺寸变化时更新记录
      */
     observe(root: HTMLElement, content: HTMLElement, identity: StableCellIdentity) {
       /** 固定分配空间内，文字、画布固有尺寸或内容样式改变仍需重新测量。 */
@@ -489,6 +540,8 @@ export function createStableCellMemory(onChange: () => void = () => {}, isPaused
     },
     /**
      * 释放控制器的观察与待发布工作，保留可复用的持久记录。
+     * @example
+     * memory.dispose() // 停止观察，保留已保存的尺寸
      */
     dispose() {
       disposed = true

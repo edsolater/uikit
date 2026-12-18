@@ -684,7 +684,7 @@ describe('Button styles', () => {
           tone: 'rgb(180, 56, 120)',
         },
       ]
-      // 在已知外观的结构Address验证组合，不从平面选择器猜测DOM同时命中的分支。
+      // 在指定的按钮外观下套用各组配色，直接检查组合后的效果。
       for (const [index, palette] of palettes.entries())
         handles.push(
           rules(
@@ -1094,7 +1094,7 @@ describe('Button styles', () => {
   })
 
   test('Button 消费 JS 品牌材料，局部品牌覆盖改变主体并保留相邻组件', () => {
-    // 当地登记实际输入，随后只改变CSS值即可验证已发布表达式。
+    // 在按钮上声明品牌色，之后只改 CSS 变量，检查按钮是否跟着变色。
     handles.push(
       rules(['@layer uikit', '.Button'], [declare(brandColor, 'inherit')]),
     )

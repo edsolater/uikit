@@ -1,9 +1,5 @@
 /**
- * 来源的 State 转换工具。
- *
- * 复用已有 State，按需启动普通来源的计算，统一提供属性访问和函数调用。
- *
- * 用于跟随来源；独立创建可控节点用 createState。
+ * 按需把来源转成 State。默认复用已有节点，需要独立写入时用 createState。
  */
 import { callableObjectSymbol, createCallableProxy, hasProperty, isFunction, isString } from '@edsolater/fnkit'
 import { getOwner, runWithOwner } from 'solid-js'
@@ -18,14 +14,18 @@ type StateValue<S> = S extends StateCore ? Val<S> : S extends (...args: never[])
 type Defaulted<S, D> = Exclude<Val<S>, null | undefined> | StateValue<D>
 
 /**
- * 复用已有 State，保留身份、插件与属性代理。
+ * 取得可读写的 State，传已有节点时默认复用。
  * 对象可用 data.label，数组可用 items[0] 和 items.length；字符串长度用 val(text).length。
+ * @param input - 原值、来源或计算函数
+ * @param sideEffect - 处理计算结果并返回新值
+ * @param options - 缺值时补 defaultValue，启用 writeThrough 时优先写回来源
+ * @returns 复用或新建的 State
  */
 export function state<S extends StateCore>(input: S): S
 
 /**
- * 从来源的本次完成值按需计算，后续更新继续使用同一来源节点。
- * 用户函数不额外登记依赖；函数来源自身保持惰性。
+ * 按来源的当前值计算。来源更新时，下次读取再算。
+ * 只追踪来源，转换函数里读到的其他值不会触发重算。
  */
 export function state<S, T>(input: S, sideEffect: (value: ComputeValue<S>) => T): State<Val<T>>
 
@@ -36,7 +36,7 @@ export function state<S, const D>(input: S, options: { defaultValue: D }): State
 
 /**
  * 将来源转为 State，函数按需计算并跟随依赖。
- * 函数值用 state(() => handler) 交付。
+ * 要保存函数本身，用 state(() => handler)。
  */
 export function state<V>(input: () => V, options?: { defaultValue?: never }): State<Val<V>>
 
@@ -51,21 +51,29 @@ export function state<S>(input: S): State<StateValue<S>>
 export function state<S extends StateCore>(input: S, options: { defaultValue?: never }): S
 
 /** 持续取得当前来源，写入时优先交给来源中的 State。 */
-export function state<S>(input: () => S, options: { writeThrough: true; afterWrite?: () => void }): State<Val<S>>
+export function state<S>(input: () => S, options: { writeThrough: true;
+  /**
+   * 写入后通知调用方。
+   */
+  afterWrite?: () => void
+}): State<Val<S>>
 
 /**
  * 将来源转为 State。
  */
 export function state<S>(input: S, options: { defaultValue?: never }): State<StateValue<S>>
 
-/**
- * 将来源转为 State，按需执行第二项函数或补默认值。
- */
+// 复用已有节点，或按需创建跟踪来源的新节点
 export function state(
   input: unknown,
-  sideEffectOrOptions?: { defaultValue?: unknown; writeThrough?: true; afterWrite?: () => void } | ((value: any) => unknown),
+  sideEffectOrOptions?: { defaultValue?: unknown; writeThrough?: true;
+    /**
+     * 写入后通知调用方。
+     */
+    afterWrite?: () => void
+  } | ((value: any) => unknown),
 ): StateCore {
-  /** 来源对应的 State。 */
+  /** 写入选项只在新建来源节点时生效。 */
   const options = typeof sideEffectOrOptions === 'object' ? sideEffectOrOptions : undefined
   const node = isState(input) ? input : exposeState(new StateCore({
     sideEffect: input,
@@ -77,17 +85,16 @@ export function state(
   if (isFunction(sideEffectOrOptions))
     return exposeState(new StateCore({ compute: node, sideEffect: sideEffectOrOptions, lazy: true }))
 
-  /** 显式配置默认值时才添加空值补全。 */
   const hasDefaultValue = sideEffectOrOptions && 'defaultValue' in sideEffectOrOptions
 
-  /** 来源为空时才取得默认值，函数默认值按需计算。 */
   if (hasDefaultValue) {
-    return state(() => {
-      /** 当前来源的完成值。 */
+    return state(
+    // 优先读原值，缺值时才跟踪默认来源
+    () => {
       const value = val(node)
       if (value != null) return value
 
-      /** 空值分支选中的默认来源，可以是值，也可以是按需计算的函数。 */
+      /** 只在缺值时跟踪默认来源。 */
       const defaultValue = sideEffectOrOptions.defaultValue
       return !isState(defaultValue) && isFunction(defaultValue) ? state(defaultValue) : defaultValue
     })
@@ -132,43 +139,25 @@ const coreMethods = new Set(
 )
 
 /**
- * 保存函数节点不读来源。调用时读取最新函数，原样传递参数和结果。
- * 所有节点共用 FNKit 的空函数取得调用能力。不能为单个实例锁定这个共享目标，
- * 因此不支持冻结、密封、禁止扩展或定义不可配置属性。插件直接扩展各自的实例。
- * 通过父节点调用属性方法时以当前父值为接收者，其他调用沿用现场接收者。
- * isFunction 判断当前值的身份时会读取来源，isCallable 只判断原生调用能力。
- * 让 data.label 直接返回持续跟随父值的 State，可直接传给组件。
- * 对象字段、数组索引与 length 均返回 State；字符串长度使用 val(text).length。
- * createState 返回时接入本能力；取得属性节点或切片不求值，读取或消费切片时才计算。
- * 多个组件读取 data.label 时共用一个字段节点和它对父值的订阅。实例或插件的同名成员优先。
- * 父值或中间字段为空时，属性链仍返回 State，完成值为 undefined，随后继续跟随父值更新。
- * undefinedState 是永久缺值的只读快捷方式：普通属性链复用自身，不建子节点，set 立即抛错。
- * 属性 set 通过父节点登记更新，复制本层对象或数组，保留既有值和切片。
+ * 让 State 能取字段，也能在当前值是函数时直接调用。取字段不求值，同一路径复用同一个节点。
+ * 实例和插件的同名成员优先。父值为空时，字段读作 undefined，父值恢复后继续跟随。
+ * 写字段时复制这一层对象或数组，再交给父节点更新。字符串长度用 val(text).length。
  *
+ * 调用方法时保留 this。isFunction 会读取当前值，isCallable 只检查能否调用代理。
+ * 各实例共用调用目标，不支持冻结、密封、禁止扩展或定义不可配置的属性。
+ * @param instance - 提供读写能力的原节点
+ * @param parent - 通过父节点调用方法时，用父节点当前值作为 this
+ * @returns 支持字段读写和函数调用的代理
  * @example
- * const save = createState(() => (text: string) => text.length)
- * save('内容') // 2，调用时才读取函数。
- * @example
- * const data = createState(() => ({ label: '待处理' }))
- * const label = data.label // State<string>，此时尚未执行来源函数。
- * label === data.label // true
- * <Text>{label}</Text> // 组件实际读取时才计算，可随父值更新。
- * data.set({ label: '已完成' })
- * val(label) // '已完成'，此前取得的节点继续跟随。
- * label.set('待核对')
- * val(data).label // '待核对'，属性写入经过父节点。
- * @example
- * const items = createState([{ label: '待处理' }])
- * items[0].label // State<string>，跟随当前索引对应的对象。
- * items.length // State<number>，跟随数组长度。
- * const text = createState('正文')
- * val(text).length // 2；字符串 State 不提供 text.length。
+ * // userCore 是保存用户资料的原节点，当前值为 { name: '小林' }
+ * const user = exposeState(userCore)
+ * val(user.name) // '小林'
  */
 export function exposeState<T>(instance: StateCore<T>, parent?: StateCore): State<T> {
   /** 缓存属性节点与父实例共享生命周期，不归首次读取它的子作用域。 */
   const owner = getOwner()
 
-  /** 保留已交给消费者的字段节点，让同一路径下次仍能取到它。 */
+  /** 已访问过的字段节点，同一路径复用同一个。 */
   let propertyStates: Map<PropertyKey, StateCore> | undefined
 
   /** 已固定原实例接收者的 StateCore 方法。 */
@@ -178,18 +167,14 @@ export function exposeState<T>(instance: StateCore<T>, parent?: StateCore): Stat
   let registered = false
 
   const proxy = createCallableProxy(instance, {
-    /**
-     * 按调用现场执行最新函数，未就绪与业务异常直接交给调用方。
-     */
+    // 按调用现场执行最新函数，未就绪与业务异常直接交给调用方
     apply(_target, receiver, args) {
       /** 对象方法可以读取原生字段和私有成员，独立回调仍接收调用现场的 this。 */
       const context = parent && receiver === parent ? val(parent) : receiver
       return Reflect.apply(val(proxy) as Function, context, args)
     },
 
-    /**
-     * 保留实例和插件成员，其余普通属性交付可持续读取的 State 节点。
-     */
+    // 优先读取实例和插件成员，其他字符串属性返回跟随父值的字段节点
     get(target, property, receiver) {
       if (property === callableObjectSymbol) return !isFunction(val(proxy))
 
@@ -205,7 +190,7 @@ export function exposeState<T>(instance: StateCore<T>, parent?: StateCore): Stat
         /** 继承的成员，Core getter 通过原实例读取私有状态。 */
         const member = Reflect.get(target, property, instance)
         if (!coreMethods.has(member)) return member
-        /** 重复访问交付同一个已绑定的方法。 */
+        /** 已绑定的方法，重复访问时复用。 */
         const cached = boundCoreMethods?.get(property)
         if (cached) return cached
 
@@ -227,13 +212,15 @@ export function exposeState<T>(instance: StateCore<T>, parent?: StateCore): Stat
       // undefinedState 的永久空值快速路径直接返回自身；普通暂空 State 仍需子节点跟随更新。
       if (Object.is(instance, undefinedCore)) return proxy
 
-      /** 仅为实际访问过的属性建立节点，读取节点时才消费父值。 */
+      /** 访问属性时才建节点，读取节点时才读父值。 */
       propertyStates ??= new Map()
       const field = propertyStates.get(property)
       if (field) return field
 
-      /** 读取跟随父值，写入交给父节点的属性 State。 */
-      const node = runWithOwner(owner, () => exposeState(new StateCore({
+      /** 字段 State（跟随父值更新，写入时交给父节点）。 */
+      const node = runWithOwner(owner,
+      // 创建首次读取时才计算的属性节点
+      () => exposeState(new StateCore({
         lazy: true,
         compute: instance,
         sideEffect: (value: any) => value?.[property],

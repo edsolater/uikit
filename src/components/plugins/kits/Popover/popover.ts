@@ -74,13 +74,25 @@ export interface PopoverBodyOptions {
   /** 默认用 160 毫秒和 ease 淡入、淡出；时长为零时即时显隐。 */
   $animation?: PopoverAnimation
 
-  /** 浮层打开前 */
+  /**
+   * 打开浮层前触发。
+   * @param context - 本次切换的上下文
+   */
   onBeforeOpen?: (context: PopoverEventContext) => void
-  /** 浮层关闭前 */
+  /**
+   * 关闭浮层前触发。
+   * @param context - 本次切换的上下文
+   */
   onBeforeClose?: (context: PopoverEventContext) => void
-  /** 浮层切换(后) */
+  /**
+   * 切换浮层后触发。
+   * @param context - 本次切换的上下文
+   */
   onToggle?: (context: PopoverToggleContext) => void
-  /** 浮层切换前 */
+  /**
+   * 切换浮层前触发。
+   * @param context - 本次切换的上下文
+   */
   onBeforeToggle?: (context: PopoverToggleContext) => void
   /** 正文打开过渡进入活动阶段。 */
   onOpenStart?: PopoverTransitionListener
@@ -94,10 +106,11 @@ export interface PopoverBodyOptions {
   onCancel?: PopoverTransitionListener
   // TODO：onProgress 尚未实现；需按需读取真实过渡进度，参数与进度汇总方式仍待确定。
   /**
-   * TODO：定位翻面回调尚未实现，当前不会触发；参数类型暂为占位。
+   * 预留浮层翻面通知，目前不会触发。
    * 浏览器已有 anchored fallback 条件查询，但没有直接的原生翻面通知事件。
    * 该 CSS 条件只能作用于容器后代和伪元素，不能依据自身查询修改容器自身。
    * 未来是否提供原生通知、何时提供尚不确定。
+   * @param event - 预留的翻面事件
    * @see https://developer.chrome.com/blog/anchored-container-queries
    */
   onPopoverFlip?: (event: PopoverToggleEvent) => void
@@ -222,6 +235,9 @@ const popoverGroups = new WeakMap<
 
 /**
  * 为一次组合准备锚点名称和共享的打开状态。
+ * @returns 同组角色共用的锚点和打开状态
+ * @example
+ * const group = createPopoverGroup() // 触发器和浮层共用同一组状态
  */
 function createPopoverGroup() {
   const name = `uikit-popover-${popoverIdGenerator.genID()}`
@@ -239,6 +255,10 @@ function createPopoverGroup() {
  * 为单个角色提供显隐 Task；等待正文 DOM 后检查取消，再执行原生操作。
  * 角色作用域退出后，尚未恢复的任务不再操作已释放的节点声明。
  * 原生 toggle 更新状态，关闭操作另读实际结果以覆盖节点移除不派事件的情况。
+ * @param group - 触发器和正文共享的状态
+ * @returns 控制浮层显隐的操作
+ * @example
+ * createPopoverActions(group) // 可请求打开或关闭本组浮层
  */
 function createPopoverActions(group: ReturnType<typeof createPopoverGroup>) {
   let active = true
@@ -251,7 +271,9 @@ function createPopoverActions(group: ReturnType<typeof createPopoverGroup>) {
     /**
      * 请求显示本组浮层。
      */
-    showPopover: task(({ el }) => {
+    showPopover: task(
+    // 作用域仍有效时显示浮层，检查是否已打开
+    ({ el }) => {
       if (!active) return false
       el.showPopover()
       return el.matches(':popover-open')
@@ -259,7 +281,9 @@ function createPopoverActions(group: ReturnType<typeof createPopoverGroup>) {
     /**
      * 请求关闭本组浮层并读取实际关闭结果。
      */
-    hidePopover: task(async ({ canContinue }) => {
+    hidePopover: task(
+    // 等节点就绪后关闭浮层，按实际显隐更新状态
+    async ({ canContinue }) => {
       const body = await group.bodyTarget
       await canContinue()
       if (!body || !active) return false
@@ -271,7 +295,9 @@ function createPopoverActions(group: ReturnType<typeof createPopoverGroup>) {
     /**
      * 切换或指定打开状态。
      */
-    togglePopover: task(async ({ canContinue }, options?: { force?: boolean }) => {
+    togglePopover: task(
+    // 按 force 指定的状态开关浮层，省略时切换
+    async ({ canContinue }, options?: { force?: boolean }) => {
       const body = await group.bodyTarget
       await canContinue()
       if (!body || !active) return false
@@ -285,6 +311,10 @@ function createPopoverActions(group: ReturnType<typeof createPopoverGroup>) {
 /**
  * 触发节点声明本组锚点，按配置接入原生按钮行为。
  * 内容及按钮身份由使用方提供。
+ * @param arg1 - 触发选项、节点代理和声明入口
+ * @returns 触发器控制接口
+ * @example
+ * popoverTriggerCore(context) // 将触发器关联到本组锚点
  */
 function popoverTriggerCore({
   pluginOptions: options,
@@ -310,6 +340,10 @@ function popoverTriggerCore({
 /**
  * 浮层节点声明原生 Popover、定位及状态事件。
  * 原生目标通过实际节点建立，不要求使用方传递共享 id。
+ * @param arg1 - 浮层选项、节点代理和声明入口
+ * @returns 正文控制接口
+ * @example
+ * popoverBodyCore(context) // 绑定原生浮层事件
  */
 function popoverBodyCore({
   pluginOptions: options,
@@ -321,12 +355,16 @@ function popoverBodyCore({
   group.bodyTarget = domProxy
   const transition = createPopoverTransitions(options)
   onCleanup(() => transition.dispose())
+  /**
+   * 恢复浮层原来的自动聚焦设置。
+   */
   let restoreAutoFocus: (() => void) | undefined
   onCleanup(() => restoreAutoFocus?.())
   /** 当前定位方向同时决定定位区域和避让轴。 */
   const position = withDefault(options.$anchorPosition, 'top')
   // TODO：慢节点或作用域退出后关联可能晚执行，由 [Task](../../../../../../fnkit/docs/plans/261108_Task与Result执行.md) 接管就绪与取消。
   if (group.nativeTrigger)
+    // 连接触发器和浮层，接管按钮的原生行为
     Promise.all([group.triggerTarget!, domProxy]).then(([trigger, body]) => {
       const button = trigger as HTMLButtonElement
       button.popoverTargetElement = body
@@ -348,6 +386,7 @@ function popoverBodyCore({
     on: {
       beforetoggle: {
         passive: false,
+        // 在开关前记录目标状态并准备焦点
         callback: ({ event, element }) => {
           const toggle = event as PopoverToggleEvent
           const open = toggle.newState === 'open'
@@ -366,6 +405,7 @@ function popoverBodyCore({
           }
         },
       },
+      // 按浏览器实际状态同步浮层开关
       toggle: ({ event, element }) => {
         const open = element.matches(':popover-open')
         group.isOpen.set(open)
@@ -378,6 +418,7 @@ function popoverBodyCore({
   const controller = createPopoverActions(group)
   // 首个完成的来源值只决定一次初始状态，不响应后续变化。
   let initialized = false
+  // 只在初始化时应用默认展开状态
   createEffect(
     options.defaultOpen,
     open => {
@@ -391,6 +432,11 @@ function popoverBodyCore({
 
 /**
  * 为当前能力作用域指定原生 autofocus，并返回原声明的恢复动作。
+ * @param body - 浮层正文
+ * @param requested - 希望聚焦的目标
+ * @returns 恢复自动聚焦声明的函数，无目标时为 undefined
+ * @example
+ * preparePopoverAutoFocus(body, requested) // 退出时可恢复原声明
  */
 function preparePopoverAutoFocus(
   body: HTMLElement,
@@ -415,6 +461,11 @@ function preparePopoverAutoFocus(
 /**
  * 将正文内的 DOM 引用解析为实际元素；其他目标类型尚未支持。
  * TODO：后续在此扩充 Controller 与 Component 目标。
+ * @param body - 限制焦点范围的正文
+ * @param requested - 指定的聚焦目标
+ * @returns 正文内的目标元素，引用无效或越界时抛 TypeError
+ * @example
+ * resolveFocusTarget(body, requested) // 只取正文内的目标
  */
 function resolveFocusTarget(
   body: HTMLElement,
@@ -431,12 +482,18 @@ function resolveFocusTarget(
 
 /**
  * 找到正文内按文档顺序出现的首个可聚焦节点。
+ * @param body - 搜索的正文范围
+ * @returns 第一个可聚焦的元素，找不到时无结果
+ * @example
+ * findFirstFocusableElement(body) // 按文档顺序查找
  */
 function findFirstFocusableElement(body: HTMLElement): HTMLElement | undefined {
   const candidates = body.querySelectorAll<HTMLElement>(
     'button, input:not([type="hidden"]), select, textarea, a[href], area[href], summary, iframe, audio[controls], video[controls], [contenteditable]:not([contenteditable="false"]), [tabindex]',
   )
-  return [...candidates].find(candidate => {
+  return [...candidates].find(
+  // 排除禁用、隐藏或不可交互的聚焦目标
+  candidate => {
     if (
       candidate.matches(':disabled') ||
       candidate.closest('[hidden], [inert]')
@@ -469,10 +526,9 @@ function findFirstFocusableElement(body: HTMLElement): HTMLElement | undefined {
  * 详细行为见 [Popover](./SPEC.md)。
  * 命名与结果解构见 [Plugin 命名习惯](../../../../../docs/guide/Plugin命名习惯.md)。
  * @example
- * const { plugins, controller: { hidePopover } } = createPopoverPlugins()
+ * const { plugins } = createPopoverPlugins()
  * const { trigger: { plugin: letPopoverTrigger }, body: { plugin: letPopoverBody } } = plugins
- * <><Button use={letPopoverTrigger}>打开</Button><Card use={letPopoverBody}>说明</Card></>
- * await hidePopover().result
+ * const view = <><Button use={letPopoverTrigger}>打开</Button><Card use={letPopoverBody}>说明</Card></> // 点击按钮显示说明
  */
 export const createPopoverPlugins: (options?: PopoverOptions) => PopoverResult =
   createInactivePlugins(
@@ -483,6 +539,8 @@ export const createPopoverPlugins: (options?: PopoverOptions) => PopoverResult =
     {
       /**
        * 为本组提供共享打开状态和常用显隐方法的直接引用。
+       * @param arg1 - 触发器和正文控制器
+       * @returns 整组浮层的控制接口
        */
       controller({ trigger, body }) {
         return {

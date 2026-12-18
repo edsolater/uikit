@@ -23,6 +23,7 @@ import {
  */
 export const Percent = kit<PercentProps>(
   { name: componentName },
+  // 将分子和分母换算成百分比显示
   (props, { name }) => {
     const percentage = srcCalculatePercentage(props.numerator, props.denominator)
     return (
@@ -40,7 +41,9 @@ export const Percent = kit<PercentProps>(
 )
 
 /** 跟随分子与分母计算百分数，要求有限分子与非零有限分母。 */
-const srcCalculatePercentage = src((
+const srcCalculatePercentage = src(
+// 计算占比，排除无效输入
+(
   numerator: number | null | undefined,
   denominator: number | null | undefined,
 ) => {

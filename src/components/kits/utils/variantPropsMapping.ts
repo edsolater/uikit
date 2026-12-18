@@ -9,6 +9,9 @@ import { source, type Source } from '@/foundation'
 
 /**
  * 按静态映射表持续转换选值来源；未配置的值保持原样，表自身不主动触发更新。
+ * @param input - 原选值
+ * @param mapping - 静态对应表
+ * @returns 按配置转换的动态值
  */
 export function mapVariantProps<Candidate extends string>(
   input: Source<Candidate | undefined>,

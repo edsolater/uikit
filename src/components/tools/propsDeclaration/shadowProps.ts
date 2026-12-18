@@ -28,13 +28,27 @@ export interface PropsDeclarationInput<Props extends object = object> {
 
 /** 单字段的来源保留惰性，普通字段不执行 Source。 */
 export interface PropSource {
+  /**
+   * 判断来源是否声明了属性。
+   * @param key - 属性名
+   * @returns 存在声明时为真
+   */
   has(key: PropertyKey): boolean
+  /**
+   * 读取来源中的属性。
+   * @param key - 属性名
+   * @returns 该来源提供的值
+   */
   read(key: PropertyKey): unknown
-  /** 已处理的上层同时交付输出与原声明是否终止低优先级来源，不能从完成值反推。 */
+  /**
+   * 读取本层的值，确认还要不要继续查找低优先级声明。
+   * @param key - 属性名
+   * @returns 本层的值及是否停止查找下层
+   */
   readContribution?(key: PropertyKey): PropContribution
 }
 
-/** 一份来源的现有输出，以及独立于完成值的声明截断事实。 */
+/** 这一层提供的值，以及是否停止读取低优先级声明。 */
 export interface PropContribution {
   value: unknown
   stopsLower: boolean
@@ -48,12 +62,29 @@ export interface PropSelection {
 
 /** 字段拥有者提供完整累加规则；选择原始参与者与读取完成值分开，保留 Source 惰性。 */
 export interface PropAccumulation {
+  /**
+   * 判断字段是否需要累加。
+   * @param key - 属性名
+   * @returns 适用累加规则时为真
+   */
   matches(key: PropertyKey): boolean
+  /**
+   * 选出参与累加的来源。
+   * @param key - 属性名
+   * @param sources - 按优先级排列的候选来源
+   * @param direct - 替换首层的本地声明
+   * @returns 本次选择结果
+   */
   collect(
     key: PropertyKey,
     sources: readonly PropSource[],
     direct?: PropSource,
   ): PropSelection
+  /**
+   * 合并字段值。
+   * @param sources - 各层参与合并的值
+   * @returns 合并后的字段值
+   */
   merge(sources: readonly unknown[]): unknown
 }
 
@@ -61,7 +92,11 @@ export interface PropAccumulation {
 export interface PropsDeclarationOptions {
   /** 累加字段随实际读取认领来源；普通覆盖字段预先认领实际选中的来源。 */
   accumulate?: PropAccumulation
-  /** 核心按字段协议取得稳定的 State，完成值持续跟随当前声明来源。 */
+  /**
+   * 判断组件是否需要用 State 跟踪这个字段的变化。
+   * @param key - 属性名
+   * @returns 需要持续跟踪时为真
+   */
   needsSource?: (key: PropertyKey) => boolean
 }
 
@@ -71,16 +106,54 @@ export interface PropsDeclaration<Props extends object> {
   readonly directProps: Props
   /** 已合并的输入，供设施解释；读取不会开始当前层的字段认领。 */
   readonly resolvedProps: Props
+  /**
+   * 判断字段是否累加各层声明。
+   * @param key - 属性名
+   * @returns 需要累加时为真
+   */
   accumulates(key: PropertyKey): boolean
-  /** 核心读取前连接处理后的 shadowProps/use 容器；不读取其它字段，也不建立消费视图。 */
+  /**
+   * 核心读取前连接处理后的 shadowProps/use 容器；不读取其它字段，也不建立消费视图。
+   * @param props - 补充的节点声明
+   */
   connectSupplementalProps(props: object): void
+  /**
+   * 记录属性读取，供后续判断哪些字段已用过。
+   * @returns 读取时标记字段的属性视图
+   */
   markUsedOnRead(): Props
+  /**
+   * 记录指定视图的字段读取。
+   * @param view - 要跟踪的视图
+   * @returns 读取时标记字段的视图
+   */
   markUsedOnRead<View extends object>(view: View): View
+  /**
+   * 为当前读取者认领属性。
+   * @param key - 属性名
+   * @returns 能否取得该属性
+   */
   claim(key: PropertyKey): boolean
-  /** 输入设施复用当前来源图读取字段，可用本地直接声明替换首层贡献，不改变原输入归属。 */
+  /**
+   * 读取合并后的属性。
+   * @param key - 属性名
+   * @param direct - 可选的首层替代声明
+   * @returns 当前生效的属性值
+   */
   read<Key extends keyof Props>(key: Key, direct?: PropSource): Props[Key]
+  /**
+   * 读取合并后的属性。
+   * @param key - 属性名
+   * @param direct - 可选的首层替代声明
+   * @returns 当前生效的属性值
+   */
   read(key: PropertyKey, direct?: PropSource): unknown
-  /** 为累加字段建立来源，沿当前消费身份选择参与者；实例设施负责缓存视图。 */
+  /**
+   * 为累加字段建立来源，沿当前消费身份选择参与者；实例设施负责缓存视图。
+   * @param key - 要累加的字段
+   * @param direct - 可选的首层替代声明
+   * @returns 跟踪合并结果的 State
+   */
   createAccumulatedSource(
     key: PropertyKey,
     direct?: PropSource,
@@ -88,34 +161,77 @@ export interface PropsDeclaration<Props extends object> {
 }
 
 interface DeclarationScope {
+  /**
+   * 判断输入是否包含指定字段。
+   * @param key - 属性名
+   * @returns 已提供该字段时为真
+   */
   hasInput(key: PropertyKey): boolean
+  /**
+   * 检查读取者能否看到属性。
+   * @param key - 属性名
+   * @param reader - 本次读取者
+   * @returns 对该读取者可见时为真
+   */
   has(key: PropertyKey, reader: object): boolean
+  /**
+   * 为指定读取者认领属性。
+   * @param key - 属性名
+   * @param reader - 认领者
+   * @returns 认领成功时为真
+   */
   claim(key: PropertyKey, reader: object): boolean
+  /**
+   * 按读取者身份读取属性。
+   * @param key - 属性名
+   * @param reader - 本次读取者
+   * @param consume - 是否同时认领
+   * @returns 该读取者取得的值
+   */
   read(key: PropertyKey, reader: object, consume: boolean): unknown
+  /**
+   * 读取本层对字段的贡献。
+   * @param key - 属性名
+   * @param reader - 本次读取者
+   * @param consume - 是否同时认领
+   * @returns 本层的值和是否继续查找下层
+   */
   readContribution(
     key: PropertyKey,
     reader: object,
     consume: boolean,
   ): PropContribution
+  /**
+   * 列出可用属性。
+   * @returns 当前可见的属性名
+   */
   keys(): (string | symbol)[]
 }
 
 interface DeclarationSource extends PropSource {
   keys: (string | symbol)[]
+  /**
+   * 查找上层声明。
+   * @returns 上层作用域，已到顶层时为 undefined
+   */
   upstream(): DeclarationScope | undefined
 }
 
 // 只关联视图与其本次传递作用域；不把共享原对象标记成已消费。
 const scopes = new WeakMap<object, DeclarationScope>()
 /**
- * 查询当前层的输入声明，不把本层默认来源或 Controller 写入当成外部声明。
- * 上层交付的视图仍是一份完整输入，沿正常交接协议判断，不穿透它的内部来源。
+ * 检查外部有没有传入这个属性。本层的默认值和控制器写入都不算。
+ * @param props - 当前层收到的属性对象
+ * @param key - 要查的属性名
+ * @returns 输入里声明过该属性时为 true
  */
 export function hasPropDeclaration(props: object, key: PropertyKey): boolean {
   return scopes.get(props)?.hasInput(key) ?? key in props
 }
 /**
- * 解析入口由本层接管，不作为普通字段在层间重复展开。
+ * 找出要在本层解析的属性，避免下一层重复展开。
+ * @param key - 输入属性名
+ * @returns use 和 shadowProps 返回 true
  */
 const isProtocolKey = (key: PropertyKey) =>
   key === 'use' || key === 'shadowProps'
@@ -123,6 +239,9 @@ const isProtocolKey = (key: PropertyKey) =>
 /**
  * 建立本层的声明读取与消费入口。
  * resolvedProps 供内部解释输入；markUsedOnRead 为组件返回按读取记录字段使用权的 Props。
+ * @param directProps - 本层直接传入的属性
+ * @param options - 字段累加与来源选择规则
+ * @returns 本层属性的读取和认领入口
  *
  * @example
  * const parent = createPropsDeclaration({ disabled: true })
@@ -140,12 +259,13 @@ export function createPropsDeclaration<Props extends object>(
   directProps: Props & PropsDeclarationInput<Props>,
   options?: PropsDeclarationOptions,
 ): PropsDeclaration<Props>
+// 合并直接输入、补充属性和插件声明，记录各字段由谁使用
 export function createPropsDeclaration<Props extends object>(
   directProps: Props,
   options: PropsDeclarationOptions = {},
 ): PropsDeclaration<Props> {
   const claims = new Map<PropertyKey, object>()
-  // 普通读取记录本字段这一次合并的终止事实；不保存第二份字段值。
+  // 只记下这次合并是否要停止向下查找，不复制字段值。
   let readStopsLower: Map<PropertyKey, boolean> | undefined
   // 稳定 Source 沿用已有参与者 memo，延迟读取时也能取得最新截断事实。
   let sourceStopsLower: WeakMap<object, () => boolean> | undefined
@@ -157,12 +277,20 @@ export function createPropsDeclaration<Props extends object>(
   let resolvedProps: Props | undefined
   const accumulation = options.accumulate
   /**
-   * 判断字段是否使用拥有者提供的累加规则。
+   * 判断同名字段是否要合并累加。
+   * @param key - 要合并的字段名
+   * @returns 命中累加规则时为 true，未配置时为 false
    */
   const accumulates = (key: PropertyKey) => accumulation?.matches(key) ?? false
 
   /**
    * 在同步读取期间传递认领者；返回 Source 本身，不求值 Source。
+   * @param next - 临时使用的读取者
+   * @param action - 在该身份下执行的操作
+   * @param consume - 读取是否认领字段
+   * @returns 本次操作的原始结果
+   * @example
+   * withReader(next, action, consume) // 操作结束后恢复原读取者
    */
   const withReader = <Result>(
     next: object,
@@ -181,20 +309,27 @@ export function createPropsDeclaration<Props extends object>(
     }
   }
   /**
-   * 未认领或由当前读取者持有时可用，不改变认领结果。
+   * 检查能否读取字段，不改变归属。
+   * @param key - 要读的字段名
+   * @param next - 准备读取它的对象
+   * @returns 字段还没人认领，或已由这个对象认领时为 true
    */
   const available = (key: PropertyKey, next: object) => {
     const current = claims.get(key)
     return current === undefined || current === next
   }
   /**
-   * 惰性 State 延迟读取原来源时，继续使用最初取得字段的读取者身份。
+   * 确定延后取值时由谁读取字段。
+   * @param key - 要读的字段名
+   * @returns 优先用认领这个字段的对象，没人认领时用当前读取者
    */
   const fieldReader = (key: PropertyKey) => claims.get(key) ?? reader
   /** 初始化先收齐原始来源；启用输入控制的实例会在核心渲染前换接补充声明。 */
   let sources = createDeclarationSources(directProps, directProps, fieldReader, () => consuming)
   /**
    * 探测实际来源的字段声明，不认领也不读取字段值。
+   * @param key - 要查找的字段
+   * @returns 是否存在显式声明
    */
   const hasDeclaredProp = (key: PropertyKey) =>
     key === 'children' || isProtocolKey(key)
@@ -202,6 +337,11 @@ export function createPropsDeclaration<Props extends object>(
       : sources.some(source => source.has(key))
   /**
    * 按字段规则取得来源值；是否连带认领上游由当前读取状态决定。
+   * @param key - 要读取的字段
+   * @param direct - 当前层直接声明
+   * @returns 按规则合并后的字段值
+   * @example
+   * readMergedProp(key, direct) // 按优先级取得字段
    */
   const readMergedProp = (key: PropertyKey, direct?: PropSource) => {
     if (key === 'children' || isProtocolKey(key))
@@ -220,29 +360,26 @@ export function createPropsDeclaration<Props extends object>(
    * 为 Kit 的样式归一等内部接线提供声明形状，不读取字段值。
    */
   let inputKeys: (string | symbol)[] | undefined
-  /** 多个读取者共享这份固定字段名单；每个读取者的消费权单独判断。 */
+  /**
+   * 收集并缓存各来源的字段名。换了补充来源后重新收集。
+   * @returns 按首次出现的顺序去重后的字段名
+   */
   const keys = () => (inputKeys ??= [...new Set(sources.flatMap(source => source.keys))])
   const scope: DeclarationScope = {
-    /**
-     * 当前输入来源决定外部归属，本层输出包装不改变这份声明事实。
-     */
+    // 查当前输入里有没有声明这个字段，忽略本层输出时补上的字段
     hasInput: key => withReader(owner, () => hasDeclaredProp(key)),
-    /**
-     * 正常交接只向未失去消费权的读取者报告字段存在。
-     */
+    // 检查当前读取者是否仍能看到字段
     has: (key, next) =>
       available(key, next) &&
       withReader(next, () => (output ? key in output : hasDeclaredProp(key))),
-    /**
-     * 首个读取者认领字段；同一读取者重复访问不再遍历认领链。
-     */
+    // 首个读取者认领字段；同一读取者重复访问不再遍历认领链
     claim(key, next) {
       const current = claims.get(key)
       if (current !== undefined) return current === next
       // 认领只快照当前声明是否可用，不将占有关系变成字段值的响应依赖。
       if (!untrack(() => scope.has(key, next))) return false
       claims.set(key, next)
-      // 输入控制 可能只交付惰性 State；先认领所选来源，不能等以后 val 时才决定消费权。
+      // 取到 State 时先认领来源，等调用 val 再认领就晚了。
       if (!accumulates(key)) {
         const upstream = withReader(next, () =>
           untrack(() => sources.find(({ has }) => has(key))?.upstream()),
@@ -251,9 +388,7 @@ export function createPropsDeclaration<Props extends object>(
       }
       return true
     },
-    /**
-     * 内部探测保持非消费状态，跨层转交不将它升级为认领。
-     */
+    // 内部探测保持非消费状态，跨层转交不将它升级为认领
     read: (key, next, consume) =>
       available(key, next)
         ? withReader(
@@ -262,9 +397,7 @@ export function createPropsDeclaration<Props extends object>(
             consume,
           )
         : undefined,
-    /**
-     * 保留最终视图的读取模式和转换，只把原声明的截断事实一起交给下层。
-     */
+    // 传递字段值并告知下层是否停止查找
     readContribution(key, next, consume) {
       ;(readStopsLower ??= new Map()).delete(key)
       const value = scope.read(key, next, consume)
@@ -278,14 +411,13 @@ export function createPropsDeclaration<Props extends object>(
           : (readStopsLower.get(key) ?? value === undefined),
       }
     },
-    /**
-     * 交接归一后的声明形状，包含内部建立的配置字段。
-     */
+    // 优先列出处理后的字段，包括内部补上的配置项
     keys: () => (output ? Reflect.ownKeys(output) : keys()),
   }
   /**
    * 接入处理后的补充声明容器，使 Controller 对 shadowProps/use 的修改参与原来源图。
    * 只在核心创建前连接；memo 跟踪补充容器的变化，不读取或认领业务字段。
+   * @param props - 补充属性的读取入口
    */
   function connectSupplementalProps(props: object): void {
     if (Object.is(props, resolvedProps) || !('shadowProps' in directProps || 'use' in directProps)) return
@@ -293,10 +425,13 @@ export function createPropsDeclaration<Props extends object>(
     inputKeys = undefined
   }
   /**
-   * 为核心包装按读认领的输出；不改变 shadowProps/use 的来源。
+   * 记录指定视图的字段读取。
+   * @param view - 要跟踪的视图
+   * @returns 读取时标记字段的视图
    */
   function markUsedOnRead(): Props
   function markUsedOnRead<View extends object>(view: View): View
+  // 创建读取时才认领字段的视图
   function markUsedOnRead(view?: object): object {
     output = view
     const componentOwner = options.needsSource ? getOwner() : null
@@ -304,6 +439,7 @@ export function createPropsDeclaration<Props extends object>(
     const result = new Proxy(
       {},
       {
+        // 先认领字段，再读取对应来源
         get: (_, key) => {
           scope.claim(key, owner)
           // 来源字段保持稳定身份，完成值在实际消费时才读取声明图。
@@ -313,7 +449,9 @@ export function createPropsDeclaration<Props extends object>(
           )
             // 原生缓存保留函数节点，避免把创建结果继续当作默认工厂执行。
             return (fieldSources ??= new Map()).getOrInsertComputed(key, () =>
-              runWithOwner(componentOwner, () =>
+              runWithOwner(componentOwner,
+              // 为累加字段选择合并来源，其余字段跟踪当前读取者
+              () =>
                 accumulates(key)
                   ? createAccumulatedSource(key)
                   : createState(() => scope.read(key, owner, true)),
@@ -323,6 +461,7 @@ export function createPropsDeclaration<Props extends object>(
         },
         has: (_, key) => scope.has(key, owner),
         ownKeys: () => scope.keys(),
+        // 为当前读取者可见的字段提供属性描述
         getOwnPropertyDescriptor: (_, key) =>
           scope.has(key, owner)
             ? { enumerable: true, configurable: true }
@@ -332,12 +471,18 @@ export function createPropsDeclaration<Props extends object>(
     scopes.set(result, scope)
     return result
   }
+  /**
+   * 读取合并后的属性。
+   * @param key - 属性名
+   * @param direct - 可选的首层替代声明
+   * @returns 当前生效的属性值
+   */
   function read<Key extends keyof Props>(
     key: Key,
     direct?: PropSource,
   ): Props[Key]
   function read(key: PropertyKey, direct?: PropSource): unknown
-  /** 延迟读取恢复字段身份，未认领的内部探测不升级为消费。 */
+  // 沿用字段原来的读取者。之前只查看过的字段，读取时仍不认领
   function read(key: PropertyKey, direct?: PropSource): unknown {
     return withReader(
       fieldReader(key),
@@ -346,13 +491,20 @@ export function createPropsDeclaration<Props extends object>(
     )
   }
   /**
-   * 为匹配累加策略的字段建立惰性来源；已有消费身份继续认领参与者，内部借读不升级为消费。
+   * 读取时才合并各层的值。已认领的字段会认领参与合并的各项，只查看时不认领。
+   * @param key - 可累加字段名
+   * @param direct - 本层直接声明
+   * @returns 跟随所有参与层更新的来源
+   * @example
+   * createAccumulatedSource(key, direct) // 读取时才合并各层的值
    */
   function createAccumulatedSource(
     key: PropertyKey,
     direct?: PropSource,
   ): State<unknown> {
-    const participating = createMemo(() =>
+    const participating = createMemo(
+    // 按当前读取者的认领情况选择累加来源
+    () =>
       withReader(
         fieldReader(key),
         () => accumulation!.collect(key, sources, direct),
@@ -373,12 +525,16 @@ export function createPropsDeclaration<Props extends object>(
     createAccumulatedSource,
     /**
      * Kit 需要归一或控制输入时才建立非消费视图，直接 Piv 不分配这层 Proxy。
+     * @returns 可复用的非消费属性视图
+     * @example
+     * declaration.resolvedProps // 取得视图，不认领字段
      */
     get resolvedProps() {
       return (resolvedProps ??= new Proxy({} as Props, {
         get: (_, key) => readMergedProp(key),
         has: (_, key) => hasDeclaredProp(key),
         ownKeys: keys,
+        // 查找已声明字段的属性描述
         getOwnPropertyDescriptor: (_, key) =>
           hasDeclaredProp(key)
             ? {
@@ -397,6 +553,11 @@ export function createPropsDeclaration<Props extends object>(
 
 /**
  * 为终端元素选择输入。只有交接过的上游需要认领；终端不再把自己登记为下一层的声明来源。
+ * @param props - 已交接的节点声明
+ * @param accumulation - 需要累加的字段及合并方式
+ * @returns 最终交给元素的属性
+ * @example
+ * readTerminalProps(props, accumulation) // 终端只读取交接过来的字段
  */
 export function readTerminalProps<Props extends object>(
   props: Props,
@@ -425,6 +586,7 @@ export function readTerminalProps<Props extends object>(
     if (!untrack(() => fieldSources.some(source => source.has(key)))) continue
     Object.defineProperty(terminalProps, key, {
       enumerable: true,
+      // 按累加规则或来源优先级读取字段
       get() {
         if (accumulation.matches(key))
           return accumulation.merge(accumulation.collect(key, fieldSources).values)
@@ -438,6 +600,13 @@ export function readTerminalProps<Props extends object>(
 /**
  * 在首次渲染中展开已构建 Plugin 与补充声明。每层只登记首次提供的键；
  * 容器交付同形的新记录时，各字段继续从对应来源位置读取当前值。
+ * @param directProps - 直接输入
+ * @param supplementalProps - 补充的属性声明
+ * @param getReader - 取得当前读取者
+ * @param isConsuming - 判断读取是否认领字段
+ * @returns 按声明层排列的字段来源
+ * @example
+ * createDeclarationSources(directProps, supplementalProps, getReader, isConsuming) // 每层只登记首次声明的字段
  */
 function createDeclarationSources(
   directProps: object,
@@ -449,6 +618,11 @@ function createDeclarationSources(
   const sources: DeclarationSource[] = []
   /**
    * 记录初次遇到的字段并保留当前记录的读取入口。同位置更换记录无需重新发现字段。
+   * @param initialProps - 首次声明的属性
+   * @param readCurrentProps - 读取当前位置的最新属性
+   * @param isDirectSource - 是否为直接输入
+   * @example
+   * registerSource(initialProps, readCurrentProps, isDirectSource) // 同位置替换记录后仍能读到新值
    */
   function registerSource(
     initialProps: object,
@@ -474,7 +648,10 @@ function createDeclarationSources(
       declaredKeys.delete('shadowProps')
       declaredKeys.delete('use')
     }
-    /** 同一来源位置可以交付新的已处理视图，认领须落在当前视图上。 */
+    /**
+     * 每次都查当前属性对象，避免替换后还在旧对象上认领字段。
+     * @returns 当前对象的声明作用域，尚未登记时为 undefined
+     */
     const upstream = () => {
       const currentProps = readCurrentProps()
       return currentProps && scopes.get(currentProps)
@@ -486,6 +663,7 @@ function createDeclarationSources(
       has(key) {
         return declaredKeys.has(key as string | symbol) && (upstream()?.has(key, getReader(key)) ?? true)
       },
+      // 读取最新声明中的指定字段
       read(key) {
         const currentProps = readCurrentProps()
         if (isDirectSource && key === 'children') return Reflect.get(directProps, key)
@@ -517,7 +695,9 @@ function createDeclarationSources(
     for (const kind of ['use', 'shadowProps'] as const) {
       if (!(kind in initialContainer)) continue
       /** 每个已登记位置共享同一容器的当前结果，避免重复调用容器 getter。 */
-      const readLayers = createMemo(() => {
+      const readLayers = createMemo(
+      // 从补充容器中提取当前声明
+      () => {
         const value = readContainer() as PropsDeclarationInput | undefined
         if (kind === 'use') return collectPluginDeclarations(val(value?.use))
         const shadow = val(value?.shadowProps)

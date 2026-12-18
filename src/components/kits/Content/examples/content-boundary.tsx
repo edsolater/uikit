@@ -3,6 +3,12 @@ import { Heading } from '../../Heading/Heading'
 import { Text } from '../../Text/Text'
 import { Content } from '../Content'
 
+/**
+ * 展示正文区域的内容边界。
+ * @returns 包含标题的正文区域
+ * @example
+ * <ContentBoundaryExample /> // 显示带标题和后续步骤的正文
+ */
 export function ContentBoundaryExample() {
   return (
     <Content>

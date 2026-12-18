@@ -84,6 +84,7 @@ const resultWeight = createNewTokenGenerator({
 })
 const transition = token([multiply(motionDuration, 2 / 3), motionEasing], {
   name: 'drag-example-transition',
+  // 拼接边框和背景的过渡声明
   toCSSString: ([duration, easing], resolve) =>
     ['border-color', 'background-color', 'opacity', 'transform']
       .map(property => `${property} ${resolve(duration)} ${resolve(easing)}`)

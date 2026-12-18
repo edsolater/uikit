@@ -11,12 +11,21 @@ import { dragAndDrop } from '@/components/plugins/kits/dragAndDrop/dragAndDrop'
 import { droppable as createDroppable } from '@/components/plugins/kits/dragAndDrop/droppable/droppable'
 
 /**
- * 有接收结果时显示结果，否则沿用接收区的等待提示。
+ * 显示刚收到的内容。
+ * @param received - 接收区最近收到的文本
+ * @param waiting - 还没收到内容时的提示
+ * @returns 带“已接收”前缀的文本，没有内容时显示等待提示
  */
 function describeDropResult(received: string | undefined, waiting: string) {
   return received ? `已接收：${received}` : waiting
 }
 
+/**
+ * 展示页面内拖放和外部文件拖入。
+ * @returns 两种拖放结果的展示区
+ * @example
+ * <InternalAndFileDropExample /> // 拖入文件后显示结果
+ */
 export function InternalAndFileDropExample() {
   const payloadResult = createState<string>()
   const fileResult = createState<string>()
@@ -33,6 +42,7 @@ export function InternalAndFileDropExample() {
   const fileDroppable = createDroppable({
     accepts: ({ kind, files }) => kind === 'external' && files.length > 0,
     dropEffect: 'copy',
+    // 显示收到的文件信息
     onDrop: ({ files }) => {
       fileResult.set(
         files.length > 0

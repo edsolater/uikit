@@ -19,20 +19,42 @@ export interface DragGestureSample {
 
 /** 选择哪个按下动作可以进入候选，并接收激活后的手势。 */
 export interface DragGestureOptions {
-  /** 任一轴移动至少这么多 CSS 像素才开始。 */
+  /** 横向或纵向移动达到这个距离就开始拖动，默认 4 个 CSS 像素。 */
   activationDistance?: number
-  /** 在原生按下前判断当前节点是否接受候选。 */
+  /**
+   * 按下主指针时，判断要不要跟踪后续移动。
+   * @param event - 按下时的指针事件
+   * @param element - 候选节点
+   * @returns 允许开始拖动时为真
+   */
   canStart?: (event: PointerEvent, element: HTMLElement) => boolean
+  /**
+   * 通知拖动开始。
+   * @param sample - 激活时的指针位置和节点
+   */
   onStart?: (sample: DragGestureSample) => void
-  /** 第一次移动包含按下后累计到激活点的位移。 */
+  /**
+   * 第一次移动包含按下后累计到激活点的位移。
+   * @param sample - 本次位置和位移
+   */
   onMove?: (sample: DragGestureSample) => void
+  /**
+   * 通知拖动结束。
+   * @param sample - 释放时的位置和节点
+   */
   onEnd?: (sample: DragGestureSample) => void
-  /** 只有已经激活的拖动才收到取消通知。 */
+  /**
+   * 只有已经激活的拖动才收到取消通知。
+   * @param element - 取消拖动的节点
+   */
   onCancel?: (element: HTMLElement) => void
 }
 
 /** 结束绑定节点当前的候选或拖动。 */
 export interface DragGestureController {
+  /**
+   * 取消当前拖动。
+   */
   cancel(): void
 }
 
@@ -45,20 +67,24 @@ interface PointerGesture {
 }
 
 /**
- * 将超过阈值的主指针手势交给调用方，短按和原生指针动作继续由节点处理。
+ * 主指针移动达到阈值时开始报告拖动，短按和原生指针动作继续由节点处理。
  * 命名与结果解构见 [Plugin 命名习惯](../../../../../docs/guide/Plugin命名习惯.md)。
  * @example
  * const { plugin: letDragGesture } = dragGesture({ onMove: ({ deltaX }) => preview(deltaX) })
- * <Piv use={letDragGesture}>感知拖动</Piv>
+ * const view = <Piv use={letDragGesture}>感知拖动</Piv>
  */
 export const dragGesture = createInactivePlugin<DragGestureOptions, DragGestureController>({
   name: 'drag-gesture',
+  // 跟踪单个指针，达到阈值就报告手势
   pluginCore({ pluginOptions, addProps }) {
     /** 当前节点正在跟踪的唯一指针。 */
     let gesture: PointerGesture | undefined
 
     /**
      * 结束监听和捕获，只有实际开始过的手势才通知宿主。
+     * @param event - 结束本次手势的事件
+     * @example
+     * finish(event) // 释放指针捕获并结束手势
      */
     function finish(event?: PointerEvent) {
       const current = gesture
@@ -75,6 +101,9 @@ export const dragGesture = createInactivePlugin<DragGestureOptions, DragGestureC
 
     /**
      * 交付当前指针相对于原始落点的位移。
+     * @param current - 当前手势
+     * @param event - 最新指针事件
+     * @returns 指针事件及相对起点的位移
      */
     function sample(current: PointerGesture, event: PointerEvent): DragGestureSample {
       return {
@@ -87,6 +116,10 @@ export const dragGesture = createInactivePlugin<DragGestureOptions, DragGestureC
 
     /**
      * 只登记候选。过阈值前保留点击、焦点和原生控制的默认行为。
+     * @param event - 指针按下事件
+     * @param element - 响应手势的元素
+     * @example
+     * start(event, element) // 未达到阈值时仍可点击
      */
     function start(event: PointerEvent, element: HTMLElement) {
       if (gesture || !event.isPrimary || event.button !== 0 || pluginOptions.canStart?.(event, element) === false) return
@@ -97,11 +130,13 @@ export const dragGesture = createInactivePlugin<DragGestureOptions, DragGestureC
       const owner = element.ownerDocument
       const options = { capture: true, signal: listeners.signal }
 
+      // 确认当前指针已被捕获
       owner.addEventListener('gotpointercapture', capture => {
         if (capture.pointerId !== event.pointerId || current.active) return
         // 原生控件内部也能捕获指针；事件虽会重定向到宿主，但宿主本身不持有捕获。
         if (!element.hasPointerCapture(event.pointerId)) finish()
       }, options)
+      // 只跟踪本次按下的指针
       owner.addEventListener('pointermove', move => {
         if (move.pointerId !== event.pointerId) return
         const next = sample(current, move)
@@ -128,9 +163,6 @@ export const dragGesture = createInactivePlugin<DragGestureOptions, DragGestureC
       }, options)
     }
 
-    /**
-     * 取消尚未完成的指针会话。
-     */
     const cancel = () => finish()
     addProps({
       domRef: () => cancel,

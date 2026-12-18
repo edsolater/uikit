@@ -8,14 +8,32 @@ export {}
 
 declare global {
   interface WeakMap<K extends WeakKey, V> {
+    /**
+     * 查询未提供键的情况。
+     * @param key - 缺省键
+     * @returns 固定为 undefined
+     */
     get(key: undefined): undefined
-    /** 允许合法键与 undefined 的联合输入，结果仍可能未命中。 */
+    /**
+     * 按可能缺省的键查找。
+     * @param key - 要查找的键，可为 undefined
+     * @returns 命中的值，未命中时为 undefined
+     */
     get(key: K | undefined): V | undefined
   }
 
   interface Map<K, V> {
+    /**
+     * 查询未提供键的情况。
+     * @param key - 缺省键
+     * @returns 固定为 undefined
+     */
     get(key: undefined): undefined
-    /** 允许合法键与 undefined 的联合输入，结果仍可能未命中。 */
+    /**
+     * 按可能缺省的键查找。
+     * @param key - 要查找的键，可为 undefined
+     * @returns 命中的值，未命中时为 undefined
+     */
     get(key: K | undefined): V | undefined
   }
 }

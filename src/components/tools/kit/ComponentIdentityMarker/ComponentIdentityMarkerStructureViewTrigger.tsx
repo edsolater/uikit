@@ -14,6 +14,9 @@ import './ComponentIdentityMarkerStructureViewTrigger.style'
 
 /**
  * 手动加载组件定位框开关，切换不重建原组件。
+ * @returns 结构查看开关
+ * @example
+ * <ComponentIdentityMarkerStructureViewTrigger /> // 点击后切换定位框
  */
 export function ComponentIdentityMarkerStructureViewTrigger() {
   let control!: HTMLButtonElement

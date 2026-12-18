@@ -5,6 +5,12 @@ import { Panel } from '../../Panel/Panel'
 import { Text } from '../../Text/Text'
 import { Section } from '../Section'
 
+/**
+ * 展示研究结果的分节排版。
+ * @returns 研究结果页面
+ * @example
+ * <ResearchResultExample /> // 阅读分节内容
+ */
 export function ResearchResultExample() {
   return (
     <Flex $col>

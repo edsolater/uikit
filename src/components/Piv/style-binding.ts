@@ -29,12 +29,18 @@ export type StyleList = MayArraySource<StyleAtom>
 
 /**
  * 消费整合后的 style 声明，按 CSS 字段选择最终值并维护 DOM inline style。
+ * @param element - 接收样式的元素
+ * @param readStyleList - 读取各层样式
+ * @example
+ * consumeStyle(element, readStyleList) // 样式变化时更新元素
  */
 export function consumeStyle(
   element: HTMLElement,
   readStyleList: () => StyleList | undefined,
 ) {
-  const styleRecord = createMemo(() => {
+  const styleRecord = createMemo(
+  // 按声明顺序合并当前样式
+  () => {
     const styles = toArray(val(readStyleList()))
       .map(style => val(style))
       .filter(isTruthy)
@@ -44,6 +50,7 @@ export function consumeStyle(
   // 字段作用域拥有退出清理；值更新只覆盖当前声明，首次写入仍在 domRef 前完成。
   mapArray(
     () => Object.keys(styleRecord()),
+    // 跟踪单个样式字段，退出时移除
     key => {
       onCleanup(() => element.style.removeProperty(key))
       createRenderEffect(
@@ -56,7 +63,11 @@ export function consumeStyle(
 }
 
 /**
- * 所有 style 来源先归一成对象字段，再按字段合并，后声明字段覆盖前声明字段。
+ * 所有 style 来源先归一成对象字段，再按字段合并，从后往前取第一个不是 undefined 的值。
+ * @param styles - 按覆盖顺序排列的样式
+ * @returns 每个字段最终生效的样式
+ * @example
+ * mergeStyleRecords([{ color: 'red' }, { color: 'blue' }]) // 后一层的蓝色生效
  */
 function mergeStyleRecords(styles: StyleAtom[]): ParsedStyleRecord {
   const styleRecords = styles.map(style => parseStyleRecord(style))
@@ -78,6 +89,10 @@ function mergeStyleRecords(styles: StyleAtom[]): ParsedStyleRecord {
 
 /**
  * 字符串 style 交给浏览器 CSSStyleDeclaration 解析，再转回字段对象。
+ * @param style - 要解析的样式文本
+ * @returns 按字段展开的样式
+ * @example
+ * parseStyleRecord('color: red') // 得到按字段保存的颜色声明
  */
 function parseStyleRecord(style: StyleAtom): ParsedStyleRecord {
   if (!isString(style)) {
@@ -96,6 +111,9 @@ function parseStyleRecord(style: StyleAtom): ParsedStyleRecord {
 
 /**
  * 单个 CSS 字段的空值语义是移除该字段。
+ * @param element - 目标元素
+ * @param key - CSS 属性名
+ * @param value - 新样式值，空值表示移除
  */
 function setStyleProperty(
   element: HTMLElement,

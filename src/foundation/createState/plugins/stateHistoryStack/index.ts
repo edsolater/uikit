@@ -25,7 +25,8 @@ interface HistoryEntry<T> {
 /** History 安装到 State 后提供的历史成员。 */
 type HistoryMembers<T> = {
   /**
-   * 最近一次被替换的生效值，首次读取时没有历史。
+   * 读取上一次生效的值。
+   * @returns 上一个值，首次变化前为 undefined
    */
   get prev(): T | undefined
 }
@@ -40,6 +41,7 @@ interface HistoryMemberTypes extends StatePluginMemberTypes {
 interface StateHistoryStack extends StatePluginWithMemberTypes<HistoryMemberTypes> {
   /**
    * 创建独立的历史插件实例。
+   * @returns 单独记录历史的新插件
    */
   withConfig(): StateHistoryStack
 
@@ -47,12 +49,15 @@ interface StateHistoryStack extends StatePluginWithMemberTypes<HistoryMemberType
   controller: object
 
   /**
-   * 已可安装的历史插件本身。
+   * 取得当前插件。
+   * @returns 已配置好、可直接安装的插件本身
    */
   get plugin(): this
 
   /**
    * 接收宿主并为该宿主建立历史记录。
+   * @param context - 当前 State 提供的能力
+   * @returns 要装到实例上的成员
    */
   exec<T>(context: StatePluginContext<T>): HistoryMembers<T>
 }
@@ -62,11 +67,9 @@ interface StateHistoryStack extends StatePluginWithMemberTypes<HistoryMemberType
  * 初次生效时 prev 为 undefined，之后可响应式读取。每个 State 的历史独立。
  *
  * @example
- * import { createState, flush, stateHistoryStack } from '@edsolater/uikit'
- *
  * const count = createState(2, { plugin: [stateHistoryStack] })
  * count.set(5)
- * flush() // 在示例中显式提交本轮更新
+ * flush()
  * count.prev // 2
  *
  * @see [使用场景与记录规则](./README.md)
@@ -75,16 +78,18 @@ export const stateHistoryStack: StateHistoryStack = defineStatePlugin({
   /** 历史插件不需要安装配置。 */
   defaults: {},
 
-  /**
-   * 历史插件只交付读取入口，控制接口为空。
-   */
+  // 历史记录只供读取，不提供控制方法
   controller: () => ({}),
 
   /**
-   * 为当前宿主生成历史读取成员，首次读到生效值时建立记录起点。
+   * 给当前 State 加上 prev，从第一次值变化开始记录。
+   * @param arg1 - 跟踪宿主的值变化
+   * @returns prev 属性，读取上一次生效的值
+   * @example
+   * stateHistoryStack.exec(context).prev // 首次变化前为 undefined
    */
   exec<T>({ trackChanges }: StatePluginContext<T>) {
-    /** 此宿主的历史栈读取端，栈顶保存上一次生效的值。 */
+    /** 当前 State 的历史记录，栈顶是上一次的值。 */
     const history = trackChanges<HistoryEntry<T> | undefined>(
       undefined,
       (previous, _current, stack) => ({ value: previous, previous: stack }),
@@ -92,7 +97,8 @@ export const stateHistoryStack: StateHistoryStack = defineStatePlugin({
 
     return {
       /**
-       * 取得最近一次被替换的生效值。
+       * 读取上一次生效的值。
+       * @returns 上一次的值，还没变过时为 undefined
        */
       get prev() {
         return history()?.value

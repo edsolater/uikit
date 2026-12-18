@@ -14,6 +14,8 @@ import type { Rules } from './rule'
 
 /**
  * 依次将源 Rules 建为样式节点、已编译内容节点和 CSS 字符串。
+ * @param sourceRules - 本次提交的规则
+ * @returns 编译得到的 CSS 文本
  */
 export function compileRules(sourceRules: Rules): string {
   const styleNodes = rulesToStyleNodes(sourceRules)
@@ -24,12 +26,19 @@ export function compileRules(sourceRules: Rules): string {
 
 /**
  * 只复制规则容器和路径数组；业务对象保留身份，循环嵌套明确拒绝。
+ * @param source - 要保存的规则树
+ * @param visiting - 当前递归路径上的容器
+ * @returns 可独立修改容器的规则快照
+ * @example
+ * snapshotRules(source, visiting) // 副本保留业务对象引用
  */
 function snapshotRules(source: Rules, visiting = new Set<Rules>()): Rules {
   assert(!visiting.has(source), 'Rules 内容存在递归引用，无法生成 CSS。')
   visiting.add(source)
   try {
-    return source.map(([path, key, content]) => [
+    return source.map(
+    // 复制条件路径并递归保存嵌套规则
+    ([path, key, content]) => [
       path?.slice(),
       key,
       Array.isArray(content) ? snapshotRules(content, visiting) : content,
@@ -55,7 +64,8 @@ class Root {
   private hosts = new WeakMap<HTMLStyleElement, MountedRules>()
 
   /**
-   * 编译源账本快照，不提交 DOM。
+   * 把已登记的规则编译成 CSS，不写入页面。
+   * @returns 本次编译生成的 CSS 文本
    */
   compile(): string {
     return compileRules(registeredRules)
@@ -63,6 +73,10 @@ class Root {
 
   /**
    * 提交到 `style#css-root`；保留宿主前缀，失败或未变化时不改 DOM。
+   * @param options - 缺少 style#css-root 时默认报错，设 createHost 为 true 可自动创建
+   * @returns 当前样式根，可继续操作
+   * @example
+   * root.mount({ createHost: true }) // 缺少 style#css-root 时，编译成功后再创建
    */
   mount(options: MountOptions = {}): this {
     assert(typeof document !== 'undefined', '缺少浏览器文档，无法挂载样式')
@@ -95,7 +109,9 @@ const root = new Root()
 /** 应用启动入口。 */
 export const cssRoot = {
   /**
-   * 提交已登记 Rules；createHost 允许编译成功后创建缺失的文档级宿主。
+   * 把已登记的规则写入页面。
+   * @param options - 开启 createHost 后，编译成功时可创建缺失的样式元素
+   * @returns 当前对象，可继续链式调用
    */
   mount(options?: MountOptions) {
     root.mount(options)
@@ -104,7 +120,8 @@ export const cssRoot = {
 }
 
 /**
- * 生成当前源账本的 CSS string，不写 DOM。
+ * 把当前登记的规则编译成 CSS，不改动页面。
+ * @returns 完整的 CSS 文本
  */
 export function compileCSS(): string {
   return root.compile()

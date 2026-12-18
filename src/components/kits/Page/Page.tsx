@@ -26,6 +26,7 @@ export const Page = kit<PageProps>(
     name: componentName,
     componentDescription: '组织页面标题、说明、动作与内容',
   },
+  // 将页面主体和可选区域组合起来
   (props, { name }) => {
     return (
       <Main shadowProps={props} class={name}>

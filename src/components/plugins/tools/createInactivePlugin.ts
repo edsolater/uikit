@@ -26,6 +26,7 @@ export const pluginMarker = Symbol('nodePlugin')
  *
  * 声明在节点创建前参与结构字段（as、if）解析，在节点创建后进入字段合并与绑定；
  * 调用者直接提供的 Props 优先。children 仍由直接 Props 提供。
+ * @param props - 要补充的节点属性
  */
 export type PluginAddProps<Props extends object = ShadowProps<PivTag>> = (
   props: Partial<Props> & PropsDeclarationInput<Props>,
@@ -55,7 +56,11 @@ export type PluginCoreContext<
   id?: object
 }
 
-/** 配置时准备状态与完整 Controller，并提交声明。 */
+/**
+ * 配置时准备状态与完整 Controller，并提交声明。
+ * @param context - 当前插件的配置和属性入口
+ * @returns 公开给调用方的控制方法和状态
+ */
 export type PluginCore<
   Options extends object,
   Members extends object,
@@ -88,7 +93,11 @@ export type InactivePlugin<
   ? (pluginOptions?: Options) => PluginResult<Members, Props>
   : (pluginOptions: Options) => PluginResult<Members, Props>
 
-/** 根据既有 pluginMarker 识别 Plugin 对象。 */
+/**
+ * 根据既有 pluginMarker 识别 Plugin 对象。
+ * @param input - 待识别的对象
+ * @returns 是否带有有效的插件标记
+ */
 export function isPlugin(input: unknown): input is Plugin {
   return (
     isObject(input) &&
@@ -98,7 +107,11 @@ export function isPlugin(input: unknown): input is Plugin {
   )
 }
 
-/** 从 Plugin 或携带有效 plugin 的对象取出 Plugin；普通回调和无效对象被拒绝。 */
+/**
+ * 从 Plugin 或携带有效 plugin 的对象取出 Plugin；普通回调和无效对象被拒绝。
+ * @param input - 插件本身或含插件的构建结果
+ * @returns 可安装的插件，输入无效时抛 TypeError
+ */
 export function readPlugin(input: PluginInput): Plugin {
   if (isPlugin(input)) return input
   if (hasProperty(input, 'plugin') && isPlugin(input.plugin))
@@ -121,7 +134,9 @@ export function readPlugin(input: PluginInput): Plugin {
  * })
  * // 在组件内配置并取得插件。
  * const { plugin: letHighlight } = highlight({ color: 'red' })
- * <Card use={letHighlight}>高亮信息</Card>
+ * const view = <Card use={letHighlight}>高亮信息</Card>
+ * @param buildTimeDefinitions - 能力名称和安装逻辑
+ * @returns 用配置构建插件和控制器的函数
  */
 export function createInactivePlugin<
   Options extends object,
@@ -149,6 +164,10 @@ export function createInactivePlugin<
     const controller = pluginCore({
       pluginOptions,
       addProps,
+      /**
+       * 首次访问时创建节点代理。
+       * @returns 当前实例共用的 DOM 代理
+       */
       get domProxy() {
         if (!cachedDomProxy) {
           const first = Promise.withResolvers<HTMLElement>()

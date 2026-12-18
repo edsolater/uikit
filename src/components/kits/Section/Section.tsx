@@ -14,6 +14,7 @@ export const Section = kit<SectionProps>(
     name: componentName,
     componentDescription: '组织主体中的一个主题',
   },
+  // 标记独立的内容章节
   (props, { name }) => (
     <Content as="section" shadowProps={props} class={name}>
       {props.children}

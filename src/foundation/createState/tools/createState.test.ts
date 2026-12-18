@@ -104,7 +104,6 @@ test('字符串长度从原始值读取，不提供长度 State', () => {
 })
 
 test('一项输入和带选项的两项输入都表达 sideEffect', () => {
-  /** 普通值输入。 */
   const direct = createState(7)
   /** 具有合法选项字段的第二项。 */
   const configured = createState(8, { name: '数量', equals: false })
@@ -118,7 +117,7 @@ test('两项输入的函数第二项是 sideEffect，读取时接收 compute 的
   /** 第一项提供构造取值，第二项提供读取计算。 */
   const node = createState(3, action)
   expect(action).not.toHaveBeenCalled()
-  /** 先消费一次，参数识别测试不约束 Core 的首次读取阶段。 */
+  /** 先读一次。这里只验证参数识别，不限定 Core 首次读取的时机。 */
   val(node)
   expect(val(node)).toBe(6)
   expect(val(node)).toBe(6)
@@ -126,18 +125,17 @@ test('两项输入的函数第二项是 sideEffect，读取时接收 compute 的
 })
 
 test('三项输入的末项明确是选项，空对象也成立', () => {
-  /** 明确提供三项参数的节点。 */
   const node = createState(4, (value: number) => value + 1, {})
-  /** 先消费一次，聚焦第三项位置所表达的参数绑定。 */
+  /** 先读一次，只检查第三个参数的作用。 */
   val(node)
   expect(val(node)).toBe(5)
 })
 
 test('map 不再是 createState 选项，第二项仅含 map 时作为对象数据', () => {
-  /** 不应被对象数据消费的函数。 */
+  /** 对象作为数据时不该调用的函数。 */
   const mapper = vi.fn((value: number) => value + 1)
 
-  /** map 没有选项身份，整个对象保留原引用。 */
+  /** map 不是配置项，整个对象按原值保留。 */
   const payload = { map: mapper }
 
   /** 第二项对象仍采用普通值输入规则。 */
@@ -163,7 +161,7 @@ test('State 与 State 数组优先按来源处理，即使附带选项同名字�
   const source = Object.assign(createState(2), { name: '来源' })
   /** State 数组同样属于值输入。 */
   const sources = Object.assign([source, createState(3)] as const, { name: '来源组' })
-  /** 分别消费来源，核对 State 身份优先于选项痕迹。 */
+  /** 分别读取两个来源。即使带有配置字段，也要先认出 State。 */
   const single = createState(1, source)
   /** 数组来源经过同一参数识别入口。 */
   const multiple = createState(1, sources)
@@ -181,7 +179,6 @@ test('构造来源的值可以写入，State 元组保留各位置的类型', ()
 })
 
 test('Promise 第二项作为 sideEffect，切片交付其完成值', async () => {
-  /** Promise 输入的实际数据。 */
   const payload = { name: '内容' }
   /** 第二项 Promise 应作为读取来源。 */
   const node = createState(1, Promise.resolve(payload))
@@ -224,13 +221,12 @@ test('最高优先级的显式 undefined 不回退到低优先级取值', () => 
 })
 
 test('compute 的 Promise 与 State 数组先取得完成值，再作为 sideEffect 参数', async () => {
-  /** 异步构造取值。 */
   const request = Promise.withResolvers<number>()
   /** 必须等到 compute 完成才能执行的函数。 */
   const action = vi.fn((value: number) => value + 1)
   /** Promise 构造输入与读取动作。 */
   const node = createState(request.promise, action)
-  /** 先消费构造等待，参数绑定在 compute 完成后验证。 */
+  /** 先等 compute 完成，再检查传入的参数。 */
   expect(() => val(node)).toThrow(NotReadyError)
   expect(action).not.toHaveBeenCalled()
   request.resolve(8)
@@ -358,11 +354,9 @@ test('onInit 与 compute 返回的函数作为完成数据保留，不二次调�
   const onInit = vi.fn(() => handler)
   /** 同样返回函数数据的 compute。 */
   const compute = vi.fn(() => handler)
-  /** 只原样交付参数的读取阶段函数。 */
+  /** 读取时原样返回参数。 */
   const identity = (value: typeof handler) => value
-  /** 使用 onInit 构造。 */
   const first = createState(identity, { onInit })
-  /** 使用 compute 构造。 */
   const second = createState(identity, { compute })
   val(first)
   val(second)
@@ -448,7 +442,6 @@ test('没有 compute 时 sideEffect 首读追踪依赖，切换分支后退出�
     /** 没有 compute，业务读取负责建立动态依赖。 */
     const action = vi.fn(() => ({ count: val(val(choose) ? left : right) }))
 
-    /** 不归一出空 compute 的单来源写法。 */
     const node = createState(action)
 
     return { choose, left, right, action, node, dispose }
@@ -523,9 +516,9 @@ test.each(['State', 'State 数组'] as const)('直接 compute %s 持续交付最
     const second = createState(2)
     /** 两种合法的直接 compute 形式。 */
     const input = kind === 'State' ? first : [first, second]
-    /** 每次交付新对象以验证实际执行次数。 */
+    /** 每次返回新对象，方便核对执行次数。 */
     const action = vi.fn((value: unknown) => ({ value }))
-    /** 直接来源在每次消费时交付最新完成值。 */
+    /** 每次读取都能拿到来源的最新值。 */
     const node = createState(input, action)
     return { first, second, action, node, dispose }
   })
@@ -560,7 +553,7 @@ test('字段节点按需读取并复用身份，父替换后嵌套和数组字�
 
   /** 字段节点和父节点共用测试作用域。 */
   const scope = createRoot(dispose => {
-    /** 声明时不消费对象来源。 */
+    /** 声明时不读取对象来源。 */
     const data = createState(initialize)
 
     return { data, dispose }
@@ -574,7 +567,7 @@ test('字段节点按需读取并复用身份，父替换后嵌套和数组字�
     expectTypeOf(field).toMatchTypeOf<State<{ count: number }>>()
     expect(initialize).not.toHaveBeenCalled()
 
-    /** 同一次字段计算交付的对象。 */
+    /** 同一次字段计算返回的对象。 */
     const first = val(field)
 
     expect(first).toEqual({ count: 1 })
@@ -645,6 +638,11 @@ test('公开节点保持 State 协议与稳定方法，实例及插件成员优�
   const plugin = defineStatePlugin({
     defaults: {},
     controller: () => ({}),
+    /**
+     * 验证插件成员优先于同名业务字段。
+     * @param arg1 - 提供宿主及其字段节点
+     * @returns label 成员，和业务字段同名
+     */
     exec: ({ state: node }: StatePluginContext<{ field: number; set: string; label: string }>) => {
       expectTypeOf(node.field).toMatchTypeOf<State<number>>()
       installed = node

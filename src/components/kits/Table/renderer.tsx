@@ -61,6 +61,7 @@ const selectableCell = createInactivePlugin<{
   onSelect: Source<() => void>
 }, {}>({
   name: 'table-cell-selection',
+  // 为可选单元格绑定点击和键盘操作
   pluginCore({ pluginOptions: options, addProps }) {
     const onKeyUp: EventCallback<'keyup'> = sample => {
       if (val(options.selectable)) clickFromKeyboard(sample)
@@ -84,6 +85,7 @@ const Header = kit<TableHeaderProps>(
     componentDescription: '表格列头',
     $styleConfig: headerStyleConfig,
   },
+  // 用稳定尺寸的容器承载单元格
   (props, { name }) => (
     <StableCell
       identity={props.identity}
@@ -104,6 +106,7 @@ const Cell = kit<TableCellProps>(
     componentDescription: '表格单元格',
     $styleConfig: cellStyleConfig,
   },
+  // 为数据格绑定选择行为
   (props, { name }) => {
     const selection = selectableCell({ selectable: props.selectable, onSelect: props.onSelect })
     return (
@@ -121,7 +124,13 @@ const Cell = kit<TableCellProps>(
   },
 )
 
-/** 点击可能发生在坐标发布之前，按最新行列确认目标是否仍存在。 */
+/**
+ * 点击可能发生在坐标发布之前，按最新行列确认目标是否仍存在。
+ * @param props - 选中状态和回调
+ * @param coords - 最新行列映射
+ * @param rowKey - 目标行标识
+ * @param key - 目标列标识
+ */
 function selectCell(props: Pick<TableProps, 'selectableColumns' | 'onCellSelect'>, coords: CellContext['coords'], rowKey: string, key: TableColumnKey) {
   const { currentColumns, currentRows, rowKeys, rowIndexByKey } = coords
   if (!val(props.selectableColumns)?.includes(key) || !val(currentColumns).includes(key)) return
@@ -145,7 +154,15 @@ type CellContext = {
   selectableColumns: Source<Set<TableColumnKey>>
 }
 
-/** 表头与正文使用同一个列宽来源和尺寸控制器。 */
+/**
+ * 表头与正文使用同一个列宽来源和尺寸控制器。
+ * @param context - 表格渲染上下文
+ * @param key - 列标识
+ * @param windowWork - 窗口任务调度器
+ * @returns 对应列的表头节点
+ * @example
+ * renderHeader(context, key, windowWork) // 按正文列宽显示表头
+ */
 export function renderHeader(context: CellContext, key: TableColumnKey, windowWork: WindowWork) {
   const { props, memory, scope, coords: { columnIndexByKey }, layout: { columnLayout, $columnMinWidths, $styleConfig } } = context
   const headerView = windowWork.publication(() => 1)
@@ -167,7 +184,17 @@ export function renderHeader(context: CellContext, key: TableColumnKey, windowWo
   )
 }
 
-/** 只向渲染器交付仍在表内的绝对坐标。 */
+/**
+ * 只向渲染器交付仍在表内的绝对坐标。
+ * @param context - 表格渲染上下文
+ * @param entry - 当前行实例
+ * @param key - 目标列
+ * @param selectedColumn - 本行选中的列
+ * @param rowView - 读取本行已发布的值
+ * @returns 带交互和测量的单元格
+ * @example
+ * renderCell(context, entry, key, selectedColumn, rowView) // 按行列身份渲染一个格子
+ */
 function renderCell(
   context: CellContext, entry: MountedTableRow, key: TableColumnKey,
   selectedColumn: Source<TableColumnKey | undefined>, rowView: Publication,
@@ -178,10 +205,17 @@ function renderCell(
   /** 这份尺寸身份随格子创建和销毁，字段值或选中状态变化都不重建它。 */
   const identity = { widthKey: JSON.stringify([typeof key, key]), source: JSON.stringify(['row', entry.key]), heightKey: entry.key }
   // 退场格可能晚于行列更新才释放，不能向调用方索取已退出的坐标。
-  const column = state(() => {
+  const column = state(
+  // 查找仍在有效范围内的列下标
+  () => {
     const index = val(columnIndexByKey).get(key)
     if (index !== undefined && index < val(props.columnCount)) return index
   })
+  /**
+   * 用有效的行列下标读取单元格。
+   * @param read - 按行列下标取值
+   * @returns 回调结果，坐标失效时为 undefined
+   */
   const readCell = <T,>(read?: (row: number, column: number) => T) => {
     if (!read) return
     const r = val(entry.index)
@@ -223,16 +257,29 @@ function renderCell(
   )
 }
 
-/** 每行只订阅自己的选择状态，可见行优先发布。 */
+/**
+ * 每行只订阅自己的选择状态，可见行优先发布。
+ * @param context - 表格渲染上下文
+ * @param entry - 要呈现的行实例
+ * @param windowWork - 窗口任务调度器
+ * @param viewport - 当前可见范围
+ * @returns 只含已挂载列的行节点
+ * @example
+ * renderRow(context, entry, windowWork, viewport) // 只创建当前行需要的格子
+ */
 export function renderRow(context: CellContext, entry: MountedTableRow, windowWork: WindowWork, viewport: Viewport) {
   const { props, coords: { rowIndexByKey } } = context
-  const rowView = windowWork.publication(() => {
+  const rowView = windowWork.publication(
+  // 判断当前行是否进入可见窗口
+  () => {
     const { published, top, height } = viewport
     const index = val(entry.index)
     return published && index >= published.geometry.rows.findIndexAt(top) &&
       index <= published.geometry.rows.findIndexAt(top + height) ? 1 : 2
   }, () => val(rowIndexByKey).has(entry.key))
-  const selectedColumn = state(rowView(() => {
+  const selectedColumn = state(rowView(
+  // 判断当前单元格是否选中
+  () => {
     const selection = val(props.cellSelection)
     return selection?.rowIndex === val(entry.index) ? selection.columnKey : undefined
   }))

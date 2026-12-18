@@ -39,7 +39,15 @@ export interface ComponentBoundary {
   start: Comment
   end: Comment
   colorIndex: number
+  /**
+   * 读取组件标识文字。
+   * @returns 当前标签，未设置时为 undefined
+   */
   readLabel: () => string | undefined
+  /**
+   * 读取描述的显示设置。
+   * @returns 是否显示描述，未指定时为 undefined
+   */
   readDescriptionDisplay: () => boolean | undefined
 }
 
@@ -50,6 +58,10 @@ let nextColorIndex = 0
 /**
  * 保留主体与响应式子树，只为结构查看提供组件身份、用途和节点范围。
  * 实例名称为空时用定义职责标注；两者均为空时默认不画自身范围，不隐藏其它组件。
+ * @param props - 组件身份、显示条件和子内容
+ * @returns 保留原始子内容的标记范围
+ * @example
+ * kit(options, render) // Kit 内部自动标记实例范围
  */
 export function ComponentIdentityMarker(
   props: ComponentIdentityMarkerProps,

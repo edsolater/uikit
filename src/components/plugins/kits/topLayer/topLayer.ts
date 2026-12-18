@@ -23,6 +23,9 @@ export interface TopLayerController {
 }
 
 interface TopLayerSession {
+  /**
+   * 退出顶层。
+   */
   leave(): void
 }
 
@@ -49,6 +52,11 @@ const topLayerGeometryProperties = [
  *
  * 控制器创建时不改变元素；调用 enter() 才开始完整提升事务。Drag 等原子
  * 能力直接使用此入口，Plugin 只在它外面增加 Piv 生命周期包装。
+ * @param element - 原始元素
+ * @param active - 同步升层状态
+ * @returns 控制升层和退出的接口
+ * @example
+ * createTopLayerController(element, active) // 控制原节点进入或退出顶层
  */
 export function createTopLayerController(
   element: HTMLElement,
@@ -58,17 +66,13 @@ export function createTopLayerController(
 
   return {
     active,
-    /**
-     * 开始当前元素的提升，已经提升时沿用现有事务。
-     */
+    // 开始当前元素的提升，已经提升时沿用现有事务
     enter() {
       if (session) return
       session = startTopLayerSession(element)
       active.set(true)
     },
-    /**
-     * 退出当前提升并恢复原始几何和节点声明。
-     */
+    // 退出当前提升并恢复原始几何和节点声明
     leave() {
       session?.leave()
       session = undefined
@@ -79,6 +83,10 @@ export function createTopLayerController(
 
 /**
  * 为原始元素开始一次提升事务；失败时恢复已接管的声明和锚点。
+ * @param element - 要提升的元素
+ * @returns 本次升层的恢复入口
+ * @example
+ * startTopLayerSession(element) // 原布局由锚点保留
  */
 function startTopLayerSession(element: HTMLElement): TopLayerSession {
   if (element.hasAttribute('popover')) {
@@ -111,9 +119,7 @@ function startTopLayerSession(element: HTMLElement): TopLayerSession {
   let active = true
 
   return {
-    /**
-     * 结束这次提升，恢复声明并移除锚点，后续重复退出不再写入元素。
-     */
+    // 结束这次提升，恢复声明并移除锚点，后续重复退出不再写入元素
     leave() {
       if (!active) return
       active = false
@@ -128,6 +134,11 @@ function startTopLayerSession(element: HTMLElement): TopLayerSession {
 
 /**
  * 以原始视口起点和锚点尺寸固定提升元素的 border-box。
+ * @param style - 要修改的内联样式
+ * @param originalRect - 升层前的边界
+ * @param anchorName - 关联原位置的锚点名
+ * @example
+ * applyTopLayerGeometry(style, originalRect, anchorName) // 升层后保持原来的视口位置
  */
 function applyTopLayerGeometry(
   style: CSSStyleDeclaration,
@@ -150,6 +161,8 @@ function applyTopLayerGeometry(
 
 /**
  * 修正浏览器升层造成的初始视口偏移，使绘制位置与提升前相同。
+ * @param element - 已提升的元素
+ * @param originalRect - 提升前的边界
  */
 function alignRenderedBox(element: HTMLElement, originalRect: DOMRect): void {
   const renderedRect = element.getBoundingClientRect()
@@ -159,11 +172,15 @@ function alignRenderedBox(element: HTMLElement, originalRect: DOMRect): void {
 
 /**
  * 保存提升需要接管的 inline 几何声明及其优先级，供退出时完整恢复。
+ * @param style - 升层前的内联样式
+ * @returns 带优先级的原始声明
  */
 function captureInlineDeclarations(
   style: CSSStyleDeclaration,
 ): InlineDeclaration[] {
-  return topLayerGeometryProperties.map(property => ({
+  return topLayerGeometryProperties.map(
+  // 记录覆盖前的行内样式及优先级
+  property => ({
     property,
     value: style.getPropertyValue(property),
     priority: style.getPropertyPriority(property),
@@ -172,6 +189,8 @@ function captureInlineDeclarations(
 
 /**
  * 恢复提升前的 inline 几何，原本缺省的属性重新移除。
+ * @param style - 待恢复的内联样式
+ * @param declarations - 升层前保存的几何声明
  */
 function restoreInlineDeclarations(
   style: CSSStyleDeclaration,
@@ -188,33 +207,27 @@ function restoreInlineDeclarations(
  * 命名与结果解构见 [Plugin 命名习惯](../../../../../docs/guide/Plugin命名习惯.md)。
  * @example
  * const { plugin: letTopLayer, controller: { leave } } = topLayer()
- * <Piv use={letTopLayer} on={{ click: () => leave() }}>浮层内容</Piv>
+ * const view = <Piv use={letTopLayer} on={{ click: () => leave() }}>浮层内容</Piv>
  */
 export const topLayer = createInactivePlugin({
   name: 'top-layer',
-  /**
-   * 连接原始节点、提升时机与绑定清理，返回在接入前后都稳定的控制入口。
-   */
+  // 连接提升控制和节点清理，保持控制入口稳定
   pluginCore({ addProps }): TopLayerController {
     const active = createState(false)
     let session: TopLayerController | undefined
     const controller: TopLayerController = {
       active,
-      /**
-       * 提升当前已接入的节点，尚无节点时不创建事务。
-       */
+      // 把已挂载的节点提升到顶层
       enter() {
         session?.enter()
       },
-      /**
-       * 退出当前节点的提升，未接入或已经退出时不改变元素。
-       */
+      // 让节点退出顶层，尚未挂载时跳过
       leave() {
         session?.leave()
       },
     }
     addProps({
-      // 节点接入时创建控制，挂载后提升；资源与该节点的引用绑定共同退出。
+      // 挂载后提升节点，解除绑定时释放资源
       domRef: element => {
         const current = createTopLayerController(element, active)
         session = current

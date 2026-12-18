@@ -8,6 +8,9 @@
 import { Flex, MessageBoard, Text } from '@/components'
 /**
  * 并列展示四种反馈语气及其对应信息。
+ * @returns 四种反馈样式
+ * @example
+ * <FeedbackStatesExample /> // 对照不同反馈语气
  */
 export function FeedbackStatesExample() {
   return (

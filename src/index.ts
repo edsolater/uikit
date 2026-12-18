@@ -1,6 +1,6 @@
 /**
  * 包发布入口。
- * 对外 API 先由所属目录出口收口，再从这里统一暴露。
+ * 各目录先列出公开成员，再从这里统一导出。
  */
 /// <reference path="./types/htmlElementViewTransition.d.ts" />
 /// <reference path="./foundation/types/htmlPopover.d.ts" />

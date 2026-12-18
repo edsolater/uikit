@@ -8,7 +8,11 @@ const sequences = new WeakSet<Token>()
 /**
  * 保存有序输入，编译时拼接已解析的值。默认采用 CSS 逗号列表，也可选择空格序列或指定分隔符。
  *
- * @example joinTokens(['8px', '24px'], 'in-sequence')
+ * @example
+ * joinTokens(['8px', '24px'], 'in-sequence').toCSSString() // '8px 24px'
+ * @param items - 按输出顺序排列的值
+ * @param options - 列表格式或分隔符
+ * @returns 拼接样式值的 Token
  */
 export function joinTokens(
   items: TokenData[],
@@ -26,8 +30,9 @@ export function joinTokens(
 }
 
 /**
- * 按原顺序返回空格序列的组成项，嵌套序列会展开。Key 可以据此把各项分给对应的 CSS 属性。
- *
+ * 按原顺序拆开空格分隔的序列，遇到嵌套序列继续展开。
+ * @param value - 要拆开的样式值
+ * @returns 各个组成项，非序列值返回 undefined
  * @example
  * const block = token('8px')
  * sequenceParts(joinTokens([block, '24px'], 'in-sequence')) // [block, '24px']

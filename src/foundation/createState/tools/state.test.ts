@@ -71,7 +71,6 @@ test('函数来源按需计算对象并缓存，上游更新后才产生新结�
       return { count: val(count) }
     })
     const mapped = state(() => {
-      /** 本次读取的计数值。 */
       const value = val(count)
       expectTypeOf(value).toEqualTypeOf<number>()
       return value * 2
@@ -192,7 +191,10 @@ interface Deferred<V> {
   reject(reason: unknown): void
 }
 
-/** 创建由测试主动结算的 Promise。 */
+/**
+ * 创建由测试主动结算的 Promise。
+ * @returns Promise 和手动触发成功、失败的两个函数
+ */
 function createDeferred<V>(): Deferred<V> {
   let resolve!: (value: V) => void
   let reject!: (reason: unknown) => void
@@ -344,7 +346,6 @@ test('普通计算返回的 Promise 保留异步完成类型', async () => {
   const scope = createRoot(dispose => {
     /** 两个独立来源保持原来的生命周期。 */
     const first = createState(2)
-    /** 第二条计算链的来源。 */
     const second = createState(2)
     return {
       first: state(() => Promise.resolve(val(first) + 1)),
@@ -475,7 +476,6 @@ test('函数来源展开 Promise 与嵌套 thenable，映射接收完成类型�
     return {
       view: state(() => Promise.resolve(thenable)),
       mapped: state(() => {
-        /** 已完成的异步值。 */
         const value = val(first)
         expectTypeOf(value).toEqualTypeOf<number>()
         return value * 2

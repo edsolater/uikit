@@ -14,6 +14,7 @@ export const Panel = kit<PanelProps>(
     name: componentName,
     componentDescription: '组织主体的辅助信息',
   },
+  // 用侧栏语义展示面板
   (props, { name }) => (
     <Content as="aside" shadowProps={props} class={name}>
       {props.children}

@@ -18,12 +18,14 @@ class MountedColumns {
   #publishedKeys = createState(this.#keys, { equals: false, ownedWrite: true })
 
   /**
-   * 与完整业务列共用“列键到绝对位置”的映射，列定义变化时保持显示顺序。
+   * 按整张表的列顺序显示已挂载的单元格。
+   * @param order - 按列键查当前位置，列序变动后重新读取
    */
   constructor(private order: Source<Map<TableColumnKey, number>>) {}
 
   /**
-   * 只展示仍在完整列定义中的成员，次序与当前业务列序相同。
+   * 按当前列序列出已发布的列，跳过已删除的列。
+   * @returns 排好序的列键
    */
   readOrderedKeys() {
     /** 本次渲染采用的完整业务列序。 */
@@ -31,10 +33,18 @@ class MountedColumns {
     return [...val(this.#publishedKeys)].filter(key => order.has(key)).sort((a, b) => order.get(a)! - order.get(b)!)
   }
 
-  /** 此行或表头尚缺哪些列，由本身的挂载集合判断。 */
+  /**
+   * 检查这一行还有没有缺的单元格。
+   * @param keys - 要显示的列键
+   * @returns 任意一列尚未挂载时为 true
+   */
   needs(keys: TableColumnKey[]) { return keys.some(key => !this.#keys.has(key)) }
 
-  /** 行任务每次提交一个确实缺少的格子，保留让出输入的边界。 */
+  /**
+   * 挂载一个单元格。已有的跳过。
+   * @param key - 要挂载的列标识
+   * @returns 本次是否新增单元格
+   */
   mountOne(key: TableColumnKey) {
     if (this.#keys.has(key)) return false
     this.#keys.add(key)
@@ -42,16 +52,27 @@ class MountedColumns {
     return true
   }
 
-  /** 表头也按列经过检查点，已有列不重复提交。 */
+  /**
+   * 按顺序补挂一个单元格，跳过已挂载的列。
+   * @param keys - 依次尝试的列键
+   * @returns 还有列没挂载时返回 continue，否则返回 undefined
+   */
   mountNext(keys: TableColumnKey[]) {
     for (const key of keys) if (this.mountOne(key)) break
     if (this.needs(keys)) return 'continue' as const
   }
 
-  /** 无格子需要退出时，不为这一行建立回收任务。 */
+  /**
+   * 判断这一行要不要安排回收。
+   * @param allowed - 需要保留的列键
+   * @returns 有已挂载的列超出保留范围时为 true
+   */
   outside(allowed: Set<TableColumnKey>) { return !this.#keys.isSubsetOf(allowed) }
 
-  /** 每行在自己的回收任务中统一释放离开的列；持有焦点的格子保留在原处。 */
+  /**
+   * 每行在自己的回收任务中统一释放离开的列；持有焦点的格子保留在原处。
+   * @param keep - 仍在窗口内的列
+   */
   releaseOutside(keep: (key: TableColumnKey) => boolean) {
     const size = this.#keys.size
     for (const key of this.#keys) if (!keep(key)) this.#keys.delete(key)
@@ -60,6 +81,7 @@ class MountedColumns {
 
   /**
    * 普通模式一次发布全部列。只有顺序改变时，读端直接跟随新的列序。
+   * @param columns - 需要完整显示的列
    */
   mountAll(columns: Set<TableColumnKey>) {
     if (this.#keys.size === columns.size && this.#keys.isSubsetOf(columns)) return
@@ -95,11 +117,11 @@ interface TableMountSources {
 interface TableMountWindow {
   /** 与完整记录数组逐项对应，使窗口内的绝对行号指回稳定身份。 */
   rowKeys: string[]
-  /** 待挂载的首行到排他末行，含视口外预留。 */
+  /** 待挂载的行范围，含起点、不含终点，包含视口外预留的行。 */
   range: {
     /** 完整数据中的零基起始行。 */
     rowStart: number
-    /** 完整数据中的排他末行。 */
+    /** 结束行下标，不包含这一行。 */
     rowEnd: number
   }
   /** 首先补齐真正可见的行列；上下左右的预留只在它们之后构建。 */
@@ -111,6 +133,10 @@ interface TableMountWindow {
 
 /**
  * 管理本表的稳定行实例与已挂载列。表体和表头分别读取本次已发布的成员。
+ * @param arg1 - 行列顺序、列标识和表格根节点
+ * @returns 当前表格的行列挂载管理器
+ * @example
+ * const mounts = createMounts(sources) // 管理本表的已挂载行列
  */
 export function createMounts({ rowOrder, columnKeys, columnOrder, root }: TableMountSources) {
   /** 稳定行条目只在第一次挂载时创建，离屏回收后移除。 */
@@ -122,6 +148,9 @@ export function createMounts({ rowOrder, columnKeys, columnOrder, root }: TableM
 
   /**
    * 为尚未出现的行键登记绝对索引。调用方决定在本片或整批完成后发布。
+   * @param key - 行标识
+   * @param index - 表内绝对行号
+   * @returns 新建的行实例
    */
   function addRow(key: string, index: number) {
     /** 新行从当前坐标开始；列会随对应挂载模式加入。 */
@@ -136,6 +165,9 @@ export function createMounts({ rowOrder, columnKeys, columnOrder, root }: TableM
 
   /**
    * 从活动元素向本表根查找。嵌套表的焦点应保留外层承载它的格与行。
+   * @returns 焦点所在的行键和列键，未命中的字段为空
+   * @example
+   * readFocus() // 在单元格内聚焦时取得对应的行键和列键
    */
   function readFocus() {
     /** 活动元素所在的最外层本表单元格。 */
@@ -155,7 +187,14 @@ export function createMounts({ rowOrder, columnKeys, columnOrder, root }: TableM
   }
 
   return {
-    /** 坐标切换前逐项收回消失的业务身份。留下的行列随后一次采用同一份新坐标。 */
+    /**
+     * 坐标切换前逐项收回消失的业务身份。留下的行列随后一次采用同一份新坐标。
+     * @param rows - 仍有效的行
+     * @param columns - 仍有效的列
+     * @returns 回收失效行列的任务序列
+     * @example
+     * mounts.retireMissing(rows, columns) // 迭代时取得回收任务
+     */
     *retireMissing(rows: Set<string>, columns: Set<TableColumnKey>): Generator<TableItemWork> {
       if (headers.outside(columns)) yield {
         key: 'retire-headers', structure: true, publish() { headers.releaseOutside(key => columns.has(key)) },
@@ -164,6 +203,7 @@ export function createMounts({ rowOrder, columnKeys, columnOrder, root }: TableM
         if (rows.has(key) && !row.columns.outside(columns)) continue
         yield {
           key: JSON.stringify(['retire', key]), structure: true,
+          // 释放不再使用的行或列
           publish() {
             if (rows.has(key)) row.columns.releaseOutside(column => columns.has(column))
             else { entries.delete(key); publishedRows.set(entries) }
@@ -173,19 +213,25 @@ export function createMounts({ rowOrder, columnKeys, columnOrder, root }: TableM
     },
 
     /**
-     * For 只消费已交付的行。按行退出使旧作用域的清理也能在两次提交之间响应滚动。
+     * 按当前行号排列已发布的行。
+     * @returns 交给 For 渲染的行列表
      */
     readRows() {
       return [...val(publishedRows).values()].sort((a, b) => val(a.index) - val(b.index))
     },
     /**
-     * 只交付已就绪且仍有定义的表头列。
+     * 读取已经就绪的表头列。
+     * @returns 仍有定义的表头列键，按当前列序排列
      */
     readHeaderKeys() {
       return headers.readOrderedKeys()
     },
     /**
      * 普通表格在一次更新中对齐完整行列，保留仍有效的行实例。
+     * @param order - 最新行序
+     * @param columns - 完整列列表
+     * @example
+     * mounts.mountAll(order, columns) // 同步显示全部行列
      */
     mountAll(order: Map<string, number>, columns: TableColumnKey[]) {
       /** 离屏删除与同一轮新增可能数目相同，分别识别这两种成员变化。 */
@@ -211,9 +257,21 @@ export function createMounts({ rowOrder, columnKeys, columnOrder, root }: TableM
     /**
      * 为一个窗口保留工作进度。先按可见行交付正文；新视口可读后，分段回收失效成员再逐格预建。
      * 位置或业务身份变化时由 Table 换用新窗口；未变化时从上一项继续。
+     * @param arg1 - 目标行列范围和实际可见区域
+     * @returns 按可见性排序的挂载和回收任务
+     * @example
+     * const tasks = mounts.windowMembers(windowRange) // 迭代时先给出可见区域的任务
      */
     *windowMembers({ rowKeys, range: { rowStart, rowEnd }, visibleRows, visibleColumns, columns }: TableMountWindow): Generator<TableItemWork> {
-      /** 创建任务描述时不挂载格子。 */
+      /**
+       * 创建任务描述时不挂载格子。
+       * @param index - 绝对行号
+       * @param keys - 需要显示的列
+       * @param visible - 是否在可见区域
+       * @returns 指定行的单元格任务序列
+       * @example
+       * const tasks = build(0, keys, true) // 迭代时才为首行生成所需任务
+       */
       function* build(index: number, keys: TableColumnKey[], visible: boolean) {
         const key = rowKeys[index]
         const existing = entries.get(key)
@@ -221,6 +279,10 @@ export function createMounts({ rowOrder, columnKeys, columnOrder, root }: TableM
         let cursor = 0
         yield {
           key: JSON.stringify([visible ? 'visible' : 'reserve', key]), visible,
+          /**
+           * 逐列检查，每次最多给当前行补一个单元格。
+           * @returns 还有列没检查时为 'continue'，否则为 undefined
+           */
           publish() {
             const existing = entries.get(key)
             const row = existing ?? addRow(key, index)
@@ -242,6 +304,7 @@ export function createMounts({ rowOrder, columnKeys, columnOrder, root }: TableM
         if (keepRows.has(key) && !row.columns.outside(keepColumns)) continue
         yield {
           key: JSON.stringify(['release', key]),
+          // 收回窗口外且未持有焦点的节点
           publish() {
             const inWindow = keepRows.has(key)
             const focus = readFocus()
@@ -249,6 +312,7 @@ export function createMounts({ rowOrder, columnKeys, columnOrder, root }: TableM
               entries.delete(key)
               publishedRows.set(entries)
             } else {
+              // 保留窗口内和仍有焦点的单元格
               row.columns.releaseOutside(column => (inWindow && keepColumns.has(column)) ||
                 (focus.row === key && focus.column === column))
             }

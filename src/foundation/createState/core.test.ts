@@ -485,7 +485,7 @@ test('下游和上游共享同一次更新的结果，不重复计算', async ()
   /** 第一个实际消费的下游。 */
   const left = createState(input)
 
-  /** 之后消费同一份产物的下游。 */
+  /** 稍后读取同一份结果的下游。 */
   const right = createState(input)
 
   input.set(update)
@@ -508,7 +508,7 @@ test('构造已收集的依赖直接登记待办，读取时执行 sideEffect �
   /** 读取阶段使用固定构造结果。 */
   const sideEffect = vi.fn((s: number) => s * 2)
 
-  /** 尚未消费读取阶段工作的节点。 */
+  /** 尚未首次读取的节点。 */
   const node = createState(compute, sideEffect)
   expect(compute).toHaveBeenCalledTimes(1)
   node.set(9)
@@ -718,7 +718,7 @@ test('订阅只接收本地 set 的惰性读端，上游变化和异步完成不
   /** 相对更新执行次数。 */
   let calls = 0
 
-  /** 订阅不主动调用读端。 */
+  /** 订阅时不主动读取当前值。 */
   const subscription = scope.node.subscribe((read: () => number | undefined) => {
     readers.push(read)
   })
@@ -826,6 +826,12 @@ test('State及Source泛型直接作为来源，选项与相对更新使用内容
         return value * 2
       }),
       {
+        /**
+         * 验证比较器接收解包后的数值。
+         * @param previous - 原完成值
+         * @param next - 候选完成值
+         * @returns 是否保留原值
+         */
         equals(previous, next) {
           expectTypeOf(previous).toEqualTypeOf<number>()
           expectTypeOf(next).toEqualTypeOf<number>()
@@ -1205,6 +1211,12 @@ test('显式 Promise 泛型的读取、更新及选项均使用完成类型', as
   const comparisons: number[][] = []
   const scope = createRoot(dispose => ({
     state: createState<Promise<number>>(deferred.promise, {
+      /**
+       * 记录异步值完成后的比较顺序。
+       * @param previous - 上次完成值
+       * @param next - 本次完成值
+       * @returns 两次结果是否相等
+       */
       equals(previous, next) {
         expectTypeOf(previous).toEqualTypeOf<number>()
         expectTypeOf(next).toEqualTypeOf<number>()
@@ -1362,7 +1374,7 @@ test('禁用等值判断时，同值写入仍通知 Effect', () => {
     })
     return { state, dispose }
   })
-  /** 同值写入仍是成立的本地通知。 */
+  /** 此时写入相同值也会通知本地订阅者。 */
   let notifications = 0
 
   /** 显式订阅与原有 Effect 同时观察这次写入。 */

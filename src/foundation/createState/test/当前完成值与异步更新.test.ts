@@ -9,6 +9,11 @@ import { slice } from '../tools/slice'
 import { createEffect } from '../../createEffect'
 import { stateHistoryStack } from '../plugins/stateHistoryStack'
 
+/**
+ * 等到下一轮定时器触发，检查异步操作是否仍未结束。
+ * @param promise - 要检查的异步操作
+ * @returns 检查通过时完成，操作提前成功或失败时拒绝
+ */
 async function expectPending(promise: PromiseLike<unknown>) {
   const settled = vi.fn()
   void promise.then(settled, settled)
@@ -103,7 +108,7 @@ for (const initial of [1, undefined, null, false, 0, '', { count: 1 }]) {
     const request = Promise.withResolvers<unknown>()
     const node = createState<unknown>(initial)
     try {
-      // 初始字面量已经是已知值，不要求先消费一次才能保留它。
+      // 即使没读过，也要保留传入的初始值。
       node.set(request.promise)
       flush()
       expect(val(node)).toBe(initial)
@@ -443,10 +448,8 @@ test('已消费的多层链在更新后仍保持惰性，读取一次后继续�
     /** 接收相对更新的根节点。 */
     const input = createState(1)
 
-    /** 中间计算节点。 */
     const doubled = createState(() => multiply(val(input)))
 
-    /** 实际消费入口。 */
     const third = createState(() => wrap(val(doubled)))
 
     return { input, doubled, third, dispose }

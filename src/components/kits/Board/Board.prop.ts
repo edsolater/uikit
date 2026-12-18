@@ -15,7 +15,7 @@ import type { VariantProps } from '../utils/parseVariantProps'
 /** 组件统一身份，供创建声明和样式关联引用。 */
 export const componentName = 'Board'
 
-/** 材质与容纳尺度是独立互斥分组。 */
+/** 材质和尺寸可以搭配，每组只选一项。 */
 export const boardVariantGroups = [
   { groupName: 'variant', candidates: ['soft', 'solid'] },
   { groupName: 'size', candidates: ['small', 'large', 'xlarge'] },

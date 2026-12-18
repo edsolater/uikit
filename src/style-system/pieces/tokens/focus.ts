@@ -13,6 +13,14 @@ import { baseBorderWidth } from './boundary'
 import { multiply } from '../functions/calc'
 import { allocateVariableName } from '../../custom-property-names'
 
+/**
+ * 生成匹配 :focus-visible 时显示的轮廓。
+ * @param color - 轮廓颜色，默认沿用文字颜色
+ * @param address - 声明轮廓的位置
+ * @returns 默认无轮廓的样式 Token
+ * @example
+ * focusOutline('blue') // 需要显示焦点提示时，用蓝色轮廓
+ */
 export const focusOutline = (
   color: TokenInput = 'currentColor',
   address?: TokenAddress,

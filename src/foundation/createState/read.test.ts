@@ -27,6 +27,7 @@ interface Deferred<V> {
 
 /**
  * 创建由测试主动完成的 Promise。
+ * @returns Promise 和手动触发成功、失败的两个函数
  */
 function createDeferred<V>(): Deferred<V> {
   let resolve!: (value: V) => void

@@ -8,6 +8,9 @@
 import { Flex, Heading, Link, Text } from '../../..'
 /**
  * 展示访问页内目标与另开页面的链接行为。
+ * @returns 不同跳转方式的链接
+ * @example
+ * <NavigationTargetsExample /> // 对照页内跳转和另开页面
  */
 export function NavigationTargetsExample() {
   const target = '链接目标'

@@ -40,8 +40,12 @@ export class TokenCompilation {
    * 需要变量时，先建立它的定义、状态和注册。
    *
    * @example
+   * this.prepare(token, context)
    * // `min-height` 使用 Token `layout-height` 时，准备变量定义后交付：
    * // min-height: var(--layout-height);
+   * @param token - 正在编译的样式值
+   * @param context - 当前声明及其键值位置
+   * @returns 可输出变量名、引用或直接值的样式表达式
    */
   prepare(token: Token, context: JSSCompileContext): JSSContent {
     let consumers = this.consumers.get(token)
@@ -80,8 +84,13 @@ export class TokenCompilation {
    * 返回 `omit` 省略原属性输出。变量定义仍由原声明准备，其他用法直接返回原引用。
    *
    * @example
+   * this.publishPropertyOutsideOmittedStates(token, context, reference)
    * // .Example 的 min-height 引用 layout-height，且 plain: omit
    * // 生成 &:where(:not(&[data-appearance="plain"])) { min-height: var(--layout-height); }
+   * @param token - 含状态配置的样式值
+   * @param arg2 - 声明节点、属性和值所在的条件路径
+   * @param reference - 原本要输出的引用
+   * @returns 原引用或表示跳过原声明的 omit
    */
   private publishPropertyOutsideOmittedStates(
     token: Token,
@@ -110,7 +119,9 @@ export class TokenCompilation {
    * 核对 Token 的输出类别。类别变化时通知受影响的声明重编，返回 true 让编译继续一轮。
    *
    * @example
+   * this.settle() // 输出类别发生变化时为 true
    * // 后续声明要求 Token 成为变量时，原本读取直接值的声明改为读取变量。
+   * @returns 是否还需继续编译
    */
   settle(): boolean {
     let changed = false
@@ -135,6 +146,10 @@ export class TokenCompilation {
 
   /**
    * CSS 身份来自当前定义与当前 AST 的声明或修改使用，不读取过去的自动名称。
+   * @param token - 待判断的样式值
+   * @returns 当前编译是否需要 CSS 变量
+   * @example
+   * this.needsProperty(token) // 判断本次编译是否要生成 CSS 变量
    */
   private needsProperty(token: Token): boolean {
     return (
@@ -154,8 +169,12 @@ export class TokenCompilation {
  * 其他情况返回 undefined，属性沿用原地址。
  *
  * @example
+ * getPropertyOutputCondition(token, path)
  * // .Example 上的 plain: omit 得到 &:where(:not(&[data-appearance="plain"]))。
  * // .Example .Child 读取同一个固定在 .Example 的 Token 时得到 undefined。
+ * @param token - 带状态定义的样式值
+ * @param path - 本次使用的条件地址
+ * @returns 排除省略状态后的条件，其他位置为 undefined
  */
 function getPropertyOutputCondition(token: Token, path: ConditionPath) {
   const omittedStateSelectors = [...(token.state ?? [])].flatMap(([state, value]) =>

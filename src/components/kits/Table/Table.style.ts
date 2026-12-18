@@ -193,9 +193,7 @@ const cornerPosition = token('relative', { name: 'table-corner-position', addres
 
 /** 根样式解释，不读取滚动位置。 */
 export const rootStyleConfig = {
-  /**
-   * 紧凑显示时统一收小内容空间。
-   */
+  // 收紧单元格的内容间距
   $compact: value => {
     if (value) {
       cellPadding.set('10px 8px')
@@ -203,17 +201,11 @@ export const rootStyleConfig = {
       cellFontSize.set('13px')
     }
   },
-  /**
-   * 覆盖统一空间。
-   */
+  // 设置单元格内边距
   $cellPadding: value => cellPadding.set(value),
-  /**
-   * 将颜色写入当前表格实例的表面 Token 覆盖。
-   */
+  // 设置当前表格的表头和首列蒙层颜色
   $tableSurfaceColor: value => surfaceColor.set(value),
-  /**
-   * 启用表头固定。
-   */
+  // 启用表头固定
   $stickyHeader: value => {
     if (value) {
       headerPosition.set('sticky')
@@ -221,9 +213,7 @@ export const rootStyleConfig = {
       cornerPosition.set('sticky')
     }
   },
-  /**
-   * 启用首列固定。
-   */
+  // 启用首列固定
   $stickyFirstColumn: value => {
     if (value) {
       firstPosition.set('sticky')
@@ -231,9 +221,7 @@ export const rootStyleConfig = {
       cornerPosition.set('sticky')
     }
   },
-  /**
-   * 限制宿主高度。
-   */
+  // 限制表格的最大高度
   $maxHeight: value => maxHeight.set(value),
   $tableColumns: value => gridColumns.set(value),
   $tableRows: value => gridRows.set(value),
@@ -249,25 +237,15 @@ export const rootStyleConfig = {
 
 /** 表头与正文都在自己的元素上提交布局覆盖。 */
 const cellLayoutStyleConfig = {
-  /**
-   * 完整列索引。
-   */
+  // 按整张表的列号定位单元格
   $column: value => cellColumn.set(value),
-  /**
-   * 完整行索引。
-   */
+  // 按整张表的行号定位单元格
   $row: value => cellRow.set(value),
-  /**
-   * 首选宽度。
-   */
+  // 设置这一列的首选宽度
   $width: value => columnWidthToken.set(value),
-  /**
-   * 最小宽度。
-   */
+  // 用像素指定最小列宽
   $minWidth: value => columnMinWidthToken.set(String(value) + 'px'),
-  /**
-   * 强度数值。
-   */
+  // 没指定强度时按 0 处理
   $intensity: value => cellIntensity.set(value ?? 0),
   $cellColumn: value => cellColumn.set(value),
   $cellRow: value => cellRow.set(value),
@@ -302,13 +280,9 @@ export const headerStyleConfig = {
 
 /** 完整轨道只在几何发布时变化。 */
 export const windowStyleConfig = {
-  /**
-   * 解释列轨道。
-   */
+  // 设置整张表的列宽，给离屏列留出空间
   $columns: value => gridColumns.set(value),
-  /**
-   * 解释行轨道。
-   */
+  // 设置整张表的行高，给离屏行留出空间
   $rows: value => gridRows.set(value),
 } satisfies StyleConfig<TableWindowStyleConfig>
 

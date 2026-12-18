@@ -11,6 +11,7 @@ export const Tab = kit<TabProps>(
     name: 'Tab',
     componentDescription: '选择关联面板',
   },
+  // 渲染可切换的标签入口
   (props, { name }) => (
     <Piv
       shadowProps={props}

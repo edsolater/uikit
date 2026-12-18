@@ -12,9 +12,14 @@ export interface FontParts {
 
 /**
  * 延迟生成字体简写。
+ * @param parts - 字号、字体族和可选字形参数
+ * @returns 字体简写 Token
+ * @example
+ * fontValue({ size: '16px', family: 'serif' }) // 声明字号和字体族
  */
 export function fontValue(parts: FontParts): Token<FontParts> {
   return token<FontParts>(parts, {
+    // 收集字体简写使用的值
     dependencies: parts => [
       parts.style,
       parts.weight,
@@ -22,6 +27,7 @@ export function fontValue(parts: FontParts): Token<FontParts> {
       parts.lineHeight,
       parts.family,
     ],
+    // 按简写顺序拼接字体，行高跟在字号后
     toCSSString: (parts, resolve) => {
       const style = resolve(parts.style)
       const weight = resolve(parts.weight)

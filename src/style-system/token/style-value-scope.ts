@@ -15,6 +15,9 @@ import type { TokenStyleValue } from './scope'
 
 /**
  * 将当前实例材料交给样式编译器，并在材料退出时释放其样式。
+ * @returns 可解析材料并释放样式的作用域
+ * @example
+ * const scope = createStyleValueScope() // 同一实例共用它解析材料
  */
 export function createStyleValueScope() {
   /** 已编译的目标与材料身份。 */
@@ -27,6 +30,10 @@ export function createStyleValueScope() {
   return {
     /**
      * 只在材料身份或目标改变时重新编译，标量直接交给实例样式。
+     * @param values - 各目标 Token 对应的新值
+     * @returns 当前实例的样式字段
+     * @example
+     * scope.resolve(values) // 直接返回标量，按需编译材料
      */
     resolve(values: Map<Token, TokenStyleValue | JSSContent>): Record<string, TokenStyleValue> {
       /** 当前需要编译的目标和材料。 */
@@ -38,10 +45,13 @@ export function createStyleValueScope() {
         /** 本次编译取得的实例覆盖。 */
         const resolvedValues: Record<string, TokenStyleValue> = {}
         /** 在目标地址消费材料，让编译器发布其依赖。 */
-        const materialRules: Rules = [...materials].map(([target, source]) => [
+        const materialRules: Rules = [...materials].map(
+        // 按目标地址创建用于解析输入的声明
+        ([target, source]) => [
           resolveConditionPath(target.address),
           undefined,
           createJSSContent(
+            // 记录编译后的变量值，不额外输出声明
             resolve => {
               resolvedValues[cssTokenName(target)] = resolve(source)
               return undefined
@@ -66,7 +76,9 @@ export function createStyleValueScope() {
         compiledValues = resolvedValues
       }
       return Object.fromEntries(
-        [...values].map(([target, value]) => [
+        [...values].map(
+        // 按变量名配对原值或已编译的结果
+        ([target, value]) => [
           cssTokenName(target),
           isJSSContent(value) ? compiledValues[cssTokenName(target)] : value,
         ]),

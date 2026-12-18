@@ -11,6 +11,7 @@ export const RootBoundaryExample = kit<KitProps>(
     name: 'RootBoundaryExample',
     componentDescription: '展示 UIKit 应用根接入',
   },
+  // 展示应用根节点下的内容
   () => (
     <UIKitRoot label="阅读应用根">
       <Card>

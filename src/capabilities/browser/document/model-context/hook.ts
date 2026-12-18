@@ -13,7 +13,12 @@ export type WebMCPTool<Input extends object = Record<string, unknown>> = {
   description: string
   /** 参数的 JSON Schema；省略时工具不要求参数。 */
   inputSchema?: Record<string, unknown>
-  /** 执行页面功能并返回可 JSON 序列化的结果，支持异步结果。 */
+  /**
+   * 执行页面功能并返回可 JSON 序列化的结果，支持异步结果。
+   * @param input - 工具调用参数
+   * @param options - 本次执行的取消信号等选项
+   * @returns 可序列化的执行结果
+   */
   execute: (input: Input, options: { signal: AbortSignal }) => unknown
 }
 
@@ -22,6 +27,10 @@ export type WebMCPTool<Input extends object = Record<string, unknown>> = {
  * 功能必须先向 App 暴露可调用的入口，再由 execute 通过闭包调用；App 无法调用的功能尚未完成能力暴露。
  * 内部组件不自行注册工具，应用的对外能力由 App 集中掌控。
  * 在 App 构建期间调用；浏览器不支持 WebMCP 时跳过注册并返回已完成 Promise，否则返回原生注册完成 Promise。
+ * @param tool - 工具名称、输入约定和执行入口
+ * @returns 注册完成后结束，浏览器不支持时直接完成
+ * @example
+ * await useWebMCP(tool) // 支持 WebMCP 时注册这个工具
  */
 export function useWebMCP<Input extends object>(
   tool: WebMCPTool<Input>,
@@ -32,6 +41,12 @@ export function useWebMCP<Input extends object>(
 
   const { modelContext } = document as Document & {
     modelContext: {
+      /**
+       * 注册页面工具。
+       * @param tool - 要公开的工具
+       * @param options - 通过信号撤销注册
+       * @returns 注册完成时兑现
+       */
       registerTool: (
         tool: WebMCPTool<Input>,
         options: { signal: AbortSignal },

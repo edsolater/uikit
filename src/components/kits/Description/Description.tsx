@@ -18,6 +18,7 @@ import './Description.style'
  */
 export const Description = kit<DescriptionProps>(
   { name: componentName, componentDescription: '显示补充说明' },
+  // 渲染补充说明
   (props, { name }) => (
     <Piv shadowProps={props} class={name}>
       {props.children}

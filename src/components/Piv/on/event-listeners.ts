@@ -10,6 +10,9 @@ import {
 
 export type EventKey = keyof GlobalEventHandlersEventMap
 
+/**
+ * 解绑监听器时清理资源。
+ */
 export type CleanupCallback = () => void
 
 export type CancelEventListenerOptions = {
@@ -28,12 +31,20 @@ export type CancelEventListenerOptions = {
   avoidCleanup?: boolean | 'local' | 'global'
 }
 
+/**
+ * 处理节点事件。
+ * @param payload - 原始事件、当前节点和事件控制方法
+ * @returns 下次触发前或解绑时执行的清理函数，可省略
+ */
 export type EventCallback<K extends EventKey> = (payload: {
   event: GlobalEventHandlersEventMap[K]
 
   element: HTMLElement
 
-  /** 立刻停止当前监听器；默认会执行解绑清理。 */
+  /**
+   * 立刻停止当前监听器；默认会执行解绑清理。
+   * @param options - 控制解绑时是否执行清理
+   */
   cancel: (options?: CancelEventListenerOptions) => void
 
   /** 阻止默认行为（只是桥接 Web API）。 */
@@ -44,12 +55,11 @@ export interface ListenerDiscriptor<K extends EventKey> {
   /* 触发一次后自动移除，并在解绑时执行 cleanup。 */
   once?: boolean
 
-  /** 监听器存在于 捕获阶段 还是 冒泡阶段  */
+  /** 是否在捕获阶段监听  */
   capture?: boolean
 
   /**
-   * 承诺不会 preventDefault()
-   * 即浏览器行为是否需要等待JS执行完成；因为JS可能调用ev.preventDefault()来取消浏览器默认行为。
+   * 需要在回调里调用 preventDefault() 时设为 false。
    * 默认值为 true，监听器不会对浏览器造成阻塞。
    */
   passive?: boolean
@@ -70,6 +80,9 @@ export interface ListenerDiscriptor<K extends EventKey> {
 /**
  * 把 avoidCleanup 解释成针对某一层 cleanup 的最终布尔判定。
  * 这样 stopListening 和 cancel 后的补跑逻辑都能共享同一套规则。
+ * @param avoidCleanup - 指定哪些清理可以跳过
+ * @param cleanupLevel - 本次要清理的层级
+ * @returns 当前层是否跳过清理
  */
 function shouldAvoidCleanup(
   avoidCleanup: CancelEventListenerOptions['avoidCleanup'],
@@ -82,6 +95,9 @@ function shouldAvoidCleanup(
 
 /**
  * 消费 Dode 按身份交付的单条声明，注册监听并共同回收该声明的资源。
+ * @param element - 接收事件的节点
+ * @param eventListeners - 要注册的事件声明
+ * @returns 移除这组监听的函数
  */
 export function consumeEventListeners(
   element: HTMLElement,
@@ -98,7 +114,12 @@ export function consumeEventListeners(
 
 /**
  * 单条 listener 的注册和回收边界。
- * 显式 cleanup 优先于 callback 返回的 cleanup，避免同一事件来源出现两套清理语义。
+ * 默认解绑时先执行注册时的 cleanup，再执行上次回调留下的清理函数。
+ * @param element - 事件目标
+ * @param discriptorPair - 事件名和回调配置
+ * @returns 停止监听的入口
+ * @example
+ * registerAEventListener(element, discriptorPair) // 在目标上注册一个监听
  */
 function registerAEventListener<K extends EventKey>(
   element: HTMLElement,
@@ -108,7 +129,7 @@ function registerAEventListener<K extends EventKey>(
   // 注册级 cleanup 从监听器创建时就固定下来了，整个 listener 生命周期都指向同一个东西。
   const globalCleanup = discriptor.cleanup
 
-  // DOM 原生 listener options；passive 默认收成 true，避免监听器平白阻塞浏览器默认行为。
+  // DOM 原生 listener options；passive 默认为 true，避免监听器平白阻塞浏览器默认行为。
   const options = {
     once: discriptor.once,
     capture: discriptor.capture,
@@ -122,7 +143,9 @@ function registerAEventListener<K extends EventKey>(
   // isListening 管“当前是否还挂在 DOM 上”，避免多余的 removeEventListener。
   let isListening = true
 
-  // 每次进入下一轮事件前，先把上一轮留下的 local cleanup 跑掉并清空。
+  /**
+   * 处理下一次事件或停止监听时，取出并执行上次留下的清理任务。
+   */
   const runPendingLocalCleanup = () => {
     if (!pendingLocalCleanup) return
 
@@ -131,8 +154,13 @@ function registerAEventListener<K extends EventKey>(
     localCleanup()
   }
 
-  // 所有“停止监听”的入口都走这里：手动 cancel、once 自动移除、Solid 组件卸载。
-  // 停止时会执行注册级 global cleanup，以及最后一轮尚未消费的 local cleanup。
+  /**
+   * 所有“停止监听”的入口都走这里：手动 cancel、once 自动移除、Solid 组件卸载。
+   * 默认执行监听器的全局清理，再执行最后一次事件留下的局部清理。
+   * @param stopOptions - 停止时要跳过的清理
+   * @example
+   * stopListening() // 注销监听并执行清理
+   */
   const stopListening = (stopOptions?: CancelEventListenerOptions) => {
     if (!isListening) return
 
@@ -161,6 +189,12 @@ function registerAEventListener<K extends EventKey>(
     }
   }
 
+  /**
+   * 运行事件回调，先处理上次事件留下的清理任务。
+   * @param event - 本次原生事件
+   * @example
+   * listener(event) // 回调收到当前事件
+   */
   const listener = (event: Event) => {
     // 只记录“当前这一次事件”里是否显式要求跳过 local cleanup，不把这个状态扩散到 listener 生命周期外。
     let avoidCurrentLocalCleanup = false
@@ -177,6 +211,7 @@ function registerAEventListener<K extends EventKey>(
     const localCleanup = discriptor.callback({
       event: event as GlobalEventHandlersEventMap[K],
       element,
+      // 停止后续监听，按选项决定是否清理当前回调
       cancel: stopOptions => {
         avoidCurrentLocalCleanup = shouldAvoidCleanup(
           stopOptions?.avoidCleanup,

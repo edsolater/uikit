@@ -75,7 +75,10 @@ export interface RulesHandle {
 
 /** 单条登记的更新入口。 */
 export interface RuleHandle extends RulesHandle {
-  /** 原位更新；删除后调用报错。 */
+  /**
+   * 原位更新；删除后调用报错。
+   * @param value - 替换后的值
+   */
   replace(value: RuleValue): void
 }
 
@@ -83,6 +86,7 @@ export interface RuleHandle extends RulesHandle {
  * 检查规则路径成员的形状；符合要求则不改输入，否则抛错。
  * Condition 已由地址入口归一；校验不改变输入。
  * 运行时传入 `[undefined]` 会抛错。
+ * @param path - 要验证的条件列表
  */
 function assertValidConditionPath(path: Condition[]): void {
   assert(
@@ -96,6 +100,8 @@ function assertValidConditionPath(path: Condition[]): void {
  * `['.Button', '&:hover']` → 两个普通 Condition。
  * 运行时传入 `[undefined]` 会抛错。
  * `undefined` 仍返回 `undefined`，表示沿用外层路径。
+ * @param input - 单个条件或条件数组
+ * @returns 校验后的条件路径
  */
 function rulePath(input: ConditionInput): Condition[] | undefined {
   if (input === undefined) return undefined
@@ -106,6 +112,12 @@ function rulePath(input: ConditionInput): Condition[] | undefined {
 
 /**
  * 登记一条规则；undefined 内容不输出。
+ * @param path - 生效的选择器或条件
+ * @param key - 要声明的属性
+ * @param input - 属性值或规则内容
+ * @returns 管理这条规则的句柄
+ * @example
+ * rule('.Notice', 'color', 'red') // 登记红色文字
  */
 export function rule(
   path: ConditionInput,
@@ -122,6 +134,8 @@ export function rule(
 
 /**
  * 识别名称声明对象，不把类实例误当声明集合。
+ * @param input - 待检查的声明集合
+ * @returns 是否可按属性名逐项展开
  */
 function isDeclarationObject(input: unknown): input is DeclarationObject {
   if (!isObject(input) || isDeclarationIterable(input)) return false
@@ -131,6 +145,8 @@ function isDeclarationObject(input: unknown): input is DeclarationObject {
 
 /**
  * 识别标准 Iterable；字符串名称不能作为声明序列逐字展开。
+ * @param input - 可能包含多条声明的值
+ * @returns 是否可迭代为声明序列
  */
 function isDeclarationIterable(input: unknown): input is Iterable<unknown> {
   return (
@@ -143,6 +159,11 @@ function isDeclarationIterable(input: unknown): input is Iterable<unknown> {
  * 展开对象与嵌套 Iterable，各条目隐式声明后整批登记；无效输入整批拒绝。
  * 空项和普通属性的 undefined 跳过，Token 的显式 undefined 保留声明身份。
  * 正常 entry 以 CSS 属性或 Key 为目标、Token 为内容；Token 目标仍允许；环境值的提供方声明是它的正常用法，其余属于危险重声明。
+ * @param path - 本批规则生效的位置
+ * @param declarations - 对象或可嵌套的声明序列
+ * @returns 管理整批规则的句柄
+ * @example
+ * rules('.Notice', { color: 'red' }) // 登记文字颜色
  */
 export function rules(
   path: ConditionInput,
@@ -153,6 +174,9 @@ export function rules(
   const visiting = new Set<object>()
   /**
    * 收集有效声明，拒绝递归输入。
+   * @param source - 本轮要展开的声明或集合
+   * @example
+   * visit(source) // 将有效项加入当前批次
    */
   const visit = (source: unknown): void => {
     if (source === undefined) return
@@ -182,9 +206,7 @@ export function rules(
   visit(declarations)
   const handles = entries.map(entry => registerRule(entry))
   return {
-    /**
-     * 删除本批登记。
-     */
+    // 撤销这批登记的所有规则
     remove() {
       for (const handle of handles) handle.remove()
     },

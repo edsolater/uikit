@@ -25,6 +25,7 @@ import { useFieldId } from '../Field/id'
  */
 export const Label = kit<LabelProps>(
   { name: componentName },
+  // 将标签关联到指定控件或所在字段
   (props, { name }) => {
     const fieldId = useFieldId()
     const targetId = withDefault(props.for, fieldId)

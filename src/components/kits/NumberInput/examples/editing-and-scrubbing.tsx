@@ -10,6 +10,9 @@ import { Field, Flex, Heading, NumberInput, Text } from '@/components'
 
 /**
  * 展示简单绑定、负数范围和自定义验证。
+ * @returns 可键入或拖动调值的输入框
+ * @example
+ * <EditingAndScrubbingExample /> // 拖动时预览数字
  */
 export function EditingAndScrubbingExample() {
   /** 普通小数字段的当前值。 */

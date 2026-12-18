@@ -37,6 +37,10 @@ const quickDuration = multiply(motionDuration, 2 / 3)
 /**
  * 生成可点击效果声明。
  * 可用 opacity 选择本主体的透明度，省略时使用通用禁用淡化。
+ * @param options - 点击反馈和透明度设置
+ * @returns 可交互状态的样式声明
+ * @example
+ * clickable() // 取得默认点击反馈样式
  */
 export const clickable = (
   options: ClickableMixinOptions = {},

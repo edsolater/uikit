@@ -25,6 +25,10 @@ export type SelectProps = KitProps<{
     options: { value: string; label: string }[]
     disabled?: boolean
     required?: boolean
+    /**
+     * 通知选择变化。
+     * @param value - 新选中的值
+     */
     onChange?: (value: string) => void
   }
 }>

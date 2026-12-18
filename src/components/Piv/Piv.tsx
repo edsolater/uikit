@@ -42,6 +42,10 @@ type PivInput<Tag extends PivTag> = PivProps<Tag> |
 /**
  * 创建前展开声明与 Plugin，将实例 label 转换为低优先级原生名称。
  * 显式 htmlProps 的命名优先；Dode 只消费转换后的原生声明，不接收 label。
+ * @param props - 本层输入和插件声明
+ * @returns 展开声明后的节点
+ * @example
+ * PivInternal(props) // 应用插件后创建节点
  */
 export function PivInternal<Tag extends PivSupportedElementTag = 'div'>(
   props: PivInput<Tag>,
@@ -61,6 +65,7 @@ export function PivInternal<Tag extends PivSupportedElementTag = 'div'>(
    */
   const nativeProps = new Proxy({} as PivInput<Tag>, {
     has: (_, key) => key !== 'label' && (key === 'htmlProps' || key in terminalProps),
+    // 读取节点字段，单独处理实例标签
     get(_, key) {
       if (key === 'label') return undefined
       if (key !== 'htmlProps') return Reflect.get(terminalProps, key)

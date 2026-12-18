@@ -38,23 +38,42 @@ export type NumberInputProps = KitProps<{
     inputStep?: number | 'any'
     /** 使用原始数字串进行额外验证的正则。 */
     pattern?: RegExp
-    /** 结合数字与原始文本执行额外验证。 */
+    /**
+     * 结合数字与原始文本执行额外验证。
+     * @param value - 解析出的数字
+     * @param text - 用户输入的原文
+     * @returns 允许该输入时为真
+     */
     acceptValue?: (value: number, text: string) => boolean
     /** 默认显示背景进度且允许在输入框上拖动，显式 false 时关闭。 */
     showSlider?: boolean
-    /** 空串是否欠缺必填内容。 */
+    /** 是否必填，开启后空串不能通过校验。 */
     required?: boolean
     /** 停止编辑和调值。 */
     disabled?: boolean
     /** 未显式关闭时，离开输入框会尝试提交。 */
     commitOnBlur?: boolean
-    /** 接收真实数字输入节点。 */
+    /**
+     * 接收真实数字输入节点。
+     * @param input - 实际接收输入的节点
+     */
     inputRef?: (input: HTMLInputElement) => void
-    /** 仅改变未聚焦时显示的数字串。 */
+    /**
+     * 格式化失焦后的显示值。
+     * @param value - 当前数字串
+     * @returns 未聚焦时显示的文本
+     */
     formatValue?: (value: string) => string
-    /** 必填。取得用户编辑值与当前有效性，由调用方决定是否写回来源。 */
+    /**
+     * 接收用户编辑结果，由调用方决定是否写回。
+     * @param value - 编辑中的数字串
+     * @param valid - 当前输入是否有效
+     */
     onInput: (value: string, valid: boolean) => void
-    /** 取得通过校验并完成提交的数字串。 */
+    /**
+     * 提交已通过校验的输入。
+     * @param value - 提交的数字串
+     */
     onCommit?: (value: string) => void
   }
 }>

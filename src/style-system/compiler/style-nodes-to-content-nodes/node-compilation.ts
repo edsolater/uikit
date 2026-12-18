@@ -49,6 +49,11 @@ import type {
 
 /**
  * 为当前输入建立未访问的角色；不含编译行为的 Key 可直接参与输出。
+ * @param input - 当前声明输入
+ * @param role - 键或值
+ * @returns 对应角色的初始编译状态
+ * @example
+ * roleCompilationState(input, role) // 无需编译的键可直接使用
  */
 const roleCompilationState = (
   input: unknown,
@@ -70,8 +75,20 @@ interface CompileBudget {
 }
 
 /**
- * 在一次角色访问中推进内容链，交付内容及完成度。
+ * 沿替代链编译当前输入，记录各步结果。
  * 子步骤共用当次回调输入与递归约束。
+ * @param input - 当前输入
+ * @param context - 声明位置和角色
+ * @param controller - 读写样式队列
+ * @param session - 本次编译会话
+ * @param wave - 当前编译轮次
+ * @param state - 角色的访问进度
+ * @param budget - 本次编译的操作次数上限与当前计数
+ * @param activate - 按需启用依赖资源
+ * @param tokens - 管理 Token 的编译结果
+ * @returns 本轮是否已完成这条内容链
+ * @example
+ * visitContent(input, context, controller, session, wave, state, budget, activate, tokens) // 还要等下一轮时为 false
  */
 function visitContent(
   input: unknown,
@@ -88,7 +105,12 @@ function visitContent(
   return visit(input)
 
   /**
-   * 在当前编译波访问 Key 或 Content 链，交回当前位置的内容及是否仍需后续波。
+   * 访问当前键或值，判断是否还要继续编译。
+   * @param input - 原输入或依赖项
+   * @param depth - 当前嵌套深度
+   * @returns 当前输入是否已处理完
+   * @example
+   * visit(input, 0) // 从顶层输入开始访问
    */
   function visit(input: unknown, depth = 0): boolean {
     if (!session.hasOutput(context.node)) return true
@@ -124,6 +146,11 @@ function visitContent(
 
   /**
    * 执行当前对象的一次编译并延续替代链；跨波复用进度，完成结果仍绑定原对象。
+   * @param input - 要执行编译的对象
+   * @param depth - 替代链深度
+   * @returns 替代链是否已编译完
+   * @example
+   * compile(input, depth) // 沿替代链继续编译
    */
   function compile(
     input: JSSContent & Required<Pick<JSSContent, 'onCompile'>>,
@@ -170,6 +197,11 @@ function visitContent(
 
   /**
    * 在当前位置准备内部 CSS 操作；它不属于对象的 onCompile 生命周期。
+   * @param input - 内部样式操作
+   * @param depth - 当前访问深度
+   * @returns 当前操作及其依赖是否准备好
+   * @example
+   * prepare(input, depth) // 在当前声明位置准备操作
    */
   function prepare(input: object, depth: number): boolean {
     const record = state.contents.get(input)!
@@ -200,6 +232,11 @@ function visitContent(
 
   /**
    * 访问依赖并判断当前输出；无输出对象等待依赖完成后才从内容链消失。
+   * @param input - 包含依赖的表达式
+   * @param depth - 当前嵌套深度
+   * @returns 所有子项是否都已处理完
+   * @example
+   * visitChildren(input, depth) // 所有依赖完成后再决定是否输出
    */
   function visitChildren(input: object, depth: number): boolean {
     const record = state.contents.get(input)!
@@ -240,6 +277,13 @@ export class NodeCompilation {
 
   /**
    * 接收 AST 中新增或输入改变的位置；已完成且未改变的节点不进入下一波。
+   * @param session - 当前样式队列
+   * @param controller - 监听节点变化的控制器
+   * @param sourceRules - 编译前的规则
+   * @param resources - 按需规则和资源记录
+   * @param tokens - Token 编译状态
+   * @example
+   * new NodeCompilation(session, controller, sourceRules, resources, tokens) // 开始跟踪队列变化
    */
   constructor(
     private session: ASTSession,
@@ -248,6 +292,7 @@ export class NodeCompilation {
     private resources: ResourceCompilation,
     private tokens: TokenCompilation,
   ) {
+    // 节点退出时取消待处理任务，变化时重新排队
     controller.observeNodes((node, present) => {
       if (!present) {
         this.pending.delete(node)
@@ -282,6 +327,9 @@ export class NodeCompilation {
 
   /**
    * 只访问本波受影响的位置；新增、改写及未完成的内容留给下一波。
+   * @param compileWaveIndex - 本轮编译序号
+   * @example
+   * this.visit(0) // 处理首轮待编译的位置
    */
   visit(compileWaveIndex: number): void {
     this.visiting = [...this.pending].sort((left, right) =>
@@ -301,15 +349,17 @@ export class NodeCompilation {
   }
 
   /**
-   * 波末核对当前输入；全部角色完成时返回 true，否则继续后续波。
-   * 暂缓且无推进来源时抛出实际原因。
+   * 检查本轮编译能否结束。还有节点在等、又无法继续时，抛出等待原因。
+   * @returns 全部完成时为 true，否则继续下一轮
    */
   settle(): boolean {
     return this.isReady()
   }
 
   /**
-   * 取得原贡献在自身位置的解析结果，供稳定聚合惰性读取。
+   * 合并声明时，按需读取每条声明在原位置的编译结果。
+   * @param node - 原始声明
+   * @returns 当前节点的内容编译记录
    */
   compiledContents(
     node: JSSStyleNode,
@@ -318,10 +368,16 @@ export class NodeCompilation {
   }
 
   /**
-   * 将已完成且被选择的当前位置交付输出，不泄漏角色访问账本。
+   * 筛出已完成编译的声明，只输出样式内容和解析结果。
+   * @param select - 筛选要输出的声明
+   * @returns 可交给 CSS 输出的节点
+   * @example
+   * this.outputs(() => true) // 收集所有已完成的输出
    */
   outputs(select: (node: JSSStyleNode) => boolean): JSSContentNode[] {
-    return this.session.nodes.flatMap(node => {
+    return this.session.nodes.flatMap(
+    // 筛选本轮仍需编译的节点
+    node => {
       const state = this.session.compilations.get(node)
       if (
         !select(node) ||
@@ -342,7 +398,10 @@ export class NodeCompilation {
   }
 
   /**
-   * Key／Content／revision 改变时重建对应角色；访问前与波末调用同一规则。
+   * 键或值变了就重置对应的编译进度。版本或地址变了，两者都重置。
+   * @param node - 输入已变化的节点
+   * @example
+   * this.invalidate(node) // 重置受影响的编译记录
    */
   private invalidate(node: JSSStyleNode): void {
     const state = this.session.compilations.get(node)
@@ -368,6 +427,10 @@ export class NodeCompilation {
 
   /**
    * 按 Key→Content 访问同一声明；Key 撤销节点时不再访问 Content。
+   * @param node - 本次处理的声明
+   * @param wave - 当前轮次
+   * @example
+   * this.visitNode(node, wave) // 先处理键，再处理值
    */
   private visitNode(node: JSSStyleNode, wave: number): void {
     delete node.deferredReason
@@ -388,7 +451,14 @@ export class NodeCompilation {
   }
 
   /**
-   * 访问当前角色的实际输入，替代结果仍归原输入；暂缓后只重新尝试该角色回调。
+   * 编译当前属性名或内容，把替换结果记在原输入上。暂缓后继续处理未完成的部分，已调用的 onCompile 不再执行。
+   * @param node - 当前声明
+   * @param name - 要访问的角色名
+   * @param state - 该角色的编译记录
+   * @param wave - 当前轮次
+   * @param activationPath - 激活依赖时沿用的条件路径
+   * @example
+   * this.visitRole(node, name, state, wave, activationPath) // 推进一个角色的编译
    */
   private visitRole(
     node: JSSStyleNode,
@@ -409,6 +479,9 @@ export class NodeCompilation {
     }
     /**
      * 为当前声明激活内容的按需 Rules，保留其条件地址与消费者关系。
+     * @param content - 本次实际用到的内容
+     * @example
+     * activate(content) // 激活本次编译用到的内容
      */
     const activate = (content: JSSContent): void => {
       activatedContents.add(content)
@@ -440,6 +513,9 @@ export class NodeCompilation {
 
   /**
    * 只核对尚待处理的位置；有新前提或未暂缓工作时继续，否则报告实际暂缓原因。
+   * @returns 是否已全部完成，只剩无法继续的任务时抛出暂缓原因
+   * @example
+   * this.isReady() // 队列清空时为 true
    */
   private isReady(): boolean {
     const pending = [...this.pending]
@@ -447,6 +523,7 @@ export class NodeCompilation {
     if (
       deferred &&
       !pending.some(
+        // 检查是否还有无需等待就能处理的节点
         node =>
           !this.session.compilations.has(node) ||
           node.deferredReason === undefined,
@@ -458,8 +535,9 @@ export class NodeCompilation {
 }
 
 /**
- * 为角色或激活回调隔离当前路径容器，保留 Condition 身份。
- * 每次调用都取得当时输入。
+ * 复制两条条件路径，避免回调改动原数组。
+ * @param path - 当前的目标路径和状态路径
+ * @returns 两个新数组，里面的条件对象仍与原来共用
  */
 const conditionPathSnapshot = (path: ConditionPath): ConditionPath => ({
   targetConditionPath: [...path.targetConditionPath],

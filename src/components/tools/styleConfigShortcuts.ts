@@ -29,16 +29,17 @@ export type StyleConfigDefinition = Partial<
 >
 
 /**
- * 直接解释平铺定义：函数是实际效果，对象是布尔字段启用的一层目标映射。
- * 先为每个目标选唯一胜者，再按定义中的函数顺序应用一次；清空目标不调用效果。
- * 显式配置来源优先，同来源实际字段优先；快捷按输入出现顺序后者优先。
+ * 把启用的简写展开成目标字段，再按定义顺序为每个字段调用一次处理函数。清空的字段跳过。
+ * 优先用显式配置。同一来源里，直接指定的值优先，都是简写时取最后一项。
  *
  * @example
  * interpretStyleConfig({
  *   $direction: (value: string) => direction.set(value),
  *   $row: { $direction: 'row' },
  *   $col: { $direction: 'column' },
- * }, { $col: true })
+ * }, { $col: true }) // 把方向设为 column
+ * @param definition - 样式字段与效果的对应关系
+ * @param config - 本次实例提供的配置
  */
 export function interpretStyleConfig(
   definition: StyleConfigDefinition,
@@ -52,7 +53,13 @@ export function interpretStyleConfig(
     StyleConfigFieldOrigin & { value: unknown; primary: boolean }
   >()
   /**
-   * 为一个实际目标保留来源更高或同层更明确、出现更晚的有效候选。
+   * 先看来源优先级。同一层优先用直接指定的值，都是简写时取最后一项。
+   * @param target - 实际生效的目标字段
+   * @param value - 候选值
+   * @param origin - 候选声明的来源
+   * @param primary - 是否直接指定目标
+   * @example
+   * offer(target, value, origin, primary) // 优先保留更明确的声明
    */
   const offer = (
     target: string,

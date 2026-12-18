@@ -11,29 +11,36 @@ import { useController } from '../../tools/kit'
 import { Field } from './Field'
 
 /**
- * 为控件或候选列表创建不透明 DOM ID；普通局域网 HTTP 同样可用。
- *
- * 128 位随机值只用于节点关联，不要求 UUID 格式或安全来源。
+ * 生成随机 ID，把控件和标签或候选列表关联起来。普通 HTTP 页面也能用。
+ * @returns 带 uikit- 前缀的元素 ID
  */
 export function createFieldElementId() {
   return `uikit-${crypto.getRandomValues(new Uint32Array(4)).join('-')}`
 }
 
 /**
- * 读取最近 Field 的控件身份来源。没有所属 Field 时返回 undefined。
+ * 读取最近一层 Field 的控件 ID。
+ * @returns 控件 ID 的来源，没有所属 Field 时为 undefined
  */
 export function useFieldId() {
   return useController(Field)?.id
 }
 
 /**
- * 领取控件 ID 并交付持续读取的来源。显式声明优先，包括显式 undefined。
+ * 创建随输入变化的控件 ID。显式声明优先，包括显式 undefined。
  * 没有声明时采用调用方提供的缺省来源，ID 列表按 Piv 的字符串规则合成。
+ * @param props - 控件的显式声明
+ * @param fallback - 未指定时用的标识
+ * @returns 控件标识的动态来源
+ * @example
+ * val(createFieldId({ id: 'email' })) // 'email'
  */
 export function createFieldId(props: Pick<PivProps, 'id'>, fallback?: PivProps['id']) {
   /** 创建时是否已经声明控件身份。 */
   const hasId = untrack(() => 'id' in props)
-  const id = state(() => {
+  const id = state(
+  // 优先使用显式标识，缺省时读取备用值
+  () => {
     const value = hasId ? val(props.id) : val(fallback)
     return value == null ? undefined : String(value)
   })

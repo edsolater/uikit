@@ -10,6 +10,9 @@ import { Section } from '../../Section/Section'
 import { createState, val } from '@/foundation'
 /**
  * 组合页面标题、正文和刷新动作，显示已刷新次数。
+ * @returns 带刷新次数的页面
+ * @example
+ * <PageCompositionExample /> // 刷新后显示次数
  */
 export function PageCompositionExample() {
   const count = createState(0)

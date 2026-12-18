@@ -1,9 +1,5 @@
 /**
- * State 的惰性追踪执行器。
- *
- * 已知输入直接传递待办引用，读波共享同步前缀与完整结果。
- *
- * 让依赖变化只登记待办，业务计算留到读取，并保留原生异步等待。
+ * 依赖变化时先登记更新，等到读取时再计算。同一轮读取共用选定的输入和已完成的结果。
  */
 import { isFunction, type Subscription } from '@edsolater/fnkit'
 import {
@@ -21,7 +17,7 @@ import {
 import { isState, type StateCore } from './core'
 import type { TodoStep, StateProduct, CompletedResult } from './state-steps'
 
-/** 当前实际求值的读波，记录本次消费的输入。 */
+/** 本轮计算读过的输入和依赖。 */
 let activeReadWave:
   | {
       /** 本次业务求值的原生观察者。 */
@@ -30,16 +26,18 @@ let activeReadWave:
       /** 本次实际读取的 State。 */
       dependencies: Set<StateCore>
 
-      /** 本次读波已经选中的输入产物。 */
+      /** 本轮为每个 State 选定的读取入口。 */
       productsByState?: Map<StateCore, StateProduct>
 
-      /** 本次执行记录，用于保存实际消费的成功产物。 */
+      /** 本轮执行记录，保存实际读到的结果。 */
       execution?: ExecutionRecord
     }
   | undefined
 
 /**
- * 将当前 State 记入本次实际读取，不执行或订阅其值。
+ * 把 State 记作本轮依赖，不取值也不订阅。
+ * @param state - 本次读到的节点
+ * @returns 当前观察者是否接收了这项依赖
  */
 export function collectStateDependency(state: StateCore): boolean {
   if (!activeReadWave || activeReadWave.observer !== getObserver()) return false
@@ -48,20 +46,25 @@ export function collectStateDependency(state: StateCore): boolean {
 }
 
 /**
- * 读取本波选定的 State 同步产物，首次读取才补入未知输入。
+ * 读取本轮选定的值。首次遇到的节点会加入本轮依赖。
+ * @param state - 待读取的节点
+ * @returns 当前读取结果，未参与追踪时返回 undefined
+ * @example
+ * const count = createState(2)
+ * runWithReadWave(() => readTrackedStateResult(count), new Set()) // { value: 2 }
  */
 export function readTrackedStateResult(state: StateCore): CompletedResult | undefined {
   if (!activeReadWave || activeReadWave.observer !== getObserver()) return undefined
   activeReadWave.dependencies.add(state)
 
-  /** 本波已经选定的输入产物。 */
+  /** 本轮为这个 State 选定的读取入口。 */
   let product = activeReadWave.productsByState?.get(state)
   if (!product) {
     product = state._getReadProduct()
     activeReadWave.productsByState?.set(state, product)
   }
   try {
-    /** 业务 val 得到的同一成功步骤产物。 */
+    /** 本次读取的结果对象，val 取其中的值。 */
     const result = runWithOwner(null, () => untrack(product.readCurrent))
     activeReadWave.execution?.consumedResultsByState.set(state, result)
     return result
@@ -73,10 +76,12 @@ export function readTrackedStateResult(state: StateCore): CompletedResult | unde
 }
 
 /**
- * 执行业务函数而不登记 State 或原生依赖，结束后恢复外层追踪。
+ * 暂停 State 和 Solid 的依赖追踪，执行完函数再恢复。
+ * @param run - 执行操作（不收集依赖）
+ * @returns 操作的原始结果
  */
 export function untrackStateReads<T>(run: () => T): T {
-  /** 本次调用结束后恢复的外层 State 读取语境。 */
+  /** 外层的 State 读取记录。 */
   const parent = activeReadWave
   activeReadWave = undefined
   try {
@@ -88,7 +93,7 @@ export function untrackStateReads<T>(run: () => T): T {
 
 /** 执行计算、追踪依赖与登记待办所需的宿主端口。 */
 type AutoTrackRunnerOptions = {
-  /** 供实际读取时消费的来源。 */
+  /** 读取时用到的来源。 */
   sideEffect: unknown
 
   /** 一次构造计算，或每次工作选定的 State 输入。 */
@@ -102,6 +107,7 @@ type AutoTrackRunnerOptions = {
 
   /**
    * 登记后续读取的单步记录，不立即计算。
+   * @param todoStep - 留到读取时执行的步骤
    */
   registerTodoStep(todoStep: TodoStep): void
 
@@ -116,13 +122,13 @@ type ExecutionRecord = {
   /** 本次实际读取的依赖。 */
   dependencies: Set<StateCore>
 
-  /** 本次读波持有的输入产物，完成后释放引用。 */
+  /** 本轮选定的输入，算完后释放引用。 */
   productsByState: Map<StateCore, StateProduct>
 
-  /** 实际消费的成功步骤产物，引用不按值去重。 */
+  /** 实际读到的结果对象。值相等也保留各自的引用。 */
   consumedResultsByState: Map<StateCore, CompletedResult>
 
-  /** 本次 State 读取实际抛出的等待，区分原生输入的等待。 */
+  /** 读取 State 时抛出的等待信号，用来和 Solid 自身的等待区分。 */
   stateWaitingError?: NotReadyError
 
   /** 当前依赖的同步通知订阅。 */
@@ -136,28 +142,38 @@ type ExecutionRecord = {
 }
 
 /**
- * 判断本次读取是否正在等待原生异步结果。
+ * 判断这次读取是否还在等结果。
+ * @param execution - 本次执行记录
+ * @returns 读取抛出 NotReadyError 时为 true
  */
 function isWaitingForRead(execution?: ExecutionRecord): boolean {
   return Boolean(execution?.outcome && 'error' in execution.outcome && execution.outcome.error instanceof NotReadyError)
 }
 
 /**
- * 判断本次等待是否由实际 State 读取产生。
+ * 确认这次等待是否由读取 State 引起。
+ * @param execution - 本次执行记录
+ * @returns 本次捕获的错误与读取 State 时记录的是同一个对象，就返回 true
  */
 function isWaitingForState(execution?: ExecutionRecord): boolean {
   return Boolean(execution?.outcome && 'error' in execution.outcome && execution.stateWaitingError === execution.outcome.error)
 }
 
 /**
- * 释放已结束的观察；未完成的读取留给已有切片。
+ * 读取结束后取消监听。还在等结果时保留监听。
+ * @param execution - 要清理的执行记录，没有结果时跳过
  */
 function disposeCompletedExecution(execution?: ExecutionRecord) {
   if (execution?.outcome && !isWaitingForRead(execution)) execution.dispose?.()
 }
 
 /**
- * 在本波输入上执行，收集实际消费的 State。
+ * 用本轮输入计算，记下读过哪些 State。
+ * @param run - 本轮计算
+ * @param dependencies - 接收实际读取的节点
+ * @param productsByState - 记录本轮选定的输入
+ * @param execution - 记录读到的结果和等待原因
+ * @returns 本轮计算结果
  */
 function runWithReadWave<T>(run: () => T, dependencies: Set<StateCore>, productsByState?: Map<StateCore, StateProduct>, execution?: ExecutionRecord): T {
   /** 嵌套读取结束后的外层语境。 */
@@ -171,31 +187,38 @@ function runWithReadWave<T>(run: () => T, dependencies: Set<StateCore>, products
 }
 
 /**
- * 执行 compute，登记 sideEffect 的惰性执行，并追踪实际依赖。
+ * 创建时执行 compute 函数，首次读取时才执行 sideEffect 函数。
+ * @param options - 来源、作用域及宿主通知接口
+ * @returns 初始计算结果和创建读取步骤的方法
+ * @example
+ * // options 提供作用域和更新通知
+ * const runner = createAutoTrackRunner({ ...options, compute: () => 2, sideEffect: () => 3 })
+ * runner.computeResult // 2
+ * runner.createSideEffectTodoStep().readCurrent?.() // { value: 3 }
  */
 export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
   /** 构造期间确认的固定依赖，不随读取分支改变。 */
   const fixedDependencies = new Set<StateCore>()
 
-  /** 当前最新的来源工作，与原生观察的执行记录分开。 */
+  /** 最近登记的读取步骤，和实际执行记录分开保存。 */
   let currentSideEffectStep: TodoStep | undefined
 
-  /** 当前来源的实际执行。 */
+  /** 当前来源的执行记录。 */
   let currentSideEffectExecution: ExecutionRecord | undefined
 
-  /** 当前跟随的返回 State 换源时解除这份订阅。 */
+  /** 对返回值 State 的订阅。换成另一个 State 时取消。 */
   let returnedStateSubscription: Subscription | undefined
 
   /** 一次构造计算，或持续提供输入的 State。 */
   const compute = options.compute
 
-  /** 读取时交付的值或执行的函数。 */
+  /** 读取时要用的值或要调用的函数。 */
   const sideEffect = options.sideEffect
 
-  /** 持续 compute 优先，否则消费直接给定的读取输入。 */
+  /** 优先用 compute 中持续更新的 State，否则用直接传入的来源。 */
   const stateInput = isState(compute) || Array.isArray(compute) ? compute : sideEffect
 
-  /** 每次工作选定的 State 输入，单项和数组遵循同一规则。 */
+  /** 本轮输入的 State 列表，单个 State 也放进数组。 */
   const inputStates = isState(stateInput)
     ? [stateInput]
     : Array.isArray(stateInput) && stateInput.every(isState)
@@ -220,7 +243,9 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
   }
 
   /**
-   * 替换本次实际读取的订阅，已退出的动态分支不再触发。
+   * 按这次读到的节点重新订阅。退出分支后，旧依赖的变化不再触发更新。
+   * @param execution - 保存本轮订阅，释放旧订阅
+   * @param invalidate - 通知宿主（依赖变化时）
    */
   function replaceSubscriptions(execution: ExecutionRecord, invalidate: () => void) {
     execution.subscriptions.forEach(subscription => subscription.unsubscribe())
@@ -232,14 +257,20 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
   }
 
   /**
-   * 执行一次业务计算，并按实际读取替换动态依赖。
+   * 执行一次计算，并按这次读取更新依赖。
+   * @param execution - 本轮依赖与输入记录
+   * @param invalidate - 通知宿主（依赖变化时）
+   * @returns 成功时得到 { value }，抛错时得到 { error }
+   * @example
+   * // 来源函数返回 3
+   * evaluateWithDependencies(execution, invalidate) // { value: 3 }
    */
   function evaluateWithDependencies(execution: ExecutionRecord, invalidate: () => void): NonNullable<TodoStep['outcome']> {
     execution.dependencies.clear()
     execution.consumedResultsByState.clear()
     execution.stateWaitingError = undefined
 
-    /** 此次真正求值形成的结果。 */
+    /** 本次计算结果。 */
     let outcome: NonNullable<TodoStep['outcome']>
     try {
       outcome = { value: runWithReadWave(readSideEffect, execution.dependencies, execution.productsByState, execution) }
@@ -251,13 +282,16 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
   }
 
   /**
-   * 读取本波输入的同步前缀，按产物引用判断能否复用执行与观察。
+   * 核对上次读过的输入，判断能否复用上次结果。
+   * @param execution - 上次的执行记录（用来对比输入）
+   * @param productsByState - 记录本轮选定的输入
+   * @returns 上次计算成功、读过输入且所有结果引用都没变时为 true
    */
   function readInputsAndCheckReuse(execution: ExecutionRecord | undefined, productsByState: Map<StateCore, StateProduct>): execution is ExecutionRecord {
     if (!execution?.outcome || 'error' in execution.outcome || !execution.consumedResultsByState.size) return false
-    /** 逐项核对实际消费过的 State 与成功产物。 */
+    /** 只比较上次读过的 State，逐个检查结果引用。 */
     for (const [state, consumed] of execution.consumedResultsByState) {
-      /** 本波选择的输入产物。 */
+      /** 本轮选定的读取入口。 */
       const product = productsByState.get(state) ?? state._getReadProduct()
       productsByState.set(state, product)
       if (runWithOwner(null, () => untrack(product.readCurrent)) !== consumed) return false
@@ -266,7 +300,10 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
   }
 
   /**
-   * 解析本次同步结果；成功后的原生重算只报告失效。
+   * 尝试取得同步结果。成功后再收到依赖通知，只标记结果失效。
+   * @param execution - 保存本轮结果
+   * @param invalidate - 通知宿主重新计算（动态依赖变化时）
+   * @returns 本轮是否实际求值
    */
   function resolveStateEffect(execution: ExecutionRecord, invalidate: () => void): boolean {
     if (execution.outcome && !isWaitingForRead(execution)) return false
@@ -281,30 +318,43 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
   }
 
   /**
-   * 同步前缀共享成功执行；输入真正完成后才建立下一次求值与观察。
+   * 先读当前可用的结果。等输入就绪后，能复用上次计算就不重算。
+   * @param productsByState - 当前步骤选定的输入
+   * @param previousExecution - 尝试复用上次结果
+   * @param isCurrentStep - 检查宿主是否仍在跟随这一步
+   * @returns readCurrent 取当前结果，readOutcome 等本轮输入全部就绪
+   * @example
+   * // 来源是 () => 3，没有待完成的输入。
+   * const readers = createSideEffectReaders(new Map(), undefined, () => true)
+   * readers.readCurrent() === readers.readOutcome() // true，共用第一次求值的结果
    */
   function createSideEffectReaders(
     productsByState: Map<StateCore, StateProduct>,
     previousExecution: ExecutionRecord | undefined,
     isCurrentStep: () => boolean,
   ) {
-    /** 本波同步前缀的执行，可能与上一波共享。 */
+    /** 本轮的执行记录（输入没变时可沿用上次的记录）。 */
     let prefixExecution: ExecutionRecord | undefined
 
-    /** 完整输入所需的新执行，不改写旧成功执行。 */
+    /** 输入全部就绪后的执行记录，旧记录保留。 */
     let fullExecution: ExecutionRecord | undefined
 
-    /** 本步基于完整输入取得的原始结果，所有读端共用。 */
+    /** 输入全部就绪后的原始结果，所有读取共用。 */
     let fullOutcome: NonNullable<TodoStep['outcome']> | undefined
 
-    /** 等待本波完整输入的原生读端。 */
+    /** 等本轮输入全部就绪的 Solid 读取函数。 */
     let readFullOutcome: Accessor<NonNullable<TodoStep['outcome']>> | undefined
 
     /**
-     * 实际求值时同时建立原生观察和依赖订阅。
+     * 执行一次计算，同时订阅它读到的依赖。
+     * @returns 本轮记录（含结果和订阅）
+     * @example
+     * // 来源只读取了 count。
+     * const record = execute()
+     * record.dependencies.has(count) // true
      */
     function execute(): ExecutionRecord {
-      /** 一次实际执行的结果、观察与消费记录。 */
+      /** 这次计算的结果、订阅和读过的输入。 */
       const execution: ExecutionRecord = { dependencies: new Set(), productsByState, consumedResultsByState: new Map(), subscriptions: [] }
 
       if (isCurrentStep()) {
@@ -318,17 +368,22 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
         if (currentSideEffectExecution === execution)
           options.registerTodoStep(createSideEffectTodoStep(execution))
       }
-      runWithOwner(options.owner, () => createRoot(dispose => {
+      // 把本轮执行绑定到宿主作用域
+      runWithOwner(options.owner, () => createRoot(
+      // 保存释放入口，退出时取消各项订阅
+      dispose => {
         execution.dispose = dispose
         onCleanup(() => execution.subscriptions.forEach(subscription => subscription.unsubscribe()))
         createEffect(() => resolveStateEffect(execution, invalidate), {
+          // 清除旧输入记录，让原生依赖的变化触发重算
           effect: didEvaluate => {
             if (!didEvaluate) {
-              // Props 等 Solid 依赖已变，先前读取的 State 产物已不足以复用本次结果。
+              // Props 等 Solid 依赖已变，即使 State 没变也要重算。
               execution.consumedResultsByState.clear()
               invalidate()
             }
           },
+          // 记录执行错误并通知读取者
           error: error => {
             execution.outcome = { error }
             options.notify()
@@ -339,19 +394,22 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
     }
 
     /**
-     * 取得一次执行的结果，等待和错误保留原样。
+     * 读取计算结果。遇到等待信号或错误就原样抛出。
+     * @param execution - 本次计算的记录
+     * @returns 成功结果，等待或失败时抛出原异常
      */
     function readExecutionOutcome(execution: ExecutionRecord) {
       if (isWaitingForRead(execution)) options.observeTodoSteps()
 
-      /** 同一次实际执行的结果。 */
+      /** 本次计算结果。 */
       const result = execution.outcome!
       if ('error' in result) throw result.error
       return result
     }
 
     /**
-     * 共享旧成功执行，或在本次读取才真正求值。
+     * 能复用上次结果就直接读，否则执行计算。
+     * @returns 当前可用的执行结果
      */
     function readCurrent() {
       if (fullOutcome) return fullOutcome
@@ -362,6 +420,8 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
 
     /**
      * 保存完整输入的原始结果，释放已退出的观察，不影响旧切片。
+     * @param execution - 输入全部就绪后的执行记录
+     * @returns 本步固定的最终结果
      */
     function completeStep(execution: ExecutionRecord) {
       fullOutcome = readExecutionOutcome(execution)
@@ -373,7 +433,12 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
     }
 
     /**
-     * 等待已选输入，实际输入变化才建立下一次业务求值。
+     * 等本轮选定的输入全部就绪，再决定是否需要重算。
+     * @returns 最终结果（等本轮输入全部就绪）
+     * @example
+     * // 来源同步返回 3，所有输入都已就绪。
+     * const first = readOutcome() // { value: 3 }
+     * readOutcome() === first // true
      */
     function readOutcome(): NonNullable<TodoStep['outcome']> {
       if (fullOutcome) return fullOutcome
@@ -383,16 +448,20 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
         if (!(error instanceof NotReadyError) || prefixExecution?.stateWaitingError !== error) throw error
       }
       if (!readFullOutcome && productsByState.values().every(product => product.finished)) return completeStep(prefixExecution!)
-      readFullOutcome ??= runWithOwner(null, () => createSignal(() => {
+      readFullOutcome ??= runWithOwner(null,
+        // 为整批输入建立共享的完成结果
+        () => createSignal(
+        // 等所有输入就绪，再复用整批结果
+        () => {
         if (fullOutcome) return fullOutcome
-        /** 等待本波选定的每份输入产物。 */
+        /** 等本轮选定的输入全部就绪。 */
         for (const product of productsByState.values()) product.read()
         if (prefixExecution && isWaitingForRead(prefixExecution) && !isWaitingForState(prefixExecution)) {
           options.observeTodoSteps()
           return readExecutionOutcome(prefixExecution)
         }
         fullExecution ??= readInputsAndCheckReuse(prefixExecution, productsByState) ? prefixExecution : execute()
-        /** 完整产物的同一份成功结果。 */
+        /** 本轮共用的最终结果。 */
         const result = completeStep(fullExecution)
         options.notify()
         return result
@@ -403,12 +472,19 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
     return { readCurrent, readOutcome }
   }
 
-  /** 取得显式输入在本次读波中的值。 */
+  /**
+   * 读取本轮指定的输入并跟踪变化。
+   * @param state - 要跟踪的 State
+   * @returns 本次读到的值
+   */
   function readInputValue(state: StateCore) {
     return readTrackedStateResult(state)!.value
   }
 
-  /** 按声明形状读取参数；显式输入负责追踪，转换函数只消费值。 */
+  /**
+   * 读取参数。指定输入时只追踪这些输入，转换函数里读到的值不参与追踪。
+   * @returns 来源或映射结果，未指定输入时保留来源函数的依赖追踪
+   */
   function readSideEffect() {
     if (!inputStates) return isFunction(sideEffect) ? sideEffect() : sideEffect
 
@@ -418,7 +494,13 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
   }
 
   /**
-   * 登记来源求值；返回 State 后继续跟随它，不重放来源函数。
+   * 登记一次计算。来源函数返回 State 时，跟随它更新，不重复调用来源函数。
+   * @param previousExecution - 按上次依赖选取本轮输入，尝试复用结果
+   * @returns 来源步骤（首次读取才计算）
+   * @example
+   * // 来源是 () => 42。
+   * const step = createSideEffectTodoStep() // 此时还没调用来源
+   * step.readCurrent?.() // { value: 42 }
    */
   function createSideEffectTodoStep(previousExecution?: ExecutionRecord): TodoStep {
     /** 最近一次返回的 State 及其独立读取。 */
@@ -427,18 +509,20 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
     /** 当前返回值所对应的共享步骤。 */
     let returnedTodoStep: TodoStep | undefined
 
-    /** 已知输入在登记时传递产物引用，未知输入在实际读取时补入。 */
+    /** 已知输入先固定下来，其他输入读到时再补。 */
     const productsByState = new Map<StateCore, StateProduct>()
     if (inputStates) inputStates.forEach(state => productsByState.set(state, state._getReadProduct()))
     previousExecution?.dependencies.forEach(state => {
       if (!productsByState.has(state)) productsByState.set(state, state._getReadProduct())
     })
 
-    /** 本次来源求值；消费时替换旧来源及其返回值观察。 */
+    /** 本轮读取入口。读取时切换来源和返回值的订阅。 */
     const sideEffectReaders = createSideEffectReaders(productsByState, previousExecution, () => currentSideEffectStep === step)
 
     /**
-     * 同一返回节点复用读取步骤，新的返回节点替换当前跟随。
+     * 跟随返回的 State。同一个 State 复用原来的读取步骤，换了就新建。
+     * @param result - 本轮计算结果或错误
+     * @returns 读取步骤（出错或没返回 State 时为 undefined）
      */
     function getOrCreateReturnedStateStep(result: NonNullable<TodoStep['outcome']>) {
       if ('error' in result || !isState(result.value)) return undefined
@@ -449,24 +533,20 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
       return returnedTodoStep
     }
 
-    /** 本波来源步骤，在登记后取得当前工作身份。 */
+    /** 本轮要登记的读取步骤。 */
     const step: TodoStep = {
       absolute: true,
       run: readSideEffect,
-      /**
-       * 读取同步前缀，返回 State 时接续其同步产物。
-       */
+      // 用当前输入计算。若返回 State，上层可通过 product 读取这次更新
       readCurrent() {
         /** 本步已经成功的同步结果。 */
         const result = sideEffectReaders.readCurrent()
         return getOrCreateReturnedStateStep(result)?.readCurrent!() ?? result
       },
 
-      /**
-       * 读取完整结果，返回 State 时接续其完整产物。
-       */
+      // 等本轮输入就绪再计算。若返回 State，由上层继续读取它的结果
       readOutcome() {
-        /** 同一产物的完整结果。 */
+        /** 本轮的完整结果。 */
         const result = sideEffectReaders.readOutcome()
         return getOrCreateReturnedStateStep(result)?.readOutcome!() ?? result
       },
@@ -476,10 +556,19 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
   }
 
   /**
-   * 固定已知 State 的产物。只有当前来源跟随更新，旧切片只消费已选产物。
+   * 固定这次要读的 State 结果。后续更新不会改动已交出的切片。
+   * @param state - 固定读取这个节点的当前结果
+   * @param follow - 是否订阅后续更新（默认订阅）
+   * @returns 读取步骤（共用同一份结果）
+   * @example
+   * const count = createState(1)
+   * const step = createReturnedStateTodoStep(count, false)
+   * count.set(2)
+   * const result = step.readOutcome?.()
+   * if (result && 'value' in result) result.product?.readCurrent().value // 1，仍是写入前的值
    */
   function createReturnedStateTodoStep(state: StateCore, follow = true): TodoStep {
-    /** 本次登记选定的上游工作，读取阶段与完整切片共享。 */
+    /** 本次选定的上游更新，读取当前值和完整切片时共用。 */
     const outcome = { value: state, product: state._getReadProduct() }
 
     if (follow) {
@@ -488,13 +577,18 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
       if (!returnedStateSubscription && options.owner)
         runWithOwner(options.owner, () => onCleanup(() => returnedStateSubscription?.unsubscribe()))
       returnedStateSubscription?.unsubscribe()
-      returnedStateSubscription = state._onTodoStepsChanged(() => {
+      returnedStateSubscription = state._onTodoStepsChanged(
+      // 只通知订阅后新产生的步骤
+      () => {
         if (!currentSideEffectStep || currentSideEffectStep === sideEffectStepAtSubscription)
           options.registerTodoStep(createReturnedStateTodoStep(state, false))
       })
     }
 
-    /** 交给管理器按同步或完整读取方式消费。 */
+    /**
+     * 让两种读法都拿到本次更新的结果。
+     * @returns 返回的 State 和本次更新对应的读取入口
+     */
     const read = () => outcome
     return { absolute: true, run: () => state, readCurrent: read, readOutcome: read }
   }

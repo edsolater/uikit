@@ -18,6 +18,12 @@ import type { JSSContentNode, ContentCompilationRecord } from './contracts'
 
 /**
  * 读取已编译的内容链；编译阶段留下的替代结果在这里生效。
+ * @param input - 原始值或表达式
+ * @param compiledContents - 表达式对应的编译记录
+ * @param reading - 正在读取的对象，用于识别循环
+ * @returns 最终 CSS 文本，无内容时为 undefined
+ * @example
+ * contentToCSSString(12, compiledContents) // '12'
  */
 export function contentToCSSString(
   input: unknown,
@@ -54,6 +60,10 @@ export function contentToCSSString(
 
 /**
  * 按节点地址输出 CSS 内容；同址组合已在编译队列完成。
+ * @param contentNodes - 按输出顺序排列的内容节点
+ * @returns 可写入样式表的 CSS 文本
+ * @example
+ * contentNodesToCSSString(contentNodes) // 按地址组合样式文本
  */
 export function contentNodesToCSSString(
   contentNodes: JSSContentNode[],

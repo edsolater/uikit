@@ -8,16 +8,22 @@ export interface HoverableOptions {
 }
 
 export interface HoverableController {
-  /** Controller 面板：当前是否处于 hover 状态。 */
+  /** 当前是否悬停。 */
   hovered: State<boolean>
 
-  /** Controller 按钮：进入 hover 状态。 */
+  /** 将悬停状态设为 true。 */
   hover(): void
 
-  /** Controller 按钮：离开 hover 状态。 */
+  /** 将悬停状态设为 false。 */
   unhover(): void
 
+  /**
+   * 切换悬停状态。
+   */
   toggleHover(): void
+  /**
+   * 恢复初始悬停状态，未指定 initialHovered 时恢复为 false。
+   */
   resetHover(): void
 }
 
@@ -26,13 +32,14 @@ export interface HoverableController {
  * 命名与结果解构见 [Plugin 命名习惯](../../../../../docs/guide/Plugin命名习惯.md)。
  * @example
  * const { plugin: letHoverable } = hoverable()
- * <Piv use={letHoverable}>感知悬停</Piv>
+ * const view = <Piv use={letHoverable}>感知悬停</Piv>
  */
 export const hoverable = createInactivePlugin<
   HoverableOptions,
   HoverableController
 >({
   name: 'hoverable',
+  // 跟踪指针进入和离开
   pluginCore({ pluginOptions: options, addProps }): HoverableController {
     const [hovered, hoveredControl] = createToggle(
       options.initialHovered ?? false,

@@ -25,6 +25,10 @@ export type TextAreaProps = KitProps<{
     disabled?: boolean
     required?: boolean
     rows?: number
+    /**
+     * 接收文本变化。
+     * @param value - 编辑后的文本
+     */
     onInput?: (value: string) => void
   }
 }>

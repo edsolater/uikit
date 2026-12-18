@@ -45,6 +45,10 @@ export type HTMLPropsList<Tag extends PivTag = 'div'> = MayArraySource<HTMLProps
 
 /**
  * 将动态声明列表接到元素。字段保留时沿用已有绑定，字段退出时释放其作用域。
+ * @param element - 绑定目标
+ * @param readHTMLPropsList - 读取最新的原生声明列表
+ * @example
+ * consumeHTMLProps(element, readHTMLPropsList) // 列表中移除字段时恢复原值
  */
 export function consumeHTMLProps<Tag extends PivTag>(
   element: PivHTMLElement<Tag>,
@@ -53,7 +57,9 @@ export function consumeHTMLProps<Tag extends PivTag>(
   /**
    * 取得按声明顺序排列的当前记录。单字段绑定可以在整份来源替换后读取新记录。
    */
-  const activeProps = createMemo(() => {
+  const activeProps = createMemo(
+  // 展开属性列表，字段留到绑定时再读
+  () => {
     /** 只展开声明列表和各层记录，记录中的字段由各自绑定按需读取。 */
     const htmlPropsList = toArray(val(readHTMLPropsList()))
       .map(htmlProps => val(htmlProps))
@@ -64,6 +70,7 @@ export function consumeHTMLProps<Tag extends PivTag>(
   // 这里只观察字段名。若为筛选空值而读取 getter，改一个值也会唤起整组字段。
   mapArray(
     () => unionKeys(activeProps(), { mustnot: isReservedHTMLPropKey }),
+    // 为每个生效字段建立绑定
     key => {
       consumeHTMLProp(element, key, activeProps)
       return key
@@ -73,6 +80,10 @@ export function consumeHTMLProps<Tag extends PivTag>(
 
 /**
  * 识别已有专用入口的字段，避免同一 DOM 状态被两处同时写入。
+ * @param key - 待检查的原生字段名
+ * @returns 由专门入口处理时为 true
+ * @example
+ * isReservedHTMLPropKey('id') // true
  */
 function isReservedHTMLPropKey(key: string) {
   return (

@@ -16,16 +16,20 @@ import {
 } from '../core'
 
 /**
- * emphasis:凸显颜色
- * 正向增强颜色特征，负向则融入环境；0 级原样返回基底。
+ * 调整颜色的强调程度。
+ * 正数让颜色更突出，负数让颜色融入环境，0 级返回原材料对象。
  *
  * 整数用于色阶，小数用于平滑过渡。环境只作参照，不追加贡献。
  * 返回材料仍可响应环境；Alpha 与用途不变，不保存参照环境。
- * 负级将材料的明度适应目标同步褪向环境目标；正级保留目标，0 级保持身份。
+ * 级别为负时，材料的明度目标也逐渐靠近环境明度。正级别保留原目标。
  *
  * @example
  * const near = emphasis(color, environment, 1)
  * const far = emphasis(color, environment, -1)
+ * @param color - 原材料
+ * @param environment - 衬托颜色的环境
+ * @param level - 正数突出颜色，负数融入环境
+ * @returns 调整后的材料
  */
 export function emphasis<T extends ColorMaterial>(
   color: T,
@@ -49,6 +53,14 @@ export function emphasis<T extends ColorMaterial>(
     level < 0 && lightnessTarget !== undefined
       ? {
           ...color.environmentTargets,
+          /**
+           * 按当前环境重新计算强调后的明度目标。
+           * @param currentBase - 当前材料原色
+           * @param currentEnvironment - 本次求值的环境
+           * @returns 调整后的目标明度
+           * @example
+           * evaluateLightnessTarget(environmentTargets?.lightness, base, environment) // 按当前环境求目标明度
+           */
           lightness: (
             currentBase: OKLCH,
             currentEnvironment: ColorEnvironment,
@@ -74,7 +86,15 @@ export function emphasis<T extends ColorMaterial>(
   }
 }
 
-/** 确定清晰或褪色的目标：彩色正级增强自身，负级靠近环境，灰色正级增强明暗辨识。 */
+/**
+ * 选取目标色。淡化时靠近环境色，强调时让彩色更鲜艳、灰色更分明。
+ * @param base - 起始色
+ * @param environment - 参照环境
+ * @param level - 强调程度，负值表示淡化
+ * @returns 强调或淡化的目标色
+ * @example
+ * emphasisTarget(base, environment, -1) // 目标色靠近环境色
+ */
 function emphasisTarget(
   base: OKLCH,
   environment: ColorEnvironment,
@@ -101,13 +121,25 @@ function emphasisTarget(
   }
 }
 
-/** 平滑推进到目标；0 两侧的速度、加速度连续，大级数逐渐趋缓。 */
+/**
+ * 把强调级别换算成混色比例。离 0 越远，越接近目标色。
+ * @param level - 强调级别，正负只影响方向，这里只看绝对值
+ * @returns 混入目标色的比例，0 级不混色
+ */
 function emphasisProgress(level: number): number {
   // 0.7 拉开级差：1 级推进约 22%，2 级约 69%；三次方使 0 附近平缓起步。
   return Math.tanh(0.7 * Math.abs(level)) ** 3
 }
 
-/** 联合过渡明度与彩色分量；色相由融合自然带出，无彩点不影响实际颜色的连续性。 */
+/**
+ * 混合两种颜色。灰色不改变另一种颜色的色相。
+ * @param base - 起始色
+ * @param target - 终点色
+ * @param progress - 从起点到终点的比例
+ * @returns 当前进度对应的颜色
+ * @example
+ * transitionColor(base, target, 0.5) // 取过渡中点
+ */
 function transitionColor(base: OKLCH, target: OKLCH, progress: number): OKLCH {
   const baseAngle = (base.hue * Math.PI) / 180
   const targetAngle = (target.hue * Math.PI) / 180
@@ -127,7 +159,16 @@ function transitionColor(base: OKLCH, target: OKLCH, progress: number): OKLCH {
   }
 }
 
-/** 近处减少环境牵引，远处增加；动态规则保留到求值时，仍读取材料自身当前色值。 */
+/**
+ * 强调时减弱环境影响，淡化时增强。动态规则在使用时按当前颜色计算。
+ * @param color - 原材料
+ * @param environment - 当前环境
+ * @param level - 强调方向和程度
+ * @param progress - 调整比例
+ * @returns 各通道新的环境感知规则
+ * @example
+ * adjustEnvironmentSensitivities(color, environment, level, progress) // 正向强调时减弱环境影响
+ */
 function adjustEnvironmentSensitivities(
   color: ColorMaterial,
   environment: ColorEnvironment,
@@ -136,7 +177,11 @@ function adjustEnvironmentSensitivities(
 ): ColorEnvironmentSensitive {
   const sensitivities: ColorEnvironmentSensitive = {}
 
-  /** 将原感知比例向不受影响或完全受影响的一端平滑推进。 */
+  /**
+   * 按进度调整环境影响，强调时向 0 靠近，淡化时向 1 靠近。
+   * @param response - 原来的环境影响比例
+   * @returns 调整后的感知比例
+   */
   function adjust(response: number): number {
     return level < 0
       ? response + (1 - response) * progress

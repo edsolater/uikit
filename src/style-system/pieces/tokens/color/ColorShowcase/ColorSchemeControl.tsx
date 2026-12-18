@@ -1,6 +1,6 @@
 /**
- * 这个文件只负责 ColorDashboard 的 theme mode 切换控件。
- * 全局 theme mode 副作用交给 hook，这里只负责控件展示。
+ * 颜色材料展柜的主题切换控件。
+ * 提供浅色、深色和跟随系统三个选项，由 useUIThemeMode 更新全局主题。
  */
 import { For, val } from '@/foundation'
 import { useUIThemeMode, type UIThemeMode } from '@/capabilities'
@@ -11,6 +11,12 @@ const themeModeOptions: { value: UIThemeMode; label: string }[] = [
   { value: 'system', label: '跟随系统' },
 ]
 
+/**
+ * 切换颜色预览的明暗主题。
+ * @returns 主题选择控件
+ * @example
+ * <ThemeModeControl /> // 选择模式后切换全局主题
+ */
 export function ThemeModeControl() {
   const themeMode = useUIThemeMode()
 

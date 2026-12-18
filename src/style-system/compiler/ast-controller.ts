@@ -3,7 +3,7 @@
  *
  * 提供节点查询、输入变化通知、队列编辑与级联撤销。
  *
- * 让编译行为共用显式位置和存活来源，保留输出退出的区别。
+ * 节点不再输出时，仍可能是其他节点的来源。只有撤销它，才清理相关依赖。
  */
 import { assert, isObjectLike } from '@edsolater/fnkit'
 import { createCompiledContent } from './compiled-content'
@@ -38,10 +38,18 @@ const maximumStyleNodeCount = 100_000
 
 /**
  * 为本次编译建立无当前位置的队列控制器。
+ * @param session - 本次编译的节点会话
+ * @returns 读写当前样式队列的控制器
+ * @example
+ * createASTController(session) // 后续插入和查询共用同一队列
  */
 export function createASTController(session: ASTSession): ASTController {
   /**
    * 固定本次查询的名称与地址，为收集与存在判断提供同一匹配规则。
+   * @param query - 目标属性名和条件地址
+   * @returns 检查单个节点是否匹配的函数
+   * @example
+   * matching(query)(node) // 判断节点是否符合查询条件
    */
   const matching = (query: ASTQuery): ((node: JSSStyleNode) => boolean) => {
     const name = query.key === undefined ? undefined : propertyName(query.key)
@@ -49,6 +57,11 @@ export function createASTController(session: ASTSession): ASTController {
       query.conditionPath === undefined
         ? undefined
         : conditionAddressKey(query.conditionPath)
+    /**
+     * 判断路径是否只指向根且不带状态。
+     * @param path - 要检查的条件路径
+     * @returns 仅匹配 :root 和 :where(:root)
+     */
     const root = (path: ConditionPath): boolean =>
       !path.stateConditionPath.length &&
       path.targetConditionPath.length === 1 &&
@@ -67,6 +80,7 @@ export function createASTController(session: ASTSession): ASTController {
         node.resourceAddress === query.resourceAddress)
   }
   return {
+    // 改写正在编译的键或值
     setContent(context, content) {
       const role = context.role === 'declaration-key' ? 'key' : 'content'
       const record = session.compilations
@@ -78,29 +92,24 @@ export function createASTController(session: ASTSession): ASTController {
       )
       record.content = content
     },
-    /**
-     * 读取角色访问已留下的事实，不触发新的内容求值。
-     */
+    // 复用已编译的内容，避免再次求值
     getCompiledContent: (node, input) => {
       if (!isObjectLike(input)) return input
       const record = session.compilations.get(node)?.content.contents.get(input)
       return record ? record.content : input
     },
-    /**
-     * 将当前位置已完成的记录交付给输出视图，不执行内容。
-     */
+    // 为输出视图复用当前位置的编译结果
     getCompiledContentView: (node, input) =>
       createCompiledContent(
         input,
         () => session.compilations.get(node)?.content.contents ?? new WeakMap(),
       ),
-    /**
-     * 只查询已有位置事实，供分析读取依赖及核对失效身份。
-     */
+    // 查询已记录的替代内容和依赖
     getContentCompilation: (node, input) =>
       isObjectLike(input)
         ? session.compilations.get(node)?.content.contents.get(input)
         : undefined,
+    // 检查节点是否用到了指定内容
     usesContent: (node, input) => {
       if (!isObjectLike(input)) return false
       const state = session.compilations.get(node)
@@ -111,6 +120,7 @@ export function createASTController(session: ASTSession): ASTController {
     },
     search: query => session.nodes.filter(matching(query)),
     has: query => session.nodes.some(matching(query)),
+    // 在符合条件的声明里选出优先级最高的一条
     findDeclaration(query, accept) {
       const matches = matching(query)
       let selected: JSSStyleNode | undefined
@@ -120,6 +130,11 @@ export function createASTController(session: ASTSession): ASTController {
           selected = node
           continue
         }
+        /**
+         * 区分根选择器的优先级。
+         * @param node - 待比较的声明
+         * @returns 单独的 :root 为 1，其他为 0
+         */
         const rootSpecificity = (node: JSSStyleNode) =>
           node.conditionPath.targetConditionPath.length === 1 &&
           node.conditionPath.targetConditionPath[0].header === ':root'
@@ -136,6 +151,7 @@ export function createASTController(session: ASTSession): ASTController {
     nodes: () => session.nodes.slice(),
     observeNodes: observe => session.observeNodes(observe),
     compareOrder: (left, right) => session.compareOrder(left, right),
+    // 紧挨指定节点插入声明，记住生成它的来源
     insert(position, [key, content], provenance) {
       const direction = position.after ? 'after' : 'before'
       const anchor = position.before ?? position.after!
@@ -152,12 +168,14 @@ export function createASTController(session: ASTSession): ASTController {
         anchor,
         direction,
         provenance.productTag,
+        // 标记资源地址并执行调用方的初始化
         node => {
           node.resourceAddress = provenance.resourceAddress
           provenance.initialize?.(node)
         },
       )
     },
+    // 把节点移到指定位置
     move: (node, position) =>
       session.move(
         node,
@@ -200,10 +218,17 @@ export class ASTSession {
   private trackedNodes = new WeakSet<JSSStyleNode>()
   private order = new WeakMap<JSSStyleNode, number>()
 
+  /**
+   * 建立样式队列，记住初始节点及其顺序。
+   * @param nodes - 按声明顺序排列的初始节点
+   * @example
+   * new ASTSession([first, second]) // 保留两个节点的初始顺序
+   */
   constructor(public nodes: JSSStyleNode[]) {
     this.roots = new Set(nodes)
     this.liveNodes = new Set(nodes)
     this.outputNodes = new Set(nodes)
+    // 为源节点设置稳定身份和编译版本
     nodes.forEach((node, index) => {
       node.identity ??= `source/${index}`
       node.compileRevision ??= 0
@@ -213,7 +238,8 @@ export class ASTSession {
   }
 
   /**
-   * 按现有顺序交付节点并订阅后续改变；事实来自 AST 编辑和节点输入本身。
+   * 先按顺序把现有节点传给回调。之后增删节点或改变节点输入时，继续通知。
+   * @param observe - 接收节点及其是否仍在输出队列中
    */
   observeNodes(observe: (node: JSSStyleNode, present: boolean) => void): void {
     this.nodeObservers.add(observe)
@@ -221,14 +247,20 @@ export class ASTSession {
   }
 
   /**
-   * 返回两个输出位置的先后关系；仅顺序改变时调整位置，不在查询时搜索节点。
+   * 比较两个节点的输出顺序。
+   * @param left - 要定位的节点
+   * @param right - 用来对照的节点
+   * @returns 前者靠前时为负数，靠后时为正数，同一位置为 0
    */
   compareOrder(left: JSSStyleNode, right: JSSStyleNode): number {
     return this.order.get(left)! - this.order.get(right)!
   }
 
   /**
-   * 当前节点的输入改写直接通知受体；保留原对象与可写字段，不另存一份节点内容。
+   * 监听原节点上的输入变化。改写字段时直接通知观察者，无需复制节点。
+   * @param node - 要监听输入变化的节点
+   * @example
+   * this.track(node) // 改写输入时通知编译器
    */
   private track(node: JSSStyleNode): void {
     if (this.trackedNodes.has(node)) return
@@ -245,6 +277,7 @@ export class ASTSession {
         enumerable: true,
         configurable: true,
         get: () => input,
+        // 输入变化时更新记录并通知编译器
         set: value => {
           if (input === value) return
           input = value
@@ -256,7 +289,8 @@ export class ASTSession {
   }
 
   /**
-   * 向编译期受体交付节点当前存在状态；没有受体时不产生后续工作。
+   * 通知观察者节点是否仍在输出队列中。
+   * @param node - 刚发生变化的节点
    */
   private notify(node: JSSStyleNode): void {
     for (const observe of this.nodeObservers)
@@ -265,6 +299,10 @@ export class ASTSession {
 
   /**
    * 为一段新位置保留相邻顺序；数字间距耗尽时统一重编号，不影响任何声明身份。
+   * @param nodes - 刚插入的一组节点
+   * @param index - 这组节点的起始位置
+   * @example
+   * this.position(nodes, index) // 为新节点分配顺序
    */
   private position(nodes: JSSStyleNode[], index: number): void {
     const before =
@@ -284,6 +322,7 @@ export class ASTSession {
 
   /**
    * 当前全部内容完成后核对队列；任何新增或撤销仍由同一编译流程处理。
+   * @returns 是否还需要继续编译
    */
   updateSettlement(): boolean {
     let changed = false
@@ -296,6 +335,8 @@ export class ASTSession {
 
   /**
    * 给同一来源的连续插入分配不同身份，无需知道调用角色。
+   * @param owner - 生成新节点的来源
+   * @returns 本次插入独有的标识
    */
   insertionIdentity(owner: JSSStyleNode): string {
     const index = this.insertionCounts.get(owner) ?? 0
@@ -306,6 +347,10 @@ export class ASTSession {
   /**
    * 记录存活来源，拒绝已撤销来源；仅退出输出的来源仍可登记。
    * 非源产物失去全部来源后移除。
+   * @param owner - 贡献来源
+   * @param node - 依赖这份来源的节点
+   * @example
+   * session.own(owner, node) // 登记产物的依赖来源
    */
   own(owner: JSSStyleNode, node: JSSStyleNode): void {
     assert(this.isAlive(owner), '不能登记已撤销来源的依赖。')
@@ -320,6 +365,10 @@ export class ASTSession {
 
   /**
    * 只解除一条来源边，不撤销仍有其他来源的产物或原始声明。
+   * @param owner - 退出的来源
+   * @param node - 原来与来源关联的节点
+   * @example
+   * session.release(owner, node) // 解除这一个来源的依赖
    */
   release(owner: JSSStyleNode, node: JSSStyleNode): void {
     const products = this.products.get(owner)
@@ -335,6 +384,7 @@ export class ASTSession {
 
   /**
    * 展开入口不再输出，但它仍把祖先来源连接到产物。
+   * @param node - 不再直接输出的节点
    */
   detach(node: JSSStyleNode): void {
     const index = this.nodes.indexOf(node)
@@ -346,14 +396,18 @@ export class ASTSession {
   }
 
   /**
-   * 已脱离输出的展开入口仍是有效来源，级联撤销后才失效。
+   * 检查节点是否还有效。展开后即使不再输出，仍可作为来源。
+   * @param node - 要查的节点
+   * @returns 节点仍存活时为 true
    */
   isAlive(node: JSSStyleNode): boolean {
     return this.liveNodes.has(node)
   }
 
   /**
-   * 判断节点是否仍在有序输出队列中；已退出输出的来源仍可存活。
+   * 检查节点是否还要输出。
+   * @param node - 要查的节点
+   * @returns 仍在输出队列中时为 true
    */
   hasOutput(node: JSSStyleNode): boolean {
     return this.outputNodes.has(node)
@@ -361,6 +415,9 @@ export class ASTSession {
 
   /**
    * 删除指定产物及失去全部存活来源的后继，保留共享消费者的依赖。
+   * @param node - 要撤销的声明
+   * @example
+   * session.remove(node) // 一并移除失去所有来源的后继
    */
   remove(node: JSSStyleNode): void {
     if (!this.isAlive(node)) return
@@ -390,6 +447,18 @@ export class ASTSession {
 
   /**
    * 所有即时插入共用节点创建、来源登记和位置处理。
+   * @param owner - 声明来源
+   * @param identity - 区分同一来源的多次插入
+   * @param path - 条件地址
+   * @param key - 属性或规则键
+   * @param content - 声明值
+   * @param anchor - 参照节点（默认用来源）
+   * @param position - 插入方向（默认在前）
+   * @param productTag - 标识生成的产物
+   * @param initialize - 新节点的初始化操作
+   * @returns 新插入的样式节点
+   * @example
+   * session.insert(owner, identity, path, key, content) // 默认插到来源之前
    */
   insert(
     owner: JSSStyleNode,
@@ -426,6 +495,10 @@ export class ASTSession {
 
   /**
    * 已展开的依赖节点也通过同一入口进入输出队列。
+   * @param nodes - 待加入的节点
+   * @param index - 起始位置（默认队尾）
+   * @example
+   * session.append(nodes) // 加到队尾
    */
   append(nodes: JSSStyleNode[], index = this.nodes.length): void {
     assert(
@@ -444,6 +517,11 @@ export class ASTSession {
 
   /**
    * 将现存节点紧邻锚点放置，不改变地址或来源。
+   * @param node - 要移动的节点
+   * @param anchor - 参照节点
+   * @param position - 放在锚点之前或之后
+   * @example
+   * session.move(node, anchor, 'after') // 紧跟锚点
    */
   move(
     node: JSSStyleNode,
@@ -467,6 +545,8 @@ export class ASTSession {
 
   /**
    * 登记节点撤销时执行的清理函数。
+   * @param node - 跟踪的节点
+   * @param cleanup - 撤销时执行
    */
   onRemove(node: JSSStyleNode, cleanup: () => void): void {
     let callbacks = this.removalCallbacks.get(node)

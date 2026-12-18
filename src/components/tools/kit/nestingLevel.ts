@@ -9,7 +9,14 @@ export interface NestingLevelState {
   nestingLevel?: number
 }
 
-/** 在同定义的 Kit 核心中读取并登记最终层级，供后代自动推导。 */
+/**
+ * 在同定义的 Kit 核心中读取并登记最终层级，供后代自动推导。
+ * @param component - 用于识别同类祖先的定义
+ * @param level - 省略或传 auto 时比最近的同类祖先深一级，没有记录就从 1 开始
+ * @returns 当前层级，显式指定时也受组件层级上限约束
+ * @example
+ * useNestingLevel(Heading, 'auto') // 从同类祖先推导标题层级
+ */
 export function useNestingLevel(component: ComponentIdentity, level: NestingLevel = 'auto'): number {
   const current = useKitInstance()
   if (current?.component !== component) {
@@ -23,7 +30,11 @@ export function useNestingLevel(component: ComponentIdentity, level: NestingLeve
   return current.nestingLevel
 }
 
-/** 读取最近且已经登记层级的同定义祖先。 */
+/**
+ * 向上查找同类组件。遇到已登记的层级就返回。
+ * @param component - 要查找的组件定义
+ * @returns 最近的已登记层级，找不到时为 undefined
+ */
 export function useAncestorNestingLevel(component: ComponentIdentity): number | undefined {
   return findAncestorNestingLevel(component, useKitInstance()?.parent ?? null)
 }

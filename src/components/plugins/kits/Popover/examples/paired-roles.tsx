@@ -11,6 +11,9 @@ import { createPopoverPlugins } from '../popover'
 
 /**
  * 展示触发、内容与关闭操作。
+ * @returns 带开关的浮层
+ * @example
+ * <PairedRolesExample /> // 用触发按钮打开浮层
  */
 export function PairedRolesExample() {
   const { plugins: popoverPlugins, controller: popoverController } =

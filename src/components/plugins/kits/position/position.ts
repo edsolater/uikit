@@ -28,7 +28,9 @@ export interface PositionOptions {
 }
 
 /**
- * 固定偏移直接换算，State 和 Promise 在样式消费时取值。
+ * 把数字偏移换成像素值，保留已有的 CSS 单位。
+ * @param value - 固定偏移、State 或异步结果
+ * @returns 固定值直接换算，动态来源返回可随时读取的 State
  */
 function offset(value: Offset) {
   return isObjectLike(value) ? createState(() => offsetValue(val(value))) : offsetValue(value)
@@ -38,10 +40,17 @@ function offsetValue(value: string | number | undefined) {
   return typeof value === 'number' ? `${value}px` : value
 }
 
-/** 定位方式和脱流身份同时交给现有宿主，父布局无需读取计算样式。 */
+/**
+ * 定位方式和脱流身份同时交给现有宿主，父布局无需读取计算样式。
+ * @param position - 绝对定位或固定定位
+ * @returns 按定位方式创建插件的函数
+ * @example
+ * positioning('fixed') // 得到固定定位插件工厂
+ */
 function positioning(position: 'absolute' | 'fixed') {
   return createInactivePlugin({
     name: position,
+    // 将定位方式和偏移写入节点样式
     pluginCore({ addProps, pluginOptions: options }: PluginCoreContext<PositionOptions>) {
       addProps({
         style: {

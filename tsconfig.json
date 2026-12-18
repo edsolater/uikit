@@ -14,6 +14,8 @@
     "noImplicitAny": false,
     // Source 依赖 undefined 与普通值严格区分，才能保证 PromiseLike 只属于允许 pending 的 Source。
     "strictNullChecks": true,
+    // 源码保留语法诊断。标准 TS 工程由 bun run type-check [-p 工程目录] 执行语义检查。
+    "noCheck": true,
     "noEmit": true,
     "allowImportingTsExtensions": true,
     "jsx": "preserve",

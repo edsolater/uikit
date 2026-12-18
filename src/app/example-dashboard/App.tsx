@@ -9,6 +9,7 @@ const App = kit<KitProps>(
     name: 'App',
     componentDescription: '组织示例浏览应用',
   },
+  // 为示例面板接入 UIKit 根节点
   () => (
     <UIKitRoot>
       <ExampleDashboard />

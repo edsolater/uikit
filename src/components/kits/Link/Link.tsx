@@ -21,6 +21,7 @@ export const Link = kit<LinkProps>(
     name: componentName,
     componentDescription: '导航到目标页面',
   },
+  // 把链接行为交给锚点插件
   props => (
     <Piv<'a'>
       shadowProps={props}

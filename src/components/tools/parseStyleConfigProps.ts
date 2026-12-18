@@ -20,12 +20,16 @@ import {
  * @example
  * const props = parseStyleConfigProps({ $gap: '1rem', $styleConfig: { $gap: '2rem' } })
  * props.$styleConfig // { $gap: '2rem' }
+ * @param props - 包含样式简写的原始属性
+ * @returns 归入样式配置后的属性视图
  */
 export function parseStyleConfigProps<Props extends object>(
   props: Props,
 ): Props {
   /**
-   * 判断属性是否属于仅在调用入口使用的样式别名。
+   * 识别调用时写的样式简写。
+   * @param key - 传给组件的属性名
+   * @returns 以 $ 开头且不等于 $styleConfig 时为 true
    */
   const isStyleKey = (key: PropertyKey): key is `$${string}` =>
     isString(key) && key.startsWith('$') && key !== '$styleConfig'
@@ -39,6 +43,10 @@ export function parseStyleConfigProps<Props extends object>(
   if (styleKeys.length && !exposedKeys.includes('$styleConfig')) exposedKeys.push('$styleConfig')
   /**
    * 在实际读取时取得配置，保留整体配置替换及字段来源的更新。
+   * @param key - 要读取的配置字段
+   * @returns 当前字段的配置值
+   * @example
+   * read('$styleConfig') // 取得合并后的样式配置
    */
   const read = (key: string | symbol) => {
     if (isStyleKey(key)) return undefined
@@ -54,6 +62,8 @@ export function parseStyleConfigProps<Props extends object>(
     const origins = new Map<string, StyleConfigFieldOrigin>()
     /**
      * 把一个字段接到它的声明来源。显式同名字段即使值为 undefined，也接管该位置。
+     * @param source - 字段所属的声明
+     * @param field - 要公开的字段名
      */
     function expose(source: object, field: PropertyKey) {
       Object.defineProperty(config, field, {
@@ -62,6 +72,7 @@ export function parseStyleConfigProps<Props extends object>(
         get: () => Reflect.get(source, field),
       })
     }
+    // 记录样式字段的来源和声明顺序
     styleKeys.forEach((field, order) => {
       origins.set(field, { source: 0, order })
       expose(props, field)
@@ -79,10 +90,12 @@ export function parseStyleConfigProps<Props extends object>(
   }
   return new Proxy({} as Props, {
     get: (_, key) => read(key),
+    // 隐藏独立样式字段，对外暴露合并后的配置
     has: (_, key) =>
       !isStyleKey(key) &&
       (key in props || (key === '$styleConfig' && styleKeys.length > 0)),
     ownKeys: () => exposedKeys,
+    // 获取普通字段的描述，隐藏已归入配置的简写
     getOwnPropertyDescriptor: (_, key) => {
       if (isStyleKey(key)) return
       /** 普通字段继承原有可枚举性；仅由快捷字段合成的入口没有原描述符。 */

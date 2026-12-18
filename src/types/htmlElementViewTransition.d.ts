@@ -7,6 +7,11 @@ type HTMLElementStartViewTransitionOptions =
 
 declare global {
   interface HTMLElement {
+    /**
+     * 启动元素视图过渡。
+     * @param options - 更新操作和过渡设置
+     * @returns 本次过渡的控制对象
+     */
     startViewTransition(
       options?: HTMLElementStartViewTransitionOptions,
     ): ViewTransition

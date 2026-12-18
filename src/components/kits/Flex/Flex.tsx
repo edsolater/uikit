@@ -23,6 +23,7 @@ export const Flex = kit<FlexProps>(
     componentDescription: '组织内容方向',
     $styleConfig: flexStyleConfig,
   },
+  // 用弹性布局排列子项
   (props, { name }) => (
     <Container shadowProps={props} class={name}>
       {props.children}

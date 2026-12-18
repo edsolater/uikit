@@ -33,6 +33,15 @@ export interface ExternalDropContext extends DropContextBase {
 
 export type DropContext = InternalDropContext | ExternalDropContext
 
+/**
+ * 收集页面内拖动的来源和载荷。
+ * @param drag - 本次拖动记录
+ * @param event - 检查接收条件或放下时的指针事件
+ * @param target - 接收元素
+ * @returns 内部放置事件的上下文
+ * @example
+ * createInternalDropContext(drag, event, target) // 可读取拖动时携带的数据
+ */
 export function createInternalDropContext(
   drag: InternalDrag,
   event: PointerEvent,
@@ -51,6 +60,14 @@ export function createInternalDropContext(
   }
 }
 
+/**
+ * 从原生拖放事件读取外部数据。
+ * @param event - 浏览器拖放事件
+ * @param target - 接收元素
+ * @returns 外部放置上下文，缺少传输数据时为 undefined
+ * @example
+ * createExternalDropContext(event, target) // 可取得拖入的文件
+ */
 export function createExternalDropContext(
   event: DragEvent,
   target: HTMLElement,

@@ -16,6 +16,7 @@ export const BasicUsageExample = kit<KitProps>(
     name: 'InputBasicUsageExample',
     componentDescription: '比较普通与错误输入字段',
   },
+  // 展示输入框的编辑效果
   () => (
     <Card class="example-card">
       <Content>

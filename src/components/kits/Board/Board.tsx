@@ -36,6 +36,11 @@ export const Board = kit(
 
 /**
  * 按调用方选择的样式类呈现承载节点，保留原生字段及动态材质、尺寸。
+ * @param props - 面板输入
+ * @param className - 根节点类名
+ * @returns 带样式和节点声明的容器
+ * @example
+ * renderBoard(props, className) // 生成带指定类名的面板
  */
 export function renderBoard<Tag extends PivSupportedElementTag>(
   props: Omit<BoardProps<Tag>, 'ref'>,

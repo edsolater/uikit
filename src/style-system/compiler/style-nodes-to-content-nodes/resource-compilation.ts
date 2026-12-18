@@ -22,6 +22,11 @@ interface ActivationRecord {
 
 /**
  * 按条件地址与 Key 标识同址资源，让后激活的 Rules 替换旧资源。
+ * @param rule - 要定位的规则
+ * @param identities - 为引用分配稳定标识的记录
+ * @returns 用于合并同址资源的标识
+ * @example
+ * ruleAddress(rule, identities) // 同地址同键的资源可相互替换
  */
 function ruleAddress(
   rule: Rule,
@@ -59,12 +64,18 @@ export class ResourceCompilation {
   >()
 
   /**
-   * 绑定当前编译的来源与输出队列，账本不跨编译共享。
+   * 为本次编译单独记录用到的资源。
+   * @param session - 本次编译的节点和输出队列
    */
   constructor(private session: ASTSession) {}
 
   /**
    * 通知实际消费的内容，并收集它按需提供的 Rules。
+   * @param value - 正在使用的内容
+   * @param context - 本次访问的声明位置
+   * @param owner - 需要资源的节点
+   * @example
+   * this.activate(value, context, owner) // 收集依赖规则
    */
   activate(
     value: JSSContent,
@@ -92,6 +103,12 @@ export class ResourceCompilation {
 
   /**
    * 按实际访问收回旧激活；暂缓中的角色保留已取得的资源，直到产物完成。
+   * @param owner - 使用资源的声明
+   * @param role - 键或内容角色
+   * @param contents - 本轮实际用到的内容
+   * @param complete - 该角色是否访问完毕
+   * @example
+   * this.updateConsumer(owner, role, contents, true) // 收回不再使用的资源
    */
   updateConsumer(
     owner: JSSStyleNode,
@@ -129,6 +146,10 @@ export class ResourceCompilation {
   }
   /**
    * 固定存活内容的激活记录及节点；规则留到旧节点释放后读取，尊重清理回调的变化。
+   * @param contents - 仍被使用的内容
+   * @returns 保留的资源和关联节点
+   * @example
+   * this.retainedResources(contents) // 取得仍被引用的资源
    */
   private retainedResources(contents: Set<JSSContent>) {
     /** 存活内容共同持有的已发布节点。 */
@@ -145,7 +166,10 @@ export class ResourceCompilation {
     return { nodes, records }
   }
   /**
-   * 按需资源记录每一个消费者，改写撤销不影响其他消费者。
+   * 按资源地址整理待加入的规则，记下仍在使用它们的节点。
+   * @returns 本轮新生成的依赖节点
+   * @example
+   * this.createDependencyNodes() // 没有新增规则时返回空数组
    */
   private createDependencyNodes(): JSSStyleNode[] {
     const grouped = new Map<
@@ -194,8 +218,12 @@ export class ResourceCompilation {
     for (const record of this.activatedContents.values()) {
       for (const rule of record.rules) finalRules.get(rule)?.add(record)
     }
-    return pending.flatMap(([address, entry]) => {
-      return rulesToStyleNodes([entry.rule]).map((node, index) => {
+    return pending.flatMap(
+    // 将保留的资源规则还原为样式节点
+    ([address, entry]) => {
+      return rulesToStyleNodes([entry.rule]).map(
+      // 为每个资源节点标注来源地址
+      (node, index) => {
         Object.defineProperty(node, 'resourceAddress', {
           configurable: true,
           enumerable: true,
@@ -210,7 +238,9 @@ export class ResourceCompilation {
   }
 
   /**
-   * 将本波按需 Rules 按当前记录关联生成、撤销同址旧资源并接入下一波。
+   * 把本轮新增的规则转成节点，移除同址旧资源，再把新节点加入队列。
+   * @example
+   * this.publish() // 更新当前队列中的依赖声明
    */
   publish(): void {
     const dependencyStyleNodes = this.createDependencyNodes()

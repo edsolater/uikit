@@ -50,8 +50,10 @@ type NumberDraft = {
   published: string
 }
 
-/** 同次通知的回流保留草稿，其他外部值替换草稿。 */
-const srcResolveNumberEditor = src((value: string, draft: NumberDraft | undefined) => {
+/** 外部值没变或写回了刚通知的值时，保留输入原文。换成其他值时才替换草稿。 */
+const srcResolveNumberEditor = src(
+// 判断外部值是否已替换编辑草稿
+(value: string, draft: NumberDraft | undefined) => {
   const replaced = draft !== undefined && value !== draft.source && value !== draft.published
   return { text: draft && !replaced ? draft.raw : value, replaced }
 })
@@ -64,6 +66,7 @@ export const NumberInput = kit<NumberInputProps>(
     name: componentName,
     componentDescription: '编辑与调整数字',
   },
+  // 让文本编辑、拖动和按键共用数值校验
   (props, { name }) => {
     /** Field 与实际获得焦点的原生输入使用同一身份。 */
     const id = createFieldId(props, useFieldId())
@@ -74,10 +77,12 @@ export const NumberInput = kit<NumberInputProps>(
       onFocus: ({ element }) => {
         if (val(props.formatValue)) element.value = val(displayText)
       },
+      // 编辑后重新允许失焦提交，并通知调用方
       onInput: (text, { element }) => {
         skipBlurCommit = false
         publish(element, text)
       },
+      // 失焦时结束拖动，按需提交当前文本
       onBlur: ({ element }) => {
         cancelScrub()
         if (!skipBlurCommit && val(props.commitOnBlur) !== false) commit(element)
@@ -92,7 +97,7 @@ export const NumberInput = kit<NumberInputProps>(
     const preview = createState<string>()
     /** 当前仍持有指针捕获的拖动段。 */
     let drag: NumberDrag | undefined
-    /** 已由拖动释放提交时，跳过尚未再编辑的失焦。 */
+    /** 松手时已经提交，失焦时不用再提交，除非又编辑过。 */
     let skipBlurCommit = false
 
     /** 手动输入时使用的实际验证范围。 */
@@ -118,6 +123,10 @@ export const NumberInput = kit<NumberInputProps>(
 
     /**
      * 按实际原文重新验证，自定义规则与浏览器原生规则共同生效。
+     * @param element - 接收校验结果的输入框
+     * @param text - 编辑原文
+     * @param pattern - 格式限制
+     * @param accept - 自定义校验条件
      */
     const setValidity = (
       element: HTMLInputElement,
@@ -141,7 +150,9 @@ export const NumberInput = kit<NumberInputProps>(
     )
 
     /**
-     * 保存实际编辑文本，等待本次输入事件回流或外部更换来源。
+     * 暂存输入框里的原文，等外部传回新值再核对。
+     * @param raw - 用户实际输入的文本
+     * @param published - 这次通知外部的数字串
      */
     const rememberDraft = (raw: string, published: string) => {
       draft.set({ raw, source: val(props.value), published })
@@ -149,6 +160,8 @@ export const NumberInput = kit<NumberInputProps>(
 
     /**
      * 发布新的编辑数字串，附上真实输入的当前有效性。
+     * @param element - 提供有效状态的输入框
+     * @param text - 要通知外部的数字串
      */
     const publish = (element: HTMLInputElement, text: string) => {
       rememberDraft(element.value, text)
@@ -158,12 +171,16 @@ export const NumberInput = kit<NumberInputProps>(
 
     /**
      * 校验并提交当前文本。已发布的拖动终值无需再次通知 onInput。
+     * @param element - 当前输入框
+     * @param alreadyPublished - 拖动终值是否已通知过
+     * @example
+     * commit(element) // 校验通过才提交当前文本
      */
     const commit = (element: HTMLInputElement, alreadyPublished = false) => {
       const original = element.value
       setValidity(element, original, val(props.pattern), val(props.acceptValue))
       if (!element.reportValidity()) return
-      // 整数模式或词法校验保留原文，其余值按交互步长归一。
+      // 整数模式或自定义校验保留原文。其他输入按步长整理小数位，数值不变才替换原文。
       const normalized =
         val(props.mode) || val(props.pattern) || val(props.acceptValue)
           ? original
@@ -179,6 +196,7 @@ export const NumberInput = kit<NumberInputProps>(
 
     /**
      * 让完成拖动的输入从末尾继续键入。
+     * @param element - 要恢复编辑的输入框
      */
     const moveCaretToEnd = (element: HTMLInputElement) => {
       const text = element.value
@@ -187,7 +205,10 @@ export const NumberInput = kit<NumberInputProps>(
     }
 
     /**
-     * 手势激活时开始数字预览，短按仍由原生输入处理。
+     * 开始拖动时锁定输入框，记下起始值和步长。短按仍由输入框处理。
+     * @param arg1 - 手势起点和输入框
+     * @example
+     * startDrag(sample) // 聚焦输入框并切到只读
      */
     const startDrag = ({ element: target, event }: DragGestureSample) => {
       const element = target as HTMLInputElement
@@ -203,6 +224,9 @@ export const NumberInput = kit<NumberInputProps>(
 
     /**
      * 根据指针位置预览数字，修饰键切换时从当前预览继续。
+     * @param arg1 - 输入框、指针事件和横纵位移
+     * @example
+     * moveDrag(sample) // 移动指针时更新预览
      */
     const moveDrag = ({ element, event, deltaX, deltaY }: DragGestureSample) => {
       if (!drag) return
@@ -240,6 +264,10 @@ export const NumberInput = kit<NumberInputProps>(
 
     /**
      * 恢复原生编辑，正常释放才发布并提交预览。
+     * @param element - 恢复编辑的输入框
+     * @param released - 是否正常松开
+     * @example
+     * finishDrag(element, false) // 取消拖动，不提交预览
      */
     const finishDrag = (element: HTMLInputElement, released: boolean) => {
       if (!drag) return
@@ -274,6 +302,11 @@ export const NumberInput = kit<NumberInputProps>(
 
     /**
      * 按方向调值并发布输入。开启背景范围时，调值限于该范围。
+     * @param element - 当前输入框
+     * @param direction - 增减方向
+     * @param event - 提供修饰键状态
+     * @example
+     * adjustValue(element, direction, event) // 按当前步长增减数值
      */
     const adjustValue = (element: HTMLInputElement, direction: 1 | -1, event: KeyboardEvent | WheelEvent) => {
       const step = val(props.step)
@@ -290,6 +323,10 @@ export const NumberInput = kit<NumberInputProps>(
 
     /**
      * 上下方向键调值，Enter 提交，左右键继续由原生输入处理。
+     * @param event - 按键和修饰键状态
+     * @param element - 当前输入框
+     * @example
+     * handleKey(event, input) // 按 Enter 时提交输入
      */
     const handleKey = (event: KeyboardEvent, element: HTMLInputElement) => {
       if (drag) {
@@ -306,7 +343,11 @@ export const NumberInput = kit<NumberInputProps>(
     }
 
     /**
-     * 仅接管聚焦控件范围内的纵向调值，保留 Ctrl 滚轮和页面滚动。
+     * 输入框聚焦且鼠标停在控件上时，用纵向滚轮调值并阻止页面滚动。按住 Ctrl 时保留浏览器行为。
+     * @param event - 滚轮方向和修饰键
+     * @param surface - 接收滚轮操作的区域
+     * @example
+     * handleWheel(event, surface) // 仅在聚焦时接管纵向调整
      */
     const handleWheel = (event: WheelEvent, surface: HTMLElement) => {
       if (event.deltaY === 0 || !surface.matches(':hover')) return

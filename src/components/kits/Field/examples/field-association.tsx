@@ -8,6 +8,9 @@
 import { Field, Flex, Input, Text } from '../../..'
 /**
  * 展示两个同名字段各自独立的标题关联。
+ * @returns 两组独立关联的字段
+ * @example
+ * <FieldAssociationExample /> // 同名标题各自指向对应控件
  */
 export function FieldAssociationExample() {
   return (

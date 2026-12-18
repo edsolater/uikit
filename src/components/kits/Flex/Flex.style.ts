@@ -11,7 +11,7 @@ import { componentName } from './Flex.prop'
 
 /** Flex 的应用配置契约；省略字段沿用各 Token 自有默认。 */
 export interface FlexStyleConfig {
-  /** 默认或 auto 沿用组件间距；compact 紧密关联内容，其他 CSS 值仅作逃生舱。 */
+  /** 默认或 auto 沿用组件间距；compact 使用基础间距，需要其他间距时直接传 CSS 值。 */
   $gap?: 'auto' | 'compact' | (string & {})
   /** 原生列、行间隙分隔线，默认不绘制。 */
   $columnRule?: string
@@ -34,35 +34,19 @@ export interface FlexStyleConfig {
 
 /** 实例只提交差异，默认横排和自然宽度仍由各 Token 唯一拥有。 */
 export const flexStyleConfig = {
-  /**
-   * 常规由组件默认决定间距；紧密内容使用共享空间材料。
-   */
+  // auto 沿用组件间距，compact 使用基础间距
   $gap: value => {
     if (value !== 'auto') flexGap.set(value === 'compact' ? baseSpace : value)
   },
-  /**
-   * 设置列间隙分隔线。
-   */
+  // 在相邻列之间画分隔线
   $columnRule: value => flexColumnRule.set(value),
-  /**
-   * 设置行间隙分隔线。
-   */
+  // 在相邻行之间画分隔线
   $rowRule: value => flexRowRule.set(value),
-  /**
-   * 设置当前实例自身宽度。
-   */
   $width: value => flexWidth.set(value),
-  /**
-   * 设置当前实例自身高度。
-   */
   $height: value => flexHeight.set(value),
-  /**
-   * 设置当前实例纵向溢出的呈现方式。
-   */
+  // 设置内容超出高度时的显示方式
   $overflowY: value => flexOverflowY.set(value),
-  /**
-   * 纵排统一安排方向、换行与交叉轴；横排沿用 Token 默认。
-   */
+  // 纵排时设置方向、换行和交叉轴，横排沿用默认值
   $direction: value => {
     if (value === 'column') {
       direction.set('column')
@@ -72,9 +56,7 @@ export const flexStyleConfig = {
   },
   $row: { $direction: 'row' },
   $col: { $direction: 'column' },
-  /**
-   * 需要时占用父级剩余空间，否则沿用自然尺寸。
-   */
+  // 让当前项占满父容器的剩余空间
   $grow: value => {
     if (value) flex.set('1')
   },

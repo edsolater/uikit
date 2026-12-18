@@ -17,6 +17,7 @@ import {
  */
 export const Numeric = kit<NumericProps>(
   { name: componentName },
+  // 按精度设置显示数值
   (props, { name }) => {
     const formatted = srcFormatNumber(props.value, props.significantDigits, props.percent)
     return <Text inline shadowProps={props} class={name} use={tabularNum()}>{formatted}</Text>
@@ -24,7 +25,9 @@ export const Numeric = kit<NumericProps>(
 )
 
 /** 按同一套有效位数规则格式化数字和百分比。 */
-const srcFormatNumber = src((value: number | null | undefined, digits: number = 3, percent?: boolean) => {
+const srcFormatNumber = src(
+// 格式化有效数字，按需转成百分比
+(value: number | null | undefined, digits: number = 3, percent?: boolean) => {
   if (!isFinite(value)) return '/'
   return new Intl.NumberFormat('zh-CN', {
     style: percent ? 'percent' : 'decimal',

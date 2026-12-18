@@ -31,6 +31,10 @@ type ElementAttributeMarker = {
 /**
  * 创建一个基于 element attribute 的 marker。
  * 适合表达“短暂进入某种元素状态”这类语义，例如过渡保护、同步锁、busy 标记等。
+ * @param arg1 - 目标元素、属性名、标记值和保留帧数
+ * @returns 添加和移除标记的方法
+ * @example
+ * createElementAttributeMarker({ element, attributeName: 'data-busy' }).mark() // 写入 data-busy
  */
 export function createElementAttributeMarker({
   element,
@@ -45,6 +49,7 @@ export function createElementAttributeMarker({
     element.removeAttribute(attributeName)
   }
 
+  /** 写入属性标记，指定帧数后自动移除。 */
   const mark = () => {
     element.setAttribute(attributeName, attributeValue)
 

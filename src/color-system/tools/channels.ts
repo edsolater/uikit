@@ -2,7 +2,12 @@
 import { isFunction } from '@edsolater/fnkit'
 import type { ColorMaterial } from '../core'
 
-/** 指定明度，或根据当前明度计算新值；不截断、不舍入。 */
+/**
+ * 指定明度，或根据当前明度计算新值；不截断、不舍入。
+ * @param color - 原材料
+ * @param value - 新明度或按旧明度计算的函数
+ * @returns 调整明度后的材料
+ */
 export function lightness<T extends ColorMaterial>(
   color: T,
   value: number | ((current: number) => number),
@@ -12,7 +17,12 @@ export function lightness<T extends ColorMaterial>(
   return { ...color, base: { ...color.base, lightness: next } }
 }
 
-/** 指定彩度，或根据当前彩度计算新值；不截断、不舍入。 */
+/**
+ * 指定彩度，或根据当前彩度计算新值；不截断、不舍入。
+ * @param color - 原材料
+ * @param value - 新彩度或按旧彩度计算的函数
+ * @returns 调整彩度后的材料
+ */
 export function chroma<T extends ColorMaterial>(
   color: T,
   value: number | ((current: number) => number),
@@ -22,7 +32,12 @@ export function chroma<T extends ColorMaterial>(
   return { ...color, base: { ...color.base, chroma: next } }
 }
 
-/** 指定色相，或根据当前色相计算新值；单位为度，保留返回值。 */
+/**
+ * 指定色相，或根据当前色相计算新值；单位为度，保留返回值。
+ * @param color - 原材料
+ * @param value - 新角度或按原角度计算的函数
+ * @returns 调整色相后的材料
+ */
 export function hue<T extends ColorMaterial>(
   color: T,
   value: number | ((current: number) => number),
@@ -32,7 +47,12 @@ export function hue<T extends ColorMaterial>(
   return { ...color, base: { ...color.base, hue: next } }
 }
 
-/** 指定 0～1 的 Alpha，或根据当前值计算；省略视为 1，设为 1 时移除属性。 */
+/**
+ * 设置不透明度（0～1）。原色没写 alpha 时按 1 算，设为 1 时移除 alpha。
+ * @param color - 原材料
+ * @param value - 不透明度或按旧值计算的函数
+ * @returns 调整透明度后的材料
+ */
 export function alpha<T extends ColorMaterial>(
   color: T,
   value: number | ((current: number) => number),

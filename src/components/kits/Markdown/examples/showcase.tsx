@@ -11,6 +11,7 @@ import { MarkdownFileExample } from './markdown-file'
 
 /**
  * 按输入场景展示 Markdown 的基础用法与文件渲染。
+ * @returns 基础用法与文件预览
  */
 export function MarkdownExamples() {
   return (

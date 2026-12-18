@@ -17,6 +17,8 @@ export interface ColorMixinOptions {
 
 /**
  * 生成主体颜色声明。
+ * @param options - 背景和前景等配色选项
+ * @returns 主体的着色声明
  */
 export const paint = (options: ColorMixinOptions = {}): Declarations => [
   [$color, options.content === undefined ? undefined : color(options.content)],
@@ -27,7 +29,9 @@ export const paint = (options: ColorMixinOptions = {}): Declarations => [
 ]
 
 /**
- * 生成视觉层级的阴影声明。
+ * 生成盒子阴影声明。
+ * @param level - 一层阴影或按顺序叠加的多层阴影
+ * @returns 设置 box-shadow 的声明列表
  */
 export const elevation = (level?: TokenInput | TokenInput[]): Declarations => [
   [$boxShadow, Array.isArray(level) ? joinTokens(level) : level],

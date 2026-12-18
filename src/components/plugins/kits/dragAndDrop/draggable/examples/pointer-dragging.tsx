@@ -5,6 +5,12 @@ import { Content } from '@/components/kits/Content/Content'
 import '@/components/plugins/kits/dragAndDrop/examples/grouped-drag-and-drop.style'
 import { draggable } from '../draggable'
 
+/**
+ * 展示如何用指针拖动卡片。
+ * @returns 可拖动的示例
+ * @example
+ * <PointerDraggingExample /> // 按住并移动卡片
+ */
 export function PointerDraggingExample() {
   return (
     <Card class="example-card">

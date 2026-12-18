@@ -19,10 +19,15 @@ import { whenAttachedInDocument } from '../../tools/whenAttachedInDocument'
 export type DomProxy<T extends HTMLElement> = PromiseResultProxy<T> & {
   /**
    * 等待节点接入文档；传入的 Document 或 ShadowRoot 用于观察节点插入。作用域退出返回 false，调用方取消等待则以原原因拒绝。
+   * @param observeRoot - 监听插入操作的文档或影子根
+   * @param signal - 用于取消等待
+   * @returns 接入后为真，作用域退出时为假
    */
   isReady(observeRoot?: Document | ShadowRoot, signal?: AbortSignal): Promise<boolean>
   /**
    * 同步检查已取得的节点仍连接在页面中，且创建代理的那次计算仍有效。
+   * @param el - 先前取得的节点
+   * @returns 节点仍连接且本次计算仍有效时为真
    */
   isAttached(el: T): boolean
 }
@@ -30,6 +35,11 @@ export type DomProxy<T extends HTMLElement> = PromiseResultProxy<T> & {
 /**
  * 为首个 DOM 元素添加就绪查询。传入 owner 时，创建它的计算重跑或退出都会使本次查询能力失效。
  * 没有 owner 时，等待仍可由调用方取消。
+ * @param first - 首个节点引用
+ * @param owner - 管理清理的作用域
+ * @returns 带挂载查询的元素代理
+ * @example
+ * createDomProxy(first, owner) // 可等待元素挂载
  */
 export function createDomProxy<T extends HTMLElement>(
   first: Promise<T>,
@@ -40,7 +50,10 @@ export function createDomProxy<T extends HTMLElement>(
   /** 仅为实际调用 isReady 的等待创建取消信号，普通 DOM 引用退出时只需标记失效。 */
   let lifetime: AbortController | undefined
   if (owner && !expired)
-    runWithOwner(owner, () => onCleanup(() => {
+    // 把代理的有效期绑定到创建它的作用域
+    runWithOwner(owner, () => onCleanup(
+    // 让代理失效并取消未完成的等待
+    () => {
       expired = true
       lifetime?.abort()
     }))
@@ -48,6 +61,11 @@ export function createDomProxy<T extends HTMLElement>(
   const proxy = toPromiseResultProxy(first)
   /**
    * 等到引用实际接入文档。即使在清理后才首次调用，也要立即告知插件已经失效。
+   * @param observeRoot - 检查挂载位置的根
+   * @param caller - 调用方的取消信号
+   * @returns 挂载后为 true，作用域已结束时为 false，调用方取消时抛出原原因
+   * @example
+   * await isReady() // 挂载后得到 true，作用域已结束则得到 false
    */
   async function isReady(observeRoot?: Document | ShadowRoot, caller?: AbortSignal) {
     if (expired) return false
@@ -66,24 +84,22 @@ export function createDomProxy<T extends HTMLElement>(
   }
 
   /**
-   * 在业务操作开始前检查节点与代理是否仍可用。
+   * 检查代理还能不能操作这个节点。
+   * @param el - 代理指向的元素
+   * @returns 代理未过期且元素仍连接到文档时为 true
    */
   function isAttached(el: T): boolean {
     return !expired && el.isConnected
   }
 
   return new Proxy(proxy, {
-    /**
-     * 提供所属作用域的两项就绪查询，其余成员沿用原 DOM 引用的读取协议。
-     */
+    // 提供所属作用域的两项就绪查询，其余成员沿用原 DOM 引用的读取协议
     get(target, key) {
       if (key === 'isReady') return isReady
       if (key === 'isAttached') return isAttached
       return Reflect.get(target, key)
     },
-    /**
-     * 让调用方也能通过成员检查发现就绪查询。
-     */
+    // 让 in 运算符也能找到 isReady 和 isAttached
     has(target, key) {
       return key === 'isReady' || key === 'isAttached' || key in target
     },

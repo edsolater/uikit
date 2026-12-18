@@ -10,20 +10,7 @@ import { createMatcher, type MatcherOperator } from './matcher'
 import type { PresentPrimitive, Primitive } from '@edsolater/fnkit'
 
 /**
- * IdentOperator
- *
- * 离散 ident 状态的操作集合。
- *
- * ident 指一组轻量、稳定、可枚举的字符串标识值。
- *
- * 适合：
- * - size: 'sm' | 'md' | 'lg'
- * - intent: 'save' | 'delete' | 'cancel'
- * - placement: 'top' | 'right' | 'bottom' | 'left'
- * - tone: 'neutral' | 'positive' | 'warning' | 'danger'
- *
- * 它接近 CSS `<custom-ident>` 的心智模型：
- * 当前值不是业务模式，不是用户选择动作，而是一个当前落位的标识符。
+ * 读取或切换当前标识，例如尺寸 sm、md、lg。
  */
 export interface IdentOperator<
   Ident extends Primitive,
@@ -31,15 +18,13 @@ export interface IdentOperator<
   /**
    * 初始 ident。
    *
-   * 用于 reset，也用于外部读取默认落位。
+   * 重置时回到这个值。
    */
   initialIdent: Ident
 
   /**
-   * 直接设置当前 ident。
-   *
-   * 当没有提供候选 ident 列表时，调用方只知道“设置成某个值”，
-   * 因此这里公开 set，而不强调“去往既有落位”的语义。
+   * 直接设置标识，无需提供候选列表。
+   * @param ident - 要选中的标识
    */
   set: (ident: Ident) => void
 
@@ -53,10 +38,8 @@ export interface CycleIdentOperator<
   Ident extends PresentPrimitive,
 > extends IdentOperator<Ident> {
   /**
-   * 切换到指定 ident。
-   *
-   * 开启 cycle 后，调用方面对的是一组既有候选值，
-   * 因此类型层面优先公开 to，而不再公开 set。
+   * 传入 idents 列表后，用 to 选中指定项。
+   * @param ident - 要选中的标识
    */
   to: (ident: Ident) => void
 
@@ -95,22 +78,26 @@ export interface CycleIdentOperator<
   toLast: () => void
 
   /**
-   * 当前 ident 是否是第一个。
+   * 判断是否选中首项。
+   * @returns 选中首项时为真
    */
   isFirst: () => boolean
 
   /**
-   * 当前 ident 是否是最后一个。
+   * 判断是否选中末项。
+   * @returns 选中末项时为真
    */
   isLast: () => boolean
 
   /**
-   * 创建通过 val() 读取的 State，用于判断当前 ident 是否是第一个。
+   * 跟踪是否选中首项。
+   * @returns 选中首项时值为真的 State
    */
   matchFirst: () => State<boolean>
 
   /**
-   * 创建通过 val() 读取的 State，用于判断当前 ident 是否是最后一个。
+   * 跟踪是否选中末项。
+   * @returns 选中末项时值为真的 State
    */
   matchLast: () => State<boolean>
 }
@@ -124,30 +111,20 @@ export type CreateIdentOptions<T extends PresentIdentValue> = {
   /**
    * 可选的 ident 列表。
    *
-   * 只要显式给出这组离散值，第二返回值就升级为可循环切换的 ident 操作器。
+   * 传入列表后，可以用 next 和 prev 循环切换。
    */
   idents?: [T, ...T[]]
 }
 
 /**
- * 创建一个 ident 状态。
- *
- * 返回：
- * - 第一个值：State，通过 val() 读取当前 ident
- * - 第二个值：identifier，用于操作、判断、读取元信息
- *
+ * 创建可切换的标识。
+ * @param initialIdent - 初始选项
+ * @param options - 提供候选列表后，可以循环切换
+ * @returns 当前选项的 State 和切换方法
  * @example
- * const [size, sizeIdentifier] = createIdent('md' as 'sm' | 'md' | 'lg')
- *
- * val(size)
- * sizeIdentifier.set('lg')
- * val(sizeIdentifier.match('lg'))
- * val(sizeIdentifier.match((value) => value === 'lg'))
- * val(sizeIdentifier.notMatch('sm'))
- * val(sizeIdentifier.notMatch((value) => value === 'sm'))
- * sizeIdentifier.is('md')
- * sizeIdentifier.isNot('sm')
- * sizeIdentifier.reset()
+ * const [size, control] = createIdent('md', { idents: ['sm', 'md', 'lg'] })
+ * control.next()
+ * val(size) // 'lg'
  */
 export function createIdent<T extends PresentIdentValue>(): [
   ident: State<T | undefined>,
@@ -166,6 +143,7 @@ export function createIdent<T extends PresentIdentValue>(
   identifier: Omit<IdentOperator<T>, 'set'> &
     Omit<CycleIdentOperator<T>, keyof IdentOperator<T>>,
 ]
+// 保存当前标识，传入列表后可以循环切换
 export function createIdent(
   initialIdent?: PresentIdentValue,
   options?: CreateIdentOptions<PresentIdentValue>,
@@ -205,6 +183,10 @@ export function createIdent(
     ...matcher,
     reset,
   } as IdentOperator<PresentIdentValue | undefined> & {
+    /**
+     * 切换当前标识。
+     * @param ident - 要选中的标识
+     */
     to: (ident: PresentIdentValue | undefined) => void
   }
 
@@ -218,6 +200,10 @@ export function createIdent(
     return idents.indexOf(val(ident) as PresentIdentValue)
   }
 
+  /**
+   * 按下标切换，越界时循环取值。
+   * @param index - 选项下标，负数从末尾数
+   */
   const setByIndex = (index: number) => {
     const normalizedIndex =
       ((index % idents.length) + idents.length) % idents.length
@@ -225,6 +211,7 @@ export function createIdent(
     ident.set(idents[normalizedIndex])
   }
 
+  /** 切到下一项，末尾回到第一项。 */
   const next = () => {
     const currentIndex = getCurrentIndex()
     const nextIndex = currentIndex === -1 ? 0 : currentIndex + 1
@@ -232,6 +219,7 @@ export function createIdent(
     setByIndex(nextIndex)
   }
 
+  /** 切到上一项，开头回到最后一项。 */
   const prev = () => {
     const currentIndex = getCurrentIndex()
     const prevIndex = currentIndex === -1 ? 0 : currentIndex - 1

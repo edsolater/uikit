@@ -14,10 +14,7 @@ import { hoverable } from '../hoverable/hoverable'
 import { focusable } from '../focusable/focusable'
 import type { EventCallback } from '../../../Piv/on/event-listeners'
 
-/**
- * 接入 Enter 和空格激活。原生按钮和有 href 的链接沿用浏览器的键盘行为。
- * 其他当前支持的宿主由本函数生成 click，键盘与鼠标共用同一激活路径。
- */
+// 接入 Enter 和空格激活。原生按钮和有 href 的链接沿用浏览器的键盘行为
 export const clickFromKeyboard: EventCallback<'keyup'> = ({ event, element }) => {
   if (element.matches('button, a[href]')) return
   if (event.key === 'Enter' || (event.key === ' ' && !element.matches('a[role="link"]'))) element.click()
@@ -33,6 +30,11 @@ export interface ClickableOptions {
   initialPressed?: boolean
   /** 动作进行期间忽略同一实例的重复激活。 */
   preventReentry?: boolean
+  /**
+   * 处理节点点击。
+   * @param event - 原始点击事件
+   * @returns 启用 preventReentry 时，返回 Promise 可阻止完成前再次点击
+   */
   onClick?: (event: MouseEvent) => unknown
 }
 
@@ -63,14 +65,15 @@ export interface ClickableController {
  * 命名与结果解构见 [Plugin 命名习惯](../../../../../docs/guide/Plugin命名习惯.md)。
  * @example
  * const { plugin: letClickable, controller: { focus } } = clickable()
- * <Card use={letClickable}>信息</Card>
- * const didFocus = await focus().result
+ * render(() => <Card use={letClickable}>信息</Card>, host) // host 已在页面上
+ * const didFocus = await focus().result // 聚焦成功时为 true
  */
 export const clickable = createInactivePlugin<
   ClickableOptions,
   ClickableController
 >({
   name: 'clickable',
+  // 为节点接入鼠标和键盘激活，联动悬停与焦点
   pluginCore({
     pluginOptions: options,
     addProps,
@@ -105,13 +108,21 @@ export const clickable = createInactivePlugin<
       blur: focusControl.blur,
       press: task(pressControl.turnOn),
       release: task(pressControl.turnOff),
-      click: task(({ el }) => {
+      click: task(
+      // 跳过禁用节点，其余触发原生点击
+      ({ el }) => {
         if (el.matches(':disabled')) return false
         el.click()
         return true
       }, { plugin: [afterDomMount] }),
     }
     let activating = false
+    /**
+     * 触发激活动作，忽略已阻止默认行为的事件。
+     * @param event - 触发激活的原生事件
+     * @example
+     * activate(event) // 已取消的事件不会再触发动作
+     */
     function activate(event: MouseEvent) {
       if (event.defaultPrevented) return
       if (activating) {
@@ -127,6 +138,7 @@ export const clickable = createInactivePlugin<
         if (waitsForCompletion) {
           void Promise.resolve(result).then(
             () => { activating = false },
+            // 解除激活锁并报告异步错误
             error => {
               activating = false
               reportError(error)

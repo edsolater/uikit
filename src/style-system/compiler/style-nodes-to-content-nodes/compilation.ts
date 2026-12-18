@@ -15,7 +15,12 @@ import type { JSSStyleNode, JSSContentNode } from '../contracts'
 import { TokenCompilation } from '../../token/compilation'
 
 /**
- * 逐波编译可改写队列；接入按需资源并稳定连接后交付有序内容节点。
+ * 逐轮编译样式声明，按需加入资源并合并同址声明。队列稳定后按顺序输出。
+ * @param styleNodes - 待编译的声明队列
+ * @param sourceRules - 原始规则集合
+ * @returns 可输出的有序内容节点
+ * @example
+ * styleNodesToContentNodes(styleNodes, sourceRules) // 稳定后得到最终内容节点
  */
 export function styleNodesToContentNodes(
   styleNodes: JSSStyleNode[],

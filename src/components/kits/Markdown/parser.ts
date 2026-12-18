@@ -23,6 +23,10 @@ interface ListMarker {
 
 /**
  * 同步解析普通字符串并返回内容树数组，统一换行并收集顶层引用链接。
+ * @param source - Markdown 原文
+ * @returns 按文档顺序排列的内容节点
+ * @example
+ * parseMarkdown('# 标题') // 得到一个标题节点
  */
 export function parseMarkdown(source: string): MarkdownNode[] {
   const lines = source.replace(/\r\n?/g, '\n').split('\n')
@@ -52,6 +56,11 @@ export function parseMarkdown(source: string): MarkdownNode[] {
 
 /**
  * 将同一缩进作用域中的行转换为块内容；列表和引用递归进入自己的行范围。
+ * @param lines - 同一缩进层级的文本行
+ * @param references - 文档共用的链接定义
+ * @returns 当前层级的块节点
+ * @example
+ * parseBlocks(['正文'], references) // 得到一个段落
  */
 function parseBlocks(
   lines: string[],
@@ -241,6 +250,10 @@ function parseBlocks(
 
 /**
  * 读取列表项的内容起点，让后续缩进行仍属于当前项。
+ * @param line - 待识别的原文行
+ * @returns 列表标记和内容起点，无标记时无结果
+ * @example
+ * readListMarker('- 牛奶') // 识别无序列表标记和正文起点
  */
 function readListMarker(line: string): ListMarker | undefined {
   const match = /^( *)([-+*]|\d{1,9}[.)])( +)(.*)$/.exec(line)
@@ -257,6 +270,8 @@ function readListMarker(line: string): ListMarker | undefined {
 
 /**
  * 判断一行是否开始新的独立块，用于结束普通段落。
+ * @param line - 下一行文字
+ * @returns 是否需要另起一个块
  */
 function startsBlock(line: string): boolean {
   return (
@@ -267,7 +282,9 @@ function startsBlock(line: string): boolean {
 }
 
 /**
- * 识别至少三个同类分隔标记，允许标记之间带空格。
+ * 判断一行文本能否画成分隔线。
+ * @param line - 待解析的整行文本
+ * @returns 至少三个同样的星号、短横线或下划线时为 true，标记之间可留空格
  */
 function isSeparator(line: string): boolean {
   return /^ {0,3}(?:(?:\* *){3,}|(?:- *){3,}|(?:_ *){3,})$/.test(line)
@@ -275,6 +292,10 @@ function isSeparator(line: string): boolean {
 
 /**
  * 拆分表格单元格；转义竖线和成对反引号里的竖线属于内容。
+ * @param line - 表格原文行
+ * @returns 拆开的单元格内容
+ * @example
+ * splitTableRow('甲|乙') // 拆为两格
  */
 function splitTableRow(line: string): string[] {
   const cells: string[] = []
@@ -308,6 +329,10 @@ function splitTableRow(line: string): string[] {
 
 /**
  * 识别表格分隔行并取得每列的对齐方式，非分隔行不消费。
+ * @param line - 可能含对齐标记的行
+ * @returns 各列对齐方式，普通行无结果
+ * @example
+ * readTableAlignment(':---:') // ['center']
  */
 function readTableAlignment(
   line?: string,
@@ -316,7 +341,9 @@ function readTableAlignment(
   const cells = splitTableRow(line)
   if (!cells.length || !cells.every(cell => /^:?-{3,}:?$/.test(cell)))
     return undefined
-  return cells.map(cell =>
+  return cells.map(
+  // 根据分隔行两端的冒号确定列对齐方式
+  cell =>
     cell.startsWith(':') && cell.endsWith(':')
       ? 'center'
       : cell.endsWith(':')

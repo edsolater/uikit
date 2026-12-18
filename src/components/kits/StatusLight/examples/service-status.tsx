@@ -13,6 +13,7 @@ export const ServiceStatusExample = kit<KitProps>(
     name: 'ServiceStatusExample',
     componentDescription: '比较服务状态灯亮灭及光晕',
   },
+  // 切换就绪状态，展示指示灯变化
   () => {
     const ready = createState(false)
 

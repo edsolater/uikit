@@ -25,6 +25,7 @@ export const StructureViewExample = kit<KitProps>(
     name: 'StructureViewExample',
     componentDescription: '查看可操作卡片的组件结构',
   },
+  // 用计数变化展示组件身份
   () => {
     const count = createState(0)
     return (

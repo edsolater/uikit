@@ -31,6 +31,7 @@ export const Markdown = kit<MarkdownProps>(
     name: componentName,
     componentDescription: '阅读 Markdown 内容',
   },
+  // 解析 Markdown 并按节点渲染
   (props, { name }) => {
     const content = source(props.children, parseMarkdown)
     return (

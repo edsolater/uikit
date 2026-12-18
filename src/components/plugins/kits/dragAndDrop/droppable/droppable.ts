@@ -1,4 +1,4 @@
-/** 接收节点的节点算法。
+/** 让节点接收页面内拖动和外部拖放。
  *
  * 配置时准备接收状态与完整控制入口；元素接入时登记内部目标并接入外部材料监听。
  *
@@ -18,9 +18,16 @@ export interface DroppableOptions {
   disabled?: boolean
   /** 只作用于系统外部原生拖放。 */
   dropEffect?: DataTransfer['dropEffect']
-  /** 判断当前内部材料或外部 DataTransfer 是否可以放下。 */
+  /**
+   * 判断是否允许放入。
+   * @param context - 拖入的数据和目标信息
+   * @returns 允许放入时为真
+   */
   accepts?: (context: DropContext) => boolean
-  /** 目标启用且 accepts 通过后调用；页面内材料还须匹配内部组身份。 */
+  /**
+   * 接收通过检查的拖放内容。
+   * @param context - 本次放入的数据和目标信息
+   */
   onDrop?: (context: DropContext) => void
 }
 
@@ -31,13 +38,20 @@ export interface DroppableController {
   hovering: State<boolean>
   /** 当前悬停材料是否可接收；页面内材料还须匹配内部组身份。 */
   acceptable: State<boolean>
+  /**
+   * 允许该节点接收拖放。
+   */
   enable(): void
   /** 停止接收，并清除当前悬停状态。 */
   disable(): void
 }
 
 /**
- * 配置接收能力；内部目标在元素就绪后登记，构建作用域退出时释放。
+ * 让节点接收拖放。节点挂载时登记，解绑时注销。
+ * @param arg1 - 接收规则和节点声明入口
+ * @returns 接收区域的控制器
+ * @example
+ * <Piv use={droppable({ onDrop: receive })}>放到这里</Piv> // 接受拖放后调用 receive
  */
 export function droppablePluginCore({
   pluginOptions: options,
@@ -55,25 +69,25 @@ export function droppablePluginCore({
     acceptable.set(false)
   }
   /**
-   * 显示当前材料位于目标上方，并记录它是否可接收。
+   * 标记拖动项已悬停在目标上。
+   * @param accepted - 目标能否接收这次拖放
    */
   const showHover = (accepted: boolean) => {
     hovering.set(true)
     acceptable.set(accepted)
   }
   /**
-   * 目标启用时按业务规则判断是否接收当前材料。
+   * 判断目标能否接收这次拖放。
+   * @param context - 拖动的数据、目标元素和当前事件
+   * @returns 目标已启用且通过接收检查时为 true，没设检查时只看是否启用
    */
   const acceptsDrop = (context: DropContext) =>
     val(enabled) && (options.accepts?.(context) ?? true)
-  /**
-   * 向业务交付已通过接收判断的放下材料。
-   */
   const onDrop = (context: DropContext) => options.onDrop?.(context)
 
   // 声明外部拖放监听与状态。
   addProps({
-    // 同步登记真实节点；绑定退出时注销并清空该目标的悬停状态。
+    // 同步登记真实节点；绑定退出时注销并清空该目标的悬停状态
     domRef: target => {
       const unregister = registerInternalDropTarget({
         target,
@@ -111,9 +125,7 @@ export function droppablePluginCore({
     hovering,
     acceptable,
     enable: enabledControl.turnOn,
-    /**
-     * 停止接收，并立即清空当前悬停。
-     */
+    // 停止接收，并立即清空当前悬停
     disable() {
       enabledControl.turnOff()
       resetHover()
@@ -126,7 +138,7 @@ export function droppablePluginCore({
  * 命名与结果解构见 [Plugin 命名习惯](../../../../../../docs/guide/Plugin命名习惯.md)。
  * @example
  * const { plugin: letDroppable } = droppable({ onDrop: receive })
- * <Card use={letDroppable}>接收材料</Card>
+ * const view = <Card use={letDroppable}>接收材料</Card>
  */
 export const droppable = createInactivePlugin({
   name: 'droppable',

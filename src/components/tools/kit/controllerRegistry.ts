@@ -17,6 +17,8 @@ const componentRegistries = new WeakMap<ComponentIdentity, unknown[]>()
 /**
  * 取得由 kit 创建的组件定义对应的实时集合。
  * 集合包含当前已登记的存活实例。
+ * @param component - 由 kit 创建的组件定义
+ * @returns 已登记的控制器集合，实例卸载时自动移除
  */
 export function getControllers<Component extends ComponentIdentity>(
   component: Component,
@@ -26,6 +28,8 @@ export function getControllers<Component extends ComponentIdentity>(
 
 /**
  * 创建独立的 Controller 集合，供 Kit 组件定义关联并逐个登记实例。
+ * @param component - 要区分的组件定义
+ * @returns 管理该组件全部实例的登记入口
  */
 export function createControllerRegistry<Controller>(component: ComponentIdentity) {
   const controllers = new Set<Controller>()

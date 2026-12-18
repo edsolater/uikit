@@ -20,6 +20,7 @@ const ReadingSummary = kit<KitProps>(
     name: 'ReadingSummary',
     componentDescription: '汇总阅读信息',
   },
+  // 把阅读摘要包在同一个组件边界里
   () => (
     <Card>
       <Flex $col>
@@ -38,6 +39,7 @@ export const BoundaryRegistrationExample = kit<KitProps>(
     name: 'BoundaryRegistrationExample',
     componentDescription: '展示组件的透明身份边界',
   },
+  // 展示如何定位摘要组件的边界
   () => (
     <Flex $col>
       <Heading>Kit · 透明身份边界</Heading>

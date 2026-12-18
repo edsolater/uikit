@@ -23,11 +23,13 @@ export const Loop = kit(
     componentDescription: '排列重复内容',
     controllerChildren: false,
   },
+  // 逐项渲染列表并协调视图过渡
   <Item,>(props: LoopProps<Item>, { name }: KitComponentContext) => {
     /** 已挂载的列表容器，提供原生视图过渡入口。 */
     const container = createState<HTMLDivElement | undefined>(undefined, { ownedWrite: true })
     const innerState = createState<Item[]>([])
 
+    // 列表更新时同步容器的过渡状态
     createEffect(
       [props.each, container],
       ([items, element]) => {

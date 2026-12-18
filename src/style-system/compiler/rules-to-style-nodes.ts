@@ -20,6 +20,10 @@ import type { JSSStyleNode } from './contracts'
 
 /**
  * 将源 Rules 展开为有序节点；嵌套项继承外层地址与 Key，递归或无效内容时报错。
+ * @param sourceRules - 包含嵌套声明的规则
+ * @returns 按原顺序展开的样式节点
+ * @example
+ * rulesToStyleNodes(sourceRules) // 每条展开的声明都有对应地址
  */
 export function rulesToStyleNodes(sourceRules: Rules): JSSStyleNode[] {
   const styleNodes: JSSStyleNode[] = []
@@ -27,6 +31,11 @@ export function rulesToStyleNodes(sourceRules: Rules): JSSStyleNode[] {
 
   /**
    * 将 Rules 接到当前节点队列；嵌套项沿用上层地址与 Key。
+   * @param rules - 本层声明
+   * @param parentPath - 上层条件地址
+   * @param inheritedKey - 未单独声明时沿用的键
+   * @example
+   * appendStyleNodes(rules, parentPath, inheritedKey) // 将嵌套声明接到当前队列
    */
   const appendStyleNodes = (
     rules: Rules,
@@ -85,6 +94,11 @@ export function rulesToStyleNodes(sourceRules: Rules): JSSStyleNode[] {
   return styleNodes
 }
 
+/**
+ * 判断输入能否直接作为声明值。
+ * @param value - 规则中的候选值
+ * @returns 可直接处理时为 true
+ */
 const isDeclarationValue = (value: unknown): value is TokenInput =>
   value === undefined ||
   isString(value) ||
@@ -92,7 +106,14 @@ const isDeclarationValue = (value: unknown): value is TokenInput =>
   isJSSContent(value) ||
   isFunction(value)
 
-/** Key 将已知输入位置映射到真实属性，子项继续走同一个声明生成循环。 */
+/**
+ * 按 CSS 的顺序把缩写拆成长属性。只有一个值时保留缩写。
+ * @param key - 定义展开方式的样式键
+ * @param value - 缩写输入
+ * @returns 展开后的规则，不能展开时为 undefined
+ * @example
+ * expandKey(key, value) // 将可展开的缩写拆成长属性
+ */
 function expandKey(key: JSSKey, value: TokenInput): Rules | undefined {
   const values = sequenceParts(value)
   if (!values?.every(isDeclarationValue)) return
@@ -101,6 +122,7 @@ function expandKey(key: JSSKey, value: TokenInput): Rules | undefined {
   if (isString(target) || isToken(target) || !target.shorthand) return
   if (parts.length === 1) return [[undefined, target, parts[0]]]
   const explicitOmit = parts.some(
+    // 检查各项及其状态是否要求省略
     part =>
       part === omit ||
       (isToken(part) && part.state?.values().some(rule => rule === omit)),
@@ -111,7 +133,9 @@ function expandKey(key: JSSKey, value: TokenInput): Rules | undefined {
   if (!explicitOmit && !parts.every(part => shorthand.isLiteral(part))) return
   const mapping = positions[parts.length - 1]
   if (mapping)
-    return longhands.map((longhand, index) => [
+    return longhands.map(
+    // 将缩写值按映射分配给各个长属性
+    (longhand, index) => [
       undefined, longhand, parts[mapping[index]],
     ])
 }

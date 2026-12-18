@@ -1,4 +1,4 @@
-/** 拖动节点的节点算法。
+/** 让节点跟随指针拖动。
  *
  * 在配置时准备拖动状态与完整控制入口，节点接入时建立 Pointer 拖动事务。
  *
@@ -28,6 +28,9 @@ export interface DraggableController {
   enabled: State<boolean>
   /** 正在拖动 */
   dragging: State<boolean>
+  /**
+   * 允许从该节点开始拖动。
+   */
   enable(): void
   /** 禁用拖动 */
   disable(): void
@@ -35,6 +38,10 @@ export interface DraggableController {
 
 /**
  * 配置拖动能力；首次取得节点后建立 Pointer 事务，构建作用域退出时取消并释放。
+ * @param arg1 - 拖动配置与节点声明入口
+ * @returns 拖动状态和控制入口
+ * @example
+ * draggablePluginCore(context) // 挂载后可以拖动节点
  */
 export function draggablePluginCore({
   pluginOptions: options,
@@ -49,9 +56,9 @@ export function draggablePluginCore({
 
   let pointerDrag: PointerDrag | undefined
 
-  // 触发交给 浏览器DOM，但关闭浏览器原生拖放。
+  // 用指针事件启动拖动，禁用浏览器原生拖放。
   addProps({
-    // DOM 绑定拥有会话；卸载或换节点时先取消该节点仍在进行的交互。
+    // 绑定拖动节点，节点退出时取消未完成的拖动
     domRef: target => {
       const session = createPointerDrag({
         target,
@@ -83,14 +90,12 @@ export function draggablePluginCore({
     },
   })
 
-  // 暴露出：状态感知器、能力
+  // 返回启用状态、拖动状态和开关方法
   return {
     enabled,
     dragging,
     enable: enabledControl.turnOn,
-    /**
-     * 禁止后续拖动，并同步取消当前事务。
-     */
+    // 禁止后续拖动，并同步取消当前事务
     disable() {
       enabledControl.turnOff()
       pointerDrag?.cancel()
@@ -103,7 +108,7 @@ export function draggablePluginCore({
  * 命名与结果解构见 [Plugin 命名习惯](../../../../../../docs/guide/Plugin命名习惯.md)。
  * @example
  * const { plugin: letDraggable } = draggable({ payload: item })
- * <Card use={letDraggable}>拖动材料</Card>
+ * const view = <Card use={letDraggable}>拖动材料</Card>
  */
 export const draggable = createInactivePlugin({
   name: 'draggable',

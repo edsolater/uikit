@@ -9,6 +9,9 @@ import { Title, Section, Text } from '../../..'
 
 /**
  * Section 的嵌套决定大纲，每个 Title 直接读取所属章节的层级。
+ * @returns 分层标题和正文
+ * @example
+ * <HeadingLevelsExample /> // 对照不同层级的标题
  */
 export function HeadingLevelsExample() {
   return (

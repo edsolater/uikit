@@ -38,7 +38,10 @@ export type KitInstanceNode = KitInstanceContext<unknown> & NestingLevelState & 
 /** 独立 Kit 也可建立实例链，手工共享数据仍沿自己的根查询。 */
 const KitInstanceScope = createContext<KitInstanceNode | null>(null)
 
-/** 取得当前实例节点，供 kit 内的实例能力使用。 */
+/**
+ * 查找当前作用域的 Kit 实例。
+ * @returns 当前实例节点，作用域外为 null
+ */
 export function useKitInstance(): KitInstanceNode | null {
   return useContext(KitInstanceScope)
 }
@@ -46,6 +49,13 @@ export function useKitInstance(): KitInstanceNode | null {
 /**
  * 在实例及子内容渲染时提供 Controller，使后代能按组件定义查找它。
  * 作为应用根使用时，两种祖先查询都从当前实例重新开始。
+ * @param component - 当前组件定义
+ * @param controller - 后代可查找的控制器
+ * @param render - 创建本实例内容
+ * @param arg4 - 是否重置祖先查找和最大嵌套层数
+ * @returns 实例作用域内的渲染结果
+ * @example
+ * provideKitInstanceContext(component, controller, render, {}) // 后代能按组件查找控制器
  */
 export function provideKitInstanceContext(
   component: ComponentIdentity,
@@ -57,6 +67,7 @@ export function provideKitInstanceContext(
   const instance: KitInstanceNode = { component, controller, parent, maxNestingLevel }
   /**
    * 在当前应用范围内渲染实例，使子内容能够读取它的 Context。
+   * @returns 可读取当前上下文的实例内容
    */
   const renderWithinInstance = () => createComponent(KitInstanceScope, {
     value: instance,
@@ -72,6 +83,10 @@ export function provideKitInstanceContext(
 /**
  * 在已建立的手工上下文范围内共享 `payloads`，供后代按名称或属性读取。
  * 必须位于 `KitContextRoot` 或另一个手工 `KitContext` 下。
+ * @param props - 要提供的数据和子内容
+ * @returns 共享这组数据的子树
+ * @example
+ * <KitContext name="settings" payloads={payloads}>{children}</KitContext> // 后代可读取共享数据
  */
 export const KitContext = (props: {
   children?: any
@@ -91,6 +106,9 @@ export const KitContext = (props: {
 /**
  * 读取当前可见范围内最近的 Kit 实例上下文，未找到时返回 undefined。
  * 传入普通组件定义可推导具体 Controller，泛型组件按定义查询时只提供基础类型。
+ * @param component - 限定要查找的组件
+ * @param query - 按组件名 target 或数据键 payloadKey 查找共享数据
+ * @returns 传 query 时返回共享数据，否则返回实例上下文。找不到时为 undefined
  */
 export function useKitContext(): KitInstanceContext<UnspecifiedKitController> | undefined
 /**
@@ -106,6 +124,7 @@ export function useKitContext<Component extends ComponentIdentity>(
 export function useKitContext<Payloads = AnyRecord>(
   query: { target: string } | { payloadKey: string },
 ): Payloads | undefined
+// 从当前作用域查找组件上下文或共享数据
 export function useKitContext(
   query?: ComponentIdentity | { target: string } | { payloadKey: string },
 ): unknown {

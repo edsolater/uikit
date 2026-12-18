@@ -9,6 +9,7 @@ export const Group = kit<GroupProps>(
     name: componentName,
     componentDescription: '归组同一主体的信息',
   },
+  // 将相关内容放进同一组
   (props, { name }) => (
     <Piv<GroupTag> shadowProps={props} class={name}>
       {props.children}

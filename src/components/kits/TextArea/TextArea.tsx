@@ -24,6 +24,7 @@ export const TextArea = kit<TextAreaProps>(
     name: componentName,
     componentDescription: '编辑多行文字',
   },
+  // 将多行输入框关联到表单字段
   (props, { name }) => {
     const id = createFieldId(props, useFieldId())
     return (
@@ -35,6 +36,10 @@ export const TextArea = kit<TextAreaProps>(
         use={typeable<HTMLTextAreaElement>({ onInput: text => val(props.onInput)?.(text) })}
         htmlProps={{
           name: props.name,
+          /**
+           * 读取文本框内容。value 为 undefined 时抛出 TypeError。
+           * @returns 当前文本
+           */
           get value() {
             const value = val(props.value)
             if (value === undefined) throw new TypeError('TextArea 缺少 value')

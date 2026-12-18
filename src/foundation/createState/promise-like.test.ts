@@ -1,6 +1,6 @@
 /**
- * 本文件验证 PromiseLike 转换产生的 State 结算行为。
- * State 身份复用由 ../tools/state.test.ts 验证。
+ * 验证 PromiseLike 转成 State 后如何交付结果和错误。
+ * State 身份复用见 ./tools/state.test.ts。
  */
 import { expect, test } from 'vitest'
 import { createMemo, createRoot, createSignal, flush, NotReadyError, resolve } from 'solid-js'
@@ -18,13 +18,10 @@ test('原始值直接排除，普通对象、继承属性和函数仍按 then �
 })
 
 test('对象 then getter 仍隔离依赖，错误保持原样传播', () => {
-  /** 只有 getter 主动读取的信号，不应成为能力判断的依赖。 */
+  /** 只在读取 then 时访问信号。信号变化不应让 isPromiseLike 重新计算。 */
   const [then, updateThen] = createSignal<unknown>(undefined)
-  /** 记录判断所属计算有没有被意外重新触发。 */
   let checks = 0
-  /** getter 不求值 Promise，只交付当前能力。 */
   const input = { get then() { return then() } }
-  /** 为判断计算提供真实的生命周期。 */
   const { check, dispose } = createRoot(dispose => ({
     check: createMemo(() => { checks++; return isPromiseLike(input) }),
     dispose,
@@ -52,6 +49,7 @@ interface Deferred<V> {
 
 /**
  * 创建由测试主动结算的 Promise。
+ * @returns Promise 和手动触发成功、失败的两个函数
  */
 function createDeferred<V>(): Deferred<V> {
   let resolve!: (value: V) => void

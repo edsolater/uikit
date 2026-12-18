@@ -13,6 +13,8 @@ export type JSXable = JSXElement | bigint | symbol
 /**
  * Dode 在 children 的消费位置传入已读取的整体值。
  * bigint 和 symbol 显示为文本，已有 JSX 内容保持原样。
+ * @param value - 已取值的子内容
+ * @returns 可直接渲染的内容
  */
 export function normalizeJSXValue(value: JSXable): JSXElement {
   return typeof value === 'bigint' || typeof value === 'symbol'
@@ -20,7 +22,13 @@ export function normalizeJSXValue(value: JSXable): JSXElement {
     : value
 }
 
-/** 读取已建立作用域的子内容中的来源，保留节点和无需转换的数组。 */
+/**
+ * 递归读取数组里的子节点。没有变化就沿用原数组。
+ * @param value - 子树中的节点或动态来源
+ * @returns 递归读取数组项后的子内容，非数组原样返回
+ * @example
+ * normalizeJSXChildren(['正文', [1]]) // 内容无需转换，沿用原数组
+ */
 export function normalizeJSXChildren(value: JSXElement): JSXElement {
   if (!Array.isArray(value)) return value
 
@@ -35,9 +43,9 @@ export function normalizeJSXChildren(value: JSXElement): JSXElement {
 }
 
 /**
- * 将内容来源转换成 JSX，缺值时返回空字符串。
- * Piv 的 children 已在 Dode 内完成内容转换，可直接接收来源。
- * 来源在此内容消费边界读取，调用方可以直接传递 Source。
+ * 读取内容并转成 JSX。传给 Piv 的 children 会自动转换。
+ * @param source - 要显示的内容，可直接传 Source
+ * @returns 可渲染的内容，缺值时为空字符串
  * @example
  * const text = toJSX(12n) // '12'
  */

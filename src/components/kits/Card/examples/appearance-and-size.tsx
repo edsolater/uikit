@@ -13,6 +13,9 @@ import './appearance-and-size.style'
 
 /**
  * 呈现正文与信息卡片，供比较各自的语义和默认外观。
+ * @returns 卡片外观对照
+ * @example
+ * <AppearanceAndSizeExample /> // 比较正文和信息卡片
  */
 export function AppearanceAndSizeExample() {
   const { plugin: letCardClickable } = clickable()

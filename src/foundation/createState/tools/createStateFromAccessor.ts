@@ -3,12 +3,12 @@ import type { Accessor } from 'solid-js'
 import { createStateFromSignal } from './createStateFromSignal'
 
 /**
- * 仅用于把第三方原生 accessor 接入 State，供业务按 State 协议读取和切片。
- * 传入空 setter 复用同一桥接；set 不会写回第三方，后续来源更新仍会覆盖本地值。
- *
+ * 把第三方只读信号接入 State。本地写入不会改动原信号，下次信号更新时会覆盖本地值。
+ * @param accessor - 读取原信号
+ * @returns 跟随原信号更新的 State
  * @example
- * const count = createStateFromAccessor(readCount)
- * val(count) // 读取第三方当前值。
+ * const count = createStateFromAccessor(() => 2)
+ * val(count) // 2
  */
 export function createStateFromAccessor<T>(accessor: Accessor<T>) {
   return createStateFromSignal(accessor, () => {})

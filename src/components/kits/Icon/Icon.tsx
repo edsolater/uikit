@@ -7,6 +7,7 @@ import './Icon.style'
 
 export const Icon = kit<IconProps>(
   { name: 'Icon', componentDescription: '显示辅助图形' },
+  // 按图形定义绘制 SVG 图标
   (props, { name }) => (
     <Piv as="span" shadowProps={props} class={name}>
       <svg viewBox={val(props.shape)?.viewBox} fill="currentColor" aria-hidden="true">

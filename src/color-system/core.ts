@@ -30,12 +30,22 @@ export interface ColorMaterial {
   purpose: 'surface' | 'content'
 }
 
-/** 固定比例，或根据材料自身色值与合成环境计算比例；结果须在 0～1。 */
+/**
+ * 固定比例，或根据材料自身色值与合成环境计算比例；结果须在 0～1。
+ * @param base - 材料自身的颜色
+ * @param environment - 本次合成的环境
+ * @returns 受环境影响的比例
+ */
 export type EnvironmentSensitivity =
   | number
   | ((base: Readonly<OKLCH>, environment: Readonly<ColorEnvironment>) => number)
 
-/** 固定明度目标，或根据材料当前色值与本次环境求目标；结果须为有限数值。 */
+/**
+ * 固定明度目标，或根据材料当前色值与本次环境求目标；结果须为有限数值。
+ * @param base - 材料自身的颜色
+ * @param environment - 本次合成的环境
+ * @returns 要达到的明度
+ */
 export type EnvironmentLightnessTarget =
   number | ((base: OKLCH, environment: ColorEnvironment) => number)
 
@@ -65,7 +75,13 @@ export interface WeightedEnvironment {
 /** 直接传入环境时按权重 1 处理，也可明确指定相对权重。 */
 export type EnvironmentInput = ColorEnvironment | WeightedEnvironment
 
-/** 合成指定通道的环境贡献，缺省通道不参与权重。 */
+/**
+ * 按通道混合环境色和影响强度。没指定这个通道的环境不参与计算。
+ * @param inputs - 参与混合的环境及权重
+ * @returns 各通道加权后的环境
+ * @example
+ * combineEnvironment([environment]) // 单个环境保留各通道的值
+ */
 function combineEnvironment(
   inputs: readonly EnvironmentInput[],
 ): ColorEnvironment {
@@ -99,7 +115,9 @@ function combineEnvironment(
       const total = weights.reduce((sum, weight) => sum + weight, 0)
       if (group === 'tint' && channel === 'hue') {
         result.tint!.hue = mix({
-          colors: provided.map<ColorMaterial>(item => ({
+          colors: provided.map<ColorMaterial>(
+          // 用环境色相构造对照材料
+          item => ({
             base: {
               lightness: 0.5,
               chroma: 0.1,
@@ -130,14 +148,17 @@ function combineEnvironment(
  *
  * 多环境只在本次应用时按权重合成；感知函数读取本次输入的 base 与合成环境。
  * 明度可向材料配置的目标靠近，其余通道向 tint 靠近；influence 缺省为 1。
- * 缺省感知或 tint 的通道不改变，不求值该通道的材料目标。
- * 结果明度限制在 0～1，色度不低于 0，不舍入。
+ * 没传环境时原样返回。缺少感知规则或 tint 时，跳过该通道的环境调整。
+ * 传入环境后，明度限制在 0～1，彩度不低于 0，色相转回一圈以内。
  *
  * 不修改输入，不保存环境历史；再次应用从返回材料的新 base 开始。
  *
  * @example
  * const changed = applyEnvironment(color, { environment: dark, weight: 3 }, { environment: warm, weight: 1 })
  * const changedAgain = applyEnvironment(changed, dark)
+ * @param material - 要调整的材料
+ * @param environments - 参与混合的环境及权重。权重须为非负有限数，传入环境时至少有一项大于 0
+ * @returns 受环境影响后的颜色材料
  */
 export function applyEnvironment<T extends ColorMaterial>(
   material: T,
@@ -180,7 +201,13 @@ export function applyEnvironment<T extends ColorMaterial>(
   }
 }
 
-/** 根据材料自身色值与合成环境求感知比例；省略为 0，无效结果报错。 */
+/**
+ * 根据材料自身色值与合成环境求感知比例；省略为 0，无效结果报错。
+ * @param rule - 固定比例或计算方式
+ * @param base - 材料原色
+ * @param environment - 合成后的环境
+ * @returns 材料受环境影响的比例
+ */
 export function evaluateSensitivity(
   rule: EnvironmentSensitivity | undefined,
   base: Readonly<OKLCH>,
@@ -193,7 +220,15 @@ export function evaluateSensitivity(
   return response
 }
 
-/** 读取本次环境明度与材料目标；缺环境明度时不调用规则，无效目标报错。 */
+/**
+ * 读取本次环境明度与材料目标；缺环境明度时不调用规则，无效目标报错。
+ * @param rule - 指定明度或计算方式
+ * @param base - 材料原色
+ * @param environment - 当前环境
+ * @returns 目标明度，环境缺少明度时为 undefined
+ * @example
+ * evaluateLightnessTarget(undefined, base, environment) // 采用环境明度
+ */
 export function evaluateLightnessTarget(
   rule: EnvironmentLightnessTarget | undefined,
   base: OKLCH,

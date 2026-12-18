@@ -60,3 +60,7 @@ render(() => <UIKitRoot><App /></UIKitRoot>, document.getElementById('app')!)
 | 查询公开入口、控制已挂载组件或扩展能力 | [UIKit 使用文档](docs/README.md) |
 
 使用方项目可在自己的 `AGENTS.md` 中引导 Agent 阅读安装包内的 [使用文档](docs/README.md#给使用方项目的-agent-添加入口)。
+
+## 维护 UIKit 源码注释
+
+在 UIKit 同级目录放置 [ScriptKit](../scriptkit/README.md)，先在其中运行一次 `bun install`。回到 UIKit 后，用 `bun run scriptkit:tsdoc-fill 文件.ts` 预览模板，用 `bun run scriptkit:tsdoc-check 文件.ts` 检查说明。

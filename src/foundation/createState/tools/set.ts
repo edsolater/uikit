@@ -1,7 +1,7 @@
 /**
- * 更新一个来源并返回更新后的来源。
+ * 直接写入新值，或用旧值算出新值。
  *
- * State 继续使用原节点；静态值或 Promise 由调用者接回替换结果。
+ * 传 State 会改原节点。传普通值或 Promise，记得接住返回值。
  */
 import { isFunction } from '@edsolater/fnkit'
 import { isState, type StateCore } from '../core'
@@ -15,7 +15,13 @@ type Updated<S, R, AsyncResult = R> = S extends StateCore ? S
   : S extends PromiseLike<unknown> ? S | AsyncResult
   : R
 
-/** 根据原完成值更新。要交付函数数据时，用 updater 返回该函数。 */
+/**
+ * 更新来源。要把函数当值存入，用更新函数返回它。
+ * @param source - 要更新的来源
+ * @param updater - 用旧值计算新值
+ * @param next - 直接写入的新值
+ * @returns 写入 State 时返回原节点，否则返回更新结果
+ */
 export function set<S, R extends Source<Val<NoInfer<S>>>>(
   source: S, updater: (previous: Val<S>) => R,
 ): Updated<S, R, Promise<Awaited<R>>>
@@ -23,6 +29,7 @@ export function set<S, R extends Source<Val<NoInfer<S>>>>(
 export function set<S, R extends Source<Val<NoInfer<S>>>>(
   source: S, next: R extends StateCore ? R : R extends (...args: never[]) => unknown ? never : R,
 ): Updated<S, R>
+// 直接写入新值，或等旧值就绪后计算
 export function set(source: unknown, next: unknown): unknown {
   if (isState(source)) {
     source.set(next)

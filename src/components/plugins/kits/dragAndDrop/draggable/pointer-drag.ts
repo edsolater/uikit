@@ -24,15 +24,39 @@ export interface PointerDragOptions {
   payload: unknown
   activationDistance: number
   activationJump: boolean
+  /**
+   * 判断节点能否参与拖放。
+   * @returns 已启用时为真
+   */
   enabled(): boolean
+  /**
+   * 通知拖动状态变化。
+   * @param dragging - 是否正在拖动
+   */
   onDraggingChange(dragging: boolean): void
 }
 
 /** 同步指针事务入口，开始、更新、结束与取消共用同一个会话。 */
 export interface PointerDrag {
+  /**
+   * 开始拖动。
+   * @param event - 触发拖动的指针事件
+   */
   start(event: PointerEvent): void
+  /**
+   * 更新拖动位置。
+   * @param event - 本次移动事件
+   */
   moving(event: PointerEvent): void
+  /**
+   * 结束拖动。
+   * @param event - 释放指针时的事件
+   */
   end(event: PointerEvent): void
+  /**
+   * 取消本次拖动。
+   * @param event - 触发取消的事件，主动取消时可省略
+   */
   cancel(event?: PointerEvent): void
 }
 
@@ -57,8 +81,9 @@ const interactiveSelector =
   'button, input, select, textarea, a, [contenteditable="true"]'
 
 /**
- * 为已接入的来源节点创建同步拖动会话。
- * start 必须在原指针事件中执行，以保留默认行为控制、捕获与同步失败语义。
+ * 创建拖动会话。要在原指针事件里调用 start，才能及时阻止默认行为并捕获指针。
+ * @param options - 拖动来源和交互规则
+ * @returns 启动和取消拖动的控制器
  */
 export function createPointerDrag(options: PointerDragOptions): PointerDrag {
   return new PointerDragSession(options)
@@ -66,19 +91,18 @@ export function createPointerDrag(options: PointerDragOptions): PointerDrag {
 
 /**
  * 每个 Draggable 独占一个会话，同一时刻最多持有一次指针交互。
- * 一个实例代表一次完整拖动
+ * 放下或取消后，同一实例还能开始下一次拖动。
  */
 class PointerDragSession implements PointerDrag {
   private interaction: PointerInteraction | undefined
 
   /**
-   * 绑定来源节点与本实例的交互规则，尚不开始指针事务。
+   * 保存拖动配置。按下后移动到指定距离才开始拖动，距离为 0 时立即开始。
+   * @param options - 来源节点和交互规则
    */
   constructor(private options: PointerDragOptions) {}
 
-  /**
-   * 接受合法主指针按下，建立捕获与会话，达到条件时立即激活拖动。
-   */
+  // 接受合法主指针按下，建立捕获与会话，达到条件时立即激活拖动
   start = (event: PointerEvent): void => {
     if (!this.canStart(event)) return
 
@@ -101,9 +125,7 @@ class PointerDragSession implements PointerDrag {
     }
   }
 
-  /**
-   * 更新同一指针的位移和命中；跨过激活距离时开始移动来源元素。
-   */
+  // 更新指针位置和命中目标，达到阈值后移动元素
   moving = (event: PointerEvent): void => {
     const interaction = this.match(event)
     if (!interaction) return
@@ -121,9 +143,7 @@ class PointerDragSession implements PointerDrag {
     this.updateDropTarget(interaction, event)
   }
 
-  /**
-   * 结束当前指针事务，先恢复来源元素和捕获，再向可接收目标交付材料。
-   */
+  // 释放指针并将拖动内容交给目标
   end = (event: PointerEvent): void => {
     const interaction = this.match(event)
     if (!interaction) return
@@ -147,15 +167,15 @@ class PointerDragSession implements PointerDrag {
     acceptedTarget?.drop(active.drag, event)
   }
 
-  /**
-   * 取消指定指针或当前事务，恢复元素和交互状态，不执行放下动作。
-   */
+  // 取消当前拖动，不触发放下操作。传入事件时只取消对应的指针
   cancel = (event?: PointerEvent): void => {
     if (!event || this.match(event)) this.clear()
   }
 
   /**
    * 判断本次按下是否由启用的来源主体发起，排除内部独立交互控件。
+   * @param event - 指针按下事件
+   * @returns 本次按下能否开始拖动
    */
   private canStart(event: PointerEvent): boolean {
     return (
@@ -168,6 +188,10 @@ class PointerDragSession implements PointerDrag {
 
   /**
    * 提升原始来源并建立拖动材料，按阈值规则确定起始位移。
+   * @param interaction - 本次指针会话
+   * @param point - 越过阈值时的位置
+   * @example
+   * this.activate(interaction, point) // 提升来源元素
    */
   private activate(interaction: PointerInteraction, point: DragPoint): void {
     const topLayer = createTopLayerController(this.options.target)
@@ -203,6 +227,10 @@ class PointerDragSession implements PointerDrag {
 
   /**
    * 按当前指针与激活补偿更新来源元素的 CSS 位移。
+   * @param interaction - 当前拖动会话
+   * @param point - 指针当前位置
+   * @example
+   * this.moveSource(interaction, point) // 来源元素跟随移动
    */
   private moveSource(interaction: PointerInteraction, point: DragPoint): void {
     const active = interaction.active
@@ -224,6 +252,10 @@ class PointerDragSession implements PointerDrag {
 
   /**
    * 将当前指针命中交给接收目标，并在切换目标时结束上一份悬停。
+   * @param interaction - 当前拖动会话
+   * @param event - 用于命中检测的指针事件
+   * @example
+   * this.updateDropTarget(interaction, event) // 切换悬停目标
    */
   private updateDropTarget(
     interaction: PointerInteraction,
@@ -242,6 +274,8 @@ class PointerDragSession implements PointerDrag {
 
   /**
    * 取得同一 pointerId 的当前事务，其余指针不参与本会话。
+   * @param event - 携带指针标识的事件
+   * @returns 匹配的会话，其他指针无结果
    */
   private match(event: PointerEvent): PointerInteraction | undefined {
     return this.interaction?.pointerId === event.pointerId
@@ -252,6 +286,9 @@ class PointerDragSession implements PointerDrag {
   /**
    * 一次拖动离开单个元素的事件边界，因此后续事件由所属页面统一接管。
    * Pointer Capture 保留浏览器语义，Window 监听负责会话生命周期。
+   * @returns 可中止整组页面监听的控制器
+   * @example
+   * this.listenToPointer().abort() // 移除这组页面监听
    */
   private listenToPointer(): AbortController {
     const ownerWindow = this.options.target.ownerDocument.defaultView
@@ -277,6 +314,8 @@ class PointerDragSession implements PointerDrag {
 
   /**
    * 释放本次事务的监听、提升、位移、指针捕获和拖动状态。
+   * @example
+   * this.clear() // 释放捕获并恢复元素
    */
   private clear(): void {
     const interaction = this.interaction
@@ -300,14 +339,19 @@ class PointerDragSession implements PointerDrag {
 }
 
 /**
- * 取得指针事件在视口中的坐标。
+ * 读取指针在视口中的位置。
+ * @param event - 本次指针事件
+ * @returns 相对视口左上角的横纵坐标
  */
 function pointOf(event: PointerEvent): DragPoint {
   return { x: event.clientX, y: event.clientY }
 }
 
 /**
- * 计算当前指针相对按下位置的直线距离，单位为 CSS px。
+ * 计算指针从按下位置移动了多远。
+ * @param origin - 按下时的位置
+ * @param point - 当前位置
+ * @returns 两点间的直线距离，单位为 CSS 像素
  */
 function distance(origin: DragPoint, point: DragPoint): number {
   return Math.hypot(point.x - origin.x, point.y - origin.y)
@@ -315,6 +359,12 @@ function distance(origin: DragPoint, point: DragPoint): number {
 
 /**
  * 将激活距离换算为沿当前移动方向的补偿，避免事件采样间隔改变起始位移。
+ * @param origin - 按下位置
+ * @param point - 激活位置
+ * @param activationDistance - 启动拖动所需距离
+ * @returns 沿移动方向分摊到横纵轴的激活距离
+ * @example
+ * activationCompensation({ x: 0, y: 0 }, { x: 8, y: 0 }, 3) // { x: 3, y: 0 }
  */
 function activationCompensation(
   origin: DragPoint,
@@ -337,6 +387,11 @@ function activationCompensation(
 
 /**
  * 判断按下是否来自来源元素内部的独立交互控件。
+ * @param event - 按下事件
+ * @param target - 可拖动元素
+ * @returns 是否应把操作留给内部控件
+ * @example
+ * isInteractiveDescendant(event, target) // 按在内部按钮上时保留按钮操作
  */
 function isInteractiveDescendant(
   event: PointerEvent,
@@ -355,6 +410,7 @@ function isInteractiveDescendant(
 
 /**
  * 确认来源没有占用拖动需要的 individual translate，否则同步拒绝开始。
+ * @param target - 需要独占 translate 的拖动元素
  */
 function assertTargetTranslateAvailable(target: HTMLElement): void {
   const ownerWindow = target.ownerDocument.defaultView

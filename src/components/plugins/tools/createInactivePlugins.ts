@@ -16,6 +16,11 @@ import { map } from '@edsolater/fnkit'
 /** 字段名供调用者访问角色，name 是插件交给 DOM 的身份。 */
 type RoleDefinition = {
   name: string
+  /**
+   * 创建角色的控制器。
+   * @param context - 当前角色的配置和属性入口
+   * @returns 该角色的控制器
+   */
   pluginCore: (context: PluginCoreContext<any>) => object
 }
 
@@ -51,7 +56,11 @@ type PluginsCallParameters<Definitions extends Record<string, RoleDefinition>> =
     ? [pluginOptions?: PluginsOptions<Definitions>]
     : [pluginOptions: PluginsOptions<Definitions>]
 
-/** 组合调用功能；plugins 保留完整角色结果，controller 引用各端原 Controller。 */
+/**
+ * 组合调用功能；plugins 保留完整角色结果，controller 引用各端原 Controller。
+ * @param options - 各个角色的调用选项
+ * @returns 各角色的插件和组合控制器
+ */
 export type InactivePlugins<
   Definitions extends Record<string, RoleDefinition>,
   Extra extends object = {},
@@ -78,7 +87,10 @@ export type InactivePlugins<
  * const { plugins: { draggable: { plugin: letDraggable } } } = dragAndDrop({
  *   draggable: { payload: item }, droppable: { onDrop: receive },
  * })
- * <Card use={letDraggable}>拖动材料</Card>
+ * const view = <Card use={letDraggable}>拖动材料</Card>
+ * @param buildTimeDefinitions - 各角色的插件定义
+ * @param options - 分组配置和控制器组合规则
+ * @returns 按角色构建整组插件的函数
  */
 export function createInactivePlugins<
   const Definitions extends Record<string, RoleDefinition>,
@@ -92,6 +104,8 @@ export function createInactivePlugins<
   options?: {
     /**
      * 全部角色构建完成后，提供引用现有状态和方法的组合快捷入口。
+     * @param controllers - 各角色已创建的控制器
+     * @returns 对外提供的快捷成员
      */
     controller?: (controllers: ControllersOf<Definitions>) => Extra
   },
@@ -99,9 +113,12 @@ export function createInactivePlugins<
   return ((pluginOptions: Record<string, object | undefined> = {}) => {
     // 只属于这一次组合调用，不返回给调用者。
     const id = {}
-    const plugins = map(buildTimeDefinitions, ({ name, pluginCore }, role) => {
+    const plugins = map(buildTimeDefinitions,
+    // 为每个角色创建插件并传入该角色的配置
+    ({ name, pluginCore }, role) => {
       const inactivePlugin = createInactivePlugin({
         name,
+        // 将组合插件的身份传给角色
         pluginCore(context: PluginCoreContext<object>) {
           context.id = id
           return pluginCore(context)

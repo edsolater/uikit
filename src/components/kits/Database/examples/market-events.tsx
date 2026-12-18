@@ -34,13 +34,21 @@ const events = [
   },
 ]
 
+/**
+ * 展示市场事件和列宽调整。
+ * @returns 市场事件列表
+ * @example
+ * <MarketEventsExample /> // 查看市场记录
+ */
 export function MarketEventsExample() {
   const defaultColumnWidth = createState<TableColumnWidthPreset>('auto')
   return (
     <Flex $col>
       <Heading>市场事件记录</Heading>
       <Flex label="描述列宽度">
-        {widths.map(option => (
+        {widths.map(
+        // 标出当前列宽，点击切换档位
+        option => (
           <Button
             small
             appearance={val(defaultColumnWidth) === option.value ? 'filled' : 'outlined'}

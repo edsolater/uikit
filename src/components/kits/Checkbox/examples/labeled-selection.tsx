@@ -9,6 +9,9 @@ import { Checkbox, Flex, Text } from '@/components'
 import { createState, val } from '@/foundation'
 /**
  * 切换确认选项并显示确认状态。
+ * @returns 带当前结果的确认框
+ * @example
+ * <LabeledSelectionExample /> // 勾选后更新确认状态
  */
 export function LabeledSelectionExample() {
   const checked = createState(false)

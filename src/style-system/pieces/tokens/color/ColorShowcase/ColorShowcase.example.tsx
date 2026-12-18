@@ -1,10 +1,14 @@
 /**
- * 这个文件负责 颜色材料展柜 的装配。
- * 它只负责两个子组件的组合入口，不承载 theme mode 或 color token 的领域逻辑。
+ * 颜色材料展柜。
+ * 把主题切换控件和颜色表放在一起，方便对照不同主题下的颜色。
  */
 import { ThemeModeControl } from './ColorSchemeControl'
 import { ColorShowcaseTable } from './ColorShowcaseTable'
 
+/**
+ * 展示颜色材料及其预览。
+ * @returns 带标题的颜色展示区
+ */
 export function ColorShowcase() {
   return (
     <section>

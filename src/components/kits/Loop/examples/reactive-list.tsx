@@ -10,6 +10,9 @@ import { createState } from '@/foundation'
 
 /**
  * 显示审核队列，可追加条目或清空队列观察空状态。
+ * @returns 可追加或清空的审核列表
+ * @example
+ * <ReactiveListExample /> // 清空后显示空状态
  */
 export function ReactiveListExample() {
   const items = createState(['核对结构', '检查输入输出'])

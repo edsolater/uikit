@@ -19,6 +19,7 @@ export const Stat = kit<StatProps>(
     name: componentName,
     componentDescription: '承载动态信息',
   },
+  // 按内容高度稳定统计卡片的布局
   (props, { name }) => {
     const content = createState<HTMLDivElement | undefined>(undefined, { ownedWrite: true })
     const tallest = createState(0)
@@ -30,6 +31,7 @@ export const Stat = kit<StatProps>(
     /** 只有持久化位置需要等待内容就绪，无位置时不消费该异步来源。 */
     const measurementReady = source(props.heightKey, key => key ? props.ready : undefined)
 
+    // 内容就绪后按当前宽度记录高度
     createEffect(
       [content, props.heightKey, measurementReady, props.fitContent],
       ([element, heightKey, ready, fitContent]) => {

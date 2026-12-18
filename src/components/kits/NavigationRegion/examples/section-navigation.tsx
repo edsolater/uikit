@@ -8,6 +8,9 @@
 import { Flex, Heading, NavigationRegion, Link, Text } from '../../..'
 /**
  * 用章节链接定位同页内容，呈现具名导航区域。
+ * @returns 页内章节导航
+ * @example
+ * <SectionNavigationExample /> // 点击后定位到同页章节
  */
 export function SectionNavigationExample() {
   const purpose = '用途',

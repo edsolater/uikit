@@ -25,6 +25,7 @@ export const StableCell = kit<StableCellProps>(
     componentDescription: '稳定内容尺寸',
     $styleConfig: stableCellStyleConfig,
   },
+  // 按布局范围复用单元格的测量结果
   (props, { name }) => {
     /** 调用方提供的记录器。共享布局从这里读取多个格子的测量结果，统一分配空间。 */
     const sharedMemory = untrack(() => val(props.memory))
@@ -37,7 +38,9 @@ export const StableCell = kit<StableCellProps>(
     /**
      * 独立实例同时记录自身高度；表头等共享实例保留调用方分组。
      */
-    const identity = state(() => {
+    const identity = state(
+    // 区分共享测量和本地测量的身份
+    () => {
       const current = val(props.identity)
       return sharedMemory ? current : { ...current, heightKey: current.heightKey ?? current.source }
     })
@@ -45,6 +48,9 @@ export const StableCell = kit<StableCellProps>(
     const $placeholderSizeStyle = sharedMemory ? undefined : bindStyleConfig(stableCellSizeStyleConfig, {
       /**
        * 等待内容期间，只为调用方没有指定的维度提供占位值。
+       * @returns 未指定尺寸时使用的占位样式
+       * @example
+       * const placeholder = config.$styleConfig // 内容就绪后为 undefined
        */
       get $styleConfig() {
         if (val(props.ready) ?? true) return undefined
@@ -65,6 +71,7 @@ export const StableCell = kit<StableCellProps>(
     const root = createState<HTMLElement | undefined>(undefined, { ownedWrite: true })
     /** 自然内容，不承担外部布局分配。 */
     const content = createState<HTMLElement | undefined>(undefined, { ownedWrite: true })
+    // 节点和内容就绪后记录自然尺寸
     createEffect(
       [root, content, props.scope, identity, props.ready],
       ([element, natural, scope, identity, ready]) => {

@@ -32,17 +32,24 @@ export const whenActive = stateCondition('&:active')
 /**
  * Popover 采用 block 或 inline 翻向时仅匹配后代和伪元素。
  * 容器需设置 container-type: anchored；条件不能查询并修改该容器自身。
- * @example rules(['.PopoverContent', whenPopoverFlip], { color: 'red' })
+ * @example
+ * // .PopoverContent 位于设置了 container-type: anchored 的容器内
+ * rules(['.PopoverContent', whenPopoverFlip], { color: 'red' }) // 容器翻向时文字变红
  */
 export const whenPopoverFlip = stateCondition(
   '@container anchored((fallback: flip-block) or (fallback: flip-inline))',
 )
 
-/** 查询具名 sticky 容器在指定边缘的真实吸附状态，供其后代或伪元素使用。 */
+/**
+ * 生成容器吸附到指定边缘时才生效的条件。
+ * @param containerName - 启用 sticky 定位的容器名
+ * @param edge - 检测哪一条边
+ * @returns 供后代或伪元素使用的容器查询条件
+ */
 export const whenStuck = (containerName: string, edge: 'top' | 'right' | 'bottom' | 'left') =>
   stateCondition(`@container ${containerName} scroll-state(stuck: ${edge})`)
 
-/** 交互快捷名；focus 沿用既有的焦点提示含义。 */
+/** focus 和 focusVisible 都匹配 :focus-visible。需要匹配所有焦点时用 whenFocus。 */
 export const interactionStateConditions = {
   focus: whenFocusVisible,
   focusWithin: whenFocusWithin,

@@ -6,6 +6,9 @@
  */
 export interface TopLayerAnchor {
   name: string
+  /**
+   * 移除当前顶层记录。
+   */
   remove(): void
 }
 
@@ -55,6 +58,13 @@ const shapeProperties = [
   'border-shape',
 ]
 
+/**
+ * 在原位置创建锚点，保留元素升层前的布局空间。
+ * @param source - 即将升到顶层的元素
+ * @returns 锚点名称和移除方法
+ * @example
+ * createTopLayerAnchor(source) // 原位置保留占位
+ */
 export function createTopLayerAnchor(source: HTMLElement): TopLayerAnchor {
   const ownerDocument = source.ownerDocument
   const ownerWindow = ownerDocument.defaultView
@@ -95,6 +105,11 @@ export function createTopLayerAnchor(source: HTMLElement): TopLayerAnchor {
 /**
  * Anchor 用自然尺寸参与父级排布，再继续承接 Grid/Flex 分配的伸缩空间。
  * 直接把伸缩后的最终尺寸写回布局，会把上一次布局输出变成下一次布局输入。
+ * @param anchor - 占位锚点
+ * @param sourceSize - 升层前的实际尺寸
+ * @param naturalSize - 未分配剩余空间时的尺寸
+ * @example
+ * preserveLayoutSize(anchor, sourceSize, naturalSize) // 让锚点参与原有布局
  */
 function preserveLayoutSize(
   anchor: HTMLElement,
@@ -128,6 +143,11 @@ function preserveLayoutSize(
 /**
  * 读取元素没有接受 Grid/Flex 剩余空间时的尺寸。
  * 测量只在当前同步任务中临时改变自身排布输入，浏览器绘制前即完整恢复。
+ * @param source - 要测量的元素
+ * @param sourceSize - 当前实际尺寸
+ * @returns 元素自然尺寸
+ * @example
+ * readNaturalSize(source, sourceSize) // 排除父布局额外分配的空间
  */
 function readNaturalSize(
   source: HTMLElement,
@@ -162,11 +182,21 @@ function readNaturalSize(
   return sourceSize
 }
 
+/**
+ * 临时应用样式测量元素，测完恢复原样。
+ * @param source - 目标元素
+ * @param declarations - 测量期间覆盖的样式
+ * @returns 测得的逻辑尺寸
+ * @example
+ * measureSize(source, declarations) // 测完还原内联样式
+ */
 function measureSize(
   source: HTMLElement,
   declarations: Record<string, string>,
 ): LogicalSize {
-  const previousDeclarations = Object.keys(declarations).map(property => ({
+  const previousDeclarations = Object.keys(declarations).map(
+  // 保存源节点的样式值和优先级
+  property => ({
     property,
     value: source.style.getPropertyValue(property),
     priority: source.style.getPropertyPriority(property),
@@ -182,6 +212,14 @@ function measureSize(
   return size
 }
 
+/**
+ * 读取含内边距和边框的逻辑尺寸。
+ * @param source - 被测元素
+ * @param style - 浏览器计算出的样式
+ * @returns 边框盒的两个方向尺寸
+ * @example
+ * readBorderBoxSize(source, style) // 包含边框和内边距
+ */
 function readBorderBoxSize(
   source: HTMLElement,
   style: CSSStyleDeclaration,
@@ -220,6 +258,14 @@ function readResolvedSize(value: string): number | undefined {
   return value.endsWith('px') ? Number.parseFloat(value) : undefined
 }
 
+/**
+ * 换算边框盒尺寸，无法解析时用实测值。
+ * @param resolvedSize - 已解析的尺寸
+ * @param fallbackSize - 实测备用值
+ * @param boxSizing - 盒模型
+ * @param edges - 两侧内边距和边框的各项宽度
+ * @returns 包含边框的尺寸
+ */
 function resolveBorderBoxSize(
   resolvedSize: number | undefined,
   fallbackSize: number,
@@ -230,6 +276,13 @@ function resolveBorderBoxSize(
   return addBoxEdges(resolvedSize, boxSizing, edges)
 }
 
+/**
+ * 给内容盒尺寸补上内边距和边框。
+ * @param size - 原尺寸
+ * @param boxSizing - 盒模型
+ * @param edges - 两侧内边距和边框的各项宽度
+ * @returns 边框盒尺寸
+ */
 function addBoxEdges(size: number, boxSizing: string, edges: string[]): number {
   if (boxSizing === 'border-box') return size
   return edges.reduce(
@@ -246,6 +299,12 @@ function sizeChanged(current: number, natural: number): boolean {
   return Math.abs(current - natural) >= 0.1
 }
 
+/**
+ * 把选定的计算样式复制到目标。
+ * @param source - 读取样式的位置
+ * @param target - 写入样式的位置
+ * @param properties - 要复制的字段名
+ */
 function copyComputedProperties(
   source: CSSStyleDeclaration,
   target: CSSStyleDeclaration,
@@ -256,6 +315,11 @@ function copyComputedProperties(
   }
 }
 
+/**
+ * 恢复临时修改前的内联样式。
+ * @param style - 要恢复的样式对象
+ * @param declarations - 原有声明和优先级
+ */
 function restoreInlineDeclarations(
   style: CSSStyleDeclaration,
   declarations: InlineDeclaration[],

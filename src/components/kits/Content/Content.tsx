@@ -20,6 +20,7 @@ export const Content = kit<ContentProps>(
     name: componentName,
     componentDescription: '组织内容排版',
   },
+  // 按宿主语义确定内容嵌套层级
   (props, { name }) => {
     const as = untrack(() => val(props.as))
     useNestingLevel(Content, as === 'main' ? 1 : 'auto')

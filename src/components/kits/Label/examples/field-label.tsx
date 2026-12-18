@@ -19,6 +19,9 @@ import { createRef } from '@/capabilities/createRef'
 
 /**
  * 显示一个具名输入，点击标题聚焦，停留在帮助按钮上可阅读说明。
+ * @returns 带标题和帮助的输入框
+ * @example
+ * <FieldLabelExample /> // 点击标题聚焦输入框
  */
 export function FieldLabelExample() {
   const id = crypto.randomUUID()

@@ -25,6 +25,7 @@ import { createInputValidity } from './validity'
  */
 const parseInputStatusProps = createStatusPropsParser({
   candidates: ['invalid'],
+  // 标记输入内容是否无效
   effect: ({ invalid }) => ({
     htmlProps: {
       'aria-invalid': invalid,
@@ -40,6 +41,7 @@ export const Input = kit<InputProps>(
     name: componentName,
     componentDescription: '编辑单行内容',
   },
+  // 绑定输入值、字段标识和校验状态
   (props, { name, exposeController }) => {
     // 取得表单关联标识，并把校验结果接为 invalid 来源。
     const id = createFieldId(props, useFieldId())

@@ -15,6 +15,7 @@ export const UIKitRoot = kit<UIKitRootProps>(
     contextRoot: true,
     componentDescription: '接入 UIKit 应用根',
   },
+  // 挂载根样式并提供应用上下文
   (props, { name }) => {
     cssRoot.mount({ createHost: true })
     return (

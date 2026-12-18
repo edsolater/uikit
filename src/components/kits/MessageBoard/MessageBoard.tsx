@@ -23,6 +23,7 @@ export const MessageBoard = kit<MessageBoardProps>(
     name: componentName,
     componentDescription: '呈现操作结果反馈',
   },
+  // 用紧凑面板显示消息
   (props, { name }) => (
     <Board
       shadowProps={props}

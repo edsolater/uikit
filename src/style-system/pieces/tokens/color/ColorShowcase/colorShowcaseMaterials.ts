@@ -1,4 +1,4 @@
-/** 颜色材料展柜 展示的 Style System 公共颜色材料与主题来源。 */
+/** 颜色材料展柜要展示的公共颜色和主题变量。 */
 import {
   paperColor,
   inkColor,

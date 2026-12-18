@@ -24,6 +24,7 @@ export const Help = kit<HelpProps>(
     name: componentName,
     componentDescription: '查看补充说明',
   },
+  // 将帮助内容绑定到触发入口
   (props, { name }) => {
     const label = withDefault(props.label, '帮助说明')
     const trigger = withDefault(props.trigger, '?')

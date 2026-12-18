@@ -20,20 +20,25 @@ import { createViewport, observeLayout } from './viewport'
 import { planWindow, syncMounts } from './virtual-window'
 import { createWorkScheduler, type WindowWork } from './work-scheduler'
 
-/** 配置可以整体替换。每次按 Kit 规则归并本次声明，保持交给 Table 的属性名稳定。 */
+/**
+ * 把整份配置拆成 Table 接收的属性。
+ * @param settings - 表格配置，省略时按空配置处理
+ * @returns 虚拟滚动选项和样式配置
+ */
 export function settingsToProps(settings: TableSettings = {}) {
   const { virtual, $styleConfig } = parseStyleConfigProps(settings)
   return { virtual, $styleConfig }
 }
 
 /**
- * 以同一条尺寸、身份和发布链维护普通及虚拟模式。
+ * 按行列坐标渲染表格。普通模式显示整表，虚拟模式优先挂载可见行列。
  */
 export const Table = kit<TableProps>(
   {
     name: componentName,
     componentDescription: '按坐标呈现二维表格',
   },
+  // 组织表格布局、可见窗口和单元格选择
   (props, { name }) => {
     const root = createState<HTMLElement | undefined>(undefined, { ownedWrite: true })
     const viewport = createViewport()

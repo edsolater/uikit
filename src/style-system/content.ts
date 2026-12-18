@@ -17,7 +17,11 @@ import type { JSSKey } from './key'
 import type { Rules } from './rule'
 import type { JSSStyleNode, ASTController } from './compiler/contracts'
 
-/** 输出节点时取得已经编译的子内容。 */
+/**
+ * 输出节点时取得已经编译的子内容。
+ * @param content - 需要输出的子内容
+ * @returns CSS 文本，无需输出时为 undefined
+ */
 export type JSSContentResolver = (content: unknown) => string | undefined
 
 /** 对象首次被扫描到时的编译位置。 */
@@ -47,18 +51,28 @@ export interface JSSCompileContext {
 export interface JSSContentProtocol {
   /** 按需 Rules 中需要独立保留的内容，可显式声明资源身份。 */
   resourceIdentity?: string | symbol
-  /** 同一对象每次编译首次扫描时提供按需 Rules；其他消费者共享其产物。 */
+  /**
+   * 首次扫描时提供编译规则。
+   * @param context - 本次编译的上下文
+   * @returns 需要加入的规则，可省略
+   */
   onFirstScan?: (context: JSSContentContext) => Rules | void
   /** 最早执行 onCompile 的编译波，省略为第 0 波。 */
   compileWaveIndex?: number
   /**
    * 同一对象每次编译只通知一次；
    * 通过 Controller 操作内容与队列，不使用返回值。
+   * @param context - 当前编译上下文
+   * @param ast - 用于改写输出节点的接口
    */
   onCompile?: (context: JSSCompileContext, ast: ASTController) => void
   /** 随本对象一起编译的依赖内容。 */
   dependencies?: unknown[]
-  /** 输出 CSS 文本；resolve 可取得已经编译的子内容。 */
+  /**
+   * 输出 CSS 文本。
+   * @param resolve - 读取已编译的子内容
+   * @returns CSS 文本，无需输出时为 undefined
+   */
   toCSSString?: (resolve?: JSSContentResolver) => string | undefined
 }
 
@@ -77,6 +91,11 @@ export type JSSContent = JSSContentProtocol &
  */
 export interface Expression extends JSSContentProtocol {
   dependencies: unknown[]
+  /**
+   * 输出 CSS 文本。
+   * @param resolve - 读取已编译的子内容
+   * @returns CSS 文本，无需输出时为 undefined
+   */
   toCSSString(resolve?: JSSContentResolver): string | undefined
   onFirstScan?: never
   onCompile?: never
@@ -86,6 +105,9 @@ export interface Expression extends JSSContentProtocol {
 
 /**
  * 连接依赖内容和输出方法，构造自身没有编译或激活行为的 Expression。
+ * @param toCSSString - 生成样式文本
+ * @param dependencies - 表达式依赖的其他内容
+ * @returns 可供编译器解析的表达式
  */
 export const createJSSContent = (
   toCSSString: (resolve: JSSContentResolver) => string | undefined,
@@ -97,6 +119,8 @@ export const createJSSContent = (
 
 /**
  * 判断内容对象是否提供 onCompile 方法，接受继承方法及可调用内容对象。
+ * @param input - 待检查的内容
+ * @returns 是否能执行内容编译
  */
 export const hasJSSContentOnCompileMethod = (
   input: unknown,
@@ -105,6 +129,8 @@ export const hasJSSContentOnCompileMethod = (
 
 /**
  * 判断内容对象是否公开 CSS 输出方法。
+ * @param input - 待检查的内容
+ * @returns 是否能输出 CSS
  */
 export const hasJSSContentOutput = (
   input: unknown,
@@ -113,6 +139,8 @@ export const hasJSSContentOutput = (
 
 /**
  * 判断内容对象是否提供 onFirstScan 方法，不激活资源。
+ * @param input - 待检查的内容
+ * @returns 是否提供首次扫描回调
  */
 export const hasJSSContentOnFirstScanMethod = (
   input: unknown,
@@ -121,6 +149,8 @@ export const hasJSSContentOnFirstScanMethod = (
 
 /**
  * 判断对象是否承担任一种 JSS 内容行为。
+ * @param input - 候选对象
+ * @returns 是否提供样式内容协议中的任一能力
  */
 export const isJSSContent = (input: unknown): input is JSSContent =>
   hasJSSContentOnCompileMethod(input) ||
@@ -137,11 +167,22 @@ export const isJSSContent = (input: unknown): input is JSSContent =>
 export interface ContentView extends JSSContentProtocol {
   content: unknown
   dependencies: unknown[]
+  /**
+   * 输出 CSS 文本。
+   * @param resolve - 读取已编译的子内容
+   * @returns CSS 文本，无需输出时为 undefined
+   */
   toCSSString(resolve?: JSSContentResolver): string | undefined
 }
 
 /**
  * 找出内容数据中的表达式与生产函数，嵌套数组保留原始顺序。
+ * @param content - 需要展开的内容数据
+ * @param active - 当前递归路径上的数组
+ * @param depth - 当前嵌套层数
+ * @returns 按原顺序收集到的依赖
+ * @example
+ * contentDependencies([width, [height]]) // 两项都是表达式时，得到 [width, height]
  */
 export function contentDependencies(
   content: unknown,
@@ -162,6 +203,14 @@ export function contentDependencies(
 
 /**
  * 输出原始内容数据，数组按逗号连接；表达式及函数只读取编译结果。
+ * @param content - 要输出的值或数组
+ * @param resolve - 读取已编译的依赖
+ * @param separator - 同层项目之间的分隔符
+ * @param active - 用于发现循环引用的数组集合
+ * @param depth - 当前嵌套深度
+ * @returns 拼接后的 CSS 文本，内容为空时为 undefined
+ * @example
+ * contentDataToCSSString(['8px', '12px'], resolve, ' ') // '8px 12px'
  */
 export function contentDataToCSSString(
   content: unknown,
@@ -192,6 +241,9 @@ export function contentDataToCSSString(
 
 /**
  * 按空格连接一组原始内容，嵌套数组继续使用自身的逗号含义。
+ * @param content - 组成同一序列的值
+ * @param resolve - 解析依赖的函数
+ * @returns 空格分隔的样式文本，内容为空时为 undefined
  */
 export function arraySequenceToCSSString(
   content: unknown[],

@@ -12,6 +12,12 @@ import { ComponentIdentityMarkerStructureViewTrigger } from '../../../tools/kit/
 import { Text } from '../../Text/Text'
 import { Heading } from '../../Heading/Heading'
 
+/**
+ * 展示按钮外观和状态切换。
+ * @returns 可交互的按钮示例
+ * @example
+ * <AppearanceAndStateExample /> // 对照加载和禁用状态
+ */
 export function AppearanceAndStateExample() {
   const [button, receiveButton] = createRef<ButtonController>()
   /** 只列出初始声明 loading 的参与者，业务状态按钮不属于输入干预组。 */

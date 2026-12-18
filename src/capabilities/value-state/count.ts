@@ -1,18 +1,7 @@
 import { createState, type State, val } from '@/foundation'
 
 /**
- * CounterControl
- *
- * 整数计数器的操作集合。
- *
- * 适合：
- * - count
- * - retryCount
- * - clickCount
- * - renderCount
- * - selectedCount
- *
- * 它不是任意 number 状态，而是一个围绕“整数计数”建立的状态工具。
+ * 整数计数器，支持增减、比较和重置。
  */
 export interface CounterControl {
   /**
@@ -24,34 +13,37 @@ export interface CounterControl {
 
   /**
    * 设置当前计数。
-   *
-   * 注意：
-   * - createCounter 语义上表示整数计数器
-   * - 因此这里会把输入值规整为整数
+   * @param count - 写入前去掉小数部分
    */
   set: (count: number) => void
 
   /**
    * 增加计数。
    *
-   * 默认增加 1。
+   * 默认加 1，相加后去掉小数部分。
+   * @param delta - 增加的量
    */
   increase: (delta?: number) => void
 
   /**
    * 减少计数。
    *
-   * 默认减少 1。
+   * 默认减 1，相减后去掉小数部分。
+   * @param delta - 减少的量
    */
   decrease: (delta?: number) => void
 
   /**
    * 判断当前计数是否等于目标值。
+   * @param count - 目标计数，比较前先去掉小数部分
+   * @returns 相等时为真
    */
   is: (count: number) => boolean
 
   /**
    * 判断当前计数是否不等于目标值。
+   * @param count - 目标计数，比较前先去掉小数部分
+   * @returns 不相等时为真
    */
   isNot: (count: number) => boolean
 
@@ -62,33 +54,22 @@ export interface CounterControl {
 }
 
 /**
- * 将任意 number 规整为整数。
- *
- * 这里使用 Math.trunc：
- * - 1.9  -> 1
- * - -1.9 -> -1
- *
- * 比 Math.floor 更符合“去掉小数部分”的直觉。
+ * 去掉小数部分，负数也向零取整。
+ * @param value - 待取整的数
+ * @returns 截断后的值，如 -1.9 得到 -1
  */
 function toInteger(value: number): number {
   return Math.trunc(value)
 }
 
 /**
- * 创建一个整数计数器。
- *
- * 返回：
- * - 第一个值：State，可用 val 读取当前 count
- * - 第二个值：counter，用于操作这个 count
- *
+ * 创建整数计数器。
+ * @param initialCount - 起始计数，去掉小数部分
+ * @returns 计数状态和调整计数的方法
  * @example
  * const [count, counter] = createCounter(0)
- *
- * val(count)
  * counter.increase()
- * counter.decrease()
- * counter.set(10)
- * counter.reset()
+ * val(count) // 1
  */
 export function createCounter(
   initialCount = 0,
@@ -101,12 +82,20 @@ export function createCounter(
     count.set(toInteger(nextCount))
   }
 
+  /**
+   * 增加计数，结果向零取整。
+   * @param delta - 增加量
+   */
   const increase = (delta = 1) => {
     count.set((currentCount: number) => {
       return toInteger(currentCount + delta)
     })
   }
 
+  /**
+   * 减少计数，结果向零取整。
+   * @param delta - 减少量
+   */
   const decrease = (delta = 1) => {
     count.set((currentCount: number) => {
       return toInteger(currentCount - delta)

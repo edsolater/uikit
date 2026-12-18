@@ -14,6 +14,12 @@ export type DatabaseView = 'json' | 'table'
 /** 列定义描述表头和记录内容。 */
 export interface DatabaseColumn<Row> {
   title: Source<JSXable>
+  /**
+   * 生成单元格内容。
+   * @param row - 当前行的数据
+   * @param index - 行下标
+   * @returns 单元格中显示的内容
+   */
   render: (row: Row, index: number) => JSXable
 }
 
@@ -48,7 +54,7 @@ export type DatabaseProps<
     tableSettings?: TableSettings
     /** 自定义展示列优先于从记录字段生成的列。 */
     columns?: DatabaseColumn<Row>[]
-    /** 必填。同构对象队列；第一行对象的 key 决定默认列顺序，可由补充声明提供，视图读取记录时必须有值。 */
+    /** 必填。字段相同的记录列表。默认按首条记录的字段顺序排列。可通过补充声明传入，读取时必须有值。 */
     data: Row[]
     /** 显示列及顺序，允许合成列；未提供时使用第一行对象的全部字段。空数据仍保留显式列。 */
     keys?: DatabaseColumnKey[]
@@ -64,11 +70,18 @@ export type DatabaseProps<
     selectableColumns?: ColumnKey[]
     /** 调用方持有的当前选择。 */
     cellSelection?: DatabaseCellSelection<ColumnKey>
-    /** 用户选择单元格时返回原始行及其身份。 */
+    /**
+     * 接收选中的单元格。
+     * @param cell - 单元格位置与原始行数据
+     */
     onCellSelect?: (cell: DatabaseCellSelection<ColumnKey> & { row: Row }) => void
     /** 可选单元格的无障碍名称。 */
     cellAriaLabel?: Partial<Record<DatabaseColumnKey, (row: Row, index: number) => string | undefined>>
-    /** 记录本身的稳定身份，与使用哪种视图无关。 */
+    /**
+     * 识别同一条记录。
+     * @param row - 原始记录
+     * @returns 切换视图后仍稳定的行键
+     */
     rowKey?: (row: Row) => string
     /** 为字段列和合成列提供显示内容。 */
     renderParts?: {

@@ -12,7 +12,11 @@ import './Tabs.style'
 const enabledTabSelector = '[role="tab"]:not([aria-disabled="true"])'
 
 /**
- * 由组 ID 和业务值生成可互相引用的标签或面板 ID。
+ * 生成互相关联的标签和面板 ID。
+ * @param baseId - 这组标签共用的 ID
+ * @param value - 区分组内各项的值
+ * @param part - tab 生成标签 ID，panel 生成面板 ID
+ * @returns 元素 ID，依次拼接组 ID、tab 或 panel、编码后的值
  */
 function formatTabsId(baseId: MayArray<ID>, value: string, part: 'tab' | 'panel') {
   return `${String(baseId)}-${part}-${encodeURIComponent(value)}`
@@ -24,6 +28,7 @@ export const Tabs = kit(
     componentDescription: '在同一区域切换面板',
     controllerChildren: false,
   },
+  // 协调标签选择、键盘焦点和面板显示
   <Value extends string>(props: TabsProps<Value>, { name }: KitComponentContext) => {
     /** 名称同时交给根与标签列表，先取一次来源，避免重复消费同一字段。 */
     const label = props.label
@@ -32,12 +37,15 @@ export const Tabs = kit(
     /** 组内焦点按业务值记录，不保存生成的 DOM ID。 */
     const focusedValue = createState<string>()
     /** 当前进入 Tab 键顺序的值；选中值不可用时让给第一个启用项。 */
-    const tabbableValue = state(() => {
+    const tabbableValue = state(
+    // 在可用标签中确定键盘焦点
+    () => {
       const preferred = val(focusedValue) ?? val(props.value)
       const enabled = val(props.items).filter(item => !item.disabled)
       return enabled.some(item => item.value === preferred) ? preferred : enabled[0]?.value
     })
 
+    // 用方向键在标签之间移动焦点
     const moveFocus: EventCallback<'keydown'> = ({ element, event }) => {
       if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
 

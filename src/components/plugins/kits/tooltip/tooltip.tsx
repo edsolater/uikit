@@ -62,29 +62,43 @@ export type TooltipController = {
 const tooltipIdGenerator = new IdGenerator('uikit-tooltip')
 
 /**
- * 返回提示是否有可读内容的 Source，保留数字0；空值和空字符串不产生提示。
+ * 判断提示里有没有可显示的内容。数字 0 算，布尔值、空值和空字符串不算。
+ * @param source - 提示内容或它的来源
+ * @returns 传给 Show 的显示条件，随内容更新
  * @example
  * const hasContent = hasTooltipContent(props.tooltip)
- * <Show when={hasContent}>补充说明</Show>
+ * const hint = <Show when={hasContent}>补充说明</Show>
  */
 export function hasTooltipContent(source: TooltipOptions['content']) {
   return resolveTooltipContent(source).hasContent
 }
 
 /**
- * 将内容来源解析成实际渲染结果及是否非空的来源。
+ * 解析要显示的内容，判断是否需要显示提示。
  * 子内容只解析一次，判空与浮层共用该结果，不另行构造模板。
+ * @param source - 提示内容来源
+ * @returns 提示内容和是否有内容的判断
  */
 function resolveTooltipContent(source: TooltipOptions['content']) {
   const resolved = children(() => toJSX(source))
   const content = state(() => resolved())
-  const hasContent = check(content, value => (Array.isArray(value) ? value : [value]).some(item =>
+  const hasContent = check(content,
+  // 判断是否有可显示的提示内容
+  value => (Array.isArray(value) ? value : [value]).some(item =>
     item !== undefined && item !== null && !isBoolean(item) && item !== '',
   ))
   return { content, hasContent }
 }
 
-/** 转交同一次显隐的结果和动作报告，保留底层异常。 */
+/**
+ * 转交同一次显隐的结果和动作报告，保留底层异常。
+ * @param execution - 正在执行的浮层任务
+ * @param context - 接收动作报告的任务上下文
+ * @param dismissed - 提示被关闭时的取消信号
+ * @returns 上报结果后完成。除主动关闭引起的取消外，异常继续抛出
+ * @example
+ * forwardPopoverAction(execution, context, dismissed) // 沿用原任务的异常
+ */
 async function forwardPopoverAction(
   execution: TaskResult<void | boolean>,
   context: TaskContext,
@@ -110,10 +124,11 @@ async function forwardPopoverAction(
  * 命名与结果解构见 [Plugin 命名习惯](../../../../../docs/guide/Plugin命名习惯.md)。
  * @example
  * const { plugin: letTooltip } = tooltip({ content: '补充说明' })
- * <Text use={letTooltip}>正文</Text>
+ * const view = <Text use={letTooltip}>正文</Text>
  */
 export const tooltip = createInactivePlugin<TooltipOptions, TooltipController>({
   name: 'tooltip',
+  // 将提示内容关联到触发元素并控制显隐
   pluginCore({
     pluginOptions: options,
     addProps,
@@ -134,14 +149,13 @@ export const tooltip = createInactivePlugin<TooltipOptions, TooltipController>({
     let focused = false
     let opening: AbortController | undefined
     let closeTimer: ReturnType<typeof setTimeout> | undefined
-    /**
-     * 取消尚未执行的离开关闭动作。
-     */
     const cancelClose = () => clearTimeout(closeTimer)
     /**
      * 当前仍有提示内容时显示，同时取消旧关闭动作。
      */
-    const open = task(context => {
+    const open = task(
+    // 取消延迟关闭，有内容时才打开
+    context => {
       cancelClose()
       if (!val(hasContent)) return context.reportSuccess(false)
       opening ??= new AbortController()
@@ -167,7 +181,9 @@ export const tooltip = createInactivePlugin<TooltipOptions, TooltipController>({
     /**
      * 关闭并保留焦点，取消尚未执行的离开动作。
      */
-    const dismiss = task(context => {
+    const dismiss = task(
+    // 取消正在进行的打开任务并收起提示
+    context => {
       cancelClose()
       opening?.abort()
       opening = undefined
@@ -201,10 +217,12 @@ export const tooltip = createInactivePlugin<TooltipOptions, TooltipController>({
       on: {
         pointerenter: enter,
         pointerleave: leave,
+        // 聚焦时显示提示
         focusin: () => {
           focused = true
           open()
         },
+        // 失焦且指针已离开时收起提示
         focusout: () => {
           focused = false
           if (!hovered) leave()

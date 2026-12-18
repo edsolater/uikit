@@ -28,7 +28,7 @@ export interface TextStyleConfig {
 const hint = stateCondition('&[data-tone="hint"]')
 const smallFontSize = '0.8em'
 
-/** 提示按用途缩小；其他语气继承父级，实例逃生配置可覆盖。 */
+/** 提示文字缩小显示，其他语气继承父级字号。可单独设置当前实例的字号。 */
 const textFontSize = token('inherit', {
   name: 'text-font-size',
   state: [[hint, smallFontSize]],
@@ -36,9 +36,7 @@ const textFontSize = token('inherit', {
 
 /** 仅在开启时覆盖当前实例的字号。 */
 export const textStyleConfig = {
-  /**
-   * 开启时缩小当前实例的字号。
-   */
+  // 只缩小当前文本的字号
   $small: value => {
     if (value) textFontSize.set(smallFontSize)
   },

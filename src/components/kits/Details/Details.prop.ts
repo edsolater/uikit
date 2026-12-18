@@ -25,6 +25,10 @@ export type DetailsProps = KitProps<{
     summary: JSXable
     /** 省略时初始展开，传入 false 时初始收起。 */
     open?: boolean
+    /**
+     * 通知展开状态变化。
+     * @param open - 切换后是否展开
+     */
     onToggle?: (open: boolean) => void
   }
 }>

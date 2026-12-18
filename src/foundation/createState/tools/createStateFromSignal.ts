@@ -4,27 +4,26 @@ import { createState } from './createState'
 import type { Val } from './val'
 
 /**
- * 仅用于把第三方原生 accessor／setter 接入 State，供业务统一使用 State 语法。
- * 读取跟随 accessor；set 先接通来源，再登记更新并立即坍缩，将当前同步完成值交给 setter。
- * 异步阻挡时交付同步前缀，后续异步完成不自动再次写入 setter。
- * accessor 和 setter 均为必填；只读第三方来源使用 createStateFromAccessor。
- *
+ * 把第三方信号接入 State。调用 set 后立即把当前可用的值写回原信号。
+ * 遇到异步更新时先写回已算出的部分，异步完成后不会再补写。
+ * @param accessor - 读取原信号
+ * @param setter - 把当前值写回原信号（只读来源用 createStateFromAccessor）
+ * @returns 与原信号联动的 State
  * @example
+ * // readCount 当前返回 2
  * const count = createStateFromSignal(readCount, setCount)
- * val(count) // 读取 readCount。
- * count.set(n => n + 1) // State 算出新值后交给 setCount。
+ * count.set(n => n + 1) // 调用 setCount(3)
  */
 export function createStateFromSignal<T>(
   accessor: Accessor<T>,
   setter: (value: Val<T>) => unknown,
 ) {
-  /** 持续跟随第三方读取端的节点。 */
   const node = createState(accessor)
 
-  /** State 原有的待办登记入口。 */
+  /** 先保存原方法，避免写回时递归调用自己。 */
   const set = node.set
 
-  /** 每次成立的桥接写入立即求出当前值，保持 State 的链式调用。 */
+  /** 写回当前可用值后返回原节点，方便继续调用 set。 */
   node.set = dispatch => {
     // 首次写入也先接通来源，后续第三方更新继续传入本节点。
     node.collapse()

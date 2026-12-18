@@ -1,7 +1,7 @@
 /**
- * CSS 自定义属性根据地定义的完整结果修改链。
+ * CSS 自定义属性的多步修改。
  *
- * 消费已选应用，维护实例、步骤、当地结果及撤销。
+ * 按声明顺序应用修改，在每个使用位置计算结果。撤销一步后，更新后续步骤。
  *
  * 操作材料不持有 AST 生命周期，修改链在编译会话中按声明归属连接。
  */
@@ -29,6 +29,13 @@ import type { ASTController, JSSStyleNode } from '../compiler/contracts'
 
 /**
  * 按根据地的有效声明及书写顺序应用修改，维护消费链和撤销关系。
+ * @param context - 修改的消费位置
+ * @param controller - 读写样式队列
+ * @param variable - 要修改的变量
+ * @param apply - 根据前一阶段计算新值
+ * @param id - 区分或复用修改步骤的标识
+ * @example
+ * compileCSSModification(context, controller, variable, apply, id) // 按声明顺序接入一次修改
  */
 export function compileCSSModification(
   context: JSSCompileContext,
@@ -95,7 +102,8 @@ export function compileCSSModification(
   const output = apply(step.currentExpression)
   const role = `${step.role}/candidate/${++step.count}`
   /**
-   * 读取候选当前名称，使输出避让本次编译中晚到的显式占用。
+   * 输出前再取一次变量名，避开后来显式指定的名称。
+   * @returns 当前可用的内部变量名
    */
   const gate = () => internalVariableName(instance, role)
   const selection = controller.insert(
@@ -115,6 +123,7 @@ export function compileCSSModification(
   refreshSteps(controller, instance, step)
   for (const consumer of definition.consumers ?? [])
     publishResult(controller, instance, consumer)
+  // 撤销节点时移除它对应的修改步骤
   controller.onRemove(context.node, () => {
     const current = steps.get(context.node)
     if (current) removeModification(controller, current, context.node)
@@ -139,6 +148,10 @@ interface CSSModificationStep {
   members: Map<
     JSSStyleNode,
     {
+      /**
+       * 读取生效条件。
+       * @returns 用于限制样式生效的条件文本
+       */
       gate: () => string
       output: TokenInput
       selection: JSSStyleNode
@@ -165,6 +178,11 @@ const internalNames = new WeakMap<Token, Map<string, string>>()
 
 /**
  * 为同一 Token 根据地的内部角色分配稳定名称，不跨编译保存 AST 或资源。
+ * @param instance - 本次编译的修改记录
+ * @param role - 区分各内部变量的用途
+ * @returns 当前定义下可复用的内部名称
+ * @example
+ * internalVariableName(instance, role) // 同一角色在本次编译内复用名称
  */
 function internalVariableName(
   instance: CSSModificationInstance,
@@ -184,7 +202,12 @@ function internalVariableName(
 }
 
 /**
- * 首次修改才建立步骤状态；基础撤销精确清旧链，声明负责消费者重访。
+ * 首次修改时建立记录。基础声明撤销后清理对应的修改链，再由引用方查找新声明。
+ * @param controller - 监听声明撤销的控制器
+ * @param definition - 被修改的变量定义
+ * @returns 当前定义共用的修改记录
+ * @example
+ * ensureModifyInstance(controller, definition) // 首次修改才创建记录
  */
 function ensureModifyInstance(
   controller: ASTController,
@@ -203,6 +226,7 @@ function ensureModifyInstance(
     active
       ? publishResult(controller, instance, node)
       : releaseResult(controller, instance, node)
+  // 基础声明撤销时清理关联产物
   controller.onRemove(definition.baseNode!, () => {
     for (const product of controller.search({ productTag: instance }))
       controller.remove(product)
@@ -220,6 +244,9 @@ function ensureModifyInstance(
 /**
  * 输出当前步骤的候选选择声明；空 token 关闭候选，
  * initial 使 var() 使用对应表达式。
+ * @param step - 当前修改阶段
+ * @param selected - 选中的候选项
+ * @returns 控制本阶段候选项的 CSS 文本
  */
 const selectionText = (
   step: CSSModificationStep,
@@ -233,7 +260,11 @@ const selectionText = (
     .join('\n') + (step.presenceName ? `\n--${step.presenceName}: ;` : '')
 
 /**
- * 更新同一候选的配方，不增加阶段或改变共享 ID 与源顺序。
+ * 生成候选选择声明，候选值没有输出时略过。
+ * @param step - 所属修改阶段
+ * @param gate - 读取候选项的开关变量名
+ * @param output - 用于判断候选是否有输出的表达式
+ * @returns 根据选择条件切换的样式表达式
  */
 const candidateSelection = (
   step: CSSModificationStep,
@@ -247,6 +278,13 @@ const candidateSelection = (
   )
 /**
  * 建立引用前序结果的新修改阶段，未命中时沿用前序值。
+ * @param context - 本次修改的声明位置
+ * @param controller - 管理生成节点
+ * @param instance - 当前定义的修改记录
+ * @param id - 区分或共享步骤的标识
+ * @returns 接在原有链上的新阶段
+ * @example
+ * createStep(context, controller, instance, id) // 未命中时沿用上一步结果
  */
 function createStep(
   context: JSSCompileContext,
@@ -255,7 +293,9 @@ function createStep(
   id?: string | symbol,
 ): CSSModificationStep {
   const role = `step/${++instance.count}`
-  const currentExpression = createJSSContent(() => {
+  const currentExpression = createJSSContent(
+  // 读取当前步骤之前的阶段值
+  () => {
     const index = instance.steps.indexOf(step)
     return stageReference(instance, instance.steps[index - 1]?.name)
   })
@@ -276,6 +316,10 @@ function createStep(
     get identityName() {
       return internalVariableName(instance, `${role}/identity`)
     },
+    /**
+     * 标记当前阶段是否存在的变量名。
+     * @returns 禁止继承时使用的名称，其他情况为 undefined
+     */
     get presenceName() {
       return instance.definition.variable!.registration?.inherits === false
         ? internalVariableName(instance, `${role}/present`)
@@ -302,6 +346,11 @@ function createStep(
 }
 /**
  * 为当前消费地址发布共享结果链，公开赋值与其他声明统一进入 Join 的等级选择。
+ * @param controller - 登记结果节点
+ * @param instance - 当前变量的修改链
+ * @param member - 使用这份结果的声明
+ * @example
+ * publishResult(controller, instance, member) // 同址消费者共用结果
  */
 function publishResult(
   controller: ASTController,
@@ -325,9 +374,7 @@ function publishResult(
       { before: member, conditionPath: result.path },
       [
         {
-          /**
-           * 发布当前目标名称，聚合保留最后一个有效局部结果。
-           */
+          // 输出当前变量名，跟随目标名称的变化
           toCSSString: () => instance.definition.variable!.key.toCSSString(),
           priority: keyPriority(instance.definition.node.key),
           join: joinCSSPropertyValues,
@@ -350,7 +397,10 @@ function publishResult(
     for (const step of instance.steps) publishStep(controller, step, result)
 }
 /**
- * 返回阶段值引用；不继承注册的阶段缺少本地规则时使用其基础值。
+ * 生成当前步骤的 CSS 引用。变量禁止继承且本地没设置时，回退到基础值。
+ * @param instance - 变量定义和修改链
+ * @param name - 要读取的阶段名
+ * @returns 对当前阶段的 CSS 引用
  */
 function stageReference(
   instance: CSSModificationInstance,
@@ -366,6 +416,11 @@ function stageReference(
 /**
  * 在消费地址发布当前步骤表达式；祖先传递候选选择，
  * 局部覆盖的依赖在当地重新计算。
+ * @param controller - 写入阶段声明
+ * @param step - 本次修改步骤
+ * @param result - 消费地址的结果记录
+ * @example
+ * publishStep(controller, step, result) // 在消费位置写入本步表达式
  */
 function publishStep(
   controller: ASTController,
@@ -374,7 +429,8 @@ function publishStep(
 ): void {
   const key = {
     /**
-     * 当前步骤的结果目标，归属于同一局部修改链。
+     * 为这一步的结果生成 CSS 属性名。
+     * @returns 步骤名称加上 -- 前缀
      */
     toCSSString: () => `--${step.name}`,
     join: joinCSSPropertyValues,
@@ -386,6 +442,7 @@ function publishStep(
   }))
     controller.remove(old)
   const expression = createJSSContent(
+    // 按条件组合各个阶段的回退表达式
     resolve => {
       const branches = [
         `var(--${step.identityName}, ${resolve(step.currentExpression)})`,
@@ -419,6 +476,11 @@ function publishStep(
 }
 /**
  * 按样式书写顺序更新修改链；已有引用随步骤顺序变化，新候选更新自身阶段输出。
+ * @param controller - 控制声明顺序
+ * @param instance - 要更新的修改链
+ * @param changed - 发生变化的步骤
+ * @example
+ * refreshSteps(controller, instance, changed) // 后续步骤改用最新的前序结果
  */
 function refreshSteps(
   controller: ASTController,
@@ -448,6 +510,11 @@ function refreshSteps(
 }
 /**
  * 撤销当前消费者；同址还有消费者时保留结果，否则撤销该地址的阶段及依赖。
+ * @param controller - 撤销不再使用的节点
+ * @param instance - 当前修改链
+ * @param member - 退出的消费者
+ * @example
+ * releaseResult(controller, instance, member) // 同址仍有消费者时保留结果
  */
 function releaseResult(
   controller: ASTController,
@@ -469,6 +536,11 @@ function releaseResult(
 }
 /**
  * 撤销一次修改并更新后续结果；阶段没有候选时同时撤销它的选择声明和注册资源。
+ * @param controller - 删除旧声明并更新后续引用
+ * @param step - 本次修改所在阶段
+ * @param node - 退出的修改声明
+ * @example
+ * removeModification(controller, step, node) // 移除最后一个候选时清理选择声明
  */
 function removeModification(
   controller: ASTController,
@@ -503,6 +575,13 @@ function removeModification(
 /**
  * 将公开 CSS 自定义属性的 @property 约束应用到修改用的内部变量；
  * 未配置时不生成注册。
+ * @param controller - 登记内部属性
+ * @param instance - 当前变量的修改记录
+ * @param name - 读取内部变量名
+ * @param owner - 持有注册声明的节点
+ * @param registration - 语法、继承和初始值设置
+ * @example
+ * registerInternalVariable(controller, instance, name, owner, registration) // 内部变量沿用指定的属性约束
  */
 function registerInternalVariable(
   controller: ASTController,
@@ -524,6 +603,7 @@ function registerInternalVariable(
   }
   const provenance = { owner }
   const position = { before: instance.definition.node, conditionPath: path }
+  // 按顺序插入属性注册声明
   cssRegistrationDeclarations(registration).forEach(([key, content]) =>
     controller.insert(position, [key, content], {
       ...provenance,

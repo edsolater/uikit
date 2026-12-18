@@ -8,6 +8,7 @@ export const Main = kit<MainProps>(
     name: componentName,
     componentDescription: '页面主要内容',
   },
+  // 标记页面的主要内容
   (props, { name }) => (
     <Content as="main" shadowProps={props} class={name}>
       {props.children}

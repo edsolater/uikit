@@ -29,8 +29,8 @@ export type ModifyProtocol = Parameters<
 >[1]
 
 /**
- * 返回条件修改 Declaration；按 type 选择应用，
- * 编译消费时生成前序 Expression 的修改结果。
+ * 为 Token 创建一条条件修改声明。根据 type 选择配方，
+ * 编译时用它调整上一步的表达式。
  * 修改以根据地的有效声明为基础；颜色材料保留配方 CSS 引用，
  * 生效条件由 CSS 决定。
  * 相同 id 在同一定义内共用一步；未指定 id 时每次调用形成独立步骤。
@@ -41,6 +41,10 @@ export type ModifyProtocol = Parameters<
  * })
  * rules('.Button', [[key('background-color'), surfaceColor]])
  * rules(['.Button', '&:hover'], [modify(surfaceColor, hoverChange)])
+ * @param target - 被修改的 Token
+ * @param modification - 修改配方
+ * @param options - 可选的步骤标识
+ * @returns 应用配方的声明
  */
 export function modify(
   target: Token,
@@ -58,7 +62,10 @@ export function modify(
     'modify 需要颜色配方或表达变化材料。',
   )
   const content = Object.assign(
-    cssOperation((context, controller) => {
+    cssOperation(
+    // 编译自定义属性的修改步骤
+    (context, controller) => {
+      // 按策略从当前表达式算出替换值
       compileCSSModification(
         context,
         controller,
@@ -81,6 +88,11 @@ export function modify(
 /** 任意 CSS 表达变化的描述；回调由 Modify 使用端应用，不承诺可独立声明。 */
 export interface ExpressionModification {
   type: 'expression'
+  /**
+   * 计算新的表达式内容。
+   * @param currentExpression - 当前表达式
+   * @returns 替换当前表达式的内容
+   */
   detail: (currentExpression: Expression) => TokenInput
 }
 
@@ -88,24 +100,34 @@ export interface ExpressionModification {
 const modifyTypes = {
   color: {
     /**
-     * 识别可独立声明的颜色配方，保持模块循环中的材料延迟读取。
+     * 判断能否用这个 Token 调整颜色。
+     * @param change - 候选修改项
+     * @returns Token 符合颜色调整规则时为 true
      */
     accepts: (change: unknown) =>
       isToken(change) && matchShape(change, colorModificationShape),
     /**
-     * 以独立颜色配方的 CSS 引用改变前序结果。
+     * 用颜色配方调整上一步的颜色。
+     * @param current - 上一步得到的颜色表达式
+     * @param change - 描述通道变化的颜色配方
+     * @returns 调整后的 OKLCH 表达式
      */
     apply: (current: Expression, change: ColorModificationContent) =>
       oklch(current, change),
   },
   expression: {
     /**
-     * 识别持有表达式变化回调的材料。
+     * 判断修改项能否直接处理表达式。
+     * @param change - 候选修改项
+     * @returns 带有可调用的 detail 时为 true
      */
     accepts: (change: unknown): boolean =>
       hasProperty(change, 'detail', isFunction),
     /**
-     * 将前序表达式交给变化回调，保留它返回的内容与依赖。
+     * 把上一步的表达式交给回调修改。
+     * @param current - 上一步的表达式
+     * @param change - 提供 detail 回调的修改项
+     * @returns 回调返回的内容
      */
     apply: (current: Expression, change: ExpressionModification) =>
       change.detail(current),

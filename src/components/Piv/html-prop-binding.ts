@@ -21,8 +21,9 @@ export type HTMLPropPrimitive = string | number | boolean | null | undefined
 const undeclared = Symbol('undeclared')
 
 /**
- * 一个 HTML 字段的单项声明。
- * 普通值直接覆盖；函数根据前一项结果计算；mergable 只有显式使用时才按空格拼接。
+ * 根据前一项计算 HTML 字段值。普通值直接覆盖，显式指定 mergable 才按空格拼接。
+ * @param prev - 前一项的结果，首项可为空
+ * @returns 本项计算出的字段值
  */
 export type HTMLPropAtomValue<Raw = HTMLPropPrimitive> =
   Raw | ((prev?: Raw) => Raw) | { mergable: Raw }
@@ -37,6 +38,11 @@ type HTMLPropRecords = Array<Record<string, HTMLPropAtom<unknown> | undefined>>
 
 /**
  * 在任一来源声明此字段时接管 DOM，跟随有效值；最后一个声明退出或作用域结束时归还原值。
+ * @param element - 要绑定的元素
+ * @param key - 原生字段名
+ * @param readRecords - 读取各层原生声明
+ * @example
+ * consumeHTMLProp(element, 'title', readRecords) // 声明退出后恢复原有标题
  */
 export function consumeHTMLProp(
   element: HTMLElement,
@@ -46,7 +52,9 @@ export function consumeHTMLProp(
   /** 本次接管的写入口和 DOM 原值；重新接管时须读取当时的 DOM。 */
   let binding: ReturnType<typeof createDOMPropBinding> | undefined
   onCleanup(() => binding?.restoreValue())
-  createRenderEffect(() => readHTMLPropAtom(readRecords(), key), value => {
+  createRenderEffect(() => readHTMLPropAtom(readRecords(), key),
+  // 写入生效值，声明撤销时恢复原值
+  value => {
     if (value === undeclared) {
       binding?.restoreValue()
       binding = undefined
@@ -60,12 +68,24 @@ export function consumeHTMLProp(
 /**
  * 根据 key 决定 attribute 或 property 落点，并记录绑定前的 DOM 值。
  * 动态声明消失时恢复原值，避免把 value 一类 DOMString property 清成字符串 "undefined"。
+ * @param element - 绑定目标
+ * @param key - 决定写入方式的字段名
+ * @returns 写入和恢复原值的方法
+ * @example
+ * createDOMPropBinding(element, 'title').writeValue('说明') // 设置元素的 title 提示文字
  */
 function createDOMPropBinding(
   element: HTMLElement,
   key: string,
 ): {
+  /**
+   * 写入 HTML 字段。
+   * @param value - 本次生效的值
+   */
   writeValue: (value: HTMLPropPrimitive) => void
+  /**
+   * 恢复写入前的字段值。
+   */
   restoreValue: () => void
 } {
   if (key.startsWith('attr:')) {
@@ -85,6 +105,13 @@ function createDOMPropBinding(
 
 /**
  * 捕获 attribute 的原有状态，恢复时区分原本缺失和原本值为空字符串。
+ * @param element - 绑定目标
+ * @param key - HTML 属性名
+ * @returns 写入和还原属性的方法
+ * @example
+ * const title = createAttributeBinding(button, 'title')
+ * title.writeValue('详情')
+ * title.restoreValue() // 恢复原来的 title
  */
 function createAttributeBinding(element: HTMLElement, key: string) {
   /** null 与空字符串分别保留原本缺失和已有空值的状态。 */
@@ -101,6 +128,13 @@ function createAttributeBinding(element: HTMLElement, key: string) {
 
 /**
  * 捕获元素 property 的原值，归还时写回该值，以保留原生属性的类型与初始状态。
+ * @param element - 绑定目标
+ * @param key - DOM 属性名
+ * @returns 写入和还原原值的方法
+ * @example
+ * const binding = createPropertyBinding(input, 'value')
+ * binding.writeValue('临时值')
+ * binding.restoreValue() // 恢复绑定前的值
  */
 function createPropertyBinding(element: HTMLElement, key: string) {
   /** 可能来自浏览器默认值，也可能是接管前的外部写入。 */
@@ -121,6 +155,11 @@ function createPropertyBinding(element: HTMLElement, key: string) {
  * 从最后一层声明向前查找，普通值覆盖前面的声明；变换依赖前值时才继续向前读取。
  * 原始 undefined 让位给下层；仍存在的 Source 即使完成为 undefined，或声明为空列表，也可以阻止下层写入。
  * 所有来源均未声明这个字段时返回退出标记，由绑定恢复原 DOM。
+ * @param records - 按优先级排列的各层声明
+ * @param key - 要找的字段
+ * @returns 有效值，没有声明时为 undeclared
+ * @example
+ * readHTMLPropAtom(records, 'title') // 取最后生效的标题
  */
 function readHTMLPropAtom(
   records: HTMLPropRecords,
@@ -167,6 +206,11 @@ function readHTMLPropAtom(
 
 /**
  * 将一项声明应用到前值。函数接收前值，mergable 显式拼接文本，其余声明提供覆盖值。
+ * @param newVal - 新声明或变换函数
+ * @param oldPrimitive - 前一层的值
+ * @returns 应用这项声明后的值
+ * @example
+ * parseHTMLPropertyValue('新', '旧') // '新'
  */
 function parseHTMLPropertyValue(
   newVal: HTMLPropAtomValue,
@@ -184,7 +228,9 @@ function parseHTMLPropertyValue(
   return newPrimitive
 }
 /**
- * data 和 aria 是 HTML attribute 语义，不参与 DOM property 自动探测。
+ * 判断是否直接写 HTML 属性，跳过对元素同名字段的检查。
+ * @param key - 要写入的属性名
+ * @returns 以 data- 或 aria- 开头时为 true
  */
 function isAttributeOnlyKey(key: string) {
   return key.startsWith('data-') || key.startsWith('aria-')
@@ -192,6 +238,9 @@ function isAttributeOnlyKey(key: string) {
 
 /**
  * attribute 的空值语义是移除，false 也按没有该 attribute 处理。
+ * @param element - 目标元素
+ * @param key - HTML 属性名
+ * @param value - 要写入的值，空值或 false 表示删除
  */
 function setAttributeValue(
   element: HTMLElement,
@@ -207,7 +256,10 @@ function setAttributeValue(
 }
 
 /**
- * property 空值语义交给 DOM 自身承接，不在这里模拟 attribute remove。
+ * 空值也直接赋给元素属性，由浏览器决定如何处理。
+ * @param element - 目标元素
+ * @param key - DOM 属性名
+ * @param value - 直接赋给属性的值
  */
 function setPropertyValue(
   element: HTMLElement,

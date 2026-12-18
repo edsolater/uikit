@@ -59,7 +59,14 @@ export interface TokenConfig<T extends TokenData = TokenData> {
   compileWaveIndex: number
 }
 
-/** 归一基础内容及第二参数配置，不执行基础函数或状态规则。 */
+/**
+ * 归一基础内容及第二参数配置，不执行基础函数或状态规则。
+ * @param input - 原始内容
+ * @param options - 名称或配置对象
+ * @returns 归一后的基础值和状态配置
+ * @example
+ * parseTokenArgs('8px', 'gap') // 名称为 gap，基础值为 8px
+ */
 export function parseTokenArgs<T extends TokenData>(
   input: T,
   options?: string | TokenOptions<T>,
@@ -99,7 +106,13 @@ export function parseTokenArgs<T extends TokenData>(
   }
 }
 
-/** 递归展开状态组合，条件与规则的二元组始终作为一个条目保留。 */
+/**
+ * 递归展开状态组合，条件与规则的二元组始终作为一个条目保留。
+ * @param source - 可能嵌套的状态配置
+ * @returns 逐项给出条件和对应规则的迭代器
+ * @example
+ * Array.from(stateEntries(source)) // 展开为条件与规则的配对
+ */
 function* stateEntries(
   source: TokenStateInput,
 ): Generator<readonly [StateConditionInput, TokenStateRule]> {

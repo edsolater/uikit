@@ -9,6 +9,9 @@ import { Article, Card, Divider } from '../../..'
 
 /**
  * 用同一张船票连起前后两幕。
+ * @returns 两幕之间的分隔效果
+ * @example
+ * <SceneTransitionExample /> // 两段故事之间显示分隔线
  */
 export function SceneTransitionExample() {
   return (

@@ -21,6 +21,9 @@ export type ColorInput = TokenInput | ColorDescription
 
 /**
  * 返回颜色 Token；已有 Token 无配置时复用身份，第二项沿用 Token 配置。
+ * @param input - 颜色值或已有 Token
+ * @param options - 名称或颜色配置
+ * @returns 对应的颜色 Token
  */
 export function color<T extends TokenData, U extends TokenData>(
   input: Token<T>,
@@ -47,6 +50,7 @@ export function color<T extends TokenInput>(
   options?: string | TokenOptions<T>,
 ): Token<T>
 export function color(input: ColorInput, options?: string | TokenOptions): Token
+// 把颜色描述或现有值转成颜色 Token，未指定配置时复用已有 Token
 export function color(
   input: ColorInput,
   options?: string | TokenOptions<never>,

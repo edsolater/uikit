@@ -39,6 +39,7 @@ const parseVariantProps = createVariantPropsParser(
  */
 const parseStatusProps = createStatusPropsParser({
   candidates: buttonStatusCandidates,
+  // 同步按钮的禁用和忙碌状态
   effect: ({ loading, disabled }) => ({
     htmlProps: {
       disabled,
@@ -58,6 +59,7 @@ export const Button = kit<ButtonProps>(
     variantGroups: buttonVariantGroups,
     $styleConfig: buttonStyleConfig,
   },
+  // 按外观和交互状态渲染按钮
   (props, { name, exposeController }) => {
     // 解析分类与状态，向外提供状态操作。
     const { effectResult: variantEffectResultProps } = parseVariantProps(props)

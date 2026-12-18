@@ -14,6 +14,8 @@ import { oklch } from '../../functions/oklch'
  *   brandColor,
  *   { name: 'action-color', state: interactiveColorStates({ chromaResponse: 1 }) },
  * )
+ * @param arg1 - 明度与彩度对交互的响应强度
+ * @returns 悬停和激活两组修改配方
  */
 export function interactiveColorStates({
   lightnessResponse = 1,
@@ -22,6 +24,14 @@ export function interactiveColorStates({
   lightnessResponse?: number
   chromaResponse?: number
 } = {}) {
+  /**
+   * 按指定幅度调整基础色的明度和彩度。
+   * @param lightnessDelta - 明度变化量
+   * @param chromaDelta - 彩度变化量
+   * @returns 接收基础色的转换函数
+   * @example
+   * state(0.1, 0)(base) // 只调整基础色的明度
+   */
   const state =
     (lightnessDelta: number, chromaDelta: number) =>
     (currentBase: TokenInput) =>

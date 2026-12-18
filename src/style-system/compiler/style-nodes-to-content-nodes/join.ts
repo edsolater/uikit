@@ -31,7 +31,15 @@ interface InputSnapshot {
   effective: boolean
 }
 
-/** 只缩写同地址、同等级且连续收齐的长属性，避免改变其他声明的层叠次序。 */
+/**
+ * 只缩写同地址、同等级且连续收齐的长属性，避免改变其他声明的层叠次序。
+ * @param nodes - 有序内容节点
+ * @param index - 尝试合并的起点
+ * @param shorthands - 允许使用的缩写定义
+ * @returns 合并后的节点和占用范围，不能合并时无结果
+ * @example
+ * compactShorthandAt(nodes, index, shorthands) // 连续长属性齐全时合为一项
+ */
 function compactShorthandAt(
   nodes: JSSContentNode[],
   index: number,
@@ -47,6 +55,7 @@ function compactShorthandAt(
     if (
       group.length !== shorthand.longhands.length ||
       !group.every(
+        // 查找对应位置的长属性声明
         (node, position) =>
           node.key !== undefined &&
           propertyName(node.key) === shorthand.longhands[position].name &&
@@ -84,6 +93,11 @@ interface JoinRecord {
 /**
  * 捕获有序输入，一次选择最高等级有效贡献、连接规则及其最后位置。
  * 输掉的贡献仍保留失效快照，不改变获选声明与状态之间的顺序。
+ * @param nodes - 同址声明及顺序
+ * @param compiledContents - 各声明的编译结果
+ * @returns 全部输入、获选项、连接方法和插入位置
+ * @example
+ * captureInputs(nodes, compiledContents).selected // 只取最高有效等级的声明
  */
 function captureInputs(
   nodes: Iterable<JSSStyleNode>,
@@ -155,6 +169,8 @@ export class Join {
 
   /**
    * 绑定当前队列及原贡献已经完成的解析结果，不接管内容编译进度。
+   * @param session - 当前样式队列
+   * @param compiledContents - 查询各位置的编译结果
    */
   constructor(
     private session: ASTSession,
@@ -164,7 +180,8 @@ export class Join {
   ) {}
 
   /**
-   * 稳定队列中撤销失效历史或组合新增贡献；有变更时结果须进入后续编译波。
+   * 队列稳定后，撤销失效的合并结果，再合并新增声明。有变化就再编译一轮。
+   * @returns 本轮是否改变了队列
    */
   update(): boolean {
     const groups = this.collectGroups()
@@ -176,14 +193,20 @@ export class Join {
   }
 
   /**
-   * 仅选择连接后的输出位置；存活与角色完成度仍由节点编译负责。
+   * 判断合并后在哪个节点输出。
+   * @param node - 候选节点
+   * @returns 未参与合并，或排在合并结果末尾时为 true
    */
   isOutput(node: JSSStyleNode): boolean {
     const record = this.recordOf.get(node)
     return !record || record.results.at(-1) === node
   }
 
-  /** 将完整且可等价写成缩写的声明放回原位，例如将同址的行、列间距写成 gap。 */
+  /**
+   * 将完整且可等价写成缩写的声明放回原位，例如将同址的行、列间距写成 gap。
+   * @param nodes - 已编译的节点列表
+   * @returns 用等价缩写替换后的有序节点
+   */
   compactShorthands(nodes: JSSContentNode[]): JSSContentNode[] {
     const output: JSSContentNode[] = []
     for (let index = 0; index < nodes.length; ) {
@@ -196,6 +219,9 @@ export class Join {
 
   /**
    * 从当前输出队列收集原贡献及其顺序，不把历史结果再次算作输入。
+   * @returns 按地址分组的原始贡献和位置
+   * @example
+   * this.collectGroups() // 排除上次合并生成的节点
    */
   private collectGroups(): Map<string, Map<JSSStyleNode, number>> {
     const groups = new Map<string, Map<JSSStyleNode, number>>()
@@ -221,6 +247,11 @@ export class Join {
 
   /**
    * 核对本次输入位置、Key、join、Content 与 revision 是否仍保留原快照。
+   * @param record - 上次的合并记录
+   * @param group - 当前同址声明
+   * @returns 是否可以继续用上次的合并结果
+   * @example
+   * this.matches(record, group) // 输入未变时为 true
    */
   private matches(
     record: JoinRecord,
@@ -249,6 +280,10 @@ export class Join {
 
   /**
    * 撤销全部失效历史和输入定位；清理可能编辑队列，之后必须重新分组。
+   * @param groups - 本轮仍存在的声明组
+   * @returns 本轮是否撤销过合并结果
+   * @example
+   * this.invalidate(groups) // 移除不再有效的结果
    */
   private invalidate(groups: Map<string, Map<JSSStyleNode, number>>): boolean {
     let changed = false
@@ -272,6 +307,11 @@ export class Join {
 
   /**
    * 为至少两项贡献连接一次结果；以业务回调前的实际输入登记快照与历史来源。
+   * @param address - 同址声明的分组标识
+   * @param group - 该地址的输入及顺序
+   * @returns 本次是否生成了新的合并结果
+   * @example
+   * this.join(address, group) // 组合这一组声明
    */
   private join(address: string, group: Map<JSSStyleNode, number>): boolean {
     if (group.size < 2) return false
@@ -279,11 +319,14 @@ export class Join {
     const firstKey = nodes[0].key!
     const name = propertyName(firstKey)
     if (
-      this.shorthands.some(shorthand =>
+      this.shorthands.some(
+      // 查找直接或间接包含该属性的缩写
+      shorthand =>
         shorthand.name === name ||
         shorthand.shorthand?.longhands.some(side => side.name === name),
       ) &&
       nodes.every(
+        // 检查声明的优先级与合并条件是否一致
         ({ key }) =>
           keyPriority(key) === keyPriority(firstKey) &&
           (isString(key) || !key || !('join' in key) || !key.join),
@@ -303,6 +346,9 @@ export class Join {
 
   /**
    * 只为已选择的同级贡献建立位置内容视图，再调用原 Key.join 或默认数组聚合。
+   * @param selected - 选中的同级声明
+   * @param join - 样式键提供的合并方法
+   * @returns 合并得到的内容
    */
   private createContent(
     selected: Map<JSSStyleNode, InputSnapshot>,
@@ -316,6 +362,13 @@ export class Join {
 
   /**
    * 将结果放在获选贡献的最后位置，全部输入继续作为来源参与撤销与恢复。
+   * @param address - 输出地址
+   * @param inputs - 参与合并的各项声明
+   * @param anchor - 获选输入中的最后一项
+   * @param content - 合并结果
+   * @param previous - 要替换的旧记录
+   * @example
+   * this.publish(address, inputs, anchor, content, previous) // 更新该地址的输出
    */
   private publish(
     address: string,

@@ -1,7 +1,7 @@
 /**
  * Field 将字段标题与单个控件关联。
  *
- * 为标题与控件分配同一 ID，并通过内容流组织它们。
+ * 让标签的 for 指向控件的 id，用 Flex 纵向排列标题和内容。
  *
  * 字段关联与编排留在组件，输入值仍由调用方拥有。
  */
@@ -20,6 +20,7 @@ export const Field = kit<FieldProps>(
     name: componentName,
     componentDescription: '关联字段标题与单个控件',
   },
+  // 让标签和输入控件共用字段标识
   (props, { name, exposeController }) => {
     const id = createFieldId(props, createFieldElementId())
     const label = props.label

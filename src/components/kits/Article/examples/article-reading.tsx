@@ -4,6 +4,12 @@ import { Heading } from '../../Heading/Heading'
 import { Text } from '../../Text/Text'
 import { Article } from '../Article'
 
+/**
+ * 展示文章的标题和正文排版。
+ * @returns 文章阅读示例
+ * @example
+ * <ArticleReadingExample /> // 显示文章卡片
+ */
 export function ArticleReadingExample() {
   return (
     <Card>

@@ -26,6 +26,10 @@ export type CheckboxProps = KitProps<{
     tooltip?: JSXable
     disabled?: boolean
     required?: boolean
+    /**
+     * 通知勾选变化。
+     * @param checked - 变化后的勾选状态
+     */
     onChange?: (checked: boolean) => void
   }
 }>

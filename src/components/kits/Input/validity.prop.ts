@@ -1,9 +1,9 @@
 /**
  * Input 有效性判断的输入与结果。
  *
- * invalid 与 validIf 继续作为来源交给原有效性计算消费。
+ * invalid 标记输入无效，validIf 提供校验条件。
  *
- * 集中声明校验契约，计算实现只消费这些事实。
+ * 输入框根据这两项计算 isValid。
  */
 import type { MayArray } from '@edsolater/fnkit'
 import type { Source, State } from '@/foundation'
@@ -14,7 +14,7 @@ export type InputValidationRule = {
   should: Source<boolean>
 }
 
-/** 单项校验输入；未提供或条件未通过时不视为有效。 */
+/** 单条校验条件。数组里的 undefined 算未通过。 */
 export type InputValidationInput = Source<
   boolean | InputValidationRule | undefined
 >
@@ -24,7 +24,7 @@ export type InputValidationConditions = MayArray<Source<boolean | InputValidatio
 
 /** 外部无效标记与校验条件共同决定最终有效性。 */
 export type InputValidityProps = StatusProps<'invalid'> & {
-  /** 所有条件都通过时输入框才视为有效。 */
+  /** 省略时不额外校验。提供多条条件时，每条都要通过。 */
   validIf?: InputValidationConditions
 }
 

@@ -6,7 +6,11 @@
 import { isState } from '../core'
 import type { Val } from './val'
 
-/** 用 Promise 交付当次结果。State 的切片保留首次 then 或 await 才消费的语义。 */
+/**
+ * 返回本次结果的 Promise。State 切片到第一次 then 或 await 时才读取。
+ * @param source - 本次要读取的来源
+ * @returns 本批更新完成后的值
+ */
 export function slice<S>(source: S): Promise<Val<S>>
 export function slice(source: unknown): Promise<unknown> {
   return isState(source) ? source._slice() : Promise.resolve(source)

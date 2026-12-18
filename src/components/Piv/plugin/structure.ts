@@ -15,6 +15,10 @@ type StructurePosition = 'before' | 'after' | 'prepend' | 'append' | 'wrap'
 /**
  * 创建目标元素的结构插入工具，支持等待异步目标。
  * 位置在提交时确定，内容交给 Solid 解析与更新。
+ * @param target - 目标元素或异步来源
+ * @returns 在节点内外插入内容的方法
+ * @example
+ * createPivStructure(target).appendChild('说明') // 在目标末尾添加文字
  */
 export function createPivStructure<Tag extends PivTag>(
   target: PivHTMLElement<Tag> | PromiseLike<PivHTMLElement<Tag>>,
@@ -22,6 +26,13 @@ export function createPivStructure<Tag extends PivTag>(
   // 多次 after 按声明顺序追加；其他位置均在提交时读取当前 DOM 关系。
   let afterTail: ChildNode | undefined
 
+  /**
+   * 在指定位置插入一段内容并跟踪挂载范围。
+   * @param position - 相对宿主的位置
+   * @param content - 要插入的节点或文字
+   * @example
+   * insertContent('after', '说明') // 插入到宿主之后
+   */
   const insertContent = (position: StructurePosition, content: JSXElement) => {
     const range: MountedRange = {
       start: document.createComment('piv-structure:start'),
@@ -36,6 +47,9 @@ export function createPivStructure<Tag extends PivTag>(
 
     /**
      * 将最新附属节点提交到宿主当前位置，保留范围身份和多次after顺序。
+     * @param arg1 - 当前宿主和准备挂载的节点
+     * @example
+     * commit({ element, nodes }) // 按当前位置插入节点
      */
     const commit = ({
       element,
@@ -75,6 +89,7 @@ export function createPivStructure<Tag extends PivTag>(
       }
     }
 
+    // 把子节点挂到当前目标，目标变化时清理旧内容
     createEffect(() => {
       const element = val(target)
       const nodes: Node[] = []
@@ -114,6 +129,9 @@ type MountedRange = {
 /**
  * 移除 start 到 end 的整段挂载内容。
  * 清理时包含两个哨兵，确保下次 DOM 查询不会看到废弃的内部 marker。
+ * @param range - 含起止标记的挂载范围
+ * @example
+ * removeRange(range) // 连同起止标记一起移除
  */
 function removeRange(range: MountedRange) {
   const parent = range.start.parentNode

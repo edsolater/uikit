@@ -2,7 +2,11 @@ import type { TypeEquals } from '@edsolater/fnkit'
 import type { KitController, KitRefController } from './kit'
 import { useKitContext } from './kitContext'
 
-/** 组件原函数同时标识实例所属的定义。 */
+/**
+ * 组件原函数同时标识实例所属的定义。
+ * @param args - 传给组件的参数
+ * @returns 组件的渲染结果
+ */
 export type ComponentIdentity = (...args: never[]) => unknown
 
 /** 未指定组件定义时只知道实例提供字段访问入口，具体字段由组件定义确定。 */
@@ -20,6 +24,8 @@ export type InstanceController<Component extends ComponentIdentity> =
 /**
  * 读取最近的 Kit 实例的 Controller，未找到时返回 undefined。
  * 传入普通组件定义可推导具体 Controller，泛型组件按定义查询时只提供基础类型。
+ * @param component - 限定组件定义，省略时查找最近的实例
+ * @returns 匹配实例的控制器，找不到时为 undefined
  */
 export function useController(): UnspecifiedKitController | undefined
 /**

@@ -1,9 +1,5 @@
 /**
- * 来源完成值的读取入口。
- *
- * 读取普通值、State 或 Promise 的当前完成值。
- *
- * 供业务消费 State 与 Promise 来源。
+ * 读取普通值、State 或 Promise 当前可用的值。
  */
 import {
   isExist,
@@ -33,7 +29,11 @@ type DefaultResult<T> = 0 extends 1 & T ? T
   : T extends (...args: never[]) => infer R ? DefaultResult<R> : T
 
 /**
- * 继续求出默认工厂和 result 容器的结果。遇到 State 时只取完成值，保留业务函数。
+ * 递归读取默认值。遇到函数就调用，遇到带 result 的对象就继续读 result。
+ * @param value - 提供默认值或计算方式
+ * @returns 默认值（State 里的函数原样返回）
+ * @example
+ * readDefault({ result: () => 5 }) // 5
  */
 function readDefault(value: unknown) {
   /** 容器方法需要以所属对象作为接收者。 */
@@ -52,18 +52,14 @@ function readDefault(value: unknown) {
 }
 
 /**
- * 读取来源的当前完成值，并参与响应式追踪。
- * 尚未就绪或失败时传播原生等待或错误；默认值只补全 null／undefined。
- * 函数默认值在选中时执行。Promise 来源应保持稳定。
- * 调用 val 会在当前位置强制读取来源。在传递过程中调用，会让惰性计算提前求值。
- * 接收方能消费 Source 时，直接传递或组合来源，包括对象 State 的字段。
- * 最终需要实际值做运算、判断或写入原生 DOM 时，使用 val 取得当前完成值。
- * 无需为省略一次 val 新建只负责读取来源的函数或 State。
- *
+ * 在需要运算或判断时读取当前值，并跟踪依赖。接收方支持 Source 时可直接传入，避免提前求值。
+ * 重复读取同一请求时，传同一个 Promise。未就绪时抛出等待信号，失败时抛出原错误。
+ * @param input - 要读取的来源
+ * @param defaultValue - 提供默认值，仅在 null 或 undefined 时读取
+ * @returns 当前值或默认值
  * @example
- * const disabled = createState(false)
- * <Button disabled={disabled}>提交</Button> // 继续传递动态来源。
- * element.disabled = val(disabled) // 将当前值写入原生 DOM 属性。
+ * const price = createState(5)
+ * val(price) * 2 // 10
  */
 export function val<S extends Primitive>(input: S): S
 
@@ -95,9 +91,7 @@ export function val<S, const DefaultValue>(
   defaultValue: DefaultValue,
 ): Exclude<Val<S>, null | undefined> | Val<DefaultResult<DefaultValue>>
 
-/**
- * 读取完成值，为 null／undefined 补默认值。
- */
+// 读取当前值，仅为空值时读取默认来源
 export function val(input: any, defaultValue?: any) {
   // input 在每一轮代表尚待解包的来源，循环结束时才是完成值。
   while (isObjectLike(input)) {
@@ -109,7 +103,6 @@ export function val(input: any, defaultValue?: any) {
     else break
   }
 
-  /** 只有显式提供默认值，且完成值为空时才补全。 */
   const shouldUseDefaultValue = !isExist(input) && arguments.length > 1
 
   return shouldUseDefaultValue

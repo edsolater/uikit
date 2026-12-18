@@ -1,17 +1,7 @@
 import { createState, type State } from '@/foundation'
 
 /**
- * ToggleControl
- *
- * boolean 二态状态的操作集合。
- *
- * 适合：
- * - enabled / disabled
- * - open / closed
- * - active / inactive
- * - checked / unchecked
- *
- * 它不是普通 flag，而是一个可操作的二态开关。
+ * 控制开关，支持开启、关闭、切换和重置。
  */
 export interface ToggleControl {
   /**
@@ -45,20 +35,13 @@ export interface ToggleControl {
 export type Toggle = State<boolean>
 
 /**
- * 创建一个 boolean 二态开关状态。
- *
- * 返回：
- * - 第一个值：State，可用 val 读取当前 boolean
- * - 第二个值：control，用于操作这个 boolean
- *
+ * 创建开关。
+ * @param initialValue - 初始是否开启（默认关闭）
+ * @returns 开关状态和切换方法
  * @example
- * const [visible, visibleToggle] = createToggle(false)
- *
- * val(visible)
- * visibleToggle.turnOn()
- * visibleToggle.turnOff()
- * visibleToggle.toggle()
- * visibleToggle.reset()
+ * const [visible, control] = createToggle(false)
+ * control.turnOn()
+ * val(visible) // true
  */
 export function createToggle(
   initialValue: boolean = false,

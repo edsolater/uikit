@@ -16,11 +16,20 @@ import type { WindowWork } from './work-scheduler'
 /** 未提供持久身份的普通表格本页序号。 */
 let instanceSequence = 0
 
-/** 表格身份和排版条件共同确定 StableCell 尺寸记忆的适用范围。 */
+/**
+ * 表格身份和排版条件共同确定 StableCell 尺寸记忆的适用范围。
+ * @param props - 表格身份与布局输入
+ * @param $styleConfig - 影响排版的样式
+ * @param $viewportWidth - 视口宽度
+ * @returns 当前布局的尺寸记录标识
+ * @example
+ * createSizeScope(props, $styleConfig, $viewportWidth) // 区分不同布局的历史尺寸
+ */
 export function createSizeScope(props: Pick<TableProps, 'virtual'>, $styleConfig: ColumnLayout['$styleConfig'], $viewportWidth: Source<number>) {
   /** 普通表格无需调用方额外提供记录身份。 */
   const localKey = 'table-' + ++instanceSequence
   return createState(
+    // 按表格身份和尺寸划分测量记录
     () => {
       /** 已有记忆格式中的作用域公共部分。 */
       const parts = [
@@ -41,7 +50,15 @@ export function createSizeScope(props: Pick<TableProps, 'virtual'>, $styleConfig
   )
 }
 
-/** 把浏览器分配的轨道宽度与内容尺寸合并成两条完整的坐标轴。 */
+/**
+ * 把浏览器分配的轨道宽度与内容尺寸合并成两条完整的坐标轴。
+ * @param coords - 行列位置
+ * @param layout - 列宽布局
+ * @param windowWork - 本表的窗口调度器
+ * @returns 网格坐标与尺寸测量能力
+ * @example
+ * createGeometry(coords, layout, windowWork) // 生成行列两条坐标轴
+ */
 export function createGeometry(coords: Coordinates, layout: ColumnLayout, windowWork: WindowWork) {
   const { columnIds, rowKeys } = coords
   const { orderedColumns, needsTrackRead } = layout
@@ -60,6 +77,7 @@ export function createGeometry(coords: Coordinates, layout: ColumnLayout, window
   const memory = createStableCellMemory(() => revision.set(value => value + 1), () => windowWork.moving)
   /** 窗口按完整几何安排格子。首次实测就绪后，即使尺寸与历史完全相同，也要从采样格扩展到当前视口。 */
   const geometry = createState(
+    // 将列宽约束应用到当前测量结果
     () => {
       val(revision)
       /** 各列宽度约束与 StableCell 的自然宽估计逐项对应。 */
@@ -70,6 +88,7 @@ export function createGeometry(coords: Coordinates, layout: ColumnLayout, window
       const pixelsPerRem = val(rootFontSize)
       const $layoutSizes = memory.read(val(columnIds), val(rowKeys), {
         groups: columns.map((_, index) => (index === 0 ? 'first-column' : 'data-column')),
+        // 逐列修正估算宽度
         allocateWidths: (estimates, minimums) => estimates.map((width, index) =>
           allocateColumnWidth(columns[index], width, minimums[index], pixelsPerRem, cssWidths?.[index]),
         ),
@@ -83,6 +102,7 @@ export function createGeometry(coords: Coordinates, layout: ColumnLayout, window
       }
     },
     {
+      // 比较两次测量结果，避免重复更新
       equals: (before, next) =>
         before.measured === next.measured &&
         before.widths.length === next.widths.length &&
@@ -101,12 +121,21 @@ export type Measurements = ReturnType<typeof createGeometry>
 /** 某次发布采用的完整尺寸和坐标轴。 */
 export type Geometry = Val<Measurements['geometry']>
 
-/** 行列或布局条件改变时，淘汰不再属于当前表格的尺寸记忆。 */
+/**
+ * 行列或布局条件改变时，淘汰不再属于当前表格的尺寸记忆。
+ * @param coords - 当前行列身份
+ * @param scope - 布局标识
+ * @param memory - 尺寸记录
+ * @param windowWork - 表格任务调度器
+ * @example
+ * retainMeasurements(coords, scope, memory, windowWork) // 删除已退出表格的记录
+ */
 export function retainMeasurements(
   coords: Coordinates, scope: ReturnType<typeof createSizeScope>,
   memory: Measurements['memory'], windowWork: WindowWork,
 ) {
   const { rowKeys, columnIds } = coords
+  // 行列或布局变化时切换测量范围
   createEffect(
     [rowKeys, columnIds, scope],
     ([rows, columns, layoutScope]) => {

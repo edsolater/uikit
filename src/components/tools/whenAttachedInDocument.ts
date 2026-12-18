@@ -3,10 +3,10 @@ import { isArray, type AbortSignal } from '@edsolater/fnkit'
 /**
  * 等元素接入文档后返回同一元素。
  *
- * @param signal 调用方先退出时，用 FNKit 的取消信号结束等待，避免元素迟迟未挂载时 Promise 一直挂起。
- *   等待引用或挂载期间取消，都会以原取消原因拒绝，并解除已启动的观察。
- * @param observeRoot 默认观察元素所属文档及当前所在的影子树。
- *   元素将插入其他文档或尚未进入的影子树时，传入目标根才能收到那里的插入通知。
+ * @param dom - 等待接入文档的元素或异步来源
+ * @param signal - 一个或多个取消信号，任意一个触发就停止等待，以原原因拒绝并解除观察
+ * @param observeRoot - 默认观察元素所属文档及当前影子树。要插入其他文档或影子树时，传入目标根
+ * @returns 挂载后得到原元素
  * @example
  * const element = await whenAttachedInDocument(domProxy, signal, shadowRoot)
  */
@@ -21,7 +21,9 @@ export async function whenAttachedInDocument<T extends Element>(
   let observer: MutationObserver | undefined
   const subscriptions = signals.map(item => item.onAbort(() => reject(item.reason)))
   try {
-    Promise.resolve(dom).then(element => {
+    Promise.resolve(dom).then(
+    // 取消后停止等待，已连接时直接交付节点
+    element => {
       if (signals.some(item => item.aborted)) return
       if (element.isConnected) return resolve(element)
       observer = new MutationObserver(() => {

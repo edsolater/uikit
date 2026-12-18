@@ -42,6 +42,9 @@ function expensive(seed) {
 
 /**
  * 每批场景独立持有并释放原生作用域，清理耗时不进入场景的计时区间。
+ * @param api - 被测实现
+ * @param run - 作用域内的测量操作
+ * @returns 本批测量结果
  */
 function scoped(api, run) {
   return api.createRoot(dispose => {
@@ -55,6 +58,9 @@ function scoped(api, run) {
 
 /**
  * 只测普通数值节点的批量构造，随后确认最后一个节点仍能正确读取。
+ * @param api - 被测实现
+ * @param count - 构造节点数
+ * @returns ms 为本批构造耗时（毫秒）
  */
 function numericCreate(api, count) {
   return scoped(api, () => {
@@ -68,7 +74,14 @@ function numericCreate(api, count) {
 }
 
 /**
- * 读取已经消费过的同一组节点；对象场景另验重复读取保持引用身份。
+ * 反复读取同一组已读过的节点，检查对象引用是否保持不变。
+ * @param api - 被测实现
+ * @param count - 读取次数（按 64 个节点一轮，传 64 的倍数）
+ * @param object - 是否读取对象字段
+ * @param useVal - 改用 val 读取（开启时 object 也要为 true）
+ * @returns ms 为重复读取的总耗时（毫秒）
+ * @example
+ * hotRead(variants.uikit, 64, true, true).ms // 用 val 读完 64 个对象字段的耗时
  */
 function hotRead(api, count, object, useVal) {
   return scoped(api, () => {
@@ -94,7 +107,14 @@ function hotRead(api, count, object, useVal) {
 }
 
 /**
- * 测量反复提交并消费的完整更新周期，区分直接值写入与相对业务函数。
+ * 测量从写入到读出结果的总耗时，比较直接写值和按旧值更新。
+ * @param api - 被测实现
+ * @param count - 更新轮数
+ * @param relative - 是否按前值更新
+ * @returns 总耗时（毫秒）和更新函数调用次数
+ * @example
+ * writes(variants.uikit, 3, true).calls // 3
+ * writes(variants.uikit, 3, false).calls // 0，直接写值
  */
 function writes(api, count, relative) {
   return scoped(api, () => {
@@ -120,7 +140,14 @@ function writes(api, count, relative) {
 }
 
 /**
- * 声明并消费两层派生，确认每个初始化和 mapper 只成功计算一次。
+ * 测量两层派生从创建到首次读取的耗时，检查每层是否只计算一次。
+ * @param api - 被测实现
+ * @param count - 派生链数量
+ * @returns 总耗时（毫秒）和首次读取前后的计算次数
+ * @example
+ * const result = declareRead(variants.uikit, 2)
+ * result.beforeRead // { initial: 0, mapped: 0 }
+ * result.mapped // 4，两条链各映射两次
  */
 function declareRead(api, count) {
   return scoped(api, () => {
@@ -150,7 +177,13 @@ function declareRead(api, count) {
 }
 
 /**
- * 分开测准备阶段和未读更新的 set+flush；明确原生已经计算、State 只登记的工作差异。
+ * 分开测量准备和未读更新的耗时，比较两种实现实际计算了几次。
+ * @param api - 被测实现
+ * @param count - 创建后不读取的节点数
+ * @returns 准备耗时、更新耗时与求值次数
+ * @example
+ * unread(variants.uikit, 3).calls // 0，没读就没算
+ * unread(variants.native, 3).calls // 3
  */
 function unread(api, count) {
   return scoped(api, () => {
@@ -175,7 +208,13 @@ function unread(api, count) {
 }
 
 /**
- * 消费原始来源后本地覆盖，再由真实上游变化恢复，验证发布顺序与求值次数。
+ * 测量本地覆盖后，上游变化让派生值恢复的耗时。
+ * @param api - 被测实现
+ * @param count - 覆盖与恢复的轮数
+ * @returns 总耗时（毫秒）和两层派生的计算次数
+ * @example
+ * measureOverrideRecovery(variants.uikit, 2).mapped // 3，首次读取加两次恢复
+ * measureOverrideRecovery(variants.native, 2).mapped // 5，还包括两次本地覆盖
  */
 function measureOverrideRecovery(api, count) {
   return scoped(api, () => {
@@ -207,7 +246,12 @@ function measureOverrideRecovery(api, count) {
   })
 }
 
-/** 测量已完成值的连续切片，每次等到 Promise 交付结果。 */
+/**
+ * 测量已完成值的连续切片，每次等到 Promise 交付结果。
+ * @param api - 被测实现
+ * @param count - 连续切片次数
+ * @returns ms 为等待所有切片完成的总耗时（毫秒）
+ */
 async function sliceCompletedValue(api, count) {
   /** 整批读取共享一个已经持有数值的节点。 */
   const node = api.createState(7)
@@ -243,6 +287,8 @@ const cases = {
 
 /**
  * 汇总同一操作的多轮实际耗时，保留全部样本以及中位数和波动范围。
+ * @param samples - 同一场景各轮耗时（毫秒）
+ * @returns 原始样本与分布统计
  */
 function summarize(samples) {
   const sorted = samples.toSorted((a, b) => a - b)
@@ -306,6 +352,10 @@ const results: unknown[] = []
 
 /**
  * 批量执行同一场景；准备耗时只在未读更新场景单独报告，不与 set+flush 混合。
+ * @param spec - 场景及批次设置
+ * @param api - 被测实现
+ * @param count - 场景重复次数
+ * @returns 累计执行耗时与准备耗时
  */
 async function batch(spec, api, count) {
   let ms = 0,

@@ -28,11 +28,16 @@ type DirectMixColor = TokenInput | [color: TokenInput, weight: TokenInput]
 
 /**
  * 延迟生成 oklab 混色；比例换算为百分比。
+ * @param colors - 各颜色及其可选权重
+ * @returns 在 oklab 中混合的颜色 Token
+ * @example
+ * colorMix('red', 'blue') // 生成红蓝混色表达式
  */
 export function colorMix(...colors: MixColorInput[]): Token<MixColorInput[]> {
   const result = token<MixColorInput[]>(colors, {
     dependencies: inputs =>
       isDirectMix(inputs) ? contentDependencies(inputs) : [produceItems],
+    // 输出 oklab 混色表达式
     toCSSString: (inputs, resolve) => {
       const items = isDirectMix(inputs)
         ? formatMixItems(inputs, resolve)
@@ -42,9 +47,16 @@ export function colorMix(...colors: MixColorInput[]): Token<MixColorInput[]> {
   })
   return result
 
-  /** 消费当前颜色与权重，仅组织参数列表，不再构造另一份混色 Token。 */
+  /**
+   * 把颜色和权重组合成表达式，输出时再拼成混色参数。
+   * @returns 包含颜色和权重依赖的样式表达式
+   * @example
+   * produceItems() // 生成混色参数表达式
+   */
   function produceItems() {
-    const items = result.default.map<DirectMixColor>(input => {
+    const items = result.default.map<DirectMixColor>(
+    // 提取带权颜色并保留权重
+    input => {
       if (!isWeightedMixColor(input)) return input
       const value = color(input.color)
       return input.weight === undefined ? value : [value, input.weight]
@@ -56,22 +68,39 @@ export function colorMix(...colors: MixColorInput[]): Token<MixColorInput[]> {
   }
 }
 
-/** 内容协议优先，避免把 Token 或可调用内容上的同名字段当作配置。 */
+/**
+ * 判断混色项是否用对象指定颜色，权重可省略。
+ * @param input - 单个混色项
+ * @returns 含 color 字段且本身不是 JSS 内容时为 true
+ */
 function isWeightedMixColor(input: MixColorInput): input is WeightedMixColor {
   return isObject(input) && !isJSSContent(input) && 'color' in input
 }
 
-/** 旧输入可直接输出字面量，无须先消费延迟颜色描述。 */
+/**
+ * 判断混色项能否直接交给格式化函数。
+ * @param inputs - 准备混合的颜色
+ * @returns 全是直接颜色或 [颜色, 权重] 时为 true
+ */
 function isDirectMix(inputs: MixColorInput[]): inputs is DirectMixColor[] {
   return !inputs.some(isWeightedMixColor)
 }
 
-/** 两种输入共用同一份混色输出；依赖缺失时不生成不完整颜色。 */
+/**
+ * 两种输入共用同一份混色输出；依赖缺失时不生成不完整颜色。
+ * @param colors - 颜色和可选的权重
+ * @param resolve - 读取颜色或权重的 CSS 值
+ * @returns 格式化后的混色参数，依赖缺失时为 undefined
+ * @example
+ * formatMixItems(['red', 'blue'], resolve) // 生成两种颜色的参数列表
+ */
 function formatMixItems(
   colors: DirectMixColor[],
   resolve: JSSContentResolver,
 ): string | undefined {
-  const parts = colors.map(input => {
+  const parts = colors.map(
+  // 解析颜色，按需附上混合权重
+  input => {
     if (!Array.isArray(input)) return resolve(input)
     const color = resolve(input[0])
     const weight = resolve(input[1])

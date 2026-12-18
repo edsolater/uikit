@@ -29,10 +29,10 @@ export type EventListenerInput<K extends EventKey> = MayArray<
 /**
  * 【工具函数】
  * 创建一个完整的事件声明对象，方便用户在业务层复用
- * @param event
- * @param callback
- * @param options
- * @returns
+ * @param event - 事件名
+ * @param callback - 事件触发时执行
+ * @param options - 监听和清理选项
+ * @returns 可重复注册的事件声明
  */
 export function createEventListenerDiscriptor<K extends EventKey>(
   event: K,
@@ -46,6 +46,11 @@ export function createEventListenerDiscriptor<K extends EventKey>(
   }
 }
 
+/**
+ * 判断对象能否直接当作事件声明。
+ * @param obj - 待检查的声明
+ * @returns 是否带有事件名和回调
+ */
 function isEventListenerDiscriptor<K extends EventKey>(
   obj: any,
 ): obj is EventListenerDiscriptor<K> {
@@ -79,6 +84,13 @@ function isListenerDiscriptorPair(value: any): value is EventListenerPair {
   return value && isArray(value) && value.length === 2 && isString(value[0])
 }
 
+/**
+ * 展平事件声明，去掉空项。
+ * @param eventListeners - 单个声明或声明列表
+ * @returns 可逐项注册的监听列表
+ * @example
+ * toEventListenersList([]) // []
+ */
 export function toEventListenersList(
   eventListeners: EventListeners,
 ): NonNullable<EventListenerDeclaration>[] {
@@ -94,6 +106,11 @@ export function toEventListenersList(
   }
 }
 
+/**
+ * 把单独的回调补成监听配置。
+ * @param discriptorOrCallback - 已有配置或裸回调
+ * @returns 统一的回调配置
+ */
 function toBaseListenerDiscriptor<K extends EventKey>(
   discriptorOrCallback: ListenerDiscriptor<K> | EventCallback<K>,
 ): ListenerDiscriptor<K> {
@@ -105,13 +122,21 @@ function toBaseListenerDiscriptor<K extends EventKey>(
 }
 
 /**
- * 只做声明形状归一，不触碰 DOM，也不处理 cleanup。
+ * 把事件声明拆成列表，暂不绑定到元素。
+ * @param eventListeners - 一条或多条监听声明
+ * @returns 事件名与各监听配置的配对列表
  */
 export function toListenerDiscriptorPairs(eventListeners: EventListeners): EventListenerDiscriptorPair[] {
   return toEventListenersList(eventListeners).flatMap(toSingleListenerDiscriptorPairs)
 }
 
-/** Dode 已按声明身份拆分列表；单条声明直接展开为监听参数，避免再次包装和遍历列表。 */
+/**
+ * Dode 已按声明身份拆分列表；单条声明直接展开为监听参数，避免再次包装和遍历列表。
+ * @param eventListener - 单条事件声明
+ * @returns 事件名与各监听配置的配对列表
+ * @example
+ * toSingleListenerDiscriptorPairs(eventListener) // 将一条声明拆成可逐项注册的监听
+ */
 export function toSingleListenerDiscriptorPairs(
   eventListener: NonNullable<EventListenerDeclaration>,
 ): EventListenerDiscriptorPair[] {

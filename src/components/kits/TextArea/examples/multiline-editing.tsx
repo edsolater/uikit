@@ -9,6 +9,9 @@ import { Field, Flex, Text, TextArea } from '../../..'
 import { createState, val } from '@/foundation'
 /**
  * 编辑多行内容并显示当前字数。
+ * @returns 带字数提示的编辑区
+ * @example
+ * <MultilineEditingExample /> // 输入后更新字数
  */
 export function MultilineEditingExample() {
   const text = createState('')

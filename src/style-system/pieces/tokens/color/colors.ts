@@ -16,8 +16,10 @@ export const lineStrength = token(0.18, {
 })
 
 /**
- * 在基础颜色的根据地读取当前 CSS 值，并与共享强度组合为线条。
+ * 按线条强度把基础色和透明色混合，沿用基础色的声明位置。
  * 状态、主题与按需资源通过真实内容引用取得，来源本身不变。
+ * @param base - 提供原始颜色的 Token
+ * @returns 随共享强度变化的线条颜色
  */
 export const lineColor = (base: Token<TokenInput>): Token =>
   token(colorMix([base, lineStrength], 'transparent'), {

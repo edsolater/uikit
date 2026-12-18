@@ -22,7 +22,11 @@ export interface OKLCHChannels {
   alpha?: TokenInput
 }
 
-/** 固定通道内容或根据当前通道表达式计算的变化。 */
+/**
+ * 固定通道内容或根据当前通道表达式计算的变化。
+ * @param currentExpression - 当前通道表达式
+ * @returns 修改后的通道内容
+ */
 export type OKLCHChannelChange =
   TokenInput | ((currentExpression: Expression) => TokenInput)
 
@@ -43,7 +47,7 @@ type RelativeColorInput =
   ColorDescription | [TokenInput, OKLCHChanges | TokenInput]
 
 /**
- * 从来源描述创建相对 OKLCH 颜色 Token，省略的通道保留来源值。
+ * 创建 OKLCH 颜色，未改动的通道沿用原值。
  *
  * 带 `base` 的对象是来源描述；不带 `base` 的普通通道对象直接定义新颜色。
  * 通道数值或 Token 表示设值，回调表示根据来源通道计算；`current` 是 CSS 表达式，
@@ -52,47 +56,17 @@ type RelativeColorInput =
  *
  * 本形式的第二项是 `token` 配置，可传名称字符串或配置对象。
  * 调用只返回 Token，实际颜色声明由 `rules` 等消费者生成。
+ * @param description - 相对颜色的描述
+ * @param options - 名称或颜色配置
+ * @param channels - 各通道的值
+ * @param source - 作为参照的颜色
+ * @param changes - 要调整的通道
+ * @returns 颜色 Token
  *
- * @example 只设置透明度，保留来源的明度、彩度和色相
- * import { oklch } from '@edsolater/uikit/style-system'
- *
- * const background = oklch({ base: 'royalblue', alpha: 0.14 })
- *
- * @example 设值与相对变化：来源透明度为 0.5 时，结果透明度分别为 0.14 和 0.07
- * import { oklch, multiply } from '@edsolater/uikit/style-system'
- *
+ * @example
  * const base = 'oklch(0.6 0.12 250 / 0.5)'
- * const fixed = oklch({ base, alpha: 0.14 })
- * const relative = oklch({ base, alpha: (current) => multiply(current, 0.14) })
- *
- * @example 同时使用来源 Token、固定值、通道 Token 和回调
- * import { oklch, token, brandColor, add } from '@edsolater/uikit/style-system'
- *
- * const opacity = token(0.8, 'swatch-opacity')
- * const softened = oklch({
- *   base: brandColor,
- *   lightness: (current) => add(current, 0.04),
- *   chroma: 0.08,
- *   alpha: opacity,
- * })
- * // 色相未指定，仍跟随 brandColor；透明度跟随 opacity 的 CSS 值。
- *
- * @example 配置名称、作用位置和状态；名称字符串是第二项的简写
- * import { oklch, brandColor } from '@edsolater/uikit/style-system'
- *
- * const named = oklch({ base: brandColor, alpha: 0.4 }, 'swatch-color')
- * const interactive = oklch({ base: brandColor, alpha: 0.8 }, {
- *   name: 'interactive-color',
- *   address: '.Swatch',
- *   state: { hover: 'tomato', disabled: 'gray' },
- * })
- *
- * @example 将颜色 Token 用于着色声明，也可以继续参与混色
- * import { oklch, colorMix, rules, paint } from '@edsolater/uikit/style-system'
- *
- * const tint = oklch({ base: 'royalblue', alpha: 0.4 })
- * const background = colorMix({ color: tint, weight: 0.18 }, 'white')
- * rules('.Swatch', paint({ background, content: 'black' }))
+ * const fixed = oklch({ base, alpha: 0.14 }) // 透明度设为 0.14
+ * const relative = oklch({ base, alpha: current => multiply(current, 0.14) }) // 原透明度乘以 0.14，得到 0.07
  */
 export function oklch(
   description: ColorDescription,
@@ -105,18 +79,8 @@ export function oklch(
  * 明度、彩度和色相必填，透明度省略时为 1。通道接受直接值或 Token，
  * 此形式没有来源通道，因此不接收相对调整回调，也没有第二项配置参数。
  *
- * @example 定义新颜色；省略透明度时完全不透明，也可以显式设置透明度
- * import { oklch } from '@edsolater/uikit/style-system'
- *
- * const solid = oklch({ lightness: 0.6, chroma: 0.12, hue: 250 })
- * const translucent = oklch({ lightness: 0.6, chroma: 0.12, hue: 250, alpha: 0.8 })
- *
- * @example 普通通道也可以混用固定值和 Token
- * import { oklch, token } from '@edsolater/uikit/style-system'
- *
- * const lightness = token(0.6, 'swatch-lightness')
- * const background = oklch({ lightness, chroma: 0.02, hue: 250 })
- * // background 的明度保留对 swatch-lightness 的引用。
+ * @example
+ * const solid = oklch({ lightness: 0.6, chroma: 0.12, hue: 250 }) // 省略透明度，完全不透明
  */
 export function oklch(channels: OKLCHChannels): Token<OKLCHChannels>
 
@@ -128,41 +92,15 @@ export function oklch(channels: OKLCHChannels): Token<OKLCHChannels>
  * 也可直接传完整的 `l c h / alpha` 通道文本或输出这份内容的 Token。
  * 来源或显式提供的通道内容未解析时，不输出不完整颜色。
  *
- * @example 字符串来源与通道设值；空对象表示保持全部来源通道
- * import { oklch } from '@edsolater/uikit/style-system'
- *
- * const translucent = oklch('royalblue', { alpha: 0.6 })
- * const unchanged = oklch('royalblue', {})
- *
- * @example Token 来源与相对回调，也支持在编译时读取来源函数
- * import { oklch, brandColor, add, multiply } from '@edsolater/uikit/style-system'
- *
- * const pressed = oklch(brandColor, {
- *   lightness: (current) => add(current, -0.08),
- *   alpha: (current) => multiply(current, 0.8),
- * })
- * let selected = 'royalblue'
- * const selection = oklch(() => selected, { alpha: 0.6 })
- * selected = 'tomato' // 下次编译消费 selection 时使用 tomato。
- *
- * @example 完整通道文本与通道 Token；第二项不是另一份颜色
- * import { oklch, oklchChannels, brandColor, add } from '@edsolater/uikit/style-system'
- *
- * const brighter = oklch(brandColor, 'calc(l + 0.04) c h / alpha')
- * const channels = oklchChannels({
- *   lightness: (current) => add(current, 0.04),
- *   alpha: 0.8,
- * })
- * const translucent = oklch(brandColor, channels)
+ * @example
+ * const translucent = oklch('royalblue', { alpha: 0.6 }) // 只改透明度
  */
 export function oklch(
   source: TokenInput,
   changes: OKLCHChanges | TokenInput,
 ): Token
 
-/**
- * 按来源描述或参数形式创建普通与相对颜色 Token。
- */
+// 按来源描述或参数形式创建普通与相对颜色 Token
 export function oklch(
   source: OKLCHChannels | ColorDescription | TokenInput,
   changes?: OKLCHChanges | TokenInput | TokenOptions<ColorDescription>,
@@ -177,10 +115,12 @@ export function oklch(
       ? (changes as string | TokenOptions<RelativeColorInput>)
       : undefined
     const result = token(input, {
+      // 收集基础颜色和通道依赖
       dependencies: current => [
         Array.isArray(current) ? current[0] : current.base,
         readChannels(current),
       ],
+      // 拼接相对颜色表达式
       toCSSString: (current, resolve) => {
         const base = resolve(Array.isArray(current) ? current[0] : current.base)
         const channels = resolve(readChannels(current))
@@ -197,6 +137,10 @@ export function oklch(
       return isObject(value) && !isJSSContent(value) ? produceChannels : value
     }
 
+    /**
+     * 读取当前颜色并准备通道。
+     * @returns 当前使用的通道参数
+     */
     function produceChannels(): Expression {
       const current = result.default
       return prepareChannels(
@@ -206,6 +150,7 @@ export function oklch(
   }
   return token(source as OKLCHChannels, {
     dependencies: current => Object.values(current),
+    // 拼接 OKLCH 颜色的各通道
     toCSSString: ({ lightness, chroma, hue, alpha }, resolve) => {
       const channels = [lightness, chroma, hue].map(resolve)
       const opacity = resolve(alpha)
@@ -220,28 +165,39 @@ export function oklch(
 }
 
 /**
- * 将通道变化转为源无关的 l/c/h/alpha 内容。
- * 可调用 JSS 内容保留身份，普通回调收到当前通道表达式。
+ * 把通道调整打包成可复用的 Token。
+ * @param changes - 各通道的新值或回调，回调接收当前通道表达式
+ * @returns 可套用到不同颜色上的通道配置
  */
 export function oklchChannels(changes: OKLCHChanges): Token {
   return token(() => prepareChannels(changes))
 }
 
-/** 当前通道回调与输出共享一份依赖，内容对象不作为回调执行。 */
+/**
+ * 当前通道回调与输出共享一份依赖，内容对象不作为回调执行。
+ * @param changes - 通道替换值或计算函数
+ * @returns 供依赖收集和输出共用的通道
+ * @example
+ * prepareChannels(changes) // 通道回调只需准备一次
+ */
 function prepareChannels(changes: OKLCHChanges): Expression {
   const inputs = Object.entries({
     l: changes.lightness,
     c: changes.chroma,
     h: changes.hue,
     alpha: changes.alpha,
-  }).map(([symbol, change]) =>
+  }).map(
+  // 未指定的通道沿用原值，其余按变化规则计算
+  ([symbol, change]) =>
     change === undefined
       ? symbol
       : !isJSSContent(change) && isFunction(change)
         ? change(createJSSContent(() => symbol))
         : change,
   )
-  return createJSSContent(resolve => {
+  return createJSSContent(
+  // 全部通道可用时才拼接颜色
+  resolve => {
     const values = inputs.map(resolve)
     return values.some(channel => channel === undefined)
       ? undefined

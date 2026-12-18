@@ -12,14 +12,21 @@ export type Transition = [
 
 /**
  * 延迟生成多项过渡。
+ * @param items - 各属性的持续时间、缓动和延迟
+ * @returns 包含多项过渡的 Token
+ * @example
+ * transitionValue(['opacity', '1s', 'linear']) // 透明度线性过渡一秒
  */
 export function transitionValue(...items: Transition[]): Token<Transition[]> {
   return token<Transition[]>(items, {
     dependencies: items =>
       items.flatMap(([, duration, easing, delay]) => [duration, easing, delay]),
+    // 分别格式化过渡参数，再用逗号连接
     toCSSString: (items, resolve) =>
       items
-        .map(([key, duration, easing, delay]) =>
+        .map(
+        // 拼接过渡属性、时长、缓动和延迟
+        ([key, duration, easing, delay]) =>
           [
             propertyName(key),
             resolve(duration),

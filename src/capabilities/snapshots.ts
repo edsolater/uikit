@@ -1,8 +1,9 @@
 /**
  * State 快照工具。
  *
- * 这个文件只负责把包含 `State` 的树形输入读取成当前快照。
- * 它处理对象、数组和 tuple 的递归解包，但不负责 `Source` 的最终消费边界。
+ * 递归读取普通对象、数组和元组里的 State。
+ *
+ * 需要保留这一刻的值时，取一次快照即可。
  */
 import { isObjectLiteral } from '@edsolater/fnkit'
 import { isState, type State } from '@/foundation'
@@ -44,6 +45,8 @@ export type Snapshot<T> =
 
 /**
  * 读取树形输入的当前快照。
+ * @param tree - 含响应式来源的树
+ * @returns 各个来源当前值组成的快照
  */
 export function snapshot<T>(tree: T): Snapshot<T>
 export function snapshot<T>(tree: T | undefined): Snapshot<T> | undefined
@@ -51,8 +54,14 @@ export function snapshot<T>(tree: T | undefined): Snapshot<T> | undefined {
   return readSnapshot(tree)
 }
 
+/**
+ * 读取当前快照。
+ * @param input - 要展开的来源或嵌套结构
+ * @returns 展开后的当前值
+ */
 function readSnapshot<T>(input: T): Snapshot<T>
 function readSnapshot<T>(input: T | undefined): Snapshot<T> | undefined
+// 递归读取数组和普通对象里的 State
 function readSnapshot<T>(input: T | undefined): Snapshot<T> | undefined {
   if (isState(input)) {
     return readSnapshot(input._read()) as Snapshot<T>

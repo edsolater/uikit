@@ -44,6 +44,10 @@ export const colorModificationShape = {
 /**
  * 创建源无关的颜色配方，显式名称可被 CSS 局部覆盖，省略名称时自动分配。
  * 通道参数在编译时读取，不冻结创建时的回调结果。
+ * @param definition - 修改类型、计算细节和可选名称
+ * @returns 可用于不同颜色的修改配方
+ * @example
+ * modification({ type: 'color', detail }) // 得到可复用的颜色配方
  */
 export function modification(definition: {
   type: 'color'

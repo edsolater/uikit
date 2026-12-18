@@ -10,6 +10,8 @@ import type { PivProps } from './Piv'
  * @example
  * resolvePivLabel(['筛选条件', undefined, '收货地址']) // '筛选条件 收货地址'
  * resolvePivLabel(['', undefined]) // ''
+ * @param source - 按顺序提供名称的来源
+ * @returns 拼好的名称，全部缺失时为 undefined，显式传入空字符串则保留空名称
  */
 export function resolvePivLabel(source: PivProps['label']): string | undefined {
   const value = val(source)

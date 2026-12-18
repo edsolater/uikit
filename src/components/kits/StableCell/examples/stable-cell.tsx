@@ -10,6 +10,9 @@ import { createState, For, Show, val } from '@/foundation'
 
 /**
  * 在真实内容和加载占位之间切换，观察独立容器的平滑空间变化。
+ * @returns 可切换内容的占位容器
+ * @example
+ * <StableCellExample /> // 切换加载状态观察尺寸变化
  */
 export function StableCellExample() {
   /** 当前是否挂载内容容器。 */

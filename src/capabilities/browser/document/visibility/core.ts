@@ -1,26 +1,31 @@
 /**
- * 当前文档的原生可见性事实。
+ * 当前页面的可见状态。
  *
- * 组件与非组件消费者共用读值和订阅；监听由各调用方释放。
+ * 组件内外都能读取和订阅，调用方各自取消监听。
  *
- * 不保存业务活跃状态，也不决定请求和连接的生命周期。
+ * 页面隐藏后是否暂停请求或断开连接，由调用方决定。
  */
 export const documentVisibility = {
   /**
-   * 读取此刻的 Page Visibility 状态。
+   * 读取当前页面的可见状态。
+   * @returns 浏览器报告的 visibilityState
    */
   read(): DocumentVisibilityState {
     return document.visibilityState
   },
 
   /**
-   * 通知实际发生的可见状态变化，返回该监听的释放动作。
+   * 页面可见状态变化时通知监听者。
+   * @param listener - 收到变化后的可见状态
+   * @returns 停止监听的函数
+   * @example
+   * const stop = documentVisibility.subscribe(console.log) // 可见状态变化时输出新状态
    */
   subscribe(listener: (visibility: DocumentVisibilityState) => void): () => void {
-    /** 本监听最后交付的原生状态。 */
+    /** 上一次读到的可见状态。 */
     let previous = document.visibilityState
     /**
-     * 只交付状态边沿，重复浏览器事件不会重复唤醒消费者。
+     * 只有可见状态变了才通知，忽略重复事件。
      */
     const update = () => {
       const current = document.visibilityState

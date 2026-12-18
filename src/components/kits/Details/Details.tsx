@@ -21,6 +21,7 @@ export const Details = kit<DetailsProps>(
     name: componentName,
     componentDescription: '按需展开内容',
   },
+  // 按展开状态显示详情
   (props, { name }) => {
     const open = withDefault(props.open, true)
     return (

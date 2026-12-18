@@ -12,6 +12,7 @@ import { createInactivePlugin } from '@/components/plugins/tools/createInactiveP
 
 const beforeLabelPlugin = createInactivePlugin({
   name: 'beforeLabel',
+  // 在目标前插入标签
   pluginCore({ domProxy }) {
     const { insertBefore } = createPivStructure(domProxy)
     insertBefore(<Piv class="structure-tag">insertBefore 插入</Piv>)
@@ -21,6 +22,7 @@ const beforeLabelPlugin = createInactivePlugin({
 
 const appendRedDotPlugin = createInactivePlugin({
   name: 'appendRedDot',
+  // 在目标内追加一个红点
   pluginCore({ domProxy }) {
     const { appendChild } = createPivStructure(domProxy)
     appendChild(
@@ -36,6 +38,7 @@ const appendRedDotPlugin = createInactivePlugin({
 
 const wrapManagerPlugin = createInactivePlugin({
   name: 'wrapManager',
+  // 给目标套一层外壳
   pluginCore({ domProxy }) {
     const { wrapOutside } = createPivStructure(domProxy)
     wrapOutside(<Piv class="structure-manager" />)
@@ -45,6 +48,7 @@ const wrapManagerPlugin = createInactivePlugin({
 
 const selfMeasurePlugin = createInactivePlugin({
   name: 'selfMeasure',
+  // 在目标后显示它的标签名
   pluginCore({ domProxy }) {
     const { insertAfter } = createPivStructure(domProxy)
     insertAfter(
@@ -57,6 +61,12 @@ const selfMeasurePlugin = createInactivePlugin({
   },
 })
 
+/**
+ * 展示插件如何在节点内外插入内容。
+ * @returns 带前后内容和外层包装的示例
+ * @example
+ * <StructurePluginsExample /> // 对照四种插入位置
+ */
 export function StructurePluginsExample() {
   const beforeLabel = beforeLabelPlugin()
   const appendRedDot = appendRedDotPlugin()

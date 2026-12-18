@@ -15,7 +15,9 @@ import {
 } from '../../../../index'
 
 /**
- * 记录 State 交付的前后值，供测试验证自定义插件同时取得两项。
+ * 按变化顺序记录每次的旧值和新值。
+ * @param arg1 - 提供 State 的变化监听
+ * @returns 调用 changes() 可读取全部记录
  */
 function installChanges({ trackChanges }: StatePluginContext<number>) {
   return {
@@ -214,6 +216,11 @@ test('插件执行由宿主绑定配置，定义时的 State 值类型须由插�
   const unrestricted = defineStatePlugin({
     defaults: {},
     controller: () => ({}),
+    /**
+     * 验证通用插件不假定宿主的值类型。
+     * @param arg1 - 未限定值类型的宿主上下文
+     * @returns current 方法，沿用宿主的值类型
+     */
     exec({ state }) {
       if (false) {
         // @ts-expect-error 通用插件无法假定 State 接受字符串。

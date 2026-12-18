@@ -24,6 +24,7 @@ export const Text = kit<TextProps>(
     name: componentName,
     $styleConfig: textStyleConfig,
   },
+  // 按强调方式选择文本标签
   (props, { name }) => (
     <Piv
       as={untrack(() => val(props.as) ?? (val(props.strong) ? 'strong' : val(props.inline) ? 'span' : 'p'))}

@@ -1,4 +1,4 @@
-/** 文档可见与焦点状态的独立事实、业务组合及作用域释放验收。 */
+/** 验证页面可见性和焦点能分别跟踪、组合使用，并在作用域释放时停止监听。 */
 import { afterEach, expect, test } from 'vitest'
 import { createEffect, flush, render, state, val, type State } from '@/foundation'
 import { useDocumentFocus } from '@/capabilities/browser/document/focus/hook'
@@ -23,7 +23,7 @@ test('可见与焦点独立更新，组合同值不重复通知，卸载后停�
   let focused!: State<boolean>
   const changes: boolean[] = []
 
-  /** 测试组件仅组合两种浏览器事实，不把刷新业务放进 hook。 */
+  /** 在测试组件里组合可见性和焦点，判断页面是否活跃 */
   function Observer() {
     visibility = useDocumentVisibility()
     focused = useDocumentFocus()

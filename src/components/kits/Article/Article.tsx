@@ -22,6 +22,7 @@ export const Article = kit<ArticleProps>(
     name: componentName,
     componentDescription: '承载独立正文',
   },
+  // 用文章语义组织正文
   (props, { name }) => (
     <Content as="article" shadowProps={props} class={name}>
       {props.children}

@@ -8,6 +8,9 @@
 import { Details, Flex, Text } from '../../..'
 /**
  * 通过摘要展开或收起补充阅读内容。
+ * @returns 可展开的补充说明
+ * @example
+ * <DisclosureExample /> // 点击摘要可展开或收起说明
  */
 export function DisclosureExample() {
   return (

@@ -23,9 +23,13 @@ export const Select = kit<SelectProps>(
     name: componentName,
     componentDescription: '从有限选项中选择',
   },
+  // 关联表单字段并同步下拉选项
   (props, { name }) => {
     const id = createFieldId(props, useFieldId())
-    // For 允许缺省列表，Select 则要求明确提供选项，空数组也有效。
+    /**
+     * 读取下拉选项。允许空数组，取值为 undefined 时抛 TypeError。
+     * @returns 当前可选项列表
+     */
     function readOptions() {
       const options = val(props.options)
       if (options === undefined) throw new TypeError('Select 缺少 options')

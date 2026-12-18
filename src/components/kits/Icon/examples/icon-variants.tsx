@@ -6,6 +6,7 @@ export const IconVariantsExample = kit<KitProps>(
     name: 'IconVariantsExample',
     componentDescription: '比较图标形状及填充',
   },
+  // 展示图标与标题、按钮的搭配
   () => (
     <Flex $col>
       <Heading><Icon shape={settings} /> 项目设置</Heading>

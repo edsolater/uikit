@@ -15,16 +15,30 @@ export interface TableItemWork {
   structure?: boolean
   /** 可见项优先于预留。 */
   visible?: boolean
-  /** 返回 continue 表示同一项还需在下一个检查点后继续。 */
+  /**
+   * 发布当前任务的结果。
+   * @returns 返回 continue 时，下个检查点后继续处理同一项
+   */
   publish(): 'continue' | void
 }
 
 /**
  * 独立拥有本表的滚动状态；不暂停相邻表格或格内组件自己的交互。
+ * @param planWindow - 生成窗口任务
+ * @param isVirtual - 是否启用虚拟化
+ * @returns 本表独立的任务调度器
+ * @example
+ * createWorkScheduler(planWindow, isVirtual) // 滚动时只暂停本表任务
  */
 export function createWorkScheduler(planWindow: () => Iterable<TableItemWork>, isVirtual: () => boolean = () => true) {
   /** 只有已经发生输入变化的读端才需要在停滚后重新交付。 */
-  const dirty = new Map<TableItemWork['key'], TableItemWork & { priority(): number }>()
+  const dirty = new Map<TableItemWork['key'], TableItemWork & {
+    /**
+     * 计算任务的调度优先级。
+     * @returns 数值越小越优先，0 最优先
+     */
+    priority(): number
+  }>()
   /** 本宿主已发生真实位移，仍未收到本次原生滚动结束。 */
   let moving = false
   /** 离开表格时连等待停滚的执行也须取消。 */
@@ -44,7 +58,9 @@ export function createWorkScheduler(planWindow: () => Iterable<TableItemWork>, i
   }>()
 
   /** 每次执行属于一个业务项。浏览器空闲不代表表格已停滚，发布前还需轮到当前项。 */
-  const run = task(async (control, key: TableItemWork['key']) => {
+  const run = task(
+  // 等待调度许可，分段发布当前任务
+  async (control, key: TableItemWork['key']) => {
     for (;;) {
       await control.canContinue()
       const pending = executions.get(key)
@@ -66,19 +82,31 @@ export function createWorkScheduler(planWindow: () => Iterable<TableItemWork>, i
     }
   })
 
-  /** 合并一轮框架输入；窗口换向只取消已经退出的工作，交集任务保留原检查点。 */
+  /**
+   * 合并一轮框架输入；窗口换向只取消已经退出的工作，交集任务保留原检查点。
+   * @example
+   * request() // 同一轮请求合并处理
+   */
   function request() {
     if (moving || disposed || queued) return
     queued = true
+    // 合并本轮调度请求，滚动时暂缓发布
     queueMicrotask(() => {
       queued = false
       if (moving || disposed) return
+      // 按需重建窗口任务并安排执行
       untrack(() => {
         if (replan) {
           window = new Map(Array.from(planWindow(), item => [item.key, item]))
           replan = false
         }
-        let changed: (TableItemWork & { priority(): number }) | undefined
+        let changed: (TableItemWork & {
+          /**
+           * 计算任务的调度优先级。
+           * @returns 数值越小越优先，0 最优先
+           */
+          priority(): number
+        }) | undefined
         for (const group of dirty.values()) {
           if (!changed || group.priority() < changed.priority()) changed = group
           if (changed.priority() === 0) break
@@ -110,6 +138,11 @@ export function createWorkScheduler(planWindow: () => Iterable<TableItemWork>, i
    * 来源失效时，表头和业务行分别合并自己的待更新字段。一个任务唤醒该项的读端，普通表格仍同步读取。
    * 表级顺序与布局在静止时整体交付；原生滚动期间所有层都保留已发布的值。
    * 独立子组件自身创建的信号与事件仍属于其原作用域。
+   * @param priority - 读取任务优先级
+   * @param prepare - 发布前判断是否就绪
+   * @returns 包装读取函数，让同组字段一起更新
+   * @example
+   * const view = publication(priority, prepare) // 用 view 包装需要一起更新的读取函数
    */
   function publication(priority: () => number, prepare?: () => boolean) {
     const owner = getOwner()
@@ -119,6 +152,7 @@ export function createWorkScheduler(planWindow: () => Iterable<TableItemWork>, i
     const group = {
       key: Symbol('Table呈现'),
       priority,
+      /** 发布这一组等待更新的字段。 */
       publish() {
         dirty.delete(group.key)
         if (prepare && !prepare()) return
@@ -131,7 +165,9 @@ export function createWorkScheduler(planWindow: () => Iterable<TableItemWork>, i
     onCleanup(() => { if (dirty.delete(group.key)) request() })
     return function view<T>(read: () => T) {
       // 将结果作为字段保存，避免 Solid 把作为内容来源交付的 State 当作异步 memo 自动同化。
-      const published = createMemo<{ value: T } | undefined>(previous => {
+      const published = createMemo<{ value: T } | undefined>(
+      // 滚动期间保留上次结果，避免中途发布
+      previous => {
         if (moving || (previous && !delivering && untrack(isVirtual) && untrack(priority) > 0)) {
           version ??= runWithOwner(owner, () => createState(0, { ownedWrite: true }))
           val(version)

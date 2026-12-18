@@ -71,6 +71,11 @@ export type DodeDOMProps<Tag extends PivTag = 'div'> = {
 /** 组件内部可在归一为 JSX 前将已读取的子值转换成可渲染内容。 */
 export type ChildTransformProps = {
   children?: unknown
+  /**
+   * 转换子内容。
+   * @param value - 转换前的子内容
+   * @returns 交给渲染器的内容
+   */
   _transformChild: (value: unknown) => JSXable
 }
 
@@ -80,6 +85,10 @@ type DodeProps<Tag extends PivTag> = DodeDOMProps<Tag> |
 
 /**
  * 按显示来源创建并切换节点，首次显示后保持同一真实元素及其类型。
+ * @param props - 标签、显示条件和节点声明
+ * @returns 跟随显示条件切换的节点
+ * @example
+ * Dode(props) // 首次显示时创建节点
  */
 export function Dode<Tag extends PivTag>(
   props: DodeProps<Tag>,
@@ -96,15 +105,22 @@ export function Dode<Tag extends PivTag>(
     untrack(() => inheritedAndLocalProps.filter(source => 'htmlProps' in source))
 
   /** 首次渲染只确定需要绑定的字段。字段值留到首次创建元素时交给绑定。 */
-  const declaredFields = untrack(() => domFields.filter(field => {
+  const declaredFields = untrack(
+    // 找出需要绑定到节点的字段
+    () => domFields.filter(
+    // 检查该字段是否有可用的声明
+    field => {
     if (field === 'style' && styleSources) return styleSources.length > 0
     if (field === 'htmlProps' && htmlPropSources) return htmlPropSources.length > 0
     return field in props
   }))
-  /** 标签是否由调用者提供在初次渲染时确定，实际值留到首次显示。 */
+  /** 初次渲染时只检查有没有传 as，首次显示时才读标签名。 */
   const hasDeclaredTag = untrack(() => 'as' in props)
   /**
    * 首次显示才读取标签、创建元素，并接入初始化时已声明的字段。
+   * @returns 已绑定的元素，指定 wrapOutside 时返回外层节点
+   * @example
+   * createAndBindElement() // 第一次显示时接入声明和子内容
    */
   function createAndBindElement() {
     /** 未指定 as 的元素使用默认 div。 */
@@ -133,7 +149,8 @@ export function Dode<Tag extends PivTag>(
   /** 首次显示创建的元素供后续显示复用。 */
   let element: JSX.Element
   /**
-   * 首次显示时接入元素与绑定；隐藏后继续沿用同一元素和作用域。
+   * 首次显示时创建并绑定元素。隐藏后再显示，沿用原来的作用域。
+   * @returns 首次创建或再次显示的同一个元素
    */
   const getOrCreateElement = () => (element ??= runWithOwner(owner, createAndBindElement))
   return <>{val(props.if) ? getOrCreateElement() : null}</>
@@ -154,6 +171,15 @@ const ignoredChildrenTags = ['input', 'textarea', 'img', 'iframe']
 
 /**
  * 创建裸元素，接回管理层声明并完成字段、引用和子内容的初始化。
+ * @param createElement - 按标签创建节点
+ * @param props - 当前节点声明
+ * @param hasInheritedDeclarations - 是否继承了上层声明
+ * @param declaredFields - 需要绑定的字段
+ * @param styleSources - 样式来源
+ * @param htmlPropSources - 原生属性来源
+ * @returns 初始化后的真实元素
+ * @example
+ * createDodeElement(createElement, props, hasInheritedDeclarations, declaredFields, styleSources, htmlPropSources) // 节点创建后已绑定初始字段
  */
 function createDodeElement<Tag extends PivTag>(
   createElement: CreatePivElement<Tag>,
@@ -173,6 +199,7 @@ function createDodeElement<Tag extends PivTag>(
         consumeClassName(element, () => props.class)
         break
       case 'style':
+        // 展开各层样式来源
         consumeStyle(element, () =>
           styleSources
             ? styleSources.flatMap(source => toArray(val(source.style)))
@@ -183,6 +210,7 @@ function createDodeElement<Tag extends PivTag>(
         // 原始声明身份拥有监听作用域，其他字段变化不重置 once 或提前清理监听。
         mapArray(
           () => toEventListenersList(val(props.on)),
+          // 监听声明变化并更新事件绑定
           declaration => {
             createRenderEffect(declaration, eventDeclaration =>
               consumeEventListeners(element, eventDeclaration),
@@ -192,6 +220,7 @@ function createDodeElement<Tag extends PivTag>(
         )
         break
       case 'htmlProps':
+        // 汇总各层 HTML 属性
         consumeHTMLProps<Tag>(element, () =>
           htmlPropSources
             ? htmlPropSources.flatMap(source => toArray(val(source.htmlProps)))
@@ -204,14 +233,17 @@ function createDodeElement<Tag extends PivTag>(
       case 'children': {
         if (ignoredChildrenTags.includes(element.localName)) break
         /**
-         * 在子内容所属的作用域读取 Source，保留异步交付、更新和卸载时的清理。
+         * 读取子内容，先按需转换，再整理成可渲染的值。
+         * @returns 交给当前元素渲染的内容
          */
         const readContent = () => normalizeJSXValue('_transformChild' in props
           ? props._transformChild(val(props.children))
           : val(props.children))
         /** 上层根声明止于这个真实元素。没有根声明时，子内容可直接沿用当前上下文。 */
         const resolved = hasInheritedDeclarations
-          ? children(() =>
+          ? children(
+            // 清空上层节点声明，避免子树重复消费
+            () =>
               createComponent(ElementDeclarationsContext, {
                 value: [],
                 get children() {

@@ -23,6 +23,7 @@ export const Grid = kit<GridProps>(
     componentDescription: '按行列排列界面项',
     $styleConfig: gridStyleConfig,
   },
+  // 按网格排列子项
   (props, { name }) => (
     <Container shadowProps={props} class={name}>
       {props.children}

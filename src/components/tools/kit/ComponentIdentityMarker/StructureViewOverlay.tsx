@@ -40,6 +40,10 @@ const boundaryColors = ['#758c9f', '#72928e', '#8c829d', '#818b96']
 
 /**
  * 在原生顶层绘制结构，保留底层控件的点击、焦点与原生浮层行为。
+ * @param props - 用于切换结构视图的按钮
+ * @returns 结构查看层
+ * @example
+ * <StructureViewOverlay control={button} /> // 绘制组件边界
  */
 export function StructureViewOverlay(props: { control: HTMLButtonElement }) {
   let surface!: HTMLDivElement
@@ -58,6 +62,8 @@ export function StructureViewOverlay(props: { control: HTMLButtonElement }) {
 
   /**
    * 读取当前真实位置并安排下一帧，跟随滚动、布局与动态子树。
+   * @example
+   * updateFrame() // 下一帧跟随滚动更新边框
    */
   const updateFrame = () => {
     const currentFrames = readBoundaryFrames()
@@ -102,6 +108,7 @@ export function StructureViewOverlay(props: { control: HTMLButtonElement }) {
 
   /**
    * 新浮层开启后把查看层恢复到其上方，不改变业务浮层的开关状态。
+   * @param event - 原生浮层状态变化
    */
   const followPopover = (event: Event) => {
     if (event.target === surface || !(event.target instanceof HTMLElement))
@@ -111,12 +118,14 @@ export function StructureViewOverlay(props: { control: HTMLButtonElement }) {
     surface.showPopover()
   }
 
+  // 显示定位层并注册隐藏区域的高亮
   onMount(() => {
     surface.showPopover()
     CSS.highlights.set('uikit-structure-view-hidden', hiddenText)
     document.addEventListener('toggle', followPopover, true)
     animationFrame.request(updateFrame)
   })
+  // 注销监听并清理定位层
   onCleanup(() => {
     document.removeEventListener('toggle', followPopover, true)
     for (const element of hiddenElements)
@@ -182,6 +191,11 @@ export function StructureViewOverlay(props: { control: HTMLButtonElement }) {
 /**
  * 显式 false 隐藏自身及后代；undefined 表示暂无标注或来源待定，只跳过自身。
  * 因此无说明的组织组件不会挡住其中已命名的组件。
+ * @param frames - 当前组件范围
+ * @param displayValues - 各边界的显隐设置
+ * @returns 过滤隐藏子树后的画框列表
+ * @example
+ * readDisplayedFrames(frames, displayValues) // 隐藏父组件时连同后代一起过滤
  */
 function readDisplayedFrames(
   frames: BoundaryFrame[],
@@ -189,13 +203,16 @@ function readDisplayedFrames(
 ): BoundaryFrame[] {
   const hiddenRanges = frames
     .filter(frame => displayValues.get(frame.boundary) === false)
-    .map(frame => {
+    .map(
+    // 用组件的起止标记确定隐藏范围
+    frame => {
       const range = document.createRange()
       range.setStartBefore(frame.boundary.start)
       range.setEndAfter(frame.boundary.end)
       return range
     })
   return frames.filter(
+    // 排除不显示或被隐藏范围覆盖的组件
     frame =>
       displayValues.get(frame.boundary) === true &&
       !hiddenRanges.some(
@@ -207,6 +224,11 @@ function readDisplayedFrames(
 /**
  * 只绘制全部真实矩形的冷灰描边，白色模糊由逐框伪元素承担。
  * Canvas位于遮罩上方，FAB区域继续留空。
+ * @param canvas - 绘制边界的画布
+ * @param frames - 要描边的真实范围
+ * @param controlBounds - 需要避开的按钮区域
+ * @example
+ * drawBoundaries(canvas, frames, controlBounds) // 绘制各组件的轮廓
  */
 function drawBoundaries(
   canvas: HTMLCanvasElement,
@@ -255,6 +277,9 @@ function drawBoundaries(
 
 /**
  * 将存活组件的可见真实范围转换成一帧画框。
+ * @returns 当前可见的组件范围列表
+ * @example
+ * readBoundaryFrames() // 读取当前帧的真实位置
  */
 function readBoundaryFrames(): BoundaryFrame[] {
   const frames: BoundaryFrame[] = []
@@ -265,6 +290,7 @@ function readBoundaryFrames(): BoundaryFrame[] {
     )
       continue
     const rectangles = readBoundaryRectangles(boundary).filter(
+      // 只保留有面积且进入视口的矩形
       rectangle =>
         rectangle.width > 0 &&
         rectangle.height > 0 &&
@@ -275,7 +301,9 @@ function readBoundaryFrames(): BoundaryFrame[] {
     )
     frames.push({ boundary, rectangles })
   }
-  return frames.sort((first, second) =>
+  return frames.sort(
+  // 按组件起始标记的文档顺序排列
+  (first, second) =>
     first.boundary.start.compareDocumentPosition(second.boundary.start) &
     Node.DOCUMENT_POSITION_FOLLOWING
       ? -1
@@ -285,10 +313,16 @@ function readBoundaryFrames(): BoundaryFrame[] {
 
 /**
  * 按真实矩形合并宿主并保留父到子的顺序，名称只出现在各组件的首矩形。
+ * @param frames - 待合并的组件范围
+ * @param controlBounds - 按钮占用的区域
+ * @returns 按矩形合并的标签和边框
+ * @example
+ * groupBoundaryFrames(frames, controlBounds) // 位置和尺寸都相同的矩形共用边框
  */
 function groupBoundaryFrames(frames: BoundaryFrame[], controlBounds: DOMRect): BoundaryGroup[] {
   const groups = new Map<string, BoundaryGroup>()
   for (const frame of frames) {
+    // 按矩形位置和尺寸归并重叠边框
     frame.rectangles.forEach((rectangle, index) => {
       const key = `${rectangle.x},${rectangle.y},${rectangle.width},${rectangle.height}`
       let group = groups.get(key)
@@ -304,6 +338,11 @@ function groupBoundaryFrames(frames: BoundaryFrame[], controlBounds: DOMRect): B
 
 /**
  * 只在伪元素自身裁出FAB交集，保留宿主与Overlay的页面背景采样。
+ * @param rectangle - 当前组件矩形
+ * @param controlBounds - 按钮矩形
+ * @returns 遮罩裁剪路径
+ * @example
+ * readMaskClip(rectangle, controlBounds) // 裁掉与按钮重合的部分
  */
 function readMaskClip(rectangle: DOMRect, controlBounds: DOMRect): string {
   const left = Math.max(0, controlBounds.left - 2 - rectangle.left)
@@ -322,6 +361,10 @@ function readMaskClip(rectangle: DOMRect, controlBounds: DOMRect): string {
 
 /**
  * 读取哨兵间的元素与文本；原生浮层单独保留其视口位置。
+ * @param boundary - 起止哨兵和组件信息
+ * @returns 边界内的可见矩形列表
+ * @example
+ * readBoundaryRectangles(boundary) // 取得文本和元素的实际范围
  */
 function readBoundaryRectangles(boundary: ComponentBoundary): DOMRect[] {
   const rectangles: DOMRect[] = []
@@ -342,7 +385,13 @@ function readBoundaryRectangles(boundary: ComponentBoundary): DOMRect[] {
   return rectangles
 }
 
-/** 只收集边界内的真实直接根，保留表格、选项和裸文本的原结构。 */
+/**
+ * 只收集边界内的真实直接根，保留表格、选项和裸文本的原结构。
+ * @param boundary - 组件的起止标记
+ * @returns 边界内的直接根节点
+ * @example
+ * readBoundaryNodes(boundary) // 保留裸文本节点
+ */
 function readBoundaryNodes(boundary: ComponentBoundary): Node[] {
   if (
     !boundary.start.isConnected ||

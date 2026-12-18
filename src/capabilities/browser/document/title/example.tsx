@@ -6,6 +6,12 @@ import { Button, Card, Content } from '@/components'
 import { source, createState, val } from '@/foundation'
 import { useDocumentTitle } from './hook'
 
+/**
+ * 展示如何切换浏览器标题。
+ * @returns 带标题切换操作的示例
+ * @example
+ * <UseDocumentTitleExample /> // 切换后观察标签页标题
+ */
 export function UseDocumentTitleExample() {
   const titles = ['UIKit Examples', 'Button Preview', 'Hook Preview']
   const titleIndex = createState(0)

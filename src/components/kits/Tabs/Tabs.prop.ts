@@ -21,9 +21,16 @@ export type TabsProps<Value extends string = string> = KitProps<{
     items: readonly TabsItem<Value>[]
     /** 必填。当前选中的标签值。 */
     value: Value
-    /** 必填。用户切换标签时接收新值。 */
+    /**
+     * 通知选择变化。
+     * @param value - 新选中的值
+     */
     onChange: (value: Value) => void
-    /** 必填。按标签值生成面板内容。 */
+    /**
+     * 生成标签面板。
+     * @param value - 当前标签值
+     * @returns 对应的面板内容
+     */
     children: (value: Value) => JSX.Element
   }
 }>

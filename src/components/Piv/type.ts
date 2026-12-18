@@ -7,9 +7,6 @@
 import type { MayArray } from '@edsolater/fnkit'
 import type { Accessor } from '@/foundation'
 
-export type Accessable<T> = T | Accessor<T> /**
-
- * T 是 content 的意思
- * 可订阅、可重叠。
- */
+export type Accessable<T> = T | Accessor<T>
+/** 可以传单个值或列表。每项可以是值或读取函数，也允许缺值。 */
 export type AccessablePropValueWrapper<T> = MayArray<Accessable<T | undefined>>

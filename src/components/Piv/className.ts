@@ -32,6 +32,10 @@ export type ClassNameList = MayArraySource<ClassNameAtom>
 
 /**
  * 消费整合后的 class 声明，并响应式维护真实 DOM classList。
+ * @param element - 接收类名的元素
+ * @param readClassNameList - 读取各层类名声明
+ * @example
+ * consumeClassName(element, () => 'active') // 加上 active 类
  */
 export function consumeClassName(
   element: Element,
@@ -42,14 +46,16 @@ export function consumeClassName(
 
   mapArray(
     () => toArray(val(readClassNameList())).filter(isTruthy),
+    // 为每条声明单独记录它贡献的类名
     atom => {
-      /** 这条声明已交付的贡献；等待新值期间继续保留，声明退出时统一释放。 */
+      /** 等待新值时保留这条声明已添加的类名，撤销声明时再移除。 */
       let ownedTokens: Set<string> | undefined
       onCleanup(() => {
         if (ownedTokens) removeClassTokens(element, tokenCounts, ownedTokens)
       })
       createRenderEffect(
         () => resolveClassTokens(val(atom)),
+        // 只增删发生变化的类名
         tokens => {
           /** 只调整实际增减的 token，不删除再添加仍然持有的类名。 */
           const nextTokens = new Set(tokens)
@@ -65,6 +71,8 @@ export function consumeClassName(
 
 /**
  * class 字符串按空白拆成 token；对象形式按条件决定 token 是否存在。
+ * @param classAtom - 类名字符串或条件对象
+ * @returns 当前生效的类名集合
  */
 function resolveClassTokens(classAtom: ClassNameAtom | undefined): string[] {
   if (!classAtom) {
@@ -81,7 +89,9 @@ function resolveClassTokens(classAtom: ClassNameAtom | undefined): string[] {
 }
 
 /**
- * 单个 class 声明里允许空白分隔的多个 token。
+ * 按空白拆分类名。
+ * @param className - 一次声明的一个或多个类名
+ * @returns 按原顺序排列的类名，只有空白时为空数组
  */
 function splitClassTokens(className: string) {
   return className.match(/\S+/g) ?? []
@@ -89,6 +99,12 @@ function splitClassTokens(className: string) {
 
 /**
  * 登记本来源新增的 token；其他来源已经持有时只增加计数，不重复写入 classList。
+ * @param element - 接收类名的元素
+ * @param tokenCounts - 各类名的引用次数
+ * @param tokens - 本轮类名
+ * @param existingTokens - 本来源已有的类名
+ * @example
+ * addClassTokens(element, tokenCounts, tokens, existingTokens) // 新增类名首次出现时写入 DOM
  */
 function addClassTokens(
   element: Element,
@@ -108,6 +124,12 @@ function addClassTokens(
 
 /**
  * 只释放本来源不再持有的 token；最后一个来源退出时才从 classList 移除。
+ * @param element - 要更新的元素
+ * @param tokenCounts - 各类名的引用次数
+ * @param tokens - 原有类名
+ * @param retainedTokens - 本轮仍需保留的类名
+ * @example
+ * removeClassTokens(element, tokenCounts, tokens, retainedTokens) // 最后一个来源退出才移除类名
  */
 function removeClassTokens(
   element: Element,

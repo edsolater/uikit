@@ -268,7 +268,7 @@ test.each([
   /** 由请求提供的异步输入。 */
   const pending = createState(request.promise)
 
-  /** 两种顺序都必须在首次消费时选定全部输入。 */
+  /** 无论顺序如何，首次读取就要选定全部输入。 */
   const inputs = pendingFirst ? [pending, current] as const : [current, pending] as const
 
   /** 输入完成后只执行一次的组合计算。 */

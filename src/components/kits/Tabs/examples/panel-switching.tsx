@@ -17,6 +17,10 @@ const details: Record<Section, string> = {
   history: '暂无历史记录。',
 }
 
+/**
+ * 切换标签并展示对应面板。
+ * @returns 可切换的面板
+ */
 export function PanelSwitchingExample() {
   const section = createState<Section>('overview')
   return (

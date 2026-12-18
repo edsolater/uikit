@@ -13,7 +13,16 @@ import type { Mounts } from './mounts'
 import type { Viewport } from './viewport'
 import type { WindowWork } from './work-scheduler'
 
-/** 未测量时先挂载样本。随后优先显示可见格，并沿滚动方向预留更多内容。 */
+/**
+ * 未测量时先挂载样本。随后优先显示可见格，并沿滚动方向预留更多内容。
+ * @param axes - 行列坐标轴
+ * @param rows - 按展示顺序排列的行标识
+ * @param columns - 按展示顺序排列的列标识
+ * @param viewport - 滚动位置和可用空间
+ * @returns 可见和预留的行列范围
+ * @example
+ * resolveWindow(axes, rows, columns, viewport) // 首次测量前给出样本范围
+ */
 function resolveWindow(axes: Geometry, rows: string[], columns: TableColumnKey[], viewport: Viewport) {
   const { top, left, height, width, firstWidth, verticalLead, horizontalLead } = viewport
   // 行列范围都不含终点，首列单独常驻，不计入普通列范围。
@@ -43,7 +52,17 @@ function resolveWindow(axes: Geometry, rows: string[], columns: TableColumnKey[]
   }
 }
 
-/** 先退场失效节点，再发布新坐标，最后根据视口分配挂载任务。 */
+/**
+ * 规划下一批任务。坐标变化时先安排回收和坐标更新，下轮再规划挂载。
+ * @param coords - 行列身份
+ * @param mounts - 已挂载的行列
+ * @param geometry - 尺寸坐标
+ * @param viewport - 可见范围
+ * @param windowWork - 窗口调度器
+ * @returns 本轮需要执行的窗口任务
+ * @example
+ * const tasks = planWindow(coords, mounts, geometry, viewport, windowWork) // 只生成任务，不立即更新页面
+ */
 export function planWindow(coords: Coordinates, mounts: Mounts, geometry: Measurements['geometry'], viewport: Viewport, windowWork: WindowWork) {
   const { coordinates, requestedRows, requestedColumns, rowKeys, columnKeys } = coords
   const shown = val(coordinates)
@@ -58,11 +77,20 @@ export function planWindow(coords: Coordinates, mounts: Mounts, geometry: Measur
   return mounts.windowMembers(resolveWindow(val(geometry), val(rowKeys), val(columnKeys), viewport))
 }
 
-/** 普通表格同步对齐整表；虚拟表格只更新目标，由业务项在允许渲染时提交。 */
+/**
+ * 普通表格同步对齐整表；虚拟表格只更新目标，由业务项在允许渲染时提交。
+ * @param props - 虚拟化配置
+ * @param coords - 当前行列顺序
+ * @param mounts - 挂载管理器
+ * @param windowWork - 窗口调度器
+ * @example
+ * syncMounts(props, coords, mounts, windowWork) // 普通表格一次挂载整表
+ */
 export function syncMounts(props: Pick<TableProps, 'virtual'>, coords: Coordinates, mounts: Mounts, windowWork: WindowWork) {
   const { requestedRows, requestedColumns } = coords
   createEffect(
     () => [val(requestedRows), val(requestedColumns), val(props.virtual)] as const,
+    // 虚拟表格重排窗口，普通表格同步全部内容
     ([rows, columns, virtual]) => {
       if (virtual) {
         windowWork.invalidate()

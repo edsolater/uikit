@@ -26,6 +26,9 @@ function resolveUIThemeMode(mode: UIThemeMode, media: MediaQueryList) {
  * 把当前选中的模式写到根节点。
  * hook 内保留三态模式：light / dark / system。
  * DOM 只写解析后的 `data-theme`，CSS 通过选择器覆盖对应主题分支的 token。
+ * @param mode - 浅色、深色或跟随系统
+ * @param root - 写入主题的根元素
+ * @param markThemeSwitching - 切换时短暂标记根元素
  */
 function applyGlobalUIThemeMode(
   mode: UIThemeMode,
@@ -40,6 +43,13 @@ function applyGlobalUIThemeMode(
   root.style.colorScheme = mode === 'system' ? 'light dark' : resolvedTheme
 }
 
+/**
+ * 同步页面主题，跟随系统时监听配色变化。
+ * @param initialMode - 首次使用的主题（默认浅色）
+ * @returns 可切换的主题状态
+ * @example
+ * useUIThemeMode('system') // 跟随系统切换明暗
+ */
 export function useUIThemeMode(initialMode: UIThemeMode = 'light') {
   const themeMode = createState<UIThemeMode>(initialMode)
   const root =
@@ -63,7 +73,7 @@ export function useUIThemeMode(initialMode: UIThemeMode = 'light') {
     },
   })
 
-  // 这层保护样式只在 hook 被消费时挂载，避免把功能性规则塞进 reset.css。
+  // 使用主题切换时才挂载保护样式，无需让所有页面都加载。
   onMount(() => {
     if (root === undefined) {
       return
@@ -73,6 +83,7 @@ export function useUIThemeMode(initialMode: UIThemeMode = 'light') {
     return themeSwitchingStyleRegisterer.unregister
   })
 
+  // 将主题模式同步到根节点
   createEffect(themeMode, mode => {
     if (typeof window === 'undefined' || root === undefined) {
       return
@@ -96,6 +107,7 @@ export function useUIThemeMode(initialMode: UIThemeMode = 'light') {
     return () => media.removeEventListener('change', applyTheme)
   })
 
+  // 退出时移除根节点的配色设置
   onCleanup(() => {
     if (root === undefined) {
       return

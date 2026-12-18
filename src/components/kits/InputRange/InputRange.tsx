@@ -22,6 +22,7 @@ export const InputRange = kit<InputRangeProps>(
     name: componentName,
     componentDescription: '调整范围内的数值',
   },
+  // 关联字段并渲染范围滑块
   (props, { name }) => {
     const id = createFieldId(props, useFieldId())
     return (

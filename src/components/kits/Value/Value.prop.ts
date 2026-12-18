@@ -16,7 +16,17 @@ type ValueKindProps = {
 
 /** 检查读取后的原值，命中后返回应插入 Value 的内容。 */
 export interface ValueRenderRule<ValueType = unknown> {
+  /**
+   * 判断是否选用这个分支。
+   * @param value - 当前值
+   * @returns 命中分支时为真
+   */
   when: (value: ValueType) => boolean
+  /**
+   * 生成分支内容。
+   * @param value - 命中分支的值
+   * @returns 要显示的内容
+   */
   render: (value: ValueType) => JSXable
 }
 
@@ -25,7 +35,7 @@ export type ValueProps<ValueType = unknown> = KitProps<{
   controller: ValueController<ValueType>
   domTag: 'span'
   $styleConfig: TextStyleConfig
-  /** 省略或传入空值时显示斜杠。 */
+  /** 自定义规则未命中时，缺值或传入 null 都显示斜杠。 */
   children?: ValueType
   props: ValueKindProps & {
     /** 按声明顺序匹配原值。首个命中的结果直接显示，允许返回空内容。 */
@@ -36,7 +46,7 @@ export type ValueProps<ValueType = unknown> = KitProps<{
     significantDigits?: number
     /** 日期格式，默认 YYYY-MM-DD HH:mm:ss，使用本地时区。 */
     dateFormat?: string
-    /** 文本保留的字符数，超出时加省略号。 */
+    /** 最多保留的 UTF-16 码元数，超出时另加省略号。 */
     maxLength?: number
   }
 }>

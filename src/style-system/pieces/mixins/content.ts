@@ -38,6 +38,10 @@ export interface InnerTextMixinOptions {
 
 /**
  * 生成内部文字的排版声明。
+ * @param options - 字体和文字布局设置
+ * @returns 文字排版声明
+ * @example
+ * contentText({ fontSize: '14px' }) // 字号为 14px
  */
 export const contentText = (
   options: InnerTextMixinOptions = {},
@@ -77,6 +81,10 @@ export interface ContentLayoutMixinOptions {
 
 /**
  * 生成内容布局声明。
+ * @param options - 内容排列和间距设置
+ * @returns 内容布局声明
+ * @example
+ * contentLayout({ mode: 'center' }) // 内容居中
  */
 export const contentLayout = (
   options: ContentLayoutMixinOptions = {},
@@ -95,6 +103,10 @@ export const contentLayout = (
 
 /**
  * 内边距声明；未指定的方向不赋值。
+ * @param input - 各方向的留白
+ * @returns 已指定方向的内边距声明
+ * @example
+ * paddingDeclarations(input) // 省略的方向不写入样式
  */
 function paddingDeclarations(input: PaddingInput): Declarations {
   if (Array.isArray(input)) return [[$padding, joinTokens(input, 'in-sequence')]]

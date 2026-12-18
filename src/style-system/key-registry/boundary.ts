@@ -180,6 +180,7 @@ export const $outlineWidth = key('outline-width')
 export const $borderColor = directionalKey(
   'border-color',
   [$borderTopColor, $borderRightColor, $borderBottomColor, $borderLeftColor],
+  // 识别可直接合并的颜色字面量
   value => typeof value === 'string' &&
     /^(?:#(?:[a-f0-9]{3,4}|[a-f0-9]{6}|[a-f0-9]{8})|transparent|currentcolor)$/i.test(value),
 )
@@ -187,6 +188,7 @@ export const $borderColor = directionalKey(
 export const $borderStyle = directionalKey(
   'border-style',
   [$borderTopStyle, $borderRightStyle, $borderBottomStyle, $borderLeftStyle],
+  // 识别边框线型关键字
   value => typeof value === 'string' &&
     /^(?:none|hidden|dotted|dashed|solid|double|groove|ridge|inset|outset)$/i.test(value),
 )
@@ -194,6 +196,7 @@ export const $borderStyle = directionalKey(
 export const $borderWidth = directionalKey(
   'border-width',
   [$borderTopWidth, $borderRightWidth, $borderBottomWidth, $borderLeftWidth],
+  // 识别不含百分比的边框宽度
   value => isLiteralLength(value, { percentage: false }) ||
     (typeof value === 'string' && /^(?:thin|medium|thick)$/i.test(value)),
 )

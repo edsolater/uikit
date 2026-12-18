@@ -11,6 +11,8 @@ import {
 
 /**
  * 当前层接入每个条目的声明；后续字段消费与条目认领分别进行。
+ * @param input - 已经构建好的插件来源
+ * @returns 当前层接入的插件声明
  */
 export function collectPluginDeclarations(
   input: MayArray<PluginInput> | undefined,

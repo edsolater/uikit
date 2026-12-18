@@ -17,17 +17,24 @@ export type TokenStyleValue = string | number | undefined
 let currentValues: Map<Token, TokenStyleValue | JSSContent> | undefined
 
 /**
- * 在当前同步样式解释中写入 Token，不改变共享 default 或状态规则。
- * 调用方必须处于 collectTokenStyles 建立的实例作用域。
+ * 在 collectTokenStyles 的同步回调里覆盖当前实例的样式，不改共享默认值。
+ * @param target - 要覆盖的 Token
+ * @param value - 当前实例的值，传 undefined 撤销覆盖
  */
 export function writeTokenValue(target: Token, value: TokenStyleValue | JSSContent): void {
   currentValues!.set(target, value)
 }
 
 /**
- * 同步执行本次实例样式解释并返回覆盖；未写入的目标自然恢复样式默认。
+ * 同步执行样式规则，只返回这次为当前实例写入的覆盖值。
  * 解释退出后恢复上层作用域，异常与嵌套执行均不遗留当前实例。
  * 首次遇到材料时按需创建作用域；退回纯标量时只清理已有作用域。
+ * @param interpret - 同步执行组件样式规则
+ * @param getOrCreateMaterialScope - 编译材料时必传，省略会抛错
+ * @param existingMaterialScope - 只剩标量时需要清理的旧作用域
+ * @returns 当前实例的样式覆盖
+ * @example
+ * collectTokenStyles(interpret, getOrCreateMaterialScope, existingMaterialScope) // 只保留本次实际写入的覆盖
  */
 export function collectTokenStyles(
   interpret: () => void,

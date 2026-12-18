@@ -49,7 +49,13 @@ export const accentColorTheme = token(
 )
 
 /**
- * 反馈主题共用基础颜色与品牌气息的混合比例，暗色变化由各反馈颜色指定。
+ * 把 94% 的反馈色和 6% 的低彩度品牌色混合，再按各自的配置调整暗色主题。
+ * @param source - 基础反馈颜色
+ * @param name - 颜色标识
+ * @param darkChanges - 暗色下的通道调整
+ * @returns 明暗主题下使用的反馈色
+ * @example
+ * createFeedbackTheme(goodColor, 'success', { lightness: 0.7 }) // 暗色主题下明度为 0.7
  */
 function createFeedbackTheme(
   source: Token,

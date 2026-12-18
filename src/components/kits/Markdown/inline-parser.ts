@@ -18,11 +18,17 @@ const namedEntities = new Map([
 ])
 
 /**
- * 解码带分号的数字实体和六种常用命名实体，单次解码不追读输出。
+ * 解码带分号的数字实体和六种常用命名实体，只解码一轮。
  * 非法 Unicode 数值保留原文。
+ * @param text - 含字符实体的原文
+ * @returns 解码一轮后的文字
+ * @example
+ * decodeMarkdownText('A &amp; B') // 'A & B'
  */
 export function decodeMarkdownText(text: string): string {
-  return text.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi, (raw, entity: string) => {
+  return text.replace(/&(#x[\da-f]+|#\d+|[a-z]+);/gi,
+  // 解码命名实体和数字实体
+  (raw, entity: string) => {
     if (!entity.startsWith('#')) return namedEntities.get(entity) ?? raw
     const code = /^#x/i.test(entity)
       ? parseInt(entity.slice(2), 16)
@@ -35,6 +41,8 @@ export function decodeMarkdownText(text: string): string {
 
 /**
  * 去掉地址中的 Markdown 标点转义，再解码实体；不处理代码文本。
+ * @param text - 链接或图片的目标文本
+ * @returns 去掉转义并解码后的地址
  */
 export function decodeMarkdownDestination(text: string): string {
   return decodeMarkdownText(
@@ -44,6 +52,12 @@ export function decodeMarkdownDestination(text: string): string {
 
 /**
  * 识别一段行内内容，引用目标由所属文档提供；链接内部不再创建链接。
+ * @param source - 段落原文
+ * @param references - 文档里的引用定义
+ * @param inLink - 是否已经在链接内
+ * @returns 按原文顺序排列的行内节点
+ * @example
+ * parseMarkdownInline('**重要**', references) // 生成加粗节点
  */
 export function parseMarkdownInline(
   source: string,
@@ -191,6 +205,10 @@ export function parseMarkdownInline(
 
 /**
  * 找到相同长度的反引号闭合串，较长或较短的串属于代码正文。
+ * @param source - 行内原文
+ * @param start - 查找起点
+ * @param length - 起始反引号数量
+ * @returns 闭合串的位置，没找到时为 -1
  */
 function findCodeEnd(source: string, start: number, length: number): number {
   const pattern = /`+/g
@@ -203,6 +221,13 @@ function findCodeEnd(source: string, start: number, length: number): number {
 
 /**
  * 找到成对括号的结束位置，跳过标签内代码、转义及带引号的链接标题。
+ * @param source - 行内原文
+ * @param start - 扫描起点
+ * @param open - 左括号
+ * @param close - 右括号
+ * @returns 配对的闭括号位置，没找到时为 -1
+ * @example
+ * findBracketEnd('[甲]', 1, '[', ']') // 2
  */
 function findBracketEnd(
   source: string,
@@ -241,6 +266,10 @@ function findBracketEnd(
 /**
  * 将括号内或引用定义中的目标解析为地址与可选引号标题。
  * 空地址合法；未闭合的标题不解释为有效链接。
+ * @param source - 括号内的内容或引用目标
+ * @returns 地址和可选标题，格式不符时为 undefined
+ * @example
+ * readMarkdownDestination('/help')?.href // '/help'
  */
 export function readMarkdownDestination(
   source: string,
@@ -259,6 +288,12 @@ export function readMarkdownDestination(
 
 /**
  * 识别强调闭合串，跳过代码和转义；未闭合时由调用方保留原文。
+ * @param source - 行内原文
+ * @param start - 查找起点
+ * @param delimiter - 要配对的强调标记
+ * @returns 闭合标记的位置，没找到时为 -1
+ * @example
+ * findEmphasisEnd('*甲*', 1, '*') // 2
  */
 function findEmphasisEnd(
   source: string,
@@ -296,10 +331,16 @@ function findEmphasisEnd(
 
 /**
  * 从行内节点取得图片替代文字，去掉强调与链接外壳。
+ * @param nodes - 构成替代文字的行内节点
+ * @returns 去掉格式后的文字
+ * @example
+ * markdownInlineText([]) // ''
  */
 function markdownInlineText(nodes: MarkdownNode[]): string {
   return nodes
-    .map(node =>
+    .map(
+    // 递归提取行内节点的纯文本
+    node =>
       'children' in node
         ? markdownInlineText(node.children)
         : 'content' in node

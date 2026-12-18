@@ -11,6 +11,9 @@ import { createRef } from '@/capabilities/createRef'
 
 /**
  * 显示阅读进度，点击按钮会更新同一文字来源。
+ * @returns 随进度更新的文字
+ * @example
+ * <TextSourcesExample /> // 点击后阅读进度改变
  */
 export function TextSourcesExample() {
   const count = createState(1)

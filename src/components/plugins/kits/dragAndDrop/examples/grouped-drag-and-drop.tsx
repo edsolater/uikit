@@ -10,6 +10,9 @@ type ExampleGroup = ReturnType<typeof dragAndDrop>
 
 /**
  * 展示两组相互独立的拖放；只有同组接收后更新结果。
+ * @returns 两组互不干扰的拖放区域
+ * @example
+ * <GroupedDragAndDropExample /> // 跨组拖放不更新结果
  */
 export function GroupedDragAndDropExample() {
   const results = createState<Partial<Record<'A' | 'B', string>>>({})
@@ -31,6 +34,11 @@ export function GroupedDragAndDropExample() {
 
   /**
    * 呈现一组拖动源、接收区及其结果。
+   * @param name - 组名
+   * @param group - 限定拖放范围的分组信息
+   * @returns 本组的拖放界面
+   * @example
+   * renderGroup(name, group) // 只响应组内拖放
    */
   const renderGroup = (name: 'A' | 'B', group: ExampleGroup) => (
     <Piv class="drag-drop-example-group">

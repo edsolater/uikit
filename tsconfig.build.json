@@ -4,6 +4,7 @@
   "tsc-alias": { "resolveFullPaths": true, "resolveFullExtension": ".js" },
   "extends": "./tsconfig.json",
   "compilerOptions": {
+    "noCheck": false,
     "rootDir": "./src",
     "outDir": "./dist",
     "declaration": true,

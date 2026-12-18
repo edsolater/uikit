@@ -12,6 +12,7 @@ export const Container = kit<ContainerProps>(
     name: componentName,
     componentDescription: '组织子项的排版空间',
   },
+  // 用容器承接布局声明
   (props, { name }) => (
     <Piv shadowProps={props} class={name}>
       {props.children}

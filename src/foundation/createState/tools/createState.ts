@@ -1,8 +1,5 @@
 /**
- * State 的构建入口。
- *
- * 识别调用形式与构造选项，创建可读写的 State。
- * 后续按需计算、写入与切片由 State 实例承担。
+ * 创建独立可写的 State，处理初始化、来源跟随和插件安装。
  */
 import { installStatePlugins, type InstalledPluginMembers, type StatePlugin } from '../plugins/state-plugin'
 import type { Val } from './val'
@@ -14,7 +11,11 @@ import { isPromiseLike, readPromise } from '../promise-like'
 import { untrackStateReads } from '../auto-track-runner'
 import { exposeState, type State } from './state'
 
-/** 取得单项构造值。State 等待本次选定的结果，函数数据原样保留。 */
+/**
+ * 取一次初始值。遇到 State 就固定这次读取，之后的写入不影响结果。
+ * @param input - 提供初始值
+ * @returns 初始值（还没就绪时返回 Promise）
+ */
 function readInitialValue(input: unknown): unknown {
   if (!isState(input)) return isPromiseLike(input) ? Promise.resolve(input) : input
   /** 同步读取与异步续接共用的读端。 */
@@ -27,12 +28,16 @@ function readInitialValue(input: unknown): unknown {
   }
 }
 
-/** 执行一次构造计算；直接传入的 State 数组按下标取值。 */
+/**
+ * 计算一次初始值。传入 State 数组时按顺序取值。
+ * @param input - 提供初始值或计算方式（可传一组 State）
+ * @returns 单项结果或按原顺序排列的值，含异步项时返回 Promise
+ */
 function computeOnce(input: unknown): unknown {
   if (!isState(input) && isFunction(input)) return readInitialValue(input())
   if (!Array.isArray(input) || !input.every(isState)) return readInitialValue(input)
 
-  /** 按原顺序取得的构造结果。 */
+  /** 按原顺序排列的初始值。 */
   const values = input.map(readInitialValue)
   return values.some(isPromiseLike) ? Promise.all(values) : values
 }
@@ -43,7 +48,10 @@ type InitializationOptions = {
   default?: unknown
   /** 明确的初始值，函数在这里也作为数据保留。 */
   initialValue?: unknown
-  /** 构造时执行一次的函数。 */
+  /**
+   * 创建初始值。
+   * @returns 首次计算前使用的值
+   */
   onInit?: () => unknown
   /** State 或 State 元组作为持续输入，其他值或函数在构造时求值一次。 */
   compute?: unknown
@@ -67,15 +75,22 @@ type PositionalCompute<C> = C | (C & readonly [StateCore?, ...StateCore[]])
 /** 直接 State 数组保留位置，其余直接来源使用普通完成值类型。 */
 type DirectSourceValue<T> = T extends readonly StateCore[] ? StateTupleValues<T> : Val<T>
 
-/** 等待来源可先交付构造值；普通直接值在构造阶段已经覆盖它。 */
+/** 等来源就绪时可以先读初始值。直接传普通值会立即覆盖初始值。 */
 type PositionalValue<C, S> = S extends StateCore | PromiseLike<unknown> | readonly StateCore[]
   ? ComputeValue<C> | DirectSourceValue<S>
   : Val<S>
 
-/** 已选构造字段交付的完成类型；值别名中的函数保持函数类型。 */
+/** 初始化结果的类型。initialValue 和 default 里的函数仍是函数。 */
 type InitializationValue<O> = O extends { compute: infer C }
   ? ComputeValue<C>
-  : O extends { onInit: (...args: never[]) => infer C }
+  : O extends {
+    /**
+     * 推断初始化函数提供的值。
+     * @param args - 用于匹配函数签名，不实际传参
+     * @returns 推断出的初始化结果
+     */
+    onInit: (...args: never[]) => infer C
+  }
     ? Val<C>
     : O extends { initialValue: infer C }
       ? Val<C>
@@ -83,7 +98,7 @@ type InitializationValue<O> = O extends { compute: infer C }
         ? Val<C>
         : never
 
-/** 可以作为第三项配置或带选项第二项的公开字段。 */
+/** 第二或第三个参数可用的配置项。 */
 type CreateStateOptions<T = any, Plugins extends StatePlugin<T>[] = StatePlugin<T>[]> = StateSolidjsOptions<T> &
   InitializationOptions & {
     /** 安装到同一实例的插件。 */
@@ -100,14 +115,19 @@ type RecognizableOptions<O> = O &
   }[keyof O & (typeof optionKeys)[number]]
 
 /**
- * 第二项只有带公开选项字段的普通对象才表示 options；异步来源仍保留值语义。
+ * 区分 createState 的第二个参数是选项还是输入值。
+ * @param value - 第二个实参
+ * @returns 普通对象带有公开选项字段时为 true，异步来源仍按值处理
  */
 function isCreateStateOptions(value: unknown): value is CreateStateOptions {
   return isObjectLiteral(value) && !isPromiseLike(value) && optionKeys.some(key => key in value)
 }
 
 /**
- * 选择选项中最具体的构造角色，字段值为 undefined 时仍按该字段处理。
+ * 选择初始化方式。字段即使是 undefined 也算已指定。
+ * @param options - 按 compute、onInit、initialValue、default 顺序取首个已有字段
+ * @param compute - 已读出的 compute 字段
+ * @returns 初始化函数（未配置时返回 undefined）
  */
 function selectInitializer(options: CreateStateOptions | undefined, compute: unknown): (() => unknown) | undefined {
   if (!options) return undefined
@@ -118,7 +138,10 @@ function selectInitializer(options: CreateStateOptions | undefined, compute: unk
   return undefined
 }
 
-/** createState 的读取阶段输入，可直接提供值或计算结果的来源。 */
+/**
+ * 提供 State 的初始内容。
+ * @returns 首次读取时算出的值
+ */
 type StateInput<T> = Source<T> | (() => Source<T>)
 
 /** compute 参数的完成值，显式 State 元组按原顺序读取。 */
@@ -127,7 +150,7 @@ export type ComputeValue<C> = C extends StateCore ? Val<C>
   : C extends readonly StateCore[] ? StateTupleValues<C>
   : Val<C>
 
-/** 活输入只交付读取结果，其余 compute 可先交付构造完成值。 */
+/** compute 是 State 或 State 数组时，值类型由读取结果决定。其他情况还要算上初始值的类型。 */
 type StateValue<C, T> = C extends StateCore | readonly StateCore[] ? Val<T> : ComputeValue<C> | Val<T>
 
 /** 选项中的 compute 与位置参数采用同一完成值约定。 */
@@ -136,32 +159,25 @@ type InitializedStateValue<O, T> = O extends { compute: infer C }
   : InitializationValue<O> | Val<T>
 
 /**
- * 直接传入 State 数组时，读取各节点的完成值，类型保留元组位置。
+ * 创建独立可写的 State。传入已有 State 时跟随它，写入新节点不影响原节点。
+ * 直接传入 State 数组时，按原顺序读取各节点的完成值。
+ * @param sideEffect - 提供来源，或处理计算结果并返回新值
+ * @param initialInput - 初始值或读取时执行的函数
+ * @param options - 初始化、比较和插件设置
+ * @param compute - 提供初始输入。函数只在创建时算一次，State 或 State 数组会持续提供新值
+ * @returns 可读写的新 State
  */
 export function createState<const T extends readonly StateCore[]>(sideEffect: T): State<DirectSourceValue<T>>
 
 /**
- * 创建可读写的 State，接受值、Promise、State 或计算函数。
- * 不要用 Object.freeze、Object.seal 或 Object.preventExtensions 限制 State。
- * 这些操作不受支持，也无法控制 set 的写入权限。插件扩展须保留属性的可配置性。
- * 函数按需执行，重复读取复用结果；异步等待期间保留已有完成值。
- * 写入不回写上游，plugin 的成员安装到同一实例。
- * 对象字段、数组索引和数组 length 可直接取得 State；字符串属性先用 val 读取。
+ * 创建独立可写的 State。直接传已有 State 会跟随它，写入新节点不影响原节点。
+ * 函数来源首次读取时才计算。等待异步更新时保留已有值。
+ * 对象和数组可直接取字段节点，字符串先用 val 读取。插件成员需保留可配置性。
+ * 不要冻结或密封 State，也不要禁止扩展。这些操作无法控制写入权限。
  * @example
- * function Component() {
- *   const count = createState(0) // count 是一个 State<number>
- *   return <div>{val(count)}</div>
- * }
- * @example
- * const outside = createState(false)
- * const inside = createState(outside) // State<boolean>，不需要 () => val(outside)
- * inside.set(true) // 不回写 outside
- * @example
- * const count = createState(2, { plugin: [stateHistoryStack] })
+ * const count = createState(2)
  * count.set(5)
- * flush()
- * count.prev // 2
- *
+ * val(count) // 5
  * @see [State 插件目录](../plugins/README.md)
  */
 export function createState<T = unknown>(): State<Val<T> | undefined>
@@ -178,12 +194,12 @@ export function createState<T, const Plugins extends StatePlugin<NoInfer<Val<T>>
 ): State<Val<T>, InstalledPluginMembers<Val<T>, Plugins>>
 
 /**
- * 从单项来源创建可写 State，函数来源保留原有的完成值推导。
+ * 从一个来源创建可写 State，传函数时按需计算。
  */
 export function createState<T>(initialInput: StateInput<T>): State<Val<T>>
 
 /**
- * 两项调用中，具有公开字段的第二项配置当前 sideEffect。
+ * 第二项是含公开选项字段的普通对象时，用它配置第一项来源。
  */
 export function createState<T>(
   initialInput: StateInput<T>,
@@ -196,7 +212,7 @@ export function createState<T>(
 ): State<Val<T>>
 
 /**
- * 从选中的构造角色取得参数；显式 State 输入持续更新，其余参数固定。
+ * 把初始化结果传给读取函数。只有 compute 指定的 State 或 State 数组会持续提供输入。
  */
 export function createState<
   const O extends InitializationOptions & RequiredInitializationOption,
@@ -208,7 +224,7 @@ export function createState<
 ): State<InitializedStateValue<O, T>, InstalledPluginMembers<InitializedStateValue<O, T>, Plugins>>
 
 /**
- * 读取阶段直接给定值时，构造别名仍按优先级完成初始化。
+ * 第一项直接给值时，仍先按 compute、onInit、initialValue、default 的顺序选取初始化方式。
  */
 export function createState<
   T,
@@ -223,8 +239,7 @@ export function createState<
 >
 
 /**
- * 两项明确来源或三项调用时，第一项是 compute，第二项是 sideEffect。
- * State 输入在读取时取完整结果；计算函数只在构造时执行一次。
+ * 把第一项的结果传给第二项函数。传 State 或 State 数组时跟随更新，传计算函数时只在创建时算一次。
  */
 export function createState<const C, T, const Plugins extends StatePlugin<NoInfer<StateValue<C, T>>>[] = []>(
   compute: C,
@@ -233,7 +248,7 @@ export function createState<const C, T, const Plugins extends StatePlugin<NoInfe
 ): State<StateValue<C, T>, InstalledPluginMembers<StateValue<C, T>, Plugins>>
 
 /**
- * 第二项普通值作为 sideEffect 保留身份，位置明确的 compute 优先于选项别名。
+ * 第二项是普通值时直接采用它。第一项指定的初始化方式优先于配置里的同类选项。
  */
 export function createState<C, T, const Plugins extends StatePlugin<NoInfer<PositionalValue<C, T>>>[] = []>(
   compute: PositionalCompute<C>,
@@ -241,18 +256,15 @@ export function createState<C, T, const Plugins extends StatePlugin<NoInfer<Posi
   options?: CreateStateOptions<PositionalValue<C, T>, Plugins>,
 ): State<PositionalValue<C, T>, InstalledPluginMembers<PositionalValue<C, T>, Plugins>>
 
-/**
- * 根据初始输入构建实例，并在返回前安装选定的插件。
- */
+// 按参数组合创建独立节点
 export function createState(first?: unknown, second?: unknown, third?: CreateStateOptions): StateCore<any> {
   /** 两项调用靠公开选项字段识别；三项调用的位置本身已经明确。 */
   const hasPositionalCompute = arguments.length >= 3 || (arguments.length === 2 && !isCreateStateOptions(second))
-  /** 原始读取输入，随后只为固定参数和 State 数组建立必要的表达转换。 */
+  /** 只有显式传了位置参数 compute，才从第二项读取。 */
   const sideEffect = hasPositionalCompute ? second : first
-  /** 创建选项独立于 compute 和 sideEffect。 */
   const options = (arguments.length >= 3 ? third : hasPositionalCompute ? undefined : second) as
     CreateStateOptions | undefined
-  /** 构造角色不继续下传成 Core 的原生配置。 */
+  /** 初始化选项在这里处理，避免 Core 再执行一次。 */
   const { plugin, name, equals, ownedWrite } = options ?? {}
   /** 显式 compute 的原始输入，选项 getter 只读取一次。 */
   const compute = hasPositionalCompute ? first : options && 'compute' in options ? options.compute : undefined
@@ -260,23 +272,22 @@ export function createState(first?: unknown, second?: unknown, third?: CreateSta
   /** 函数值 State 是直接来源，不执行其中的业务函数。 */
   const hasCallback = !isState(sideEffect) && isFunction(sideEffect)
 
-  /** 持续输入在读取时取值，不参与一次性构造求值。 */
+  /** 随来源更新的输入，读取时才取值。 */
   const liveCompute = hasCallback && (
     isState(compute) || Array.isArray(compute) && compute.every(isState)
   ) ? compute : undefined
 
-  /** 一次性构造入口；默认值别名中的函数仍为数据。 */
+  /** 只执行一次的初始化函数。initialValue 和 default 里的函数按值保存。 */
   const initialize = liveCompute
     ? undefined
     : hasPositionalCompute ? () => computeOnce(compute) : selectInitializer(options, compute)
 
-  /** 构造时只赋值一次，读取函数通过同一份结果绑定固定参数。 */
+  /** 初始化结果。每次调用读取函数都用它作参数。 */
   let computed: unknown
 
-  /** compute 参数先在追踪语境取得，用户函数自身不登记额外依赖。 */
+  /** 是否把初始化结果传给回调。回调里读到的其他值不参与追踪。 */
   const shouldBindComputedValue = hasCallback && initialize
 
-  /** 智能参数识别的结果交给既有 Core 对象配置入口。 */
   const coreOptions = {
     name,
     equals,
@@ -293,7 +304,7 @@ export function createState(first?: unknown, second?: unknown, third?: CreateSta
         : {}),
     sideEffect: shouldBindComputedValue
       ? () => {
-          /** 固定构造结果；异步等待沿用同一请求。 */
+          /** 初始计算结果。等待期间复用同一个请求。 */
           let computeValue = computed
 
           if (isPromiseLike(computed)) computeValue = readPromise(computed)
@@ -305,7 +316,7 @@ export function createState(first?: unknown, second?: unknown, third?: CreateSta
 
   if (!plugin?.length) return exposeState(new StateCore(coreOptions))
 
-  /** 当前实例的完成值监听，供插件累积变化前后的值。 */
+  /** 当前 State 的监听函数列表。值变了就传入旧值和新值。 */
   const listeners: Array<(previous: any, current: any) => void> = []
 
   /** 插件与调用方共享的状态实例。 */

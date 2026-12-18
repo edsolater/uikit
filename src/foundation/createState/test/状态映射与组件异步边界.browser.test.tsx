@@ -21,6 +21,10 @@ test.each(['直接计算', '原生计算'] as const)(
   async kind => {
     host = document.body.appendChild(document.createElement('main'))
     const request = Promise.withResolvers<string>()
+    /**
+     * 读取派生的请求结果，未就绪时由外层显示加载提示。
+     * @returns 显示请求结果的节点
+     */
     function Content() {
       const requestResult = state(() => request.promise)
       const read = () => val(requestResult)
@@ -85,10 +89,13 @@ test('声明代理的身份探测不发出警告，mapper 只领取实际消费�
   const warning = vi.spyOn(console, 'warn')
   const title = createState('标题')
   let remaining!: { title?: unknown; unused?: string }
+  /**
+   * 只读取标题，检查其他属性是否仍未使用。
+   * @returns 显示所选标题的测试节点
+   */
   function Probe() {
     const props = createPropsDeclaration({ title, unused: '保留字段' }).markUsedOnRead()
     const selected = state(() => {
-      /** 本次消费的来源完成值。 */
       const fields = val(props)
       return fields.title
     })

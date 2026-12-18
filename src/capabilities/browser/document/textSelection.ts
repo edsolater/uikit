@@ -27,7 +27,13 @@ type RightPress = {
 
 const documentSelections = new WeakMap<Document, ReturnType<typeof createDocumentSelection>>()
 
-/** 已挂载的实际根共享一组文档监听；最后一个根退出时撤除。 */
+/**
+ * 让同一文档里的选区容器共用监听。移除最后一个容器时停止监听。
+ * @param root - 允许处理文本选区的容器
+ * @returns 移除这个根的函数，文档没有窗口时为 undefined
+ * @example
+ * const release = installTextSelectionCapability(article) // 返回解除选区监听的入口
+ */
 export function installTextSelectionCapability(root: HTMLElement) {
   const document = root.ownerDocument
   const window = document.defaultView
@@ -41,6 +47,14 @@ export function installTextSelectionCapability(root: HTMLElement) {
   return selection.addRoot(root)
 }
 
+/**
+ * 监听文档中的鼠标和键盘操作，协调多个根的文本选择。
+ * @param document - 根节点所属文档
+ * @param window - 对应的浏览器窗口
+ * @returns 可添加选区根节点的对象
+ * @example
+ * createDocumentSelection(document, window).addRoot(root) // 接入一个选区容器
+ */
 function createDocumentSelection(document: Document, window: Window & typeof globalThis) {
   const roots = new Set<HTMLElement>()
   const listeners = new AbortController()
@@ -50,6 +64,12 @@ function createDocumentSelection(document: Document, window: Window & typeof glo
   let altTapDeadline = 0
   let rightPress: RightPress | undefined
 
+  /**
+   * 记录按下的位置和按键，决定能否拖选文字。
+   * @param event - 鼠标按下事件
+   * @example
+   * mouseDown(event) // 右键按下时记住拖选起点
+   */
   function mouseDown(event: MouseEvent) {
     if (event.button !== 0 && event.button !== 2) return
     if (event.altKey) altTapPending = false
@@ -109,6 +129,12 @@ function createDocumentSelection(document: Document, window: Window & typeof glo
     if (editor && event.detail > 1) event.preventDefault()
   }
 
+  /**
+   * 跟随鼠标移动更新拖选范围。
+   * @param event - 鼠标移动事件
+   * @example
+   * mouseMove(event) // 拖选中更新选区终点
+   */
   function mouseMove(event: MouseEvent) {
     updateRightDrag(event)
     const drag = mouseSelection
@@ -122,18 +148,34 @@ function createDocumentSelection(document: Document, window: Window & typeof glo
     if (drag.mode === 'manual') updateAltDrag(drag)
   }
 
+  /**
+   * 按 Alt 拖动的起点和当前位置更新选区。
+   * @param drag - 本次拖选的起点和最近一次移动
+   */
   function updateAltDrag(drag: MouseSelection) {
     if (!drag.startCaret || !drag.lastMove || !drag.moved) return
     const end = caretInRoot(drag.root, drag.lastMove)
     if (end) applyDragSelection(drag.root, drag.startCaret, end)
   }
 
+  /**
+   * 查找指针下的文本插入点。
+   * @param root - 选区容器
+   * @param event - 提供指针坐标
+   * @returns 容器内的插入点，越界时无结果
+   */
   function caretInRoot(root: HTMLElement, event: MousePoint) {
     if (!root.contains(document.elementFromPoint(event.clientX, event.clientY))) return
     const caret = document.caretPositionFromPoint(event.clientX, event.clientY)
     if (caret && root.contains(caret.offsetNode)) return caret
   }
 
+  /**
+   * 按右键拖动的距离更新选区。
+   * @param event - 鼠标移动事件
+   * @example
+   * updateRightDrag(event) // 右键拖动时调整选区
+   */
   function updateRightDrag(event: MouseEvent) {
     const press = rightPress
     const start = press?.dragStart
@@ -146,6 +188,15 @@ function createDocumentSelection(document: Document, window: Window & typeof glo
     if (applyDragSelection(press.root, start.caret, end)) press.usedForSelection = true
   }
 
+  /**
+   * 在容器内选中两处插入点之间的文字。
+   * @param root - 选区边界
+   * @param start - 按下时的插入点
+   * @param end - 拖到的插入点
+   * @returns 是否成功设置选区
+   * @example
+   * applyDragSelection(root, start, end) // 起点越界时返回 false
+   */
   function applyDragSelection(root: HTMLElement, start: CaretPosition, end: CaretPosition) {
     const { offsetNode: anchor, offset } = start
     if (!root.contains(anchor)) return false
@@ -161,7 +212,10 @@ function createDocumentSelection(document: Document, window: Window & typeof glo
     return true
   }
 
-  // Chromium 的原生文本输入选区可能绕过 selectstart。
+  /**
+   * 清除禁止拖选时编辑器仍留下的选区。
+   * Chromium 的原生文本输入选区可能绕过 selectstart。
+   */
   function clearEditorDragSelection() {
     if (mouseSelection?.moved && mouseSelection.mode === 'blocked' && document.activeElement === mouseSelection.editor) {
       const selection = document.getSelection()
@@ -169,6 +223,10 @@ function createDocumentSelection(document: Document, window: Window & typeof glo
     }
   }
 
+  /**
+   * 松开鼠标时结束对应的拖选。
+   * @param event - 鼠标松开事件
+   */
   function mouseUp(event: MouseEvent) {
     if (event.button === 2 && rightPress) rightPress.dragStart = undefined
     if (event.button !== 0) return
@@ -186,13 +244,22 @@ function createDocumentSelection(document: Document, window: Window & typeof glo
     if (mouseSelection?.mode === 'manual' && event.composedPath().includes(mouseSelection.root)) event.preventDefault()
   }
 
-  // Windows Edge 在右键松开时派发菜单，左键可能已经松开。
+  /**
+   * 右键拖选后阻止菜单弹出。Windows Edge 在右键松开时派发菜单，左键可能已经松开。
+   * @param event - 右键菜单事件
+   */
   function contextMenu(event: MouseEvent) {
     if (event.button !== 2) return
     if (rightPress?.usedForSelection && event.composedPath().includes(rightPress.root)) event.preventDefault()
     rightPress = undefined
   }
 
+  /**
+   * 识别单独按下的 Alt，组合键会取消这次记录。
+   * @param event - 键盘按下事件
+   * @example
+   * altDown(event) // 单独按下 Alt 时记住这次操作
+   */
   function altDown(event: KeyboardEvent) {
     if (event.key !== 'Alt') {
       altTapPending = false
@@ -205,6 +272,12 @@ function createDocumentSelection(document: Document, window: Window & typeof glo
     event.preventDefault()
   }
 
+  /**
+   * 松开 Alt 时，允许原本被禁止的拖选继续。还没按下鼠标时，可在一秒内开始拖选。
+   * @param event - 键盘松开事件
+   * @example
+   * altUp(event) // 单独松开 Alt 后可开始拖选
+   */
   function altUp(event: KeyboardEvent) {
     if (event.key !== 'Alt' || !altTapPending) return
     altTapPending = false
@@ -219,6 +292,7 @@ function createDocumentSelection(document: Document, window: Window & typeof glo
     altTapDeadline = window.performance.now() + altTapWindowMs
   }
 
+  /** 窗口失焦时清除拖选和按键记录。 */
   function blur() {
     rightPress = undefined
     altTapPending = false
@@ -238,6 +312,13 @@ function createDocumentSelection(document: Document, window: Window & typeof glo
   window.addEventListener('blur', blur, { signal: listeners.signal })
 
   return {
+    /**
+     * 加入选区容器，最后一个容器退出时移除文档监听。
+     * @param root - 接收拖选的容器
+     * @returns 移除这个容器的函数
+     * @example
+     * const remove = selection.addRoot(article) // 移除时调用 remove()
+     */
     addRoot(root: HTMLElement) {
       roots.add(root)
       return () => {

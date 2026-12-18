@@ -71,7 +71,9 @@
     "test:performance:piv": "tsc -p tsconfig.build.json --outDir agents/run/table-120hz/types && tsc -p tests/performance/piv/tsconfig.json && bun tests/performance/piv/run.ts",
     "test:performance:controller": "tsc -p tsconfig.build.json --outDir agents/run/controller-performance/types && tsc -p tests/performance/controller/tsconfig.json && bun tests/performance/controller/run.ts",
     "generate:example-thumbnails": "bun --bun ./node_modules/vitest/vitest.mjs run --config vitest.thumbnail.config.ts",
-    "type-check": "tsc --noEmit",
+    "type-check": "tsc --noEmit --noCheck false",
+    "scriptkit:tsdoc-fill": "bun ../scriptkit/src/tsdoc/cli.ts fill",
+    "scriptkit:tsdoc-check": "bun ../scriptkit/src/tsdoc/cli.ts check",
     "prepublishOnly": "bun run build"
   },
   "peerDependencies": {

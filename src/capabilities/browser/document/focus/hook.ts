@@ -6,13 +6,18 @@ import { createState, onMount, type State } from '@/foundation'
 
 /**
  * 返回当前文档是否拥有焦点，不把失焦解释为页面隐藏。
+ * @returns 文档焦点状态（失焦不代表隐藏）
+ * @example
+ * const focused = useDocumentFocus() // 切换窗口时跟着更新
  */
 export function useDocumentFocus(): State<boolean> {
-  /** 文档焦点事实，与可见状态独立。 */
+  /** 文档是否有焦点，和页面是否可见分开记录。 */
   const focused = createState(document.hasFocus())
+  // 挂载后跟踪文档焦点
   onMount(() => {
     /**
-     * 每次窗口焦点变化后重新读取原生焦点事实。
+     * 窗口获得或失去焦点时，重新检查文档是否有焦点。
+     * @returns 更新后的焦点 State
      */
     const update = () => focused.set(document.hasFocus())
     update()
