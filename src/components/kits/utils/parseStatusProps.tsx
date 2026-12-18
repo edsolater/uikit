@@ -19,7 +19,7 @@ import { hasPropDeclaration } from '../../tools/propsDeclaration/shadowProps'
 
 /** Status Props 中的每一个字段都是可以独立存在、也可以同时成立的状态来源。 */
 export type StatusProps<StatusName extends string> = {
-  [Name in StatusName]?: Source<boolean | undefined>
+  [Name in StatusName]?: boolean
 }
 
 /** 本次解析中各候选的稳定 Source；持续反映当前状态，不是值快照。 */
@@ -74,7 +74,7 @@ export function createStatusPropsParser<
     status: StatusSources<Candidates[number]>,
   ) => ShadowProps<any> | void
 }): (
-  props: StatusProps<Candidates[number]>,
+  props: Partial<StatusSources<Candidates[number]>>,
 ) => StatusPropsParseResult<Candidates[number]> {
   type StatusName = Candidates[number]
 
@@ -82,7 +82,7 @@ export function createStatusPropsParser<
    * 为这次组件调用建立状态来源与控制器，并收集交给节点的属性。
    */
   return function parseStatusProps(
-    props: StatusProps<StatusName>,
+    props: Partial<StatusSources<StatusName>>,
   ): StatusPropsParseResult<StatusName> {
     // 固定初始外部归属，避免撤去声明后内部意外接管。
     const candidates: readonly StatusName[] = options.candidates

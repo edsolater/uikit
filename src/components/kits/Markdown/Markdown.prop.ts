@@ -5,7 +5,7 @@
  *
  * 调用方无需了解内部内容树即可替换呈现。
  */
-import type { JSX, Source } from '@/foundation'
+import type { JSX } from '@/foundation'
 import {
   type KitProps,
   type KitController,
@@ -76,13 +76,14 @@ export type MarkdownRenderers = {
 }
 
 /** Markdown 原文通过 children 提供，renderers 仅决定解析后的呈现。 */
-export type MarkdownProps = Omit<KitProps<{
-  props: MarkdownProps
+export type MarkdownProps = KitProps<{
   controller: MarkdownController
-  children: Source<string>
-}>, 'as'> & {
-  renderers?: Source<MarkdownRenderers | undefined>
-}
+  /** 必填。待解析的原文。 */
+  children: string
+  props: {
+    renderers?: MarkdownRenderers
+  }
+}>
 
 /** 控制原文、渲染配置和组件公共输入。 */
 export interface MarkdownController extends KitController<{ props: MarkdownProps }> {}

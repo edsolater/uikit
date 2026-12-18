@@ -3,7 +3,6 @@
  *
  * 动作执行与状态能力由同名组件实现，样式配置由样式文件拥有。
  */
-import type { Source } from '@/foundation'
 import type { KitController, KitProps } from '../../tools/kit'
 import type { EventListenerInput } from '../../Piv/on/event-declarations'
 import type { VariantProps } from '../utils/parseVariantProps'
@@ -85,19 +84,18 @@ export type ButtonStatus = (typeof buttonStatusCandidates)[number]
 
 /** 动作内容、外观分类和状态输入，原生节点声明沿用 Piv 契约。 */
 export type ButtonProps = KitProps<{
-  props: ButtonProps
   $styleConfig: ButtonStyleConfig
   controller: ButtonController
   domTag: 'button'
-}> &
-  VariantProps<'appearance', ButtonAppearance> &
-  VariantProps<'emphasis', ButtonEmphasis> &
-  VariantProps<'tone', ButtonTone> &
-  VariantProps<'size', ButtonSize> &
-  StatusProps<ButtonStatus> & {
-    /** 用户执行这个按钮动作时触发。Button 在内部把它翻译成 Piv 的 click 事件声明。 */
-    onClick?: Source<EventListenerInput<'click'>>
-  }
+  props: VariantProps<'appearance', ButtonAppearance> &
+    VariantProps<'emphasis', ButtonEmphasis> &
+    VariantProps<'tone', ButtonTone> &
+    VariantProps<'size', ButtonSize> &
+    StatusProps<ButtonStatus> & {
+      /** 用户执行这个按钮动作时触发。Button 在内部把它翻译成 Piv 的 click 事件声明。 */
+      onClick?: EventListenerInput<'click'>
+    }
+}>
 
 /** 按钮的输入控制与状态操作。 */
 export interface ButtonController

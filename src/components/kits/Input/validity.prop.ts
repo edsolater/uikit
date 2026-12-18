@@ -5,7 +5,8 @@
  *
  * 集中声明校验契约，计算实现只消费这些事实。
  */
-import type { MayArraySource, Source, State } from '@/foundation'
+import type { MayArray } from '@edsolater/fnkit'
+import type { Source, State } from '@/foundation'
 import type { StatusProps } from '../utils/parseStatusProps'
 
 /** 一项可持续更新的有效性条件，should 为 true 时通过。 */
@@ -19,9 +20,7 @@ export type InputValidationInput = Source<
 >
 
 /** 需要全部通过的校验条件，单项与条件数组均可保留来源。 */
-export type InputValidationConditions = MayArraySource<
-  boolean | InputValidationRule
->
+export type InputValidationConditions = MayArray<Source<boolean | InputValidationRule> | undefined>
 
 /** 外部无效标记与校验条件共同决定最终有效性。 */
 export type InputValidityProps = StatusProps<'invalid'> & {

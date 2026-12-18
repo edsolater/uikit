@@ -11,7 +11,7 @@ import {
   componentName,
   type LinkProps,
 } from './Link.prop'
-import { link } from '../../plugins/kits/link/link'
+import { linkAnchor } from '../../plugins/kits/link/link'
 
 /**
  * 保留原生导航和另开页面语义的链接。
@@ -24,7 +24,8 @@ export const Link = kit<LinkProps>(
   props => (
     <Piv<'a'>
       shadowProps={props}
-      use={link({ href: props.href, openInNewTab: props.openInNewTab })}
+      htmlProps={props.htmlProps}
+      use={linkAnchor({ href: props.href, openInNewTab: props.openInNewTab })}
     >
       {props.children}
     </Piv>

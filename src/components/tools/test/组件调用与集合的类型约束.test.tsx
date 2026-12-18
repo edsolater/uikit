@@ -110,14 +110,12 @@ function verifyGenericCalls() {
   Card({ as: 'button', htmlProps: { type: 'button' } })
   Card({ as: 'a', htmlProps: { href: '/' } })
 
-  // 公开签名直接使用业务 Props，补充来源和直接输入共用条目类型。
-  expectTypeOf<Parameters<typeof Loop<number>>[0]>().toEqualTypeOf<LoopProps<number>>()
+  // 调用时允许省略业务字段，补充来源和直接输入共用条目类型。
+  expectTypeOf<Parameters<typeof Loop<number>>[0]>().toEqualTypeOf<Partial<LoopProps<number>>>()
   Loop({ shadowProps: { each: [{ name: '项' }] }, ref: controller => {
     expectTypeOf(controller).toEqualTypeOf<LoopController<{ name: string }>>()
   }, children: item => item.name })
-  // @ts-expect-error 普通内容由组件声明为必填，不能因接入通用回调而缺省。
   Label({})
-  // @ts-expect-error Markdown 原文必须直接提供。
   Markdown({ shadowProps: {} })
   Label({ children: controller => {
     expectTypeOf(controller).toEqualTypeOf<LabelController>()
@@ -131,7 +129,7 @@ function verifyGenericCalls() {
       each={[{ name: '项' }]}
       ref={controller => {
         expectTypeOf(controller.props('each')).toEqualTypeOf<
-          State<{ name: string }[] | undefined>
+          State<{ name: string }[]>
         >()
         type Factory = Val<LoopProps<{ name: string }>['children']>
         expectTypeOf(controller.props('children')).toEqualTypeOf<State<Factory>>()
@@ -208,7 +206,7 @@ function verifyGenericCalls() {
       }}
       ref={controller => {
         expectTypeOf(controller.props('data')).toEqualTypeOf<
-          State<{ amount: number; title: string }[] | undefined>
+          State<{ amount: number; title: string }[]>
         >()
       }}
     />

@@ -5,7 +5,7 @@
  *
  * 渲染行为由同名组件实现，样式仍归所属样式文件。
  */
-import type { Source, JSX } from '@/foundation'
+import type { JSX } from '@/foundation'
 
 import {
   type KitProps,
@@ -17,16 +17,16 @@ export const componentName = 'Page'
 
 /** Page 的公共输入与自有信息；引用接收器由 Kit 统一提供。 */
 export type PageProps = KitProps<{
-  props: PageProps
   controller: PageController
   domTag: 'main'
   children?: JSX.Element
-}> & {
-  title?: Source<string | undefined>
-  /** 可见副标题，保持正文语义，不用作结构查看元数据。 */
-  subtitle?: Source<string | undefined>
-  actions?: JSX.Element
-}
+  props: {
+    title?: string
+    /** 可见副标题，保持正文语义，不用作结构查看元数据。 */
+    subtitle?: string
+    actions?: JSX.Element
+  }
+}>
 
 /** 控制页面标题、副标题、动作与正文输入。 */
 export interface PageController extends KitController<{ props: PageProps }> {}

@@ -20,6 +20,8 @@ import {
   type FlexProps,
   type FlexController,
 } from '../../kits/Flex/Flex.prop'
+import { Heading } from '../../kits/Heading/Heading'
+import { Icon } from '../../kits/Icon/Icon'
 import { Flex } from '../../kits/Flex/Flex'
 import { Database } from '../../kits/Database/Database'
 import { Grid } from '../../kits/Grid/Grid'
@@ -90,16 +92,16 @@ function verifyNamedAggregateContracts() {
     controller?: FlexController
     $styleConfig?: FlexStyleConfig
   }
-  const named: KitProps<NamedRoles> = {
+  const named: Partial<KitProps<NamedRoles>> = {
     as: 'button',
     $styleConfig: { $direction: 'row' },
   }
   expectTypeOf<KitProps<NamedRoles>['ref']>().toEqualTypeOf<FlexProps['ref']>()
-  type ButtonInput = KitProps<{ domTag?: 'button' }>
+  type ButtonInput = Partial<KitProps<{ domTag?: 'button' }>>
   const button: ButtonInput = { as: 'button' }
   // @ts-expect-error 命名的可选标签声明仍限制原生标签。
   const wrongTag: ButtonInput = { as: 'div' }
-  type NamedStyle = KitProps<{ $styleConfig?: FlexStyleConfig }>
+  type NamedStyle = Partial<KitProps<{ $styleConfig?: FlexStyleConfig }>>
   const styled: NamedStyle = { $styleConfig: { $direction: 'row' } }
   // @ts-expect-error 样式角色独立选择后仍校验字段值域。
   const wrongStyle: NamedStyle = { $styleConfig: { $direction: 'diagonal' } }
@@ -117,17 +119,17 @@ void verifyNamedAggregateContracts
  * 空样式契约保留统一对象入口；undefined 表示清空，原始值不作为配置。
  */
 function verifyEmptyStyleContract() {
-  const objectConfig: InputProps = { $styleConfig: { $gap: '2rem' } }
+  const objectConfig: Partial<InputProps> = { $styleConfig: { $gap: '2rem' } }
   // @ts-expect-error 空配置也不能作为底层 CSS 字符串入口。
-  const cssText: InputRangeProps = { $styleConfig: 'color: red' }
-  const empty: InputProps = { $styleConfig: {} }
-  const absent: InputProps = { $styleConfig: undefined }
+  const cssText: Partial<InputRangeProps> = { $styleConfig: 'color: red' }
+  const empty: Partial<InputProps> = { $styleConfig: {} }
+  const absent: Partial<InputProps> = { $styleConfig: undefined }
   interface NamedConfig {
     $gap?: string
   }
   const named: NamedConfig = { $gap: '2rem' }
-  const namedInput: InputProps = { $styleConfig: named }
-  const sourceInput: InputProps = { $styleConfig: createState(named) }
+  const namedInput: Partial<InputProps> = { $styleConfig: named }
+  const sourceInput: Partial<InputProps> = { $styleConfig: createState(named) }
   void [objectConfig, cssText, empty, absent, namedInput, sourceInput]
 }
 void verifyEmptyStyleContract
@@ -156,7 +158,7 @@ function verifyStyleShortcuts() {
   // @ts-expect-error Button 未声明方向样式字段。
   const empty: Parameters<typeof Button>[0] = { $direction: 'column' }
   expectTypeOf<FlexProps>().toHaveProperty('$direction')
-  expectTypeOf<FlexInput>().toEqualTypeOf<FlexProps>()
+  expectTypeOf<FlexInput>().toEqualTypeOf<Partial<FlexProps>>()
   expectTypeOf<Extract<Parameters<FlexController['props']>[0], '$direction'>>().toEqualTypeOf<never>()
   expectTypeOf<Extract<Parameters<FlexController['props']>[0], '$styleConfig'>>().toEqualTypeOf<'$styleConfig'>()
   expectTypeOf<Extract<Parameters<FlexController['props']>[0], 'styleConfig'>>().toEqualTypeOf<never>()
@@ -284,12 +286,12 @@ function verifyDefinitionContract(flow: FlexController) {
   expectTypeOf<
     keyof KitControllerProps<FlexController>
   >().toEqualTypeOf<'ref'>()
-  const button: ButtonProps = {
+  const button: Partial<ButtonProps> = {
     as: 'button',
     domRef: (_element: HTMLButtonElement) => {},
   }
   // @ts-expect-error 按钮标签契约不退化为默认 div。
-  const wrongButton: ButtonProps = { as: 'div' }
+  const wrongButton: Partial<ButtonProps> = { as: 'div' }
   const RenderMissingActions = kit<ButtonProps>(
     {
       name: 'MissingActions',
@@ -301,7 +303,7 @@ function verifyDefinitionContract(flow: FlexController) {
       return null
     },
   )
-  const invalid: FlexProps = {
+  const invalid: Partial<FlexProps> = {
     // @ts-expect-error 公开方向来自显式配置契约。
     $styleConfig: { $direction: 'diagonal' },
   }
@@ -338,6 +340,29 @@ function verifyContextualRender() {
 }
 void verifyContextualRender
 
+/** 必填性描述消费要求，调用时只校验已给出的值。 */
+function verifyBusinessSources() {
+  const TestSelect = kit<SelectProps>({ name: 'TestSelect' }, props => {
+    expectTypeOf(props.value).toEqualTypeOf<Source<string>>()
+    expectTypeOf(val(props.value)).toEqualTypeOf<string>()
+    expectTypeOf(props.disabled).toEqualTypeOf<Source<boolean | undefined>>()
+    expectTypeOf(val(props.disabled)).toEqualTypeOf<boolean | undefined>()
+    expectTypeOf(val(props.onChange)).toEqualTypeOf<((value: string) => void) | undefined>()
+    expectTypeOf<Pick<typeof props, 'disabled'>>().toEqualTypeOf<{ disabled: Source<boolean | undefined> }>()
+    return null
+  })
+  Heading({ shadowProps: { id: 'project' } })
+  Icon({ shadowProps: { as: 'span' } })
+  TestSelect({})
+  TestSelect({ disabled: undefined, value: Promise.resolve('甲') })
+  TestSelect({ disabled: createState<boolean | undefined>(), onChange: value => value.toUpperCase() })
+  // @ts-expect-error 选项值必须是字符串。
+  TestSelect({ value: 1 })
+  // @ts-expect-error 选填字段提供后仍须符合值域。
+  TestSelect({ disabled: '否' })
+}
+void verifyBusinessSources
+
 /** 核心沿用数组和渲染回调的声明，取值后仍能推断记录字段。 */
 function verifySourceFieldRender() {
   const RenderRows = kit<DatabaseProps<{ amount: number }>>(
@@ -348,7 +373,7 @@ function verifySourceFieldRender() {
     props => {
       expectTypeOf(props.data).toEqualTypeOf<DatabaseProps<{ amount: number }>['data']>()
       const rows = val(props.data)
-      if (rows) expectTypeOf(rows[0].amount).toEqualTypeOf<number>()
+      expectTypeOf(rows[0].amount).toEqualTypeOf<number>()
       expectTypeOf(props.renderParts).toEqualTypeOf<DatabaseProps<{ amount: number }>['renderParts']>()
       return null
     },
@@ -359,18 +384,18 @@ void verifySourceFieldRender
 
 /** 关闭通用子内容只改变工厂的交付方式，其他函数遵守各自的输入声明。 */
 function verifyBusinessChildren() {
-  type FactoryProps = Omit<KitProps, 'children'> & {
-    children: Source<(value: number) => string>
-    format: (value: number) => string
-  }
+  type FactoryProps = KitProps<{
+    props: { children: (value: number) => string; format: (value: number) => string }
+  }>
   const Factory = kit(
     { name: 'Factory', controllerChildren: false },
     (props: FactoryProps) => val(props.children)(1),
   )
   const format = (value: number) => String(value)
   Factory({ children: Promise.resolve(format), format })
-  // @ts-expect-error format 只接受函数，不能随 children 一起放宽为异步来源。
   Factory({ children: format, format: Promise.resolve(format) })
+  // @ts-expect-error 异步回调仍须接受数字。
+  Factory({ format: Promise.resolve((text: string) => text) })
 
   const items = [{ value: 'table', label: '表格' }, { value: 'json', label: '记录' }] as const
   const onChange = createState(() => (view: 'table' | 'json') => {})
@@ -422,21 +447,22 @@ function verifyProvidedInputs() {
   Database({ shadowProps: undefined })
   // @ts-expect-error 来源不能改变data的记录值域。
   Database<{ amount: number }>({ shadowProps: { data: [{ amount: '错误' }] } })
-  // @ts-expect-error children构建工厂仍须直接提供，不能因补充入口而省略。
+  // 调用可省略业务内容工厂。
   Loop<number>({ shadowProps: { each: [1] } })
   // @ts-expect-error 已选择button的根不能由补充输入改成a。
   Board<'button'>({ shadowProps: { as: 'a' } })
 }
 void verifyProvidedInputs
 
-type ContentProps = KitProps<{ props: ContentProps }> & (
-  | { kind?: 'text'; entry?: string; textOnly?: boolean }
-  | { kind?: 'count'; entry?: number; countOnly?: boolean }
-)
+type ContentProps = KitProps<{
+  props:
+    | { kind?: 'text'; entry?: string; textOnly?: boolean }
+    | { kind?: 'count'; entry?: number; countOnly?: boolean }
+}>
 
 /** 公开调用应保留判别字段与业务值、分支专属字段的关联。 */
 function verifyUnionInputs(
-  Content: (props: ContentProps) => unknown,
+  Content: (props: Partial<ContentProps>) => unknown,
   capability: NonNullable<KitProps['use']>,
 ) {
   Content({ kind: 'text', entry: '说明', textOnly: true })

@@ -1,5 +1,4 @@
 /** Value 的子值、格式选项及实例控制契约。 */
-import type { Source } from '@/foundation'
 import { type KitController, type KitProps } from '../../tools/kit'
 import type { JSXable } from '../../tools/toJSX'
 import type { TextStyleConfig } from '../Text/Text.style'
@@ -11,9 +10,8 @@ export const componentName = 'Value'
 export type ValueKind = 'number' | 'string' | 'boolean' | 'date'
 
 /** 允许省略转换方式，或只提供一个显式模式。 */
-type ValueKindProps = { [Kind in ValueKind]?: never } | {
-  [Kind in ValueKind]: { [Other in Exclude<ValueKind, Kind>]?: never } &
-    { [Selected in Kind]: Source<boolean> }
+type ValueKindProps = {
+  [Kind in ValueKind]: { [Selected in Kind]?: boolean }
 }[ValueKind]
 
 /** 检查读取后的原值，命中后返回应插入 Value 的内容。 */
@@ -24,24 +22,24 @@ export interface ValueRenderRule<ValueType = unknown> {
 
 /** 子内容是唯一的数据输入，格式选项可随各自 Source 更新。 */
 export type ValueProps<ValueType = unknown> = KitProps<{
-  props: ValueProps<ValueType>
   controller: ValueController<ValueType>
   domTag: 'span'
   $styleConfig: TextStyleConfig
   /** 省略或传入空值时显示斜杠。 */
-  children?: Source<ValueType>
-}> & {
-  /** 按声明顺序匹配原值。首个命中的结果直接显示，允许返回空内容。 */
-  render?: Source<readonly ValueRenderRule<NoInfer<ValueType>>[] | undefined>
-  /** 数字以比值为输入，启用后以百分比显示。 */
-  percent?: Source<boolean | undefined>
-  /** 固定显示的数字有效位数，默认三位。 */
-  significantDigits?: Source<number | undefined>
-  /** 日期格式，默认 YYYY-MM-DD HH:mm:ss，使用本地时区。 */
-  dateFormat?: Source<string | undefined>
-  /** 文本保留的字符数，超出时加省略号。 */
-  maxLength?: Source<number | undefined>
-} & ValueKindProps
+  children?: ValueType
+  props: ValueKindProps & {
+    /** 按声明顺序匹配原值。首个命中的结果直接显示，允许返回空内容。 */
+    render?: readonly ValueRenderRule<NoInfer<ValueType>>[]
+    /** 数字以比值为输入，启用后以百分比显示。 */
+    percent?: boolean
+    /** 固定显示的数字有效位数，默认三位。 */
+    significantDigits?: number
+    /** 日期格式，默认 YYYY-MM-DD HH:mm:ss，使用本地时区。 */
+    dateFormat?: string
+    /** 文本保留的字符数，超出时加省略号。 */
+    maxLength?: number
+  }
+}>
 
 /** 控制子值及当前实例声明的格式选项。 */
 export interface ValueController<ValueType = unknown> extends KitController<{ props: ValueProps<ValueType> }> {}

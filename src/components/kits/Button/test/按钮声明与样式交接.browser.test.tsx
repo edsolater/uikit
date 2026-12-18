@@ -78,9 +78,8 @@ test('消费视图映射字段时不产生身份探测警告或认领其他业�
 type MappingFixtureProps = KitProps<{
   controller: MappingFixtureController
   domTag: 'button'
-}> & {
-  size?: Source<ButtonSize | undefined>
-}
+  props: { size?: ButtonSize }
+}>
 interface MappingFixtureController extends KitController<{ props: MappingFixtureProps }> {}
 
 for (const controlled of [false, true]) {

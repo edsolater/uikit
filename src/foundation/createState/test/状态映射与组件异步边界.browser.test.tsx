@@ -1,7 +1,7 @@
 /** 统一 state 映射在真实挂载、异步边界与声明代理中的行为。 */
 import { afterEach, expect, test, vi } from 'vitest'
 import { createMemo } from 'solid-js'
-import { createState, Errored, flush, Loading, render, state, val, type Source } from '@/foundation'
+import { createState, Errored, flush, Loading, render, state, val } from '@/foundation'
 import { Button } from '@/components/kits/Button/Button'
 import type { ButtonSize } from '@/components/kits/Button/Button.prop'
 import { kit, type KitProps, type KitController } from '@/components/tools/kit'
@@ -112,9 +112,8 @@ test('声明代理的身份探测不发出警告，mapper 只领取实际消费�
 type MappingFixtureProps = KitProps<{
   controller: MappingFixtureController
   domTag: 'button'
-}> & {
-  size?: Source<ButtonSize | undefined>
-}
+  props: { size?: ButtonSize }
+}>
 interface MappingFixtureController extends KitController<{ props: MappingFixtureProps }> {}
 
 for (const controlled of [false, true]) {

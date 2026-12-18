@@ -5,8 +5,8 @@
  *
  * 组件保留原生展开行为，正文布局由调用方组合的基础组件拥有。
  */
-import type { Source, JSX } from '@/foundation'
-import type { PivProps } from '../../Piv/Piv'
+import type { JSX } from '@/foundation'
+import type { JSXable } from '../../tools/toJSX'
 import {
   type KitProps,
   type KitController,
@@ -17,16 +17,17 @@ export const componentName = 'Details'
 
 /** Details 的公共输入与自有信息；引用接收器由 Kit 统一提供。 */
 export type DetailsProps = KitProps<{
-  props: DetailsProps
   controller: DetailsController
   domTag: 'details'
-  children?: Source<JSX.Element>
-}> & {
-  summary: PivProps['children']
-  /** 省略时初始展开，传入 false 时初始收起。 */
-  open?: Source<boolean | undefined>
-  onToggle?: Source<((open: boolean) => void) | undefined>
-}
+  children?: JSX.Element
+  props: {
+    /** 必填。展开和收起时均可见的摘要。 */
+    summary: JSXable
+    /** 省略时初始展开，传入 false 时初始收起。 */
+    open?: boolean
+    onToggle?: (open: boolean) => void
+  }
+}>
 
 /** 控制摘要和展开输入，并保留原生节点能力。 */
 export interface DetailsController extends KitController<{ props: DetailsProps }> {}

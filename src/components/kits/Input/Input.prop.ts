@@ -9,7 +9,6 @@ import {
   type KitProps,
   type KitController,
 } from '../../tools/kit'
-import type { Source } from '@/foundation'
 import {
   type InputValidityProps,
 } from './validity.prop'
@@ -20,14 +19,13 @@ export const componentName = 'Input'
 
 /** Input 的公共声明与自有业务输入。 */
 export type InputProps = KitProps<{
-  props: InputProps
   controller: InputController
   domTag: 'input'
-}> &
-  InputValidityProps & {
+  props: InputValidityProps & {
     /** 原生输入类型；省略时为单行文字。 */
-    type?: Source<'text' | 'color' | undefined>
+    type?: 'text' | 'color'
   }
+}>
 
 /** Input 的输入干预与业务状态入口。 */
 export interface InputController

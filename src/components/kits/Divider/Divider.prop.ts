@@ -11,7 +11,10 @@ import { type KitController, type KitProps } from '../../tools/kit'
 export const componentName = 'Divider'
 
 /** 内容分隔使用固定原生根和空内容结构。 */
-export type DividerProps = Omit<KitProps<{ props: DividerProps; controller: DividerController; domTag: 'hr' }>, 'as' | 'children'>
+export type DividerProps = KitProps<{
+  controller: DividerController
+  domTag: 'hr'
+}>
 
 /** 管理当前分隔节点的公共输入。 */
 export interface DividerController extends KitController<{ props: DividerProps }> {}

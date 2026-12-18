@@ -11,20 +11,20 @@ import {
   type KitProps,
   type KitController,
 } from '../../tools/kit'
-import type { LabelProps } from '../Label/Label.prop'
+import type { JSXable } from '../../tools/toJSX'
 
 /** 组件统一身份，供创建声明和样式关联引用。 */
 export const componentName = 'Field'
 
 /** Field 的公共输入与自有信息；引用接收器由 Kit 统一提供。 */
-export type FieldProps = Omit<
-  KitProps<{ props: FieldProps; controller: FieldController }>,
-  'label'
-> & {
-  /** 提供默认可见标题；使用自定义 Label 时省略。 */
-  label?: Source<string | undefined>
-  tooltip?: LabelProps['tooltip']
-}
+export type FieldProps = KitProps<{
+  controller: FieldController
+  props: {
+    /** 提供默认可见标题；使用自定义 Label 时省略。 */
+    label?: string
+    tooltip?: JSXable
+  }
+}>
 
 /** 提供字段身份及公共输入控制。 */
 export interface FieldController extends KitController<{ props: FieldProps }> {

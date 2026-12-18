@@ -16,12 +16,9 @@ export const componentName = 'Grid'
 
 /** 二维网格的公开输入；列模板、列跨度和间隙由 Grid 自己解释。 */
 export type GridProps = KitProps<{
-  props: GridProps
   $styleConfig: GridStyleConfig
   controller: GridController
-}> & {
-  // 自有输入。
-}
+}>
 
 /** 网格实例的输入控制，样式差异通过 props.$styleConfig 干预。 */
 export interface GridController extends KitController<{ props: GridProps }> {}

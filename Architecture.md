@@ -16,7 +16,7 @@ Foundation 将 Solid 的渲染、响应式计算、作用域和类型接入为 U
 
 Style System 的样式名称、语义主体与 CSS 实现位置见 [Style System 命名](src/style-system/docs/样式系统命名.md)。
 
-- `src/components/Piv`：基础 DOM 原子。对外 Piv 管理元素身份、显示、声明来源及公共拖放能力；内部 Dode 定义和处理 id、class、style、HTML props、事件、domRef 与 children。两者共用一个真实元素，不承载具体 kit 的业务语义；职责与生命周期见 [SPEC.md](src/components/Piv/SPEC.md)。
+- `src/components/Piv`：基础 DOM 原子。对外 Piv 管理元素身份、显示、声明来源及公共拖放能力；内部 Dode 定义和处理 id、class、style、HTML props、事件、domRef 与 children。两者共用一个真实宿主。Piv 的 `wrapOutside` 在首次创建时包裹宿主，外层随宿主一起显隐。`link()` 据此在组件外提供锚点，保留原组件的宿主与引用；职责与生命周期见 [SPEC.md](src/components/Piv/SPEC.md)。
 - `src/components/kits`：可供组合的界面构件，包括基础承载与完整用途组件。Popover 与 Tooltip 的浮层能力归 plugins，旧 `kits/Popover` 的 Surface／显隐生产设施已退出；物理残留清理状态见[本轮实施详情](agents/运行方案/261106_Popover与Tooltip能力重构_实施详情.md#旧设施退出与清理受阻)。组件在各自目录内维护主体、样式、测试与 Example；语义层级区分组织承载能力、独立信息体与常用信息聚合模式，具体契约见 [组件职责与样式归属](docs/guide/组件职责与样式归属.md#零级零点五级一级与二级组件)。Card 与 Board 共享承载实现，以不同名称表达独立信息体和底层承载角色；MessageBoard 使用 Board，公共库不提供 Form。
 - [Table 领域架构](src/components/kits/Table/Architecture.md) 说明二维表格的坐标、布局、虚拟滚动与交互。[Database](src/components/kits/Database/SPEC.md) 组织记录、标题和视图，将表格内容按坐标交给 Table，将原始记录交给 [Json](src/components/kits/Json/SPEC.md)。[StableCell](src/components/kits/StableCell/SPEC.md) 提供单元格测量与尺寸记忆。
 - `src/components/plugins`：可挂接到 `Piv` 的交互和结构能力。`plugins/tools` 负责 Plugin 定义入口；每次在组件内调用插件创建函数 只构建一次，返回 `{ plugin, controller }`，单元的 `plugin` 在创建前提交已准备声明，`controller` 直接使用；组合工具统一返回角色能力结果集合 `plugins` 与对应的 `controller` 集合，各端能力通过 `plugins.role` 交给节点。拖放组合能力、draggable、droppable 及其示例归 `plugins/kits/dragAndDrop`；成对浮层能力 `createPopoverPlugins` 归 `plugins/kits/Popover`，只处理显隐、关联、状态和功能定位。
@@ -67,7 +67,7 @@ App手动放入ComponentIdentityMarkerStructureViewTrigger，作为ComponentIden
 
 共同descriptionDisplay由Marker处理，显式值优先：false隐藏自身与后代范围；true允许显示自身范围，即使没有文字也不编造标注；未指定时仅有有效标注的范围显示，无说明返回undefined而不隐藏后代。Kit不再提供标注格式或默认显示配置。仅在Overlay挂载的受管消费中读取Source，帧循环不直接读取异步Source。false元素根及原生浮层根通过专属模式属性保持opacity为0；裸文字根以透明色Highlight保留原节点，Comment范围同时排除后代定位框。Overlay负责同步与清理，不另建开关、组件树或项目私有隐藏逻辑；普通样式及其Source持续更新，不用旧opacity快照覆盖。
 
-内容表述包含 Heading、Description、Text 和 Divider，也可组合图片和小组件。每个内容块最多拥有一个 Heading，独立子块有各自的标题归属。Content 沿 Kit 祖先链计算层级。Section、Panel、Article 复用 Content，Flex 与 Grid 只组织排版。Main 以原生 main 开启一级，Page 用 Main 作为单一根。Heading 默认读取最近 Content 的层级，也可显式指定 1～6，解析结果决定原生 h1～h6，观察最终 DOM 文本并同步为导航定位 ID，观察器随原生节点退出释放。旧名称 Title 是已弃用的 Heading 别名。Heading 的 `description` 接收 Piv children 类型，由 Description 承担自身外观和外边距，标题单元裁剪边缘外边距。Divider 以原生 hr 表达同一块内的内容分割。Text 承载纯文字 Source，默认使用 span，互斥的 block／p 分别选择 div／p。
+内容表述包含 Heading、Description、Text 和 Divider，也可组合图片和小组件。每个内容块最多拥有一个 Heading，独立子块有各自的标题归属。Content 沿 Kit 祖先链计算层级。Section、Panel、Article 复用 Content，Flex 与 Grid 只组织排版。Main 以原生 main 开启一级，Page 用 Main 作为单一根。Heading 默认读取最近 Content 的层级，也可显式指定 1～6，解析结果决定默认的 h1～h6，显式 as 优先。未指定 id 时，Heading 观察最终 DOM 文本并同步为导航定位 ID，观察器随原生节点退出释放。旧名称 Title 是已弃用的 Heading 别名。Heading 的 `description` 接收 Piv children 类型，由 Description 承担自身外观和外边距，标题单元裁剪边缘外边距。Divider 以原生 hr 表达同一块内的内容分割。Text 承载纯文字 Source，默认使用 span，互斥的 block／p 分别选择 div／p。
 
 Text 与 Heading 的 .style.ts 感知既有 Overlay 的原生开启状态，只隐藏文字显示并保留排版、身份和 Source 更新。关闭或卸载 FAB 即恢复最新内容。Marker 和统一 Overlay 负责定位框与标注。
 
@@ -87,9 +87,9 @@ tooltip 插件继续负责简短辅助信息的悬停／焦点／Escape、延迟
 
 公开 Kit 组件先声明 Props 与 Controller，由 `kit()` 根据这些输入推导完整组件类型。`KitProps<{ $styleConfig: Config; controller: Controller; domTag: Tag }>` 聚合 Piv、结构查看显示选择、样式输入与组件 ref；固定语义根按职责收窄或移除字段。Kit 对业务字段和公共字段统一交付 Source。转交时保留来源，取值时由消费者选择 `val` 或 `untrack(() => val(...))`。
 
-KitProps、KitComponent、KitController、KitOptions 与 ControllerRegistry 以具名配置表达所整合的信息，各字段职责在使用处直接可见。KitProps 的三个字段及整份配置可省略；样式配置默认为无具体字段，controller 默认为通用输入控制形状，domTag 默认为 div。Database 的 Row/ColumnKey、元素变换工具及插件配置仍沿自身契约表达，见[信息整合类泛型的设计准则](docs/guide/信息整合类泛型的设计准则.md)。
+KitProps、KitController 和 KitOptions 以具名配置表达所整合的信息，各字段职责在使用处直接可见。KitProps 的配置字段及整份配置可省略；样式配置默认为无具体字段，controller 默认为通用输入控制形状，domTag 默认为 div。Database 的 Row/ColumnKey、元素变换工具及插件配置仍沿自身契约表达，见[信息整合类泛型的设计准则](docs/guide/信息整合类泛型的设计准则.md)。
 
-组件的公开调用签名直接使用自己的 `XxxProps`。`KitProps` 通过 `props: XxxProps` 取得补充声明的字段，通过 `controller` 提供 ref 和通用函数式 children，通过 `$styleConfig` 提供样式快捷字段。必填性由各业务字段声明，Kit 不根据补充容器统一放宽约束。节点累加字段的 Controller State 只持本层直接贡献，最终只读来源沿同一声明图与补充贡献合并。Field 的有效身份由 `FieldController.id` 提供，实际控件领取身份后继续直接交接其余 Props。
+组件作者在 `KitProps` 的 `props` 中写业务完成值。Kit 只给顶层字段加上 `Source`，按定义保留消费时的必填性。调用签名使用 `Partial<XxxProps>`，所有输入均可省略，已提供的值仍须符合声明。节点累加字段的 Controller State 只持本层直接贡献，最终只读来源沿同一声明图与补充贡献合并。Field 的有效身份由 `FieldController.id` 提供，实际控件领取身份后继续直接交接其余 Props。
 
 Piv 将字段匹配、原始参与者选择和完成值累加作为一份 `pivPropAccumulation` 策略交给声明工具。Kit 通过 `createKitProps(rawProps, options)` 一次取得核心 `props`、字段查询函数 `getPropStateProxy` 和结构查看字段 `markerProps`。`createKitProps.ts` 负责补充输入展开、样式归一与按读记录字段使用权。Variant 缺省分组和候选省略由一份规则共同生成。实例准备先连接补充声明，再取得核心消费视图。内部 `createPropsController.ts` 分离本层写入目标与合并后的消费来源，惰性累加来源由声明工具构建并由字段记录缓存。
 

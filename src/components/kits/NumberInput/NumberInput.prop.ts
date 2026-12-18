@@ -5,7 +5,6 @@
  *
  * 让业务值的持有者与输入框的交互过程保持独立。
  */
-import type { Source } from '@/foundation'
 import { type KitController, type KitProps } from '../../tools/kit'
 import type { NumberInputStep } from './numeric-control'
 
@@ -16,46 +15,49 @@ export const componentName = 'NumberInput'
 export type NumberInputMode = 'positive' | 'natural' | 'negative'
 
 /** 数字编辑、验证、背景调值和提交的公开声明。 */
-export type NumberInputProps = KitProps<{ props: NumberInputProps; controller: NumberInputController }> & {
-  /** 默认宽度、紧凑宽度或填满已分配宽度。 */
-  size?: Source<'standard' | 'compact' | 'fluid' | undefined>
-  /** 调用方持有的数字串，空串表示未填写。 */
-  value: Source<string>
-  /** 原生有效值的下界。 */
-  min?: Source<number | undefined>
-  /** 原生有效值的上界。 */
-  max?: Source<number | undefined>
-  /** 背景调值的下界，独立于手输验证范围。 */
-  sliderMin?: Source<number | undefined>
-  /** 背景调值的上界，独立于手输验证范围。 */
-  sliderMax?: Source<number | undefined>
-  /** 可选整数模式。 */
-  mode?: Source<NumberInputMode | undefined>
-  /** 拖动、上下方向键和滚轮共用的步长，可显式覆盖修饰键的默认倍率。 */
-  step?: Source<NumberInputStep | undefined>
-  /** 原生箭头步进和步长验证；整数模式始终使用 1。 */
-  inputStep?: Source<number | 'any' | undefined>
-  /** 使用原始数字串进行额外验证的正则。 */
-  pattern?: Source<RegExp | undefined>
-  /** 结合数字与原始文本执行额外验证。 */
-  acceptValue?: Source<((value: number, text: string) => boolean) | undefined>
-  /** 默认显示背景进度且允许在输入框上拖动，显式 false 时关闭。 */
-  showSlider?: Source<boolean | undefined>
-  /** 空串是否欠缺必填内容。 */
-  required?: Source<boolean | undefined>
-  /** 停止编辑和调值。 */
-  disabled?: Source<boolean | undefined>
-  /** 未显式关闭时，离开输入框会尝试提交。 */
-  commitOnBlur?: Source<boolean | undefined>
-  /** 接收真实数字输入节点。 */
-  inputRef?: Source<((input: HTMLInputElement) => void) | undefined>
-  /** 仅改变未聚焦时显示的数字串。 */
-  formatValue?: Source<((value: string) => string) | undefined>
-  /** 取得用户编辑值与当前有效性，由调用方决定是否写回来源。 */
-  onInput: Source<(value: string, valid: boolean) => void>
-  /** 取得通过校验并完成提交的数字串。 */
-  onCommit?: Source<((value: string) => void) | undefined>
-}
+export type NumberInputProps = KitProps<{
+  controller: NumberInputController
+  props: {
+    /** 默认宽度、紧凑宽度或填满已分配宽度。 */
+    size?: 'standard' | 'compact' | 'fluid'
+    /** 必填。调用方持有的数字串，空串表示未填写。 */
+    value: string
+    /** 原生有效值的下界。 */
+    min?: number
+    /** 原生有效值的上界。 */
+    max?: number
+    /** 背景调值的下界，独立于手输验证范围。 */
+    sliderMin?: number
+    /** 背景调值的上界，独立于手输验证范围。 */
+    sliderMax?: number
+    /** 可选整数模式。 */
+    mode?: NumberInputMode
+    /** 拖动、上下方向键和滚轮共用的步长，可显式覆盖修饰键的默认倍率。 */
+    step?: NumberInputStep
+    /** 原生箭头步进和步长验证；整数模式始终使用 1。 */
+    inputStep?: number | 'any'
+    /** 使用原始数字串进行额外验证的正则。 */
+    pattern?: RegExp
+    /** 结合数字与原始文本执行额外验证。 */
+    acceptValue?: (value: number, text: string) => boolean
+    /** 默认显示背景进度且允许在输入框上拖动，显式 false 时关闭。 */
+    showSlider?: boolean
+    /** 空串是否欠缺必填内容。 */
+    required?: boolean
+    /** 停止编辑和调值。 */
+    disabled?: boolean
+    /** 未显式关闭时，离开输入框会尝试提交。 */
+    commitOnBlur?: boolean
+    /** 接收真实数字输入节点。 */
+    inputRef?: (input: HTMLInputElement) => void
+    /** 仅改变未聚焦时显示的数字串。 */
+    formatValue?: (value: string) => string
+    /** 必填。取得用户编辑值与当前有效性，由调用方决定是否写回来源。 */
+    onInput: (value: string, valid: boolean) => void
+    /** 取得通过校验并完成提交的数字串。 */
+    onCommit?: (value: string) => void
+  }
+}>
 
 /** 修改当前实例的输入声明，校验与格式化函数可随配置替换。 */
 export type NumberInputController = KitController<{ props: NumberInputProps }>

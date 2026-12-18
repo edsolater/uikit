@@ -7,9 +7,9 @@
  */
 import { isObject } from '@edsolater/fnkit'
 import { state, val } from '@/foundation'
+import type { InputProps } from './Input.prop'
 import type {
   InputValidationInput,
-  InputValidityProps,
   InputValidity,
 } from './validity.prop'
 
@@ -17,7 +17,7 @@ import type {
  * 根据输入条件持续计算最终有效性：所有 validIf 通过且外部 invalid 不为 true 时有效。
  * 结果只读，不回写调用方的条件或字段值。
  */
-export function createInputValidity(props: InputValidityProps): InputValidity {
+export function createInputValidity(props: Partial<Pick<InputProps, 'invalid' | 'validIf'>>): InputValidity {
   const isValid = state(() => {
     const validIf = val(props.validIf)
     const rules = validIf === undefined ? [] : Array.isArray(validIf) ? validIf : [validIf]

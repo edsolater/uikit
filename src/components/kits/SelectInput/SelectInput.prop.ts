@@ -36,22 +36,25 @@ export type SelectInputPagination = {
 
 /** SelectInput 的公共声明与自有业务输入。 */
 export type SelectInputProps = KitProps<{
-  props: SelectInputProps
   controller: SelectInputController
-}> & {
-  value: Source<string>
-  options: Source<SelectInputOption[]>
-  /** 已选值的附加说明，最多显示前三项。 */
-  tags?: Source<SelectInputTag[] | undefined>
-  message?: Source<string | undefined>
-  /** 默认可输入搜索；false 时仅选择，不展示无效的搜索入口。 */
-  searchable?: Source<boolean | undefined>
-  pagination?: Source<SelectInputPagination | undefined>
-  /** 可搜索时交付查询；只读选择模式不调用。 */
-  onQuery?: Source<((query: string) => void) | undefined>
-  onSelect: Source<((option: SelectInputOption) => void)>
-  onClose?: Source<(() => void) | undefined>
-}
+  props: {
+    /** 必填。当前选中的值。 */
+    value: string
+    /** 必填。候选项。 */
+    options: SelectInputOption[]
+    /** 已选值的附加说明，最多显示前三项。 */
+    tags?: SelectInputTag[]
+    message?: string
+    /** 默认可输入搜索；false 时仅选择，不展示无效的搜索入口。 */
+    searchable?: boolean
+    pagination?: SelectInputPagination
+    /** 可搜索时交付查询；只读选择模式不调用。 */
+    onQuery?: (query: string) => void
+    /** 必填。用户选中一项时接收完整选项。 */
+    onSelect: (option: SelectInputOption) => void
+    onClose?: () => void
+  }
+}>
 
 /** SelectInput 的输入干预入口。 */
 export interface SelectInputController extends KitController<{ props: SelectInputProps }> {}

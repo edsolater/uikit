@@ -13,7 +13,7 @@ import { clickFromKeyboard } from '../../plugins/kits/clickable/clickable'
 import { createInactivePlugin } from '../../plugins/tools/createInactivePlugin'
 import { kit, type KitProps, type KitController } from '../../tools/kit'
 import { StableCell } from '../StableCell/StableCell'
-import type { StableCellProps } from '../StableCell/StableCell.prop'
+import type { StableCellSizeProps } from '../StableCell/StableCell.prop'
 import type { TableColumnKey, TableProps } from './Table.prop'
 import {
   cellStyleConfig,
@@ -28,26 +28,23 @@ import type { MountedTableRow } from './mounts'
 import type { Viewport } from './viewport'
 import type { Publication, WindowWork } from './work-scheduler'
 
-/** 表格单元格只向尺寸容器提交记忆身份及就绪状态。 */
-type TableCellSizeProps = Pick<StableCellProps, 'identity' | 'memory' | 'scope' | 'ready'>
-
 /** 内部正文格的尺寸、样式与选择输入。 */
-type TableCellProps = TableCellSizeProps & KitProps<{
-  props: TableCellProps
+type TableCellProps = KitProps<{
   $styleConfig: TableCellStyleConfig
   controller: TableCellController
-}> & {
-  /** 当前格是否接受选择。 */
-  selectable?: Source<boolean | undefined>
-  /** 选择当前格，记录及索引由 Table 解释。 */
-  onSelect: () => void
-}
+  props: StableCellSizeProps & {
+    /** 当前格是否接受选择。 */
+    selectable?: boolean
+    /** 必填。选择当前格，记录及索引由 Table 解释。 */
+    onSelect: () => void
+  }
+}>
 
 /** 表头独立解释样式，尺寸行为交给 StableCell。 */
-type TableHeaderProps = TableCellSizeProps & KitProps<{
-  props: TableHeaderProps
+type TableHeaderProps = KitProps<{
   $styleConfig: TableHeaderStyleConfig
   controller: TableHeaderController
+  props: StableCellSizeProps
 }>
 
 /** 内部表头控制字段由统一 Kit 协议生成。 */
@@ -61,7 +58,7 @@ type TableCellController = KitController<{ props: TableCellProps }>
  */
 const selectableCell = createInactivePlugin<{
   selectable: Source<boolean | undefined>
-  onSelect(): void
+  onSelect: Source<() => void>
 }, {}>({
   name: 'table-cell-selection',
   pluginCore({ pluginOptions: options, addProps }) {
@@ -69,7 +66,7 @@ const selectableCell = createInactivePlugin<{
       if (val(options.selectable)) clickFromKeyboard(sample)
     }
     const activation = {
-      click: () => { if (val(options.selectable)) options.onSelect() },
+      click: () => { if (val(options.selectable)) val(options.onSelect)() },
       keyup: onKeyUp,
     }
     addProps({

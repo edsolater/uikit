@@ -9,25 +9,26 @@ import {
   type KitProps,
   type KitController,
 } from '../../tools/kit'
-import type { Source } from '@/foundation'
-import type { LabelProps } from '../Label/Label.prop'
+import type { JSXable } from '../../tools/toJSX'
 
 /** 组件统一身份，供创建声明和样式关联引用。 */
 export const componentName = 'Checkbox'
 
 /** Checkbox 的公共声明与自有业务输入。 */
-export type CheckboxProps = Omit<
-  KitProps<{ props: CheckboxProps; controller: CheckboxController }>,
-  'label'
-> & {
-  name?: Source<string | undefined>
-  checked: Source<boolean>
-  label: Source<string>
-  tooltip?: LabelProps['tooltip']
-  disabled?: Source<boolean | undefined>
-  required?: Source<boolean | undefined>
-  onChange?: Source<((checked: boolean) => void) | undefined>
-}
+export type CheckboxProps = KitProps<{
+  controller: CheckboxController
+  props: {
+    name?: string
+    /** 必填。当前勾选状态。 */
+    checked: boolean
+    /** 必填。复选框的可见名称。 */
+    label: string
+    tooltip?: JSXable
+    disabled?: boolean
+    required?: boolean
+    onChange?: (checked: boolean) => void
+  }
+}>
 
 /** Checkbox 的输入干预入口。 */
 export interface CheckboxController extends KitController<{ props: CheckboxProps }> {}

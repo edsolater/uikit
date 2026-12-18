@@ -23,6 +23,7 @@ import {
 } from '@/foundation'
 import type { RefReceiver } from '@/capabilities/createRef'
 import { provideKitInstanceContext } from './kitContext'
+import type { JSXable } from '../toJSX'
 import type { PivProps } from '../../Piv/Piv'
 import type { PivTag } from '../../Piv/domMap'
 import type { VariantPropsGroup } from '../../kits/utils/parseVariantProps'
@@ -58,7 +59,7 @@ export type KitStyleConfigProps<Config> = StyleFields<Config> & {
 
 /** 公共输入的角色选择；所有字段可省略，不从组件实现反推。 */
 export interface KitPropsConfig {
-  /** 传入组件自身的完整声明，供 shadowProps 识别业务字段。 */
+  /** 业务字段写完成值，必填性描述消费时的要求。 */
   props?: object
   /** 普通内容需要限定值域时在这里声明，保留必填或可选修饰。 */
   children?: unknown
@@ -72,25 +73,40 @@ type KitRole<Config, Key extends PropertyKey, Default> = Key extends keyof Confi
   ? NonNullable<Config[Key]> extends never ? Default : NonNullable<Config[Key]>
   : Default
 
-/** 普通内容沿用声明的必填性。业务工厂自行覆盖 children，不使用此回调。 */
+/**
+ * 只包装顶层字段。Required 提供必有的键，值仍从原定义取得，保留选填的 undefined。
+ * 收集各分支的键，排除当前分支没有的字段，避免 Source 包装后混用互斥模式。
+ */
+type KitSources<Fields, Keys extends PropertyKey = Fields extends unknown ? keyof Fields : never> =
+  Fields extends unknown
+    ? { [Key in keyof Required<Fields>]: Source<Fields[Key]> } &
+      { [Key in Exclude<Keys, keyof Fields>]?: never }
+    : never
+
+/** 普通内容可以通过 Controller 函数提供。业务工厂直接声明在 props.children。 */
 type KitChildren<Content, Controller> = {
-  [Key in keyof Content as Key extends 'children' ? Key : never]:
-    Content[Key] | ((controller: Controller) => Content[Key])
+  [Key in keyof Required<Content> as Key extends 'children' ? Key : never]:
+    Source<Content[Key]> | ((controller: Controller) => Source<Content[Key]>)
 }
 
-/** KitProps 的补充声明。字段延迟到访问 shadowProps 时解析，允许组件在此引用自身。 */
-interface KitSupplementalProps<Config extends KitPropsConfig> {
-  shadowProps?: PropsDeclarationInput<KitRole<Config, 'props', PivProps<KitRole<Config, 'domTag', 'div'>>>>['shadowProps']
-}
-
-/** 业务 Props 继承完整调用契约；ref 和通用 children 接收同一个实例。 */
-export type KitProps<Config extends KitPropsConfig = {}> =
+/** 业务字段与公共字段同名时，采用组件声明的值域和消费方式。 */
+type KitCommonProps<Config extends KitPropsConfig, Controller = KitRole<Config, 'controller', { props: object }>> =
   Omit<PivProps<KitRole<Config, 'domTag', 'div'>>, 'children' | 'shadowProps'> &
-  KitSupplementalProps<Config> &
   ComponentIdentityMarkerDisplayProps &
   KitStyleConfigProps<KitRole<Config, '$styleConfig', {}>> &
-  KitControllerProps<KitRole<Config, 'controller', { props: object }>> &
-  KitChildren<'children' extends keyof Config ? Config : PivProps, KitRole<Config, 'controller', { props: object }>>
+  KitControllerProps<Controller> &
+  KitChildren<'children' extends keyof Config ? Config : { children?: JSXable }, Controller>
+
+/** 延迟展开补充字段，让所有层级沿用同一份公开契约。 */
+interface KitSupplementalProps<Config extends KitPropsConfig> {
+  shadowProps?: PropsDeclarationInput<KitProps<Config>>['shadowProps']
+}
+
+/** 核心按业务定义消费输入，调用处可通过直接声明或补充声明提供。 */
+export type KitProps<Config extends KitPropsConfig = {}> =
+  Omit<KitCommonProps<Config>, keyof KitRole<Config, 'props', {}>> &
+  KitSources<KitRole<Config, 'props', {}>> &
+  KitSupplementalProps<Config>
 
 // =============================================================================
 // 实例控制与组件契约
@@ -185,9 +201,7 @@ type KitRenderer<Props, Controller> = (
  * 样式配置作为根声明交给内部真实元素；实例名称由 Piv 负责节点语义，kit 与 Marker 不增加容器 DOM。
  *
  * @example
- * type FlexProps = KitProps<{ props: FlexProps; $styleConfig: FlexStyleConfig; controller: FlexController }> & {
- *   // 自有输入
- * }
+ * type FlexProps = KitProps<{ $styleConfig: FlexStyleConfig; controller: FlexController }>
  * interface FlexController extends KitController<{ props: FlexProps }> {}
  * const Flex = kit<FlexProps>(
  *   { name: 'Flex', $styleConfig: flexStyleConfig },
@@ -206,7 +220,7 @@ export function kit<
 >(
   options: KitOptions<Omit<Props, 'ref'>>,
   render: KitRenderer<KitRenderProps<Props>, KitRefController<Props>>,
-): (props: Props) => JSX.Element
+): (props: Partial<Props>) => JSX.Element
 /** 业务泛型从 render 传播至调用，只有明确关闭 Controller 时才交给业务工厂。 */
 export function kit<Props extends object>(
   options: Omit<KitOptions<Record<string, unknown>>, 'controllerChildren'> & {
@@ -216,7 +230,7 @@ export function kit<Props extends object>(
     props: Props,
     context: KitComponentContext<Omit<KitRefController<Props>, 'props'>>,
   ) => JSX.Element,
-): (props: Props) => JSX.Element
+): (props: Partial<Props>) => JSX.Element
 export function kit<
   Props extends ComponentIdentityMarkerDisplayProps & Pick<PivProps, 'label'>,
   Controller extends { props: object },

@@ -6,7 +6,7 @@
  * 测试组件与 Flex、Button 一样通过 Props 声明输入。
  */
 import { afterEach, expect, expectTypeOf, test, vi } from 'vitest'
-import { createContext, createState, flush, onCleanup, render, Show, useContext, val, type Source } from '@/foundation'
+import { createContext, createState, isState, flush, onCleanup, render, Show, useContext, val } from '@/foundation'
 import type { RefReceiver } from '@/capabilities/createRef'
 import { Piv } from '../../Piv/Piv'
 import { flexGap } from '../../kits/Flex/Flex.style'
@@ -42,9 +42,8 @@ import {
 type FixtureProps = KitProps<{
   $styleConfig: { $gap?: string }
   controller: FixtureController
-}> & {
-  value?: Source<string | undefined>
-}
+  props: { value?: string }
+}>
 interface FixtureController extends KitController<{
   props: FixtureProps
 }> {}
@@ -208,6 +207,23 @@ test('普通后代按定义读取最近祖先，手工 payload 与应用根各�
     style.remove()
   }
   expect(instances).toHaveLength(0)
+})
+
+test('省略选填字段时核心读到稳定的 State，首次写入前完成值为 undefined', () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  let field: FixtureProps['value']
+  let controller!: FixtureController
+  const Fixture = kit<FixtureProps>({ name: 'OptionalSource', $styleConfig: {} }, props => {
+    field = props.value
+    expect(isState(field)).toBe(true)
+    expect(val(field)).toBeUndefined()
+    return <Piv>{props.value}</Piv>
+  })
+  dispose = render(() => <Fixture ref={instance => { controller = instance }} />, host)
+  controller.props('value').set('已写入')
+  flush()
+  expect(val(field)).toBe('已写入')
+  expect(host.textContent).toBe('已写入')
 })
 
 test('已挂载输入响应从 ref 和后代 Context 晚取得的字段写入', () => {
@@ -710,10 +726,10 @@ test('独立配置解释不要求Token，null继续交付，undefined清空不�
 })
 
 /** 条目回调由组件在消费时调用，Kit 无须知道业务泛型名。 */
-type ListProps<Item> = Omit<KitProps<{ props: ListProps<Item>; controller: ListController<Item> }>, 'children'> & {
-  each?: Source<Item[]>
-  children: Source<(item: Item) => string>
-}
+type ListProps<Item> = KitProps<{
+  controller: ListController<Item>
+  props: { each: Item[]; children: (item: Item) => string }
+}>
 interface ListController<Item> extends KitController<{ props: ListProps<Item> }> {}
 
 function createTestList() {
@@ -775,7 +791,7 @@ test('通用子内容默认取得已登记的实例 Controller', () => {
 
 function verifyListContract() {
   const List = createTestList()
-  // @ts-expect-error 业务内容工厂不能省略。
+  // 调用可省略工厂，提供时必须匹配条目。
   const missing = <List each={[1]} />
   // @ts-expect-error 条目不接受 Controller 的访问方式。
   const wrong = <List each={[1]}>{item => item.props('each')}</List>

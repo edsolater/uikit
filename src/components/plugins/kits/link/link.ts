@@ -1,5 +1,6 @@
-/** 将同一宿主声明为原生链接，由 Clickable 交付激活与防重入。 */
-import { onCleanup, val, type Source } from '@/foundation'
+/** 用原生链接包裹宿主，由 Clickable 交付激活与防重入。 */
+import { Piv } from '../../../Piv/Piv'
+import { createComponent, onCleanup, val, type Source } from '@/foundation'
 import { createInactivePlugin } from '../../tools/createInactivePlugin'
 import { clickable, type ClickableController } from '../clickable/clickable'
 import './link.style'
@@ -9,7 +10,7 @@ export type LinkOptions =
   | { href?: never; openInNewTab?: never; resolveHref: () => Promise<string | undefined> }
 
 /** 已知地址沿用浏览器导航；需要等待的地址由 resolveHref 提供。 */
-export const link = createInactivePlugin<LinkOptions, ClickableController>({
+export const linkAnchor = createInactivePlugin<LinkOptions, ClickableController>({
   name: 'link',
   pluginCore({ pluginOptions: options, addProps }) {
     const resolveHref = options.resolveHref
@@ -32,12 +33,23 @@ export const link = createInactivePlugin<LinkOptions, ClickableController>({
       htmlProps: {
         href: options.href,
         role: resolveHref ? 'link' : undefined,
-        // 高优先级覆盖这两项时无需等待偏好；返回原始 undefined 时让位给下层声明。
         get target() { return val(options.openInNewTab) ? '_blank' : undefined },
         get rel() { return val(options.openInNewTab) ? 'noopener noreferrer' : undefined },
       },
       use: activation,
     })
     return activation.controller
+  },
+})
+
+/** 插件保留目标组件的标签和引用，把导航交给外层锚点。 */
+export const link = createInactivePlugin<LinkOptions, ClickableController>({
+  name: 'link',
+  pluginCore({ pluginOptions, addProps }) {
+    const anchor = linkAnchor(pluginOptions)
+    addProps({
+      wrapOutside: element => createComponent(Piv<'a'>, { use: anchor, children: element }),
+    })
+    return anchor.controller
   },
 })

@@ -14,16 +14,16 @@ UIKit 组件、项目本地组件和业务组合均通过此入口定义。`Comp
 
 普通组件和泛型组件都直接导出一次 `kit(options, render)` 的返回值。普通组件写 `kit<Props>`，Controller 从 Props 的 `ref` 取得。泛型组件优先把业务泛型直接写在 render 上。
 
-组件作者只定义输入和自身提供的能力。Kit 返回接收业务 Props 的函数，用该函数的身份关联实例集合。禁止手写 `XxxComponent`、用嵌套工厂或类型断言拼装返回值，也不要在组件中声明登记机制或另列集合要排除的字段。需要引用完整组件类型时使用 `typeof 组件名`。
+组件作者只定义输入和自身提供的能力。组件作者在 `KitProps` 的 `props` 中写业务完成值。Kit 只给顶层字段加上 `Source`，按定义保留消费时的必填性。调用签名使用 `Partial<XxxProps>`，所有输入均可省略，已提供的值仍须符合声明。用返回的组件函数身份关联实例集合。禁止手写 `XxxComponent`、用嵌套工厂或类型断言拼装返回值，也不要在组件中声明登记机制或另列集合要排除的字段。需要引用完整组件类型时使用 `typeof 组件名`。
 
 以 [Loop](../../src/components/kits/Loop/Loop.tsx) 为例，render 直接接收 `LoopProps<Item>`。调用方从 `each` 推导条目类型，内容工厂和实例 `ref` 共享该类型。选项 `controllerChildren: false` 让 Loop 自行向工厂提供条目和索引。普通组件省略该选项，Kit 便向函数式子内容提供当前实例的 Controller。详见[函数式 children 的调用权](../../src/components/tools/kit/docs/函数式children的调用权.md)。
 
 | 公开入口 | 填写什么 | 得到什么 |
 | --- | --- | --- |
-| `KitProps<Config>` | 业务组件声明 `props`、`controller`，按需指定 `$styleConfig` 和 `domTag` | Piv 公共输入、补充声明、结构查看、样式快捷字段、ref 与通用函数式 children。默认宿主为 div |
+| `KitProps<Config>` | 业务组件声明 `props`、`controller`，按需指定 `$styleConfig`、`domTag`。直接输入和 `shadowProps` 都可以声明通用字段，组件按用途决定哪些字段生效 | Piv 公共输入、补充声明、结构查看、样式快捷字段、ref 与通用函数式 children。默认宿主为 div |
 | `KitController<Config>` | `props` | 框架提供实例 `props(key)`，业务接口继承后直接声明自己的成员 |
 
-普通内容需要限定值域时，在 `KitProps` 的配置里声明 `children: Source<string>` 或 `children?: JSX.Element`。Kit 沿用必填性，并为回调提供该组件的 Controller。Loop 和 Tabs 自行覆盖 `children` 并关闭通用回调。
+普通内容需要限定值域时，在 `KitProps` 的配置里声明 `children: string` 或 `children?: JSX.Element`。必填性只描述消费要求，外部仍可省略。通用回调由 Kit 提供组件的 Controller。Loop 和 Tabs 在 `props.children` 中声明工厂 并关闭通用回调。
 
 `KitOptions<Props>` 使用组件输入确定互斥分组的候选字段。实际传入 `kit` 的定义对象填写以下字段。
 
@@ -57,12 +57,15 @@ import {
   kit,
   type KitController,
   type KitProps,
-  type Source,
 } from '@edsolater/uikit'
 
-type SaveStatusProps = KitProps<{ props: SaveStatusProps; controller: SaveStatusController }> & {
-  status: Source<'待保存' | '已保存'>
-}
+type SaveStatusProps = KitProps<{
+  controller: SaveStatusController
+  props: {
+    /** 必填。当前保存进度。 */
+    status: '待保存' | '已保存'
+  }
+}>
 
 type SaveStatusController = KitController<{
   props: SaveStatusProps
@@ -101,7 +104,7 @@ function SaveStatusExample() {
 | `shadowProps` | 对象或对象数组，补充组件或节点字段 | 组件与 Piv 共用声明交接，直接 Props 在合并中优先 |
 | `use` | 一个已配置 Plugin、含 `plugin` 的结果，或它们的数组 | 接入已收集的声明，Plugin core 已在配置时运行 |
 
-声明为必填的字段必须直接提供。允许只从 `shadowProps` 或插件取得的业务字段在 Props 中声明为可选。Kit 不推测补充来源是否齐全。Loop 的 `each`、Database 的 `data`、Select 的 `options`、TextArea 的 `value` 在消费时仍然缺失就抛错。空数组和空字符串是有效输入。 `children` 和 `ref` 由调用方直接提供。
+业务必填表示消费时需要该值。Kit 不检查补充输入是否齐全，也不替缺失值编造默认值。Loop 的 `each`、Database 的 `data`、Select 的 `options` 和 TextArea 的 `value` 在对应消费位置仍有缺失检查。空数组和空字符串是有效输入。 `children` 和 `ref` 由调用方直接提供。
 
 第一次渲染确定字段名和来源位置，之后更新已经声明的字段值。显式 `undefined` 也算声明。核心读取字段后，同层可继续读取，下一层自动接收尚未消费的声明。需要下层继续使用该值时显式交付结果。通常以 `<Piv shadowProps={props}>` 转交公共节点输入，以 `{props.children}` 提供本组件渲染的内容。节点属性的累加与覆盖规则见 [Piv 的补充声明](Piv.md#补充声明与-plugin)。
 
@@ -131,7 +134,7 @@ Kit 对业务字段和公共字段统一交付 Source。转交时保留来源，
 
 每个 Kit 实例默认拥有 Controller。`props(key)` 按字段取得控制视图。用于 `ref` 和通用函数子内容的批量登记在创建时确定，晚到的 `ref` 不改变登记范围。集合复用 FNKit 的 `VirtualBatchAccessor`，成员类型从组件的 `ref` 取得。
 
-从 `@edsolater/uikit` 导入 `getControllers`。传入同一个组件函数会取得同一份实时集合，组件同名也不会共享集合。用 `getControllers(SaveStatus).length` 查看已登记的实例数，用 `getControllers(SaveStatus).forEach(instance => instance.props('status').set('已保存'))` 批量更新它们。这些实例都已声明必填的 `status`。泛型组件的集合只提供基础 Controller 类型。需要操作具体字段时，优先通过实例 `ref` 获取精确类型。详见[泛型调用与实例集合](../guide/组件Props与Controller状态.md#泛型调用与实例集合)。
+从 `@edsolater/uikit` 导入 `getControllers`。传入同一个组件函数会取得同一份实时集合，组件同名也不会共享集合。用 `getControllers(SaveStatus).length` 查看已登记的实例数，用 `getControllers(SaveStatus).forEach(instance => instance.props('status').set('已保存'))` 批量更新它们。登记本身不保证本层提供了 `status`。泛型组件的集合只提供基础 Controller 类型。需要操作具体字段时，优先通过实例 `ref` 获取精确类型。详见[泛型调用与实例集合](../guide/组件Props与Controller状态.md#泛型调用与实例集合)。
 
 查询泛型组件时传原函数，例如 `getControllers(Loop)`。写成 `getControllers(Loop<number>)` 会让 TypeScript 按数字条目推断，但运行时仍返回同一份集合，其中可能还有字符串条目的实例。
 

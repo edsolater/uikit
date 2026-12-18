@@ -41,6 +41,8 @@ import { normalizeJSXChildren, normalizeJSXValue, type JSXable } from '../tools/
 export type DodeDOMProps<Tag extends PivTag = 'div'> = {
   /** 首次创建时确定元素类型，默认 div；之后保持固定。 */
   as?: Source<Tag | undefined>
+  /** 首次创建时包裹整个宿主，显隐和位置变化由外层一起承担。 */
+  wrapOutside?: Source<((element: HTMLElement) => JSX.Element) | undefined>
   /** 属性存在时启用条件显隐；首次显示创建一次，之后复用同一元素。 */
   if?: Source<boolean>
   /** 全局身份，支持 Source 与列表，沿来源合并规则消费。 */
@@ -107,7 +109,7 @@ export function Dode<Tag extends PivTag>(
   function createAndBindElement() {
     /** 未指定 as 的元素使用默认 div。 */
     const tag = (hasDeclaredTag && untrack(() => val(props.as))) || 'div'
-    return createDodeElement(
+    const element = createDodeElement(
       domMap[tag as PivSupportedElementTag] as CreatePivElement<Tag>,
       props,
       // 上层交给当前根元素的声明到此为止。
@@ -116,6 +118,13 @@ export function Dode<Tag extends PivTag>(
       styleSources,
       htmlPropSources,
     )
+    const wrap = untrack(() => 'wrapOutside' in props && val(props.wrapOutside))
+    if (!wrap) return element
+    // 宿主已经接收根声明，包裹层拥有自己的样式和原生属性。
+    return createComponent(ElementDeclarationsContext, {
+      value: [],
+      get children() { return wrap(element) },
+    })
   }
 
   if (!untrack(() => 'if' in props)) return untrack(createAndBindElement)
@@ -153,7 +162,7 @@ function createDodeElement<Tag extends PivTag>(
   declaredFields: (typeof domFields)[number][],
   styleSources?: (ElementDeclarations | DodeProps<Tag>)[],
   htmlPropSources?: (ElementDeclarations | DodeProps<Tag>)[],
-): JSX.Element {
+): HTMLElement {
   const element = createElement()
   for (const field of declaredFields) {
     switch (field) {

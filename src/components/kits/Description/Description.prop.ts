@@ -10,6 +10,8 @@ import { type KitProps, type KitController } from '../../tools/kit'
 /** 组件身份。 */
 export const componentName = 'Description'
 /** 说明的公共输入。 */
-export type DescriptionProps = KitProps<{ props: DescriptionProps; controller: DescriptionController }>
+export type DescriptionProps = KitProps<{
+  controller: DescriptionController
+}>
 /** 说明实例控制。 */
 export interface DescriptionController extends KitController<{ props: DescriptionProps }> {}

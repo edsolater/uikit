@@ -18,9 +18,9 @@ import { mapVariantProps } from './variantPropsMapping'
  * GroupName 对应 `size` 这类不定字段：只知道分类，具体 Variant 由字段当前值决定。
  */
 export type VariantProps<GroupName extends string, Candidate extends string> = {
-  [Name in Candidate]?: Source<boolean | undefined>
+  [Name in Candidate]?: boolean
 } & {
-  [Name in GroupName]?: Source<Candidate | undefined>
+  [Name in GroupName]?: Candidate
 }
 
 /** 一组互斥候选、其分组字段，以及可选的节点属性映射。 */

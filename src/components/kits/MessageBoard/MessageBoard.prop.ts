@@ -5,7 +5,7 @@
  *
  * 渲染行为由同名组件实现，样式仍归所属样式文件。
  */
-import type { Source, JSX } from '@/foundation'
+import type { JSX } from '@/foundation'
 
 import {
   type KitProps,
@@ -17,12 +17,12 @@ export const componentName = 'MessageBoard'
 
 /** MessageBoard 的公共输入与自有信息；引用接收器由 Kit 统一提供。 */
 export type MessageBoardProps = KitProps<{
-  props: MessageBoardProps
   controller: MessageBoardController
   children?: JSX.Element
-}> & {
-  tone?: Source<'info' | 'success' | 'warning' | 'error' | undefined>
-}
+  props: {
+    tone?: 'info' | 'success' | 'warning' | 'error'
+  }
+}>
 
 /** 控制反馈语气、内容及承载节点输入。 */
 export interface MessageBoardController extends KitController<{ props: MessageBoardProps }> {}

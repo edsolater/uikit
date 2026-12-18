@@ -3,7 +3,6 @@
  *
  * 声明原值、有效位数及百分比格式，呈现沿用 Text。
  */
-import type { Source } from '@/foundation'
 
 import {
   type KitProps,
@@ -15,15 +14,15 @@ export const componentName = 'Numeric'
 
 /** Numeric 的公共输入与自有信息；引用接收器由 Kit 统一提供。 */
 export type NumericProps = KitProps<{
-  props: NumericProps
   controller: NumericController
   domTag: 'span'
-}> & {
-  value?: Source<number | null | undefined>
-  significantDigits?: Source<number | undefined>
-  /** 将输入比值按百分比格式显示。 */
-  percent?: Source<boolean | undefined>
-}
+  props: {
+    value?: number | null
+    significantDigits?: number
+    /** 将输入比值按百分比格式显示。 */
+    percent?: boolean
+  }
+}>
 
 /** 控制原值与有效位数，更新沿原格式化链显示。 */
 export interface NumericController extends KitController<{ props: NumericProps }> {}

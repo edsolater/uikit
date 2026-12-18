@@ -9,18 +9,22 @@ import {
   type KitProps,
   type KitController,
 } from '../../tools/kit'
-import type { Accessor, JSX, Source } from '@/foundation'
+import type { Accessor, JSX } from '@/foundation'
 
 /** 组件统一身份，供创建声明和样式关联引用。 */
 export const componentName = 'Loop'
 
 /** 列表来源与条目内容工厂共用同一个条目类型。 */
-export type LoopProps<Item> = Omit<KitProps<{ props: LoopProps<Item>; controller: LoopController<Item> }>, 'children'> & {
-  /** 可由补充声明提供，列表提交前必须取得条目。 */
-  each?: Source<Item[]>
-  fallback?: Source<JSX.Element>
-  children: Source<(item: Item, index: Accessor<number>) => JSX.Element>
-}
+export type LoopProps<Item> = KitProps<{
+  controller: LoopController<Item>
+  props: {
+    /** 必填。列表提交前须提供条目，可通过补充声明传入。 */
+    each: Item[]
+    fallback?: JSX.Element
+    /** 必填。逐项生成内容。 */
+    children: (item: Item, index: Accessor<number>) => JSX.Element
+  }
+}>
 
 /** 指定条目类型的列表输入控制。 */
 export interface LoopController<Item> extends KitController<{ props: LoopProps<Item> }> {}

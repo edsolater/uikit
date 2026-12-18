@@ -46,7 +46,8 @@ afterEach(() => {
 
 describe('Heading', () => {
   test('组合与动态文字决定id，保留两类ref并在退出后停止同步', async () => {
-    const visible = createState(true),
+    const explicitId = createState<string | undefined>(),
+      visible = createState(true),
       hasContent = createState(true),
       content = createState('内容')
     let element!: HTMLElement, controller: HeadingController | undefined
@@ -59,6 +60,7 @@ describe('Heading', () => {
       () => (
         <Show when={val(visible)}>
           <Heading
+            shadowProps={{ id: explicitId }}
             ref={value => {
               controller = value
               controllerReceives++
@@ -92,8 +94,11 @@ describe('Heading', () => {
     element.click()
     expect(location.hash).toBe(hash)
     expect(element.closest('a')).toBeNull()
+    explicitId.set('fixed')
     content.set('中文 / #空格')
     flush()
+    await expect.poll(() => element.id).toBe('fixed')
+    explicitId.set(undefined)
     await expect.poll(() => element.id).toBe('组合 中文 / #空格')
     element.querySelector('span')!.firstChild!.textContent = '子节点更新'
     await expect.poll(() => element.id).toBe('组合 子节点更新')
@@ -227,13 +232,13 @@ describe('Heading', () => {
   })
 
   test('六种标题等级共用标注规则并恢复最新内容', async () => {
-    expectTypeOf<{ children: string }>().toExtend<HeadingProps>()
-    expectTypeOf<{ level: 'auto' }>().toExtend<HeadingProps>()
-    expectTypeOf<{ level: 5 }>().toExtend<HeadingProps>()
-    expectTypeOf<{ level: 6 }>().toExtend<HeadingProps>()
-    expectTypeOf<{ level: 7 }>().not.toExtend<HeadingProps>()
-    expectTypeOf<'as'>().not.toExtend<keyof HeadingProps>()
-    expectTypeOf<'id'>().not.toExtend<keyof HeadingProps>()
+    expectTypeOf<{ children: string }>().toExtend<Partial<HeadingProps>>()
+    expectTypeOf<{ level: 'auto' }>().toExtend<Partial<HeadingProps>>()
+    expectTypeOf<{ level: 5 }>().toExtend<Partial<HeadingProps>>()
+    expectTypeOf<{ level: 6 }>().toExtend<Partial<HeadingProps>>()
+    expectTypeOf<{ level: 7 }>().not.toExtend<Partial<HeadingProps>>()
+    expectTypeOf<'as'>().toExtend<keyof HeadingProps>()
+    expectTypeOf<'id'>().toExtend<keyof HeadingProps>()
     const content = createState('标题原文')
     const description = createState<string | undefined>()
     const display = createState<boolean | undefined>()

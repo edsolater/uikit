@@ -37,3 +37,9 @@ rules('.Link', {
   'text-decoration': decoration,
   'text-underline-offset': '.2em',
 })
+
+// 链接为每个直属元素提供导航反馈，更深层的内容沿用自己的样式。
+rules('a.Link > *', {
+  'cursor': 'inherit',
+  'color': 'inherit',
+})
