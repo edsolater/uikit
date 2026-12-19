@@ -5,6 +5,7 @@
  *
  * 让未挂载内容也有占位依据，共享尺寸观察与记录。
  */
+import { getOrInsert } from '@edsolater/fnkit'
 import { getElementSizeMemory } from '@/capabilities/sizeMemory/sizeMemory'
 
 /** 内容在两个尺寸分组中的稳定身份。 */
@@ -34,6 +35,109 @@ export interface StableCellScope {
 }
 
 /**
+ * 取不折行的文字宽度与各视觉行联合宽度中的最大值。
+ * @param content - 格子内容
+ * @param fontContext - 已设置根字体的画布上下文
+ * @returns 文本的自然宽度
+ * @example
+ * measureTextWidth(content, fontContext) // 包括同一行的多个文本片段
+ */
+function measureTextWidth(content: HTMLElement, fontContext: CanvasRenderingContext2D) {
+  /** 自然内容的各文字片段。 */
+  const range = document.createRange()
+  /** 在当前字体下测量连续文字的真实横向范围。 */
+  const walker = document.createTreeWalker(content, NodeFilter.SHOW_TEXT)
+  /** 各视觉行的横向联合范围。 */
+  const lines = new Map<number, { left: number; right: number }>()
+  /** 不受当前分配宽度折行影响的文字固有宽度。 */
+  let intrinsicTextWidth = 0
+  while (walker.nextNode()) {
+    intrinsicTextWidth = Math.max(
+      intrinsicTextWidth,
+      fontContext.measureText(walker.currentNode.textContent ?? '').width,
+    )
+    range.selectNodeContents(walker.currentNode)
+    for (const rect of range.getClientRects()) {
+      /** 当前文字所在的视觉行。 */
+      const line = Math.round(rect.top)
+      /** 此行已经覆盖的横向范围。 */
+      const previous = lines.get(line)
+      lines.set(line, {
+        left: Math.min(previous?.left ?? rect.left, rect.left),
+        right: Math.max(previous?.right ?? rect.right, rect.right),
+      })
+    }
+  }
+  return Math.max(intrinsicTextWidth, ...[...lines.values()].map(line => line.right - line.left))
+}
+
+/**
+ * 统计独立尺寸盒的自然宽度和不可压缩下限，排除随列宽伸展的块。
+ * @param content - 格子内容
+ * @returns 盒子的自然宽度与最小宽度
+ * @example
+ * measureBoxWidths(content) // 图像的固有宽度也约束最小列宽
+ */
+function measureBoxWidths(content: HTMLElement) {
+  let intrinsicBoxWidth = 0
+  /** 有独立宽度的盒子即使换行也不能缩短；普通内联文本可以折行。 */
+  let minimumBoxWidth = 0
+  for (const element of content.querySelectorAll('*')) {
+    /** Typed OM 保留 auto / 百分比语义，避免把 used px 当作作者指定宽度。 */
+    const $computedWidth = element.computedStyleMap().get('width')
+    /** 替换内容即使是 block，也拥有独立于分配空间的固有尺寸。 */
+    const replaced =
+      element instanceof HTMLCanvasElement ||
+      element instanceof HTMLImageElement ||
+      element instanceof HTMLVideoElement
+    /** 内联或替换内容的固有盒，以及明确尺寸盒，才提供独立横向贡献。 */
+    const intrinsic =
+      ($computedWidth instanceof CSSUnitValue && $computedWidth.unit === 'px') ||
+      ($computedWidth instanceof CSSKeywordValue &&
+        $computedWidth.value === 'auto' &&
+        element instanceof HTMLElement &&
+        (replaced || getComputedStyle(element).display.startsWith('inline')))
+    if (!intrinsic) continue
+    /** 独立尺寸盒子实际占据的横向空间，供计算自然列宽。 */
+    const boxWidth = element.getBoundingClientRect().width
+    intrinsicBoxWidth = Math.max(intrinsicBoxWidth, boxWidth)
+    if (replaced || $computedWidth instanceof CSSUnitValue) {
+      minimumBoxWidth = Math.max(minimumBoxWidth, boxWidth)
+    }
+  }
+  return { intrinsicBoxWidth, minimumBoxWidth }
+}
+
+/**
+ * 用同组实测均值补全未知列，整组缺样本时采用初始字体宽度。
+ * @param widthKeys - 当前列顺序
+ * @param widths - 实测自然宽度
+ * @param categories - 各列所属类别
+ * @param initialWidth - 无样本时的估计
+ * @returns 按列排列的自然宽度
+ * @example
+ * estimateWidths(['a', 'b'], new Map([['a', 80]]), undefined, 40) // [80, 80]
+ */
+function estimateWidths(widthKeys: string[], widths: Map<string, number>, categories: string[] | undefined, initialWidth: number) {
+  /** 同类样本只需总和与数量，避免复制样本及为每个未知项重复求和。 */
+  const groups = new Map<string, { sum: number; count: number }>()
+  for (const [index, key] of widthKeys.entries()) {
+    const width = widths.get(key)
+    if (width === undefined) continue
+    const category = categories?.[index] ?? 'default'
+    const group = getOrInsert(groups, category, () => ({ sum: 0, count: 0 }))
+    group.sum += width
+    group.count++
+  }
+  return widthKeys.map(
+  // 按原列序补全缺失的宽度
+  (key, index) => {
+    const known = groups.get(categories?.[index] ?? 'default')
+    return widths.get(key) ?? (known ? known.sum / known.count : initialWidth)
+  })
+}
+
+/**
  * 汇集各格的实测和历史尺寸，结果变化时通过 onChange 通知布局读取。
  * 需要暂停布局时，调用方用 isPaused 暂缓测量和历史发布，解除暂停后调用 resumeMeasurements。
  * 格子卸载时只停止观察。数据真正移除后，用 retain 清掉对应的尺寸记录。
@@ -56,6 +160,27 @@ export function createStableCellMemory(onChange: () => void = () => {}, isPaused
   let scope: StableCellScope | undefined
   /** 最新保留身份，异步历史到达时同样受其约束。 */
   let retained: { widths: Set<string>; heights: Set<string>; sources: Set<string> } | undefined
+
+  /**
+   * 按最新的列和来源筛选宽度，历史恢复与主动清理共用同一条件。
+   * @param identity - 包含宽度分组和来源的记录键
+   * @returns 当前布局是否保留该宽度
+   */
+  function keepWidth(identity: string) {
+    const [key, source] = JSON.parse(identity) as string[]
+    return !retained || (retained.widths.has(key) && retained.sources.has(source))
+  }
+
+  /**
+   * 高度记录依赖对应列的宽度条件，行列都在时才能复用。
+   * @param identity - 包含高度分组与宽度分组的记录键
+   * @returns 当前布局是否保留该高度
+   */
+  function keepHeight(identity: string) {
+    const [key, widthKey] = JSON.parse(identity) as string[]
+    return !retained || (retained.heights.has(key) && retained.widths.has(widthKey))
+  }
+
   /** 需要重新测量自然内容的格子，暂停期间继续收集其变化。 */
   const dirty = new Set<HTMLElement>()
   /** 外框或内容有变化、需要比较过渡起止尺寸的格子。其他格子无需读取外框。 */
@@ -87,152 +212,62 @@ export function createStableCellMemory(onChange: () => void = () => {}, isPaused
   const fontContext = document.createElement('canvas').getContext('2d')!
 
   /**
-   * 将一批内容的自然尺寸写入同一份记录，再通知消费者更新几何。
+   * 读取单格自然尺寸，并用首次实测字体校准未知格子的估计。
+   * @param root - 已挂载的格子外框
+   * @returns 该格在当前宽度约束下的尺寸贡献
    * @example
-   * measure() // 批量更新实测尺寸
+   * measureCell(root) // 仅收集，整批读完后再写缓存
    */
-  const measure = () => {
-    frame = 0
-    if (isPaused()) return
-    /** 自然测量同样分片，不让整批新内容一次占满动画帧。 */
-    const started = performance.now()
-    /** 首批字体样本本身也改变未知项估计，缓存贡献相同仍需发布。 */
-    let bootstrapped = false
-    /** 本批读阶段取得的尺寸，读完后才发布写入。 */
-    const measurements: {
-      identity: StableCellIdentity
-      width: number
-      minimumWidth: number
-      height: number
-      constraint: number
-    }[] = []
-    for (const root of dirty) {
-      dirty.delete(root)
-      // ResizeObserver 会递送退出时的尺寸通知；离开文档的根已不具备自然测量条件。
-      if (!root.isConnected) {
-        release(root)
-        continue
-      }
-      /** 当前内容及根样式。 */
-      const entry = entries.get(root)!
-      /** 外框内边距和字体，不读取分配框作为自然尺寸。 */
-      const css = getComputedStyle(root)
-      fontContext.font = css.font
-      /** 自然内容的各文字片段。 */
-      const range = document.createRange()
-      /** 在当前字体下测量连续文字的真实横向范围。 */
-      const walker = document.createTreeWalker(entry.content, NodeFilter.SHOW_TEXT)
-      /** 各视觉行的横向联合范围。 */
-      const lines = new Map<number, { left: number; right: number }>()
-      /** 不受当前分配宽度折行影响的文字固有宽度。 */
-      let intrinsicTextWidth = 0
-      while (walker.nextNode()) {
-        intrinsicTextWidth = Math.max(
-          intrinsicTextWidth,
-          fontContext.measureText(walker.currentNode.textContent ?? '').width,
-        )
-        range.selectNodeContents(walker.currentNode)
-        for (const rect of range.getClientRects()) {
-          /** 当前文字所在的视觉行。 */
-          const line = Math.round(rect.top)
-          /** 此行已经覆盖的横向范围。 */
-          const previous = lines.get(line)
-          lines.set(line, {
-            left: Math.min(previous?.left ?? rect.left, rect.left),
-            right: Math.max(previous?.right ?? rect.right, rect.right),
-          })
-        }
-      }
-      /** 外框横向额外空间。 */
-      const $horizontalInsets =
-        parseFloat(css.paddingLeft) +
-        parseFloat(css.paddingRight) +
-        parseFloat(css.borderLeftWidth) +
-        parseFloat(css.borderRightWidth)
-      /** 外框纵向额外空间。 */
-      const $verticalInsets =
-        parseFloat(css.paddingTop) +
-        parseFloat(css.paddingBottom) +
-        parseFloat(css.borderTopWidth) +
-        parseFloat(css.borderBottomWidth)
-      /** 初始样本使用真实字体，避免向调用方索要预设格宽。 */
-      if ($initialWidth === 1) {
-        /** 字体的可读宽度样本。 */
-        $initialWidth = fontContext.measureText('000000000000').width
-        $initialHeight = parseFloat(css.lineHeight) || parseFloat(css.fontSize) * 1.2
-        $initialHeight += $verticalInsets
-        bootstrapped = true
-      }
-      /**
-       * 只计入独立尺寸的盒子；auto 块和百分比内容随分配宽度撑开，不能反写成自然最小宽。
-       * 保持内容正常伸展，让图表继续取得完整分配宽度。
-       */
-      let intrinsicBoxWidth = 0
-      /** 有独立宽度的盒子即使换行也不能缩短；普通内联文本可以折行。 */
-      let minimumBoxWidth = 0
-      for (const element of entry.content.querySelectorAll('*')) {
-        /** Typed OM 保留 auto / 百分比语义，避免把 used px 当作作者指定宽度。 */
-        const $computedWidth = element.computedStyleMap().get('width')
-        /** 替换内容即使是 block，也拥有独立于分配空间的固有尺寸。 */
-        const replaced =
-          element instanceof HTMLCanvasElement ||
-          element instanceof HTMLImageElement ||
-          element instanceof HTMLVideoElement
-        /** 内联或替换内容的固有盒，以及明确尺寸盒，才提供独立横向贡献。 */
-        const intrinsic =
-          ($computedWidth instanceof CSSUnitValue && $computedWidth.unit === 'px') ||
-          ($computedWidth instanceof CSSKeywordValue &&
-            $computedWidth.value === 'auto' &&
-            element instanceof HTMLElement &&
-            (replaced || getComputedStyle(element).display.startsWith('inline')))
-        if (!intrinsic) continue
-        /** 独立尺寸盒子实际占据的横向空间，供计算自然列宽。 */
-        const boxWidth = element.getBoundingClientRect().width
-        intrinsicBoxWidth = Math.max(intrinsicBoxWidth, boxWidth)
-        if (replaced || $computedWidth instanceof CSSUnitValue) {
-          minimumBoxWidth = Math.max(minimumBoxWidth, boxWidth)
-        }
-      }
-      /** 内容固有宽度，包含无文字图形。 */
-      const naturalWidth = Math.max(
-        intrinsicTextWidth,
-        ...[...lines.values()].map(line => line.right - line.left),
-        intrinsicBoxWidth,
-      )
-      /** 可换行的文本让出空间；单行文本和独立尺寸盒须能完整显示。 */
-      const contentMinimum = css.textWrapMode === 'nowrap' ? naturalWidth : minimumBoxWidth
-      measurements.push({
-        identity: entry.identity,
-        width: Math.ceil(Math.max(naturalWidth + $horizontalInsets, $initialWidth)),
-        minimumWidth: Math.ceil(contentMinimum + $horizontalInsets),
-        height: Math.ceil(entry.content.offsetHeight + $verticalInsets),
-        constraint: Math.round(root.getBoundingClientRect().width),
-      })
-      if (performance.now() - started >= 1) break
+  function measureCell(root: HTMLElement) {
+    /** 当前内容及根样式。 */
+    const entry = entries.get(root)!
+    /** 外框内边距和字体，不读取分配框作为自然尺寸。 */
+    const css = getComputedStyle(root)
+    fontContext.font = css.font
+    const textWidth = measureTextWidth(entry.content, fontContext)
+    /** 外框横向额外空间。 */
+    const $horizontalInsets =
+      parseFloat(css.paddingLeft) +
+      parseFloat(css.paddingRight) +
+      parseFloat(css.borderLeftWidth) +
+      parseFloat(css.borderRightWidth)
+    /** 外框纵向额外空间。 */
+    const $verticalInsets =
+      parseFloat(css.paddingTop) +
+      parseFloat(css.paddingBottom) +
+      parseFloat(css.borderTopWidth) +
+      parseFloat(css.borderBottomWidth)
+    /** 初始样本使用真实字体，避免向调用方索要预设格宽。 */
+    const calibrated = $initialWidth === 1
+    if (calibrated) {
+      /** 字体的可读宽度样本。 */
+      $initialWidth = fontContext.measureText('000000000000').width
+      $initialHeight = parseFloat(css.lineHeight) || parseFloat(css.fontSize) * 1.2
+      $initialHeight += $verticalInsets
     }
-    /** 本批是否改变有效尺寸。 */
-    let changed = bootstrapped
-    for (const item of measurements) {
-      changed =
-        widthMemory.remember(JSON.stringify([item.identity.widthKey, item.identity.source]), item.width) || changed
-      changed = widthMemory.remember(
-        JSON.stringify([item.identity.widthKey, item.identity.source, 'minimum']), item.minimumWidth,
-      ) || changed
-      if (item.identity.heightKey !== undefined)
-        changed =
-          heightMemory.remember(
-            JSON.stringify([item.identity.heightKey, item.identity.widthKey, String(item.constraint)]),
-            item.height,
-          ) || changed
+    const { intrinsicBoxWidth, minimumBoxWidth } = measureBoxWidths(entry.content)
+    const naturalWidth = Math.max(textWidth, intrinsicBoxWidth)
+    /** 可换行的文本让出空间；单行文本和独立尺寸盒须能完整显示。 */
+    const contentMinimum = css.textWrapMode === 'nowrap' ? naturalWidth : minimumBoxWidth
+    return {
+      calibrated,
+      identity: entry.identity,
+      width: Math.ceil(Math.max(naturalWidth + $horizontalInsets, $initialWidth)),
+      minimumWidth: Math.ceil(contentMinimum + $horizontalInsets),
+      height: Math.ceil(entry.content.offsetHeight + $verticalInsets),
+      constraint: Math.round(root.getBoundingClientRect().width),
     }
-    if (changed) onChange()
-    if (dirty.size) {
-      schedule()
-      return
-    }
+  }
+
+  /**
+   * 全部脏格测完后统一记录外框终点，再启动需要的尺寸过渡。
+   * @example
+   * animateResizedCells() // 只更新基线时不重复动画
+   */
+  function animateResizedCells() {
     /** 先读完本批受影响外框的自然尺寸，再开始动画，避免读写交错改变其他格子的起点。 */
     const $sizeTransitions = [...resized].map(
-    // 根据边框位置测量单元格的最终宽度
+    // 在启动任何动画前记录各格起点和终点
     root => {
       /** 自然布局已经分配给这个格子的终点边框。 */
       const rect = root.getBoundingClientRect()
@@ -248,36 +283,75 @@ export function createStableCellMemory(onChange: () => void = () => {}, isPaused
     const $shouldAnimateSize = !isUpdatingBaseline || hasPendingContentChange
     isUpdatingBaseline = false
     hasPendingContentChange = false
+    if (!$shouldAnimateSize) return
     for (const { root, $previousSize, $nextSize } of $sizeTransitions) {
-      if (
-        $shouldAnimateSize &&
-        $previousSize &&
-        ($previousSize.width !== $nextSize.width || $previousSize.height !== $nextSize.height)
-      ) {
-        /** 从前次可见尺寸过渡到当前自然布局，保留格子内容完整显示的终态。 */
-        const animation = root.animate(
-          [
-            { width: String($previousSize.width) + 'px', height: String($previousSize.height) + 'px' },
-            { width: 'auto', height: 'auto' },
-          ],
-          { duration: 160, easing: 'ease-out' },
-        )
-        animations.set(root, animation)
-        /**
-         * 记录这一个格子的动画终态，等本批动画都结束后再测量自然尺寸。
-         */
-        const complete = () => {
-          animations.delete(root)
-          if (entries.has(root)) dirty.add(root)
-          if (!animations.size) {
-            isUpdatingBaseline = true
-            schedule()
-          }
+      if (!$previousSize) continue
+      if ($previousSize.width === $nextSize.width && $previousSize.height === $nextSize.height) continue
+      /** 从前次可见尺寸过渡到当前自然布局，保留格子内容完整显示的终态。 */
+      const animation = root.animate(
+        [
+          { width: String($previousSize.width) + 'px', height: String($previousSize.height) + 'px' },
+          { width: 'auto', height: 'auto' },
+        ],
+        { duration: 160, easing: 'ease-out' },
+      )
+      animations.set(root, animation)
+      /**
+       * 记录这一个格子的动画终态，等本批动画都结束后再测量自然尺寸。
+       */
+      const complete = () => {
+        animations.delete(root)
+        if (entries.has(root)) dirty.add(root)
+        if (!animations.size) {
+          isUpdatingBaseline = true
+          schedule()
         }
-        animation.onfinish = complete
-        animation.oncancel = complete
       }
+      animation.onfinish = complete
+      animation.oncancel = complete
     }
+  }
+
+  /**
+   * 将一批内容的自然尺寸写入同一份记录，再通知消费者更新几何。
+   * @example
+   * measure() // 批量更新实测尺寸
+   */
+  const measure = () => {
+    frame = 0
+    if (isPaused()) return
+    /** 自然测量同样分片，不让整批新内容一次占满动画帧。 */
+    const started = performance.now()
+    const measurements: ReturnType<typeof measureCell>[] = []
+    for (const root of dirty) {
+      dirty.delete(root)
+      // ResizeObserver 会递送退出时的尺寸通知；离开文档的根已不具备自然测量条件。
+      if (!root.isConnected) {
+        release(root)
+        continue
+      }
+      measurements.push(measureCell(root))
+      if (performance.now() - started >= 1) break
+    }
+    let changed = false
+    for (const item of measurements) {
+      // 即使缓存值相同，首次字体校准也会改变未知格子的估计。
+      if (item.calibrated) changed = true
+      changed =
+        widthMemory.remember(JSON.stringify([item.identity.widthKey, item.identity.source]), item.width) || changed
+      changed = widthMemory.remember(
+        JSON.stringify([item.identity.widthKey, item.identity.source, 'minimum']), item.minimumWidth,
+      ) || changed
+      if (item.identity.heightKey !== undefined)
+        changed =
+          heightMemory.remember(
+            JSON.stringify([item.identity.heightKey, item.identity.widthKey, String(item.constraint)]),
+            item.height,
+          ) || changed
+    }
+    if (changed) onChange()
+    if (dirty.size) schedule()
+    else animateResizedCells()
   }
 
   /**
@@ -366,30 +440,8 @@ export function createStableCellMemory(onChange: () => void = () => {}, isPaused
          */
         function applyHistory() {
           if (disposed || revision !== scopeRevision) return
-          widthMemory.restore(
-            widths &&
-              Object.fromEntries(
-                Object.entries(widths).filter(
-                // 从历史记录还原宽度分组和来源
-                ([identity]) => {
-                  /** 历史贡献的宽度分组和来源。 */
-                  const [key, source] = JSON.parse(identity) as string[]
-                  return !retained || (retained.widths.has(key) && retained.sources.has(source))
-                }),
-              ),
-          )
-          heightMemory.restore(
-            heights &&
-              Object.fromEntries(
-                Object.entries(heights).filter(
-                // 从历史记录还原高度分组和宽度条件
-                ([identity]) => {
-                  /** 历史贡献的高度和宽度条件。 */
-                  const [key, widthKey] = JSON.parse(identity) as string[]
-                  return !retained || (retained.heights.has(key) && retained.widths.has(widthKey))
-                }),
-              ),
-          )
+          widthMemory.restore(widths && Object.fromEntries(Object.entries(widths).filter(([key]) => keepWidth(key))))
+          heightMemory.restore(heights && Object.fromEntries(Object.entries(heights).filter(([key]) => keepHeight(key))))
           onChange()
         }
         if (isPaused()) restoreHistory = applyHistory
@@ -432,31 +484,7 @@ export function createStableCellMemory(onChange: () => void = () => {}, isPaused
         const target = kind === 'minimum' ? minimumWidths : widths
         target.set(key, Math.max(target.get(key) ?? 0, size))
       }
-      /** 同类样本只需总和与数量，避免复制样本及为每个未知项重复求和。 */
-      const groups = new Map<string, { sum: number; count: number }>()
-      for (const [index, key] of widthKeys.entries())
-        if (widths.has(key)) {
-          /** 当前样本所属类别。 */
-          const category = options.groups?.[index] ?? 'default'
-          /** 当前类别本次读取的累计样本。 */
-          let group = groups.get(category)
-          if (!group) groups.set(category, (group = { sum: 0, count: 0 }))
-          group.sum += widths.get(key)!
-          group.count++
-        }
-      /**
-       * 本次完整宽度结果。
-       */
-      const $estimatedWidths = widthKeys.map(
-      // 用同组样本估算未知项的宽度
-      (key, index) => {
-        /** 当前未知项可用的同类样本。 */
-        const known = groups.get(options.groups?.[index] ?? 'default')
-        /** 本项自然尺寸或同类估计。 */
-        const $estimatedWidth =
-          widths.get(key) ?? (known ? known.sum / known.count : $initialWidth)
-        return $estimatedWidth
-      })
+      const $estimatedWidths = estimateWidths(widthKeys, widths, options.groups, $initialWidth)
       /** 完整布局分配只影响占位及高度条件，不写回自然宽度记录。 */
       const $resolvedWidths = options.allocateWidths?.(
         $estimatedWidths,
@@ -491,16 +519,8 @@ export function createStableCellMemory(onChange: () => void = () => {}, isPaused
      */
     retain(widthKeys: Set<string>, heightKeys: Set<string>, sources: Set<string>) {
       retained = { widths: widthKeys, heights: heightKeys, sources }
-      for (const key of Object.keys(widthMemory.sizes)) {
-        /** 宽度贡献所属分组与来源。 */
-        const [widthKey, source] = JSON.parse(key) as string[]
-        if (!widthKeys.has(widthKey) || !sources.has(source)) widthMemory.forget(key)
-      }
-      for (const key of Object.keys(heightMemory.sizes)) {
-        /** 高度贡献所属分组。 */
-        const [heightKey, widthKey] = JSON.parse(key) as string[]
-        if (!heightKeys.has(heightKey) || !widthKeys.has(widthKey)) heightMemory.forget(key)
-      }
+      for (const key of Object.keys(widthMemory.sizes)) if (!keepWidth(key)) widthMemory.forget(key)
+      for (const key of Object.keys(heightMemory.sizes)) if (!keepHeight(key)) heightMemory.forget(key)
     },
     /**
      * 跟踪内容的自然尺寸。停止观察后，仍保留测量记录。

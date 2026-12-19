@@ -260,6 +260,37 @@ export function createTodoStepsManager(
   }
 
   /**
+   * 先提交可用的中间值，再读取最终结果。最终结果未就绪时抛出等待信号，失败时立即抛出错误。
+   * @param step - 游标指向的步骤
+   * @example
+   * // 当前值 2 已就绪，最终结果还在等待。
+   * acceptStep(step) // 宿主先接收 2，再向调用方抛出等待信号
+   */
+  function acceptStep(step: TodoStep) {
+    if (step.readCurrent && !step.outcome) {
+      try {
+        acceptStepResult(readStepResult(step.readCurrent(), 'current'))
+      } catch (error) {
+        if (!(error instanceof NotReadyError)) throw error
+      }
+    }
+
+    /** 这一步的原始结果或错误。 */
+    const outcome = readStepOutcome(step, lastStepResult ?? acceptedResult)
+    if ('error' in outcome) {
+      failure = outcome
+      throw failure.error
+    }
+
+    try {
+      acceptStepResult(readStepResult(outcome, 'complete'))
+    } catch (error) {
+      if (!(error instanceof NotReadyError)) failure = { error }
+      throw error
+    }
+  }
+
+  /**
    * 从上次停下的位置继续执行，直到全部完成或遇到等待。
    * @param prefixOnly - 只取上一批当前能算出的结果，不启动持续观察
    * @returns 宿主最后接受的结果。还需等待时抛出等待信号
@@ -280,27 +311,7 @@ export function createTodoStepsManager(
       /** 当前待处理的步骤。 */
       const step = todoSteps[cursor]
 
-      if (step.readCurrent && !step.outcome) {
-        try {
-          acceptStepResult(readStepResult(step.readCurrent(), 'current'))
-        } catch (error) {
-          if (!(error instanceof NotReadyError)) throw error
-        }
-      }
-
-      /** 这一步的原始结果或错误。 */
-      const outcome = readStepOutcome(step, lastStepResult ?? acceptedResult)
-      if ('error' in outcome) {
-        failure = outcome
-        throw failure.error
-      }
-
-      try {
-        acceptStepResult(readStepResult(outcome, 'complete'))
-      } catch (error) {
-        if (!(error instanceof NotReadyError)) failure = { error }
-        throw error
-      }
+      acceptStep(step)
       if (replacesPrefix) previousManager = undefined
       cursor++
     }

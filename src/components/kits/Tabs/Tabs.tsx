@@ -22,6 +22,33 @@ function formatTabsId(baseId: MayArray<ID>, value: string, part: 'tab' | 'panel'
   return `${String(baseId)}-${part}-${encodeURIComponent(value)}`
 }
 
+// 用方向键在标签之间移动焦点
+const moveFocus: EventCallback<'keydown'> = ({ element, event }) => {
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+
+  const enabled = Array.from(element.querySelectorAll<HTMLElement>(`:scope > ${enabledTabSelector}`))
+  const current = enabled.findIndex(tab => tab === event.target)
+  if (current === -1) return
+
+  let next = current
+  switch (event.key) {
+    case 'Home':
+      next = 0
+      break
+    case 'End':
+      next = enabled.length - 1
+      break
+    case 'ArrowLeft':
+      next = (current - 1 + enabled.length) % enabled.length
+      break
+    case 'ArrowRight':
+      next = (current + 1) % enabled.length
+      break
+  }
+  event.preventDefault()
+  enabled[next]?.focus()
+}
+
 export const Tabs = kit(
   {
     name: 'Tabs',
@@ -44,33 +71,6 @@ export const Tabs = kit(
       const enabled = val(props.items).filter(item => !item.disabled)
       return enabled.some(item => item.value === preferred) ? preferred : enabled[0]?.value
     })
-
-    // 用方向键在标签之间移动焦点
-    const moveFocus: EventCallback<'keydown'> = ({ element, event }) => {
-      if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
-
-      const enabled = Array.from(element.querySelectorAll<HTMLElement>(`:scope > ${enabledTabSelector}`))
-      const current = enabled.findIndex(tab => tab === event.target)
-      if (current === -1) return
-
-      let next = current
-      switch (event.key) {
-        case 'Home':
-          next = 0
-          break
-        case 'End':
-          next = enabled.length - 1
-          break
-        case 'ArrowLeft':
-          next = (current - 1 + enabled.length) % enabled.length
-          break
-        case 'ArrowRight':
-          next = (current + 1) % enabled.length
-          break
-      }
-      event.preventDefault()
-      enabled[next]?.focus()
-    }
 
     return (
       <Piv shadowProps={props} class={name} id={id}>

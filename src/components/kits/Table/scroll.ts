@@ -52,6 +52,26 @@ export function preserveScrollAnchor(
   root: TableRoot, viewport: Viewport, coords: Coordinates, geometry: Measurements['geometry'],
   $styleConfig: ColumnLayout['$styleConfig'], windowWork: WindowWork,
 ) {
+  /**
+   * 只写入变化的滚动坐标，按浏览器实际停留位置更新末端锚点。
+   * @param element - 表格滚动容器
+   * @param anchoredTop - 目标纵坐标
+   * @param anchoredLeft - 目标横坐标
+   * @param keepBottom - 是否继续贴底
+   * @param keepRight - 是否继续贴右
+   * @example
+   * applyAnchor(element, 0, 0, false, false) // 回到起点并清除末端锚点
+   */
+  function applyAnchor(element: HTMLElement, anchoredTop: number, anchoredLeft: number, keepBottom: boolean, keepRight: boolean) {
+    // 即使写入相同的 scrollTop，浏览器也会取消原生平滑滚动。
+    if (element.scrollTop !== anchoredTop) element.scrollTop = anchoredTop
+    if (element.scrollLeft !== anchoredLeft) element.scrollLeft = anchoredLeft
+    viewport.top = element.scrollTop
+    viewport.left = element.scrollLeft
+    viewport.bottomAnchor = viewport.top > 0 && keepBottom ? viewport.top : undefined
+    viewport.rightAnchor = viewport.left > 0 && keepRight ? viewport.left : undefined
+  }
+
   const { rowKeys, columnKeys } = coords
   createEffect(
     // 收集布局、滚动位置和行列信息
@@ -94,13 +114,7 @@ export function preserveScrollAnchor(
               previous.geometry.columns, next.columns, previous.columns, columns,
               scrollLeft, viewport.width + previousFirstWidth, previousFirstWidth,
             )
-        // 即使写入相同的 scrollTop，浏览器也会取消原生平滑滚动。
-        if (element.scrollTop !== anchoredTop) element.scrollTop = anchoredTop
-        if (element.scrollLeft !== anchoredLeft) element.scrollLeft = anchoredLeft
-        viewport.top = element.scrollTop
-        viewport.left = element.scrollLeft
-        viewport.bottomAnchor = viewport.top > 0 && keepBottom ? viewport.top : undefined
-        viewport.rightAnchor = viewport.left > 0 && keepRight ? viewport.left : undefined
+        applyAnchor(element, anchoredTop, anchoredLeft, keepBottom, keepRight)
       }
       viewport.published = { geometry: next, rows, columns }
       viewport.firstWidth = stickyFirstColumn ? (next.widths[0] ?? 0) : 0

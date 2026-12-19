@@ -61,25 +61,19 @@ export function StructureViewOverlay(props: { control: HTMLButtonElement }) {
   const hiddenText = new Highlight()
 
   /**
-   * 读取当前真实位置并安排下一帧，跟随滚动、布局与动态子树。
+   * 同步隐藏边界的元素、顶层浮层与文本范围，恢复已退出的元素。
+   * @param hiddenFrames - 本帧需要隐藏的边界
    * @example
-   * updateFrame() // 下一帧跟随滚动更新边框
+   * updateHiddenNodes([]) // 恢复全部隐藏内容
    */
-  const updateFrame = () => {
-    const currentFrames = readBoundaryFrames()
-    const hiddenFrames = currentFrames.filter(
-      frame => displayValues.get(frame.boundary) === false,
-    )
+  const updateHiddenNodes = (hiddenFrames: BoundaryFrame[]) => {
     const nextHiddenElements = new Set<Element>()
     hiddenText.clear()
     for (const frame of hiddenFrames) {
       for (const node of readBoundaryNodes(frame.boundary)) {
         if (node instanceof Element) {
           nextHiddenElements.add(node)
-          for (const surface of node.querySelectorAll(
-            '[popover]:popover-open,dialog:modal',
-          ))
-            nextHiddenElements.add(surface)
+          node.querySelectorAll('[popover]:popover-open,dialog:modal').forEach(surface => nextHiddenElements.add(surface))
         } else if (node instanceof Text) {
           const range = document.createRange()
           range.selectNodeContents(node)
@@ -96,6 +90,19 @@ export function StructureViewOverlay(props: { control: HTMLButtonElement }) {
       element.setAttribute('data-structure-view-hidden', '')
       hiddenElements.add(element)
     }
+  }
+
+  /**
+   * 读取当前真实位置并安排下一帧，跟随滚动、布局与动态子树。
+   * @example
+   * updateFrame() // 下一帧跟随滚动更新边框
+   */
+  const updateFrame = () => {
+    const currentFrames = readBoundaryFrames()
+    const hiddenFrames = currentFrames.filter(
+      frame => displayValues.get(frame.boundary) === false,
+    )
+    updateHiddenNodes(hiddenFrames)
     const controlBounds = props.control.getBoundingClientRect()
     drawBoundaries(
       canvas,

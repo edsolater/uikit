@@ -143,16 +143,16 @@ export function toSingleListenerDiscriptorPairs(
   if (Array.isArray(eventListener)) {
     const [event, discriptorsOrCallbacks] = eventListener
     return toArray(discriptorsOrCallbacks).filter(notUndefined).map(v => [event, toBaseListenerDiscriptor(v)])
-  } else if (isEventListenerDiscriptor(eventListener)) {
-    return [[eventListener.event, eventListener]]
-  } else {
-    const purePairs: EventListenerDiscriptorPair[] = []
-    for (const [event, discriptorsOrCallbacks] of Object.entries(eventListener) as EventListenerPair[]) {
-      for (const discriptorOrCallback of toArray(discriptorsOrCallbacks)) {
-        if (!discriptorOrCallback) continue
-        purePairs.push([event, toBaseListenerDiscriptor(discriptorOrCallback)])
-      }
-    }
-    return purePairs
   }
+  if (isEventListenerDiscriptor(eventListener)) {
+    return [[eventListener.event, eventListener]]
+  }
+  const purePairs: EventListenerDiscriptorPair[] = []
+  for (const [event, discriptorsOrCallbacks] of Object.entries(eventListener) as EventListenerPair[]) {
+    for (const discriptorOrCallback of toArray(discriptorsOrCallbacks)) {
+      if (!discriptorOrCallback) continue
+      purePairs.push([event, toBaseListenerDiscriptor(discriptorOrCallback)])
+    }
+  }
+  return purePairs
 }

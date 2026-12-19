@@ -59,10 +59,8 @@ const definitions = new WeakMap<
   JSSStyleNode,
   { input: unknown; revision: number; signature: string; value: CSSDefinition }
 >()
-const bindings = new WeakMap<
-  JSSStyleNode,
-  Map<CSSCustomProperty, { definition: CSSDefinition; inputs: Set<unknown> }>
->()
+type ConsumerBindings = Map<CSSCustomProperty, { definition: CSSDefinition; inputs: Set<unknown> }>
+const bindings = new WeakMap<JSSStyleNode, ConsumerBindings>()
 export const cssProductRoles = new WeakMap<
   JSSStyleNode,
   'base' | 'state' | 'control' | 'result'
@@ -224,57 +222,7 @@ export function consumeDeclaration(
     definition.baseNode !== context.node && definition.node !== context.node,
     'Token 根据地定义存在直接循环引用。',
   )
-  let current = bindings.get(context.node)
-  if (!current) {
-    current = new Map()
-    bindings.set(context.node, current)
-    // 节点撤销时解除它与各个定义的绑定
-    controller.onRemove(context.node, () => {
-      for (const { definition: bound } of current!.values()) {
-        bound.consumers?.delete(context.node)
-        bound.onConsume?.(context.node, false)
-      }
-      current!.clear()
-    })
-    // 队列稳定后核对绑定是否仍然有效
-    controller.addSettlementCheck(() => {
-      let changed = false
-      for (const [target, bound] of current!) {
-        if (target.token._kind === 'css-value') bound.inputs.clear()
-        for (const input of bound.inputs)
-          if (!controller.usesContent(context.node, input))
-            bound.inputs.delete(input)
-        if (!bound.inputs.size) {
-          bound.definition.consumers?.delete(context.node)
-          bound.definition.onConsume?.(context.node, false)
-          controller.release(bound.definition.node, { owner: context.node })
-          current!.delete(target)
-          changed = true
-          continue
-        }
-        // 地址或名称改变后先修正原显式声明，再让消费按自己的根据地重新查询。
-        const recorded = definitions.get(bound.definition.node)
-        if (
-          recorded &&
-          recorded.signature !== declarationSignature(bound.definition.node)
-        ) {
-          ensureDefinition(bound.definition.node, controller, target)
-          changed = true
-        }
-        if (
-          findHomeDeclaration(
-            controller,
-            target,
-            cssHomePath(target, context.node.conditionPath),
-          ) !== bound.definition.node
-        ) {
-          context.node.compileRevision++
-          changed = true
-        }
-      }
-      return changed
-    })
-  }
+  const current = consumerBindings(context.node, controller)
   const previous = current.get(variable)
   if (previous?.definition !== definition) {
     previous?.definition.consumers?.delete(context.node)
@@ -315,54 +263,15 @@ export function ensureDefinition(
   )
     return previous.value
   if (previous) {
-    if (previous.value.baseNode !== node && previous.value.baseNode)
-      controller.remove(previous.value.baseNode)
-    for (const product of previous.value.stateProducts.values())
-      controller.remove(product)
-    for (const consumer of previous.value.consumers ?? [])
-      if (consumer !== node) consumer.compileRevision++
+    const { baseNode, stateProducts } = previous.value
+    if (baseNode && baseNode !== node) controller.remove(baseNode)
+    for (const product of stateProducts.values()) controller.remove(product)
+    invalidateConsumers(previous.value, node)
   }
-  const variable = declaredCSSProperty(node) ?? requested
-  const baseContent = declaredCSSProperty(node)
-    ? (node.content as CSSDeclaration).content
-    : (node.content as TokenInput)
-  const definition: CSSDefinition = {
-    node,
-    path: node.conditionPath,
-    variable,
-    getBaseName: () => propertyName(node.key!).slice(2),
-    baseKey: {
-      toCSSString: () => `--${definition.getBaseName()}`,
-      priority: keyPriority(node.key!),
-      join: joinCSSPropertyValues,
-    },
-    stateProducts: new Map(),
-  }
-  definitions.set(node, {
-    input: node.content,
-    revision: node.compileRevision,
-    signature,
-    value: definition,
-  })
-  const content = baseContent
-  definition.baseNode = controller.insert(
-    { before: node, conditionPath: node.conditionPath },
-    [definition.baseKey, controller.getCompiledContentView(node, content)],
-    {
-      owner: node,
-      productTag: definition,
-      // 把新节点标记为基础值，关联当前定义
-      initialize(product) {
-        cssProductRoles.set(product, 'base')
-        definitions.set(product, {
-          input: product.content,
-          revision: product.compileRevision,
-          signature: declarationSignature(product),
-          value: definition,
-        })
-      },
-    },
-  )
+  const declared = declaredCSSProperty(node)
+  const variable = declared ?? requested
+  const baseContent = declared ? (node.content as CSSDeclaration).content : (node.content as TokenInput)
+  const definition = insertBase(node, controller, variable, baseContent, signature)
   // 非根据地显式赋值只建立当地基础；状态发布属于根据地。
   // 同根别名由 AST 统一匹配。
   if (
@@ -382,10 +291,7 @@ export function ensureDefinition(
       variable.states,
     )
   // 定义撤销时清理消费者的关联
-  controller.onRemove(node, () => {
-    for (const consumer of definition.consumers ?? [])
-      if (consumer !== node) consumer.compileRevision++
-  })
+  controller.onRemove(node, () => invalidateConsumers(definition, node))
   return definition
 }
 
@@ -471,4 +377,128 @@ export function prepareCSSDeclaration(
   if (!isCSSDeclaration(input)) return input
   ensureDefinition(context.node, controller, input.variable)
   return input.content
+}
+
+/**
+ * 撤销或替换变量定义时，通知其他使用它的节点重新编译。
+ * @param definition - 退出的变量定义
+ * @param node - 正在更新的声明或基础节点，自身不需要再通知
+ */
+function invalidateConsumers(definition: CSSDefinition, node: JSSStyleNode) {
+  for (const consumer of definition.consumers ?? [])
+    if (consumer !== node) consumer.compileRevision++
+}
+
+/**
+ * 将声明的基础值插到控制节点之前，让两个位置共享同一份定义。
+ * @param node - 控制节点
+ * @param controller - 编译队列
+ * @param variable - 声明的变量
+ * @param baseContent - 未应用状态的值
+ * @param signature - 声明位置与名称的标识
+ * @returns 已关联基础值节点的定义
+ * @example
+ * insertBase(node, controller, variable, value, signature).baseNode // 新插入的基础值
+ */
+function insertBase(
+  node: JSSStyleNode,
+  controller: ASTController,
+  variable: CSSCustomProperty,
+  baseContent: TokenInput,
+  signature: string,
+): CSSDefinition {
+  const definition: CSSDefinition = {
+    node,
+    path: node.conditionPath,
+    variable,
+    getBaseName: () => propertyName(node.key!).slice(2),
+    baseKey: {
+      toCSSString: () => `--${definition.getBaseName()}`,
+      priority: keyPriority(node.key!),
+      join: joinCSSPropertyValues,
+    },
+    stateProducts: new Map(),
+  }
+  definitions.set(node, {
+    input: node.content,
+    revision: node.compileRevision,
+    signature,
+    value: definition,
+  })
+  definition.baseNode = controller.insert(
+    { before: node, conditionPath: node.conditionPath },
+    [definition.baseKey, controller.getCompiledContentView(node, baseContent)],
+    {
+      owner: node,
+      productTag: definition,
+      // 把新节点标记为基础值，关联当前定义
+      initialize(product) {
+        cssProductRoles.set(product, 'base')
+        definitions.set(product, {
+          input: product.content,
+          revision: product.compileRevision,
+          signature: declarationSignature(product),
+          value: definition,
+        })
+      },
+    },
+  )
+  return definition
+}
+
+/**
+ * 首次消费时建立节点的绑定表，并随节点撤销或队列稳定回收失效的绑定。
+ * @param node - 消费声明
+ * @param controller - 当前编译队列
+ * @returns 当前节点的全部变量绑定
+ * @example
+ * consumerBindings(node, controller).get(variable) // 该节点正在使用的绑定
+ */
+function consumerBindings(node: JSSStyleNode, controller: ASTController) {
+  const existing = bindings.get(node)
+  if (existing) return existing
+  const current: ConsumerBindings = new Map()
+  bindings.set(node, current)
+  // 节点撤销时解除它与各个定义的绑定
+  controller.onRemove(node, () => {
+    for (const { definition: bound } of current.values()) {
+      bound.consumers?.delete(node)
+      bound.onConsume?.(node, false)
+    }
+    current.clear()
+  })
+  // 队列稳定后核对绑定是否仍然有效
+  controller.addSettlementCheck(() => {
+    let changed = false
+    for (const [target, bound] of current) {
+      if (target.token._kind === 'css-value') bound.inputs.clear()
+      for (const input of bound.inputs)
+        if (!controller.usesContent(node, input))
+          bound.inputs.delete(input)
+      if (!bound.inputs.size) {
+        bound.definition.consumers?.delete(node)
+        bound.definition.onConsume?.(node, false)
+        controller.release(bound.definition.node, { owner: node })
+        current.delete(target)
+        changed = true
+        continue
+      }
+      // 地址或名称改变后先修正原显式声明，再让消费按自己的根据地重新查询。
+      const recorded = definitions.get(bound.definition.node)
+      if (
+        recorded &&
+        recorded.signature !== declarationSignature(bound.definition.node)
+      ) {
+        ensureDefinition(bound.definition.node, controller, target)
+        changed = true
+      }
+      const path = cssHomePath(target, node.conditionPath)
+      if (findHomeDeclaration(controller, target, path) !== bound.definition.node) {
+        node.compileRevision++
+        changed = true
+      }
+    }
+    return changed
+  })
+  return current
 }

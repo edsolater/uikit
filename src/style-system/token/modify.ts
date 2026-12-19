@@ -58,13 +58,10 @@ export function compileCSSModification(
     return
   }
   const instance = ensureModifyInstance(controller, definition)
-  const previous = old?.members.get(context.node)
-  const invalidated =
-    previous &&
-    (previous.input !== context.input ||
-      previous.revision !== context.node.compileRevision ||
-      old?.id !== id)
   if (old?.instance === instance && old.id === id) {
+    const previous = old.members.get(context.node)
+    const invalidated = previous &&
+      (previous.input !== context.input || previous.revision !== context.node.compileRevision)
     if (invalidated) {
       previous.input = context.input
       previous.revision = context.node.compileRevision
@@ -79,23 +76,52 @@ export function compileCSSModification(
     return
   }
   if (old) removeModification(controller, old, context.node)
-  if (!instance.steps.length) {
-    instance.definition.getBaseName = () =>
-      internalVariableName(instance, 'base')
-    instance.definition.baseNode!.compileRevision++
-    for (const state of instance.definition.stateProducts.values())
-      state.compileRevision++
-    publishResult(controller, instance, instance.definition.node)
-    const alias = instance.results.get(
-      conditionAddressKey(instance.definition.node.conditionPath),
-    )!.alias!
-    registerInternalVariable(
-      controller,
-      instance,
-      () => instance.definition.getBaseName(),
-      alias,
-    )
-  }
+  if (!instance.steps.length) initializeModification(controller, instance)
+  addCandidate(context, controller, instance, apply, id)
+}
+
+/**
+ * 首次修改时给基础值分配内部名称，发布对外结果并注册基础属性。
+ * @param controller - 编译控制器
+ * @param instance - 尚无步骤的修改链
+ * @example
+ * initializeModification(controller, instance) // 后续步骤可引用未修改的基础值
+ */
+function initializeModification(controller: ASTController, instance: CSSModificationInstance) {
+  instance.definition.getBaseName = () =>
+    internalVariableName(instance, 'base')
+  instance.definition.baseNode!.compileRevision++
+  for (const state of instance.definition.stateProducts.values())
+    state.compileRevision++
+  publishResult(controller, instance, instance.definition.node)
+  const alias = instance.results.get(
+    conditionAddressKey(instance.definition.node.conditionPath),
+  )!.alias!
+  registerInternalVariable(
+    controller,
+    instance,
+    () => instance.definition.getBaseName(),
+    alias,
+  )
+}
+
+/**
+ * 将新候选接入指定步骤，更新消费者，并在声明移除时撤销候选。
+ * @param context - 新候选的声明位置
+ * @param controller - 编译控制器
+ * @param instance - 当前变量的修改链
+ * @param apply - 根据前一阶段计算候选值
+ * @param id - 同一步骤共享的标识
+ * @example
+ * addCandidate(context, controller, instance, apply) // 未指定标识时追加一步
+ */
+function addCandidate(
+  context: JSSCompileContext,
+  controller: ASTController,
+  instance: CSSModificationInstance,
+  apply: (current: Expression) => TokenInput,
+  id?: string | symbol,
+): void {
   const step =
     instance.steps.find(step => id !== undefined && step.id === id) ??
     createStep(context, controller, instance, id)
@@ -121,7 +147,7 @@ export function compileCSSModification(
   steps.set(context.node, step)
   publishResult(controller, instance, context.node)
   refreshSteps(controller, instance, step)
-  for (const consumer of definition.consumers ?? [])
+  for (const consumer of instance.definition.consumers ?? [])
     publishResult(controller, instance, consumer)
   // 撤销节点时移除它对应的修改步骤
   controller.onRemove(context.node, () => {

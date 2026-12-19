@@ -238,7 +238,7 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
     )
     if (options.owner)
       runWithOwner(options.owner, () =>
-        onCleanup(() => fixedSubscriptions.forEach(subscription => subscription.unsubscribe())),
+        onCleanup(() => unsubscribeAll(fixedSubscriptions)),
       )
   }
 
@@ -248,7 +248,7 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
    * @param invalidate - 通知宿主（依赖变化时）
    */
   function replaceSubscriptions(execution: ExecutionRecord, invalidate: () => void) {
-    execution.subscriptions.forEach(subscription => subscription.unsubscribe())
+    unsubscribeAll(execution.subscriptions)
     execution.subscriptions.length = 0
     for (const state of execution.dependencies) {
       if (!fixedDependencies.has(state))
@@ -373,7 +373,7 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
       // 保存释放入口，退出时取消各项订阅
       dispose => {
         execution.dispose = dispose
-        onCleanup(() => execution.subscriptions.forEach(subscription => subscription.unsubscribe()))
+        onCleanup(() => unsubscribeAll(execution.subscriptions))
         createEffect(() => resolveStateEffect(execution, invalidate), {
           // 清除旧输入记录，让原生依赖的变化触发重算
           effect: didEvaluate => {
@@ -599,4 +599,12 @@ export function createAutoTrackRunner(options: AutoTrackRunnerOptions) {
   }
 
   return { computeResult, createSideEffectTodoStep, createReturnedStateTodoStep, releaseSideEffectStep }
+}
+
+/**
+ * 在依赖替换或作用域退出时解除本轮订阅。
+ * @param subscriptions - 按订阅顺序保存的依赖
+ */
+function unsubscribeAll(subscriptions: Subscription[]) {
+  subscriptions.forEach(subscription => subscription.unsubscribe())
 }

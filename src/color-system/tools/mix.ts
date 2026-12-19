@@ -95,6 +95,38 @@ export function mix(
       ? args[0]
       : { colors: args as ColorMaterial[] }
   const { colors, weights, hue = 'shorter' } = options
+  const sources = weightedSources(colors, weights, hue)
+  const first = sources[0].material
+  const purpose = options.purpose ?? first.purpose
+  if (
+    !options.purpose &&
+    sources.some(source => source.material.purpose !== purpose)
+  ) {
+    throw new TypeError('混合不同用途的材料时须指定 purpose')
+  }
+
+  const color = interpolateColor(sources, hue)
+  const environmentSensitivities = mixSensitivities(sources)
+  const environmentTargets = mixTargets(sources)
+  return {
+    ...color,
+    environmentSensitivities,
+    ...(environmentTargets ? { environmentTargets } : {}),
+    purpose,
+    sources,
+  }
+}
+
+/**
+ * 校验混合配置，按最大权重缩放后归一化，移除无贡献的材料。
+ * @param colors - 顺序参与混合的材料
+ * @param weights - 对应材料的相对权重，缺省等权
+ * @param hue - 需要校验的色相插值方向
+ * @returns 具有正权重的来源
+ * @example
+ * weightedSources([a, b], [0, 2], 'shorter') // 只保留 b，权重为 1
+ */
+function weightedSources(colors: MixOptions['colors'], weights: MixOptions['weights'], hue: HueInterpolation) {
   if (colors.length === 0) throw new RangeError('混合至少需要一种颜色')
   if (weights && weights.length !== colors.length)
     throw new RangeError('权重数量必须与颜色数量一致')
@@ -112,18 +144,21 @@ export function mix(
   if (maximum === 0) throw new RangeError('至少一种颜色的权重须大于零')
   const scaled = rawWeights.map(weight => weight / maximum)
   const total = scaled.reduce((sum, weight) => sum + weight, 0)
-  const sources = colors
+  return colors
     .map((material, index) => ({ material, weight: scaled[index] / total }))
     .filter(source => source.weight > 0)
-  const first = sources[0].material
-  const purpose = options.purpose ?? first.purpose
-  if (
-    !options.purpose &&
-    sources.some(source => source.material.purpose !== purpose)
-  ) {
-    throw new TypeError('混合不同用途的材料时须指定 purpose')
-  }
+}
 
+/**
+ * 按材料顺序在预乘透明度的空间插值，最后还原明度和彩度。
+ * @param sources - 已归一化的正权重材料
+ * @param hue - 色相角的插值方向
+ * @returns 基色及非完全不透明时的透明度
+ * @example
+ * interpolateColor(sources, 'shorter') // 沿色环较短的方向插值
+ */
+function interpolateColor(sources: MixedColorMaterial['sources'], hue: HueInterpolation) {
+  const first = sources[0].material
   let mixedAlpha = first.alpha ?? 1
   let lightness = first.base.lightness * mixedAlpha
   let chroma = first.base.chroma * mixedAlpha
@@ -145,6 +180,24 @@ export function mix(
     accumulated += weight
   }
 
+  return {
+    base: {
+      lightness: mixedAlpha > 0 ? lightness / mixedAlpha : lightness,
+      chroma: mixedAlpha > 0 ? chroma / mixedAlpha : chroma,
+      hue: angle ?? 0,
+    },
+    ...(mixedAlpha === 1 ? {} : { alpha: mixedAlpha }),
+  }
+}
+
+/**
+ * 按通道合并材料的感知规则，有动态来源的通道留到应用环境时求值。
+ * @param sources - 已归一化的正权重材料
+ * @returns 混合材料声明的各通道感知规则
+ * @example
+ * mixSensitivities(sources) // 全部来源都未声明的通道保持缺省
+ */
+function mixSensitivities(sources: MixedColorMaterial['sources']) {
   const environmentSensitivities: ColorEnvironmentSensitive = {}
   for (const channel of ['lightness', 'chroma', 'hue'] as const) {
     if (
@@ -187,7 +240,18 @@ export function mix(
       )
     }
   }
-  const environmentTargets: ColorMaterial['environmentTargets'] = sources.some(
+  return environmentSensitivities
+}
+
+/**
+ * 仅在来源指定明度目标时建立动态目标，按当前环境响应分配贡献。
+ * @param sources - 已归一化的正权重材料
+ * @returns 延迟求值的目标，所有来源均未声明时缺省
+ * @example
+ * mixTargets(sources)?.lightness // 取得明度目标计算函数，未声明时为 undefined
+ */
+function mixTargets(sources: MixedColorMaterial['sources']): ColorMaterial['environmentTargets'] {
+  return sources.some(
     source => source.material.environmentTargets?.lightness !== undefined,
   )
     ? {
@@ -218,16 +282,4 @@ export function mix(
         },
       }
     : undefined
-  return {
-    base: {
-      lightness: mixedAlpha > 0 ? lightness / mixedAlpha : lightness,
-      chroma: mixedAlpha > 0 ? chroma / mixedAlpha : chroma,
-      hue: angle ?? 0,
-    },
-    ...(mixedAlpha === 1 ? {} : { alpha: mixedAlpha }),
-    environmentSensitivities,
-    ...(environmentTargets ? { environmentTargets } : {}),
-    purpose,
-    sources,
-  }
 }

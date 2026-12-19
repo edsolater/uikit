@@ -207,17 +207,7 @@ function createDodeElement<Tag extends PivTag>(
         )
         break
       case 'on':
-        // 原始声明身份拥有监听作用域，其他字段变化不重置 once 或提前清理监听。
-        mapArray(
-          () => toEventListenersList(val(props.on)),
-          // 监听声明变化并更新事件绑定
-          declaration => {
-            createRenderEffect(declaration, eventDeclaration =>
-              consumeEventListeners(element, eventDeclaration),
-            )
-            return declaration
-          },
-        )
+        bindDodeEvents(element, props)
         break
       case 'htmlProps':
         // 汇总各层 HTML 属性
@@ -230,34 +220,69 @@ function createDodeElement<Tag extends PivTag>(
       case 'domRef':
         consumeDomRefs(element, () => val(props.domRef))
         break
-      case 'children': {
-        if (ignoredChildrenTags.includes(element.localName)) break
-        /**
-         * 读取子内容，先按需转换，再整理成可渲染的值。
-         * @returns 交给当前元素渲染的内容
-         */
-        const readContent = () => normalizeJSXValue('_transformChild' in props
-          ? props._transformChild(val(props.children))
-          : val(props.children))
-        /** 上层根声明止于这个真实元素。没有根声明时，子内容可直接沿用当前上下文。 */
-        const resolved = hasInheritedDeclarations
-          ? children(
-            // 清空上层节点声明，避免子树重复消费
-            () =>
-              createComponent(ElementDeclarationsContext, {
-                value: [],
-                get children() {
-                  return readContent()
-                },
-              }),
-            )
-          : children(readContent)
-        onCleanup(() => element.replaceChildren())
-        // 在子项作用域绑定后读取组内来源，单项变化时保留相邻节点。
-        insert(element, () => normalizeJSXChildren(resolved()))
+      case 'children':
+        bindDodeChildren(element, props, hasInheritedDeclarations)
         break
-      }
     }
   }
   return element
+}
+
+/**
+ * 挂载子树并在卸载时清空，已经交付到当前元素的根声明不再传给子树。
+ * @param element - 接收子内容的宿主
+ * @param props - 提供内容与转换规则的声明
+ * @param hasInheritedDeclarations - 宿主是否消费了上层根声明
+ * @example
+ * bindDodeChildren(element, props, true) // 隔离本层已消费的根声明
+ */
+function bindDodeChildren<Tag extends PivTag>(
+  element: HTMLElement,
+  props: DodeProps<Tag>,
+  hasInheritedDeclarations: boolean,
+) {
+  if (ignoredChildrenTags.includes(element.localName)) return
+  /**
+   * 读取子内容，先按需转换，再整理成可渲染的值。
+   * @returns 交给当前元素渲染的内容
+   */
+  const readContent = () => normalizeJSXValue('_transformChild' in props
+    ? props._transformChild(val(props.children))
+    : val(props.children))
+  /** 上层根声明止于这个真实元素。没有根声明时，子内容可直接沿用当前上下文。 */
+  const resolved = hasInheritedDeclarations
+    ? children(
+      // 清空上层节点声明，避免子树重复消费
+      () =>
+        createComponent(ElementDeclarationsContext, {
+          value: [],
+          get children() {
+            return readContent()
+          },
+        }),
+      )
+    : children(readContent)
+  onCleanup(() => element.replaceChildren())
+  // 在子项作用域绑定后读取组内来源，单项变化时保留相邻节点。
+  insert(element, () => normalizeJSXChildren(resolved()))
+}
+
+/**
+ * 按事件声明的身份管理绑定，避免无关属性更新重置一次性监听。
+ * @param element - 接收事件的元素
+ * @param props - 包含动态事件声明的输入
+ * @example
+ * bindDodeEvents(element, props) // 仅替换发生变化的监听声明
+ */
+function bindDodeEvents<Tag extends PivTag>(element: HTMLElement, props: DodeProps<Tag>) {
+  mapArray(
+    () => toEventListenersList(val(props.on)),
+    // 监听声明变化并更新事件绑定
+    declaration => {
+      createRenderEffect(declaration, eventDeclaration =>
+        consumeEventListeners(element, eventDeclaration),
+      )
+      return declaration
+    },
+  )
 }

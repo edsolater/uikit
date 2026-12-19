@@ -46,6 +46,23 @@ export function interpretStyleConfig(
   config: ConfigWithOrigins | undefined,
 ): void {
   if (config === undefined) return
+  const selected = selectStyleFields(definition, config)
+  for (const [field, declaration] of Object.entries(definition)) {
+    if (!isCallable(declaration)) continue
+    const candidate = selected.get(field)
+    if (candidate?.value !== undefined) declaration(candidate.value as never)
+  }
+}
+
+/**
+ * 将快捷配置和直接声明归入目标字段，保留每个字段优先级最高的来源。
+ * @param definition - 可识别的字段和映射
+ * @param config - 当前样式配置及声明次序
+ * @returns 每个目标字段的最终候选值，包含显式清空
+ * @example
+ * selectStyleFields(definition, config).get('$direction') // 展开方向简写后选中的声明
+ */
+function selectStyleFields(definition: StyleConfigDefinition, config: ConfigWithOrigins) {
   const keys = Object.keys(config)
   const origins = config[styleConfigOrigins]
   const selected = new Map<
@@ -94,9 +111,5 @@ export function interpretStyleConfig(
       }
     }
   }
-  for (const [field, declaration] of Object.entries(definition)) {
-    if (!isCallable(declaration)) continue
-    const candidate = selected.get(field)
-    if (candidate?.value !== undefined) declaration(candidate.value as never)
-  }
+  return selected
 }

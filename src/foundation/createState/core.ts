@@ -184,6 +184,41 @@ export class StateCore<T = any> implements PromiseLike<T> {
   }
 
   /**
+   * 向动态来源转发写入；当前来源是普通值时先接通上游，再由本地接管。
+   * @param dispatch - 本次写入指令
+   * @returns 已转发时为真，本节点无需再排队
+   * @example
+   * // 当前来源为共享 State 时，写入直接落在共享节点。
+   * this.#dispatchBinding(1) // true
+   */
+  #dispatchBinding(dispatch: Source<T> | ((previous: T) => Source<T>)): boolean {
+    const binding = this.#binding
+    if (!binding) return false
+    const target = untrack(binding.read)
+    if (isState(target)) {
+      // 只转发通过本节点发出的有效指令，外部独立写入不触发本地订阅。
+      let written = false
+      if (!this.#subscriber) target.set(dispatch)
+      else {
+        const subscription = target.subscribe(() => { written = true })
+        try { target.set(dispatch) }
+        finally { subscription.unsubscribe() }
+      }
+      binding.afterWrite?.()
+      if (written) this.#subscriber?.emit('localDispatch', [this.accessor])
+      return true
+    }
+    if (!binding.local) {
+      // 首次覆盖前接通动态来源，后续上游变化仍能重新提供值。
+      try { untrack(() => this.collapse()) }
+      catch (error) { if (!(error instanceof NotReadyError)) throw error }
+      binding.local = true
+      binding.changed?.[1](true)
+    }
+    return false
+  }
+
+  /**
    * 写入新值或排队更新。普通值直接覆盖，传函数等到读取时再算，传 State 则跟随它。
    * 传入 Promise 时，等待期间仍能读取已有结果。
    * @param dispatch - 提供新值或更新函数（要存函数本身，用 () => fn）
@@ -194,38 +229,9 @@ export class StateCore<T = any> implements PromiseLike<T> {
    * val(count) // 6
    */
   set(dispatch: Source<T> | ((previous: T) => Source<T>)): this {
-    const binding = this.#binding
-    if (binding) {
-      const target = untrack(binding.read)
-      if (isState(target)) {
-        // 只转发通过本节点发出的有效指令，外部独立写入不触发本地订阅。
-        let written = false
-        if (!this.#subscriber) target.set(dispatch)
-        else {
-          const subscription = target.subscribe(() => { written = true })
-          try { target.set(dispatch) }
-          finally { subscription.unsubscribe() }
-        }
-        binding.afterWrite?.()
-        if (written) this.#subscriber?.emit('localDispatch', [this.accessor])
-        return this
-      }
-      if (!binding.local) {
-        // 首次覆盖前接通动态来源，后续上游变化仍能重新提供值。
-        try { untrack(() => this.collapse()) }
-        catch (error) { if (!(error instanceof NotReadyError)) throw error }
-        binding.local = true
-        binding.changed?.[1](true)
-      }
-    }
+    if (this.#dispatchBinding(dispatch)) return this
     if (this.#pending) this.#start(this.#pending)
-    if (!isState(dispatch) && isFunction(dispatch)) {
-      // 把更新函数排到已有步骤之后
-      this.#setTodoSteps(todoSteps => {
-        todoSteps.push({ run: dispatch as (previous: T) => Source<T> })
-        return todoSteps
-      })
-    } else if (isState(dispatch)) {
+    if (isState(dispatch)) {
       // 首次需要跟踪时创建计算器
       this.#setTodoSteps(todoSteps => {
         this.#autoTrackRunner ??= this.#createAutoTrackRunner(undefined)
@@ -234,6 +240,12 @@ export class StateCore<T = any> implements PromiseLike<T> {
           this.#autoTrackRunner.createReturnedStateTodoStep(dispatch),
         ])
         todoSteps.length = 0
+        return todoSteps
+      })
+    } else if (isFunction(dispatch)) {
+      // 把更新函数排到已有步骤之后
+      this.#setTodoSteps(todoSteps => {
+        todoSteps.push({ run: dispatch as (previous: T) => Source<T> })
         return todoSteps
       })
     } else if (isPromiseLike(dispatch)) {
@@ -246,27 +258,36 @@ export class StateCore<T = any> implements PromiseLike<T> {
         )
         return todoSteps
       })
-    } else {
-      /** 未接管的步骤或尚未完成的当次工作。 */
-      const hasPendingUpdates = this.#todoSteps.length > 0 || this.#todoStepsManager?.finished === false
-
-      if (!hasPendingUpdates && this.#current !== unsettled && this.#valuesEqual(this.#current, dispatch)) {
-        binding?.afterWrite?.()
-        return this
-      }
-      // 释放旧步骤并替换当前批次
-      this.#setTodoSteps(todoSteps => {
-        this.#autoTrackRunner?.releaseSideEffectStep()
-        this.#todoStepsManager = undefined
-        this.#acceptCompletedResult({ value: dispatch })
-        todoSteps.length = 0
-        return todoSteps
-      })
+    } else if (!this.#replaceValue(dispatch)) {
+      this.#binding?.afterWrite?.()
+      return this
     }
     this.#subscriber?.emit('todoStepsChanged', [])
-    binding?.afterWrite?.()
+    this.#binding?.afterWrite?.()
     this.#subscriber?.emit('localDispatch', [this.accessor])
     return this
+  }
+
+  /**
+   * 用普通值接管队列。有待办时即使值相同也要撤销旧步骤。
+   * @param value - 要写入的值
+   * @returns 本次是否替换了当前值或待办
+   * @example
+   * // 当前值为 1 且队列为空。
+   * this.#replaceValue(1) // false
+   */
+  #replaceValue(value: CompletedResult['value']): boolean {
+    const pending = this.#todoSteps.length > 0 || this.#todoStepsManager?.finished === false
+    if (!pending && this.#current !== unsettled && this.#valuesEqual(this.#current, value)) return false
+    // 释放旧步骤并替换当前批次
+    this.#setTodoSteps(todoSteps => {
+      this.#autoTrackRunner?.releaseSideEffectStep()
+      this.#todoStepsManager = undefined
+      this.#acceptCompletedResult({ value })
+      todoSteps.length = 0
+      return todoSteps
+    })
+    return true
   }
 
   /**

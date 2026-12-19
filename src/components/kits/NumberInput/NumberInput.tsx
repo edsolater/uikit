@@ -59,6 +59,32 @@ const srcResolveNumberEditor = src(
 })
 
 /**
+ * 按实际原文重新验证，自定义规则与浏览器原生规则共同生效。
+ * @param element - 接收校验结果的输入框
+ * @param text - 编辑原文
+ * @param pattern - 格式限制
+ * @param accept - 自定义校验条件
+ */
+const setValidity = (
+  element: HTMLInputElement,
+  text: string,
+  pattern: RegExp | undefined,
+  accept: Val<NumberInputProps['acceptValue']>,
+) => {
+  element.setCustomValidity(acceptsNumberText(text, pattern, accept) ? '' : '请输入符合要求的数值')
+}
+
+/**
+ * 让完成拖动的输入从末尾继续键入。
+ * @param element - 要恢复编辑的输入框
+ */
+const moveCaretToEnd = (element: HTMLInputElement) => {
+  const text = element.value
+  element.value = ''
+  element.value = text
+}
+
+/**
  * 编辑数字串，可在同一控件中查看范围和拖动调值。
  */
 export const NumberInput = kit<NumberInputProps>(
@@ -122,19 +148,12 @@ export const NumberInput = kit<NumberInputProps>(
     const sliderProgress = srcCalculateSliderProgress(sliderBounds, isNegative, displayText)
 
     /**
-     * 按实际原文重新验证，自定义规则与浏览器原生规则共同生效。
+     * 根据交互发生时的校验规则检查输入原文。
      * @param element - 接收校验结果的输入框
-     * @param text - 编辑原文
-     * @param pattern - 格式限制
-     * @param accept - 自定义校验条件
+     * @param text - 当前输入原文
      */
-    const setValidity = (
-      element: HTMLInputElement,
-      text: string,
-      pattern: RegExp | undefined,
-      accept: Val<NumberInputProps['acceptValue']>,
-    ) => {
-      element.setCustomValidity(acceptsNumberText(text, pattern, accept) ? '' : '请输入符合要求的数值')
+    const validateInput = (element: HTMLInputElement, text: string) => {
+      setValidity(element, text, val(props.pattern), val(props.acceptValue))
     }
 
     // Effect 读取各来源，真实节点挂载后由动作同步文本和校验。
@@ -165,7 +184,7 @@ export const NumberInput = kit<NumberInputProps>(
      */
     const publish = (element: HTMLInputElement, text: string) => {
       rememberDraft(element.value, text)
-      setValidity(element, element.value, val(props.pattern), val(props.acceptValue))
+      validateInput(element, element.value)
       val(props.onInput).call(props, text, element.validity.valid)
     }
 
@@ -178,7 +197,7 @@ export const NumberInput = kit<NumberInputProps>(
      */
     const commit = (element: HTMLInputElement, alreadyPublished = false) => {
       const original = element.value
-      setValidity(element, original, val(props.pattern), val(props.acceptValue))
+      validateInput(element, original)
       if (!element.reportValidity()) return
       // 整数模式或自定义校验保留原文。其他输入按步长整理小数位，数值不变才替换原文。
       const normalized =
@@ -192,16 +211,6 @@ export const NumberInput = kit<NumberInputProps>(
       }
       if (!alreadyPublished && (text !== original || text !== val(props.value))) val(props.onInput).call(props, text, true)
       val(props.onCommit)?.(text)
-    }
-
-    /**
-     * 让完成拖动的输入从末尾继续键入。
-     * @param element - 要恢复编辑的输入框
-     */
-    const moveCaretToEnd = (element: HTMLInputElement) => {
-      const text = element.value
-      element.value = ''
-      element.value = text
     }
 
     /**
@@ -282,7 +291,7 @@ export const NumberInput = kit<NumberInputProps>(
         commit(element, true)
       } else if (text !== undefined) {
         element.value = val(displayText)
-        setValidity(element, element.value, val(props.pattern), val(props.acceptValue))
+        validateInput(element, element.value)
       }
       if (document.activeElement === element) moveCaretToEnd(element)
     }

@@ -125,14 +125,26 @@ function captureInputs(
         contentToCSSString(node.content, compiledContents(node)) !== undefined,
     })
   }
+  return selectContributions(inputs)
+}
+
+/**
+ * 按声明顺序选择最高等级的有效输入，只核对胜出者的连接规则。
+ * @param inputs - 同址声明的有序快照
+ * @returns 所有快照、胜出项及其输出位置和连接规则
+ * @example
+ * selectContributions(inputs).anchor // 无有效输入时沿用最后一个声明的位置
+ */
+function selectContributions(inputs: Map<JSSStyleNode, InputSnapshot>) {
   /** 当前最高等级的有效贡献，只有最终胜出者参与连接规则核对。 */
   const selected = new Map<JSSStyleNode, InputSnapshot>()
   /** 获选贡献采用的连接规则；遇到更高等级时一同重选。 */
   const joiners = new Set<NonNullable<JSSKeyObject['join']>>()
   /** 尚无有效贡献时，任何有效等级都可以接管选择。 */
   let priority = -Infinity
+  const first = inputs.keys().next().value!
   /** 所有输入的末位，无有效贡献时仍沿用原来的输出位置。 */
-  let last = inputs.keys().next().value!
+  let last = first
   /** 最后一个获选贡献的位置。 */
   let anchor: JSSStyleNode | undefined
   for (const [node, input] of inputs) {
@@ -148,7 +160,6 @@ function captureInputs(
     if (input.join) joiners.add(input.join)
   }
   /** 冲突说明仍以首个输入的属性为准。 */
-  const first = inputs.keys().next().value!
   assert(
     joiners.size <= 1,
     `同名 JSSKey 的组合规则冲突：${propertyName(inputs.get(first)!.key!)}。`,

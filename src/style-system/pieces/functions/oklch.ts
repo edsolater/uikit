@@ -114,39 +114,7 @@ export function oklch(
     const options = description
       ? (changes as string | TokenOptions<RelativeColorInput>)
       : undefined
-    const result = token(input, {
-      // 收集基础颜色和通道依赖
-      dependencies: current => [
-        Array.isArray(current) ? current[0] : current.base,
-        readChannels(current),
-      ],
-      // 拼接相对颜色表达式
-      toCSSString: (current, resolve) => {
-        const base = resolve(Array.isArray(current) ? current[0] : current.base)
-        const channels = resolve(readChannels(current))
-        return base === undefined || channels === undefined
-          ? undefined
-          : `oklch(from ${base} ${channels})`
-      },
-      ...(isString(options) ? { name: options } : options),
-    })
-    return result
-
-    function readChannels(current: RelativeColorInput): TokenInput {
-      const value = Array.isArray(current) ? current[1] : current
-      return isObject(value) && !isJSSContent(value) ? produceChannels : value
-    }
-
-    /**
-     * 读取当前颜色并准备通道。
-     * @returns 当前使用的通道参数
-     */
-    function produceChannels(): Expression {
-      const current = result.default
-      return prepareChannels(
-        (Array.isArray(current) ? current[1] : current) as OKLCHChanges,
-      )
-    }
+    return relativeColor(input, options)
   }
   return token(source as OKLCHChannels, {
     dependencies: current => Object.values(current),
@@ -203,4 +171,52 @@ function prepareChannels(changes: OKLCHChanges): Expression {
       ? undefined
       : `${values[0]} ${values[1]} ${values[2]} / ${values[3]}`
   }, inputs)
+}
+
+/**
+ * 创建相对颜色，让依赖收集与 CSS 输出读取相同的基础色和通道材料。
+ * @param input - 基础色以及各通道的变化
+ * @param options - 名称或自定义输出选项
+ * @returns 输出相对颜色表达式的 Token
+ * @example
+ * relativeColor({ base: 'red', alpha: 0.5 }) // 生成半透明红色的 Token
+ */
+function relativeColor(input: RelativeColorInput, options?: string | TokenOptions<RelativeColorInput>) {
+  const result = token(input, {
+    // 收集基础颜色和通道依赖
+    dependencies: current => [
+      readBase(current),
+      readChannels(current),
+    ],
+    // 拼接相对颜色表达式
+    toCSSString: (current, resolve) => {
+      const base = resolve(readBase(current))
+      const channels = resolve(readChannels(current))
+      return base === undefined || channels === undefined
+        ? undefined
+        : `oklch(from ${base} ${channels})`
+    },
+    ...(isString(options) ? { name: options } : options),
+  })
+  return result
+
+  function readBase(current: RelativeColorInput) {
+    return Array.isArray(current) ? current[0] : current.base
+  }
+
+  function readChannels(current: RelativeColorInput): TokenInput {
+    const value = Array.isArray(current) ? current[1] : current
+    return isObject(value) && !isJSSContent(value) ? produceChannels : value
+  }
+
+  /**
+   * 读取当前颜色并准备通道。
+   * @returns 当前使用的通道参数
+   */
+  function produceChannels(): Expression {
+    const current = result.default
+    return prepareChannels(
+      (Array.isArray(current) ? current[1] : current) as OKLCHChanges,
+    )
+  }
 }

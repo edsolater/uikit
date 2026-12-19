@@ -137,9 +137,7 @@ export class ResourceCompilation {
     }
     // 本波尚未发布的资源也必须撤回失效来源，避免发布后再留下孤儿产物。
     /** 释放回调可能改变存活内容的规则，必须在释放旧节点之后读取。 */
-    const retainedRules = new Set<Rule>()
-    for (const record of records)
-      for (const rule of record.rules) retainedRules.add(rule)
+    const retainedRules = new Set(records.flatMap(record => record.rules))
     for (const [rule, pending] of this.pendingRules) {
       if (!retainedRules.has(rule)) pending.owners.delete(owner)
     }
@@ -166,12 +164,12 @@ export class ResourceCompilation {
     return { nodes, records }
   }
   /**
-   * 按资源地址整理待加入的规则，记下仍在使用它们的节点。
-   * @returns 本轮新生成的依赖节点
+   * 取走这一波待发布的资源。同址保留最后一条规则及全部存活来源。
+   * @returns 按地址归组的发布批次
    * @example
-   * this.createDependencyNodes() // 没有新增规则时返回空数组
+   * this.takePendingRules() // 取完后下一波重新计序
    */
-  private createDependencyNodes(): JSSStyleNode[] {
+  private takePendingRules() {
     const grouped = new Map<
       string,
       {
@@ -207,6 +205,17 @@ export class ResourceCompilation {
     const pending = [...grouped.entries()]
     this.pendingRules.clear()
     this.pendingOrder = 0
+    return pending
+  }
+
+  /**
+   * 按资源地址整理待加入的规则，记下仍在使用它们的节点。
+   * @returns 本轮新生成的依赖节点
+   * @example
+   * this.createDependencyNodes() // 没有新增规则时返回空数组
+   */
+  private createDependencyNodes(): JSSStyleNode[] {
+    const pending = this.takePendingRules()
     if (!pending.length) return []
     const finalRules = new Map<Rule, Set<ActivationRecord>>()
     for (const [, entry] of pending) {

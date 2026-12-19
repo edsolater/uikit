@@ -833,7 +833,8 @@ test.each([false, true])('列宽档位限制长文本的阅读空间，按列覆
   flush()
   await expect.poll(width).toBe(Math.round(40 * rem))
   await expect.poll(() => text!.getBoundingClientRect().height).toBeLessThan(compactHeight)
-  expect(heading.getBoundingClientRect().width).toBe(text!.getBoundingClientRect().width)
+  // 取整后的列宽可能在过渡最后一帧之前达标，等待表头和正文实际等宽。
+  await expect.poll(() => heading.getBoundingClientRect().width === text!.getBoundingClientRect().width).toBe(true)
   defaultWidth.set(undefined)
   flush()
   await expect.poll(width).toBe(Math.round(24 * rem))

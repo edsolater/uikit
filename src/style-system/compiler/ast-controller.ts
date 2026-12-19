@@ -436,6 +436,16 @@ export class ASTSession {
     delete node.deferredReason
     for (const cleanup of this.removalCallbacks.get(node) ?? []) cleanup()
     this.removalCallbacks.delete(node)
+    this.releaseProducts(node)
+  }
+
+  /**
+   * 断开已移除来源与产物的关联，只递归撤销失去全部来源的非根节点。
+   * @param node - 已完成清理回调的来源
+   * @example
+   * this.releaseProducts(node) // 其他来源仍持有的产物继续存活
+   */
+  private releaseProducts(node: JSSStyleNode): void {
     const products = this.products.get(node)
     this.products.delete(node)
     for (const child of products ?? []) {

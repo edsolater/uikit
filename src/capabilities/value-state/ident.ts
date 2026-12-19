@@ -105,6 +105,9 @@ export interface CycleIdentOperator<
 type IdentValue<T extends Primitive = Primitive> = T
 type PresentIdentValue<T extends PresentPrimitive = PresentPrimitive> = T
 
+type CycleControls<T extends PresentIdentValue> = Omit<IdentOperator<T>, 'set'> &
+  Omit<CycleIdentOperator<T>, keyof IdentOperator<T>>
+
 export type Ident<T extends IdentValue = IdentValue> = State<T>
 
 export type CreateIdentOptions<T extends PresentIdentValue> = {
@@ -140,8 +143,7 @@ export function createIdent<T extends PresentIdentValue>(
   } & CreateIdentOptions<T>,
 ): [
   ident: State<T>,
-  identifier: Omit<IdentOperator<T>, 'set'> &
-    Omit<CycleIdentOperator<T>, keyof IdentOperator<T>>,
+  identifier: CycleControls<T>,
 ]
 // 保存当前标识，传入列表后可以循环切换
 export function createIdent(
@@ -154,11 +156,7 @@ export function createIdent(
     ]
   | [
       ident: State<PresentIdentValue>,
-      identifier: Omit<IdentOperator<PresentIdentValue>, 'set'> &
-        Omit<
-          CycleIdentOperator<PresentIdentValue>,
-          keyof IdentOperator<PresentIdentValue>
-        >,
+      identifier: CycleControls<PresentIdentValue>,
     ] {
   const ident = createState<PresentIdentValue | undefined>(initialIdent)
 
@@ -196,35 +194,16 @@ export function createIdent(
     return [ident, identifier]
   }
 
-  const getCurrentIndex = () => {
-    return idents.indexOf(val(ident) as PresentIdentValue)
-  }
-
   /**
-   * 按下标切换，越界时循环取值。
-   * @param index - 选项下标，负数从末尾数
+   * 循环移动一项，当前标识不在列表时从首项开始。
+   * @param direction - 前移为 -1，后移为 1
+   * @example
+   * move(1) // 末项回到首项
    */
-  const setByIndex = (index: number) => {
-    const normalizedIndex =
-      ((index % idents.length) + idents.length) % idents.length
-
-    ident.set(idents[normalizedIndex])
-  }
-
-  /** 切到下一项，末尾回到第一项。 */
-  const next = () => {
-    const currentIndex = getCurrentIndex()
-    const nextIndex = currentIndex === -1 ? 0 : currentIndex + 1
-
-    setByIndex(nextIndex)
-  }
-
-  /** 切到上一项，开头回到最后一项。 */
-  const prev = () => {
-    const currentIndex = getCurrentIndex()
-    const prevIndex = currentIndex === -1 ? 0 : currentIndex - 1
-
-    setByIndex(prevIndex)
+  const move = (direction: -1 | 1) => {
+    const current = idents.indexOf(val(ident) as PresentIdentValue)
+    const index = current === -1 ? 0 : (current + direction + idents.length) % idents.length
+    ident.set(idents[index])
   }
 
   const random = () => {
@@ -262,8 +241,8 @@ export function createIdent(
     {
       ...identifier,
       idents,
-      next,
-      prev,
+      next: () => move(1),
+      prev: () => move(-1),
       random,
       toFirst,
       toLast,
@@ -271,17 +250,9 @@ export function createIdent(
       isLast,
       matchFirst,
       matchLast,
-    } as Omit<IdentOperator<PresentIdentValue>, 'set'> &
-      Omit<
-        CycleIdentOperator<PresentIdentValue>,
-        keyof IdentOperator<PresentIdentValue>
-      >,
+    } as CycleControls<PresentIdentValue>,
   ] as [
     State<PresentIdentValue>,
-    Omit<IdentOperator<PresentIdentValue>, 'set'> &
-      Omit<
-        CycleIdentOperator<PresentIdentValue>,
-        keyof IdentOperator<PresentIdentValue>
-      >,
+    CycleControls<PresentIdentValue>,
   ]
 }

@@ -10,7 +10,7 @@ import type {
   MarkdownNode,
   MarkdownReferences,
 } from './syntax-tree'
-import { parseMarkdownInline, readMarkdownDestination } from './inline-parser'
+import { parseMarkdownInline, referenceKey, readMarkdownDestination } from './inline-parser'
 
 /** 一行列表标记决定项目的缩进归属，而非只凭项目符号分组。 */
 interface ListMarker {
@@ -41,15 +41,8 @@ export function parseMarkdown(source: string): MarkdownNode[] {
       continue
     }
     if (fence) continue
-    const definition = /^ {0,3}\[([^\]]+)\]:\s*(.*)$/.exec(line)
-    if (definition) {
-      const target = readMarkdownDestination(definition[2])
-      if (target)
-        references.set(
-          definition[1].trim().replace(/\s+/g, ' ').toLowerCase(),
-          target,
-        )
-    }
+    const definition = readDefinition(line)
+    if (definition) references.set(definition.key, definition.target)
   }
   return parseBlocks(lines, references)
 }
@@ -70,182 +63,214 @@ function parseBlocks(
   let index = 0
   while (index < lines.length) {
     const line = lines[index]
-    if (!line.trim()) {
+    if (!line.trim() || readDefinition(line)) {
       index++
       continue
     }
-    const definition = /^ {0,3}\[([^\]]+)\]:\s*(.*)$/.exec(line)
-    if (definition && readMarkdownDestination(definition[2])) {
-      index++
-      continue
-    }
-    const fence = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line)
-    if (fence) {
-      const content: string[] = []
-      index++
-      const close = new RegExp(`^ {0,3}${fence[1][0]}{${fence[1].length},} *$`)
-      while (index < lines.length && !close.test(lines[index]))
-        content.push(lines[index++])
-      if (index < lines.length) index++
-      nodes.push({
-        type: 'codeBlock',
-        content: content.join('\n'),
-        language: fence[2].trim().split(/\s+/)[0] || undefined,
-      })
-      continue
-    }
-    if (/^ {4}/.test(line)) {
-      const content: string[] = []
-      while (
-        index < lines.length &&
-        (/^ {4}/.test(lines[index]) || !lines[index].trim())
-      )
-        content.push(lines[index++].slice(4))
-      while (content.at(-1) === '') content.pop()
-      nodes.push({ type: 'codeBlock', content: content.join('\n') })
-      continue
-    }
-    const heading = /^ {0,3}(#{1,6})(?:\s+|$)(.*)$/.exec(line)
-    if (heading) {
-      nodes.push({
-        type: 'heading',
-        level: heading[1].length as 1 | 2 | 3 | 4 | 5 | 6,
-        children: parseMarkdownInline(
-          heading[2].replace(/\s+#+\s*$/, ''),
-          references,
-        ),
-      })
-      index++
-      continue
-    }
-    if (isSeparator(line)) {
-      nodes.push({ type: 'thematicBreak' })
-      index++
-      continue
-    }
-    if (/^ {0,3}>/.test(line)) {
-      const content: string[] = []
-      while (index < lines.length && /^ {0,3}>/.test(lines[index]))
-        content.push(lines[index++].replace(/^ {0,3}> ?/, ''))
-      nodes.push({
-        type: 'blockquote',
-        children: parseBlocks(content, references),
-      })
-      continue
-    }
-    const marker = readListMarker(line)
-    if (marker && marker.indent <= 3) {
-      const items: MarkdownListItem[] = []
-      let loose = false
-      while (index < lines.length) {
-        const item = readListMarker(lines[index])
-        if (
-          !item ||
-          item.indent !== marker.indent ||
-          item.ordered !== marker.ordered
-        )
-          break
-        const content = [item.content]
-        index++
-        let blank = false
-        while (index < lines.length) {
-          const next = lines[index]
-          if (!next.trim()) {
-            content.push('')
-            blank = true
-            index++
-            continue
-          }
-          const sibling = readListMarker(next)
-          if (sibling && sibling.indent === marker.indent) {
-            loose ||= blank && sibling.ordered === marker.ordered
-            break
-          }
-          const indent = /^ */.exec(next)![0].length
-          if (indent < item.contentIndent) break
-          content.push(next.slice(item.contentIndent))
-          if (blank) loose = true
-          blank = false
-          index++
-        }
-        while (content.at(-1) === '') content.pop()
-        const task = /^\[([ xX])\](?:\s+|$)/.exec(content[0])
-        if (task) content[0] = content[0].slice(task[0].length)
-        const children = parseBlocks(content, references)
-        if (task) {
-          const checkbox: MarkdownNode = {
-            type: 'checkbox',
-            checked: task[1].toLowerCase() === 'x',
-          }
-          if (children[0]?.type === 'paragraph')
-            children[0].children.unshift(checkbox)
-          else children.unshift(checkbox)
-        }
-        items.push({
-          children,
-          task: !!task,
-          checked: task ? task[1].toLowerCase() === 'x' : undefined,
-        })
-      }
-      nodes.push({
-        type: 'list',
-        ordered: marker.ordered,
-        start: marker.start,
-        loose,
-        items,
-      })
-      continue
-    }
-    const align = readTableAlignment(lines[index + 1])
-    if (
-      line.includes('|') &&
-      align &&
-      splitTableRow(line).length === align.length
-    ) {
-      const header = splitTableRow(line).map(cell =>
-        parseMarkdownInline(cell, references),
-      )
-      const rows: MarkdownNode[][][] = []
-      index += 2
-      while (
-        index < lines.length &&
-        lines[index].trim() &&
-        lines[index].includes('|')
-      ) {
-        const cells = splitTableRow(lines[index++])
-        rows.push(
-          align.map((_, column) =>
-            parseMarkdownInline(cells[column] ?? '', references),
-          ),
-        )
-      }
-      nodes.push({ type: 'table', align, header, rows })
-      continue
-    }
-    if (/^ {0,3}(?:=+|-+)\s*$/.test(lines[index + 1] ?? '')) {
-      nodes.push({
-        type: 'heading',
-        level: lines[index + 1].trim()[0] === '=' ? 1 : 2,
-        children: parseMarkdownInline(line.trim(), references),
-      })
-      index += 2
-      continue
-    }
-    const paragraph = [line]
-    index++
-    while (
-      index < lines.length &&
-      lines[index].trim() &&
-      !startsBlock(lines[index]) &&
-      !readTableAlignment(lines[index + 1])
-    )
-      paragraph.push(lines[index++])
-    nodes.push({
-      type: 'paragraph',
-      children: parseMarkdownInline(paragraph.join('\n'), references),
-    })
+    const block = readBlock(lines, index, references)
+    nodes.push(block.node)
+    index = block.next
   }
   return nodes
+}
+
+/**
+ * 识别可用的引用定义，预收集和跳过定义行时使用相同条件。
+ * @param line - 待判断的原文行
+ * @returns 引用键与目标，普通正文无结果
+ */
+function readDefinition(line: string) {
+  const match = /^ {0,3}\[([^\]]+)\]:\s*(.*)$/.exec(line)
+  if (!match) return
+  const target = readMarkdownDestination(match[2])
+  if (target) return { key: referenceKey(match[1]), target }
+}
+
+type Block = { node: MarkdownNode; next: number }
+
+/**
+ * 按语法优先级读取一个块，只有普通正文可以和下一行组成下划线标题。
+ * @param lines - 当前层级原文
+ * @param index - 第一个非空正文行
+ * @param references - 文档链接定义
+ * @returns 当前节点和下一块的起始行下标
+ * @example
+ * readBlock(['---'], 0, new Map()).node.type // 'thematicBreak'
+ */
+function readBlock(lines: string[], index: number, references: MarkdownReferences): Block {
+  const line = lines[index]
+  const fence = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line)
+  if (fence || /^ {4}/.test(line)) return readCodeBlock(lines, index, fence)
+
+  const heading = /^ {0,3}(#{1,6})(?:\s+|$)(.*)$/.exec(line)
+  if (heading) {
+    const level = heading[1].length as 1 | 2 | 3 | 4 | 5 | 6
+    const children = parseMarkdownInline(heading[2].replace(/\s+#+\s*$/, ''), references)
+    return { node: { type: 'heading', level, children }, next: index + 1 }
+  }
+  if (isSeparator(line)) return { node: { type: 'thematicBreak' }, next: index + 1 }
+  if (/^ {0,3}>/.test(line)) {
+    const content: string[] = []
+    while (index < lines.length && /^ {0,3}>/.test(lines[index]))
+      content.push(lines[index++].replace(/^ {0,3}> ?/, ''))
+    return { node: { type: 'blockquote', children: parseBlocks(content, references) }, next: index }
+  }
+  const marker = readListMarker(line)
+  if (marker && marker.indent <= 3) return readList(lines, index, marker, references)
+  return readTable(lines, index, references) ?? readParagraph(lines, index, references)
+}
+
+/**
+ * 从围栏或四空格缩进读取代码，未闭合围栏延续到文档末尾。
+ * @param lines - 当前层级原文
+ * @param index - 代码起始行
+ * @param fence - 围栏匹配结果，缩进代码块传 null
+ * @returns 代码节点和下一行下标
+ * @example
+ * readCodeBlock(['    x'], 0, null).next // 1
+ */
+function readCodeBlock(lines: string[], index: number, fence: RegExpExecArray | null): Block {
+  const content: string[] = []
+  if (fence) {
+    const close = new RegExp('^ {0,3}' + fence[1][0] + '{' + fence[1].length + ',} *$')
+    index++
+    while (index < lines.length && !close.test(lines[index])) content.push(lines[index++])
+    if (index < lines.length) index++
+    const language = fence[2].trim().split(/\s+/)[0] || undefined
+    return { node: { type: 'codeBlock', content: content.join('\n'), language }, next: index }
+  }
+  while (index < lines.length && (/^ {4}/.test(lines[index]) || !lines[index].trim()))
+    content.push(lines[index++].slice(4))
+  while (content.at(-1) === '') content.pop()
+  return { node: { type: 'codeBlock', content: content.join('\n') }, next: index }
+}
+
+/**
+ * 读取同一缩进和类型的列表。空行后还有同项正文或同组兄弟项时保留段落间距。
+ * @param lines - 当前层级原文
+ * @param index - 首项所在行
+ * @param first - 首项标记，决定整组缩进、类型与起始序号
+ * @param references - 文档链接定义
+ * @returns 列表节点和首个不属于本组的行下标
+ * @example
+ * readList(['- 甲'], 0, readListMarker('- 甲')!, new Map()).next // 1
+ */
+function readList(lines: string[], index: number, first: ListMarker, references: MarkdownReferences): Block {
+  const items: MarkdownListItem[] = []
+  const { indent, ordered, start } = first
+  let loose = false
+  let item: ListMarker | undefined = first
+  while (item && item.indent === indent && item.ordered === ordered) {
+    const entry = readListContent(lines, index, item)
+    items.push(parseListItem(entry.content, references))
+    loose ||= entry.loose
+    index = entry.next
+    item = index < lines.length ? readListMarker(lines[index]) : undefined
+  }
+  return { node: { type: 'list', ordered, start, loose, items }, next: index }
+}
+
+/**
+ * 收集一个列表项的续行。尾部空行仅在下一项仍属同一列表时影响松紧。
+ * @param lines - 当前层级原文
+ * @param index - 当前项目的首行下标
+ * @param item - 列表标记及其内容缩进
+ * @returns 去缩进的正文、下一行下标和是否需要段落间距
+ * @example
+ * readListContent(['- 甲', '', '- 乙'], 0, readListMarker('- 甲')!).loose // true
+ */
+function readListContent(lines: string[], index: number, item: ListMarker) {
+  const content = [item.content]
+  let loose = false
+  let blank = false
+  for (index++; index < lines.length; index++) {
+    const line = lines[index]
+    if (!line.trim()) {
+      blank = true
+      content.push('')
+      continue
+    }
+    const sibling = readListMarker(line)
+    if (sibling?.indent === item.indent) {
+      loose ||= blank && sibling.ordered === item.ordered
+      break
+    }
+    if (/^ */.exec(line)![0].length < item.contentIndent) break
+    content.push(line.slice(item.contentIndent))
+    loose ||= blank
+    blank = false
+  }
+  while (content.at(-1) === '') content.pop()
+  return { content, next: index, loose }
+}
+
+/**
+ * 解析列表项，把任务框放进首段，首块不是段落时独立放在前面。
+ * @param content - 已去掉列表标记和续行缩进的内容，任务项会原地去掉首行的复选框标记
+ * @param references - 文档链接定义
+ * @returns 子节点和对应的任务状态
+ * @example
+ * parseListItem(['[x] 完成'], new Map()).checked // true
+ */
+function parseListItem(content: string[], references: MarkdownReferences): MarkdownListItem {
+  const task = /^\[([ xX])\](?:\s+|$)/.exec(content[0])
+  if (task) content[0] = content[0].slice(task[0].length)
+  const children = parseBlocks(content, references)
+  const checked = task ? task[1].toLowerCase() === 'x' : undefined
+  if (checked !== undefined) {
+    const checkbox: MarkdownNode = { type: 'checkbox', checked }
+    if (children[0]?.type === 'paragraph') children[0].children.unshift(checkbox)
+    else children.unshift(checkbox)
+  }
+  return { children, task: !!task, checked }
+}
+
+/**
+ * 仅当表头与对齐行列数一致时读取表格，数据行按表头列数补齐或截断。
+ * @param lines - 当前层级原文
+ * @param index - 候选表头
+ * @param references - 文档链接定义
+ * @returns 表格及下一行下标，不成表时无结果
+ * @example
+ * readTable(['甲|乙', '---|---'], 0, new Map())?.next // 2
+ */
+function readTable(lines: string[], index: number, references: MarkdownReferences): Block | undefined {
+  if (!lines[index].includes('|')) return
+  const align = readTableAlignment(lines[index + 1])
+  if (!align) return
+  const columns = splitTableRow(lines[index])
+  if (columns.length !== align.length) return
+  const header = columns.map(cell => parseMarkdownInline(cell, references))
+  const rows: MarkdownNode[][][] = []
+  index += 2
+  while (index < lines.length && lines[index].includes('|')) {
+    const cells = splitTableRow(lines[index++])
+    rows.push(align.map((_, column) => parseMarkdownInline(cells[column] ?? '', references)))
+  }
+  return { node: { type: 'table', align, header, rows }, next: index }
+}
+
+/**
+ * 区分下划线标题和普通段落，遇到新的块或表头时停止。
+ * @param lines - 当前层级原文
+ * @param index - 正文起始行
+ * @param references - 文档链接定义
+ * @returns 标题或段落及下一行下标
+ * @example
+ * readParagraph(['甲', '==='], 0, new Map()).node.type // 'heading'
+ */
+function readParagraph(lines: string[], index: number, references: MarkdownReferences): Block {
+  const line = lines[index]
+  if (/^ {0,3}(?:=+|-+)\s*$/.test(lines[index + 1] ?? '')) {
+    const level = lines[index + 1].trim()[0] === '=' ? 1 : 2
+    const children = parseMarkdownInline(line.trim(), references)
+    return { node: { type: 'heading', level, children }, next: index + 2 }
+  }
+  const start = index++
+  while (index < lines.length && lines[index].trim() && !startsBlock(lines[index]) && !readTableAlignment(lines[index + 1]))
+    index++
+  const children = parseMarkdownInline(lines.slice(start, index).join('\n'), references)
+  return { node: { type: 'paragraph', children }, next: index }
 }
 
 /**

@@ -334,12 +334,19 @@ test('暂停期间切换到已读作用域，旧作用域迟到的历史仍让�
   const previous = { width: crypto.randomUUID(), height: crypto.randomUUID() }
   /** 写入历史数据，读回仍走尺寸控制器平时使用的存储。 */
   const store = createIndexedDBStore<Record<string, number>>('uikit-element-size-memory', 'sizes')
-  await store.setItem([current.width, 0], { [JSON.stringify(['value', 'item'])]: 140 })
+  await store.setItem([current.width, 0], {
+    [JSON.stringify(['value', 'item'])]: 140,
+    [JSON.stringify(['removed', 'item'])]: 300,
+  })
+  await store.setItem([current.height, 0], {
+    [JSON.stringify(['row', 'value', '140'])]: 40,
+    [JSON.stringify(['row', 'removed', '140'])]: 90,
+  })
   await Promise.all([getElementSizeMemory(current.width).loaded, getElementSizeMemory(current.height).loaded])
 
   /** 运动结束前，两个作用域都不能将历史发布到当前布局。 */
   let paused = true
-  /** 只通过调用方能读取的列宽判断恢复结果。 */
+  /** 只通过调用方能读取的尺寸判断恢复结果。 */
   const memory = createStableCellMemory(undefined, () => paused)
   dispose = () => memory.dispose()
   memory.use(previous)
@@ -347,7 +354,9 @@ test('暂停期间切换到已读作用域，旧作用域迟到的历史仍让�
   await Promise.all([getElementSizeMemory(previous.width).loaded, getElementSizeMemory(previous.height).loaded])
   expect(memory.read(['value'], []).widths).toEqual([1])
 
+  // 暂停时删除列，恢复后该列再次出现也不能带回旧宽度和行高。
+  memory.retain(new Set(['value']), new Set(['row']), new Set(['item']))
   paused = false
   memory.resumeMeasurements()
-  expect(memory.read(['value'], []).widths).toEqual([140])
+  expect(memory.read(['value', 'removed'], ['row'])).toEqual({ widths: [140, 140], heights: [40] })
 })

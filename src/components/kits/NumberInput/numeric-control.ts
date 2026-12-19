@@ -118,14 +118,14 @@ export function numberInputStep(
   event?: { altKey: boolean; shiftKey: boolean },
   integer = false,
 ) {
-  const overrides = isObject(step) ? step : undefined
-  const base = isObject(step) ? step.default : step ?? 1
+  const overrides = isObject(step) ? step : { default: step ?? 1 }
+  const base = overrides.default
   let increment = base
   if (event?.altKey) {
-    const combined = event.shiftKey ? overrides?.['shift+alt+'] : undefined
-    increment = combined ?? overrides?.['alt+'] ?? base / 10
+    const combined = event.shiftKey ? overrides['shift+alt+'] : undefined
+    increment = combined ?? overrides['alt+'] ?? base / 10
   } else if (event?.shiftKey) {
-    increment = overrides?.['shift+'] ?? base * 10
+    increment = overrides['shift+'] ?? base * 10
   }
   return integer ? Math.max(1, Math.round(increment)) : increment
 }

@@ -68,7 +68,7 @@ function createDocumentSelection(document: Document, window: Window & typeof glo
    * 记录按下的位置和按键，决定能否拖选文字。
    * @param event - 鼠标按下事件
    * @example
-   * mouseDown(event) // 右键按下时记住拖选起点
+   * mouseDown(event) // 在根内单独按右键且找到插入点时，记住拖选起点
    */
   function mouseDown(event: MouseEvent) {
     if (event.button !== 0 && event.button !== 2) return
@@ -76,57 +76,95 @@ function createDocumentSelection(document: Document, window: Window & typeof glo
     const path = event.composedPath()
     const root = path.find((target): target is HTMLElement => target instanceof window.HTMLElement && roots.has(target))
     if (event.button === 2) {
-      rightPress = undefined
-      if (root && !(event.buttons & primaryMouseButtonMask)) {
-        const caret = caretInRoot(root, event)
-        rightPress = {
-          root,
-          dragStart: caret ? { caret, x: event.clientX, y: event.clientY } : undefined,
-          usedForSelection: false,
-        }
-      }
+      startRightPress(root, event)
       return
     }
 
+    // 根外按下左键也会用掉这次 Alt 授权，并结束之前的右拖。
     const altTapAllowsSelection = window.performance.now() < altTapDeadline
     altTapDeadline = 0
     mouseSelection = undefined
     const startedWithRightButton = (event.buttons & secondaryMouseButtonMask) !== 0
-    if (rightPress && startedWithRightButton) {
-      // 先收起右拖产生的选区，避免浏览器将接下来的左拖识别成拖放已选文字。
-      const anchor = rightPress.dragStart?.caret.offsetNode
-      if (rightPress.root === root && rightPress.usedForSelection && anchor) {
-        if (anchor instanceof window.HTMLInputElement || anchor instanceof window.HTMLTextAreaElement) {
-          const end = anchor.selectionEnd
-          if (end !== null) anchor.setSelectionRange(end, end)
-        } else {
-          document.getSelection()?.removeAllRanges()
-        }
-      }
-      rightPress.dragStart = undefined
-      if (rightPress.root === root) rightPress.usedForSelection = true
-    }
+    if (rightPress && startedWithRightButton) finishRightDrag(rightPress, root)
     if (!root) return
-    const link = path.some(target => target instanceof window.HTMLAnchorElement && target.hasAttribute('href'))
-    const manual = altTapAllowsSelection && !event.altKey && !startedWithRightButton && link
-    const native = event.altKey || startedWithRightButton || (altTapAllowsSelection && !manual)
-    const target = path[0]
-    const editor =
-      !native &&
-      (target instanceof window.HTMLTextAreaElement ||
-        (target instanceof window.HTMLInputElement && editingInputTypes.includes(target.type)))
-        ? target
-        : undefined
-    mouseSelection = {
+
+    let mode: MouseSelection['mode'] = 'blocked'
+    if (event.altKey || startedWithRightButton) mode = 'native'
+    else if (altTapAllowsSelection) {
+      const link = path.some(target => target instanceof window.HTMLAnchorElement && target.hasAttribute('href'))
+      mode = link ? 'manual' : 'native'
+    }
+    mouseSelection = startLeftDrag(root, event, path[0], mode)
+    if (mouseSelection.editor && event.detail > 1) event.preventDefault()
+  }
+
+  /**
+   * 记录右键按下的位置。根外按下或左键已按住时只清除上一轮手势。
+   * @param root - 指针所在的选区容器
+   * @param event - 右键按下事件
+   * @example
+   * startRightPress(undefined, event) // 清除旧手势
+   */
+  function startRightPress(root: HTMLElement | undefined, event: MouseEvent) {
+    rightPress = undefined
+    if (!root || (event.buttons & primaryMouseButtonMask)) return
+    const caret = caretInRoot(root, event)
+    rightPress = {
       root,
-      mode: manual ? 'manual' : native ? 'native' : 'blocked',
-      startCaret: native ? undefined : caretInRoot(root, event),
+      dragStart: caret ? { caret, x: event.clientX, y: event.clientY } : undefined,
+      usedForSelection: false,
+    }
+  }
+
+  /**
+   * 右键仍按住时切换到左拖。同根时收起右拖产生的选区，防止浏览器拖放已选文字。
+   * @param press - 正在结束的右键手势
+   * @param root - 左键按下时的选区容器，根外为 undefined
+   * @example
+   * finishRightDrag(press, undefined) // 清除起点，保留原容器的选区
+   */
+  function finishRightDrag(press: RightPress, root: HTMLElement | undefined) {
+    const anchor = press.dragStart?.caret.offsetNode
+    if (press.root === root && press.usedForSelection && anchor) {
+      if (isEditor(anchor)) {
+        const end = anchor.selectionEnd
+        if (end !== null) anchor.setSelectionRange(end, end)
+      } else {
+        document.getSelection()?.removeAllRanges()
+      }
+    }
+    press.dragStart = undefined
+    if (press.root === root) press.usedForSelection = true
+  }
+
+  function isEditor(target: EventTarget) {
+    return target instanceof window.HTMLInputElement || target instanceof window.HTMLTextAreaElement
+  }
+
+  /**
+   * 为左拖记录选区起点，原生选字交给浏览器，其他模式保留中途切换所需的插入点。
+   * @param root - 选区容器
+   * @param event - 提供鼠标起始坐标
+   * @param target - 事件路径中的原始目标
+   * @param mode - 当前手势采用的选字方式
+   * @returns 后续移动和松开事件共用的手势记录
+   * @example
+   * startLeftDrag(root, event, target, 'native').startCaret // undefined
+   */
+  function startLeftDrag(root: HTMLElement, event: MouseEvent, target: EventTarget, mode: MouseSelection['mode']): MouseSelection {
+    const editor = mode !== 'native' && isEditor(target) &&
+      (target instanceof window.HTMLTextAreaElement || editingInputTypes.includes(target.type))
+      ? target
+      : undefined
+    return {
+      root,
+      mode,
+      startCaret: mode === 'native' ? undefined : caretInRoot(root, event),
       editor,
       x: event.clientX,
       y: event.clientY,
       moved: false,
     }
-    if (editor && event.detail > 1) event.preventDefault()
   }
 
   /**
@@ -201,7 +239,7 @@ function createDocumentSelection(document: Document, window: Window & typeof glo
     const { offsetNode: anchor, offset } = start
     if (!root.contains(anchor)) return false
 
-    if (anchor instanceof window.HTMLInputElement || anchor instanceof window.HTMLTextAreaElement) {
+    if (isEditor(anchor)) {
       if (end.offsetNode !== anchor || anchor.selectionStart === null) return false
       if (document.activeElement !== anchor) anchor.focus({ preventScroll: true })
       anchor.setSelectionRange(Math.min(offset, end.offset), Math.max(offset, end.offset), end.offset < offset ? 'backward' : 'forward')

@@ -12,6 +12,7 @@ import {
   onCleanup,
   val,
   type MayArraySource,
+  type Source,
 } from '@/foundation'
 
 /** 可直接交给 DOM 的字段值，包含用来清空字段的空值。 */
@@ -178,21 +179,7 @@ function readHTMLPropAtom(
     const value = val(atom)
     // 后面的声明不需要前值时，一个普通值就能决定最终写入结果。
     if (!values.length && isPrimitive(value)) return value
-    /** 同层按书写顺序应用的各项；空列表也接管字段。 */
-    const items = isArray(value) ? value : [value]
-    if (items.length === 0) break
-    /** 找到覆盖值后，前面层级的变化不会再影响此字段。 */
-    let replaced = false
-    for (let itemIndex = items.length - 1; itemIndex >= 0; itemIndex--) {
-      /** 本项可能提供起始值，也可能在前值上继续计算。 */
-      const item = val(items[itemIndex])
-      values.push(item)
-      if (!isFunction(item) && !(isObject(item) && 'mergable' in item)) {
-        replaced = true
-        break
-      }
-    }
-    if (replaced) break
+    if (collectAtomLayer(value, values)) break
   }
   /** 逆序收集后倒序应用，保留声明顺序并避免逐项搬移已收集的变换。 */
   let activePrimitive: HTMLPropPrimitive
@@ -267,4 +254,28 @@ function setPropertyValue(
   value: HTMLPropPrimitive,
 ) {
   ;(element as unknown as Record<string, HTMLPropPrimitive>)[key] = value
+}
+
+/**
+ * 逆序收集同层变换，遇到覆盖值或空列表时终止向下读取。
+ * @param value - 当前声明解开外层 Source 后的值
+ * @param values - 各层按发现顺序累计的变换与起始值
+ * @returns 是否已经截断更早的声明
+ * @example
+ * collectAtomLayer([], values) // 空列表也截断下层
+ */
+function collectAtomLayer(value: HTMLPropAtomValue | readonly Source<HTMLPropAtomValue>[], values: HTMLPropAtomValue[]) {
+  /** 同层按书写顺序应用的各项；空列表也接管字段。 */
+  const items = isArray(value) ? value : [value]
+  if (items.length === 0) return true
+  /** 找到覆盖值后，前面层级的变化不会再影响此字段。 */
+  for (let itemIndex = items.length - 1; itemIndex >= 0; itemIndex--) {
+    /** 本项可能提供起始值，也可能在前值上继续计算。 */
+    const item = val(items[itemIndex])
+    values.push(item)
+    if (!isFunction(item) && !(isObject(item) && 'mergable' in item)) {
+      return true
+    }
+  }
+  return false
 }

@@ -114,19 +114,7 @@ function combineEnvironment(
       const weights = provided.map(item => item.weight / maximum)
       const total = weights.reduce((sum, weight) => sum + weight, 0)
       if (group === 'tint' && channel === 'hue') {
-        result.tint!.hue = mix({
-          colors: provided.map<ColorMaterial>(
-          // 用环境色相构造对照材料
-          item => ({
-            base: {
-              lightness: 0.5,
-              chroma: 0.1,
-              hue: item.environment.tint!.hue!,
-            },
-            purpose: 'content',
-          })),
-          weights,
-        }).base.hue
+        result.tint!.hue = mixTintHue(provided, weights)
       } else {
         result[group]![channel] = provided.reduce(
           (sum, item, index) =>
@@ -137,6 +125,27 @@ function combineEnvironment(
     }
   }
   return result
+}
+
+/**
+ * 把环境色相转换成等彩度的材料，以色环最短路径混合，避免跨零度时取到反向色。
+ * @param provided - 明确提供色相的正权重环境
+ * @param weights - 对应环境的缩放权重
+ * @returns 合成后的色相角
+ * @example
+ * mixTintHue(provided, [1, 1]) // 350° 与 10° 等权得到 0°
+ */
+function mixTintHue(provided: WeightedEnvironment[], weights: number[]) {
+  return mix({
+    colors: provided.map<ColorMaterial>(
+      // 用相同明度和彩度承载各环境的色相
+      item => ({
+        base: { lightness: 0.5, chroma: 0.1, hue: item.environment.tint!.hue! },
+        purpose: 'content',
+      }),
+    ),
+    weights,
+  }).base.hue
 }
 
 // =============================================================================

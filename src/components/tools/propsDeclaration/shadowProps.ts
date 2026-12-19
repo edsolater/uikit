@@ -4,7 +4,7 @@
  * 首次渲染确定来源位置及各自提供的字段，后续从这些位置按需读取当前值。自动交接传递消费权：先读取者取得声明，同一读取者可重复使用。
  * 下层遵守本接口，不通过展开原始对象恢复已经消费的字段。
  */
-import { isObjectLike, type MayArray } from '@edsolater/fnkit'
+import { getOrInsert, isObjectLike, type MayArray } from '@edsolater/fnkit'
 import { createState, state, val, type Source, type State } from '@/foundation'
 import {
   createMemo,
@@ -568,18 +568,7 @@ export function readTerminalProps<Props extends object>(
   const elementReader = {}
   /** 各层按声明优先顺序排列，同一字段的值保持惰性。 */
   const sources = createDeclarationSources(props, props, () => elementReader, () => true)
-  /** 固定字段按来源优先顺序登记一次，后续取值仍查询当前来源和消费权。 */
-  const sourcesByKey = new Map<PropertyKey, DeclarationSource[]>()
-  for (const source of sources) {
-    for (const key of source.keys) {
-      if (isProtocolKey(key)) continue
-      // 原始子值及其转换同属创建元素的一方，补充声明不能接管。
-      if ((key === 'children' || key === '_transformChild') && source !== sources[0]) continue
-      const fieldSources = sourcesByKey.get(key)
-      if (fieldSources) fieldSources.push(source)
-      else sourcesByKey.set(key, [source])
-    }
-  }
+  const sourcesByKey = indexTerminalSources(sources)
   /** DOM 终端只消费固定字段，不创建可向下交接的认领账本。 */
   const terminalProps = {}
   for (const [key, fieldSources] of sourcesByKey) {
@@ -631,23 +620,7 @@ function createDeclarationSources(
   ) {
     /** 上层已接管其补充层时，只使用它交付的消费视图。 */
     const initialUpstreamScope = scopes.get(initialProps)
-    /** 本层实际声明的键，同时承接 JavaScript 继承字段。 */
-    const declaredKeys = new Set<string | symbol>(
-      initialUpstreamScope ? initialUpstreamScope.keys() : Reflect.ownKeys(initialProps),
-    )
-    if (!initialUpstreamScope) {
-      /** 业务原型提供的声明可用，Object 的公共方法不作为组件输入。 */
-      let prototype = Object.getPrototypeOf(initialProps)
-      while (prototype && prototype !== Object.prototype) {
-        for (const key of Reflect.ownKeys(prototype)) declaredKeys.add(key)
-        prototype = Object.getPrototypeOf(prototype)
-      }
-    }
-    if (initialUpstreamScope) {
-      if (!isDirectSource) declaredKeys.delete('children')
-      declaredKeys.delete('shadowProps')
-      declaredKeys.delete('use')
-    }
+    const declaredKeys = declarationKeys(initialProps, initialUpstreamScope, isDirectSource)
     /**
      * 每次都查当前属性对象，避免替换后还在旧对象上认领字段。
      * @returns 当前对象的声明作用域，尚未登记时为 undefined
@@ -688,21 +661,29 @@ function createDeclarationSources(
     }
     sources.push(source)
     if (initialUpstreamScope) return
-    /** Plugin 高于普通补充声明，数组后项在前。只递归初次存在的位置。 */
-    const readContainer = isDirectSource ? () => supplementalProps : readCurrentProps
-    /** 只展开首次存在的声明入口。 */
-    const initialContainer = isDirectSource ? supplementalProps : initialProps
+    if (isDirectSource) registerLayers(supplementalProps, () => supplementalProps)
+    else registerLayers(initialProps, readCurrentProps)
+  }
+  /**
+   * 按插件优先、数组后项优先的顺序递归登记补充层，只跟踪首次存在的位置。
+   * @param initialContainer - 首次提供补充声明的容器
+   * @param readContainer - 读取该位置当前的容器
+   * @example
+   * registerLayers(initialProps, readCurrentProps) // 同一位置替换后读取新声明
+   */
+  function registerLayers(initialContainer: object, readContainer: () => object | undefined) {
     for (const kind of ['use', 'shadowProps'] as const) {
       if (!(kind in initialContainer)) continue
       /** 每个已登记位置共享同一容器的当前结果，避免重复调用容器 getter。 */
       const readLayers = createMemo(
-      // 从补充容器中提取当前声明
-      () => {
-        const value = readContainer() as PropsDeclarationInput | undefined
-        if (kind === 'use') return collectPluginDeclarations(val(value?.use))
-        const shadow = val(value?.shadowProps)
-        return Array.isArray(shadow) ? shadow : shadow ? [shadow] : []
-      })
+        // 取得插件贡献或直接补充的声明列表
+        () => {
+          const value = readContainer() as PropsDeclarationInput | undefined
+          if (kind === 'use') return collectPluginDeclarations(val(value?.use))
+          const shadow = val(value?.shadowProps)
+          return Array.isArray(shadow) ? shadow : shadow ? [shadow] : []
+        },
+      )
       /** 后续添加的位置没有初始字段，不加入这次实例的输入。 */
       const initialLayers = readLayers()
       for (let index = initialLayers.length - 1; index >= 0; index--)
@@ -711,4 +692,54 @@ function createDeclarationSources(
   }
   untrack(() => registerSource(directProps, () => directProps, true))
   return sources
+}
+
+/**
+ * 按字段登记终端来源，子内容及其转换只取自创建元素的一方。
+ * @param sources - 按优先级排列的各层来源
+ * @returns 可供终端读取的字段及各自的有序来源
+ * @example
+ * indexTerminalSources(sources).get('title') // 声明过标题的各层
+ */
+function indexTerminalSources(sources: DeclarationSource[]) {
+  /** 固定字段按来源优先顺序登记一次，后续取值仍查询当前来源和消费权。 */
+  const sourcesByKey = new Map<PropertyKey, DeclarationSource[]>()
+  for (const source of sources) {
+    for (const key of source.keys) {
+      if (isProtocolKey(key)) continue
+      // 原始子值及其转换同属创建元素的一方，补充声明不能接管。
+      if ((key === 'children' || key === '_transformChild') && source !== sources[0]) continue
+      getOrInsert(sourcesByKey, key, (): DeclarationSource[] => []).push(source)
+    }
+  }
+  return sourcesByKey
+}
+
+/**
+ * 上游视图只交接已开放的字段，普通对象还要收集业务原型上的声明。
+ * @param initialProps - 首次登记的属性对象
+ * @param initialUpstreamScope - 此对象已有的上游视图
+ * @param isDirectSource - 是否为当前元素的直接输入
+ * @returns 当前来源能交付的字段
+ * @example
+ * declarationKeys(props, scope, false) // 补充层不能交接上游的子内容
+ */
+function declarationKeys(initialProps: object, initialUpstreamScope: DeclarationScope | undefined, isDirectSource: boolean) {
+  /** 本层实际声明的键，同时承接 JavaScript 继承字段。 */
+  const declaredKeys = new Set<string | symbol>(
+    initialUpstreamScope ? initialUpstreamScope.keys() : Reflect.ownKeys(initialProps),
+  )
+  if (!initialUpstreamScope) {
+    /** 业务原型提供的声明可用，Object 的公共方法不作为组件输入。 */
+    let prototype = Object.getPrototypeOf(initialProps)
+    while (prototype && prototype !== Object.prototype) {
+      for (const key of Reflect.ownKeys(prototype)) declaredKeys.add(key)
+      prototype = Object.getPrototypeOf(prototype)
+    }
+  } else {
+    if (!isDirectSource) declaredKeys.delete('children')
+    declaredKeys.delete('shadowProps')
+    declaredKeys.delete('use')
+  }
+  return declaredKeys
 }

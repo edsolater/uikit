@@ -269,50 +269,7 @@ export function createState(first?: unknown, second?: unknown, third?: CreateSta
   /** 显式 compute 的原始输入，选项 getter 只读取一次。 */
   const compute = hasPositionalCompute ? first : options && 'compute' in options ? options.compute : undefined
 
-  /** 函数值 State 是直接来源，不执行其中的业务函数。 */
-  const hasCallback = !isState(sideEffect) && isFunction(sideEffect)
-
-  /** 随来源更新的输入，读取时才取值。 */
-  const liveCompute = hasCallback && (
-    isState(compute) || Array.isArray(compute) && compute.every(isState)
-  ) ? compute : undefined
-
-  /** 只执行一次的初始化函数。initialValue 和 default 里的函数按值保存。 */
-  const initialize = liveCompute
-    ? undefined
-    : hasPositionalCompute ? () => computeOnce(compute) : selectInitializer(options, compute)
-
-  /** 初始化结果。每次调用读取函数都用它作参数。 */
-  let computed: unknown
-
-  /** 是否把初始化结果传给回调。回调里读到的其他值不参与追踪。 */
-  const shouldBindComputedValue = hasCallback && initialize
-
-  const coreOptions = {
-    name,
-    equals,
-    ownedWrite,
-    ...(liveCompute
-      ? { compute: liveCompute }
-      : initialize
-        ? {
-            compute: () => {
-              computed = initialize()
-              return computed
-            },
-          }
-        : {}),
-    sideEffect: shouldBindComputedValue
-      ? () => {
-          /** 初始计算结果。等待期间复用同一个请求。 */
-          let computeValue = computed
-
-          if (isPromiseLike(computed)) computeValue = readPromise(computed)
-
-          return untrackStateReads(() => sideEffect(computeValue))
-        }
-      : sideEffect,
-  }
+  const coreOptions = { name, equals, ownedWrite, ...createStateInputs(sideEffect, compute, hasPositionalCompute, options) }
 
   if (!plugin?.length) return exposeState(new StateCore(coreOptions))
 
@@ -331,4 +288,40 @@ export function createState(first?: unknown, second?: unknown, third?: CreateSta
     listeners.push(listener)
   })
   return node
+}
+
+/**
+ * 为节点区分持续读取的来源与只执行一次的初始化，异步初始化由后续读取共用。
+ * @param sideEffect - 节点读取来源
+ * @param compute - 位置参数或选项提供的计算输入
+ * @param hasPositionalCompute - 是否显式提供首项计算参数
+ * @param options - 初始化选项
+ * @returns 交给节点的初始化和读取入口
+ * @example
+ * const inputs = createStateInputs(3, undefined, false, undefined)
+ * inputs.sideEffect // 3
+ */
+function createStateInputs(sideEffect: unknown, compute: unknown, hasPositionalCompute: boolean, options?: CreateStateOptions) {
+  /** 函数值 State 是直接来源，不执行其中的业务函数。 */
+  const hasCallback = !isState(sideEffect) && isFunction(sideEffect)
+
+  if (hasCallback && (isState(compute) || Array.isArray(compute) && compute.every(isState)))
+    return { compute, sideEffect }
+
+  /** 初始化只运行一次，等待期间复用同一个请求。 */
+  const initialize = hasPositionalCompute ? () => computeOnce(compute) : selectInitializer(options, compute)
+  if (!initialize) return { sideEffect }
+  if (!hasCallback) return { compute: () => initialize(), sideEffect }
+
+  let computed: unknown
+  return {
+    compute: () => {
+      computed = initialize()
+      return computed
+    },
+    sideEffect: () => {
+      const value = isPromiseLike(computed) ? readPromise(computed) : computed
+      return untrackStateReads(() => sideEffect(value))
+    },
+  }
 }

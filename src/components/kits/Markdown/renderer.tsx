@@ -139,6 +139,70 @@ export function renderMarkdown(
     return (renderers?.[type] ?? defaultRenderers[type])(input)
   }
   /**
+   * 按列表的松紧规则呈现各项，保留任务勾选状态。
+   * @param node - 列表节点
+   * @returns 当前节点的渲染结果
+   * @example
+   * renderList(node) // 子节点沿用本篇文档的渲染器
+   */
+  function renderList(node: Extract<MarkdownNode, { type: 'list' }>): JSX.Element {
+    return render('list', {
+      ordered: node.ordered,
+      start: node.start,
+      content: node.items.map(
+      // 传递列表项内容和任务状态
+      item =>
+        render('listItem', {
+          content: renderNodes(item.children, !node.loose),
+          task: item.task,
+          checked: item.checked,
+        }),
+      ),
+    })
+  }
+
+  /**
+   * 按列对齐方式分别呈现表头与正文。
+   * @param node - 表格节点
+   * @returns 当前节点的渲染结果
+   * @example
+   * renderTable(node) // 子节点沿用本篇文档的渲染器
+   */
+  function renderTable(node: Extract<MarkdownNode, { type: 'table' }>): JSX.Element {
+    /**
+     * 呈现同一行的单元格，保留表头身份和每列对齐方式。
+     * @param cells - 各格的内容
+     * @param header - 是否为表头行
+     * @returns 包含各列的表格行
+     * @example
+     * row(cells, true) // 渲染一行表头
+     */
+    const row = (cells: MarkdownNode[][], header: boolean) =>
+      render('tableRow', {
+        header,
+        content: cells.map(
+        // 将表头标记和列对齐方式交给单元格
+        (cell, index) =>
+          render('tableCell', {
+            content: renderNodes(cell),
+            header,
+            align: node.align[index],
+          }),
+        ),
+      })
+    return render('table', {
+      content: (
+        <>
+          <Piv as="thead">{row(node.header, true)}</Piv>
+          <Piv as="tbody">
+            {node.rows.map(cells => row(cells, false))}
+          </Piv>
+        </>
+      ),
+    })
+  }
+
+  /**
    * 呈现同一容器的内容，紧凑列表省略直接子段落的外壳。
    * @param items - 同一层级的节点
    * @param tight - 是否省略列表项中的段落外壳
@@ -193,52 +257,9 @@ export function renderMarkdown(
             alt: node.alt,
           })
         case 'list':
-          return render('list', {
-            ordered: node.ordered,
-            start: node.start,
-            content: node.items.map(
-            // 传递列表项内容和任务状态
-            item =>
-              render('listItem', {
-                content: renderNodes(item.children, !node.loose),
-                task: item.task,
-                checked: item.checked,
-              }),
-            ),
-          })
-        case 'table': {
-          /**
-           * 呈现同一行的单元格，保留表头身份和每列对齐方式。
-           * @param cells - 各格的内容
-           * @param header - 是否为表头行
-           * @returns 包含各列的表格行
-           * @example
-           * row(cells, true) // 渲染一行表头
-           */
-          const row = (cells: MarkdownNode[][], header: boolean) =>
-            render('tableRow', {
-              header,
-              content: cells.map(
-              // 将表头标记和列对齐方式交给单元格
-              (cell, index) =>
-                render('tableCell', {
-                  content: renderNodes(cell),
-                  header,
-                  align: node.align[index],
-                }),
-              ),
-            })
-          return render('table', {
-            content: (
-              <>
-                <Piv as="thead">{row(node.header, true)}</Piv>
-                <Piv as="tbody">
-                  {node.rows.map(cells => row(cells, false))}
-                </Piv>
-              </>
-            ),
-          })
-        }
+          return renderList(node)
+        case 'table':
+          return renderTable(node)
       }
     })
   }

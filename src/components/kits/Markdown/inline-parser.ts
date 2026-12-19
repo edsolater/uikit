@@ -65,142 +65,133 @@ export function parseMarkdownInline(
   inLink = false,
 ): MarkdownNode[] {
   const nodes: MarkdownNode[] = []
-  let index = 0,
-    text = ''
-  /**
-   * 交付累积的普通文字，转义字符在外部单独交付以避免再次解码。
-   */
-  function flushText() {
-    if (text) nodes.push({ type: 'text', content: decodeMarkdownText(text) })
-    text = ''
-  }
+  let index = 0
+  let start = 0
   while (index < source.length) {
     const rest = source.slice(index)
-    const escape = /^\\([!"#$%&'()*+,\-./:;<=>?@[\]\\^_`{|}~])/.exec(rest)
-    if (escape) {
-      flushText()
-      nodes.push({ type: 'text', content: escape[1] })
-      index += escape[0].length
-      continue
-    }
-    const hardBreak = /^(?: {2,}|\\)\n/.exec(rest)
-    if (hardBreak) {
-      flushText()
-      nodes.push({ type: 'break' })
-      index += hardBreak[0].length
-      continue
-    }
     const ticks = /^`+/.exec(rest)?.[0]
-    if (ticks) {
-      const end = findCodeEnd(source, index + ticks.length, ticks.length)
-      if (end >= 0) {
-        flushText()
-        let content = source
-          .slice(index + ticks.length, end)
-          .replace(/\n/g, ' ')
-        if (/^ .* $/.test(content) && /[^ ]/.test(content))
-          content = content.slice(1, -1)
-        nodes.push({ type: 'inlineCode', content })
-        index = end + ticks.length
-        continue
-      }
-      text += ticks
-      index += ticks.length
+    const match = ticks
+      ? readInlineCode(rest, ticks.length)
+      : readInline(rest, source[index - 1] ?? '', references, inLink)
+    if (!match) {
+      // 未闭合的反引号整串属于普通文字，不能从串内重新匹配。
+      index += ticks?.length ?? 1
       continue
     }
-    const image = rest.startsWith('![')
-    if (image || (!inLink && rest.startsWith('['))) {
-      const labelStart = index + (image ? 2 : 1)
-      const close = findBracketEnd(source, labelStart, '[', ']')
-      if (close >= 0) {
-        const label = source.slice(labelStart, close)
-        let end = close + 1
-        let target: { href: string; title?: string } | undefined
-        if (source[end] === '(') {
-          const targetEnd = findBracketEnd(source, end + 1, '(', ')')
-          if (targetEnd >= 0) {
-            target = readMarkdownDestination(source.slice(end + 1, targetEnd))
-            if (target) end = targetEnd + 1
-          }
-        } else {
-          const reference = /^\[([^\]]*)\]/.exec(source.slice(end))
-          const key = reference?.[1] || label
-          target = references.get(key.trim().replace(/\s+/g, ' ').toLowerCase())
-          if (target && reference) end += reference[0].length
-        }
-        if (target) {
-          flushText()
-          const children = parseMarkdownInline(label, references, true)
-          nodes.push(
-            image
-              ? {
-                  type: 'image',
-                  src: target.href,
-                  title: target.title,
-                  alt: markdownInlineText(children),
-                }
-              : { type: 'link', ...target, children },
-          )
-          index = end
-          continue
-        }
-      }
-    }
-    const auto =
-      !inLink &&
-      /^(?:<(https?:\/\/[^\s<>]+|mailto:[^\s<>]+)>|(https?:\/\/[^\s<>]+))/.exec(
-        rest,
-      )
-    if (auto) {
-      const href = auto[1] ?? auto[2].replace(/[.,!?;:]+$/, '')
-      flushText()
-      nodes.push({
-        type: 'link',
-        href,
-        children: [{ type: 'text', content: href.replace(/^mailto:/, '') }],
-      })
-      index += auto[1] ? auto[0].length : href.length
-      continue
-    }
-    const html = /^<!--[\s\S]*?-->|^<\/?[a-z][^>]*>/i.exec(rest)
-    if (html) {
-      flushText()
-      nodes.push({ type: 'html', content: html[0] })
-      index += html[0].length
-      continue
-    }
-    const delimiter = /^(\*{1,3}|_{1,3}|~~)/.exec(rest)?.[0]
-    if (
-      delimiter &&
-      !/^\s/.test(rest.slice(delimiter.length)) &&
-      !(delimiter[0] === '_' && /[\p{L}\p{N}]/u.test(source[index - 1] ?? ''))
-    ) {
-      const close = findEmphasisEnd(source, index + delimiter.length, delimiter)
-      if (close >= 0) {
-        flushText()
-        let children = parseMarkdownInline(
-          source.slice(index + delimiter.length, close),
-          references,
-          inLink,
-        )
-        if (delimiter.length === 3) children = [{ type: 'emphasis', children }]
-        nodes.push({
-          type:
-            delimiter === '~~'
-              ? 'deletion'
-              : delimiter.length >= 2
-                ? 'strong'
-                : 'emphasis',
-          children,
-        })
-        index = close + delimiter.length
-        continue
-      }
-    }
-    text += source[index++]
+    if (index > start) nodes.push({ type: 'text', content: decodeMarkdownText(source.slice(start, index)) })
+    nodes.push(match.node)
+    index += match.length
+    start = index
   }
-  flushText()
+  if (start < source.length) nodes.push({ type: 'text', content: decodeMarkdownText(source.slice(start)) })
   return nodes
+}
+
+type InlineMatch = { node: MarkdownNode; length: number }
+
+/**
+ * 按优先级识别代码以外的行内语法。无法识别时由外层保留原文。
+ * @param rest - 从当前字符开始的原文
+ * @param previous - 前一个字符，用于排除单词内部的下划线
+ * @param references - 文档链接定义
+ * @param inLink - 是否正在读取链接标签
+ * @returns 命中的节点和占用的字符数
+ * @example
+ * readInline('<br>', '', new Map(), false)?.node.type // 'html'
+ */
+function readInline(rest: string, previous: string, references: MarkdownReferences, inLink: boolean): InlineMatch | undefined {
+  const escape = /^\\([!"#$%&'()*+,\-./:;<=>?@[\]\\^_`{|}~])/.exec(rest)
+  if (escape) return { node: { type: 'text', content: escape[1] }, length: escape[0].length }
+  const hardBreak = /^(?: {2,}|\\)\n/.exec(rest)
+  if (hardBreak) return { node: { type: 'break' }, length: hardBreak[0].length }
+  const image = rest.startsWith('![')
+  if (image || (!inLink && rest.startsWith('['))) return readLink(rest, image, references)
+  const auto = !inLink && /^(?:<(https?:\/\/[^\s<>]+|mailto:[^\s<>]+)>|(https?:\/\/[^\s<>]+))/.exec(rest)
+  if (auto) {
+    const href = auto[1] ?? auto[2].replace(/[.,!?;:]+$/, '')
+    return {
+      node: { type: 'link', href, children: [{ type: 'text', content: href.replace(/^mailto:/, '') }] },
+      length: auto[1] ? auto[0].length : href.length,
+    }
+  }
+  const html = /^<!--[\s\S]*?-->|^<\/?[a-z][^>]*>/i.exec(rest)
+  if (html) return { node: { type: 'html', content: html[0] }, length: html[0].length }
+  const delimiter = /^(\*{1,3}|_{1,3}|~~)/.exec(rest)?.[0]
+  if (!delimiter || (delimiter[0] === '_' && /[\p{L}\p{N}]/u.test(previous))) return
+  return readEmphasis(rest, delimiter, references, inLink)
+}
+
+/**
+ * 读取同长度反引号之间的代码，换行转为空格，纯空格内容保持原样。
+ * @param rest - 从起始反引号开始的原文
+ * @param ticks - 起始反引号数量
+ * @returns 代码节点和消耗长度，未闭合时无结果
+ */
+function readInlineCode(rest: string, ticks: number): InlineMatch | undefined {
+  const end = findCodeEnd(rest, ticks, ticks)
+  if (end < 0) return
+  let content = rest.slice(ticks, end).replace(/\n/g, ' ')
+  if (/^ .* $/.test(content) && /[^ ]/.test(content)) content = content.slice(1, -1)
+  return { node: { type: 'inlineCode', content }, length: end + ticks }
+}
+
+export function referenceKey(label: string) {
+  return label.trim().replace(/\s+/g, ' ').toLowerCase()
+}
+
+/**
+ * 解析图片或链接。显式目标无效时保留文字，不回退到同名引用。
+ * @param rest - 从图片或链接标记开始的原文
+ * @param image - 是否带图片前缀
+ * @param references - 文档链接定义
+ * @returns 图片或链接节点及消耗长度，标签未闭合或目标无效时无结果
+ * @example
+ * readLink('[甲](/a)', false, new Map())?.node.type // 'link'
+ */
+function readLink(rest: string, image: boolean, references: MarkdownReferences): InlineMatch | undefined {
+  const start = image ? 2 : 1
+  const close = findBracketEnd(rest, start, '[', ']')
+  if (close < 0) return
+  const label = rest.slice(start, close)
+  let length = close + 1
+  let target
+  if (rest[length] === '(') {
+    const end = findBracketEnd(rest, length + 1, '(', ')')
+    if (end < 0) return
+    target = readMarkdownDestination(rest.slice(length + 1, end))
+    length = end + 1
+  } else {
+    const reference = /^\[([^\]]*)\]/.exec(rest.slice(length))
+    target = references.get(referenceKey(reference?.[1] || label))
+    if (reference) length += reference[0].length
+  }
+  if (!target) return
+  const children = parseMarkdownInline(label, references, true)
+  const node: MarkdownNode = image
+    ? { type: 'image', src: target.href, title: target.title, alt: markdownInlineText(children) }
+    : { type: 'link', ...target, children }
+  return { node, length }
+}
+
+/**
+ * 解析强调、加粗和删除线，三重标记在加粗内嵌套强调。
+ * @param rest - 从标记开始的原文
+ * @param delimiter - 起始标记
+ * @param references - 文档链接定义
+ * @param inLink - 子内容是否仍处在链接内
+ * @returns 成对标记产生的节点和长度，无有效闭合时无结果
+ * @example
+ * readEmphasis('**甲**', '**', new Map(), false)?.node.type // 'strong'
+ */
+function readEmphasis(rest: string, delimiter: string, references: MarkdownReferences, inLink: boolean): InlineMatch | undefined {
+  const size = delimiter.length
+  if (/^\s/.test(rest.slice(size))) return
+  const close = findEmphasisEnd(rest, size, delimiter)
+  if (close < 0) return
+  let children = parseMarkdownInline(rest.slice(size, close), references, inLink)
+  if (size === 3) children = [{ type: 'emphasis', children }]
+  const type = delimiter === '~~' ? 'deletion' : size >= 2 ? 'strong' : 'emphasis'
+  return { node: { type, children }, length: close + size }
 }
 
 /**
@@ -220,6 +211,33 @@ function findCodeEnd(source: string, start: number, length: number): number {
 }
 
 /**
+ * 跳过已闭合的代码片段，避免把其中的括号或强调标记当成外层语法。
+ * @param source - 正在扫描的原文
+ * @param index - 起始反引号下标
+ * @returns 闭合串末字符下标，未闭合时留在原位
+ */
+function skipInlineCode(source: string, index: number) {
+  const ticks = /^`+/.exec(source.slice(index))![0].length
+  const end = findCodeEnd(source, index + ticks, ticks)
+  return end < 0 ? index : end + ticks - 1
+}
+
+/**
+ * 跳过链接目标里的引号内容，转义引号不结束标题。
+ * @param source - 含链接目标的原文
+ * @param index - 标题开引号下标
+ * @returns 闭引号下标，未闭合时到达原文末尾
+ */
+function skipQuotedTitle(source: string, index: number) {
+  const quote = source[index]
+  for (index++; index < source.length; index++) {
+    if (source[index] === quote) return index
+    if (source[index] === '\\') index++
+  }
+  return source.length
+}
+
+/**
  * 找到成对括号的结束位置，跳过标签内代码、转义及带引号的链接标题。
  * @param source - 行内原文
  * @param start - 扫描起点
@@ -235,8 +253,7 @@ function findBracketEnd(
   open: string,
   close: string,
 ): number {
-  let depth = 1,
-    quote = ''
+  let depth = 1
   for (let index = start; index < source.length; index++) {
     const char = source[index]
     if (char === '\\') {
@@ -244,19 +261,13 @@ function findBracketEnd(
       continue
     }
     if (open === '[' && char === '`') {
-      const ticks = /^`+/.exec(source.slice(index))![0].length
-      const end = findCodeEnd(source, index + ticks, ticks)
-      if (end >= 0) {
-        index = end + ticks - 1
-        continue
-      }
-    }
-    if (open === '(' && (char === '"' || char === "'")) {
-      if (quote === char) quote = ''
-      else if (!quote) quote = char
+      index = skipInlineCode(source, index)
       continue
     }
-    if (quote) continue
+    if (open === '(' && (char === '"' || char === "'")) {
+      index = skipQuotedTitle(source, index)
+      continue
+    }
     if (char === open) depth++
     if (char === close && --depth === 0) return index
   }
@@ -305,13 +316,9 @@ function findEmphasisEnd(
       index++
       continue
     }
-    const ticks = /^`+/.exec(source.slice(index))?.[0]
-    if (ticks) {
-      const end = findCodeEnd(source, index + ticks.length, ticks.length)
-      if (end >= 0) {
-        index = end + ticks.length - 1
-        continue
-      }
+    if (source[index] === '`') {
+      index = skipInlineCode(source, index)
+      continue
     }
     if (!source.startsWith(delimiter, index)) continue
     const run = new RegExp(

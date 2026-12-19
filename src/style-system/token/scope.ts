@@ -51,11 +51,12 @@ export function collectTokenStyles(
     /** 不含材料时直接交给实例样式的标量。 */
     const scalar: Record<string, TokenStyleValue> = {}
     for (const [target, value] of values) {
-      if (isJSSContent(value)) {
-        if (!getOrCreateMaterialScope) throw new Error('实例样式材料需要材料作用域。')
-        return getOrCreateMaterialScope().resolve(values)
+      if (!isJSSContent(value)) {
+        scalar[cssTokenName(target)] = value
+        continue
       }
-      scalar[cssTokenName(target)] = value
+      if (!getOrCreateMaterialScope) throw new Error('实例样式材料需要材料作用域。')
+      return getOrCreateMaterialScope().resolve(values)
     }
     existingMaterialScope?.clear()
     return scalar

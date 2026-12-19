@@ -187,45 +187,51 @@ export const SelectInput = kit<SelectInputProps>(
             </For>
           </Piv>
           <Show when={val(props.pagination)}>
-            {pagination => (
-              <Piv
-                label="候选分页"
-                if={pagination().hideOnSinglePage === false || val(pagination().total) > val(pagination().pageSize)}
-                htmlProps={{ role: 'group' }}
-              >
-                <Flex $gap="0.5rem">
-                  <Button
-                    small
-                    plain
-                    htmlProps={{ type: 'button' }}
-                    disabled={val(pagination().page) <= 1}
-                    onClick={() => {
-                      activeOptionIndex.set(0)
-                      pagination().onPageChange(val(pagination().page) - 1)
-                      inputElement.focus()
-                    }}
-                  >
-                    上一页
-                  </Button>
-                  <Text
-                    $small
-                  >{`${val(pagination().page)} / ${Math.max(1, Math.ceil(val(pagination().total) / val(pagination().pageSize)))} · 共 ${val(pagination().total)} 项`}</Text>
-                  <Button
-                    small
-                    plain
-                    htmlProps={{ type: 'button' }}
-                    disabled={val(pagination().page) * val(pagination().pageSize) >= val(pagination().total)}
-                    onClick={() => {
-                      activeOptionIndex.set(0)
-                      pagination().onPageChange(val(pagination().page) + 1)
-                      inputElement.focus()
-                    }}
-                  >
-                    下一页
-                  </Button>
-                </Flex>
-              </Piv>
-            )}
+            {/* 切页按钮共用当前分页来源，点击时读取最新页码。 */}
+            {pagination => {
+              /**
+               * 切换相邻页，重置候选位置并把焦点交还输入框。
+               * @param direction - 前一页为 -1，后一页为 1
+               * @example
+               * changePage(1) // 下一页
+               */
+              function changePage(direction: -1 | 1) {
+                activeOptionIndex.set(0)
+                pagination().onPageChange(val(pagination().page) + direction)
+                inputElement.focus()
+              }
+              return (
+                <Piv
+                  label="候选分页"
+                  if={pagination().hideOnSinglePage === false || val(pagination().total) > val(pagination().pageSize)}
+                  htmlProps={{ role: 'group' }}
+                >
+                  <Flex $gap="0.5rem">
+                    <Button
+                      small
+                      plain
+                      htmlProps={{ type: 'button' }}
+                      disabled={val(pagination().page) <= 1}
+                      onClick={() => changePage(-1)}
+                    >
+                      上一页
+                    </Button>
+                    <Text
+                      $small
+                    >{`${val(pagination().page)} / ${Math.max(1, Math.ceil(val(pagination().total) / val(pagination().pageSize)))} · 共 ${val(pagination().total)} 项`}</Text>
+                    <Button
+                      small
+                      plain
+                      htmlProps={{ type: 'button' }}
+                      disabled={val(pagination().page) * val(pagination().pageSize) >= val(pagination().total)}
+                      onClick={() => changePage(1)}
+                    >
+                      下一页
+                    </Button>
+                  </Flex>
+                </Piv>
+              )
+            }}
           </Show>
         </Piv>
       </>

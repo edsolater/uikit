@@ -22,6 +22,15 @@ export interface TableItemWork {
   publish(): 'continue' | void
 }
 
+/** 读端失效后，按当前可见性重新排队的发布任务。 */
+type PublicationWork = TableItemWork & {
+  /**
+   * 读取当前调度优先级。
+   * @returns 数值越小越优先，0 最优先
+   */
+  priority(): number
+}
+
 /**
  * 独立拥有本表的滚动状态；不暂停相邻表格或格内组件自己的交互。
  * @param planWindow - 生成窗口任务
@@ -32,13 +41,7 @@ export interface TableItemWork {
  */
 export function createWorkScheduler(planWindow: () => Iterable<TableItemWork>, isVirtual: () => boolean = () => true) {
   /** 只有已经发生输入变化的读端才需要在停滚后重新交付。 */
-  const dirty = new Map<TableItemWork['key'], TableItemWork & {
-    /**
-     * 计算任务的调度优先级。
-     * @returns 数值越小越优先，0 最优先
-     */
-    priority(): number
-  }>()
+  const dirty = new Map<TableItemWork['key'], PublicationWork>()
   /** 本宿主已发生真实位移，仍未收到本次原生滚动结束。 */
   let moving = false
   /** 离开表格时连等待停滚的执行也须取消。 */
@@ -83,6 +86,28 @@ export function createWorkScheduler(planWindow: () => Iterable<TableItemWork>, i
   })
 
   /**
+   * 在失效的读端和窗口首项之间选出本轮允许发布的任务。
+   * @returns 当前优先项，无待办时返回 undefined
+   * @example
+   * selected = selectWork() // 在不收集依赖的调度阶段选择
+   */
+  function selectWork() {
+    let changed: PublicationWork | undefined
+    let bestPriority = Infinity
+    for (const group of dirty.values()) {
+      const priority = group.priority()
+      if (priority === 0) return group
+      if (changed && priority >= bestPriority) continue
+      changed = group
+      bestPriority = priority
+    }
+    const next = window.values().next().value
+    if (!changed || next?.structure) return next
+    if (next?.visible && bestPriority !== 1) return next
+    return changed
+  }
+
+  /**
    * 合并一轮框架输入；窗口换向只取消已经退出的工作，交集任务保留原检查点。
    * @example
    * request() // 同一轮请求合并处理
@@ -100,19 +125,7 @@ export function createWorkScheduler(planWindow: () => Iterable<TableItemWork>, i
           window = new Map(Array.from(planWindow(), item => [item.key, item]))
           replan = false
         }
-        let changed: (TableItemWork & {
-          /**
-           * 计算任务的调度优先级。
-           * @returns 数值越小越优先，0 最优先
-           */
-          priority(): number
-        }) | undefined
-        for (const group of dirty.values()) {
-          if (!changed || group.priority() < changed.priority()) changed = group
-          if (changed.priority() === 0) break
-        }
-        const next = window.values().next().value
-        selected = changed && (changed.priority() === 0 || (!next?.structure && (!next?.visible || changed.priority() === 1))) ? changed : next
+        selected = selectWork()
         for (const [key, pending] of executions) {
           if (window.has(key) || dirty.has(key)) continue
           executions.delete(key)
