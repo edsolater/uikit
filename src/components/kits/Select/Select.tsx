@@ -13,7 +13,7 @@ import {
 import { For, val } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import './Select.style'
-import { createFieldId, useFieldId } from '../Field/id'
+import { createFieldId } from '../Field/id'
 
 /**
  * 有限选项的原生单选字段，持续消费值和选项来源。
@@ -25,7 +25,7 @@ export const Select = kit<SelectProps>(
   },
   // 关联表单字段并同步下拉选项
   (props, { name }) => {
-    const id = createFieldId(props, useFieldId())
+    const id = createFieldId(props)
     /**
      * 读取下拉选项。允许空数组，取值为 undefined 时抛 TypeError。
      * @returns 当前可选项列表

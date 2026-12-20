@@ -206,7 +206,7 @@ export function createPropsController<Props extends object>(
   /**
    * 仅消费视图可以读取补充值，不能将其作为指令写入的目标。
    * @param key - 目标字段名
-   * @returns 按需合并补充声明的来源，普通字段复用本地状态
+   * @returns 累加字段合并各层来源。仅由补充层声明的字段优先读取本层后续写入的值，其余字段复用本地状态
    * @example
    * getSourceView('class') // 取得跟随类名声明变化的来源
    */

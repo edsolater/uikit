@@ -185,28 +185,8 @@ test('从完整 Source 读取内容类型，默认字面量保持窄类型', () 
   })
 })
 
-interface Deferred<V> {
-  promise: Promise<V>
-  resolve(value: V): void
-  reject(reason: unknown): void
-}
-
-/**
- * 创建由测试主动结算的 Promise。
- * @returns Promise 和手动触发成功、失败的两个函数
- */
-function createDeferred<V>(): Deferred<V> {
-  let resolve!: (value: V) => void
-  let reject!: (reason: unknown) => void
-  const promise = new Promise<V>((resolvePromise, rejectPromise) => {
-    resolve = resolvePromise
-    reject = rejectPromise
-  })
-  return { promise, resolve, reject }
-}
-
-test('state 按来源身份复用默认 State', async () => {
-  const deferred = createDeferred<number>()
+test('state 在 Promise 完成前等待，完成后交付结果', async () => {
+  const deferred = Promise.withResolvers<number>()
   const view = state(deferred.promise)
 
   expectTypeOf(view).toEqualTypeOf<State<number>>()
@@ -316,7 +296,7 @@ test('映射视图复用当前结果，切换分支后跟随新来源，并随�
 })
 
 test('异步来源完成后执行转换', async () => {
-  const deferred = createDeferred<number>()
+  const deferred = Promise.withResolvers<number>()
   /** 异步来源只接入一次。 */
   const source = state(deferred.promise)
   const view = state(() => `value:${val(source)}`)

@@ -61,6 +61,10 @@ render(() => <UIKitRoot><App /></UIKitRoot>, document.getElementById('app')!)
 
 使用方项目可在自己的 `AGENTS.md` 中引导 Agent 阅读安装包内的 [使用文档](docs/README.md#给使用方项目的-agent-添加入口)。
 
-## 维护 UIKit 源码注释
+## 检查 UIKit 源码
 
-在 UIKit 同级目录放置 [ScriptKit](../scriptkit/README.md)，先在其中运行一次 `bun install`。回到 UIKit 后，用 `bun run scriptkit:tsdoc-fill 文件.ts` 预览模板，用 `bun run scriptkit:tsdoc-check 文件.ts` 检查说明。
+在 UIKit 同级目录放置 [ScriptKit](../scriptkit/README.md)，先在其中运行一次 `bun install`。回到 UIKit 后，用 `bun run scriptkit:fill-tsdoc 文件.ts` 预览模板，用 `bun run scriptkit:check-tsdoc 文件.ts` 检查说明。
+
+在 UIKit 根目录运行 `bun run scriptkit:analyze-function src --compare ../uikit-before`，对照同一入口修改前后的实现、状态交接和等待位置。将 `../uikit-before` 换成带有对应源码和 `tsconfig.json` 的基线工程目录。跨模块审查可将命令名换成 `scriptkit:analyze-domain`。静态对照不能测出实际等待时间，涉及异步交付时还要验证结果何时可用。
+
+审查 UIKit 的圈复杂度、认知复杂度和调用链时，把 FNKit 的公开能力视为原语，追到调用处为止。核对调用所依赖的公开契约，保留 UIKit 自己的参数计算、判断、回调和结果处理，不展开或累计 FNKit 内部实现。

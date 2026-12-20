@@ -41,28 +41,8 @@ test('对象 then getter 仍隔离依赖，错误保持原样传播', () => {
   }
 })
 
-interface Deferred<V> {
-  promise: Promise<V>
-  resolve(value: V): void
-  reject(reason: unknown): void
-}
-
-/**
- * 创建由测试主动结算的 Promise。
- * @returns Promise 和手动触发成功、失败的两个函数
- */
-function createDeferred<V>(): Deferred<V> {
-  let resolve!: (value: V) => void
-  let reject!: (reason: unknown) => void
-  const promise = new Promise<V>((resolvePromise, rejectPromise) => {
-    resolve = resolvePromise
-    reject = rejectPromise
-  })
-  return { promise, resolve, reject }
-}
-
 test('State 从原生 pending 进入 PromiseLike 完成值', async () => {
-  const deferred = createDeferred<number>()
+  const deferred = Promise.withResolvers<number>()
   const node = state(deferred.promise)
 
   expect(node._read).toThrow(NotReadyError)
@@ -74,7 +54,7 @@ test('State 从原生 pending 进入 PromiseLike 完成值', async () => {
 })
 
 test('默认 PromiseLike 失败由原生计算传播，不伪装为 undefined', async () => {
-  const deferred = createDeferred<number>()
+  const deferred = Promise.withResolvers<number>()
   const view = state(deferred.promise)
   const error = new Error('读取失败')
   const settled = resolve(view._read)

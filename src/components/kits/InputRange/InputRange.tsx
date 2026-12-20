@@ -12,7 +12,7 @@ import {
 } from './InputRange.prop'
 import { Piv } from '../../Piv/Piv'
 import './InputRange.style'
-import { createFieldId, useFieldId } from '../Field/id'
+import { createFieldId } from '../Field/id'
 
 /**
  * 使用原生 min、max、step 和 value 调整连续数值。
@@ -24,7 +24,7 @@ export const InputRange = kit<InputRangeProps>(
   },
   // 关联字段并渲染范围滑块
   (props, { name }) => {
-    const id = createFieldId(props, useFieldId())
+    const id = createFieldId(props)
     return (
       <Piv
         as="input"

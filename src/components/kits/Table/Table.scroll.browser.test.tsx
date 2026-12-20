@@ -17,6 +17,7 @@ test('滚动中只登记来源变化，停稳后交付最新内容、列和样�
   const data = createState(rows)
   const keys = createState<Array<'id' | 'text' | 'extra'>>(['id', 'text'])
   const width = createState('120px')
+  const styleConfig = createState<{ $cellPadding?: string }>({})
   const label = createState('原提示')
   const field = createState('原字段')
   const pending = Promise.withResolvers<string>()
@@ -28,7 +29,7 @@ test('滚动中只登记来源变化，停稳后交付最新内容、列和样�
   const unmount = render(() => (
     <Loading fallback="等待">
       <Database data={data} keys={keys} rowKey={row => row.id}
-        tableSettings={{ $maxHeight: "200px", $columnWidths: { text: width }, virtual: { key: '真实原生滚动暂停交付' } }}
+        tableSettings={{ $maxHeight: "200px", $columnWidths: { text: width }, virtual: { key: '真实原生滚动暂停交付' }, $styleConfig: styleConfig }}
         cellTitle={{ text: () => val(label) }}
         renderParts={{ tableCell: {
           text: (_, key, row) => {
@@ -70,6 +71,7 @@ test('滚动中只登记来源变化，停稳后交付最新内容、列和样�
       field.set('新字段')
       label.set('新提示')
       width.set('194px')
+      styleConfig.set({ $cellPadding: '9px' })
       keys.set(['id', 'text', 'extra'])
       data.set(inFlight.map(row => row.id === '5' ? row : { ...row, text: '新正文' + row.id }))
       pending.resolve('过期正文')
@@ -94,6 +96,7 @@ test('滚动中只登记来源变化，停稳后交付最新内容、列和样�
     await expect.poll(() => text(3)?.title).toBe('新提示')
     await expect.poll(() => root.querySelector('[role="table"]')?.getAttribute('aria-colcount')).toBe('3')
     await expect.poll(() => Math.round(text(3)?.getBoundingClientRect().width ?? 0)).toBe(194)
+    await expect.poll(() => getComputedStyle(text(3)!).paddingTop).toBe('9px')
     expect(delivered).not.toContain('过期正文')
     await expect.poll(() => text(5)?.textContent).toBe('有效正文')
     expect(retainedStarts).toBe(1)

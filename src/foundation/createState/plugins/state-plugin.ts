@@ -217,19 +217,19 @@ type ObserveValueChanges<T> = (listener: (previous: T, current: T) => void) => v
 
 /**
  * 按顺序把插件成员装到原 State 上，保留 getter、setter 等属性描述符。
- * 传入变化监听时，记录历史无需提前读取待处理的值。
+ * 通过宿主的完成值监听记录历史，无需提前读取待处理的值。
  * @param state - 把成员装到这个 State 上
  * @param plugins - 按传入顺序安装
- * @param observeValueChanges - 订阅值变化（省略时跟踪 state.accessor）
+ * @param observeValueChanges - 注册宿主的完成值变化监听
  * @example
  * const count = createState(2)
- * installStatePlugins(count, [stateHistoryStack])
+ * installStatePlugins(count, [stateHistoryStack], observeValueChanges)
  * Object.hasOwn(count, 'prev') // true，成员装在原节点上
  */
 export function installStatePlugins<T>(
   state: State<T>,
   plugins: StatePlugin<T>[],
-  observeValueChanges?: ObserveValueChanges<T>,
+  observeValueChanges: ObserveValueChanges<T>,
 ): void {
   /** 本次安装共用的上下文，插件用它读取 State、跟踪值的变化。 */
   const context: StatePluginContext<T> = {
@@ -238,12 +238,7 @@ export function installStatePlugins<T>(
      */
     state,
 
-    /**
-     * 跟踪这个 State 的变化，逐次更新累计结果。
-     */
-    trackChanges: observeValueChanges
-      ? (initial, reduce) => accumulateValueChanges(observeValueChanges, initial, reduce)
-      : (initial, reduce) => trackStateChanges(state.accessor, initial, reduce),
+    trackChanges: (initial, reduce) => accumulateValueChanges(observeValueChanges, initial, reduce),
   }
 
   for (const plugin of plugins) {
@@ -285,47 +280,5 @@ function accumulateValueChanges<T, R>(
   return () => {
     readValueChanges()
     return result
-  }
-}
-
-/**
- * 跟踪宿主的值。第一次读取建立起点，之后每次变化都用前后值更新结果。
- * @param read - 读取宿主的当前值
- * @param initial - 首次变化前的结果
- * @param reduce - 用旧值、新值和上次结果算出新结果
- * @returns 读取最近一次结果的函数，首次值就绪前返回 initial
- * @example
- * const count = createState(2)
- * const previous = trackStateChanges(count.accessor, 0, before => before)
- * previous() // 0
- * count.set(5)
- * flush()
- * previous() // 2
- */
-function trackStateChanges<T, R>(
-  read: () => T,
-  initial: R,
-  reduce: (previous: T, current: T, result: R) => R,
-): () => R {
-  /** 快照读取函数。快照里有当前值和累计结果，首次算完前为空。 */
-  const [changes] = createSignal<[current: T, result: R] | undefined>(
-    // 比较前后两次的完成值并更新插件结果
-    previous => {
-      /** 这一轮已经生效的 State 值，作为下一轮比较的起点。 */
-      const current = read()
-
-      /** 插件本轮累积结果。首次读取使用起始值，其后根据前后两值归约。 */
-      const result = previous ? untrack(() => reduce(previous[0], current, previous[1])) : initial
-
-      return [current, result]
-    },
-    { loadingValue: undefined },
-  )
-
-  return () => {
-    /** 最近一次的快照（还没有时用初始值）。 */
-    const frame = changes()
-
-    return frame ? frame[1] : initial
   }
 }

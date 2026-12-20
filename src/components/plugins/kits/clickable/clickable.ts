@@ -116,37 +116,40 @@ export const clickable = createInactivePlugin<
         return true
       }, { plugin: [afterDomMount] }),
     }
-    let activating = false
+    /** 开启防重入时，从调用 onClick 前一直锁到动作结束。 */
+    let activationLocked = false
     /**
-     * 触发激活动作，忽略已阻止默认行为的事件。
+     * 忽略已取消的事件，其余点击交给 onClick。
+     * 开启防重入时，重复点击会被取消。同步返回或抛错时立即解锁，
+     * 返回类 Promise 时等它完成再解锁，失败时通过 reportError 报告错误。
      * @param event - 触发激活的原生事件
      * @example
      * activate(event) // 已取消的事件不会再触发动作
      */
     function activate(event: MouseEvent) {
       if (event.defaultPrevented) return
-      if (activating) {
+      if (activationLocked) {
         event.preventDefault()
         return
       }
 
-      activating = options.preventReentry === true
+      activationLocked = options.preventReentry === true
       let waitsForCompletion = false
       try {
         const result = options.onClick?.(event)
-        waitsForCompletion = activating && isPromiseLike(result)
+        waitsForCompletion = activationLocked && isPromiseLike(result)
         if (waitsForCompletion) {
           void Promise.resolve(result).then(
-            () => { activating = false },
+            () => { activationLocked = false },
             // 解除激活锁并报告异步错误
             error => {
-              activating = false
+              activationLocked = false
               reportError(error)
             },
           )
         }
       } finally {
-        if (!waitsForCompletion) activating = false
+        if (!waitsForCompletion) activationLocked = false
       }
     }
 

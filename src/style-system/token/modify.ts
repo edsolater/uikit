@@ -128,8 +128,8 @@ function addCandidate(
   const output = apply(step.currentExpression)
   const role = `${step.role}/candidate/${++step.count}`
   /**
-   * 输出前再取一次变量名，避开后来显式指定的名称。
-   * @returns 当前可用的内部变量名
+   * 读取控制本候选是否生效的变量名。
+   * @returns 不含 -- 前缀的内部名称
    */
   const gate = () => internalVariableName(instance, role)
   const selection = controller.insert(
@@ -199,7 +199,7 @@ interface CSSModificationInstance {
 /** 声明和节点本身属于单次 AST，不再套第二层会话身份。 */
 const instances = new WeakMap<CSSDefinition, CSSModificationInstance>()
 const steps = new WeakMap<JSSStyleNode, CSSModificationStep>()
-/** 只复用根据地地址及角色的分配结果；名称占用与避让仍由统一分配器负责。 */
+/** 同一 Token 按定义地址和用途复用内部名称。 */
 const internalNames = new WeakMap<Token, Map<string, string>>()
 
 /**

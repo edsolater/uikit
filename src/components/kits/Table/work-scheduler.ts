@@ -2,19 +2,17 @@
  * Table 已发布的内容和等待执行的行列任务。
  *
  * 原生滚动开始时保留已经交付的画面。停稳后，先按最新输入选择需要的项，
- * 仍然有效的执行从检查点继续；已经退出窗口的项不再提交。
+ * 窗口内仍需要的任务从已挂载的进度继续，退出窗口的项不再提交。
  */
 import { task, type TaskResult } from '@edsolater/fnkit'
 import { createMemo, createState, getOwner, onCleanup, runWithOwner, untrack, val, type State } from '@/foundation'
 
 /** 一项窗口工作的业务身份，以及在当前 Solid 列表上提交它的动作。 */
 export interface TableItemWork {
-  /** 窗口重算时用业务键找到仍然需要的同一次执行。 */
+  /** 窗口重算时用业务键接续同类别的在途执行。 */
   key: string | symbol
-  /** 旧身份退场和新坐标系生效必须先于对应格子的正文。 */
-  structure?: boolean
-  /** 可见项优先于预留。 */
-  visible?: boolean
+  /** 标记需要优先、或只能在空闲时交付的窗口任务。 */
+  kind?: 'structure' | 'visible' | 'reserve'
   /**
    * 发布当前任务的结果。
    * @returns 返回 continue 时，下个检查点后继续处理同一项
@@ -29,6 +27,12 @@ type PublicationWork = TableItemWork & {
    * @returns 数值越小越优先，0 最优先
    */
   priority(): number
+}
+
+/** 当前等待浏览器放行的任务，重新规划后可以接续同键同类的新动作。 */
+type RunningWork = {
+  work: TableItemWork
+  execution: TaskResult<void>
 }
 
 /**
@@ -48,48 +52,50 @@ export function createWorkScheduler(planWindow: () => Iterable<TableItemWork>, i
   let disposed = false
   /** 多个来源在同轮失效时只重选一次任务。 */
   let queued = false
-  /** 业务窗口只保留尚需发布的动作。位置和布局变化后按键更新，不重启仍有用的执行。 */
+  /** 位置或布局变化后，在发布下一项前重算窗口。 */
   let replan = true
   /** 仅包含有界窗口内尚未结束的业务项。 */
   let window = new Map<TableItemWork['key'], TableItemWork>()
-  /** 当前允许交付的业务项；它可以在检查点暂时让位给新的可见区。 */
-  let selected: TableItemWork | undefined
-  /** 分开保存任务执行及其继续机会，换向时保留交集任务。 */
-  const executions = new Map<TableItemWork['key'], {
-    execution: TaskResult<void>
-    turn?: PromiseWithResolvers<void>
-  }>()
+  /** 只有当前优先项预约浏览器的执行机会。 */
+  let running: RunningWork | undefined
 
-  /** 每次执行属于一个业务项。浏览器空闲不代表表格已停滚，发布前还需轮到当前项。 */
-  const run = task(
-  // 等待调度许可，分段发布当前任务
-  async (control, key: TableItemWork['key']) => {
-    for (;;) {
-      await control.canContinue()
-      const pending = executions.get(key)
-      if (!pending || disposed || pending.execution.closed) return
-      if (moving || replan || selected?.key !== key) {
-        await (pending.turn ??= Promise.withResolvers<void>()).promise
-        continue
-      }
-      // canContinue 可以复用同一空闲片。已提交一格时另让出真实浏览器任务，给框架提交和原生输入一次机会。
-      if (untrack(selected.publish) === 'continue') {
-        await scheduler.yield()
-        continue
-      }
-      executions.delete(key)
-      window.delete(key)
-      selected = undefined
-      request()
-      return
-    }
-  })
+  /**
+   * 为优先项启动分段发布，条件改变时由调度器重选。
+   * @param work - 当前优先项
+   * @returns 本次执行和可随窗口更新的任务描述
+   * @example
+   * running = start(next)
+   * running.execution.cancel() // 在首次让出期间取消，next 不会发布
+   */
+  function start(work: TableItemWork): RunningWork {
+    const execution = task(
+      // 每次只发布当前项的一段，取消后不再发布下一段。
+      async ({ canContinue }): Promise<void> => {
+        const waitForIdle = work.kind === 'reserve'
+        let result: ReturnType<TableItemWork['publish']>
+        do {
+          // 同一空闲片内也要在两次提交之间让出执行。只有预留还须等待空闲。
+          await scheduler.yield()
+          if (waitForIdle) await canContinue()
+          // scheduler.yield 无法取消，恢复后只认本次执行的取消状态。
+          if (execution.closed) return
+          if (replan) break
+          result = untrack(running!.work.publish)
+        } while (result === 'continue')
+        window.delete(work.key)
+        running = undefined
+        request()
+      },
+    )()
+    void execution.error.then(error => { if (error !== undefined) throw error })
+    return { work, execution }
+  }
 
   /**
    * 在失效的读端和窗口首项之间选出本轮允许发布的任务。
    * @returns 当前优先项，无待办时返回 undefined
    * @example
-   * selected = selectWork() // 在不收集依赖的调度阶段选择
+   * const next = selectWork() // 没有待发布内容时得到 undefined
    */
   function selectWork() {
     let changed: PublicationWork | undefined
@@ -102,13 +108,13 @@ export function createWorkScheduler(planWindow: () => Iterable<TableItemWork>, i
       bestPriority = priority
     }
     const next = window.values().next().value
-    if (!changed || next?.structure) return next
-    if (next?.visible && bestPriority !== 1) return next
+    if (!changed || next?.kind === 'structure') return next
+    if (next?.kind === 'visible' && bestPriority !== 1) return next
     return changed
   }
 
   /**
-   * 合并一轮框架输入；窗口换向只取消已经退出的工作，交集任务保留原检查点。
+   * 合并一轮框架输入；窗口换向后优先交付最新可见区，行列进度由挂载状态保留。
    * @example
    * request() // 同一轮请求合并处理
    */
@@ -125,24 +131,13 @@ export function createWorkScheduler(planWindow: () => Iterable<TableItemWork>, i
           window = new Map(Array.from(planWindow(), item => [item.key, item]))
           replan = false
         }
-        selected = selectWork()
-        for (const [key, pending] of executions) {
-          if (window.has(key) || dirty.has(key)) continue
-          executions.delete(key)
-          pending.execution.cancel()
-          pending.turn?.resolve()
+        const next = selectWork()
+        if (next && running?.work.key === next.key && running.work.kind === next.kind) {
+          running.work = next
+          return
         }
-        if (!selected) return
-        const key = selected.key
-        const pending = executions.get(key)
-        if (pending) {
-          pending.turn?.resolve()
-          pending.turn = undefined
-        } else {
-          const execution = run(key)
-          executions.set(key, { execution })
-          void execution.error.then(error => { if (error !== undefined) throw error })
-        }
+        running?.execution.cancel()
+        running = next && start(next)
       })
     })
   }
@@ -200,21 +195,22 @@ export function createWorkScheduler(planWindow: () => Iterable<TableItemWork>, i
     publication,
     get moving() { return moving },
     /** 首次实际位置变化后不再启动或发布下一项。 */
-    pause() { moving = true },
-    /** 最新窗口先与在途项对账，随后让仍有效的执行继续。 */
+    pause() {
+      moving = true
+      running?.execution.cancel()
+      running = undefined
+    },
+    /** 从最新窗口和已发布的行列进度继续。 */
     resume() {
       moving = false
       replan = true
       request()
     },
-    /** 退出不等待停滚；放开等待的协程并取消未交付的工作。 */
+    /** 退出不等待停滚，直接取消待发布的工作。 */
     dispose() {
       disposed = true
-      for (const pending of executions.values()) {
-        pending.execution.cancel()
-        pending.turn?.resolve()
-      }
-      executions.clear()
+      running?.execution.cancel()
+      running = undefined
       dirty.clear()
     },
   }

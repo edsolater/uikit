@@ -1,9 +1,9 @@
 /**
- * Solid 渲染、根作用域与 props 接入。
+ * 组件属性的惰性视图。
  *
- * 保留底层的子树复用、DOM 提交时机和 props 惰性读取；上层不直接引用 Solid。
+ * 按字段排除属性，或按优先级合并多组属性。
  *
- * 统一公开渲染、根作用域与 props 能力；内部计算和 owner 接入另归 reactivity。
+ * 组件可以先传递视图，等消费属性时再读取来源。
  */
 import { createMemo, omit as nativeOmit, type Merge } from 'solid-js'
 import { getKeys, isFunction } from '@edsolater/fnkit'

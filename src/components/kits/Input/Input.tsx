@@ -16,7 +16,7 @@ import {
 import { Piv } from '../../Piv/Piv'
 import { createStatusPropsParser } from '../utils/parseStatusProps'
 import './Input.style'
-import { createFieldId, useFieldId } from '../Field/id'
+import { createFieldId } from '../Field/id'
 import { check, withDefault } from '@/foundation'
 import { createInputValidity } from './validity'
 
@@ -44,7 +44,7 @@ export const Input = kit<InputProps>(
   // 绑定输入值、字段标识和校验状态
   (props, { name, exposeController }) => {
     // 取得表单关联标识，并把校验结果接为 invalid 来源。
-    const id = createFieldId(props, useFieldId())
+    const id = createFieldId(props)
     const validity = createInputValidity(props)
     const inputType = withDefault(props.type, 'text')
     const { effectResult: statusEffectResultProps, controller } =

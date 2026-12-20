@@ -62,10 +62,10 @@ function readPivPropSources(
 
 /**
  * 合并已选中的来源，不再触发字段的 getter。
- * @param participating - 已选中的字段来源
- * @returns 按声明顺序合并的值
+ * @param participating - 从高到低排列的字段来源
+ * @returns 低优先级在前、高优先级在后的合并值，跳过解析为 undefined 的来源
  * @example
- * mergePivPropValues(['active']) // 只有一个来源，得到 'active'
+ * mergePivPropValues(['direct', 'plugin', 'shadow']) // ['shadow', 'plugin', 'direct']
  */
 function mergePivPropValues(participating: readonly unknown[]): unknown {
   let firstValue: unknown

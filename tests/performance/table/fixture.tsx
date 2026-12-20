@@ -8,7 +8,8 @@ import { createState, flush, render, val, type Source } from '@/foundation'
 import { Database } from '@/components/kits/Database/Database'
 import type { TableStyleConfig } from '@/components/kits/Table/Table.style'
 import { cssRoot } from '@/style-system'
-import '@/css/all-base.css'
+import '@/css/uikit-root.css'
+import { trackCenters, visibleTrackCenter } from './coverage'
 
 cssRoot.mount()
 /** 业务记录的稳定名称和按列键读取的值。 */
@@ -160,21 +161,14 @@ function cell(row: number, column: number) {
   return root.querySelector<HTMLElement>(`[data-row-key][aria-rowindex="${row + 2}"] > [role=cell][aria-colindex="${column + 1}"]`)
 }
 
-/** 读取实际 Grid 轨道与已滚动的可见区域，返回每段可读交集的中点。 */
-function trackCenters(tracks: string, origin: number, min: number, max: number) {
-  const visible: { index: number; center: number }[] = []
-  for (const [index, size] of tracks.split(' ').entries()) {
-    const end = origin + Number.parseFloat(size)
-    const left = Math.max(min, origin)
-    const right = Math.min(max, end)
-    if (index > 0 && right - left >= 1) visible.push({ index, center: (left + right) / 2 })
-    origin = end
-    if (origin >= max) break
-  }
-  return visible
-}
-
-/** 逐格检验当前可见的行列交叉点；缺格、错行或沿用上一窗口内容都会失败。 */
+/**
+ * 按可见行列逐格核对最上层单元格的身份和正文，缺格、错位或内容过期都计入 missing。
+ * 没有首列表头或没有可见正文时，cells 为 0，missing 为 1，不能把空表当作补齐。
+ * @returns 可见格数、缺失数和首处差异。preparedMissing 统计运动前已有而未命中原位置的格子，
+ * preparedWrong 统计原位置正文变化或未准备区域命中其他格的次数。缺首列表头时省略这两项
+ * @example
+ * coverage().missing === 0 // 当前视口有正文，且每个可见格的位置和内容都正确
+ */
 function coverage() {
   const grid = root.querySelector<HTMLElement>('[role=table]')!
   const bounds = root.getBoundingClientRect()
@@ -183,9 +177,13 @@ function coverage() {
   const first = grid.querySelector<HTMLElement>('[role=columnheader][aria-colindex="1"]')
   if (!first) return { cells: 0, missing: 1, firstMissing: '缺首列表头' }
   const pinned = first.getBoundingClientRect()
-  const rows = trackCenters(template.gridTemplateRows, origin.top, pinned.bottom, bounds.top + root.clientHeight)
-  const columns = trackCenters(template.gridTemplateColumns, origin.left, pinned.right, bounds.left + root.clientWidth)
-  columns.unshift({ index: 0, center: bounds.left + pinned.width / 2 })
+  const left = bounds.left + root.clientLeft
+  const top = bounds.top + root.clientTop
+  const right = left + root.clientWidth
+  const rows = trackCenters(template.gridTemplateRows, origin.top, Math.max(top, pinned.bottom), top + root.clientHeight)
+  const columns = trackCenters(template.gridTemplateColumns, origin.left, Math.max(left, pinned.right), right)
+  const pinnedCenter = visibleTrackCenter(pinned.left, pinned.right, left, right)
+  if (pinnedCenter !== undefined) columns.unshift({ index: 0, center: pinnedCenter })
   let missing = 0
   let preparedMissing = 0
   let preparedWrong = 0
@@ -201,13 +199,12 @@ function coverage() {
       if (!positioned) preparedMissing++
       else if (hit!.textContent !== previous) preparedWrong++
     } else if (hit && !positioned) preparedWrong++
-    if (hit?.getAttribute('aria-colindex') === String(column.index + 1) &&
-        hit.parentElement?.getAttribute('aria-rowindex') === String(row.index + 1) &&
-        hit.textContent === expected) continue
+    if (positioned && hit.textContent === expected) continue
     missing++
     firstMissing ??= `行${row.index} 列${column.index + 1}，应为${expected}，实际${hit?.textContent ?? '缺格'}`
   }
-  return { cells: rows.length * columns.length, missing: rows.length ? missing : 1, firstMissing, preparedMissing, preparedWrong }
+  const cells = rows.length * columns.length
+  return { cells, missing: cells ? missing : 1, firstMissing, preparedMissing, preparedWrong }
 }
 
 /** 保留大表示例的受控选格，并从完整记录读取详情。 */
@@ -285,8 +282,8 @@ function begin({ mode, phase, movement }: { mode: MeasurementMode; phase: string
   performance.mark('table:begin:' + phase)
   function tick(t: number) {
     times.push(t)
-    if (mode === 'audit') inspections.push({ time: performance.now(), motion: openMotion?.id,
-      top: root.scrollTop, left: root.scrollLeft, ...coverage() })
+    if (mode === 'audit') inspections.push({ motion: openMotion?.id,
+      ...coverage(), top: root.scrollTop, left: root.scrollLeft, time: performance.now() })
     if (active) raf = requestAnimationFrame(tick)
   }
   raf = requestAnimationFrame(tick)
@@ -317,12 +314,17 @@ async function rest() {
 function endInput() { inputComplete = true }
 
 /**
- * 停稳后才核对当前真实正文，远跳过程中的未准备区域不作为失败。
+ * 停稳后逐格核对正文，返回首次补齐时观测到的坐标和页面时钟。
  */
 async function settled() {
   await rest()
-  await until(() => coverage().missing === 0)
-  return coverage()
+  let covered!: { left: number; top: number; time: number }
+  await until(() => {
+    if (coverage().missing !== 0) return false
+    covered = { left: root.scrollLeft, top: root.scrollTop, time: performance.now() }
+    return true
+  })
+  return covered
 }
 
 /** 下一次真实滚动同时挑战普通数据、嵌套 Source、Promise 与样式发布。 */

@@ -180,6 +180,7 @@ export function renderHeader(context: CellContext, key: TableColumnKey, windowWo
       htmlProps={{ 'aria-colindex': val(columnIndexByKey).get(key)! + 1 }}
     >
       {content()}
+      {val(columnIndexByKey).get(key) === 0 && <div class="Table-corner-shadow" aria-hidden="true" />}
     </Header>
   )
 }

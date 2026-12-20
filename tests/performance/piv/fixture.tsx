@@ -8,7 +8,7 @@
 import { Piv } from '@/index'
 import { createState, flush, render, val } from '@/foundation'
 import { cssRoot } from '@/style-system'
-import '@/css/all-base.css'
+import '@/css/uikit-root.css'
 
 cssRoot.mount()
 

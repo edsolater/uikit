@@ -11,10 +11,11 @@ import type { Coordinates } from './coordinates'
 import type { Geometry, Measurements } from './geometry'
 import type { Mounts } from './mounts'
 import type { Viewport } from './viewport'
-import type { WindowWork } from './work-scheduler'
+import type { TableItemWork, WindowWork } from './work-scheduler'
 
 /**
- * 未测量时先挂载样本。随后优先显示可见格，并沿滚动方向预留更多内容。
+ * 未测量时先挂载样本。随后优先显示可见格，在视口上下和左右分别预留内容。
+ * 同一轴的两端使用相同的预留距离，滚动越快，额外预留越多，最多增加一个视口。
  * @param axes - 行列坐标轴
  * @param rows - 按展示顺序排列的行标识
  * @param columns - 按展示顺序排列的列标识
@@ -63,14 +64,14 @@ function resolveWindow(axes: Geometry, rows: string[], columns: TableColumnKey[]
  * @example
  * const tasks = planWindow(coords, mounts, geometry, viewport, windowWork) // 只生成任务，不立即更新页面
  */
-export function planWindow(coords: Coordinates, mounts: Mounts, geometry: Measurements['geometry'], viewport: Viewport, windowWork: WindowWork) {
+export function planWindow(coords: Coordinates, mounts: Mounts, geometry: Measurements['geometry'], viewport: Viewport, windowWork: WindowWork): Iterable<TableItemWork> {
   const { coordinates, requestedRows, requestedColumns, rowKeys, columnKeys } = coords
   const shown = val(coordinates)
   const requested = { rows: val(requestedRows), columns: val(requestedColumns) }
   if (shown?.rows !== requested.rows || shown.columns !== requested.columns) {
     const removals = mounts.retireMissing(new Set(requested.rows), new Set(requested.columns))
     return [...removals, {
-      key: 'coordinates', structure: true,
+      key: 'coordinates', kind: 'structure',
       publish() { coordinates.set(requested); windowWork.invalidate() },
     }]
   }

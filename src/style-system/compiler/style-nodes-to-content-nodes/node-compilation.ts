@@ -349,11 +349,25 @@ export class NodeCompilation {
   }
 
   /**
-   * 检查本轮编译能否结束。还有节点在等、又无法继续时，抛出等待原因。
-   * @returns 全部完成时为 true，否则继续下一轮
+   * 检查本轮编译能否结束。如果剩余节点都已暂缓且无法继续，抛出首个等待原因。
+   * @returns 全部完成时为 true，还有可推进的节点时为 false
+   * @example
+   * this.settle() // 队列清空时为 true
    */
   settle(): boolean {
-    return this.isReady()
+    const pending = [...this.pending]
+    const deferred = pending.find(node => node.deferredReason !== undefined)
+    if (
+      deferred &&
+      !pending.some(
+        // 新节点和未暂缓的节点都能推进下一轮编译。
+        node =>
+          !this.session.compilations.has(node) ||
+          node.deferredReason === undefined,
+      )
+    )
+      throw deferred.deferredReason
+    return pending.length === 0
   }
 
   /**
@@ -376,7 +390,7 @@ export class NodeCompilation {
    */
   outputs(select: (node: JSSStyleNode) => boolean): JSSContentNode[] {
     return this.session.nodes.flatMap(
-    // 筛选本轮仍需编译的节点
+    // 只保留编译完成且需要输出的声明
     node => {
       const state = this.session.compilations.get(node)
       if (
@@ -509,28 +523,6 @@ export class NodeCompilation {
     state.complete = complete && node.deferredReason === undefined
     state.input = context[name]
     this.resources.updateConsumer(node, name, activatedContents, state.complete)
-  }
-
-  /**
-   * 只核对尚待处理的位置；有新前提或未暂缓工作时继续，否则报告实际暂缓原因。
-   * @returns 是否已全部完成，只剩无法继续的任务时抛出暂缓原因
-   * @example
-   * this.isReady() // 队列清空时为 true
-   */
-  private isReady(): boolean {
-    const pending = [...this.pending]
-    const deferred = pending.find(node => node.deferredReason !== undefined)
-    if (
-      deferred &&
-      !pending.some(
-        // 检查是否还有无需等待就能处理的节点
-        node =>
-          !this.session.compilations.has(node) ||
-          node.deferredReason === undefined,
-      )
-    )
-      throw deferred.deferredReason
-    return pending.length === 0
   }
 }
 

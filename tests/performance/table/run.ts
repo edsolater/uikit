@@ -31,6 +31,8 @@ interface Phase {
   after: [number, number]
   intervals: number[]
   sample: Sample
+  /** 观察趟最终一次原生停滚到首次观察到整屏正文完整的毫秒数。 */
+  coverageAfterScrollEndMs?: number
 }
 /** 冷暖组持有各自缓存、动作和时间线。 */
 interface Trial {
@@ -257,7 +259,9 @@ async function exercise(browser: Browser, url: string, mode: MeasurementMode) {
         await call('rest')
         const sample = await call('finish', name)
         const frameIntervals = sample.times.slice(1).map((time, index) => time - sample.times[index])
-        trial.phases.push({ name, moving: !!movement, nativeInput, before, after: [sample.x, sample.y], intervals: frameIntervals, sample })
+        const phaseResult: Phase = { name, moving: !!movement, nativeInput, before, after: [sample.x, sample.y],
+          intervals: frameIntervals, sample }
+        trial.phases.push(phaseResult)
         expect(frameIntervals.length > 0 && (mode !== 'audit' || sample.inspections.length > 0),
           prefix(cache + '/' + name + '/完整动作采样'), frameIntervals.length)
         if (movement) {
@@ -271,7 +275,16 @@ async function exercise(browser: Browser, url: string, mode: MeasurementMode) {
             expect(damaged.length === 0, prefix(cache + '/' + name + '/已准备内容保持正确'), damaged)
           }
         }
-        await call('settled')
+        const settled = await call('settled')
+        const scrollEnd = sample.motions.at(-1)?.end
+        if (mode === 'audit' && scrollEnd !== undefined) {
+          const covered = sample.inspections.find(inspection => inspection.time >= scrollEnd && inspection.motion === undefined &&
+            inspection.left === sample.x && inspection.top === sample.y && inspection.missing === 0)
+          if (covered) phaseResult.coverageAfterScrollEndMs = covered.time - scrollEnd
+          else if (settled.left === sample.x && settled.top === sample.y) {
+            phaseResult.coverageAfterScrollEndMs = settled.time - scrollEnd
+          }
+        }
         return sample
       }
 

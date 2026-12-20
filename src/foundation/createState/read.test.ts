@@ -19,26 +19,6 @@ import { createState } from './tools/createState'
 import type { State } from './index'
 import { state } from './tools/state'
 
-interface Deferred<V> {
-  promise: Promise<V>
-  resolve(value: V): void
-  reject(reason: unknown): void
-}
-
-/**
- * 创建由测试主动完成的 Promise。
- * @returns Promise 和手动触发成功、失败的两个函数
- */
-function createDeferred<V>(): Deferred<V> {
-  let resolve!: (value: V) => void
-  let reject!: (reason: unknown) => void
-  const promise = new Promise<V>((resolvePromise, rejectPromise) => {
-    resolve = resolvePromise
-    reject = rejectPromise
-  })
-  return { promise, resolve, reject }
-}
-
 test('val 保留普通值本身', () => {
   const numberArray = [1, 2]
   const objectArray = [{ id: 'first' }]
@@ -115,7 +95,7 @@ test('val 在 PromiseLike 完成前保留原生 pending', () => {
 })
 
 test('PromiseLike 完成后更新 State 并重新运行响应式消费', async () => {
-  const deferred = createDeferred<number>()
+  const deferred = Promise.withResolvers<number>()
   const observedValues: (number | undefined)[] = []
   const { read, dispose } = createRoot(dispose => ({
     read: createMemo(() => {
@@ -138,7 +118,7 @@ test('PromiseLike 完成后更新 State 并重新运行响应式消费', async (
 })
 
 test('val 的默认值不截获 PromiseLike 等待，完成后响应式更新', async () => {
-  const deferred = createDeferred<number>()
+  const deferred = Promise.withResolvers<number>()
   const observedValues: number[] = []
   const { read, dispose } = createRoot(dispose => ({
     read: createMemo(() => {
@@ -165,7 +145,7 @@ test('val 的默认值不截获 PromiseLike 等待，完成后响应式更新', 
 })
 
 test('val 的默认值不截获 PromiseLike 失败', async () => {
-  const deferred = createDeferred<number>()
+  const deferred = Promise.withResolvers<number>()
   const error = new Error('读取失败')
   const settled = resolve(() => val(deferred.promise, 0))
   deferred.reject(error)
@@ -173,7 +153,7 @@ test('val 的默认值不截获 PromiseLike 失败', async () => {
   expect(() => val(deferred.promise, 0)).toThrow('读取失败')
 })
 test('异步容器交接 State 来源后，读取继续跟随其更新', async () => {
-  const deferred = createDeferred<{ count: Source<number> }>()
+  const deferred = Promise.withResolvers<{ count: Source<number> }>()
   const promiseResultProxy = toPromiseResultProxy(
     deferred.promise.then(value => ({ value })),
   ).value
@@ -217,7 +197,7 @@ test('异步容器交接 State 来源后，读取继续跟随其更新', async (
 })
 
 test('PromiseResultProxy 作为 PromiseLike Source 自动转换为 State', async () => {
-  const deferred = createDeferred<{ value: number }>()
+  const deferred = Promise.withResolvers<{ value: number }>()
   const promiseResultProxy = toPromiseResultProxy(deferred.promise)
   const observedValues: ({ value: number } | undefined)[] = []
   const { read, dispose } = createRoot(dispose => ({

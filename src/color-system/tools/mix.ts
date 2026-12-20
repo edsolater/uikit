@@ -20,10 +20,10 @@ export type HueInterpolation =
 /** 材料混合配置；权重按 colors 顺序对应，省略时等权。 */
 export interface MixOptions {
   colors: readonly ColorMaterial[]
-  /** 相对权重，不是 CSS 百分比；非负且至少一项大于零。 */
+  /** 每种颜色对应一个非负有限权重，至少一项大于零。 */
   weights?: readonly number[]
   hue?: HueInterpolation
-  /** 不同用途的材料混合时须明确结果用途；相同用途可省略。 */
+  /** 归一化后权重大于零的材料用途不同时，须指定结果用途。 */
   purpose?: ColorMaterial['purpose']
 }
 
@@ -77,12 +77,17 @@ function wrapHue(hue: number): number {
  * 来源有明度目标时按权重与感知比例合成，保持来源响应的加权效果。
  * 不舍入、不压缩色域，不改变输入；至少传入一种颜色。
  * @param colors - 按混合顺序排列的材料
- * @param options - 单独传入，包含颜色列表和可选的权重、色相方向
+ * @param options - 单独传入，指定颜色、相对权重、色相方向和结果用途
  * @returns 仍能响应环境的混合材料
+ * @throws RangeError - 材料为空、色相方向无效、权重数量不匹配、权重非有限或为负、权重全为零。
+ * @throws TypeError - 归一化后权重大于零的材料用途不同，且未指定结果用途。
  *
  * @example
- * const equal = mix(brand, neutral)
- * const weighted = mix({ colors: [brand, neutral], weights: [3, 1], hue: 'shorter' })
+ * const ink: ColorMaterial = { base: { lightness: 0.2, chroma: 0, hue: 0 }, purpose: 'content' }
+ * const paper: ColorMaterial = { base: { lightness: 1, chroma: 0, hue: 0 }, purpose: 'surface' }
+ * const muted = mix({ colors: [ink, paper], weights: [3, 1], purpose: 'content' })
+ * mix(ink, muted) // 同为内容色，默认各占一半
+ * // mix(ink, paper) 会因用途不同且未指定结果用途而抛出 TypeError
  */
 export function mix(...colors: ColorMaterial[]): MixedColorMaterial
 export function mix(options: MixOptions): MixedColorMaterial

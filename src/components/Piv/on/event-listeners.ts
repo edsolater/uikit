@@ -34,7 +34,7 @@ export type CancelEventListenerOptions = {
 /**
  * 处理节点事件。
  * @param payload - 原始事件、当前节点和事件控制方法
- * @returns 下次触发前或解绑时执行的清理函数，可省略
+ * @returns 可省略的本轮清理函数。通常在下次触发前或解绑时执行。若回调返回时已有新一轮开始或监听已停止，除非取消时指定跳过，否则立即执行
  */
 export type EventCallback<K extends EventKey> = (payload: {
   event: GlobalEventHandlersEventMap[K]
@@ -42,7 +42,7 @@ export type EventCallback<K extends EventKey> = (payload: {
   element: HTMLElement
 
   /**
-   * 立刻停止当前监听器；默认会执行解绑清理。
+   * 立刻停止当前监听器，默认执行解绑清理。重复取消时以首次选项为准。
    * @param options - 控制解绑时是否执行清理
    */
   cancel: (options?: CancelEventListenerOptions) => void
@@ -88,70 +88,87 @@ function shouldAvoidCleanup(
   avoidCleanup: CancelEventListenerOptions['avoidCleanup'],
   cleanupLevel: 'local' | 'global',
 ) {
-  if (avoidCleanup === undefined || avoidCleanup === false) return false
-  if (avoidCleanup === true) return true
-  return avoidCleanup === cleanupLevel
+  return avoidCleanup === true || avoidCleanup === cleanupLevel
+}
+
+/**
+ * 按顺序执行事件处理或清理动作，全部执行后再抛出错误。
+ * @param actions - 本次要执行的动作，可省略无需执行的位置
+ * @throws 只有一个错误时原样抛出，有多个时以 AggregateError 保留全部错误
+ * @example
+ * runListenerActions([releaseListener, releaseResource]) // 两项都会执行
+ */
+function runListenerActions(actions: readonly (CleanupCallback | undefined)[]) {
+  let errors: unknown[] | undefined
+  for (const action of actions) {
+    try {
+      action?.()
+    } catch (error) {
+      (errors ??= []).push(error)
+    }
+  }
+  if (!errors) return
+  throw errors.length === 1 ? errors[0] : new AggregateError(errors, '事件监听器执行失败')
 }
 
 /**
  * 消费 Dode 按身份交付的单条声明，注册监听并共同回收该声明的资源。
  * @param element - 接收事件的节点
  * @param eventListeners - 要注册的事件声明
- * @returns 移除这组监听的函数
+ * @returns 移除这组监听的函数，执行全部清理后再交付错误
  */
 export function consumeEventListeners(
   element: HTMLElement,
   eventListeners: NonNullable<EventListenerDeclaration>,
 ): () => void {
-  const discriptorPairs = toSingleListenerDiscriptorPairs(eventListeners)
+  const pairs = toSingleListenerDiscriptorPairs(eventListeners)
   // 单个监听器已经拥有完整清理，直接交回即可；只有多项才需要组合清理。
-  if (discriptorPairs.length === 1) return registerAEventListener(element, discriptorPairs[0])
-  const cleanups = discriptorPairs.map(discriptor =>
-    registerAEventListener(element, discriptor),
-  )
-  return () => cleanups.forEach(cleanup => cleanup())
+  if (pairs.length === 1) return registerEventListener(element, pairs[0])
+  const cleanups = pairs.map(pair => registerEventListener(element, pair))
+  return () => runListenerActions(cleanups)
 }
 
 /**
- * 单条 listener 的注册和回收边界。
+ * 注册一个原生事件监听器，返回解绑与清理函数。
  * 默认解绑时先执行注册时的 cleanup，再执行上次回调留下的清理函数。
  * @param element - 事件目标
- * @param discriptorPair - 事件名和回调配置
+ * @param pair - 事件名和回调配置
  * @returns 停止监听的入口
  * @example
- * registerAEventListener(element, discriptorPair) // 在目标上注册一个监听
+ * const stop = registerEventListener(element, pair) // 调用 stop() 解除监听
  */
-function registerAEventListener<K extends EventKey>(
+function registerEventListener<K extends EventKey>(
   element: HTMLElement,
-  discriptorPair: EventListenerDiscriptorPair<K>,
+  pair: EventListenerDiscriptorPair<K>,
 ) {
-  const [eventName, discriptor] = discriptorPair
+  const [eventName, descriptor] = pair
   // 注册级 cleanup 从监听器创建时就固定下来了，整个 listener 生命周期都指向同一个东西。
-  const globalCleanup = discriptor.cleanup
+  const globalCleanup = descriptor.cleanup
 
   // DOM 原生 listener options；passive 默认为 true，避免监听器平白阻塞浏览器默认行为。
   const options = {
-    once: discriptor.once,
-    capture: discriptor.capture,
-    passive: discriptor.passive ?? true,
+    once: descriptor.once,
+    capture: descriptor.capture,
+    passive: descriptor.passive ?? true,
   }
 
   // callback 返回的是单次事件的 local cleanup；它每一轮都可能不一样。
   // 这里缓存“上一轮事件留下的 local cleanup”，供下一轮事件前或最终停止监听时执行。
   let pendingLocalCleanup: CleanupCallback | undefined
+  // 最近开始的派发拥有待清理位置，包括从回调或清理函数同步触发的派发。
+  let latestRound = 0
 
-  // isListening 管“当前是否还挂在 DOM 上”，避免多余的 removeEventListener。
+  // once 监听由浏览器提前移除，但仍需在本轮回调后释放资源。
   let isListening = true
 
   /**
-   * 处理下一次事件或停止监听时，取出并执行上次留下的清理任务。
+   * 取走上次事件留下的清理任务，防止重复执行。
+   * @returns 上次事件留下的清理函数，或 undefined
    */
-  const runPendingLocalCleanup = () => {
-    if (!pendingLocalCleanup) return
-
+  const takePendingLocalCleanup = () => {
     const localCleanup = pendingLocalCleanup
     pendingLocalCleanup = undefined
-    localCleanup()
+    return localCleanup
   }
 
   /**
@@ -164,55 +181,43 @@ function registerAEventListener<K extends EventKey>(
   const stopListening = (stopOptions?: CancelEventListenerOptions) => {
     if (!isListening) return
 
-    // 这里先把“这一层要不要跳过”算成明确布尔值，后面只管按层执行。
-    const avoidGlobalCleanup = shouldAvoidCleanup(
-      stopOptions?.avoidCleanup,
-      'global',
-    )
-    const avoidLocalCleanup = shouldAvoidCleanup(
-      stopOptions?.avoidCleanup,
-      'local',
-    )
-
+    const avoidCleanup = stopOptions?.avoidCleanup
     isListening = false
     element.removeEventListener(eventName, listener, options)
 
-    // boolean 会同时控制两层 cleanup；'local' / 'global' 只控制各自那一层。
-    if (!avoidGlobalCleanup) {
-      globalCleanup?.()
-    }
-
-    if (!avoidLocalCleanup) {
-      runPendingLocalCleanup()
-    } else {
-      pendingLocalCleanup = undefined
-    }
+    const localCleanup = takePendingLocalCleanup()
+    runListenerActions([
+      shouldAvoidCleanup(avoidCleanup, 'global') ? undefined : globalCleanup,
+      shouldAvoidCleanup(avoidCleanup, 'local') ? undefined : localCleanup,
+    ])
   }
 
   /**
    * 运行事件回调，先处理上次事件留下的清理任务。
    * @param event - 本次原生事件
    * @example
-   * listener(event) // 回调收到当前事件
+   * handleEvent(event) // 回调收到当前事件
    */
-  const listener = (event: Event) => {
+  const handleEvent = (event: Event) => {
+    const round = ++latestRound
     // 只记录“当前这一次事件”里是否显式要求跳过 local cleanup，不把这个状态扩散到 listener 生命周期外。
     let avoidCurrentLocalCleanup = false
 
     // 让声明式的 stopPropagation 落在注册层，而不是要求业务回调每次自己写。
-    if (discriptor.stopPropagation) {
+    if (descriptor.stopPropagation) {
       event.stopPropagation()
     }
 
     // 正常事件语义里，先清掉上一次事件留下的 local cleanup，再进入这一次回调。
-    runPendingLocalCleanup()
+    takePendingLocalCleanup()?.()
 
     // 这里桥接回业务层的只有 4 个东西：原始事件、元素、取消监听、阻止默认行为。
-    const localCleanup = discriptor.callback({
+    const localCleanup = descriptor.callback({
       event: event as GlobalEventHandlersEventMap[K],
       element,
       // 停止后续监听，按选项决定是否清理当前回调
       cancel: stopOptions => {
+        if (!isListening) return
         avoidCurrentLocalCleanup = shouldAvoidCleanup(
           stopOptions?.avoidCleanup,
           'local',
@@ -222,23 +227,19 @@ function registerAEventListener<K extends EventKey>(
       preventDefault: () => event.preventDefault(),
     })
 
-    // callback 返回的 cleanup 是这一轮事件自己的 local cleanup；它不替代 global cleanup。
-    if (localCleanup) {
-      if (isListening) {
-        // 正常情况：把这次 local cleanup 留给“下一次事件开始前”或者“停止监听时”再跑。
-        pendingLocalCleanup = localCleanup
-      } else if (!avoidCurrentLocalCleanup) {
-        // 特殊情况：回调内部已经 cancel() 了，当前 local cleanup 已经等不到下一次事件，只能立刻补跑。
-        localCleanup()
-      }
+    if (!localCleanup) return
+    if (isListening && round === latestRound) {
+      pendingLocalCleanup = localCleanup
+      return
     }
-
-    // once 触发后也走 stopListening，这样 global/local 两层 cleanup 都仍然能被正确处理。
-    if (discriptor.once) {
-      stopListening()
-    }
+    // 监听已停止或内层已接管待清理位置，本轮直接执行仍需执行的清理。
+    if (!avoidCurrentLocalCleanup) localCleanup()
   }
 
+  /** 一次性监听在当前轮收尾，即使事件回调抛错也清理注册资源。 */
+  const listener = options.once
+    ? (event: Event) => runListenerActions([() => handleEvent(event), stopListening])
+    : handleEvent
   element.addEventListener(eventName, listener, options)
 
   // 组件生命周期结束时，和手动 cancel 一样走同一条解绑路径。

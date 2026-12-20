@@ -583,23 +583,26 @@ test('Table 与内部表头、正文格分别消费自身 Token，吸附阴影�
   expect(getComputedStyle(cell).backgroundColor).toBe('rgb(221, 255, 170)')
   expect(getComputedStyle(cell).fontWeight).toBe('600')
   expect(getComputedStyle(header).zIndex).toBe('7')
-  expect(getComputedStyle(header, '::after').boxShadow).toBe('none')
+  expect(getComputedStyle(header, '::after').opacity).toBe('0')
   await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
   root.scrollTop = 80
   root.scrollLeft = 80
   expect(root.scrollTop).toBeGreaterThan(0)
   expect(root.scrollLeft).toBeGreaterThan(0)
-  await expect.poll(() => getComputedStyle(header, '::after').boxShadow).toBe('rgb(12, 34, 56) 0px 5px 8px 0px')
-  await expect.poll(() => getComputedStyle(cell, '::before').boxShadow).toBe('rgb(56, 34, 12) 5px 0px 8px 0px')
+  await expect.poll(() => getComputedStyle(header, '::after').opacity).toBe('1')
+  await expect.poll(() => getComputedStyle(cell, '::after').opacity).toBe('1')
+  expect(getComputedStyle(header, '::after').boxShadow).toBe('rgb(12, 34, 56) 0px 5px 8px 0px')
+  expect(getComputedStyle(cell, '::after').boxShadow).toBe('rgb(56, 34, 12) 5px 0px 8px 0px')
   $headerStyleConfig.set({ $headerLayer: 8, $headerShadow: 'none' })
   flush()
   expect(getComputedStyle(header).zIndex).toBe('8')
+  expect(getComputedStyle(header, '::after').boxShadow).toBe('none')
   $headerStyleConfig.set(undefined)
   flush()
   expect(getComputedStyle(header).zIndex).toBe('3')
 })
 
-test('表头和首列可随配置固定并恢复，首列保留强度着色', () => {
+test('表头和首列可随配置固定并恢复，首列保留强度着色', async () => {
   const $sticky = createState(false)
   host.style.width = '220px'
   dispose = render(
@@ -611,6 +614,8 @@ test('表头和首列可随配置固定并恢复，首列保留强度着色', ()
           $stickyFirstColumn: $sticky,
           $maxHeight: "120px",
           $columnMinWidths: { name: 160, amount: 160 },
+          $headerTop: '0px',
+          $firstLeft: '0px',
           $compact: true,
         }}
         cellIntensity={{ name: () => 1 }}
@@ -647,6 +652,14 @@ test('表头和首列可随配置固定并恢复，首列保留强度着色', ()
   expect(getComputedStyle(first).position).toBe('relative')
   expect(getComputedStyle(first, '::before').backgroundColor).toBe(surface)
   expect(getComputedStyle(first, '::before').backdropFilter).toBe('blur(6px)')
+  expect(root.scrollTop).toBeGreaterThan(0)
+  expect(root.scrollLeft).toBeGreaterThan(0)
+  expect(getComputedStyle(corner).top).toBe('0px')
+  expect(getComputedStyle(first).left).toBe('0px')
+  await expect.poll(() => [first, corner].map(cell => {
+    const { opacity, visibility } = getComputedStyle(cell, '::after')
+    return [opacity, visibility]
+  })).toEqual([['1', 'hidden'], ['1', 'hidden']])
 })
 
 test('可选列受控选择并保留普通单元格和键盘点击', () => {
@@ -702,6 +715,8 @@ test('原生吸附仅在真实滚动后出现方向阴影并在返回时消失',
           $stickyFirstColumn: true,
           $maxHeight: "120px",
           $columnMinWidths: { name: 160, amount: 160 },
+          $headerStyleConfig: { $headerShadow: '0 3px 5px red', $firstShadow: '3px 0 5px blue' },
+          $cellStyleConfig: { $firstShadow: 'inset -3px 0 5px green' },
         }}
       />
     ),
@@ -711,7 +726,11 @@ test('原生吸附仅在真实滚动后出现方向阴影并在返回时消失',
   const corner = root.querySelector<HTMLElement>('[role="columnheader"]')!
   const first = root.querySelector<HTMLElement>('[role="cell"]')!
   const frame = () => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
-  const shadow = (node: Element, pseudo: string) => getComputedStyle(node, pseudo).boxShadow
+  const cornerShadow = corner.querySelector<HTMLElement>('.Table-corner-shadow')!
+  const shown = (node: Element, pseudo?: string) => {
+    const { boxShadow, opacity, visibility } = getComputedStyle(node, pseudo)
+    return boxShadow !== 'none' && Number(opacity) > 0 && visibility === 'visible'
+  }
   await frame()
   /** 吸附前后保持同一表面蒙层。 */
   const surface = getComputedStyle(corner, '::before').backgroundColor
@@ -721,40 +740,83 @@ test('原生吸附仅在真实滚动后出现方向阴影并在返回时消失',
   expect(getComputedStyle(corner, '::before').backdropFilter).toBe('blur(6px)')
   expect(getComputedStyle(corner, '::before').backgroundColor).toBe(surface)
   expect(getComputedStyle(first, '::before').backgroundColor).toBe(surface)
-  expect(shadow(corner, '::after')).toBe('none')
-  expect(shadow(first, '::before')).toBe('none')
+  expect(root.querySelectorAll('.Table-corner-shadow')).toHaveLength(1)
+  expect(cornerShadow.getAttribute('aria-hidden')).toBe('true')
+  expect(getComputedStyle(corner, '::after').transition).toBe('opacity 0.18s ease-out, visibility 0s 0.18s')
+  expect(getComputedStyle(cornerShadow).transition).toBe('opacity 0.48s ease-out, visibility 0s 0.48s')
+  expect(getComputedStyle(first, '::after').transition).toBe('opacity 0.48s ease-out, visibility 0s 0.48s')
+  expect(getComputedStyle(corner, '::after').boxShadow).toContain('rgb(255, 0, 0)')
+  expect(getComputedStyle(cornerShadow).boxShadow).toContain('rgb(0, 0, 255)')
+  expect(getComputedStyle(first, '::after').boxShadow).toMatch(/rgb\(0, 128, 0\).*inset/)
+  expect(cornerShadow.getBoundingClientRect().width).toBeCloseTo(corner.clientWidth, 0)
+  expect(getComputedStyle(first, '::after').width).toBe(getComputedStyle(first, '::before').width)
+  expect(shown(corner, '::after')).toBe(false)
+  expect(shown(cornerShadow)).toBe(false)
+  expect(shown(first, '::after')).toBe(false)
   root.scrollLeft = 80
   await frame()
-  expect(shadow(corner, '::after')).toBe('none')
-  expect(shadow(corner, '::before')).not.toBe('none')
-  expect(shadow(first, '::before')).not.toBe('none')
+  expect(shown(corner, '::after')).toBe(false)
+  await expect.poll(() => shown(cornerShadow) && shown(first, '::after')).toBe(true)
+  const cornerBounds = corner.getBoundingClientRect()
+  expect(document.elementFromPoint(cornerBounds.left + 5, cornerBounds.top + 5)?.closest('[role="columnheader"]')).toBe(corner)
   expect(getComputedStyle(corner, '::before').backdropFilter).toBe('blur(6px)')
   expect(getComputedStyle(corner, '::before').backgroundColor).toBe(surface)
   expect(getComputedStyle(first, '::before').backgroundColor).toBe(surface)
   root.scrollLeft = 0
   root.scrollTop = 70
   await frame()
-  await expect.poll(() => shadow(first, '::before')).toBe('none')
-  expect(shadow(corner, '::after')).not.toBe('none')
-  expect(shadow(corner, '::before')).toBe('none')
-  expect(shadow(first, '::before')).toBe('none')
+  expect(getComputedStyle(cornerShadow).visibility).toBe('visible')
+  await expect.poll(() => shown(cornerShadow) || shown(first, '::after')).toBe(false)
+  expect(shown(corner, '::after')).toBe(true)
   expect(getComputedStyle(corner, '::before').backdropFilter).toBe('blur(6px)')
   expect(getComputedStyle(first, '::before').backdropFilter).toBe('blur(6px)')
   root.scrollLeft = 80
   await frame()
-  expect(shadow(corner, '::before')).not.toBe('none')
-  expect(shadow(first, '::before')).not.toBe('none')
+  await expect.poll(() => shown(cornerShadow) && shown(first, '::after')).toBe(true)
+  expect(shown(corner, '::after')).toBe(true)
   root.scrollTop = 0
   root.scrollLeft = 0
   await frame()
   expect(getComputedStyle(corner, '::before').backgroundColor).toBe(surface)
   expect(getComputedStyle(first, '::before').backgroundColor).toBe(surface)
-  await expect.poll(() => shadow(corner, '::after')).toBe('none')
-  expect(shadow(corner, '::after')).toBe('none')
-  expect(shadow(corner, '::before')).toBe('none')
-  expect(shadow(first, '::before')).toBe('none')
+  await expect.poll(() => shown(corner, '::after') || shown(cornerShadow) || shown(first, '::after')).toBe(false)
   expect(getComputedStyle(corner, '::before').backdropFilter).toBe('blur(6px)')
   expect(getComputedStyle(first, '::before').backdropFilter).toBe('blur(6px)')
+})
+
+test('自定义吸附偏移使用实际格子的边缘，局部覆盖不跟随表格原点', async () => {
+  host.style.width = '220px'
+  dispose = render(() => (
+    <Database
+      data={Array.from({ length: 12 }, (_, row) => ({ name: `行${row}`, amount: row }))}
+      tableSettings={{
+        $stickyHeader: true,
+        $stickyFirstColumn: true,
+        $maxHeight: '120px',
+        $columnMinWidths: { name: 160, amount: 160 },
+        $headerTop: '15px',
+        $firstLeft: '15px',
+        $cellStyleConfig: { $bodyLeft: '-12px' },
+      }}
+    />
+  ), host)
+  const root = host.querySelector<HTMLElement>('.Table')!
+  const corner = root.querySelector<HTMLElement>('[role="columnheader"]')!
+  const cornerShadow = corner.querySelector<HTMLElement>('.Table-corner-shadow')!
+  const first = root.querySelector<HTMLElement>('[role="cell"]')!
+  await expect.poll(() => [
+    getComputedStyle(corner, '::after').opacity,
+    getComputedStyle(cornerShadow).opacity,
+    getComputedStyle(first, '::after').visibility,
+  ]).toEqual(['1', '1', 'hidden'])
+  root.scrollLeft = 40
+  await expect.poll(() => getComputedStyle(first, '::after').opacity).toBe('1')
+  expect(getComputedStyle(first, '::after').visibility).toBe('visible')
+  root.scrollLeft = 5
+  expect(root.scrollLeft).toBe(5)
+  await expect.poll(() => getComputedStyle(first, '::after').opacity).toBe('0')
+  expect(getComputedStyle(first, '::after').visibility).toBe('hidden')
+  expect(getComputedStyle(cornerShadow).visibility).toBe('visible')
 })
 
 test.each([false, true])('短内容按需占宽并保留最小宽度，收窄容器时固定列保持宽度（虚拟 %s）', async virtual => {
@@ -880,18 +942,36 @@ test('嵌套表格不继承外层单元格的吸附阴影', async () => {
       <Database
         data={[{ nested: '内表', other: '后列' }]}
         tableSettings={{ $stickyFirstColumn: true, $columnMinWidths: { nested: 240, other: 240 } }}
-        renderParts={{ tableCell: { nested: () => <Database data={[{ value: '内表' }]} /> } }}
+        renderParts={{
+          tableHead: { nested: () => <Database data={[{ value: '表头内表' }]} /> },
+          tableCell: { nested: () => <Database data={[{ value: '正文内表' }]} /> },
+        }}
       />
     ),
     host,
   )
   const outer = host.querySelector<HTMLElement>('.Table')!
-  outer.scrollLeft = 80
   await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
-  const outerCell = outer.querySelector('.Table-body > .Table-row > [role="cell"]')!
+  outer.scrollLeft = 80
+  expect(outer.scrollLeft).toBeGreaterThan(0)
+  await new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve())))
+  const outerCell = outer.querySelector(':scope > .Table-grid > .Table-body > .Table-row > [role="cell"]')!
   const innerCell = outer.querySelector('.Table-body [role="cell"] .Table-body [role="cell"]')!
-  expect(getComputedStyle(outerCell, '::before').boxShadow).not.toBe('none')
-  expect(getComputedStyle(innerCell, '::before').boxShadow).toBe('none')
+  const outerCornerShadow = [...outer.querySelectorAll('.Table-corner-shadow')].find(node => node.closest('.Table') === outer)!
+  const innerCornerShadow = outer.querySelector('.Table-header .Table .Table-corner-shadow')!
+  const outerCorner = outerCornerShadow.closest('[role="columnheader"]')!
+  expect(outerCorner.getAttribute('aria-colindex')).toBe('1')
+  expect(getComputedStyle(outerCorner).position).toBe('sticky')
+  expect(getComputedStyle(outerCorner).left).toBe('0px')
+  expect(outerCorner.getBoundingClientRect().left).toBeCloseTo(outer.getBoundingClientRect().left, 1)
+  await expect.poll(() => getComputedStyle(outerCell, '::after').opacity).toBe('1')
+  await expect.poll(() => getComputedStyle(outerCornerShadow).opacity).toBe('1')
+  expect(getComputedStyle(outerCell, '::after').visibility).toBe('visible')
+  expect(getComputedStyle(outerCornerShadow).visibility).toBe('visible')
+  expect(getComputedStyle(innerCell, '::after').opacity).toBe('0')
+  expect(getComputedStyle(innerCornerShadow).opacity).toBe('0')
+  expect(getComputedStyle(innerCell, '::after').visibility).toBe('hidden')
+  expect(getComputedStyle(innerCornerShadow).visibility).toBe('hidden')
 })
 
 test('虚拟行窗口保留绝对行号并在数据缩短后回到有效范围', async () => {
@@ -1142,11 +1222,15 @@ test.each([false, true])('首列重排保留同 key 节点（窗口 %s）', asyn
   await expect.poll(() => host.querySelectorAll('.Table-body [role="cell"]').length).toBe(2)
   const headers = [...host.querySelectorAll('.Table-header [role="columnheader"]')]
   const cells = [...host.querySelectorAll('.Table-body [role="cell"]')]
+  expect(host.querySelector('.Table-corner-shadow')?.closest('[role="columnheader"]')).toBe(headers[0])
   keys.set(['b', 'a'])
   flush()
   await expect.poll(() => host.querySelector('.Table-body [role="cell"]')?.textContent).toBe('b')
   expect([...host.querySelectorAll('.Table-header [role="columnheader"]')]).toEqual([headers[1], headers[0]])
   expect([...host.querySelectorAll('.Table-body [role="cell"]')]).toEqual([cells[1], cells[0]])
+  const shadows = host.querySelectorAll('.Table-corner-shadow')
+  expect(shadows).toHaveLength(1)
+  expect(shadows[0].closest('[role="columnheader"]')).toBe(headers[1])
 })
 
 test('非固定首列的列窗口保留横向滚动后左侧可见列', async () => {

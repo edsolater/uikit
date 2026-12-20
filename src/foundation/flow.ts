@@ -7,7 +7,7 @@ import type { Source } from './createState/source'
 type NonZeroParams<T extends (...args: never[]) => unknown> = Parameters<T>['length'] extends 0 ? never : T
 
 /**
- * 直接接收列表 Source，在原生列表计算读取时取得完成值。
+ * 直接接收列表 Source，在原生列表计算读取时取得当前可用值。
  * keyed、条目身份、索引和清理沿用原生 For，见 [来源渲染示例](./SPEC.md#来源渲染)。
  * @param props - 列表来源、渲染函数和备用内容
  * @returns 逐项渲染的结果，列表为空时显示备用内容
@@ -80,7 +80,7 @@ export function For(props: {
 }
 
 /**
- * 直接接收条件 Source，在原生条件计算读取时取得完成值。
+ * 直接接收条件 Source，在原生条件计算读取时取得当前可用值。
  * 未选中分支不预读，keyed 与函数子项沿用原生 Show，见 [来源渲染示例](./SPEC.md#来源渲染)。
  * @param props - 条件来源、子内容和备用内容
  * @returns 当前条件对应的内容

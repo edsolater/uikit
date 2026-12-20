@@ -1,9 +1,9 @@
 /**
  * Card 的本地 Example：验证独立信息单元的默认形态、声量和尺寸。
  *
- * 组合独立正文和承载外观，按阅读顺序组织标题与说明。
+ * 在一张卡片里并排展示不同尺寸和外观的子卡片。
  *
- * 示例保留各组件自己的语义和样式边界。
+ * Card 保留内容首尾的外边距，正文裁边由卡片内的 Content 负责。
  */
 import { Card } from '../Card'
 import { Content } from '../../Content/Content'
@@ -12,10 +12,10 @@ import { clickable } from '../../../plugins/kits/clickable/clickable'
 import './appearance-and-size.style'
 
 /**
- * 呈现正文与信息卡片，供比较各自的语义和默认外观。
+ * 展示四种卡片尺寸和柔和、实体两种外观。
  * @returns 卡片外观对照
  * @example
- * <AppearanceAndSizeExample /> // 比较正文和信息卡片
+ * <AppearanceAndSizeExample /> // 对照卡片尺寸与外观
  */
 export function AppearanceAndSizeExample() {
   const { plugin: letCardClickable } = clickable()

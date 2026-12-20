@@ -311,7 +311,7 @@ function createStateInputs(sideEffect: unknown, compute: unknown, hasPositionalC
   /** 初始化只运行一次，等待期间复用同一个请求。 */
   const initialize = hasPositionalCompute ? () => computeOnce(compute) : selectInitializer(options, compute)
   if (!initialize) return { sideEffect }
-  if (!hasCallback) return { compute: () => initialize(), sideEffect }
+  if (!hasCallback) return { compute: initialize, sideEffect }
 
   let computed: unknown
   return {

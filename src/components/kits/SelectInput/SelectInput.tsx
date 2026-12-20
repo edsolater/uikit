@@ -19,7 +19,7 @@ import { Text } from '../Text/Text'
 import { createPopoverPlugins } from '../../plugins/kits/Popover/popover'
 import { tooltip } from '../../plugins/kits/tooltip/tooltip'
 import { focusable } from '../../plugins/kits/focusable/focusable'
-import { createFieldElementId, createFieldId, useFieldId } from '../Field/id'
+import { createFieldElementId, createFieldId } from '../Field/id'
 import './SelectInput.style'
 
 /**
@@ -34,7 +34,7 @@ export const SelectInput = kit<SelectInputProps>(
   },
   // 管理查询、翻页和选项选择
   (props, { name }) => {
-    const id = createFieldId(props, useFieldId())
+    const id = createFieldId(props)
     const optionsId = createFieldElementId()
     const searchText = createState(''),
       isEditing = createState(false),

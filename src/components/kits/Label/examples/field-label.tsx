@@ -16,6 +16,7 @@ import {
   type LabelController,
 } from '../../..'
 import { createRef } from '@/capabilities/createRef'
+import { createFieldElementId } from '../../Field/id'
 
 /**
  * 显示一个具名输入，点击标题聚焦，停留在帮助按钮上可阅读说明。
@@ -24,7 +25,8 @@ import { createRef } from '@/capabilities/createRef'
  * <FieldLabelExample /> // 点击标题聚焦输入框
  */
 export function FieldLabelExample() {
-  const id = crypto.randomUUID()
+  /** 两个标题都指向本示例中的同一个输入框。 */
+  const id = createFieldElementId()
   const [label, receiveLabel] = createRef<LabelController>()
   return (
     <Flex $col>

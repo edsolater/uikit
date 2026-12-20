@@ -3,7 +3,7 @@
  *
  * 将显式声明或所属字段的来源交给实际控件。
  *
- * 标题和控件由此持续读取同一身份，容器可以继续转交剩余声明。
+ * 控件可以沿用字段标题关联的身份，容器继续转交剩余声明。
  */
 import { state, untrack, val } from '@/foundation'
 import type { PivProps } from '../../Piv/Piv'
@@ -27,23 +27,24 @@ export function useFieldId() {
 }
 
 /**
- * 创建随输入变化的控件 ID。显式声明优先，包括显式 undefined。
- * 没有声明时采用调用方提供的缺省来源，ID 列表按 Piv 的字符串规则合成。
- * @param props - 控件的显式声明
- * @param fallback - 未指定时用的标识
- * @returns 控件标识的动态来源
+ * 创建控件的 ID 来源，默认沿用最近一层 Field 的身份。
+ * 创建时已声明 id 就始终使用该声明，即使值为 undefined。转交剩余声明前调用，避免容器也收到 id。
+ * @param props - 字段或控件的输入
+ * @param fallback - 没有声明 id 时使用的来源。独立字段可以传入自己的标识
+ * @returns 随来源更新的 ID，列表按 Piv 规则转成字符串，没有标识时读到 undefined
  * @example
  * val(createFieldId({ id: 'email' })) // 'email'
  */
-export function createFieldId(props: Pick<PivProps, 'id'>, fallback?: PivProps['id']) {
+export function createFieldId(props: Pick<PivProps, 'id'>, fallback: PivProps['id'] = useFieldId()) {
   /** 创建时是否已经声明控件身份。 */
   const hasId = untrack(() => 'id' in props)
   const id = state(
-  // 优先使用显式标识，缺省时读取备用值
-  () => {
-    const value = hasId ? val(props.id) : val(fallback)
-    return value == null ? undefined : String(value)
-  })
+    // 读取显式或缺省身份，按原生控件的 ID 规则转成字符串
+    () => {
+      const value = hasId ? val(props.id) : val(fallback)
+      return value == null ? undefined : String(value)
+    },
+  )
   // 转交剩余声明前领取身份，避免同一个 id 落在容器和控件两个原生节点上。
   untrack(id.accessor)
   return id

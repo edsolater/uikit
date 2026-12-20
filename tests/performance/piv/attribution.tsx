@@ -7,7 +7,7 @@ import { createComponent, createState, flush, onCleanup, render, val } from '@/f
 import { Dode } from '@/components/Piv/Dode'
 import { Piv } from '@/components/Piv/Piv'
 import { cssRoot } from '@/style-system'
-import '@/css/all-base.css'
+import '@/css/uikit-root.css'
 
 cssRoot.mount()
 export type AttributionLayer = 'native' | 'solid-signal' | 'solid-state' | 'dode' | 'piv'

@@ -1334,6 +1334,34 @@ test('初次 Plugin 与继承声明参与绑定，其值更新不重置 once 或
   expect(released).toHaveBeenCalledTimes(1)
 })
 
+test('卸载时上报单条事件声明的清理错误并继续释放其他声明', () => {
+  const host = document.createElement('main')
+  const failure = new Error('点击清理失败')
+  const report = vi.fn()
+  const pointerDown = vi.fn()
+  const pointerCleanup = vi.fn()
+  vi.stubGlobal('reportError', report)
+  try {
+    const dispose = render(() => (
+      <Piv on={[
+        { pointerdown: { callback: pointerDown, cleanup: pointerCleanup } },
+        { click: { callback: () => {}, cleanup: () => { throw failure } } },
+      ]} />
+    ), host)
+    const element = host.firstElementChild!
+    element.dispatchEvent(new Event('pointerdown'))
+    dispose()
+    element.dispatchEvent(new Event('pointerdown'))
+
+    expect(report).toHaveBeenCalledTimes(1)
+    expect(report.mock.calls[0]?.[0]).toBe(failure)
+    expect(pointerDown).toHaveBeenCalledTimes(1)
+    expect(pointerCleanup).toHaveBeenCalledTimes(1)
+  } finally {
+    vi.unstubAllGlobals()
+  }
+})
+
 test('共同合并只读取每份来源实际声明的字段，不激活其它来源的同名getter', () => {
   const absentRead = vi.fn()
   const source = new Proxy<PivProps<'section'>>(

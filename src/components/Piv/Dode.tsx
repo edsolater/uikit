@@ -279,8 +279,19 @@ function bindDodeEvents<Tag extends PivTag>(element: HTMLElement, props: DodePro
     () => toEventListenersList(val(props.on)),
     // 监听声明变化并更新事件绑定
     declaration => {
-      createRenderEffect(declaration, eventDeclaration =>
-        consumeEventListeners(element, eventDeclaration),
+      createRenderEffect(
+        declaration,
+        // 注册当前声明。替换或卸载时报告解绑异常，继续释放其他资源。
+        eventDeclaration => {
+          const stop = consumeEventListeners(element, eventDeclaration)
+          return () => {
+            try {
+              stop()
+            } catch (error) {
+              globalThis.reportError(error)
+            }
+          }
+        },
       )
       return declaration
     },

@@ -65,7 +65,7 @@ export function ProjectFields(props: { onSave: () => void }) {
 | 持有值、传递来源或取一次结果 | `createState`、`state`、`source`、`val`、`slice`。见 [State 与 Source 指南](../guide/JSX与State的简洁写法.md) |
 | 按来源显示或遍历子内容 | `Show`、`For`。它们在渲染位置消费传入的 Source |
 | 同步或读取浏览器状态 | `useDocumentTitle` 同步标题，`useDocumentVisibility` 读取页面可见性，`useDocumentFocus` 读取文档焦点 |
-| 组织值状态 | `createCounter`、`createToggle`、`createCollection`、`createIdent`、`createMatcher` 分别组织计数、开关、集合、标识和匹配 |
+| 组织值状态 | `createCounter`、`createToggle`、`createIdent`、`createMatcher` 分别组织计数、开关、标识和匹配。`createCollection` 是预留入口，调用会抛错 |
 | 取得引用 | `createDomRef` 接收真实元素，`createRef` 接收组件控制对象。见 [Piv 的引用协议](Piv.md#html-属性事件和引用) |
 | 管理浏览器任务或调试结构 | `useBrowserAnimationFrame` 提供帧调度，`ComponentIdentityMarkerStructureViewTrigger` 开启 [结构查看](../guide/组件结构查看.md#使用入口) |
 

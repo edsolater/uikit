@@ -49,10 +49,10 @@ Table 接收行列数量和按坐标取得内容的函数，负责二维布局�
 - Table 不假设承载页为白底，也不绘制实色卡片。表头和首列始终使用同一半透明表面蒙层及背景模糊，保留业务强度着色；`$tableSurfaceColor` 可传入 CSS 颜色字符串，经 Token.set 写入当前实例；省略或清空时引用主题承载面。吸附前后底色及模糊保持一致，只有方向阴影随吸附状态改变。不以背景取样或额外 JS 维持这层视觉。
 - Table 的所有 Token 都通过所属组件的同名 `$` 配置字段提供实例覆盖。根配置提供 `$tableColumns`、`$tableRows`、`$tableCellPadding`、`$tableCellWhiteSpace`、`$tableCellFontSize`、`$maxHeight`、`$headerPosition`、`$headerTop`、`$firstPosition`、`$firstLeft`、`$cornerPosition` 和 `$tableSurfaceColor`。
 - `$headerStyleConfig` 配置私有 TableHeader，`$cellStyleConfig` 配置私有 TableCell。两者都通过 StableCell 承载内容，共同提供 `$cellColumn`、`$cellRow`、`$tableColumnWidth`、`$tableColumnMinWidth`、`$tableCellIntensity` 和 `$background`。显式配置优先于内部提供的行列号、宽度和强度，清空后恢复内部计算。
-- TableHeader 另外提供 `$effectiveHeaderPosition`、`$headerLeft`、`$headerLayer`、`$headerContainer`、`$headerShadow` 和 `$firstShadow`。TableCell 另外提供 `$weight`、`$bodyPosition`、`$bodyLeft`、`$bodyLayer`、`$bodyColor`、`$bodyContainer` 和 `$firstShadow`。格子覆盖绑定在格子自身，保持对本地状态声明的覆盖能力；阴影值只在对应方向吸附时消费。
+- TableHeader 另外提供 `$effectiveHeaderPosition`、`$headerLeft`、`$headerLayer`、`$headerContainer`、`$headerShadow` 和 `$firstShadow`。TableCell 另外提供 `$weight`、`$bodyPosition`、`$bodyLeft`、`$bodyLayer`、`$bodyColor`、`$bodyContainer` 和 `$firstShadow`。格子覆盖绑定在格子自身，保持对本地状态声明的覆盖能力。阴影 Token 决定对应方向的形状，吸附状态控制透明度。
 - `$maxHeight` 限制组件自身滚动容器，横纵滚动共用该容器。保留浏览器滚动条、惯性和键盘滚动，不以 JS 自造滚动替代。
 - `$stickyHeader` 和 `$stickyFirstColumn` 默认关闭，分别固定表头与首列；交叉格可同时固定，恒定蒙层只保留一层，不重复叠加，仍保留强度着色。吸附定位立即生效，方向阴影以短过渡进入及退出。
-- 固定格只在对应边缘实际吸附时显示方向阴影，返回原位后消失。使用具名 CSS scroll-state，阴影不依赖 JS 滚动监听，嵌套表格互不串扰。
+- 固定格在实际吸附时显示对应方向的阴影，解除吸附后淡出。零偏移的新格沿用本表当前滚动位置的阴影透明度。具名 CSS scroll-state 分别查询本表和格子的状态，嵌套表格互不串扰。
 
 # 与 StableCell 的交互
 
@@ -68,7 +68,7 @@ Table 向 StableCell 交付稳定内容身份、同类分组和影响布局的�
 
 - `virtual={{ key }}` 提供跨挂载的表格身份并启用二维虚拟渲染。传入完整行列数，Table 控制内容挂载。
 - 行列窗口保留完整滚动范围，首列常驻；首行、末行和末列均可到达。关闭虚拟模式恢复完整渲染。
-- 至少在有效视口前后各预渲染一视口，根据速度增加有界的前向余量；内容与单元格共用窗口。离屏延迟回收，挂载量不能随已滚动距离持续增长。
+- 在数据范围内，视口上下和左右各预留至少一个视口，按各轴滚动速度向该轴两端增加相同的余量，额外距离最多为一个视口。内容与单元格共用窗口。离屏延迟回收，挂载量不能随已滚动距离持续增长。
 - 原生滚动期间移动已发布的内容。新的行列坐标、渲染结果、格子样式与尺寸变化保留到停稳后的发布机会。已经准备的格子仍可阅读；拖到尚未准备的区域时允许该区暂缺，停稳后先交付可见行列。
 - 表头和业务行各有可暂停的工作。两次实际提交之间让浏览器处理输入，复查滚动状态和最新窗口。停稳后仍有效的业务项从检查点继续，已退出的项取消。现有格子的焦点和独立子组件自己的交互保留。
 - 只有当前作用域可以发布迟到结果。关闭虚拟模式恢复普通表格；卸载取消待办并释放观察。StableCell 在滚动中合并观察，停稳后核对布局作用域，再发布尺寸与阅读锚点。

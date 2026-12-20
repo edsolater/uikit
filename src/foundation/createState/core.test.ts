@@ -723,7 +723,6 @@ test('订阅只接收本地 set 的惰性读端，上游变化和异步完成不
     readers.push(read)
   })
   try {
-    readers.length = 0
     scope.upstream.set(2)
     flush()
     expect(readers).toHaveLength(0)
@@ -766,8 +765,6 @@ test('多个订阅回调调用读取函数时共享同步推进结果，更新�
     secondValues.push(read(), read())
   })
   try {
-    firstValues.length = 0
-    secondValues.length = 0
     node.set(value => {
       calls++
       return value + 1

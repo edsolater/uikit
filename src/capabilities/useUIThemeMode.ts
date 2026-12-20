@@ -1,6 +1,9 @@
 /**
- * 这个 hook 负责管理全局 theme mode，并把解析后的主题写回 document 根节点。
- * 它只处理 light / dark / system 三态切换，不负责具体控件展示。
+ * 页面级明暗主题切换。
+ *
+ * 将浅色、深色或跟随系统的选择同步到文档根元素。
+ *
+ * 让组件样式和浏览器原生控件共用页面配色。
  */
 import { createEffect, onCleanup, onMount, createState } from '@/foundation'
 import { createElementAttributeMarker } from '@/capabilities/browser/element/attribute-marker/create'
@@ -23,9 +26,8 @@ function resolveUIThemeMode(mode: UIThemeMode, media: MediaQueryList) {
 }
 
 /**
- * 把当前选中的模式写到根节点。
- * hook 内保留三态模式：light / dark / system。
- * DOM 只写解析后的 `data-theme`，CSS 通过选择器覆盖对应主题分支的 token。
+ * 切换前短暂抑制过渡，把当前明暗主题写入根元素的 data-theme。
+ * 跟随系统时 color-scheme 允许两种配色，手动选择时固定为所选配色。
  * @param mode - 浅色、深色或跟随系统
  * @param root - 写入主题的根元素
  * @param markThemeSwitching - 切换时短暂标记根元素

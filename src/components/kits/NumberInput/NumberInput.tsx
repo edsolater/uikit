@@ -11,7 +11,7 @@ import { Piv } from '../../Piv/Piv'
 import { kit } from '../../tools/kit'
 import { dragGesture, type DragGestureSample } from '../../plugins/kits/dragGesture/dragGesture'
 import { typeable } from '../../plugins/kits/typeable/typeable'
-import { createFieldId, useFieldId } from '../Field/id'
+import { createFieldId } from '../Field/id'
 import {
   componentName,
   type NumberInputProps,
@@ -94,8 +94,8 @@ export const NumberInput = kit<NumberInputProps>(
   },
   // 让文本编辑、拖动和按键共用数值校验
   (props, { name }) => {
-    /** Field 与实际获得焦点的原生输入使用同一身份。 */
-    const id = createFieldId(props, useFieldId())
+    /** 原生输入框的标识，缺省时沿用所属 Field 的身份。 */
+    const id = createFieldId(props)
     /** Piv 的名称声明保留在真实输入上。 */
     const label = props.label
     /** 输入能力持有原生节点与焦点，数字草稿和提交策略仍由本组件决定。 */

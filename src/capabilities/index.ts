@@ -1,6 +1,9 @@
 /**
- * Capabilities 对外出口。
- * 这里只汇总稳定 hook；实验性 hook 不应先进入发布入口。
+ * Capabilities 的公开入口。
+ *
+ * 汇总浏览器交互、状态操作、引用管理和尺寸记忆等能力。
+ *
+ * 组件与应用共用这些入口，尚未实现的能力在导出处标明。
  * 目录入口见 ./SPEC.md。
  * 命名规则见 ./naming.md。
  * 写法约定见 ./writing.md。
@@ -9,7 +12,7 @@ export * from './browser/document/title/hook' // Document 领域的浏览器标�
 export * from './browser/document/visibility/hook' // Document 领域的 Page Visibility 状态
 export * from './browser/document/visibility/core' // 非组件消费者共用原生文档可见性
 export * from './browser/document/focus/hook' // Document 领域的浏览器焦点状态
-export * from './value-state/collection' // ValueState 领域的数据集合管理 hook
+export * from './value-state/collection' // createCollection 是预留入口，调用时会抛错
 export * from './value-state/count' // ValueState 领域的计数状态 hook
 export * from './value-state/ident' // ValueState 领域的标识符状态 hook
 export * from './value-state/matcher' // ValueState 领域的匹配状态 hook

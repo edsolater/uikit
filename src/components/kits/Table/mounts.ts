@@ -197,12 +197,12 @@ export function createMounts({ rowOrder, columnKeys, columnOrder, root }: TableM
      */
     *retireMissing(rows: Set<string>, columns: Set<TableColumnKey>): Generator<TableItemWork> {
       if (headers.outside(columns)) yield {
-        key: 'retire-headers', structure: true, publish() { headers.releaseOutside(key => columns.has(key)) },
+        key: 'retire-headers', kind: 'structure', publish() { headers.releaseOutside(key => columns.has(key)) },
       }
       for (const [key, row] of entries) {
         if (rows.has(key) && !row.columns.outside(columns)) continue
         yield {
-          key: JSON.stringify(['retire', key]), structure: true,
+          key: JSON.stringify(['retire', key]), kind: 'structure',
           // 释放不再使用的行或列
           publish() {
             if (rows.has(key)) row.columns.releaseOutside(column => columns.has(column))
@@ -267,18 +267,18 @@ export function createMounts({ rowOrder, columnKeys, columnOrder, root }: TableM
        * 创建任务描述时不挂载格子。
        * @param index - 绝对行号
        * @param keys - 需要显示的列
-       * @param visible - 是否在可见区域
+       * @param kind - 可见任务或预留任务
        * @returns 指定行的单元格任务序列
        * @example
-       * const tasks = build(0, keys, true) // 迭代时才为首行生成所需任务
+       * const tasks = build(0, keys, 'visible') // 迭代时才为首行生成所需任务
        */
-      function* build(index: number, keys: TableColumnKey[], visible: boolean) {
+      function* build(index: number, keys: TableColumnKey[], kind: 'visible' | 'reserve') {
         const key = rowKeys[index]
         const existing = entries.get(key)
         if (!keys.length || (existing && !existing.columns.needs(keys) && val(existing.index) === index)) return
         let cursor = 0
         yield {
-          key: JSON.stringify([visible ? 'visible' : 'reserve', key]), visible,
+          key: JSON.stringify([kind, key]), kind,
           /**
            * 逐列检查，每次最多给当前行补一个单元格。
            * @returns 还有列没检查时为 'continue'，否则为 undefined
@@ -295,8 +295,8 @@ export function createMounts({ rowOrder, columnKeys, columnOrder, root }: TableM
         }
       }
       /** 固定表头和可见行先交付，未准备的远端只在停稳后进入这份工作序列。 */
-      if (headers.needs(visibleColumns)) yield { key: 'header', visible: true, publish: () => headers.mountNext(visibleColumns) }
-      for (let index = visibleRows.start; index < visibleRows.end; index++) yield* build(index, visibleColumns, true)
+      if (headers.needs(visibleColumns)) yield { key: 'header', kind: 'visible', publish: () => headers.mountNext(visibleColumns) }
+      for (let index = visibleRows.start; index < visibleRows.end; index++) yield* build(index, visibleColumns, 'visible')
       const keepColumns = new Set(columns)
       const keepRows = new Set(rowKeys.slice(rowStart, rowEnd))
       if (headers.outside(keepColumns)) yield { key: 'release-header', publish() { headers.releaseOutside(key => keepColumns.has(key)) } }
@@ -319,11 +319,11 @@ export function createMounts({ rowOrder, columnKeys, columnOrder, root }: TableM
           },
         }
       }
-      if (headers.needs(columns)) yield { key: 'reserve-header', publish: () => headers.mountNext(columns) }
+      if (headers.needs(columns)) yield { key: 'reserve-header', kind: 'reserve', publish: () => headers.mountNext(columns) }
       /** 已有整屏内容后，预建最靠近阅读位置的行。 */
       const indices = Array.from({ length: rowEnd - rowStart }, (_, offset) => rowStart + offset)
         .sort((a, b) => Math.abs(a - visibleRows.start) - Math.abs(b - visibleRows.start))
-      for (const index of indices) yield* build(index, columns, false)
+      for (const index of indices) yield* build(index, columns, 'reserve')
     },
   }
 }

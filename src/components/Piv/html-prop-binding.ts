@@ -192,7 +192,8 @@ function readHTMLPropAtom(
 }
 
 /**
- * 将一项声明应用到前值。函数接收前值，mergable 显式拼接文本，其余声明提供覆盖值。
+ * 将一项声明应用到前值。函数接收前值，普通值直接覆盖。
+ * mergable 仅在前值为真值时用空格连接前后两项，否则直接使用新值。
  * @param newVal - 新声明或变换函数
  * @param oldPrimitive - 前一层的值
  * @returns 应用这项声明后的值

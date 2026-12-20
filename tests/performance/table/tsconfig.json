@@ -1,5 +1,5 @@
 {
   "extends": "../../../tsconfig.json",
-  "compilerOptions": { "noCheck": false, "noImplicitAny": true, "noEmit": true, "types": ["vite/client", "node"], "paths": { "@/*": ["../../../agents/run/table-120hz/types/*"] } },
+  "compilerOptions": { "noCheck": false, "noImplicitAny": true, "noEmit": true, "types": ["vite/client", "node"] },
   "include": ["./*.ts", "./*.tsx", "../../../src/types/**/*.d.ts"]
 }

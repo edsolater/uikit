@@ -29,7 +29,7 @@ export function getControllers<Component extends ComponentIdentity>(
 /**
  * 创建独立的 Controller 集合，供 Kit 组件定义关联并逐个登记实例。
  * @param component - 要区分的组件定义
- * @returns 管理该组件全部实例的登记入口
+ * @returns 实例登记入口，Kit 只登记创建时提供 ref 或通用函数式 children 的实例
  */
 export function createControllerRegistry<Controller>(component: ComponentIdentity) {
   const controllers = new Set<Controller>()

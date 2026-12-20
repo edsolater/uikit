@@ -523,7 +523,7 @@ export class StateCore<T = any> implements PromiseLike<T> {
    * 通知 Solid 重新读取这个 State。新增更新或异步恢复时调用，不发同步事件。
    */
   #notifyReactiveConsumers() {
-    runWithOwner(null, () => this.#setTodoSteps(todoSteps => todoSteps))
+    runWithOwner(null, () => this.#setTodoSteps(this.#todoSteps))
   }
 
   /**

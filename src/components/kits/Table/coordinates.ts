@@ -5,7 +5,7 @@
  *
  * 虚拟表格分批交付数据时，已显示的格子仍可定位，交互也能查询最新位置。
  */
-import { createState, source, state, val } from '@/foundation'
+import { createMemo, createState, source, state, val } from '@/foundation'
 import type { TableColumnKey, TableProps } from './Table.prop'
 import type { Publication } from './work-scheduler'
 
@@ -67,8 +67,10 @@ export function createCoordinates(
   const requestedRows = state(rootView(() => val(currentRows)))
   /** 一次交付成对的完整行列顺序；已退出的作用域在旧坐标上先逐项释放。 */
   const coordinates = createState<{ rows: string[]; columns: TableColumnKey[] } | undefined>(undefined, { ownedWrite: true })
-  const rowKeys = state(() => val(props.virtual) ? val(coordinates)?.rows ?? val(requestedRows) : val(requestedRows))
-  const columnKeys = state(() => val(props.virtual) ? val(coordinates)?.columns ?? val(requestedColumns) : val(requestedColumns))
+  /** 只有虚拟模式切换才改变坐标来源，更新同一模式下的配置不应重建索引。 */
+  const isVirtual = createMemo(() => !!val(props.virtual))
+  const rowKeys = state(() => isVirtual() ? val(coordinates)?.rows ?? val(requestedRows) : val(requestedRows))
+  const columnKeys = state(() => isVirtual() ? val(coordinates)?.columns ?? val(requestedColumns) : val(requestedColumns))
   /**
    * 带类型编码的完整尺寸身份。
    */

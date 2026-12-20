@@ -14,6 +14,7 @@ import {
 } from '../condition'
 import {
   isJSSContent,
+  type ContentView,
   type JSSCompileContext,
   type JSSContent,
   type JSSContentProtocol,
@@ -21,7 +22,6 @@ import {
 import type { Declaration } from '../operations/declare'
 import { keyPriority, propertyName, type JSSKey } from '../key'
 import { isToken, token, type TokenInput, type TokenState } from './core'
-import type { ContentView } from '../content'
 import { cssCustomProperty, cssOperation, type CSSCustomProperty } from './css'
 
 import type { ASTController, JSSStyleNode } from '../compiler/contracts'
@@ -34,8 +34,8 @@ export interface CSSDefinition {
   variable?: CSSCustomProperty
   baseKey: JSSKey
   /**
-   * 读取当前基础声明名；内部自动名可在坍缩前避让晚到的显式占用。
-   * @returns 当前生效的基础声明名
+   * 读取基础值的变量名。有修改步骤时，基础值改用内部名称。
+   * @returns 不含 -- 前缀的变量名
    */
   getBaseName(): string
   baseNode?: JSSStyleNode
@@ -95,18 +95,18 @@ const findHomeDeclaration = (
    * @param node - 待筛选的样式节点
    * @returns 该节点能否作为原始声明
    */
-  const eligible = (node: JSSStyleNode) =>
+  const isEligible = (node: JSSStyleNode) =>
     !node.aggregate &&
     !cssProductRoles.has(node) &&
     (node.content as { kind?: string } | undefined)?.kind !== 'css-modification'
   return (
     controller.findDeclaration(
       query,
-      node => eligible(node) && node.productTag !== automaticCSSDeclaration,
+      node => isEligible(node) && node.productTag !== automaticCSSDeclaration,
     ) ??
     controller.findDeclaration(
       query,
-      node => eligible(node) && node.productTag === automaticCSSDeclaration,
+      node => isEligible(node) && node.productTag === automaticCSSDeclaration,
     )
   )
 }

@@ -12,7 +12,7 @@ import {
   type TextAreaProps,
 } from './TextArea.prop'
 import { Piv } from '../../Piv/Piv'
-import { createFieldId, useFieldId } from '../Field/id'
+import { createFieldId } from '../Field/id'
 import './TextArea.style'
 import { typeable } from '../../plugins/kits/typeable/typeable'
 
@@ -26,7 +26,7 @@ export const TextArea = kit<TextAreaProps>(
   },
   // 将多行输入框关联到表单字段
   (props, { name }) => {
-    const id = createFieldId(props, useFieldId())
+    const id = createFieldId(props)
     return (
       <Piv
         as="textarea"

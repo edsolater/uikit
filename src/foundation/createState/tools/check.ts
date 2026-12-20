@@ -1,5 +1,6 @@
 /** 判断来源的完成值，接受普通 checker 或按 Object.is 比较的期望值。 */
 import { is, isFunction } from '@edsolater/fnkit'
+import { isState } from '../core'
 import type { Source } from '../source'
 import { src } from './src'
 
@@ -22,7 +23,7 @@ export function check<Value>(source: Source<Value>, checker: (value: Value) => S
 export function check<Value, Expected>(source: Source<Value>, expected: ExpectedValue<Expected>): Source<boolean>
 // 读取结果时判断来源是否符合条件
 export function check(source: Source<unknown>, checkerOrExpected: unknown): Source<boolean> {
-  const checker: (value: unknown) => Source<boolean> = isFunction(checkerOrExpected)
+  const checker: (value: unknown) => Source<boolean> = !isState(checkerOrExpected) && isFunction(checkerOrExpected)
     ? checkerOrExpected
     : is(checkerOrExpected)
   return src(checker)(source)

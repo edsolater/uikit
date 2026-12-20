@@ -19,7 +19,7 @@ import {
 import { propertyName } from '../key'
 import { omit } from '../rule'
 import type { ASTController, JSSStyleNode } from '../compiler/contracts'
-import { isToken, type Token } from './core'
+import type { Token } from './core'
 import { cssCustomProperty, cssTokenName } from './css'
 import { activateCSSRegistration } from './registration'
 import {
@@ -157,9 +157,7 @@ export class TokenCompilation {
       token.state !== undefined ||
       token.address !== undefined ||
       token.registration !== undefined ||
-      this.controller
-        .nodes()
-        .some(node => isToken(node.key) && node.key === token)
+      this.controller.nodes().some(node => node.key === token)
     )
   }
 }

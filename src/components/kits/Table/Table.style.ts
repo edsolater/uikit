@@ -288,6 +288,8 @@ export const windowStyleConfig = {
 
 /** 第一列按完整列身份判定，与挂载顺序无关。 */
 const firstColumn = stateCondition('&[aria-colindex="1"]')
+/** 只有正文首列使用表面蒙层和横向阴影。 */
+const firstBodyCell = bodyCell + '[aria-colindex="1"]'
 /** 强度状态。 */
 const hasIntensity = stateCondition('&[data-intensity="true"]')
 /** 单元格业务着色。 */
@@ -316,6 +318,7 @@ const bodyContainer = token('normal', { name: 'table-body-container-type', state
 /** 表头交叉格固定。 */
 const effectiveHeaderPosition = token(headerPosition, {
   name: 'table-effective-header-position',
+  address: headCell,
   state: [[firstColumn, cornerPosition]],
 })
 /** 表头交叉格横向固定。 */
@@ -328,7 +331,13 @@ const headerContainer = token('table-sticky-header', {
   state: [[firstColumn, 'table-sticky-header table-sticky-first']],
 })
 
-rules(address, { 'overflow': 'auto', 'max-height': maxHeight, 'overflow-anchor': 'none' })
+rules(address, {
+  'overflow': 'auto',
+  'max-height': maxHeight,
+  'overflow-anchor': 'none',
+  'container-type': 'scroll-state',
+  'container-name': 'table-scroll',
+})
 rules(address + ' > .Table-grid', {
   'display': 'grid',
   'grid-template-columns': gridColumns,
@@ -360,6 +369,7 @@ rules(headCell, {
   'position': effectiveHeaderPosition,
   'top': headerTop,
   'left': headerLeft,
+  '--table-shadow-left': headerLeft,
   'z-index': headerLayer,
   'font-weight': 'bold',
   'container-type': 'scroll-state',
@@ -368,6 +378,7 @@ rules(headCell, {
 rules(bodyCell, {
   'position': bodyPosition,
   'left': bodyLeft,
+  '--table-shadow-left': bodyLeft,
   'z-index': bodyLayer,
   'background-color': bodyColor,
   'font-weight': weight,
@@ -389,7 +400,9 @@ const intensityOverlay = createJSSContent(
   resolve => 'linear-gradient(' + resolve(background) + ',' + resolve(background) + ')',
   [background],
 )
-rules([headCell, '&::after'], {
+/** 表头向下的阴影。 */
+const verticalShadow = headCell + '::after'
+rules(verticalShadow, {
   'content': '""',
   'position': 'absolute',
   'left': '0',
@@ -397,10 +410,12 @@ rules([headCell, '&::after'], {
   'bottom': '0',
   'height': '1px',
   'pointer-events': 'none',
-  'box-shadow': 'none',
-  'transition': 'box-shadow 180ms ease-out',
+  'box-shadow': headerShadow,
+  'opacity': '0',
+  'visibility': 'hidden',
+  'transition': 'opacity 180ms ease-out, visibility 0s 180ms',
 })
-rules([headCell + ',' + bodyCell + '[aria-colindex="1"]', '&::before'], {
+rules([headCell + ',' + firstBodyCell, '&::before'], {
   'content': '""',
   'position': 'absolute',
   'top': '0',
@@ -411,11 +426,32 @@ rules([headCell + ',' + bodyCell + '[aria-colindex="1"]', '&::before'], {
   'background-image': intensityOverlay,
   'background-color': colorMix([surfaceColor, 0.9], 'transparent'),
   'backdrop-filter': 'blur(6px)',
-  'transition': 'box-shadow 480ms ease-out',
   'pointer-events': 'none',
-  'box-shadow': 'none',
 })
-rules([headCell, '&::after', whenStuck('table-sticky-header', 'top')], { 'box-shadow': headerShadow })
-rules([headCell + ',' + bodyCell + '[aria-colindex="1"]', '&::before', whenStuck('table-sticky-first', 'left')], {
+/** 正文固定首列使用伪元素，只有同时需要两种方向阴影的表头首格使用独立节点。 */
+const horizontalShadow = firstBodyCell + '::after, .Table-corner-shadow'
+rules(horizontalShadow, {
+  'content': '""',
+  'position': 'absolute',
+  'inset': '0',
+  'z-index': -1,
+  'pointer-events': 'none',
   'box-shadow': firstShadow,
+  'opacity': '0',
+  'visibility': 'hidden',
+  'transition': 'opacity 480ms ease-out, visibility 0s 480ms',
 })
+rules([verticalShadow, whenStuck('table-sticky-header', 'top')], { 'opacity': '1', 'visibility': 'visible', 'transition-delay': '0s' })
+rules([horizontalShadow, whenStuck('table-sticky-first', 'left')], { 'opacity': '1', 'visibility': 'visible', 'transition-delay': '0s' })
+
+/** 零偏移的新格可沿用同表的透明度，等待格子自己的吸附快照决定是否显示。 */
+rules([
+  verticalShadow,
+  stateCondition('@container table-scroll scroll-state(scrollable: top)'),
+  stateCondition('@container table-sticky-header style(--table-header-top: 0px)'),
+], { 'opacity': '1' })
+rules([
+  horizontalShadow,
+  stateCondition('@container table-scroll scroll-state(scrollable: left)'),
+  stateCondition('@container table-sticky-first style(--table-shadow-left: 0px)'),
+], { 'opacity': '1' })

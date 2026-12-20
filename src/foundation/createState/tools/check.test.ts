@@ -102,9 +102,10 @@ test('期望值按 Object.is 比较完成值，保留 NaN、正负零与原始�
 
 test('对象期望按引用判断，State 和 Promise 期望作为数据不解包', () => {
   const expected = { label: '正文' }
+  const readExpected = vi.fn(() => 1)
   const scope = createRoot(dispose => {
     const source = createState(expected)
-    const expectedState = createState(1)
+    const expectedState = createState(readExpected)
     const promiseExpected = Promise.resolve(1)
     return {
       source,
@@ -118,7 +119,9 @@ test('对象期望按引用判断，State 和 Promise 期望作为数据不解�
     expect(val(scope.matched)).toBe(true)
     scope.source.set({ label: '正文' })
     expect(val(scope.matched)).toBe(false)
+    expect(readExpected).not.toHaveBeenCalled()
     expect(val(scope.stateExpected)).toBe(false)
+    expect(readExpected).not.toHaveBeenCalled()
     expect(val(scope.promiseExpected)).toBe(false)
   } finally {
     scope.dispose()

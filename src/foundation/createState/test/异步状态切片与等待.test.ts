@@ -1,6 +1,7 @@
 /** State 的 Promise 接入沿用原生回调、等待与作用域行为。 */
 import {
   NotReadyError,
+  createEffect,
   createMemo,
   createRoot,
   createSignal as createNativeSignal,
@@ -437,7 +438,113 @@ test('旧片段的 mapper 返回来源时，不接管当前节点的观察', asy
   expect(val(node)).toBe(21)
 })
 
-test('闭包已读取的分支产物继续完成，当前节点跟随新分支', async () => {
+test.each([true, false])('切片恢复后等待新读到的输入，第二项已有完成值为 %s', async hasPrefix => {
+  const first = Promise.withResolvers<number>()
+  const second = Promise.withResolvers<number>()
+  const a = createState(first.promise)
+  const b = hasPrefix ? createState(1).set(second.promise) : createState(second.promise)
+  const reached = Promise.withResolvers<void>()
+  const node = state(() => {
+    const left = val(a)
+    reached.resolve()
+    return left + val(b)
+  })
+  const part = slice(node).then(value => value)
+  first.resolve(10)
+  await reached.promise
+  if (hasPrefix) expect(val(node)).toBe(11)
+  second.resolve(20)
+  expect(await part).toBe(30)
+  expect(val(node)).toBe(30)
+})
+
+test.each([
+  { first: '先读项', middle: 12, values: [3, 12, 30], calls: 3 },
+  { first: '后读项', middle: 3, values: [3, 30], calls: 2 },
+])('$first先恢复时按读取顺序发布当前值，切片仍等待完整结果', async ({ first, middle, values, calls }) => {
+  const firstRequest = Promise.withResolvers<number>()
+  const secondRequest = Promise.withResolvers<number>()
+  const observed: number[] = []
+  const scope = createRoot(dispose => {
+    const a = createState(1)
+    const b = createState(2)
+    const calculate = vi.fn(() => val(a) + val(b))
+    const node = state(calculate)
+    createEffect(() => val(node), value => {
+      observed.push(value)
+    })
+    return { a, b, calculate, node, dispose }
+  })
+  try {
+    flush()
+    expect(observed).toEqual([3])
+    scope.a.set(firstRequest.promise)
+    scope.b.set(secondRequest.promise)
+    const deliver = vi.fn((value: number) => value)
+    const part = slice(scope.node).then(deliver)
+    if (first === '先读项') {
+      firstRequest.resolve(10)
+      await firstRequest.promise
+    } else {
+      secondRequest.resolve(20)
+      await secondRequest.promise
+    }
+    flush()
+    expect(observed).toEqual(values.slice(0, -1))
+    expect(val(scope.node)).toBe(middle)
+    expect(deliver).not.toHaveBeenCalled()
+
+    firstRequest.resolve(10)
+    secondRequest.resolve(20)
+    expect(await part).toBe(30)
+    flush()
+    expect(observed).toEqual(values)
+    expect(scope.calculate).toHaveBeenCalledTimes(calls)
+  } finally {
+    scope.dispose()
+  }
+})
+
+test('上游切片先于仍在等待另一项请求的派生切片交付', async () => {
+  const first = Promise.withResolvers<number>()
+  const second = Promise.withResolvers<number>()
+  const observed = vi.fn()
+  const scope = createRoot(dispose => {
+    const a = createState(1)
+    const b = createState(2)
+    const node = state(() => val(a) + val(b))
+    createEffect(() => val(node), observed)
+    return { a, b, node, dispose }
+  })
+  try {
+    flush()
+    scope.a.set(first.promise)
+    scope.b.set(second.promise)
+    const derivedDelivered = vi.fn((value: number) => value)
+    const derived = slice(scope.node).then(derivedDelivered)
+    const upstreamDelivered = vi.fn()
+    const upstreamResult = slice(scope.a).then(upstreamDelivered)
+    flush()
+    expect(upstreamDelivered).not.toHaveBeenCalled()
+    expect(derivedDelivered).not.toHaveBeenCalled()
+
+    first.resolve(10)
+    await upstreamResult
+    flush()
+    expect(upstreamDelivered).toHaveBeenCalledExactlyOnceWith(10)
+    expect(derivedDelivered).not.toHaveBeenCalled()
+    expect(observed.mock.lastCall?.[0]).toBe(12)
+
+    second.resolve(20)
+    expect(await derived).toBe(30)
+  } finally {
+    first.resolve(10)
+    second.resolve(20)
+    scope.dispose()
+  }
+})
+
+test.each(['成功', '失败'])('退出分支的请求%s仅交给旧切片，当前节点跟随新分支', async outcome => {
   const request = Promise.withResolvers<number>()
   const selected = createState(true)
   const first = createState(request.promise)
@@ -447,8 +554,15 @@ test('闭包已读取的分支产物继续完成，当前节点跟随新分支',
   selected.set(false)
   flush()
   expect(val(node)).toBe(20)
-  request.resolve(3)
-  expect(await part).toBe(3)
+  expect(await slice(node)).toBe(20)
+  if (outcome === '成功') {
+    request.resolve(3)
+    expect(await part).toBe(3)
+  } else {
+    const error = new Error('旧分支失败')
+    request.reject(error)
+    await expect(part).rejects.toBe(error)
+  }
   expect(val(node)).toBe(20)
   first.set(11)
   flush()

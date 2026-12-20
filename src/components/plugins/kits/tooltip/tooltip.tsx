@@ -97,7 +97,7 @@ function resolveTooltipContent(source: TooltipOptions['content']) {
  * @param dismissed - 提示被关闭时的取消信号
  * @returns 上报结果后完成。除主动关闭引起的取消外，异常继续抛出
  * @example
- * forwardPopoverAction(execution, context, dismissed) // 沿用原任务的异常
+ * await forwardPopoverAction(execution, context, dismissed) // 主动关闭导致的取消上报 false，其他异常继续抛出
  */
 async function forwardPopoverAction(
   execution: TaskResult<void | boolean>,
