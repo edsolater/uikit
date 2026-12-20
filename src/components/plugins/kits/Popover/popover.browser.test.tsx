@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import type { TaskResult } from '@edsolater/fnkit'
-import { createState, render, val } from '@/foundation'
+import { createRoot, createState, flush, render, source, val } from '@/foundation'
 import { Button } from '@/components/kits/Button/Button'
 import { Card } from '@/components/kits/Card/Card'
 import { cssRoot, rules, whenPopoverFlip } from '@/style-system'
@@ -82,6 +82,146 @@ test('触发与正文使用实际节点，正文自定义 id 仍可关联', asyn
   await expect.poll(() => body.matches(':popover-open')).toBe(true)
   await userEvent.keyboard('{Enter}')
   await expect.poll(() => body.matches(':popover-open')).toBe(false)
+})
+
+test('同一任务内卸载后不再写入原生触发目标', async () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  dispose = render(() => {
+    const { plugins } = createPopoverPlugins()
+    return (
+      <>
+        <Button use={plugins.trigger}>打开</Button>
+        <Card use={plugins.body}>正文</Card>
+      </>
+    )
+  }, host)
+  const trigger = host.querySelector('button')!
+  const target = vi.spyOn(trigger, 'popoverTargetElement', 'set')
+  try {
+    dispose()
+    dispose = undefined
+    target.mockClear()
+    await new Promise(requestAnimationFrame)
+    expect(target).not.toHaveBeenCalled()
+  } finally {
+    target.mockRestore()
+  }
+})
+
+test('正文先挂载时建立原生目标，撤回任一角色后只保留当前关联', async () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  const hasBody = createState(true)
+  const hasTrigger = createState(true)
+  let controller!: ReturnType<typeof createPopoverPlugins>['controller']
+  dispose = render(() => {
+    const popover = createPopoverPlugins()
+    controller = popover.controller
+    const { plugins } = popover
+    return (
+      <>
+        <Card use={source(hasBody, enabled => enabled ? plugins.body : undefined)}>正文</Card>
+        <Button use={source(hasTrigger, enabled => enabled ? plugins.trigger : undefined)}>打开</Button>
+      </>
+    )
+  }, host)
+  const trigger = host.querySelector('button')!
+  const body = host.querySelector<HTMLElement>('[popover]')!
+  await expect.poll(() => trigger.popoverTargetElement).toBe(body)
+
+  hasBody.set(false)
+  flush()
+  expect(trigger.popoverTargetElement).toBeNull()
+  await expect(controller.showPopover().result).resolves.toBe(false)
+  await expect(controller.togglePopover().result).resolves.toBe(false)
+  await expect(controller.hidePopover().result).resolves.toBe(false)
+  hasBody.set(true)
+  flush()
+  expect(trigger.popoverTargetElement).toBe(body)
+  trigger.click()
+  expect(body.matches(':popover-open')).toBe(true)
+
+  hasTrigger.set(false)
+  flush()
+  expect(trigger.popoverTargetElement).toBeNull()
+  hasTrigger.set(true)
+  flush()
+  expect(trigger.popoverTargetElement).toBe(body)
+})
+
+test('正文隐藏期间撤回角色，再显示时不恢复旧关联', () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  const hasBody = createState(true)
+  const shown = createState(true)
+  dispose = render(() => {
+    const { plugins } = createPopoverPlugins()
+    return (
+      <>
+        <Button use={plugins.trigger}>打开</Button>
+        <Card if={shown} use={source(hasBody, enabled => enabled ? plugins.body : undefined)}>正文</Card>
+      </>
+    )
+  }, host)
+  const trigger = host.querySelector('button')!
+  const body = host.querySelector<HTMLElement>('[popover]')!
+  expect(trigger.popoverTargetElement).toBe(body)
+
+  shown.set(false)
+  flush()
+  expect(body.isConnected).toBe(false)
+  expect(trigger.popoverTargetElement).toBeNull()
+  hasBody.set(false)
+  flush()
+  shown.set(true)
+  flush()
+  expect(body.isConnected).toBe(true)
+  expect(trigger.popoverTargetElement).toBeNull()
+})
+
+test.each([false, true])('组合创建作用域退出后宿主不可建立关联，先挂载=%s', mountFirst => {
+  const host = document.body.appendChild(document.createElement('main'))
+  const showBody = createState(mountFirst)
+  const { plugins, disposeGroup } = createRoot(disposeGroup => ({
+    plugins: createPopoverPlugins().plugins,
+    disposeGroup,
+  }))
+  try {
+    dispose = render(() => (
+      <>
+        <Button use={plugins.trigger}>打开</Button>
+        <Card if={showBody} use={plugins.body}>正文</Card>
+      </>
+    ), host)
+    const trigger = host.querySelector('button')!
+    if (mountFirst) expect(trigger.popoverTargetElement).toBe(host.querySelector('[popover]'))
+    disposeGroup()
+    showBody.set(true)
+    flush()
+    expect(trigger.isConnected).toBe(true)
+    expect(host.querySelector('[popover]')?.isConnected).toBe(true)
+    expect(trigger.popoverTargetElement).toBeNull()
+  } finally {
+    disposeGroup()
+  }
+})
+
+test('关闭触发动作时保留锚定，不接管原生目标', () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  dispose = render(() => {
+    const { plugins } = createPopoverPlugins({ trigger: { triggerAction: false } })
+    return (
+      <>
+        <Button use={plugins.trigger}>按钮</Button>
+        <Card use={plugins.body}>正文</Card>
+      </>
+    )
+  }, host)
+  const trigger = host.querySelector('button')!
+  const body = host.querySelector<HTMLElement>('[popover]')!
+  expect(trigger.style.getPropertyValue('anchor-name')).toBe(body.style.getPropertyValue('position-anchor'))
+  expect(trigger.popoverTargetElement).toBeNull()
+  expect(trigger.hasAttribute('aria-expanded')).toBe(false)
+  trigger.click()
+  expect(body.matches(':popover-open')).toBe(false)
 })
 
 test('不同组合不串联，取消打开保持关闭', async () => {
@@ -1058,6 +1198,62 @@ for (const step of ['挂载', '取消', '退出作用域'] as const) {
     expect(body.matches(':popover-open')).toBe(false)
   })
 }
+
+test('正文交付前发出的切换请求在首次交付后执行', async () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  let pending!: TaskResult<boolean>
+  dispose = render(() => {
+    const { controller, plugins } = createPopoverPlugins()
+    pending = controller.togglePopover({ force: true })
+    return <Card use={plugins.body}>正文</Card>
+  }, host)
+  expect(await pending.result).toBe(true)
+  expect(host.querySelector('[popover]')!.matches(':popover-open')).toBe(true)
+})
+
+test('正文从未交付时，组合退出也会结束等待中的显隐指令', async () => {
+  const { controller, release } = createRoot(release => ({
+    controller: createPopoverPlugins().controller,
+    release,
+  }))
+  const pending = [controller.showPopover(), controller.hidePopover(), controller.togglePopover()]
+  await new Promise(requestAnimationFrame)
+  expect(pending.every(request => !request.closed)).toBe(true)
+  release()
+  await expect.poll(() => pending.every(request => request.closed)).toBe(true)
+  for (const request of pending) await expect(request.result).resolves.toBe(false)
+})
+
+test('正文就绪后显隐不等浏览器空闲，取消仍阻止原生操作', async () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  let controller!: ReturnType<typeof createPopoverPlugins>['controller']
+  dispose = render(() => {
+    const popover = createPopoverPlugins()
+    controller = popover.controller
+    return <Card use={popover.plugins.body}>说明</Card>
+  }, host)
+  const body = host.querySelector<HTMLElement>('[popover]')!
+  const idle = vi.spyOn(window, 'requestIdleCallback').mockImplementation(() => {
+    throw new Error('交互不应等待空闲回调')
+  })
+  try {
+    expect(await controller.showPopover().result).toBe(true)
+    expect(body.matches(':popover-open')).toBe(true)
+    for (const request of [controller.hidePopover, controller.togglePopover]) {
+      const pending = request()
+      const reason = new Error('取消关闭')
+      pending.cancel(reason)
+      await expect(pending.result).rejects.toBe(reason)
+      expect(body.matches(':popover-open')).toBe(true)
+    }
+    expect(await controller.hidePopover().result).toBe(true)
+    expect(body.matches(':popover-open')).toBe(false)
+    expect(await controller.togglePopover().result).toBe(true)
+    expect(body.matches(':popover-open')).toBe(true)
+  } finally {
+    idle.mockRestore()
+  }
+})
 
 test('显隐指令同步返回 TaskResult，支持等待和取消未执行的操作', async () => {
   const host = document.body.appendChild(document.createElement('main'))

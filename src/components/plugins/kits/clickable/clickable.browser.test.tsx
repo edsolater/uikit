@@ -201,38 +201,23 @@ test('条件隐藏时元素方法等待首次接入', async () => {
   expect(onClick).toHaveBeenCalledOnce()
 })
 
-test.each([0, 3])('恢复任务前后释放 Clickable 时，节点仍挂载也不会在退出后点击（%i）', async turns => {
+test('点击任务发出后释放 Clickable，节点仍挂载也不会点击', async () => {
   const host = document.body.appendChild(document.createElement('div'))
-  let released = false
-  const onClick = vi.fn(() => released)
+  const onClick = vi.fn()
   const { capability: { plugin: letClickable, controller }, release } = createRoot(release => ({
     capability: clickable({ onClick }),
     release,
   }))
   dispose = render(() => <Piv as="button" use={letClickable} />, host)
-  const idle = Promise.withResolvers<IdleRequestCallback>()
-  const requestIdle = vi
-    .spyOn(window, 'requestIdleCallback')
-    .mockImplementation(callback => {
-      idle.resolve(callback)
-      return 1
-    })
+  const button = host.querySelector('button')!
+  const nativeClick = vi.fn()
+  button.addEventListener('click', nativeClick)
 
-  try {
-    const pending = controller.click()
-    const resume = await idle.promise
-    if (turns) {
-      resume({ didTimeout: false, timeRemaining: () => 10 })
-      for (let turn = 0; turn < turns; turn++) await Promise.resolve()
-    }
-    released = true
-    release()
-    expect(host.firstElementChild?.isConnected).toBe(true)
-    if (!turns) resume({ didTimeout: false, timeRemaining: () => 10 })
-    const clicked = await pending.result
-    expect(onClick).toHaveBeenCalledTimes(clicked ? 1 : 0)
-    expect(onClick.mock.results.map(result => result.value)).not.toContain(true)
-  } finally {
-    requestIdle.mockRestore()
-  }
+  const pending = controller.click()
+  release()
+
+  expect(button.isConnected).toBe(true)
+  expect(await pending.result).toBe(false)
+  expect(nativeClick).not.toHaveBeenCalled()
+  expect(onClick).not.toHaveBeenCalled()
 })

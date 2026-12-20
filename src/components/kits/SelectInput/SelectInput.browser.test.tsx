@@ -133,6 +133,7 @@ test('选择器内容填满触发区，候选宽度跟随各自锚点并受视�
       expect(getComputedStyle(triggers[i]!).outlineStyle).toBe('solid')
       expect(getComputedStyle(triggers[i]!).outlineOffset).toBe('2px')
       expect(getComputedStyle(triggers[i]!).boxShadow).toBe('none')
+      // 此处在全量运行时曾超时，当时输入框已聚焦，候选浮层仍未打开。
       await expect.poll(() => popups[i]!.matches(':popover-open')).toBe(true)
       /** 当前浮层。 */
       const popup = popups[i]!.getBoundingClientRect()
@@ -167,6 +168,32 @@ test('选择器内容填满触发区，候选宽度跟随各自锚点并受视�
     host.remove()
     style.remove()
     await page.viewport(1024, 768)
+  }
+})
+
+test('浏览器未交付空闲回调时，点击仍打开候选，Enter 仍提交并关闭', async () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  const style = document.head.appendChild(document.createElement('style'))
+  style.id = 'css-root'
+  cssRoot.mount()
+  const option = { value: 'one', label: '第一项' }
+  const selected = vi.fn()
+  const dispose = render(() => <SelectInput value="" options={[option]} onSelect={selected} />, host)
+  const idle = vi.spyOn(window, 'requestIdleCallback').mockReturnValue(1)
+  try {
+    const input = host.querySelector<HTMLInputElement>('input')!
+    const popup = host.querySelector<HTMLElement>('.SelectInput-options')!
+    await userEvent.click(input)
+    await expect.poll(() => popup.matches(':popover-open')).toBe(true)
+    await expect.poll(() => input.getAttribute('aria-expanded')).toBe('true')
+    await userEvent.keyboard('{Enter}')
+    expect(selected).toHaveBeenCalledExactlyOnceWith(option)
+    await expect.poll(() => popup.matches(':popover-open')).toBe(false)
+  } finally {
+    idle.mockRestore()
+    dispose()
+    host.remove()
+    style.remove()
   }
 })
 

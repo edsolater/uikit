@@ -26,7 +26,7 @@ export function taskDOMReady<El extends HTMLElement>(
   const unavailable: { skip: false } = { skip: false }
   return {
     // 等待节点就绪，取消后停止后续操作
-    async exec({ canContinue, onCancel }) {
+    async exec({ onCancel }) {
       const dom = 'isReady' in source ? source : source()
       if (!dom) return unavailable
 
@@ -35,7 +35,6 @@ export function taskDOMReady<El extends HTMLElement>(
       try {
         if (!await dom.isReady(undefined, waiting.signal)) return unavailable
         const el = await dom
-        await canContinue()
         return () => dom.isAttached(el) ? { members: { el } } : unavailable
       } finally {
         subscription.unsubscribe()

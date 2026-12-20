@@ -10,6 +10,7 @@ import {
   IdGenerator,
   task,
   type Task,
+  type TaskPlugin,
 } from '@edsolater/fnkit'
 import {
   createEffect,
@@ -241,19 +242,30 @@ const popoverGroups = new WeakMap<
  */
 function createPopoverGroup() {
   const name = `uikit-popover-${popoverIdGenerator.genID()}`
-  const isOpen = createState(false)
-  return {
+  const group = {
     anchor: `--${name}`,
-    isOpen: isOpen,
-    nativeTrigger: true,
-    triggerTarget: undefined as DomProxy<HTMLElement> | undefined,
+    isOpen: createState(false),
+    active: true,
+    triggerElement: undefined as HTMLButtonElement | undefined,
+    bodyElement: undefined as HTMLElement | undefined,
+    // 关闭和切换只等首次引用。正文未曾交付时，组合退出也必须结束等待。
+    firstBody: Promise.withResolvers<HTMLElement | undefined>(),
     bodyTarget: undefined as DomProxy<HTMLElement> | undefined,
   }
+  // 组合可能先于宿主退出。旧的异步关联曾在退出后把正文重新写回按钮。
+  onCleanup(() => {
+    group.active = false
+    group.firstBody.resolve(undefined)
+    if (group.triggerElement && group.bodyElement) group.triggerElement.popoverTargetElement = null
+    group.triggerElement = undefined
+    group.bodyElement = undefined
+  })
+  return group
 }
 
 /**
- * 为单个角色提供显隐 Task；等待正文 DOM 后检查取消，再执行原生操作。
- * 角色作用域退出后，尚未恢复的任务不再操作已释放的节点声明。
+ * 打开等正文挂载，关闭与切换只等正文引用。Task 在执行原生操作前检查取消。
+ * 组合退出后，尚未恢复的任务不再操作已释放的节点声明。
  * 原生 toggle 更新状态，关闭操作另读实际结果以覆盖节点移除不派事件的情况。
  * @param group - 触发器和正文共享的状态
  * @returns 控制浮层显隐的操作
@@ -261,10 +273,13 @@ function createPopoverGroup() {
  * createPopoverActions(group) // 可请求打开或关闭本组浮层
  */
 function createPopoverActions(group: ReturnType<typeof createPopoverGroup>) {
-  let active = true
-  onCleanup(() => {
-    active = false
-  })
+  const withBody: TaskPlugin<{ body: HTMLElement }, false> = {
+    // 在准备阶段取得引用。曾在此等待浏览器空闲，导致选项已提交但浮层迟迟不关闭。
+    async exec() {
+      const body = await group.firstBody.promise
+      return () => body && body === group.bodyElement ? { members: { body } } : { skip: false }
+    },
+  }
 
   return {
     isOpen: group.isOpen,
@@ -274,7 +289,7 @@ function createPopoverActions(group: ReturnType<typeof createPopoverGroup>) {
     showPopover: task(
     // 作用域仍有效时显示浮层，检查是否已打开
     ({ el }) => {
-      if (!active) return false
+      if (el !== group.bodyElement) return false
       el.showPopover()
       return el.matches(':popover-open')
     }, { plugin: [taskDOMReady(() => group.bodyTarget)] }),
@@ -283,35 +298,29 @@ function createPopoverActions(group: ReturnType<typeof createPopoverGroup>) {
      */
     hidePopover: task(
     // 等节点就绪后关闭浮层，按实际显隐更新状态
-    async ({ canContinue }) => {
-      const body = await group.bodyTarget
-      await canContinue()
-      if (!body || !active) return false
+    ({ body }) => {
       if (body.matches(':popover-open')) body.hidePopover()
       const open = body.matches(':popover-open')
       group.isOpen.set(open)
       return !open
-    }),
+    }, { plugin: [withBody] }),
     /**
      * 切换或指定打开状态。
      */
     togglePopover: task(
     // 按 force 指定的状态开关浮层，省略时切换
-    async ({ canContinue }, options?: { force?: boolean }) => {
-      const body = await group.bodyTarget
-      await canContinue()
-      if (!body || !active) return false
+    ({ body }, options?: { force?: boolean }) => {
       const expectedOpen = options?.force ?? !body.matches(':popover-open')
       body.togglePopover(options?.force)
       return body.matches(':popover-open') === expectedOpen
-    }),
+    }, { plugin: [withBody] }),
   }
 }
 
 /**
  * 触发节点声明本组锚点，按配置接入原生按钮行为。
  * 内容及按钮身份由使用方提供。
- * @param arg1 - 触发选项、节点代理和声明入口
+ * @param arg1 - 触发选项、组合身份和声明入口
  * @returns 触发器控制接口
  * @example
  * popoverTriggerCore(context) // 将触发器关联到本组锚点
@@ -319,15 +328,24 @@ function createPopoverActions(group: ReturnType<typeof createPopoverGroup>) {
 function popoverTriggerCore({
   pluginOptions: options,
   addProps,
-  domProxy,
   id,
 }: PluginCoreContext<PopoverTriggerOptions>): PopoverTriggerController {
   const group = getOrInsert(popoverGroups, id!, createPopoverGroup)
-  group.triggerTarget = domProxy
-  group.nativeTrigger = options.triggerAction !== false
   addProps({ style: { 'anchor-name': group.anchor } })
-  if (group.nativeTrigger)
+  if (options.triggerAction !== false)
     addProps({
+      // 触发端仅在原生关联声明存活期间拥有按钮。
+      domRef: element => {
+        if (!group.active) return
+        const button = element as HTMLButtonElement
+        group.triggerElement = button
+        if (group.bodyElement) button.popoverTargetElement = group.bodyElement
+        return () => {
+          if (group.triggerElement !== button) return
+          if (group.bodyElement) button.popoverTargetElement = null
+          group.triggerElement = undefined
+        }
+      },
       htmlProps: {
         'popovertargetaction': options.triggerAction ?? 'toggle',
         'aria-expanded': toStateString(group.isOpen),
@@ -362,15 +380,21 @@ function popoverBodyCore({
   onCleanup(() => restoreAutoFocus?.())
   /** 当前定位方向同时决定定位区域和避让轴。 */
   const position = withDefault(options.$anchorPosition, 'top')
-  // TODO：慢节点或作用域退出后关联可能晚执行，由 [Task](../../../../../../fnkit/docs/plans/261108_Task与Result执行.md) 接管就绪与取消。
-  if (group.nativeTrigger)
-    // 连接触发器和浮层，接管按钮的原生行为
-    Promise.all([group.triggerTarget!, domProxy]).then(([trigger, body]) => {
-      const button = trigger as HTMLButtonElement
-      button.popoverTargetElement = body
-    })
   const duration = options.$animation?.$duration
   addProps({
+    // 正文引用交付后可立即关联已接入的按钮，两端允许以任意顺序挂载。
+    domRef: body => {
+      if (!group.active) return
+      group.bodyElement = body
+      group.firstBody.resolve(body)
+      if (group.triggerElement) group.triggerElement.popoverTargetElement = body
+      return () => {
+        if (group.bodyElement !== body) return
+        const button = group.triggerElement
+        if (button) button.popoverTargetElement = null
+        group.bodyElement = undefined
+      }
+    },
     use: fixed(),
     style: {
       '--uikit-popover-duration': duration === undefined ? undefined : `${duration}ms`,

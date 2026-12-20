@@ -183,6 +183,7 @@ test('内容增高时锚点不跳且内容高度平滑抵达完整终态', async
   expect(Math.max(...samples.map(sample => Math.abs(sample.position - position)))).toBeLessThan(2)
   const finalHeight = samples.at(-1)!.allocation
   expect(finalHeight).toBeGreaterThan(beforeHeight + 60)
+  // 待查：全量运行曾达到最终高度，但 24 帧采样未捕捉到中间高度，尚未区分过渡缺失与采样遗漏。
   expect(samples.some(sample => sample.allocation > beforeHeight + 1 && sample.allocation < finalHeight - 1)).toBe(true)
   expect(samples.every(sample => Math.abs(sample.visual - sample.natural) < 1)).toBe(true)
   expect(samples.at(-1)!.clip).toBe('none')

@@ -3,12 +3,13 @@ import { render } from '@solidjs/web'
 import { expect, test, vi } from 'vitest'
 import { createComponent } from '@/foundation'
 import { Piv } from '@/components/Piv/Piv'
-import { isPromiseResultProxy } from '@edsolater/fnkit'
+import { isPromiseResultProxy, task } from '@edsolater/fnkit'
 import {
   createInactivePlugin,
   type PluginCoreContext,
 } from './createInactivePlugin'
 import { createInactivePlugins } from './createInactivePlugins'
+import { taskDOMReady } from './taskDOMReady'
 
 test('同步读取时准备一次代理，节点接入后执行此前的命令', async () => {
   const host = document.body.appendChild(document.createElement('div'))
@@ -87,6 +88,37 @@ test('计算重跑后首次查询旧代理也应失效，即使原节点仍在�
     expect(dom.isAttached(element)).toBe(false)
     expect(await dom.isReady()).toBe(false)
   } finally {
+    unmount()
+    release()
+    host.remove()
+  }
+})
+
+test('DOM 任务已就绪但尚未启动，作用域退出后不操作仍连接的节点', async () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  const { capability, release } = createRoot(release => ({ capability: exposeDom(), release }))
+  const dom = capability.controller.dom
+  const unmount = render(() => createComponent(Piv, { use: capability }), host)
+  const gate = Promise.withResolvers<void>()
+  const next = vi.fn(() => gate.promise)
+  const core = vi.fn(() => true)
+  const start = task(core, { plugin: [taskDOMReady(dom), { exec: next }] })
+  try {
+    const element = await dom
+    expect(dom.isAttached(element)).toBe(true)
+    const pending = start()
+    await expect.poll(() => next.mock.calls.length).toBe(1)
+    expect(core).not.toHaveBeenCalled()
+
+    release()
+    expect(element.isConnected).toBe(true)
+    expect(dom.isAttached(element)).toBe(false)
+    gate.resolve()
+
+    expect(await pending.result).toBe(false)
+    expect(core).not.toHaveBeenCalled()
+  } finally {
+    gate.resolve()
     unmount()
     release()
     host.remove()

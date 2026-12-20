@@ -2,6 +2,7 @@
 import { expect, test } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { createState, flush, render, val, type Source } from '@/foundation'
+import { cssRoot } from '@/style-system'
 import { Piv } from '../../Piv/Piv'
 import { useController } from '../../tools/kit'
 import { Field } from './Field'
@@ -46,6 +47,10 @@ test('各字段自动关联，点击标题聚焦自己的控件', async () => {
 })
 
 test('字段说明跟随来源更新和替换', async () => {
+  // 缺少锚点样式时，立即打开的说明会盖住触发按钮，拦截真实指针。
+  const style = document.head.appendChild(document.createElement('style'))
+  style.id = 'css-root'
+  cssRoot.mount()
   const host = document.body.appendChild(document.createElement('main'))
   const tooltip = createState<string | undefined>('初始说明')
   /** 替换说明来源时保持同一个字段实例。 */
@@ -84,6 +89,7 @@ test('字段说明跟随来源更新和替换', async () => {
   } finally {
     dispose()
     host.remove()
+    style.remove()
   }
 })
 
