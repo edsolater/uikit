@@ -146,7 +146,7 @@ export function createScrollEvents(
     viewport.timestamp = performance.now()
     windowWork.pause()
   }
-  // 待查：原生滚动专项曾在 scrollend 前后记录到单帧未完整呈现，尚未定位到具体调用。
+  // 待查：原生滚动曾有一帧只部分呈现。该帧早于 scrollend，尚未查明原因。
   // 停稳后更新滚动方向和预留范围，恢复渲染
   const scrollend: EventCallback<'scrollend'> = ({ event, element }) => {
     if (event.target !== element || !windowWork.moving) return

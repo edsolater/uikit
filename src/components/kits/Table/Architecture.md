@@ -43,6 +43,14 @@ Table 接收行列数量、身份和按坐标取内容的函数，输出带有�
 
 坐标来源只随虚拟模式的开关切换。`createCoordinates` 用 `createMemo` 单独跟踪这个布尔值，避免仅替换样式配置就在滚动中重建索引、改写已显示格子的 ARIA 属性。
 
+## 格子、列宽与预留范围
+
+[renderer.tsx](renderer.tsx) 中的 TableHeader 和 TableCell 都用 [StableCell](../StableCell/Architecture.md) 承载内容。TableCell 通过 selectableCell 绑定点击，并复用 clickable 的 clickFromKeyboard 处理 Enter 和空格，保留正文格语义。表头与首列通过具名 CSS scroll-state 查询各自的吸附状态，无需采样背景或用脚本绘制蒙层。
+
+普通模式由 Grid 的 fit-content 轨道安排表头和正文。虚拟模式把稳定身份、同类分组与布局约束交给 StableCell，按自然宽度、不可压缩下限和估计值分配列宽。轨道、横向锚点与行高记忆共用分配结果。Table 汇总行列坐标，不另存一套自然尺寸。
+
+在数据范围内，窗口向上下左右各预留一个视口。同一轴两端按滚动速度等量增加预留，最多各增加一个视口。格子与内容共用窗口。滚动期间 StableCell 合并观察结果，停稳后核对作用域再更新尺寸。调度器在提交之间复查滚动和窗口，仍有效的任务接续执行，失效任务取消。
+
 ## 公开入口与内部依赖
 
 [组件出口](../../index.ts) 经 [包入口](../../../index.ts) 公开 `Table`、`TableProps`、`TableController`、`TableSettings`、`TableStyleConfig` 和 `TableColumnWidthPreset`。

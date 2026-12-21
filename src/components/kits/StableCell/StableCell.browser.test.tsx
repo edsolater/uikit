@@ -215,6 +215,32 @@ test('分配宽度不变时文字变化仍更新自然宽度记录', async () =>
   memory.dispose()
 })
 
+test('内容盒固定时，外部分配宽度和根内边距改变仍更新高度记忆', async () => {
+  host.style.width = '300px'
+  const root = host.appendChild(document.createElement('div'))
+  root.style.cssText = 'height:100px;box-sizing:border-box;overflow:clip;padding-block:var(--test-padding,0px)'
+  const content = root.appendChild(document.createElement('div'))
+  content.style.cssText = 'width:90px;height:30px'
+  content.textContent = '短'
+  const key = crypto.randomUUID()
+  const heights = getElementSizeMemory(key + '-h')
+  const initial = JSON.stringify(['row', 'value', '300'])
+  const expanded = JSON.stringify(['row', 'value', '400'])
+  // 由外部布局响应实测结果，根与内容的宽度声明都不改变。
+  const memory = createStableCellMemory(() => {
+    if (content.textContent !== '短' && host.style.width === '300px') host.style.width = '400px'
+  })
+  dispose = () => memory.dispose()
+  memory.use({ width: key + '-w', height: key + '-h' })
+  memory.observe(root, content, { source: 'item', widthKey: 'value', heightKey: 'row' })
+  await expect.poll(() => heights.sizes[initial]).toBe(30)
+  content.textContent = '文字变长但内容盒不变'
+  await expect.poll(() => heights.sizes[expanded]).toBe(30)
+  host.style.setProperty('--test-padding', '10px')
+  await expect.poll(() => heights.sizes[expanded]).toBe(50)
+  expect([root.offsetHeight, content.offsetHeight]).toEqual([100, 30])
+})
+
 test('独立加载占位消费已有内存历史，实测优先于迟到恢复', async () => {
   /** 本测试对应的布局作用域。 */
   const key = crypto.randomUUID()
@@ -250,8 +276,10 @@ test('独立加载占位消费已有内存历史，实测优先于迟到恢复',
     transitionHeights.push(cell.getBoundingClientRect().height)
   }
   expect(transitionHeights.some(value => value > 31 && value < 89)).toBe(true)
-  await expect.poll(() => Math.round(cell.getBoundingClientRect().height)).toBe(30)
-  expect(getComputedStyle(cell).width).toBe(getComputedStyle(host).width)
+  await expect.poll(() => [
+    Math.round(cell.getBoundingClientRect().height),
+    getComputedStyle(cell).width,
+  ]).toEqual([30, getComputedStyle(host).width])
   height.restore({ [JSON.stringify(['item', 'value', '140'])]: 200 })
   expect(height.sizes[JSON.stringify(['item', 'value', '140'])]).not.toBe(200)
 })

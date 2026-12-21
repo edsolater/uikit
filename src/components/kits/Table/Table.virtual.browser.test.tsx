@@ -158,6 +158,8 @@ test('内容增高时锚点不跳且内容高度平滑抵达完整终态', async
   await expect.poll(() => root.scrollHeight).toBeGreaterThan(500)
   root.scrollTop = 500
   await new Promise<void>(resolve => setTimeout(resolve, 300))
+  // 滚动后新挂载的格子可能仍在从估计高度过渡，等它们稳定后再测这次增高。
+  await expect.poll(() => root.getAnimations({ subtree: true }).length).toBe(0)
   const top = root.getBoundingClientRect().top
   const rowCells = [...root.querySelectorAll<HTMLElement>('.Table-body [role="cell"][aria-label]')]
   const above = rowCells.filter(cell => cell.getBoundingClientRect().bottom < top).at(-1)!
@@ -165,11 +167,12 @@ test('内容增高时锚点不跳且内容高度平滑抵达完整终态', async
   const position = sentinel.getBoundingClientRect().top
   const natural = above.querySelector<HTMLElement>('.StableCell-content')!
   const allocation = above
+  const sameRowCell = allocation.previousElementSibling!
   const beforeHeight = allocation.getBoundingClientRect().height
   const extra = document.createElement('div')
   extra.style.height = '80px'
   natural.append(extra)
-  const samples: { position: number; visual: number; natural: number; allocation: number; clip: string }[] = []
+  const samples: { position: number; visual: number; natural: number; allocation: number; sameRowHeight: number; clip: string }[] = []
   for (let frame = 0; frame < 24; frame++) {
     await new Promise<void>(resolve => requestAnimationFrame(() => resolve()))
     samples.push({
@@ -177,14 +180,17 @@ test('内容增高时锚点不跳且内容高度平滑抵达完整终态', async
       visual: natural.getBoundingClientRect().height,
       natural: natural.offsetHeight,
       allocation: allocation.getBoundingClientRect().height,
+      sameRowHeight: sameRowCell.getBoundingClientRect().height,
       clip: getComputedStyle(natural).clipPath,
     })
   }
   expect(Math.max(...samples.map(sample => Math.abs(sample.position - position)))).toBeLessThan(2)
   const finalHeight = samples.at(-1)!.allocation
   expect(finalHeight).toBeGreaterThan(beforeHeight + 60)
-  // 待查：全量运行曾达到最终高度，但 24 帧采样未捕捉到中间高度，尚未区分过渡缺失与采样遗漏。
+  // 新高度不能先跳到终点，再回到起点开始过渡。
+  expect(samples.every((sample, index) => sample.allocation >= (samples[index - 1]?.allocation ?? beforeHeight) - 1)).toBe(true)
   expect(samples.some(sample => sample.allocation > beforeHeight + 1 && sample.allocation < finalHeight - 1)).toBe(true)
+  expect(samples.every(sample => Math.abs(sample.allocation - sample.sameRowHeight) < 1)).toBe(true)
   expect(samples.every(sample => Math.abs(sample.visual - sample.natural) < 1)).toBe(true)
   expect(samples.at(-1)!.clip).toBe('none')
   expect(extra.getBoundingClientRect().bottom).toBeLessThanOrEqual(allocation.getBoundingClientRect().bottom)
