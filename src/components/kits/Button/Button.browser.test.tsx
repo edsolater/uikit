@@ -1194,7 +1194,7 @@ describe('Button styles', () => {
         child.marginLeft,
       ].map(roundCSSNumbers)
     }
-    const largeSpace = `${(8 * 4) / 3}px`
+    const largeSpace = '12px'
     const baseline = [
       '20px',
       '64px',
@@ -1288,11 +1288,20 @@ describe('Button styles', () => {
       bases.forEach(([base, value]) =>
         document.documentElement.style.setProperty(`--${base.name!}`, value),
       )
-      const ratios = [1.5, 2, 2, 2, 1.5, 0.5]
+      const expectedGaps = [8, 16, 20, 32]
+      const expectedBlockPaddings = [8, 16, 20, 24]
+      const expected = before.map(([height, , , inlinePadding, fontSize, opacity], row) => [
+        height * 1.5,
+        expectedGaps[row],
+        expectedBlockPaddings[row],
+        inlinePadding * 2,
+        fontSize * 1.5,
+        opacity * 0.5,
+      ])
       read().forEach((values, row) =>
         values.forEach((value, column) =>
           expect(value.toPrecision(3)).toBe(
-            (before[row][column] * ratios[column]).toPrecision(3),
+            expected[row][column].toPrecision(3),
           ),
         ),
       )
@@ -1623,9 +1632,8 @@ describe('Button styles', () => {
     const largeStyle = getComputedStyle(getButton('large'))
     expect(largeStyle.minHeight).toBe('64px')
     expect(largeStyle.fontSize).toBe('20px')
-    const largeSpace = roundCSSNumbers(`${(8 * 4) / 3}px`)
-    expect(roundCSSNumbers(largeStyle.columnGap)).toBe(largeSpace)
-    expect(roundCSSNumbers(largeStyle.paddingBlockStart)).toBe(largeSpace)
+    expect(largeStyle.columnGap).toBe('12px')
+    expect(largeStyle.paddingBlockStart).toBe('12px')
     expect(xlargeStyle.minHeight).toBe('80px')
     expect(xlargeStyle.fontSize).toBe('24px')
     expect(xlargeStyle.columnGap).toBe('16px')

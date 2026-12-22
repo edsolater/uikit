@@ -48,6 +48,7 @@ flowchart LR
 | 创建、引用、统一结构与命名       | [Token的创建与复用.md](Token的创建与复用.md)             |
 | state 属于谁，同时成立时怎样选择 | [states与条件选择.md](states与条件选择.md)               |
 | 表达式组合与内容求值             | [Token与表达式.md](Token与表达式.md)                     |
+| 基础间距、外边距与尺寸吸附         | [基础间距、外边距与尺寸吸附](Token与表达式.md#基础间距外边距与尺寸吸附) |
 | 函数组合和当地修改               | [Token的定义组合与modify.md](Token的定义组合与modify.md) |
 | 条件、目标、内容的登记和撤销     | [rule与rules的登记和撤销.md](rule与rules的登记和撤销.md) |
 | 浏览器求值位置与层叠             | [CSS作用域与层叠.md](CSS作用域与层叠.md)                 |
