@@ -28,6 +28,8 @@ export interface FlexStyleConfig {
   $row?: boolean
   /** 启用纵排快捷方式；同层多个快捷按输入出现顺序后者优先。 */
   $col?: boolean
+  /** 设置子项在交叉轴上的对齐方向。 */
+  $align?: 'start' | 'center' | 'end' | 'stretch'
   /** 在父级弹性布局中占用剩余空间。 */
   $grow?: boolean
 }
@@ -51,11 +53,12 @@ export const flexStyleConfig = {
     if (value === 'column') {
       direction.set('column')
       wrap.set('nowrap')
-      alignment.set('normal')
+      defaultAlignment.set('normal')
     }
   },
   $row: { $direction: 'row' },
   $col: { $direction: 'column' },
+  $align: value => alignment.set(value),
   // 让当前项占满父容器的剩余空间
   $grow: value => {
     if (value) flex.set('1')
@@ -64,7 +67,8 @@ export const flexStyleConfig = {
 
 const direction = token('row', { name: 'flex-direction' })
 const wrap = token('wrap', { name: 'flex-wrap' })
-const alignment = token('center', { name: 'flex-alignment' })
+const defaultAlignment = token('center', { name: 'flex-default-alignment' })
+const alignment = token(defaultAlignment, { name: 'flex-alignment' })
 const flex = token('initial', { name: 'flex-flex' })
 /** 子项的默认间距，实例配置只覆盖当前根的取值。 */
 export const flexGap = token('1rem', { name: 'flex-gap' })

@@ -120,6 +120,7 @@ export type { TextStyleConfig } from './kits/Text/Text.style'
 export { Icon } from './kits/Icon/Icon'
 export type { IconShape } from './kits/Icon/Icon.prop'
 export { navigationLink } from './kits/Icon/iconPaths/navigation-link'
+export { person } from './kits/Icon/iconPaths/person'
 export { settings } from './kits/Icon/iconPaths/settings'
 export { soundWave } from './kits/Icon/iconPaths/sound-wave'
 export { StatusLight } from './kits/StatusLight/StatusLight'
@@ -192,6 +193,16 @@ export type {
   BoardController,
 } from './kits/Board/Board.prop'
 export { boardBorder } from './kits/Board/Board.style'
+export { GraphCanvas } from './kits/GraphCanvas/GraphCanvas'
+export type {
+  GraphCanvasController,
+  GraphCanvasEdge,
+  GraphCanvasLayout,
+  GraphCanvasNode,
+  GraphCanvasPoint,
+  GraphCanvasProps,
+  GraphCanvasPulse,
+} from './kits/GraphCanvas/GraphCanvas.prop'
 export { Article } from './kits/Article/Article'
 export { Main } from './kits/Main/Main'
 export type { MainProps, MainController } from './kits/Main/Main.prop'

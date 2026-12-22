@@ -12,6 +12,8 @@ import { cssTokenName } from '@/style-system/token/css'
 import { Container } from '../Container/Container'
 import { Content } from '../Content/Content'
 import { Grid } from '../Grid/Grid'
+import { Page } from '../Page/Page'
+import { UIKitRoot } from '../UIKitRoot/UIKitRoot'
 import { NavigationRegion } from '../NavigationRegion/NavigationRegion'
 import { afterEach, expect, test, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
@@ -38,6 +40,46 @@ afterEach(() => {
   dispose?.()
   host?.remove()
   style?.remove()
+})
+
+test('视口页面在宽屏为双区保留独立滚动，窄屏按内容自然展开', async () => {
+  await page.viewport(1080, 720)
+  host = document.body.appendChild(document.createElement('div'))
+  const entries = Array.from({ length: 45 }, (_, index) => <div>条目 {index}</div>)
+  dispose = render(() => (
+    <UIKitRoot>
+      <Page $viewport>
+        <div>导航</div>
+        <Grid $columns={2} $fill>
+          <Flex $col>
+            <div>对话标题</div>
+            <Flex id="bounded-transcript" $col $grow $overflowY="auto">{entries}</Flex>
+            <div>输入区</div>
+          </Flex>
+          <Flex id="bounded-detail" $col $overflowY="auto">
+            {Array.from({ length: 50 }, (_, index) => <div>岗位信息 {index}</div>)}
+          </Flex>
+        </Grid>
+      </Page>
+    </UIKitRoot>
+  ), host)
+
+  const transcript = host.querySelector<HTMLElement>('#bounded-transcript')!
+  const detail = host.querySelector<HTMLElement>('#bounded-detail')!
+  expect(detail.getBoundingClientRect().left).toBeGreaterThan(transcript.getBoundingClientRect().right)
+  expect(transcript.scrollHeight).toBeGreaterThan(transcript.clientHeight)
+  expect(detail.scrollHeight).toBeGreaterThan(detail.clientHeight)
+  transcript.scrollTop = 150
+  expect(transcript.scrollTop).toBe(150)
+  expect(detail.scrollTop).toBe(0)
+  try {
+    await page.viewport(390, 720)
+    await expect.poll(() => detail.getBoundingClientRect().top).toBeGreaterThan(transcript.getBoundingClientRect().bottom)
+    expect(transcript.scrollHeight).toBe(transcript.clientHeight)
+    expect(detail.scrollHeight).toBe(detail.clientHeight)
+  } finally {
+    await page.viewport(1024, 768)
+  }
 })
 
 test('Flex 与 Grid 清零直系子项的外边距，由 gap 决定子项距离', () => {

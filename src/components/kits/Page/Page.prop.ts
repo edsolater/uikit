@@ -6,6 +6,7 @@
  * 渲染行为由同名组件实现，样式仍归所属样式文件。
  */
 import type { JSX } from '@/foundation'
+import type { PageStyleConfig } from './Page.style'
 
 import {
   type KitProps,
@@ -17,6 +18,7 @@ export const componentName = 'Page'
 
 /** Page 的公共输入与自有信息；引用接收器由 Kit 统一提供。 */
 export type PageProps = KitProps<{
+  $styleConfig: PageStyleConfig
   controller: PageController
   domTag: 'main'
   children?: JSX.Element
