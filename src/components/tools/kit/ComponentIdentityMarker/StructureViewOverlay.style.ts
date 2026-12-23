@@ -4,7 +4,7 @@
  * 分别声明顶层宿主、画布、逐框遮罩和说明文字；不接管原组件布局。
  * 模式内透明元素与裸文字规则也由此统一承接。
  */
-import { rules, token } from '@/style-system'
+import { createJSSContent, rules, token } from '@/style-system'
 
 rules('.StructureViewOverlay', {
   'width': '100vw',
@@ -50,10 +50,10 @@ rules('.StructureViewOverlay > .frame::before', {
   'inset': 0,
   'z-index': -1,
   'background': componentIdentityMarkerStructureViewMaskColor,
-  'backdrop-filter': token(componentIdentityMarkerStructureViewMaskBlur, {
-    name: 'component-marker-structure-view-mask-filter',
-    toCSSString: (value, resolve) => `blur(${resolve(value)})`,
-  }),
+  'backdrop-filter': createJSSContent(
+    resolve => `blur(${resolve(componentIdentityMarkerStructureViewMaskBlur)})`,
+    [componentIdentityMarkerStructureViewMaskBlur],
+  ),
   // 每个框的逐帧几何数据由其宿主单独传入，不作为全局视觉状态。
   'clip-path': 'var(--structure-view-mask-clip, none)',
 })

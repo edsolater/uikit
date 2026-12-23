@@ -24,7 +24,7 @@ Style System 的样式名称、语义主体与 CSS 实现位置见 [Style System
 - `src/foundation`：基础状态、Effect、Context 契约及 Solid 运行时接入。它拥有 UIKit 对框架的唯一导入边界，向其余领域提供项目自己的能力契约。状态工具 `state` 的实现位于 [createState/tools/](src/foundation/createState/tools/)，行为契约见 [State 规范](src/foundation/createState/SPEC.md)。允许直接引用 Solid 的实现边界见 [Foundation SPEC](src/foundation/SPEC.md)。
 - `src/capabilities`：按领域组织可供组件直接使用的能力，包括值匹配、快照和浏览器协作。领域入口和内部阅读路线见 [Capabilities SPEC](src/capabilities/SPEC.md)。
 - `src/color-system`：颜色信息与 JS 数值计算。材料先经过层级变换，再应用环境得到最终颜色；不依赖 JSS 或生成 CSS。
-- `src/style-system`：Rule、Token 样式定义领域（Token 为现役统一内容模型）。`rules()` 将 Key／Token 声明序列和 Mixin 组合转换为有序 Declaration，CSSRoot 持有源账本，编译器展开声明、状态与依赖，应用统一提交 CSS string；文件职责见 [Style System 架构](src/style-system/architecture.md)。
+- `src/style-system` 提供 Rule、Token 和 Expression。`rules()` 将声明及 Mixin 组合转换为有序 Declaration，编译器沿 JSSValue 的依赖展开变量定义、状态和修改，CSSRoot 持有源账本并提交生成的 CSS。[Style System 架构](src/style-system/architecture.md)
 - `src/css`：浏览器默认行为重置及 CSS 入口；主题组件、各组件与功能类由各自样式通过 Style System 登记，当前结构见 [CSS 架构](docs/style/CSS架构.md)。
 - `src/app/example-dashboard`：本地 Example 浏览与浏览器验收入口，不是正式业务应用。
 - `src/types`：没有单一源码主体可归属的浏览器与 JSX 全局类型补丁。
@@ -127,7 +127,7 @@ Parser 在消费时聚合已声明的样式快捷字段与显式配置，普通�
 
 整体与字段 Source 在消费时读取，Controller 通过 `props('$styleConfig')` 取得 State 并干预最终配置，写入清空不会再补回入口别名。
 
-kit 同步调用原有解释函数，Token.set 收集当前实例的 CSS 标量覆盖，Piv 应用与清理；共享 Token 默认值保持不变。无配置时直接采用默认效果，无配置字段的组件不创建空解释对象。Flex 的方向与排列差异、Grid 的列结构均归 `.style.ts`，原生 style 由 Piv 保留为不推荐的底层逃生舱。
+kit 在当前组件实例的同步作用域调用解释函数。`Token.set` 按变量收集字符串、数字、清除值或样式材料，材料由实例作用域解析为 CSS 标量。Piv 应用本次覆盖，在配置变化或卸载时清理，其他实例继续使用各自的值。无配置时直接采用默认效果，无配置字段的组件不创建空解释对象。Flex 的方向与排列差异、Grid 的列结构均归 `.style.ts`，底层原生 style 由 Piv 提供。
 
 Text 的纯文字及标签选择、Heading 的标题层级与定位 ID、Label 的字段关联和 Help 组合由各自组件维护。组件样式归同名 `.style.ts`，父组件不接管子组件外观。Popover 等 Plugin 通过能力结果的 controller 使用，实际 Button/Card 继续拥有组件 Controller、Marker 与样式。
 
@@ -151,7 +151,9 @@ FNKit 的 [createPathCollector](../fnkit/src/structure-path-collector.ts) 单独
   -> 提供根上下文并创建子内容
 ```
 
-Button 静态导入自身样式模块，模块执行时只登记配置。CSSRoot 拥有内部账本、登记句柄和文档级编译投影；UIKitRoot 在读取子内容前自动提交并按需创建宿主。Button 自身渲染不触发编译。字符串未变化时不改写节点，编译失败保留之前的成功结果；句柄修改后可以显式再次 mount。多个 Root 共用宿主，卸载 Root 不删除共享样式。Button 的 selector、variant、tone、size 和 status 选择规则留在 Button.style.ts；Button 自身差异在首次使用前定义为 Token；组件选择来源、state 与 address，普通函数组合并返回新 Token。modify 在使用端修改目标，onFirstScan 可提供新的修改，坍缩前完成相关修改读取，不限定激活波数。Token 迁移已实现并通过本轮验证，设计依据见 [Token 设计](src/style-system/docs/Token设计.md)。Mixin 翻译完整效果。完整链路见 [Style System 架构](src/style-system/architecture.md)。
+Button 静态导入自身样式模块，模块执行时只登记配置。CSSRoot 拥有内部账本、登记句柄和文档级编译投影，UIKitRoot 在读取子内容前自动提交并按需创建宿主。Button 自身渲染不触发编译。字符串未变化时不改写节点，编译失败保留之前的成功结果，句柄修改后可以显式再次 mount。多个 Root 共用宿主，卸载 Root 保留共享样式。
+
+Button 的 selector、variant、tone、size 和 status 选择规则留在 `Button.style.ts`。组件用 Token 发布需要独立控制的颜色和布局值，固定内容直接声明，乘法、混色等计算用 Expression 在消费位置读取依赖。`modify` 在使用端修改同一变量，扫描产生的修改和源规则中的修改按声明顺序处理。Mixin 翻译完整效果。[Token 设计](src/style-system/docs/Token设计.md) · [Style System 架构](src/style-system/architecture.md)
 
 Example 入口静态导入全部 Example，由 UIKitRoot 接入样式；缩略图 runner 也使用 UIKitRoot 承载独立场景。懒加载组件的样式必须由应用样式清单提前导入。package.json 保留 `.style.ts` 与产物 `.style.js` 的副作用，防止静态登记被打包器删除。
 
@@ -179,8 +181,8 @@ Example Dashboard 只负责发现、导航和展示各主体旁边的 Example，
 
 # 领域边界
 
-- 碎片的领域发生在定义端。通用 Mixin 不感知 Button；可复用 Pieces 按描述目标和领域归属抽象层，Button 专属定义保留在 Button.style.ts；Token 的创建参数归一为七个固定 key；源码迁移已完成。
-- `src/style-system` 提供 Rule 登记、Condition 寻址、声明输入转换、统一 Token 模型、编译和挂载能力，以及可复用 Pieces 和 Theme 配方；具体组件 selector 与业务分类留在组件自己的 style 文件。
+- 通用 Mixin 表达完整效果。可复用 Pieces 按描述目标和领域归属组织，Button 专属定义归 `Button.style.ts`。
+- `src/style-system` 提供 Rule 登记、Condition 寻址、JSSValue 输入、Expression 组合、Token 定义、编译和挂载，以及可复用 Pieces 和 Theme 配方。具体组件 selector 与业务分类留在组件的 `.style.ts` 中。
 - `src/components/Piv`、插件运行机制、`src/capabilities` 和 `src/style-system` 不反向依赖具体用途 kit。tooltip 等具体插件复用 `plugins/kits/Popover` 的成对功能能力；附属正文通过 Piv 创建，提示材料在 tooltip.style.ts，不反向依赖用途 kit 或旧 Surface。
 - 组件 `examples/` 内的场景、`.test.tsx`、`.browser.test.tsx` 和 `.spec.md` 是角色文件，不因拥有独立文件而成为新领域。非组件领域的示例仍沿用各自现有组织。
 - `src/app/example-dashboard` 不能成为绕过组件库、直接堆叠正式业务视觉的页面层。

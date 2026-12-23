@@ -13,9 +13,9 @@ import {
 } from '../condition'
 import { resolveJSSKey, type JSSKey } from '../key'
 import { omit, type Rules } from '../rule'
-import { isJSSContent } from '../content'
+import { isJSSContent, type JSSValue } from '../content'
 import { sequenceParts } from '../pieces/token-factory/list'
-import { isToken, type TokenInput } from '../token/core'
+import { isToken } from '../token/core'
 import type { JSSStyleNode } from './contracts'
 
 /**
@@ -99,7 +99,7 @@ export function rulesToStyleNodes(sourceRules: Rules): JSSStyleNode[] {
  * @param value - 规则中的候选值
  * @returns 可直接处理时为 true
  */
-const isDeclarationValue = (value: unknown): value is TokenInput =>
+const isDeclarationValue = (value: unknown): value is JSSValue =>
   value === undefined ||
   isString(value) ||
   isNumber(value) ||
@@ -114,7 +114,7 @@ const isDeclarationValue = (value: unknown): value is TokenInput =>
  * @example
  * expandKey(key, value) // 将可展开的缩写拆成长属性
  */
-function expandKey(key: JSSKey, value: TokenInput): Rules | undefined {
+function expandKey(key: JSSKey, value: JSSValue): Rules | undefined {
   const values = sequenceParts(value)
   if (!values?.every(isDeclarationValue)) return
   const parts = values.filter(part => part !== undefined)

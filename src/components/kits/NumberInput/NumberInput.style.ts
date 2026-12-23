@@ -7,7 +7,7 @@
  */
 import {
   baseBorderWidth, baseRadius, baseSpace, boundary, brandColorTheme, colorMix,
-  contentColorTheme, controlSize, multiply, rules, stateCondition, surfaceColorTheme,
+  contentColorTheme, controlSize, createJSSContent, multiply, rules, stateCondition, surfaceColorTheme,
   token,
 } from '@/style-system'
 
@@ -68,10 +68,10 @@ const fillDirection = token('to right', {
   state: [[stateCondition('&[data-number-negative="true"]'), 'to left']],
 })
 /** 交互进度由组件直传，主题材料由 Token 解释。 */
-const fillGradient = token([fillDirection, numberInputFillColor], {
-  toCSSString: ([direction, color], resolve) =>
-    `linear-gradient(${resolve(direction)}, ${resolve(color)} var(--number-input-progress, 0%), transparent 0)`,
-})
+const fillGradient = createJSSContent(
+  resolve => `linear-gradient(${resolve(fillDirection)}, ${resolve(numberInputFillColor)} var(--number-input-progress, 0%), transparent 0)`,
+  [fillDirection, numberInputFillColor],
+)
 /** 仅在可拖动模式展示填充。 */
 const backgroundImage = token('none', { name: 'number-input-background-image', state: [[slider, fillGradient]] })
 

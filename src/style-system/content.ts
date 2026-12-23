@@ -91,6 +91,9 @@ export type JSSContent = JSSContentProtocol &
     | Required<Pick<JSSContentProtocol, 'dependencies'>>
   )
 
+/** 声明、计算或状态可读取的值，函数延迟到编译位置求值。 */
+export type JSSValue = string | number | JSSContent | (() => JSSValue) | undefined
+
 /**
  * 只组织自身依赖与 CSS 输出的表达式；
  * 不承担消费位置、AST 操作或资源定义。
@@ -113,16 +116,34 @@ export interface Expression extends JSSContentProtocol {
 /**
  * 连接依赖内容和输出方法，构造自身没有编译或激活行为的 Expression。
  * @param toCSSString - 生成样式文本
- * @param dependencies - 表达式依赖的其他内容
+ * @param dependencies - 依赖列表，原始输入可变时传函数在编译位置收集
  * @returns 可供编译器解析的表达式
  */
-export const createJSSContent = (
+export function createJSSContent(
   toCSSString: (resolve: JSSContentResolver) => string | undefined,
-  dependencies: unknown[] = [],
-): Expression => ({
-  dependencies,
-  toCSSString: resolve => toCSSString(resolve ?? (() => undefined)),
-})
+  dependencies: unknown[] | (() => unknown[]) = [],
+): Expression {
+  const output = (resolve = primitiveToCSSString) => toCSSString(resolve)
+  return typeof dependencies === 'function'
+    ? {
+        get dependencies() {
+          return dependencies()
+        },
+        toCSSString: output,
+      }
+    : { dependencies, toCSSString: output }
+}
+
+/**
+ * 直接输出无需编译的标量。
+ * @param input - 待输出的值
+ * @returns 样式文本，依赖内容等待编译位置解析
+ */
+function primitiveToCSSString(input: unknown): string | undefined {
+  return typeof input === 'string' || typeof input === 'number'
+    ? String(input)
+    : undefined
+}
 
 /**
  * 判断内容对象是否提供 onCompile 方法，接受继承方法及可调用内容对象。

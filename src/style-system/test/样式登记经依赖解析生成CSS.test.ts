@@ -186,7 +186,7 @@ test('同址声明在末项合并，删除句柄不影响其他登记', () => {
 })
 
 test('同一内容重复登记，旧句柄不能删除新登记', () => {
-  const content = token('red')
+  const content = createJSSContent(() => 'red')
   const handle = keep(rule('.example', 'color', content))
   keep(rule('.example', 'color', content))
   handle.remove()
@@ -588,7 +588,7 @@ test('依赖回指同一集合终止，Rules 内容递归报错', () => {
   dependency.push([
     [condition('.example')],
     'color',
-    token('red', { onFirstScan: () => dependency }),
+    { toCSSString: () => 'red', onFirstScan: () => dependency },
   ])
   const handle = keep(rule(undefined, undefined, dependency))
   expect(compileCSS()).toContain('color: red')

@@ -32,9 +32,9 @@ rules('.A', { width: spacing })
 rules('.B', { height: spacing })
 ```
 
-spacing 需要 CSS variable 身份，但没有固定 address，因此在 A、B 各自建立默认值与 hover 状态。它不只属于先扫描到的 A，也不把 A 或 B 写回 spacing.address。onFirstScan、onCompile 仍按对象每次编译调用一次，每位置的定义准备交给既有 AST；toCSSString 只负责输出。
+`spacing` 没有固定地址，因此变量默认值和 hover 状态在 A、B 分别发布。每对象每次编译的 `onFirstScan`、`onCompile` 调用各一次，每位置准备由编译器处理。
 
-无状态、无名称且没有其他变量需求的 token('2px') 仍直接输出 CSS value。全局材料使用显式 address: ':root'，不能因为某个 Token 被多处消费，就把它或其显式固定的依赖全部投影到每个位置。
+即使无状态且无显式名称，`token('2px')` 也会在实际消费处建立变量。简单固定值可直接写 `'2px'`。全局材料用显式 `address: ':root'` 固定发布位置。
 
 # 显式固定来源的修改仍继承结果
 

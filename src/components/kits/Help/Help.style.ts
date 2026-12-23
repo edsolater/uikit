@@ -6,11 +6,11 @@
  * 使辅助说明入口可以在字段与其他内容旁直接识别，提示正文由浮层设施呈现。
  */
 import { componentName } from './Help.prop'
-import { accentColorTheme, rules, token } from '@/style-system'
+import { accentColorTheme, rules } from '@/style-system'
 import { focusOffset, focusOutline } from '@/style-system/pieces/tokens/focus'
 
 /** 帮助入口的操作尺寸，供可选用它的标题预留高度。 */
-export const helpSize = token('15px')
+export const helpSize = '15px'
 
 rules(`.${componentName}`, {
   'display': 'inline-grid',

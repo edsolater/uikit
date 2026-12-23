@@ -16,9 +16,10 @@ it('当前操作立即改写，产物中的按需规则继续独立编译', () =
         events.push(`rewrite-${amount}`)
         const content =
           amount === 1
-            ? token('1', {
+            ? {
+                toCSSString: () => '1',
                 onFirstScan: () => [[[path], 'height', operation(2)]],
-              })
+              }
             : createJSSContent(resolve => `calc(${resolve(2)} * 3px)`, [2])
         controller.insert(
           { before: context.node, conditionPath: context.conditionPath },
@@ -273,7 +274,8 @@ it('展开入口脱离输出后仍保留来源链，撤销祖先时产物一并�
       )
     },
   }
-  const removal = token('1', {
+  const removal: JSSContent = {
+    toCSSString: () => '1',
     onFirstScan: () => [
       [
         [path],
@@ -285,7 +287,7 @@ it('展开入口脱离输出后仍保留来源链，撤销祖先时产物一并�
         },
       ],
     ],
-  })
+  }
   const css = compileRules([
     [[path], 'opacity', source],
     [[path], 'order', removal],

@@ -1,7 +1,8 @@
 /** 普通函数读取定义产生 Token，不依赖内置用途或加工历史。 */
 import { stateCondition } from '../state-condition'
 import { expect, test } from 'vitest'
-import { token, type Token, type TokenInput } from '../token'
+import { token, type Token } from '../token'
+import type { JSSValue } from '../content'
 import { compileRules } from '../css-root'
 import { multiply, add } from '../pieces/functions/calc'
 
@@ -15,7 +16,7 @@ test('普通函数换基础并显式复用 State，规则用新基础而固定�
     state,
     address: '.FunctionHome',
   })
-  const replaceBase = (base: TokenInput) =>
+  const replaceBase = (base: JSSValue) =>
     token(base, {
       name: 'function-result',
       state: source.state,
@@ -37,8 +38,8 @@ test('逐项加工最终结果保存组合后的定义，后续换 default 不�
   const source = token('10px', {
     state: { hover: base => add(base, '3px'), active: '12px' },
   })
-  const half = (input: Token<TokenInput>) =>
-    token<TokenInput>(multiply(input.default, 0.5), {
+  const half = (input: Token<JSSValue>) =>
+    token<JSSValue>(multiply(input.default, 0.5), {
       name: 'halved',
       state: new Map(
         Array.from(input.state ?? []).map(([name, rule]) => [

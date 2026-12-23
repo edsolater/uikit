@@ -1,11 +1,11 @@
 # Token 使用方法
 
-Token 表达 CSS 的值。一条声明 `gap: '8px'` 中，`gap` 是属性，`'8px'` 是值的直接写法。Token 对象也是对值的表达，它让需要管理的值可以集中定义，再交给各条声明消费。
+固定值直接写在声明中，计算和拼接使用 Expression。需要独立引用、按状态设置或单独覆盖的 CSS 变量用 `token()` 创建。`JSSValue` 是这些样式值共用的输入类型。
 
 ```mermaid
 flowchart LR
   Property[CSS 属性] --> Declaration[rules 中的声明]
-  Value[直接写下的值或 Token] --> Declaration
+  JSSValue[原始值、Expression 或 Token] --> Declaration
   Declaration --> Compiler[Style System 编译器]
   Compiler --> CSS[浏览器消费的 CSS]
 ```
@@ -22,13 +22,24 @@ flowchart LR
 
 ## 给值命名并交给声明消费
 
-`name` 给值一个能说明其含义的名字。具名 Token 被消费时，编译器会把名称表达为 CSS 变量名。没有显式名称的 Token 也可以因状态变化等原因输出为变量，名称由编译器生成。作者判断的是值是否需要管理、由谁定义、谁会复用。直接输出值还是使用 CSS 变量，是编译结果。
+每次调用 `token()` 都创建独立变量。`name` 给它一个便于调试的 CSS 名称。省略 `name` 也可以使用，系统会按需分配稳定名称。变量被消费时才发布。
+
+```ts
+import { multiply, rules, token } from '@edsolater/uikit/style-system'
+
+const gap = token('8px', 'gap')
+const doubleGap = token(multiply(gap, 2), 'double-gap')
+
+rules('.Card', { margin: '8px', padding: multiply(gap, 2), gap: doubleGap })
+```
+
+`margin` 直接输出 `8px`。`padding` 输出 `calc(var(--gap) * 2)`，在 `.Card` 读取 `--gap`。`gap` 读取独立的 `--double-gap`，还可以单独覆盖。
 
 组件独有、具有稳定视觉含义且可由外部独立控制的量，应先独立命名并导出，再在属性消费处统一引用。Button 的 gap、两向 padding、字重等即使只消费一次，也各有独立的控制意义。外部读取、引用和组合也属于使用这些控制点。[样式书写的一些权衡建议](../../src/style-system/docs/样式书写的一些权衡建议.md)
 
 Token 名称在同一逻辑链中保留共同的语义，例如 `buttonColorSource`、`buttonSurfaceColor`、`buttonContentColor`。公共基础材料以自身的作用命名，例如 `baseSpace` 和 `baseBorderWidth`。命名细节见 [样式系统命名](../../src/style-system/docs/样式系统命名.md)。
 
-普通 Token 写明语义 `name`。从已有语义 `prefixName` 的生成器创建 Token 时可以省略。
+公开控制点宜提供语义 `name`。生成器也可用语义 `prefixName` 统一命名。
 
 ```ts
 const button = ['@layer uikit', '.Button']
@@ -106,8 +117,8 @@ const strength = token(2, { address: button, state: feedback })
 
 ## 覆盖当前实例或修改既有定义
 
-通过组件样式配置调用 `Token.set`，只覆盖当前实例，默认值继续由 Token 定义。目标必须具名并由样式规则消费。调用方式见 [实例配置中的 set](../../src/style-system/docs/Token定义与消费.md#实例配置中的-set)。
+通过组件样式配置调用 `Token.set`，可以为当前实例写入字符串、数字或样式材料。传 `undefined` 清除覆盖。样式规则消费同一 Token 即可读取覆盖值。[实例配置中的 set](../../src/style-system/docs/Token定义与消费.md#实例配置中的-set)
 
 正常组件把缺省值、状态和定义地址写在负责这个值的位置，再把它交给属性消费。手动 `declare` 或 `[existingToken, value]` 会在原定义之外再加一个赋值位置，只用于有明确归属需要的场合；环境发布正是这种有明确归属的场合。独立的局部配置应有自己的定义和消费位置。
 
-`modify` 在明确的位置或条件下修改同一个 Token，保留其身份并使编译结果采用 CSS 变量。编译器先收齐相关修改，包括 `onFirstScan` 等过程中附加的修改，再确定怎样输出。各消费位置的最终值按 CSS 层叠确定。[定义组合与 modify](../../src/style-system/docs/behaviors/Token的定义组合与modify.md)
+`modify` 在明确的位置或条件下修改同一个 Token。编译处理扫描期间附加的修改，再按声明次序生成修改链。各消费位置的最终值按 CSS 层叠确定。[定义组合与 modify](../../src/style-system/docs/behaviors/Token的定义组合与modify.md)

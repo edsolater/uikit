@@ -302,7 +302,7 @@ test('正式 Rule 按编译波访问嵌套 Content，读取复合地址并把插
     compileWaveIndex: 0,
     onCompile(context, controller) {
       events.push('nested')
-      controller.setContent(context, token('6px'))
+      controller.setContent(context, '6px')
     },
   }
   let observedController: ASTController | undefined
@@ -321,14 +321,12 @@ test('正式 Rule 按编译波访问嵌套 Content，读取复合地址并把插
       )
       controller.setContent(
         context,
-        token(
-          createJSSContent(
-            resolve => {
-              const input = resolve(nested)
-              return input === undefined ? undefined : `calc(${input} * 2)`
-            },
-            [nested],
-          ),
+        createJSSContent(
+          resolve => {
+            const input = resolve(nested)
+            return input === undefined ? undefined : `calc(${input} * 2)`
+          },
+          [nested],
         ),
       )
     },

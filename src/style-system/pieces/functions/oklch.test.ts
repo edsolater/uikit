@@ -31,14 +31,15 @@ test('通道 Token 在编译时解析并保留其 CSS 引用', () => {
   expect(css).toContain('color: oklch(var(--swatch-lightness) 0.12 250);')
 })
 
-test('替换普通颜色内容后沿用格式并解析新通道依赖', () => {
-  const original = oklch({ lightness: 0.6, chroma: 0.12, hue: 250 })
+test('替换颜色变量的表达式后解析新通道依赖', () => {
+  const original = token(oklch({ lightness: 0.6, chroma: 0.12, hue: 250 }), 'replacement-color')
   const lightness = token(0.4, 'replacement-lightness')
-  original.default = { lightness, chroma: 0.08, hue: 30, alpha: 0 }
+  original.default = oklch({ lightness, chroma: 0.08, hue: 30, alpha: 0 })
   const css = compileRules([[[condition('.Replaced')], 'color', original]])
   expect(css).toContain(
-    'color: oklch(var(--replacement-lightness) 0.08 30 / 0);',
+    '--replacement-color: oklch(var(--replacement-lightness) 0.08 30 / 0);',
   )
+  expect(css).toContain('color: var(--replacement-color);')
 })
 
 test.each([
@@ -88,7 +89,7 @@ test('完整通道内容保留输出，来源或通道缺失时不产生颜色',
     [
       [condition('.MissingChannel')],
       'color',
-      oklch('red', { lightness: token(undefined) }),
+      oklch('red', { lightness: () => undefined }),
     ],
   ])
   expect(css).toContain('color: oklch(from red calc(l + 0.1) c h / alpha);')

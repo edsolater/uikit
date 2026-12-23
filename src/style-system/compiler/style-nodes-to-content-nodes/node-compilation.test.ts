@@ -5,7 +5,7 @@
  *
  * 防止恢复旧返回协议或在重试时撤销已经生效的操作。
  */
-import { token } from '../../token'
+import { joinTokens } from '../../pieces/token-factory/list'
 import { expect, test, vi } from 'vitest'
 import { compileRules } from '../../css-root'
 import type { JSSCompileContext, JSSContent } from '../../content'
@@ -74,7 +74,7 @@ test('暂缓不撤回已设置内容，嵌套前序通知与插入只执行一�
     },
   }
   const css = compileRules([
-    [[], 'width', token([{ onCompile: producer }, waiting])],
+    [[], 'width', joinTokens([{ onCompile: producer }, waiting])],
     [[], 'order', activate],
   ])
   expect(css).toContain('width: 1px;')

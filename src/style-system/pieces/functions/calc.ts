@@ -5,7 +5,7 @@
  *
  * 变化回调和其他内容组合使用同一份 CSS 算术语义。
  */
-import { token, type Token, type TokenInput } from '../../token'
+import { createJSSContent, type Expression, type JSSValue } from '../../content'
 
 /**
  * 延迟生成 calc 乘法，数值与单位由浏览器解释。
@@ -14,9 +14,9 @@ import { token, type Token, type TokenInput } from '../../token'
  * @returns 表示乘积的样式值
  */
 export const multiply = (
-  amount: TokenInput,
-  factor: TokenInput,
-): Token<[TokenInput, TokenInput]> => calculate(amount, factor, '*')
+  amount: JSSValue,
+  factor: JSSValue,
+): Expression => calculate(amount, factor, '*')
 
 /**
  * 延迟生成 calc 加法，数值与单位由浏览器解释。
@@ -25,9 +25,9 @@ export const multiply = (
  * @returns 表示和的样式值
  */
 export const add = (
-  amount: TokenInput,
-  change: TokenInput,
-): Token<[TokenInput, TokenInput]> => calculate(amount, change, '+')
+  amount: JSSValue,
+  change: JSSValue,
+): Expression => calculate(amount, change, '+')
 
 /**
  * 保存两侧操作数与依赖，在输出时生成 calc 文本。
@@ -39,17 +39,14 @@ export const add = (
  * calculate('8px', 2, '*').toCSSString() // 'calc(8px * 2)'
  */
 const calculate = (
-  amount: TokenInput,
-  change: TokenInput,
+  amount: JSSValue,
+  change: JSSValue,
   operator: '+' | '*',
-): Token<[TokenInput, TokenInput]> =>
-  token<[TokenInput, TokenInput]>([amount, change], {
-    // 把两侧的值拼成 calc 表达式
-    toCSSString: ([amount, change], resolve) => {
-      const left = resolve(amount)
-      const right = resolve(change)
-      return left === undefined || right === undefined
-        ? undefined
-        : `calc(${left} ${operator} ${right})`
-    },
-  })
+): Expression =>
+  createJSSContent(resolve => {
+    const left = resolve(amount)
+    const right = resolve(change)
+    return left === undefined || right === undefined
+      ? undefined
+      : `calc(${left} ${operator} ${right})`
+  }, [amount, change])

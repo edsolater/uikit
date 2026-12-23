@@ -8,7 +8,6 @@
 export { token, isToken, tokenBaseContent } from './core'
 export type {
   Token,
-  TokenInput,
   TokenData,
   TokenStateRule,
   TokenState,

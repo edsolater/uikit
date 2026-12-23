@@ -21,8 +21,8 @@ test('继承的方法和可调用内容对象保留协议，不执行函数体',
   expect(hasJSSContentOnCompileMethod(inherited)).toBe(true)
   expect(hasJSSContentOutput(callable)).toBe(true)
   const css = compileRules([
-    [['.Inherited'], 'width', token(inherited)],
-    [['.Callable'], 'height', token(callable)],
+    [['.Inherited'], 'width', inherited],
+    [['.Callable'], 'height', callable],
   ])
   expect(css).toContain('width: 3px;')
   expect(css).toContain('height: 4px;')

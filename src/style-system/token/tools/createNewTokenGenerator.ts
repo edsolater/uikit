@@ -84,7 +84,7 @@ export function createNewTokenGenerator(config: {
   ) =>
     createTokenDefinition<TokenData>(
       input,
-      { ...options, address, _warnIfMissTokenName: false },
+      { ...options, address },
       prefixName,
     )) as ManagedTokenGenerator
 }

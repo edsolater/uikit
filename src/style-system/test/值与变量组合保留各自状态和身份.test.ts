@@ -1,5 +1,6 @@
 /** 稳定组合不会传播 Token 的状态。 */
 import { token } from '../token'
+import { cssTokenName } from '../token/css'
 import { expect, test, vi } from 'vitest'
 
 import { condition } from '../condition'
@@ -98,7 +99,7 @@ test('多个有状态变量组合时，消费属性仍只有一份声明', () =>
     [
       [condition('.Mix')],
       'background',
-      token(colorMix([first, ratio], second)),
+      colorMix([first, ratio], second),
     ],
   ])
   expect(css.match(/(?:^|\n)background:/g)).toHaveLength(1)
@@ -158,7 +159,7 @@ test('稳定 Token 共享引用不误报循环，真实循环停止', () => {
   const shared = token('red')
   expect(
     compileRules([[[condition('.Shared')], 'color', colorMix(shared, shared)]]),
-  ).toContain('color: color-mix(in oklab, red, red);')
+  ).toContain(`color: color-mix(in oklab, var(${cssTokenName(shared)}), var(${cssTokenName(shared)}));`)
   const cycle = token<import('../token').TokenData>(undefined)
   cycle.default = cycle
   expect(() => compileRules([[[condition('.Cycle')], 'color', cycle]])).toThrow(

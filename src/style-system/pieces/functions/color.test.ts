@@ -7,12 +7,14 @@ import { paint } from '../mixins/appearance'
 import { multiply } from './calc'
 import { color } from './color'
 
-test('颜色统一返回 Token，已有 Token 复用身份，未提供颜色不产生声明', () => {
+test('普通颜色保留原值，已有 Token 复用身份，未提供颜色不产生声明', () => {
   const source = Object.assign(token('red'), { base: 'blue' })
-  expect(color(source)).toBe(source)
+  const reused: typeof source = color(source)
+  expect(reused).toBe(source)
   expect(color(source, undefined)).toBe(source)
-  expect(isToken(color('red'))).toBe(true)
-  expect(isToken(color(undefined))).toBe(true)
+  expect(color('red')).toBe('red')
+  expect(color(undefined)).toBeUndefined()
+  expect(isToken(color({ base: 'red' }))).toBe(false)
   expect(compileRules([[['.Value'], 'color', color('red')]])).toContain(
     'color: red;',
   )
@@ -82,24 +84,27 @@ test('用户依赖和输出协议覆盖颜色默认协议', () => {
       },
     },
     {
+      name: 'custom-color',
       dependencies: () => [dependency],
       toCSSString: (_current, resolve) => resolve(dependency),
     },
   )
   const css = compileRules([[['.CustomColor'], 'color', configured]])
   expect(css).toContain('--color-option-dependency: green;')
-  expect(css).toContain('color: var(--color-option-dependency);')
+  expect(css).toContain('--custom-color: var(--color-option-dependency);')
+  expect(css).toContain('color: var(--custom-color);')
 })
 
 test('颜色描述独立使用，消费时读取最新来源及替换后的通道', () => {
-  const description = { base: 'red', alpha: 0.14 }
+  const description: import('./oklch').ColorDescription = { base: 'red', alpha: 0.14 }
   const result = color(description)
   description.base = 'blue'
   expect(compileRules([[['.First'], 'border-color', result]])).toContain(
     'border-color: oklch(from blue l c h / 0.14);',
   )
   const source = token('green', 'independent-source')
-  result.default = { base: source, alpha: current => multiply(current, 0.4) }
+  description.base = source
+  description.alpha = current => multiply(current, 0.4)
   const css = compileRules([[['.Next'], 'border-color', result]])
   expect(css).toContain('--independent-source: green;')
   expect(css).toContain(

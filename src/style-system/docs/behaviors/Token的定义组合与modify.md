@@ -1,6 +1,6 @@
 # Token 的定义组合与 modify
 
-本文描述 Token 的契约，源码已完成 Token 迁移。定义组合使用普通函数返回新 Token；modify 表达指定条件内对目标 Token 的修改。两项职责不需要独立 adjust 或创建历史机制。
+新变量使用 `token()` 定义。`modify` 在指定条件内更新已有变量的取值。
 
 ## 函数组合新定义
 
@@ -28,7 +28,7 @@ stateCondition(input) 创建独立的局部主体条件。字符串 hover/active
 
 ## Modify 修改明确范围内的目标
 
-以下沿用现有修改调用形状示意目标行为，源码已迁移至 Token：
+下面的声明从基础值 `4px` 开始，按顺序应用两个修改。
 
 ```ts
 const size = token('4px', { address: '.Meter' })
@@ -45,15 +45,13 @@ rules('.Meter', [
 ])
 ```
 
-先加再乘为 14px，交换为 11px。current 表示当前 CSS 表达式，不要求 JavaScript 先读取浏览器算好的数值。modify 需要目标具有 CSS variable 身份，系统调整内部 _kind；缺名时自动分配，调用方不必先命名或补一条无值声明。
+先加再乘得到 `14px`，反序得到 `11px`。配方的 `current` 表达当前 CSS 值，返回的 Expression 参与浏览器求值。两个步骤使用目标 Token 的同一个变量名。
 
-修改只在明确的条件和位置生效，条件外保留原结果。显式 address 固定 state 的归属；未指定地址时，Token 的 default 与 state 随当前 AST 消费位置建立，不能把这一规则误认为 modify 搬运了状态。内部类型改变是本次 AST 的编译处理信息，_kind 可对外读取，调用方按约定不修改。
+修改只在明确的条件和位置生效，条件外保留原结果。显式 `address` 固定状态归属，省略时 `default` 与 `state` 随各实际消费位置发布。
 
-## 坍缩前读完会影响结果的修改
+## 声明顺序与后续扫描
 
-onFirstScan 可以返回包含 modify 的规则。系统需要继续读取这些规则，直到所有影响相关 Token _kind 与结果的修改都已确定，再进行坍缩；不限定激活次数或波次。
-
-先读取 width 的 Token 引用、后发现 modify，不能使这两处使用不同身份。Token 不在创建时或构造表达式时输出最终 CSS，因而能在坍缩前取得一致的内部类型和名称。compileWaveIndex 约束内容处理时机，不是允许提前输出的理由。
+`onFirstScan` 可以返回包含 `modify` 的规则。编译继续处理这些节点，最终结果包含适用于该位置的修改。先登记消费后附加修改时，消费者仍读取同一个目标变量。
 
 ## 状态与 CSS 求值位置
 

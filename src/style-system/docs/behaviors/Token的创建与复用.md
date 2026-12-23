@@ -1,8 +1,8 @@
 # Token 的创建与复用
 
-本文描述 Token 的契约，源码已完成 Token 迁移。示例使用现役接口，统一设计见 [Token设计.md](../Token设计.md)。
+本文描述 Token 的创建参数、继承及变量发布行为。[Token 设计](../Token设计.md)
 
-Token 将基础内容和可选 state 作为一份定义。直接值、表达式以及带状态的共享材料使用同一种 Token，不再要求调用者选择不同的内容对象类型。
+每次 `token()` 都定义一个独立变量。其基础值可直接写出，也可引用现有变量或使用 Expression。
 
 ## 创建参数统一为一份定义
 
@@ -31,11 +31,11 @@ const doubled = token(multiply(spacing, 2), { name: 'doubled-spacing' })
 
 localSpacing 是独立 Token，继承 spacing 的 address、state、registration 和生命周期配置，default 默认引用 spacing。追加配置覆盖同名顶层字段；state 同条件覆盖、新条件追加，显式 undefined 清除，空对象不删除已有条目。来源保持不变；名称由新对象自身提供，不继承来源名称。
 
-已有 Token 直接传入，state 自然继承并软合并差异。生产函数用于延迟计算、消费时读取变化数据或等待内容可用等明确目的，不是继承开关。计算表达式内部的 Token 仍是内容引用；创建入口完成定义继承后，坍缩不再复制配置。其他加工由普通函数表达，不保存创建历史。
+直接传入 Token 时，来源状态按条件合并。生产函数用于延迟取值。表达式里的 Token 以变量引用参与计算。
 
 ## 显式名称与自动名称
 
-普通 Token 定义按[命名约定](../样式系统命名.md#token-定义必须提供语义名称)显式提供语义 name，生成器已有语义 prefixName 时，调用处省略 name，由前缀与自动编号组成名称。引用 Token 不继承或拼接来源名称。
+公开控制点可提供语义名称，匿名 Token 自动命名。生成器有语义 `prefixName` 时，名称由前缀与自动编号组成。新定义使用自己的名称。[命名约定](../样式系统命名.md#token-的语义名称与自动名称)
 
 ```ts
 const source = token('red', { name: 'brand-color' })
@@ -54,27 +54,17 @@ const rawColor = buttonToken('blue')
 
 生成器调用处不能传名称字符串或指定 name、address；地址只由生成器配置决定，未配置时随消费位置发布，不继承来源地址。JS 变量名表达业务含义供人阅读，CSS 名称用于映射、测试定位和调试追溯。验证见 [Token 创建行为](../../token/core.test.ts) 与 [生成器行为](../../token/tools/createNewTokenGenerator.test.ts)。
 
-## CSS 声明身份由定义与使用决定
+## 消费时发布变量
 
-name、state、address、registration 或 modify 使用，都会使 Token 需要 CSS variable 身份。没有这些需求的 Token 直接输出 CSS value；例如未命名、无状态、未被修改的 token('2px') 输出 2px。需要 CSS variable 而没有 name 时，系统自动生成名称，声明、引用和修改共用该名称。
+每个 `token()` 结果都拥有变量身份。`token('2px')` 被消费时发布默认值 `2px`，消费者取得 `var()` 引用。两个独立匿名 Token 即使初始值相同，名称与覆盖也各自独立。同一对象在多个声明位置使用时仍使用同一名称。未使用的 Token 省略发布，缺少默认值的变量只提供适用的状态、注册或外部写入入口。
 
-显式 address 固定 default 与 state 的定义位置，后代读取该位置的 CSS 结果，不搬运祖先公式。创建结果未指定 address 时，需要 CSS variable 的 Token 在每个 AST 消费地址分别建立自身 default 与 state；同一对象多处使用不锁定首次地址，也不写回 address。
+显式 `address` 固定基础值和状态发布位置，后代按 CSS 规则继承。省略地址时，定义随各 AST 消费地址发布。多位置定义仍共享对象生命周期，`onFirstScan` 和 `onCompile` 各按对象每次编译调用一次。扫描产生的修改与声明中的修改使用同一个变量身份。
 
-全局材料显式指定 address: ':root'。未指定地址不会使普通 token('2px') 改为 CSS variable；正常消费由编译器按需建立所需定义，不要求手动声明。每位置的定义准备与对象生命周期分开，onFirstScan、onCompile 仍按每对象每次编译调用一次。主动采用 dangerous 重声明时，既有显式基础选择及层叠能力保留；这不是正常定义模板。
-
-同名对象也不相互借入 JS 定义、状态或资源；CSS 名称相同引起的覆盖仍遵循地址、书写顺序和浏览器层叠。Token 不保存 priority，内部也不维护独立 definitionKey 或 declarations 列表。
-
-## 内部 _kind 在坍缩前确定
-
-_kind 是系统内部处理信息，可对外读取，调用方按约定不修改，也不是 parser 的第八个 key。构造 Token、表达式或 AST 引用时不即时输出 CSS。
-
-编译先读取实际使用的 Token、附加规则以及 modify；onFirstScan 可以继续产生包含 modify 的规则。在所有会影响 _kind 和取值的修改读取完毕后，才允许相关 Token 坍缩。不限定要经过多少次激活或第几波，不能写成第一波激活前就已经知道全部修改。
-
-因此，在源规则中先引用 Token、后写 modify，不会令前者输出直接值、后者却使用另一个 CSS 变量身份。compileWaveIndex 继续约束内容允许处理的时机，不替代“坍缩前读完修改”的条件。
+两个对象显式指定相同名称时，仍拥有各自的 JS 定义和资源，产生同名 CSS 声明时按地址和层叠决定结果。
 
 ## 可复用的是定义，不是加工历史
 
-用途选择和计算由返回 Token 的普通函数承担。Token 不内置 Variant，不保留 RuleToken 或独立 adjust。函数可以组合基础内容和状态，但结果不保存 resultSource 系列加工记录，也不在后续使用时重放历史。
+普通计算返回 Expression。需要独立定义的结果通过 `token()` 创建，可接收计算出的基础内容或组合后的状态。
 
 state 可以独立定义再交给 Token，也可以直接写入配置。已定义的 Token.state 是 Map，可以直接参与嵌套组合；手动读取它使用 Map 迭代，不使用对象展开或 Object.entries。状态回调读取所属 Token 的基础内容，固定值原样保留；详细结果见 [states与条件选择.md](states与条件选择.md)。
 

@@ -1,6 +1,7 @@
 /** 修改材料替换后采用当前规则，退出时恢复基础，不沿用旧结果或重复累计。 */
 import { stateCondition } from '../state-condition'
-import { token, type TokenInput } from '../token'
+import { token } from '../token'
+import type { JSSValue } from '../content'
 import { afterEach, expect, test } from 'vitest'
 import { compileRules } from '../css-root'
 import { add, multiply } from '../pieces/functions/calc'
@@ -26,7 +27,7 @@ test('替换修改材料后默认与固定状态更新，旧配方资源退出',
   const oldAmount = token('3px', {
     onFirstScan: () => [[['.OldModificationResource'], 'display', 'block']],
   })
-  let amount: TokenInput = oldAmount
+  let amount: JSSValue = oldAmount
   const original = modify(size, {
     type: 'expression',
     detail: current => add(current, amount),

@@ -14,14 +14,14 @@ import {
   isString,
   matchShape,
 } from '@edsolater/fnkit'
-import { type Expression } from '../content'
+import type { Expression, JSSValue } from '../content'
 import type { Declaration } from './declare'
 import {
   colorModificationShape,
   type ColorModificationContent,
 } from '../modification'
 import { oklch } from '../pieces/functions/oklch'
-import { isToken, type Token, type TokenInput } from '../token/core'
+import { isToken, type Token } from '../token/core'
 
 /** 修改方交付的领域材料；各 type 的参数由其实际应用定义。 */
 export type ModifyProtocol = Parameters<
@@ -75,7 +75,7 @@ export function modify(
             strategy.apply as (
               current: Expression,
               change: ModifyProtocol,
-            ) => TokenInput
+            ) => JSSValue
           )(current, modification),
         options?.id,
       )
@@ -93,7 +93,7 @@ export interface ExpressionModification {
    * @param currentExpression - 当前表达式
    * @returns 替换当前表达式的内容
    */
-  detail: (currentExpression: Expression) => TokenInput
+  detail: (currentExpression: Expression) => JSSValue
 }
 
 /** 各领域的材料检查及前序表达式应用；不介入通用步骤、归属和撤销。 */

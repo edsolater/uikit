@@ -5,6 +5,9 @@ import { condition } from '../condition'
 import { compileRules } from '../css-root'
 import { omit, type Rules } from '../rule'
 import { joinTokens } from '../pieces/token-factory/list'
+import { transitionValue, type Transition } from '../pieces/token-factory/transition'
+import { arraySequenceToCSSString } from '../content'
+import { cssTokenName } from '../token/css'
 
 test.each([
   { options: undefined, output: '1px, 3px' },
@@ -28,23 +31,42 @@ test('Key 能展开 joinTokens 生成的嵌套空格序列并只跳过 omit 项'
   expect(css).toBe('.Joined {\npadding-right: 8px;\npadding-bottom: 24px;\npadding-left: 8px;\n}')
 })
 
-test('数组 Token 默认逗号输出，空项不占分隔位置，空格规则仍可选', () => {
+test('列表和过渡读取编译时的原始项，并只发布当前引用的变量', () => {
+  const previous = token('1s', 'duration-before')
+  const next = token('2s', 'duration-after')
+  const items = [previous]
+  const transition: Transition = ['opacity', previous, 'linear']
+  const list = joinTokens(items)
+  const motion = transitionValue(transition)
+
+  items[0] = next
+  transition[1] = next
+  const css = compileRules([
+    [['.Example'], '--duration-list', list],
+    [['.Example'], 'transition', motion],
+  ])
+  expect(css).toContain('--duration-after: 2s;')
+  expect(css).toContain('--duration-list: var(--duration-after);')
+  expect(css).toContain('transition: opacity var(--duration-after) linear;')
+  expect(css).not.toContain('--duration-before')
+})
+
+test('普通数组表达式使用逗号或空格，空项不占分隔位置', () => {
   const css = compileRules([
     [
       [condition('.ArrayValue')],
       'box-shadow',
-      token(['1px 2px red', undefined, '3px 4px blue']),
+      joinTokens(['1px 2px red', undefined, '3px 4px blue']),
     ],
     [
       [condition('.ArrayValue')],
       'padding',
-      token([1, undefined, 2], { toCSSString: arraySequenceToCSSString }),
+      joinTokens([1, undefined, 2], 'in-sequence'),
     ],
   ])
   expect(css).toContain('box-shadow: 1px 2px red, 3px 4px blue;')
   expect(css).toContain('padding: 1 2;')
 })
-
 test('数组 Token 的子内容逐项编译，修改 content 后按新内容遍历', () => {
   const output = token<TokenData[]>(
     [
@@ -59,7 +81,7 @@ test('数组 Token 的子内容逐项编译，修改 content 后按新内容遍�
   )
   expect(
     compileRules([[[condition('.ChangingValue')], 'padding', output]]),
-  ).toContain('padding: 2px 3px;')
+  ).toContain(`${cssTokenName(output)}: 2px 3px;`)
   output.default = [
     {
       onCompile: (context, controller) => {
@@ -70,7 +92,7 @@ test('数组 Token 的子内容逐项编译，修改 content 后按新内容遍�
   ]
   expect(
     compileRules([[[condition('.ChangingValue')], 'padding', output]]),
-  ).toContain('padding: 4px 5px;')
+  ).toContain(`${cssTokenName(output)}: 4px 5px;`)
 })
 
 test('Token 的显式 dependencies 在当前声明位置编译', () => {
@@ -83,10 +105,9 @@ test('Token 的显式 dependencies 在当前声明位置编译', () => {
     dependencies: [nested],
     toCSSString: (_, resolve) => resolve(nested),
   })
-  expect(output.dependencies).toEqual([nested])
   expect(
     compileRules([[[condition('.ExplicitDependencies')], 'width', output]]),
-  ).toContain('width: 8px;')
+  ).toContain(`${cssTokenName(output)}: 8px;`)
 })
 
 test('普通函数组合新内容时显式复用格式与资源，独立消费不丢扫描机会', () => {
@@ -110,8 +131,8 @@ test('普通函数组合新内容时显式复用格式与资源，独立消费�
     if (includeOriginal)
       source.push([['.OriginalDuration'], 'transition-duration', original])
     const css = compileRules(source)
-    expect(css).toContain('transition-duration: 400ms;')
-    expect(css.includes('transition-duration: 200ms;')).toBe(includeOriginal)
+    expect(css).toContain(`${cssTokenName(changed)}: 400ms;`)
+    expect(css.includes(`${cssTokenName(original)}: 200ms;`)).toBe(includeOriginal)
     expect(css).toContain('.DurationDependency')
     expect(css).toContain('display: block;')
     expect(css).toContain('.DurationActivation')
@@ -125,7 +146,7 @@ test('业务可给数值 Token 指定输出规则，数组规则保持输入形�
   })
   expect(
     compileRules([[[condition('.NumericValue')], 'z-index', doubled]]),
-  ).toContain('z-index: 6;')
+  ).toContain(`${cssTokenName(doubled)}: 6;`)
   const list = token<string[]>(['1px'], {
     toCSSString: arraySequenceToCSSString,
   })
@@ -136,12 +157,12 @@ test('业务可给数值 Token 指定输出规则，数组规则保持输入形�
   list.default = ['2px', '3px']
   expect(
     compileRules([[[condition('.ArrayShape')], 'padding', list]]),
-  ).toContain('padding: 2px 3px;')
+  ).toContain(`${cssTokenName(list)}: 2px 3px;`)
 })
 
 test('数组输出规则没有可输出项时省略声明', () => {
   const css = compileRules([
-    [[condition('.EmptyArray')], 'box-shadow', token([undefined, undefined])],
+    [[condition('.EmptyArray')], 'box-shadow', joinTokens([undefined, undefined])],
   ])
   expect(css).not.toContain('box-shadow:')
 })
@@ -159,7 +180,7 @@ test('嵌套数组、列表 Token、零与 false 按层解析，null 和 undefin
     [
       [condition('.NestedValue')],
       '--nested',
-      token([0, false, undefined, null, ['a', 0]]),
+      joinTokens([0, false, undefined, null, ['a', 0]]),
     ],
   ])
   expect(css).toContain('box-shadow: 1px 2px red, 3px 4px blue;')
@@ -171,7 +192,7 @@ test('嵌套 onCompile 结果按原位置读取，自定义输出规则也可读
     [
       [condition('.ReadValue')],
       '--compiled',
-      token([
+      joinTokens([
         'first',
         [
           {
@@ -184,21 +205,22 @@ test('嵌套 onCompile 结果按原位置读取，自定义输出规则也可读
     ],
     [
       [condition('.ReadValue')],
-      '--custom',
+      'width',
       token([false, [1, 2], { label: 'plain' }], {
+        name: 'custom-format',
         toCSSString: (items, resolve) => items.map(resolve).join(' | '),
       }),
     ],
   ])
   expect(css).toContain('--compiled: first, second;')
-  expect(css).toContain('--custom: false | 1, 2 | [object Object];')
+  expect(css).toContain('--custom-format: false | 1, 2 | [object Object];')
 })
 
 test('空数组与 null 不输出，空字符串作为现存内容输出，循环数组可控报错', () => {
   const css = compileRules([
-    [[condition('.EmptyKinds')], '--empty-array', token([])],
-    [[condition('.EmptyKinds')], '--null', token(null)],
-    [[condition('.EmptyKinds')], '--empty-string', token([''])],
+    [[condition('.EmptyKinds')], '--empty-array', joinTokens([])],
+    [[condition('.EmptyKinds')], '--null', joinTokens([null])],
+    [[condition('.EmptyKinds')], '--empty-string', joinTokens([''])],
   ])
   expect(css).not.toContain('--empty-array:')
   expect(css).not.toContain('--null:')
@@ -209,12 +231,3 @@ test('空数组与 null 不输出，空字符串作为现存内容输出，循�
     compileRules([[[condition('.CycleValue')], '--cycle', token(cyclic)]]),
   ).toThrow('循环')
 })
-
-/**
- * 本用例选择空格序列输出，空项不占位置。
- */
-const arraySequenceToCSSString = (items, resolve) =>
-  items
-    .map(resolve)
-    .filter(item => item !== undefined)
-    .join(' ')

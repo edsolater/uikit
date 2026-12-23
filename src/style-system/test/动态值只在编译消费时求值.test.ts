@@ -1,6 +1,7 @@
 /** 内容生产函数只在编译时求值，输出协议不接受函数冒充文本。 */
 import { stateCondition } from '../state-condition'
 import { token } from '../token'
+import { cssTokenName } from '../token/css'
 import { expect, test, vi } from 'vitest'
 import { compileRules } from '../css-root'
 import { condition, media, functionDefinition } from '../condition'
@@ -12,9 +13,9 @@ import { declare } from '../operations/declare'
 import { modification } from '../modification'
 import { animationName } from '../pieces/token-factory/animation'
 
-test('未被消费的动态 Token 不执行，消费后输出内容', () => {
+test('未被消费的动态表达式不执行，消费后输出内容', () => {
   const serialize = vi.fn(() => 'red')
-  const content = token(createJSSContent(serialize))
+  const content = createJSSContent(serialize)
   expect(serialize).not.toHaveBeenCalled()
   expect(compileRules([[[condition('.Probe')], 'color', content]])).toContain(
     'color: red;',
@@ -40,12 +41,12 @@ test.each([
   }
   const contents = {
     直接内容: produce,
-    Token: token(produce),
-    嵌套数组: token([['1px', produce]]),
+    Token: token(produce, 'direct-producer'),
+    嵌套数组: joinTokens([['1px', produce]]),
     list: joinTokens(['1px', produce]),
     sequence: joinTokens(['1px', produce], 'in-sequence'),
     替换基础: (() => {
-      const changed = token<() => string>(() => 'old')
+      const changed = token<() => string>(() => 'old', 'replaced-producer')
       changed.default = produce
       return changed
     })(),
@@ -56,6 +57,7 @@ test.each([
     } satisfies JSSContent,
     表达式: multiply(produce, 2),
     自定义resolve: token(produce, {
+      name: 'formatted-producer',
       dependencies: content => [content],
       toCSSString: (content, resolve) => resolve(content),
     }),
@@ -79,14 +81,18 @@ test.each([
         : entry === '表达式'
           ? 'calc(3px * 2)'
           : '3px'
-  expect(css).toContain(
-    `${entry === 'join' ? '--producer-join' : '--producer'}: ${expected};`,
-  )
+  if (entry === 'Token' || entry === '替换基础' || entry === '自定义resolve') {
+    const name = cssTokenName(contents[entry])
+    expect(css).toContain(`${name}: ${expected};`)
+    expect(css).toContain(`--producer: var(${name});`)
+  } else {
+    expect(css).toContain(`${entry === 'join' ? '--producer-join' : '--producer'}: ${expected};`)
+  }
   expect(produce).toHaveBeenCalled()
 })
 
 test('默认生产函数与状态 base 回调返回的生产内容保留资源和当地基础', () => {
-  const source = token(() => token(() => '4px'), {
+  const source = token(() => () => '4px', {
     name: 'producer-default-state',
     state: [[stateCondition('&:hover'), base => multiply(base, () => 2)]],
     onFirstScan: () => [[['.ProducerResource'], 'color', () => 'red']],
@@ -259,7 +265,7 @@ test.each(['函数', 'onCompile'])(
               controller.setContent(context, '4px')
             },
           }
-    const material = token(token(content), {
+    const material = token(content, {
       name: `expanded-constant-${entry}`,
     })
     const css = compileRules([[['.ConstantConsumer'], 'width', material]])
@@ -309,7 +315,7 @@ test('可调用内容对象按内容协议消费，不调用函数体', () => {
     },
     { toCSSString: () => '7px' },
   )
-  const css = compileRules([[['.Callable'], 'width', token(callable)]])
+  const css = compileRules([[['.Callable'], 'width', callable]])
   expect(css).toContain('width: 7px;')
   const material = token(callable, {
     name: 'producer-callable-material',

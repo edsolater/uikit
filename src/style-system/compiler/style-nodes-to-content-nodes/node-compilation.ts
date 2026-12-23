@@ -39,7 +39,7 @@ import {
   prepareCSSDeclaration,
   isCSSDefinitionControl,
 } from '../../token/declare'
-import type { TokenCompilation } from '../../token/compilation'
+import { prepareToken } from '../../token/compilation'
 import type { ASTSession, RoleCompilationState } from '../ast-controller'
 import type { ResourceCompilation } from './resource-compilation'
 import type {
@@ -88,10 +88,9 @@ interface CompileBudget {
  * @param state - 角色的访问进度
  * @param budget - 本次编译的操作次数上限与当前计数
  * @param activate - 按需启用依赖资源
- * @param tokens - 管理 Token 的编译结果
  * @returns 本轮是否已完成这条内容链
  * @example
- * visitContent(input, context, controller, session, wave, state, budget, activate, tokens) // 还要等下一轮时为 false
+ * visitContent(input, context, controller, session, wave, state, budget, activate) // 还要等下一轮时为 false
  */
 function visitContent(
   input: unknown,
@@ -102,7 +101,6 @@ function visitContent(
   state: RoleCompilationState,
   budget: CompileBudget,
   activate: (content: JSSContent) => void,
-  tokens: TokenCompilation,
 ): boolean {
   const activeObjects = new Set<object>()
   return visit(input)
@@ -232,7 +230,7 @@ function visitContent(
     const declaration = prepareCSSDeclaration(input, notification, controller)
     if (declaration !== input) record.content = declaration
     else if (isToken(input))
-      record.content = tokens.prepare(input, notification)
+      record.content = prepareToken(input, notification, controller)
     if (record.content !== input) return visit(record.content, depth + 1)
     return visitChildren(input, depth)
   }
@@ -289,16 +287,14 @@ export class NodeCompilation {
    * @param controller - 监听节点变化的控制器
    * @param sourceRules - 编译前的规则
    * @param resources - 按需规则和资源记录
-   * @param tokens - Token 编译状态
    * @example
-   * new NodeCompilation(session, controller, sourceRules, resources, tokens) // 开始跟踪队列变化
+   * new NodeCompilation(session, controller, sourceRules, resources) // 开始跟踪队列变化
    */
   constructor(
     private session: ASTSession,
     private controller: ASTController,
     private sourceRules: Rules,
     private resources: ResourceCompilation,
-    private tokens: TokenCompilation,
   ) {
     // 节点退出时取消待处理任务，变化时重新排队
     controller.observeNodes((node, present) => {
@@ -527,7 +523,6 @@ export class NodeCompilation {
       state,
       this.budget,
       activate,
-      this.tokens,
     )
     state.complete = complete && node.deferredReason === undefined
     state.input = context[name]

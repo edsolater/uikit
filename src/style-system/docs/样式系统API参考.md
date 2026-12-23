@@ -1,22 +1,22 @@
 # Style System API 参考
 
-本文按用途记录 Token 接口，完整定义见 [Token 设计](Token设计.md)。Token 迁移已实现并通过本轮验证；涉及 token 的代码使用当前公开入口。规则登记、CSS 读取与提交仍沿用现有入口。
+样式入口 `@edsolater/uikit/style-system` 提供值组合、变量、规则登记和 CSS 提交。完整对象定义见 [Token 设计](Token设计.md)。
 
 ## 对象与用途
 
 | 对象                 | 用来表达什么                                                | 负责行为                                                  |
 | -------------------- | ----------------------------------------------------------- | --------------------------------------------------------- |
-| Token                | 样式基础内容与可选状态；内容可以引用其他 Token 或计算表达式 | [Token 的创建与复用](behaviors/Token的创建与复用.md)      |
+| Token                | 可独立引用、修改和覆盖的 CSS 变量                            | [Token 的创建与复用](behaviors/Token的创建与复用.md)      |
 | State                | 可单独复用或直接写进 Token 的状态取值规则                   | [states 与条件选择](behaviors/states与条件选择.md)        |
 | Key、Declaration     | CSS 属性目标与内容的配对                                    | [规则登记和撤销](behaviors/rule与rules的登记和撤销.md)    |
 | Condition            | 选择作用位置和环境条件                                      | [CSS 作用域与层叠](behaviors/CSS作用域与层叠.md)          |
 | StateCondition       | 当前主体的分类或状态条件，可直接复用                        | [主体状态条件](主体状态条件.md)                           |
-| 普通函数             | 计算、格式化或组合定义后返回 Token                          | [Token 与表达式](behaviors/Token与表达式.md)              |
+| Expression           | 依赖已知输入的计算或格式化                                   | [Token 与表达式](behaviors/Token与表达式.md)              |
 | modify               | 在指定位置或条件下修改同一个 Token                          | [定义组合与 modify](behaviors/Token的定义组合与modify.md) |
 | Mixin                | 布局、文字、边界等完整效果                                  | [规则登记和撤销](behaviors/rule与rules的登记和撤销.md)    |
 | rule、rules、CSSRoot | 登记、更新、撤销、读取与提交                                | [编译与挂载](behaviors/Compile与挂载.md)                  |
 
-Pieces 是可复用材料的统称；Atom 表示组合中一块具体材料。普通值、表达式与有状态的共享材料统一通过 Token 表达。
+`JSSValue` 是普通声明、运算和状态接收的公共类型，包含字符串、数字、`JSSContent`、延迟生产器和 `undefined`。Expression 和 Token 都可作为内容使用。只有 Token 可作变量声明及 `modify` 的目标，并提供 `set` 方法。
 
 ## 类名选择器
 
@@ -91,7 +91,7 @@ const panelSurface = panelToken(surfaceColor, { state: { hover: paperColor } })
 const panelSpace = panelToken(baseSpace)
 ```
 
-普通 Token 定义须提供语义 name；已有语义 prefixName 的生成器调用可省略 name，详见[命名约定](样式系统命名.md#token-定义必须提供语义名称)。引用 Token 不继承来源名称。内部名称不含 CSS 双连字符。独立的运行时数据可以直接通过 CSS variable 传入系统登记的样式，不要求为消除 `var()` 新增 Token；见[样式文件写法](../../../docs/style/样式文件写法.md#文件边界)。
+需要定位的公共控制点可提供语义名称，匿名变量由系统分配稳定名称。名称不含 CSS 双连字符。[命名约定](样式系统命名.md#token-的语义名称与自动名称)
 
 生成器只提供统一前缀与定义地址，调用处不能传名称字符串或指定 `name`、`address`。`buttonToken(source)` 和 `buttonToken('red')` 均得到各自唯一的 `button-<自动标识>`，不拼接来源名称。地址未配置时随消费位置发布，不继承来源地址。对应行为见 [Token 的创建与复用](behaviors/Token的创建与复用.md#显式名称与自动名称)。
 
@@ -101,7 +101,7 @@ JS 变量名服务源码阅读；Token 的语义 name 或生成器前缀同时�
 
 ## 定义组合与修改
 
-复用定义、选择用途及产生变化结果都用普通函数返回 Token。函数可读取来源的 default、state 等信息，组合后创建新 Token；不维护加工来源、历史或待重放的操作。
+计算可直接返回 Expression。需要基于现有定义建立独立变量的函数，可以读取 `default`、`state` 等信息并调用 `token()`。
 
 ```ts
 const doubled = base => token(multiply(base, 2))
@@ -122,22 +122,13 @@ rules(
 )
 ```
 
-被 modify 的 Token 需要 CSS variable 身份；没有 name 时自动命名。加工函数返回的新 Token 不因“被加工过”自动取得这种身份。
+`modify` 使用目标 Token 自己的 CSS 名称，配方可返回 Expression。
 
 ## 独立颜色与着色声明
 
-`color(input, options?)` 始终返回颜色 Token，不生成 CSS 属性声明。已有 Token 在未传配置时复用身份，
-其他直接颜色内容交给 `token`，`undefined` 得到无内容的 Token；颜色描述直接交给 `oklch(description)`，
-可用于边界、混色或其他接受颜色值的位置。描述由 `ColorDescription` 定义，
-统一输入类型为 `ColorInput`。`oklch` 自身处理来源描述、原双参形式与普通通道，
-共用通道计算和最终颜色输出，不在完整颜色 Token 外再包一层。
+`color(input)` 保留原有样式值。输入为 `ColorDescription` 时，`oklch` 解释描述并返回 Expression。两类输入合称 `ColorInput`。
 
-第二项沿用 `token` 的名称字符串或 `TokenOptions`，例如 `color('red', 'accent-color')`
-和 `color({ base: brandColor, alpha: 0.8 }, { name: 'accent-color', state: { hover: 'blue' } })`。
-已有 Token 带配置时交给 `token(source, options)`，继承、状态合并及 `{ default: value }`
-替换规则与 Token 一致。描述配置直接由 `oklch(description, options)` 应用到最终颜色 Token；
-其中 `dependencies`、`toCSSString` 等自定义协议覆盖颜色的默认协议。第二项是否为配置由第一项
-是否为颜色描述决定，原 `oklch(source, changes)` 的通道语义保持不变。
+第二项显式传入名称字符串或 `TokenOptions` 时，结果为独立 Token，例如 `color('red', 'accent-color')` 或 `color({ base: brandColor, alpha: 0.8 }, { name: 'accent-color', state: { hover: 'blue' } })`。已有 Token 带配置时按 `token(source, options)` 继承和覆盖定义。来源描述也可用 `oklch(description, options)` 创建变量，配置中的 `dependencies` 和 `toCSSString` 可指定自定义输出。`oklch(source, changes)` 的第二项是通道调整，结果为 Expression。
 
 ```ts
 const boundaryColor = color({
@@ -174,18 +165,18 @@ colorMix(
 ```
 
 `color` 可以直接引用颜色，也可以用 `{ base, lightness?, chroma?, hue?, alpha? }`
-描述来源及 OKLCH 通道变化。数值或 Token 直接设置通道；回调接收当前通道表达式，
+描述来源及 OKLCH 通道变化。样式值可直接设置通道，回调接收当前通道表达式，
 例如 `alpha: (current) => multiply(current, 0.14)` 表示将来源透明度乘以 0.14。
 省略的通道保留来源值，调整完成后再按权重参与混色；混色空间仍为 Oklab。
 来源、通道和权重中的 Token 引用保留到 CSS，继续响应状态与局部覆盖。
 
-## CSS 坍缩与资源
+## 变量发布与资源
 
-有 name、state、address、registration，或被 modify 的 Token，输出为 CSS variable；需要名称但未命名时自动分配。其余 Token 输出为 CSS value。内部 _kind 由系统决定，外界不能指定。
+Token 在消费时提供变量引用，匿名实例按需取得稳定名称。显式 `address` 固定基础和状态的发布位置，省略时随各实际消费地址发布。全局材料可指定 `:root`。没有默认值的 Token 可由外部写入。
 
-显式 address 固定 default 与 state 的发布位置；继承与覆盖后仍未指定时，需要 CSS variable 的 Token 在各 AST 消费地址分别定义，不锁定首次位置或写回 address。普通 token('2px') 仍直接输出。全局材料明确指定 address: ':root'；多处定义不会重复调用同一对象的 onFirstScan 或 onCompile。
+`onFirstScan` 可以提供包含 `modify` 的附加规则。编译处理这些规则，并按声明顺序应用修改。`compileWaveIndex` 限制内容最早可处理的波次。
 
-onFirstScan 可以返回包含 modify 的规则。系统在坍缩前必须完成能影响相关 Token 的修改读取，再确定最终输出；不限定激活波次。compileWaveIndex 只限制内容允许处理的最早时机。
+`animationName(name, frames)` 提供按需激活的帧资源。`animationValue(parts)` 返回动画简写 Expression，保存各项的值依赖。`cssFunction` 的调用也返回 Expression，实际消费其依赖时才发布函数定义。
 
 `onScan(context, ast)` 提供每次实际访问的声明 Path、键、角色、源 Rules 和通用 AST Controller。尺寸 Token `sw`、`sh`、`pw`、`ph` 从样式入口公开。用法见 [相对于元素尺寸的长度](../../../docs/style/Token使用方法.md#相对于元素尺寸的长度)。
 

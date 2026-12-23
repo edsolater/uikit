@@ -5,7 +5,6 @@
  *
  * 防止重建或隐藏结果时丢失真实贡献及存活资源。
  */
-import { token, type Token } from '../token'
 import { expect, test } from 'vitest'
 import { condition } from '../condition'
 import { compileCSS, compileRules } from '../css-root'
@@ -48,8 +47,8 @@ test('历史聚合结果提供新贡献与独占资源，隐藏结果后资源�
   const target = key('--historical-owner', {
     join(items) {
       joins++
-      return token(items, {
-        toCSSString: arraySequenceToCSSString,
+      return {
+        ...joinTokens(items, 'in-sequence'),
         onFirstScan:
           joins === 1
             ? () => [
@@ -57,7 +56,7 @@ test('历史聚合结果提供新贡献与独占资源，隐藏结果后资源�
                 [[condition('.HistoricalResource')], 'color', 'red'],
               ]
             : undefined,
-      })
+      }
     },
   })
   const css = compileRules([
@@ -85,10 +84,7 @@ test('结果把新贡献插到原输入之前，快照顺序随本次完整分�
               [target, 'c'],
               { owner: context.node },
             )
-          ast.setContent(
-            context,
-            token(items, { toCSSString: arraySequenceToCSSString }),
-          )
+          ast.setContent(context, joinTokens(items, 'in-sequence'))
         },
       }
     },
@@ -122,10 +118,7 @@ test('输入失效时逆序撤销全部历史，隐藏结果的独占资源也�
             ast
               .search({ key: target })
               .find(node => node.content === 'a')!.content = 'x'
-          ast.setContent(
-            context,
-            token(items, { toCSSString: arraySequenceToCSSString }),
-          )
+          ast.setContent(context, joinTokens(items, 'in-sequence'))
         },
       }
     },
@@ -175,10 +168,7 @@ test.each(['move', 'replacement'])(
                 source.compileRevision++
               }
             }
-            ast.setContent(
-              context,
-              token(items, { toCSSString: arraySequenceToCSSString }),
-            )
+            ast.setContent(context, joinTokens(items, 'in-sequence'))
           },
         }
       },
@@ -279,7 +269,7 @@ test('聚合规则同时取得原对象身份与各项独立的解析读取结�
   const spacing = key('--aggregate-spacing', {
     join(items) {
       observed.push(...items.map(item => item.content))
-      return token(items, { toCSSString: arraySequenceToCSSString })
+      return joinTokens(items, 'in-sequence')
     },
   })
   const css = compileRules([
@@ -307,7 +297,7 @@ test('同一对象的两个位置视图保持独立，生命周期结果共享',
   const spacing = key('--shared-content-spacing', {
     join(items) {
       observed.push(...items)
-      return token(items, { toCSSString: arraySequenceToCSSString })
+      return joinTokens(items, 'in-sequence')
     },
   })
   const css = compileRules([
@@ -321,11 +311,11 @@ test('同一对象的两个位置视图保持独立，生命周期结果共享',
   expect(css).toContain('--shared-content-spacing: 1px 1px;')
 })
 
-test('聚合规则修改 Token 当前内容后按新值输出', () => {
+test('聚合规则修改输入视图的内容后按新值输出', () => {
   const replacement = key('--replace-value-content', {
     join(items) {
       items[0].content = '9px'
-      return token(items, { toCSSString: arraySequenceToCSSString })
+      return joinTokens(items, 'in-sequence')
     },
   })
   const css = compileRules([
@@ -335,11 +325,11 @@ test('聚合规则修改 Token 当前内容后按新值输出', () => {
   expect(css).toContain('--replace-value-content: 9px 2px;')
 })
 
-test('聚合规则把 Token 当前内容改成数组时仍按 Token 默认规则输出', () => {
+test('聚合规则把输入视图的内容改成数组时按逗号列表输出', () => {
   const replacement = key('--replace-value-array', {
     join(items) {
       items[0].content = [0, false]
-      return token(items)
+      return joinTokens(items)
     },
   })
   const css = compileRules([
@@ -349,7 +339,7 @@ test('聚合规则把 Token 当前内容改成数组时仍按 Token 默认规则
   expect(css).toContain('--replace-value-array: 0, false, tail;')
 })
 
-test('join 修改 Token 内容为新解析对象时沿结果节点解析与激活', () => {
+test('聚合规则改写输入视图时沿结果节点解析并激活新内容', () => {
   let compiles = 0
   let activations = 0
   const child = {
@@ -365,7 +355,7 @@ test('join 修改 Token 内容为新解析对象时沿结果节点解析与激�
   const target = key('--replace-value-child', {
     join(items) {
       items[0].content = [child]
-      return token(items)
+      return joinTokens(items)
     },
   })
   const css = compileRules([
@@ -386,15 +376,15 @@ test('嵌套同一对象的数组结果在两个声明位置复用', () => {
       return []
     },
     onCompile: (context, controller) => {
-      controller.setContent(context, token([++compiles, false]))
+      controller.setContent(context, joinTokens([++compiles, false]))
     },
   }
-  const nested = token([[shared]])
+  const nested = joinTokens([[shared]])
   const observed: { content: unknown }[] = []
   const target = key('--nested-shared', {
     join(items) {
       observed.push(...items)
-      return token(items)
+      return joinTokens(items)
     },
   })
   const css = compileRules([
@@ -407,7 +397,7 @@ test('嵌套同一对象的数组结果在两个声明位置复用', () => {
   expect(css).toContain('--nested-shared: 1, false, 1, false;')
 })
 
-test('join 保留输入 Token 对象时继续使用各声明位置的编译结果', () => {
+test('聚合规则保留输入视图时继续使用各声明位置的编译结果', () => {
   let compiles = 0
   let activations = 0
   const shared = {
@@ -426,7 +416,7 @@ test('join 保留输入 Token 对象时继续使用各声明位置的编译结�
   }
   const target = key('--retain-source-view', {
     join(items) {
-      return token([joinTokens([items[0], fresh]), items[1]])
+      return joinTokens([joinTokens([items[0], fresh]), items[1]])
     },
   })
   const css = compileRules([
@@ -459,7 +449,7 @@ test('第 2 波插入的同址声明参加聚合，原贡献的按需依赖仍�
     [
       [condition('.Late')],
       $boxShadow,
-      token('1px 2px red', { onFirstScan: () => dependency }),
+      { toCSSString: () => '1px 2px red', onFirstScan: () => dependency },
     ],
     [[condition('.Late')], 'width', late],
     [[condition('.Late')], $boxShadow, '5px 6px green'],
@@ -596,7 +586,7 @@ test('显式组合规则在结果解析中修改后重新计算', () => {
       onCompile(context, controller) {
         if (!switched) {
           switched = true
-          target.join = items => token(items)
+          target.join = items => joinTokens(items)
         }
         controller.setContent(context, 'old')
       },
@@ -808,12 +798,12 @@ test.each(['content', 'replacement', 'join'])(
           if (change === 'join')
             target.join = next => {
               calls++
-              return token(next, { toCSSString: arraySequenceToCSSString })
+              return joinTokens(next, 'in-sequence')
             }
         }
         return change === 'join'
           ? 'old'
-          : token(items, { toCSSString: arraySequenceToCSSString })
+          : joinTokens(items, 'in-sequence')
       },
     })
     const css = compileRules([
@@ -826,12 +816,3 @@ test.each(['content', 'replacement', 'join'])(
     expect(css).not.toContain('old')
   },
 )
-
-/**
- * 本用例选择空格序列输出，空项不占位置。
- */
-const arraySequenceToCSSString = (items, resolve) =>
-  items
-    .map(resolve)
-    .filter(item => item !== undefined)
-    .join(' ')

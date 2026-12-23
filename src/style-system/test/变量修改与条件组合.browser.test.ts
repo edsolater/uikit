@@ -431,25 +431,28 @@ test.each([
   delete element.dataset.focus
   expect(getComputedStyle(child).zIndex).toBe('4')
 })
-test('无额外Token配置的数值规则按顺序应用，CSS条件退出恢复基础值', () => {
+test.each([false, true])('长度修改按声明顺序应用，退出后恢复基础值，反序=%s', reversed => {
   const first = {
     type: 'expression' as const,
-    detail: currentExpression => add(currentExpression, 2),
+    detail: currentExpression => add(currentExpression, '3px'),
   }
   const second = {
     type: 'expression' as const,
-    detail: currentExpression => multiply(currentExpression, 3),
+    detail: currentExpression => multiply(currentExpression, 2),
   }
-  const amount = token(2, { name: 'dual-amount', address: '.ModifyButton' })
-  const { element } = mount([
+  const amount = token('4px', { name: 'dual-amount', address: '.ModifyButton' })
+  const changes = [
     row([button, hover], modify(amount, first)),
     row([button, focus], modify(amount, second)),
-    [[button], 'z-index', amount],
+  ]
+  const { element } = mount([
+    ...(reversed ? changes.reverse() : changes),
+    [[button], 'width', amount],
   ])
   element.dataset.hover = element.dataset.focus = ''
-  expect(getComputedStyle(element).zIndex).toBe('12')
+  expect(getComputedStyle(element).width).toBe(reversed ? '11px' : '14px')
   delete element.dataset.hover
-  expect(getComputedStyle(element).zIndex).toBe('6')
+  expect(getComputedStyle(element).width).toBe('8px')
   delete element.dataset.focus
-  expect(getComputedStyle(element).zIndex).toBe('2')
+  expect(getComputedStyle(element).width).toBe('4px')
 })

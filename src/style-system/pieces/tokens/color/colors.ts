@@ -1,5 +1,6 @@
 /** 共享主题颜色来源与线条转换；具体组件引用来源并保留自己的颜色加工。 */
-import { token, type Token, type TokenInput } from '../../../token'
+import { token, type Token } from '../../../token'
+import type { JSSValue } from '../../../content'
 import { colorMix } from '../../functions/color-mix'
 import { paperColor, inkColor } from './palette'
 
@@ -21,7 +22,7 @@ export const lineStrength = token(0.18, {
  * @param base - 提供原始颜色的 Token
  * @returns 随共享强度变化的线条颜色
  */
-export const lineColor = (base: Token<TokenInput>): Token =>
+export const lineColor = (base: Token<JSSValue>): Token =>
   token(colorMix([base, lineStrength], 'transparent'), {
     name: base.name ? `${base.name}-line` : undefined,
     address: base.address,

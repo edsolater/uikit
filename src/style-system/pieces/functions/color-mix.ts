@@ -10,62 +10,55 @@ import {
   contentDependencies,
   createJSSContent,
   isJSSContent,
+  type Expression,
   type JSSContentResolver,
+  type JSSValue,
 } from '../../content'
-import { token, type Token, type TokenInput } from '../../token'
 import { color, type ColorInput } from './color'
 
 /** 一份参与混合的颜色；省略权重时采用 CSS 的默认比例。 */
 export interface WeightedMixColor {
   color: ColorInput
-  weight?: TokenInput
+  weight?: JSSValue
 }
 
 /** 直接颜色、颜色与权重元组，或具名混色项。 */
 export type MixColorInput = DirectMixColor | WeightedMixColor
 
-type DirectMixColor = TokenInput | [color: TokenInput, weight: TokenInput]
+type DirectMixColor = JSSValue | [color: JSSValue, weight: JSSValue]
 
 /**
  * 延迟生成 oklab 混色；比例换算为百分比。
  * @param colors - 各颜色及其可选权重
- * @returns 在 oklab 中混合的颜色 Token
+ * @returns 在 oklab 中混合的颜色表达式
  * @example
  * colorMix('red', 'blue') // 生成红蓝混色表达式
  */
-export function colorMix(...colors: MixColorInput[]): Token<MixColorInput[]> {
-  const result = token<MixColorInput[]>(colors, {
-    dependencies: inputs =>
-      isDirectMix(inputs) ? contentDependencies(inputs) : [produceItems],
-    // 输出 oklab 混色表达式
-    toCSSString: (inputs, resolve) => {
-      const items = isDirectMix(inputs)
-        ? formatMixItems(inputs, resolve)
-        : resolve(produceItems)
-      return items === undefined ? undefined : `color-mix(in oklab, ${items})`
-    },
-  })
-  return result
+export function colorMix(...colors: MixColorInput[]): Expression {
+  if (!colors.some(isWeightedMixColor))
+    return mixExpression(colors as DirectMixColor[])
 
-  /**
-   * 把颜色和权重组合成表达式，输出时再拼成混色参数。
-   * @returns 包含颜色和权重依赖的样式表达式
-   * @example
-   * produceItems() // 生成混色参数表达式
-   */
-  function produceItems() {
-    const items = result.default.map<DirectMixColor>(
-    // 提取带权颜色并保留权重
-    input => {
+  // 具名项在编译时转成直接颜色和权重，依赖与输出共用同一次转换。
+  const produce = () =>
+    mixExpression(colors.map(input => {
       if (!isWeightedMixColor(input)) return input
-      const value = color(input.color)
-      return input.weight === undefined ? value : [value, input.weight]
-    })
-    return createJSSContent(
-      resolve => formatMixItems(items, resolve),
-      contentDependencies(items),
-    )
-  }
+      const { color: inputColor, weight } = input
+      const value = color(inputColor)
+      return weight === undefined ? value : [value, weight]
+    }))
+  return createJSSContent(resolve => resolve(produce), [produce])
+}
+
+/**
+ * 输出混色时读取直接颜色与权重，引用跟随最新元组。
+ * @param items - 已展开为直接颜色或带权元组的输入
+ * @returns 混色表达式
+ */
+function mixExpression(items: DirectMixColor[]): Expression {
+  return createJSSContent(resolve => {
+    const parts = formatMixItems(items, resolve)
+    return parts === undefined ? undefined : `color-mix(in oklab, ${parts})`
+  }, () => contentDependencies(items))
 }
 
 /**
@@ -74,16 +67,7 @@ export function colorMix(...colors: MixColorInput[]): Token<MixColorInput[]> {
  * @returns 含 color 字段且本身不是 JSS 内容时为 true
  */
 function isWeightedMixColor(input: MixColorInput): input is WeightedMixColor {
-  return isObject(input) && !isJSSContent(input) && 'color' in input
-}
-
-/**
- * 判断混色项能否直接交给格式化函数。
- * @param inputs - 准备混合的颜色
- * @returns 全是直接颜色或 [颜色, 权重] 时为 true
- */
-function isDirectMix(inputs: MixColorInput[]): inputs is DirectMixColor[] {
-  return !inputs.some(isWeightedMixColor)
+  return isObject(input) && 'color' in input && !isJSSContent(input)
 }
 
 /**

@@ -5,10 +5,9 @@
  *
  * 让配方复用内容协议，避免将内容行为误当配置字段。
  */
-import { isJSSContent } from '../../content'
+import { isJSSContent, type JSSValue } from '../../content'
 import { isObject } from '@edsolater/fnkit'
 import type { Declarations } from '../../rule'
-import type { TokenInput } from '../../token'
 import { joinTokens } from '../token-factory/list'
 import {
   $font,
@@ -30,10 +29,10 @@ import { fontValue, type FontParts } from '../token-factory/font'
 
 /** 内部文字配置。 */
 export interface InnerTextMixinOptions {
-  font?: TokenInput | FontParts
-  fontSize?: TokenInput
-  emphasis?: TokenInput
-  leading?: TokenInput
+  font?: JSSValue | FontParts
+  fontSize?: JSSValue
+  emphasis?: JSSValue
+  leading?: JSSValue
 }
 
 /**
@@ -61,21 +60,21 @@ export const contentText = (
 
 /** 内边距方向配置。 */
 export interface PaddingSides {
-  top?: TokenInput
-  right?: TokenInput
-  bottom?: TokenInput
-  left?: TokenInput
+  top?: JSSValue
+  right?: JSSValue
+  bottom?: JSSValue
+  left?: JSSValue
 }
 
 /** 内边距：完整值、CSS 顺序位置值或指定方向。 */
-export type PaddingInput = TokenInput | TokenInput[] | PaddingSides
+export type PaddingInput = JSSValue | JSSValue[] | PaddingSides
 
 /** 内容布局配置；center 负责选择实现并完成居中，省略 mode 不改变排列。 */
 export interface ContentLayoutMixinOptions {
   mode?: 'center'
   /** 主体在父容器中的自身对齐，不随 mode 隐式设置。 */
-  alignSelf?: TokenInput
-  gap?: TokenInput
+  alignSelf?: JSSValue
+  gap?: JSSValue
   padding?: PaddingInput
 }
 
@@ -119,5 +118,5 @@ function paddingDeclarations(input: PaddingInput): Declarations {
       [$paddingLeft, sides.left],
     ]
   }
-  return [[$padding, input as TokenInput]]
+  return [[$padding, input as JSSValue]]
 }

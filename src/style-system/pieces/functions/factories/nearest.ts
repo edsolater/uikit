@@ -6,7 +6,7 @@
  * 长度、角度和时间可以共用同一套算法。
  */
 import { cssFunction } from '../../../css-function'
-import type { Token, TokenInput } from '../../../token'
+import type { Expression, JSSValue } from '../../../content'
 
 /** 吸附函数的名称和候选值。 */
 export interface NearestOptions {
@@ -22,13 +22,13 @@ export interface NearestOptions {
  * 创建一个 CSS 函数，把输入值吸附到最近的候选值。距离相同时取较大值。
  *
  * @param arg1 - 指定 CSS 函数名，以及候选值的数值和共同单位。
- * @returns 吸附函数。传入与候选值可比较的 CSS 值，得到表示吸附结果的 Token。
+ * @returns 吸附函数。传入与候选值可比较的 CSS 值，得到表示吸附结果的表达式。
  * @example
  * const nearest = createNearest({ name: 'nearest', curve: [2, 4, 8], unit: 'px' })
  * nearest('5px') // 浏览器选中 4px
  * nearest('6px') // 恰好在 4px 和 8px 的中点，选中 8px
  */
-export function createNearest({ name, curve, unit }: NearestOptions): (value: TokenInput) => Token {
+export function createNearest({ name, curve, unit }: NearestOptions): (value: JSSValue) => Expression {
   /** 候选值按升序排列，重复值只保留一次。 */
   const points = [...new Set(curve)].sort((a, b) => a - b)
   return cssFunction(`

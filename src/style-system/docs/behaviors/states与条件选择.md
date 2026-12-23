@@ -1,4 +1,4 @@
-本文按 Token 模型描述状态行为，源码已完成 Token 迁移。
+本文说明变量的状态取值、发布位置及多条件层叠。
 
 state 将一份定义的反馈保存起来，使业务换基础时无需重写每个 hover、active。state 属于明确主体，不因为 Token 被谁读取就自动改变归属。它放在 Token 的第二参数配置中，接受快捷名对象、Map、单个条件 entry 及其任意嵌套数组或 Iterable。入口按顺序展开容器，entry 的条件和值保持配对，同 header 后值覆盖前值并保留首次位置，结果统一为 Map。条件只接受静态预置快捷名或 StateCondition。State 可以独立存在，也可内联书写。
 
@@ -27,7 +27,11 @@ Button 普通为 4px、hover 为 6px、active 为 12px、disabled 为 0px。规�
 
 危险重声明的反例：显式 root 定义普通 4px，标记对应的 state 为 8px；Box 在其他地址明确赋 10px。仅给 Box 加同名标记，Box 仍为 10px；给根加标记，无局部覆盖的消费者变为 8px，Box 仍为 10px。这条低层能力仍允许，但不作为正常定义方式；Box 需要独立反馈时，创建自己的 Token 并接入属性，表达式加工仍可使用 modify。
 
-计算表达式内部的 Token 按普通可坍缩内容消费，不复制来源 state，也不自动枚举多个来源的状态交集；直接 token(source) 仍按创建契约继承配置。表达式保留 CSS 引用，让浏览器在实际公式位置响应适用 state。
+计算表达式通过变量引用读取来源在公式位置适用的状态。直接调用 `token(source)` 时，新变量按创建契约继承来源配置。
+
+## 省略状态
+
+`undefined` 状态值省略该状态下的额外赋值。状态明确设为 `omit` 时，编译器只在该变量定义位置的同一主体上排除直接消费它的属性或方向。例如 `.Panel` 的 `padding` 使用同时提供 `state: [[stateCondition('&[data-plain]'), omit]]` 的 Token 时，`.Panel[data-plain]` 的对应声明让出位置。后代仍可消费该变量。`omit` 状态条件使用主体选择器。
 
 # 多个条件同时成立
 

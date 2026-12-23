@@ -3,45 +3,73 @@ import { stateCondition } from '../state-condition'
 import { expect, test, vi } from 'vitest'
 import { compileRules } from '../css-root'
 import { token, createTokenDefinition } from './core'
-import { token as publicToken } from '../index'
+import { declare, modify, multiply, token as publicToken, type Expression, type JSSValue } from '../index'
 import { add } from '../pieces/functions/calc'
-import { resolveTokenName } from './css'
+import { cssTokenName, resolveTokenName } from './css'
 import { createNewTokenGenerator } from './tools/createNewTokenGenerator'
 
-test('仅对坍缩为变量的无名 Token 提示，并允许生成器关闭提示', () => {
+test('匿名变量使用稳定名称且无需缺名提示', () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
   try {
     const direct = token('2px')
     const missing = token('inherit', { state: { hover: 'hidden' } })
-    const disabled = token('inherit', {
-      state: { hover: 'hidden' },
-      _warnIfMissTokenName: false,
-    })
     const generated = createNewTokenGenerator({ prefixName: 'button' })('red', {
       state: { hover: 'blue' },
     })
-    expect(generated._warnIfMissTokenName).toBe(false)
     const css = compileRules([
       [['.Direct'], 'width', direct],
       [['.Missing'], 'visibility', missing],
-      [['.Disabled'], 'visibility', disabled],
       [['.Generated'], 'color', generated],
     ])
-    expect(warn).toHaveBeenCalledTimes(1)
-    expect(warn).toHaveBeenCalledWith(
-      expect.any(String),
-      expect.stringMatching(/^--/),
-      missing,
-    )
+    expect(warn).not.toHaveBeenCalled()
+    expect(css).toContain(`${cssTokenName(direct)}: 2px;`)
     expect(css).toContain(`var(--${resolveTokenName(missing)})`)
   } finally {
     warn.mockRestore()
   }
 })
 
-test('聚合入口创建匿名直接值，编译为 CSS value', () => {
+test('公开入口创建不同匿名变量，重复引用沿用名称，未使用的定义不发布', () => {
   const size = publicToken('2px')
-  expect(compileRules([[['.Direct'], 'width', size]])).toContain('width: 2px;')
+  const sameValue = publicToken('2px')
+  const unused = publicToken('2px')
+  const css = compileRules([
+    [['.Direct'], 'width', size],
+    [['.Direct'], 'height', size],
+    [['.Direct'], 'min-width', sameValue],
+  ])
+  const name = cssTokenName(size)
+  expect(css.match(new RegExp(`${name}: 2px;`, 'g'))).toHaveLength(1)
+  expect(css).toContain(`width: var(${name});`)
+  expect(css).toContain(`height: var(${name});`)
+  expect(cssTokenName(sameValue)).not.toBe(name)
+  expect(css).toContain(`min-width: var(${cssTokenName(sameValue)});`)
+  expect(css).not.toContain(`${cssTokenName(unused)}:`)
+})
+
+test('公开样式入口接收各类值，纯计算保留表达式接口', () => {
+  const gap = publicToken('8px', 'gap')
+  const expression: Expression = multiply(gap, 2)
+  const double = publicToken(expression, 'double-gap')
+  const produce: JSSValue = () => expression
+  const css = compileRules([
+    [['.Static'], ...declare('padding', '8px')],
+    [['.Inline'], ...declare('padding', produce)],
+    [['.Variable'], ...declare('padding', double)],
+  ])
+  expect(css).toContain('.Static {\npadding: 8px;\n}')
+  expect(css).toContain('.Inline {\n--gap: 8px;\npadding: calc(var(--gap) * 2);\n}')
+  expect(css).toContain('--double-gap: calc(var(--gap) * 2);')
+  expect(css).toContain('padding: var(--double-gap);')
+
+  if (false) {
+    // @ts-expect-error 表达式不提供实例覆盖入口。
+    expression.set('16px')
+    // @ts-expect-error 表达式不能用作声明目标。
+    declare(expression, '16px')
+    // @ts-expect-error 表达式不能用作修改目标。
+    modify(expression, { type: 'expression', detail: () => '16px' })
+  }
 })
 
 test('显式名称属于当前定义，多级引用不累计来源，前缀仅补充名称', () => {
@@ -66,7 +94,7 @@ test('显式名称属于当前定义，多级引用不累计来源，前缀仅�
   expect(css).toContain('color: var(--button-local);')
 })
 
-test('引用内容不继承来源名称，匿名来源仍保持纯值输出', () => {
+test('引用匿名变量时新定义使用自己的名称并保留来源引用', () => {
   const source = token('2px')
   const reference = resolveTokenName(source)
   const local = token(source, { name: 'mapped-spacing' })
@@ -74,23 +102,27 @@ test('引用内容不继承来源名称，匿名来源仍保持纯值输出', ()
     [['.Anonymous'], 'width', source],
     [['.Mapped'], 'width', local],
   ])
-  expect(css).toContain('width: 2px;')
-  expect(css).toContain('--mapped-spacing: 2px;')
+  expect(css).toContain(`--${reference}: 2px;`)
+  expect(css).toContain(`width: var(--${reference});`)
+  expect(css).toContain(`--mapped-spacing: var(--${reference});`)
   expect(css).toContain('width: var(--mapped-spacing);')
   expect(resolveTokenName(source)).toBe(reference)
   expect(css).not.toContain(`--mapped-spacing-${reference}`)
 })
 
-test('普通匿名值直接输出，引用创建保留表达式与独立身份', () => {
+test('标量直接输出，显式 Token 和缺省值分别保留引用', () => {
   const source = token('2px', 'same-input-source')
   const direct = token(add(source, '1px'), { name: 'expression-spacing' })
   expect(compileRules([[['.Expression'], 'width', direct]])).toContain(
     `--${direct.name}: calc(var(--same-input-source) + 1px);`,
   )
-  expect(compileRules([[['.Primitive'], 'width', token('2px')]])).toContain(
+  expect(compileRules([[['.Primitive'], 'width', '2px']])).toContain(
     'width: 2px;',
   )
-  expect(compileRules([[['.Empty'], 'width', token(undefined)]])).toBe('')
+  const empty = token(undefined)
+  const css = compileRules([[['.Empty'], 'width', empty]])
+  expect(css).toContain(`width: var(${cssTokenName(empty)});`)
+  expect(css).not.toContain(`${cssTokenName(empty)}:`)
 })
 
 test('内容生产函数延迟到消费位置执行', () => {
@@ -98,7 +130,7 @@ test('内容生产函数延迟到消费位置执行', () => {
   const direct = token(produce)
   expect(produce).not.toHaveBeenCalled()
   expect(compileRules([[['.Producer'], 'width', direct]])).toContain(
-    'width: 6px;',
+    `${cssTokenName(direct)}: 6px;`,
   )
 })
 
@@ -110,29 +142,29 @@ test('原始对象数据由显式格式器解释，替换当前基础后输出�
   expect(duration.default).toBe(source)
   expect(
     compileRules([[['.ObjectData'], 'transition-duration', duration]]),
-  ).toContain('transition-duration: 200ms;')
+  ).toContain(`${cssTokenName(duration)}: 200ms;`)
   duration.default = { duration: 400, label: '替换数据' }
   expect(
     compileRules([[['.ObjectData'], 'transition-duration', duration]]),
-  ).toContain('transition-duration: 400ms;')
+  ).toContain(`${cssTokenName(duration)}: 400ms;`)
 })
 
 test('特殊格式器读取已经编译的子内容，数值单位和输入替换保留', () => {
   const milliseconds = token(200, { toCSSString: value => `${value}ms` })
   expect(
     compileRules([[['.Duration'], 'transition-duration', milliseconds]]),
-  ).toContain('transition-duration: 200ms;')
+  ).toContain(`${cssTokenName(milliseconds)}: 200ms;`)
   milliseconds.default = 400
   expect(
     compileRules([[['.Duration'], 'transition-duration', milliseconds]]),
-  ).toContain('transition-duration: 400ms;')
+  ).toContain(`${cssTokenName(milliseconds)}: 400ms;`)
   const child = token('2px')
   const sequence = token([child, '3px'], {
     dependencies: items => items,
     toCSSString: (items, resolve) => items.map(resolve).join(' '),
   })
   expect(compileRules([[['.Sequence'], 'padding', sequence]])).toContain(
-    'padding: 2px 3px;',
+    `${cssTokenName(sequence)}: var(${cssTokenName(child)}) 3px;`,
   )
 })
 
@@ -155,7 +187,7 @@ test('未消费内容不求值，合法共享完成而最终循环明确失败',
       [['.Shared'], 'color', shared],
       [['.Other'], 'color', shared],
     ]),
-  ).toContain('color: red;')
+  ).toContain(`${cssTokenName(shared)}: red;`)
   const cycle = token<import('./core').TokenData>(undefined)
   cycle.default = cycle
   expect(() => compileRules([[['.Cycle'], 'color', cycle]])).toThrow('循环')
@@ -236,7 +268,7 @@ test('空状态保留继承规则，清除状态不继承来源名称', () => {
   expect(inherited.name).toBe('from-empty-state')
   expect(css).toContain(`--${inherited.name}: 2;`)
   expect(cleared.name).toBeUndefined()
-  expect(css).toContain('opacity: 1;')
+  expect(css).toContain(`${cssTokenName(cleared)}: 1;`)
   expect(compileRules([[['.ClearedOnly'], 'opacity', cleared]])).not.toContain(
     'var(--from-clear-source)',
   )

@@ -140,29 +140,37 @@ test.each([
   expect(getComputedStyle(target).height).toBe('99px')
 })
 
-test('直接表达式与 default 简写都在当地读取覆盖后的 9px，得到 10px', () => {
-  const source = token('2px', 'equivalent-local-source')
-  const expression = add(source, '1px')
-  const direct = token(expression),
-    definition = token(expression)
+test('直接表达式读取子元素覆盖，包装为变量后还可单独修改', () => {
+  const source = token('8px', { name: 'local-gap', address: '.Parent' })
+  const expression = multiply(source, 2)
+  const definition = token(expression, 'local-double-gap')
   document.body.appendChild(document.createElement('style')).textContent =
     compileRules([
-      [['.Local, .Neighbor'], 'width', direct],
-      [['.Local, .Neighbor'], 'height', definition],
-      [['.Local'], ...declare(source, '9px')],
+      [['.Parent'], 'padding-left', expression],
+      [['.Local, .Neighbor'], 'padding-left', expression],
+      [['.Local, .Neighbor'], 'padding-top', definition],
+      [['.Local'], ...declare(source, '12px')],
     ])
-  const local = document.body.appendChild(document.createElement('div'))
+  const parent = document.body.appendChild(document.createElement('div'))
+  parent.className = 'Parent'
+  const local = parent.appendChild(document.createElement('div'))
   local.className = 'Local'
-  const neighbor = document.body.appendChild(document.createElement('div'))
+  const neighbor = parent.appendChild(document.createElement('div'))
   neighbor.className = 'Neighbor'
-  expect(getComputedStyle(local).width).toBe('10px')
-  expect(getComputedStyle(local).height).toBe('10px')
-  expect(getComputedStyle(neighbor).width).toBe('3px')
-  expect(getComputedStyle(neighbor).height).toBe('3px')
+  expect(getComputedStyle(parent).paddingLeft).toBe('16px')
+  expect(getComputedStyle(local).paddingLeft).toBe('24px')
+  expect(getComputedStyle(local).paddingTop).toBe('24px')
+  expect(getComputedStyle(neighbor).paddingLeft).toBe('16px')
+  local.style.setProperty('--local-double-gap', '6px')
+  expect(getComputedStyle(local).paddingLeft).toBe('24px')
+  expect(getComputedStyle(local).paddingTop).toBe('6px')
+  expect(getComputedStyle(neighbor).paddingTop).toBe('16px')
+  local.style.removeProperty('--local-double-gap')
+  expect(getComputedStyle(local).paddingTop).toBe('24px')
 })
 
 test.each(['name', 'state', 'address', 'registration', 'modify'] as const)(
-  '%s 需求使匿名或具名 Token 正确声明并消费',
+  'Token 带 %s 配置或修改时仍从同一个变量取值',
   kind => {
     const size = token(
       '4px',
@@ -198,7 +206,7 @@ test.each(['name', 'state', 'address', 'registration', 'modify'] as const)(
     expect(getComputedStyle(target).width).toBe(
       kind === 'modify' ? '7px' : '4px',
     )
-    expect(size._kind).toBe('css-variable')
+    expect(style.textContent).toContain(`width: ${size.toCSSString()};`)
     if (kind === 'state') {
       target.dataset.large = ''
       expect(getComputedStyle(target).width).toBe('8px')

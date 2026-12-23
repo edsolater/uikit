@@ -1,7 +1,7 @@
 /** 点击交互 Mixin。 */
 import { token, type TokenAddress } from '../../token'
 import type { Declarations } from '../../rule'
-import type { TokenInput } from '../../token'
+import type { JSSValue } from '../../content'
 import {
   $cursor,
   $userSelect,
@@ -27,9 +27,9 @@ import { whenActive, whenDisabled } from '../conditions/interaction'
 export interface ClickableMixinOptions {
   /** 可选的固定声明地址；省略时各交互值在实际使用处定义。 */
   address?: TokenAddress
-  cursor?: TokenInput
-  opacity?: TokenInput
-  focusColor?: TokenInput
+  cursor?: JSSValue
+  opacity?: JSSValue
+  focusColor?: JSSValue
 }
 
 const quickDuration = multiply(motionDuration, 2 / 3)

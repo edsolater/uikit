@@ -1,7 +1,8 @@
 /** 浏览器确认普通定义组合、CSS 当前值和状态根据地。 */
 import { stateCondition } from '../state-condition'
 import { afterEach, expect, test } from 'vitest'
-import { token, type Token, type TokenInput } from '../token'
+import { token, type Token } from '../token'
+import type { JSSValue } from '../content'
 import { compileRules } from '../css-root'
 import { declare } from '../operations/declare'
 import { modify } from '../operations/modify'
@@ -24,7 +25,7 @@ test('换基础与逐项加工是不同函数行为，来源保持原结果', ()
       address: source.address,
       state: source.state,
     })
-  const half = (input: Token<TokenInput>) =>
+  const half = (input: Token<JSSValue>) =>
     token(multiply(input.default, 0.5), {
       name: 'ordinary-half',
       address: input.address,
@@ -61,7 +62,7 @@ test('换基础与逐项加工是不同函数行为，来源保持原结果', ()
 
 test('值表达式读取来源当前 CSS 值，后代覆盖不重算祖先公式', () => {
   const source = token('10px', { name: 'current-source', address: '.Home' })
-  const half = (base: Token<TokenInput>) =>
+  const half = (base: Token<JSSValue>) =>
     token(multiply(base, 0.5), { name: 'current-half', address: base.address })
   const result = half(source)
   document.body.appendChild(document.createElement('style')).textContent =

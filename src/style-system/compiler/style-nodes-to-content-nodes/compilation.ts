@@ -12,7 +12,6 @@ import { ResourceCompilation } from './resource-compilation'
 import { Join } from './join'
 import { NodeCompilation } from './node-compilation'
 import type { JSSStyleNode, JSSContentNode } from '../contracts'
-import { TokenCompilation } from '../../token/compilation'
 
 /**
  * 逐轮编译样式声明，按需加入资源并合并同址声明。队列稳定后按顺序输出。
@@ -29,13 +28,11 @@ export function styleNodesToContentNodes(
   const session = new ASTSession(styleNodes)
   const controller = createASTController(session)
   const resources = new ResourceCompilation(session)
-  const tokens = new TokenCompilation(controller)
   const nodes = new NodeCompilation(
     session,
     controller,
     sourceRules,
     resources,
-    tokens,
   )
   const join = new Join(session, node => nodes.compiledContents(node))
   for (let wave = 0; ; wave++) {
@@ -43,7 +40,6 @@ export function styleNodesToContentNodes(
     nodes.visit(wave)
     resources.publish()
     if (!nodes.settle()) continue
-    if (tokens.settle()) continue
     if (session.updateSettlement()) continue
     if (join.update()) continue
     return join.compactShorthands(nodes.outputs(node => join.isOutput(node)))

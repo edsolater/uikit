@@ -24,25 +24,33 @@ test('焦点轮廓读取调用者选择的具体颜色，局部声明保持独�
     address: '.AccentFocus',
   })
   const tone = token('gray', { name: 'focus-tone', address: '.ToneFocus' })
-  document.body.appendChild(document.createElement('style')).textContent =
-    compileRules([
-      [[condition('.AccentFocus')], 'outline', focusOutline(accent)],
-      [[condition('.AccentFocus')], accent, 'rgb(12, 34, 56)'],
-      [[condition('.ToneFocus')], 'outline', focusOutline(tone)],
-      [[condition('.ToneFocus')], tone, 'rgb(56, 78, 90)'],
-    ])
+  const accentOutline = focusOutline(accent)
+  const css = compileRules([
+    [[condition('.AccentFocus')], 'outline', accentOutline],
+    [[condition('.AccentFocus')], accent, 'rgb(12, 34, 56)'],
+    [[condition('.ToneFocus')], 'outline', focusOutline(tone)],
+    [[condition('.ToneFocus')], tone, 'rgb(56, 78, 90)'],
+  ])
+  expect(css).toContain(
+    `--${accentOutline.name}: calc(var(--boundary-width) * 2) solid var(--focus-accent);`,
+  )
+  document.body.appendChild(document.createElement('style')).textContent = css
   const accentButton = document.body.appendChild(
     document.createElement('button'),
   )
   accentButton.className = 'AccentFocus'
   const toneButton = document.body.appendChild(document.createElement('button'))
   toneButton.className = 'ToneFocus'
+  expect(getComputedStyle(accentButton).outlineStyle).toBe('none')
   await userEvent.tab()
   expect(accentButton.matches(':focus-visible')).toBe(true)
   expect(getComputedStyle(accentButton).outlineColor).toBe('rgb(12, 34, 56)')
+  accentButton.style.setProperty('--boundary-width', '3px')
+  expect(getComputedStyle(accentButton).outlineWidth).toBe('6px')
   await userEvent.tab()
   expect(toneButton.matches(':focus-visible')).toBe(true)
   expect(getComputedStyle(toneButton).outlineColor).toBe('rgb(56, 78, 90)')
+  expect(getComputedStyle(accentButton).outlineStyle).toBe('none')
 })
 
 test('焦点提示保留 CSS 特异性，鼠标 focus 不等于 focusVisible', async () => {

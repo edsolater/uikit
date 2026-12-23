@@ -1,4 +1,4 @@
-/** Token 的扫描、编译时机与坍缩完成条件，禁止只为引用先后固定身份。 */
+/** Token 的扫描、编译时机与修改顺序。 */
 import { expect, test, vi } from 'vitest'
 import { compileRules } from '../css-root'
 import { token } from '../token'
@@ -6,6 +6,7 @@ import { add } from '../pieces/functions/calc'
 import { modify } from '../operations/modify'
 import type { Rules } from '../rule'
 import { condition } from '../condition'
+import { cssTokenName } from '../token/css'
 
 test.each([false, true])(
   '引用位于 modify 之前=%s，所有消费共用匿名目标的变量身份',
@@ -25,11 +26,11 @@ test.each([false, true])(
     expect(css).toMatch(/width: var\(--[^)]+\);/)
     expect(css).toContain('4px')
     expect(css).toContain('3px')
-    expect(size._kind).toBe('css-variable')
+    expect(css).toContain(`width: var(${cssTokenName(size)});`)
   },
 )
 
-test('多层首次扫描后才产生修改，不能提前输出直接值', () => {
+test('多层首次扫描后产生的修改进入最终样式', () => {
   const size = token('4px')
   const last = token(1, {
     onFirstScan: () => [
@@ -53,10 +54,10 @@ test('多层首次扫描后才产生修改，不能提前输出直接值', () =>
     [['.Trigger'], 'opacity', first],
   ])
   expect(css).toMatch(/width: var\(--[^)]+\);/)
-  expect(size._kind).toBe('css-variable')
+  expect(css).toContain('3px')
 })
 
-test('编译回调插入的晚到修改也参与坍缩，去掉修改后下一编译恢复直接值', () => {
+test('编译回调插入的晚到修改会生效，撤销修改后仍沿用原变量', () => {
   const size = token('4px')
   const late = token(1, {
     compileWaveIndex: 2,
@@ -82,11 +83,11 @@ test('编译回调插入的晚到修改也参与坍缩，去掉修改后下一�
     [['.Trigger'], 'opacity', late],
   ])
   expect(css).toMatch(/width: var\(--[^)]+\);/)
-  expect(size._kind).toBe('css-variable')
+  expect(css).toContain('3px')
   const restored = compileRules([[['.Late'], 'width', size]])
-  expect(restored).toContain('width: 4px;')
-  expect(restored).not.toContain('var(')
-  expect(size._kind).toBe('css-value')
+  expect(restored).toContain(`${cssTokenName(size)}: 4px;`)
+  expect(restored).toContain(`width: var(${cssTokenName(size)});`)
+  expect(restored).not.toContain('3px')
 })
 
 test('每对象每次编译扫描和编译各一次，波次门槛不推迟首次扫描', () => {
@@ -116,8 +117,9 @@ test('每对象每次编译扫描和编译各一次，波次门槛不推迟首�
     [['.Witness'], 'width', witness],
   ]
   const css = compileRules(rules)
-  expect(css).toContain('width: 2px;')
-  expect(css).toContain('height: 2px;')
+  expect(css).toContain(`${cssTokenName(shared)}: 2px;`)
+  expect(css).toContain(`width: var(${cssTokenName(shared)});`)
+  expect(css).toContain(`height: var(${cssTokenName(shared)});`)
   expect(scan).toHaveBeenCalledTimes(1)
   expect(compile).toHaveBeenCalledTimes(1)
   expect(events).toEqual(['scan', 'compile'])
@@ -140,7 +142,8 @@ test('编译回调返回值不替代内容，AST 操作和自己的输出方法�
     [['.Return'], 'width', source],
     [['.Rewrite'], 'height', rewritten],
   ])
-  expect(css).toContain('width: 2px;')
+  expect(css).toContain(`${cssTokenName(source)}: 2px;`)
+  expect(css).toContain(`width: var(${cssTokenName(source)});`)
   expect(css).not.toContain('99px')
   expect(css).toContain('height: 4px;')
 })

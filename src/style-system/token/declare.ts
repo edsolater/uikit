@@ -13,15 +13,17 @@ import {
   type ConditionPath,
 } from '../condition'
 import {
+  createJSSContent,
   isJSSContent,
   type ContentView,
   type JSSCompileContext,
   type JSSContent,
   type JSSContentProtocol,
+  type JSSValue,
 } from '../content'
 import type { Declaration } from '../operations/declare'
 import { keyPriority, propertyName, type JSSKey } from '../key'
-import { isToken, token, type TokenInput, type TokenState } from './core'
+import { isToken, type TokenState } from './core'
 import { cssCustomProperty, cssOperation, type CSSCustomProperty } from './css'
 
 import type { ASTController, JSSStyleNode } from '../compiler/contracts'
@@ -52,7 +54,7 @@ export interface CSSDefinition {
 interface CSSDeclaration extends JSSContentProtocol {
   kind: 'css-declaration'
   variable: CSSCustomProperty
-  content: TokenInput
+  content: JSSValue
   dependencies: unknown[]
 }
 const definitions = new WeakMap<
@@ -129,13 +131,13 @@ export function cssHomePath(
 /**
  * 同一 CSS 自定义属性保留最后一个有效贡献，不将重复赋值连接为列表。
  * @param values - 按声明顺序排列的候选项
- * @returns 输出时取最后一个有效值的 Token
+ * @returns 输出时取最后一个有效值的表达式
  */
-export const joinCSSPropertyValues = (values: ContentView[]): TokenInput =>
-  token(values, {
-    toCSSString: (items, resolve) =>
-      items.map(resolve).findLast(output => output !== undefined),
-  })
+export const joinCSSPropertyValues = (values: ContentView[]): JSSValue =>
+  createJSSContent(
+    resolve => values.map(resolve).findLast(output => output !== undefined),
+    values,
+  )
 
 /**
  * 识别持有真实 CSS 目标的声明，普通内容的同名字段不构成声明协议。
@@ -180,7 +182,7 @@ export const cssDefinition = (node: JSSStyleNode): CSSDefinition | undefined =>
  */
 export function declareCSSProperty(
   variable: CSSCustomProperty,
-  content: TokenInput,
+  content: JSSValue,
 ): Declaration {
   const declaration: CSSDeclaration = {
     kind: 'css-declaration',
@@ -270,7 +272,7 @@ export function ensureDefinition(
   }
   const declared = declaredCSSProperty(node)
   const variable = declared ?? requested
-  const baseContent = declared ? (node.content as CSSDeclaration).content : (node.content as TokenInput)
+  const baseContent = declared ? (node.content as CSSDeclaration).content : (node.content as JSSValue)
   const definition = insertBase(node, controller, variable, baseContent, signature)
   // 非根据地显式赋值只建立当地基础；状态发布属于根据地。
   // 同根别名由 AST 统一匹配。
@@ -286,7 +288,7 @@ export function ensureDefinition(
       controller,
       definition,
       baseContent === variable.content
-        ? (variable.token.default as TokenInput)
+        ? (variable.token.default as JSSValue)
         : baseContent,
       variable.states,
     )
@@ -307,7 +309,7 @@ export function ensureDefinition(
 function publishHomeStates(
   controller: ASTController,
   definition: CSSDefinition,
-  baseContent: TokenInput,
+  baseContent: JSSValue,
   states: TokenState | undefined,
 ): void {
   const node = definition.node
@@ -325,7 +327,7 @@ function publishHomeStates(
         const compiled = controller.getCompiledContent(
           definition.node,
           base,
-        ) as TokenInput
+        ) as JSSValue
         if (compiled === base) break
         base = compiled
       }
@@ -404,7 +406,7 @@ function insertBase(
   node: JSSStyleNode,
   controller: ASTController,
   variable: CSSCustomProperty,
-  baseContent: TokenInput,
+  baseContent: JSSValue,
   signature: string,
 ): CSSDefinition {
   const definition: CSSDefinition = {
@@ -471,7 +473,6 @@ function consumerBindings(node: JSSStyleNode, controller: ASTController) {
   controller.addSettlementCheck(() => {
     let changed = false
     for (const [target, bound] of current) {
-      if (target.token._kind === 'css-value') bound.inputs.clear()
       for (const input of bound.inputs)
         if (!controller.usesContent(node, input))
           bound.inputs.delete(input)

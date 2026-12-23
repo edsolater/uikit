@@ -2,6 +2,7 @@
 import { expect, test, vi } from 'vitest'
 import { compileRules, createJSSContent, type JSSScanContext, token } from '../index'
 import type { ASTController } from '../compiler/contracts'
+import { cssTokenName } from '../token/css'
 
 test('只有扫描回调的内容也能在跨波和嵌套位置收到通知', () => {
   const scanOnly = vi.fn<(context: JSSScanContext, ast: ASTController) => void>()
@@ -20,7 +21,8 @@ test('只有扫描回调的内容也能在跨波和嵌套位置收到通知', ()
     [['.Button'], 'outline-offset', shared],
     [['.Card'], 'padding', shared],
   ])
-  expect(css).toContain('margin: 3px')
+  expect(css).toContain(`${cssTokenName(shared)}: 3px;`)
+  expect(css).toContain(`margin: var(${cssTokenName(shared)});`)
   expect(first).toHaveBeenCalledTimes(1)
   expect(compile).toHaveBeenCalledTimes(1)
   const calls = scanOnly.mock.calls.map(([context]) => [
@@ -59,5 +61,6 @@ test('逐次扫描交付同一 AST 和每个声明消费时的实际路径', () 
     ['@layer scan-test', '.Card', '> .Button'],
     ['.Card'],
   ])
-  expect(css).toContain('padding: 3px;')
+  expect(css).toContain(`${cssTokenName(source)}: 3px;`)
+  expect(css).toContain(`padding: var(${cssTokenName(source)});`)
 })

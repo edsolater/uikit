@@ -1,7 +1,6 @@
 /** 拖拽示例共享的布局、拖动源与接收状态。 */
 import {
   rules,
-  token,
   createNewTokenGenerator,
   stateCondition,
   multiply,
@@ -20,6 +19,7 @@ import {
   motionDuration,
   motionEasing,
 } from '@/style-system'
+import { transitionValue } from '@/style-system/pieces/token-factory/transition'
 
 const cardAddress = '.drag-drop-example-card'
 const targetAddress = '.drag-drop-example-target'
@@ -82,14 +82,15 @@ const resultWeight = createNewTokenGenerator({
     ],
   ],
 })
-const transition = token([multiply(motionDuration, 2 / 3), motionEasing], {
-  name: 'drag-example-transition',
-  // 拼接边框和背景的过渡声明
-  toCSSString: ([duration, easing], resolve) =>
-    ['border-color', 'background-color', 'opacity', 'transform']
-      .map(property => `${property} ${resolve(duration)} ${resolve(easing)}`)
-      .join(', '),
-})
+/** 卡片和接收区共享的过渡时长。 */
+const duration = multiply(motionDuration, 2 / 3)
+/** 过渡跟随各使用位置的动效设置。 */
+const transition = transitionValue(
+  ['border-color', duration, motionEasing],
+  ['background-color', duration, motionEasing],
+  ['opacity', duration, motionEasing],
+  ['transform', duration, motionEasing],
+)
 
 rules('.drag-drop-example-grid', {
   'display': 'grid',

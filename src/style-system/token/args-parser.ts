@@ -44,14 +44,13 @@ export interface TokenConfig<T extends TokenData = TokenData> {
   /**
    * 创建完成后的最终名称：可选前缀与名称以连字符连接。
    * 自身显式 name 或生成器的自动标识，不继承来源名称。
-   * 普通匿名直接值仍可为 undefined；输出 CSS variable 时另加 --。
+   * 匿名定义的 name 保持 undefined，消费时分配内部名称。
    */
   name: string | undefined
   state: TokenState | undefined
   /**
-   * 显式地址固定发布位置；继承后仍未指定时，需 CSS variable 的定义
-   * 在各 AST 使用地址发布 default 和 state。
-   * 不写回对象或锁定首处；全局共享须显式指定 root，直接 CSS value 不受影响。
+   * 显式地址固定发布位置；继承后仍未指定时，在各消费地址发布默认值和状态。
+   * 全局共享须显式指定 root。
    */
   address: TokenOptions['address']
   registration: TokenOptions['registration']

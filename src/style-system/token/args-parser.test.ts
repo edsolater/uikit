@@ -1,7 +1,8 @@
 /** 验证基础内容与配置分界，状态组合只在参数入口归一。 */
 import { expect, test, vi } from 'vitest'
 import { parseTokenArgs } from './args-parser'
-import { token } from './core'
+import { token, tokenBaseContent } from './core'
+import { hasJSSContentOutput } from '../content'
 import { resolveStateCondition } from '../state-condition-registry'
 import { stateCondition } from '../state-condition'
 
@@ -77,7 +78,8 @@ test('对象和数组始终是原始数据，default 和 state 字段不作为�
     toCSSString: value => `${value.duration}ms`,
   })
   expect(formatted.default).toBe(data)
-  expect(formatted.toCSSString()).toBe('200ms')
+  const value = tokenBaseContent(formatted)
+  expect(hasJSSContentOutput(value) && value.toCSSString()).toBe('200ms')
 })
 
 test.each(['2px', 0, false, null, undefined])('无状态值 %s 原样保留', value => {

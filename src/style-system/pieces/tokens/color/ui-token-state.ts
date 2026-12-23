@@ -1,5 +1,5 @@
 /** 可组合的交互颜色状态定义。 */
-import type { TokenInput } from '../../../token'
+import type { JSSValue } from '../../../content'
 import { add } from '../../functions/calc'
 import { oklch } from '../../functions/oklch'
 
@@ -34,7 +34,7 @@ export function interactiveColorStates({
    */
   const state =
     (lightnessDelta: number, chromaDelta: number) =>
-    (currentBase: TokenInput) =>
+    (currentBase: JSSValue) =>
       oklch(currentBase, {
         lightness: current => add(current, lightnessDelta * lightnessResponse),
         chroma:

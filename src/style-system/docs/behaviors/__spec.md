@@ -2,41 +2,34 @@
 
 Style System 让业务定义、复用和组合样式，同时明确谁控制什么、变化在哪里发生。业务不应为了使用一份颜色或尺寸，先了解其内部所有 state，或替编译器补齐声明。
 
-本目录按 Token 模型描述行为，源码已完成 Token 迁移。设计决定见 [Token设计.md](../Token设计.md)。这里保存领域目的和必要生成规则，不以现有类型、辅助字段或测试断言反过来证明需求成立。
+本目录按可观察结果记录原始值、Expression、Token、规则和资源的行为。对象定义见 [Token 设计](../Token设计.md)。
 
-## 一个 Token 统一内容与状态
+## 计算与变量在创建时确定
 
-Token 的第一个参数是基础内容，第二个参数是配置；普通对象和数组作为原始数据，不解析其 default、hover 等字段。直接 token(source) 创建新 Token 并继承来源配置，追加配置覆盖顶层字段、按条件软合并 state；default 默认引用 source。名称不继承来源；普通定义显式提供语义 name，生成器已有语义 prefixName 时使用前缀与自动编号。state 支持对象、Map、条件 entry 及其嵌套组合，按顺序展开容器并保留 entry 配对。生产函数只为明确的延迟生产目的提供，不能用作继承开关；计算表达式内部的 Token 按内容消费。消费端使用 [Token 统一参数](../Token设计.md#argument-parser-的统一结果)。
+`JSSValue` 是声明与状态共用的输入类型。字符串和数字直接输出，Expression 在消费位置读取依赖并输出公式，Token 的消费者取得变量引用。两个独立创建的匿名 Token 各用自己的名称，重复引用同一 Token 则使用同一个名称。
 
-组合定义由普通函数读取信息并返回新 Token。Token 不内置 Variant；用途函数同样返回 Token。没有 RuleToken、独立 adjust 或用于重放加工的来源记录。函数返回后，使用方只处理 Token 定义和实际引用，不识别它怎么创建。
-
-## 坍缩前确定内部 _kind
-
-name、state、address、registration 或 modify 需求使 Token 输出 CSS variable；需要时自动生成名称。没有这些需求则直接输出 CSS value，例如 2px。内部 _kind 由系统决定，外部不配置，不加入 parser 的固定字段。
-
-构造定义、表达式或引用时不即时坍缩。onFirstScan 可以提供包含 modify 的规则；在所有会影响相关 Token 的修改读取完毕后才进行坍缩，不限定第一波或激活次数。compileWaveIndex 继续约束内容可处理的时机。
+`token(source)` 创建新变量，以来源变量为默认值，继承其配置并合并追加状态。表达式中的来源作为变量引用参与计算。未使用的定义省略发布，外部写入型变量可省略默认值。
 
 ```mermaid
 flowchart LR
-  T[Token 定义] --> F[普通函数组合新 Token]
-  T --> R[样式登记与引用]
-  F --> R
-  R --> A[展开附加规则与 modify]
-  A --> K[读完影响类型与取值的修改]
-  K --> C[按内部 _kind 坍缩]
-  C --> V[CSS value]
-  C --> P[CSS variable 声明与引用]
-  V --> CSS[浏览器求值]
-  P --> CSS
+  V[原始值] --> R[规则声明]
+  E[Expression] --> R
+  E --> T[Token 定义]
+  T -->|变量引用| E
+  T --> R
+  R --> A[编译依赖、状态和修改]
+  A --> CSS[浏览器求值]
+  T --> S[实例覆盖]
+  S --> CSS
 ```
 
 ## 地址、条件与贡献保持明确
 
 正常定义由 Token 自身 default、state、address 表达，rules 自动声明属性；手动 declare 与 Token 重声明保留为 dangerous 操作，不作运行时或类型拦截，也不作为业务默认模板。
 
-1. **地址明确计算位置。** 显式 address 固定 default 与 state 的位置；未指定时，需要 CSS variable 的定义随每个 AST 消费地址建立，不锁定首次地址或写回配置。全局材料显式指定 root。
+1. **地址明确计算位置。** 显式 `address` 固定默认值与状态的位置，省略时，定义随各 AST 消费地址发布。全局材料显式指定 `:root`。
 2. **CSS 决定提交后的动态结果。** 引用、条件、层叠和继承由浏览器执行，后代覆盖输入不使显式固定在祖先的公式搬到当地重新求值。
-3. **定义组合与条件修改分开。** 普通函数创建新 Token；modify 在明确范围改变目标，并使其具有 CSS variable 身份。
+3. **定义组合与条件修改分开。** `token()` 创建新变量。`modify` 在明确范围改变目标值，并按声明顺序与其他步骤连接。扫描回调可以提供修改。
 4. **Token 不储存声明处理账本。** 不保存 priority、definitionKey、declarations 或 resultSource 系列字段。声明顺序交给声明系统，实际依赖由内容引用表达，附加规则由 onFirstScan 表达。
 5. **贡献有归属，资源按需存在。** 一处退出不删除其他来源；替换撤回旧独占需求，保留共享需求。
 6. **失败保护已成功的结果。** 无法完成时明确失败，不留半份 CSS，不破坏宿主和上次成功提交。

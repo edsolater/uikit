@@ -63,7 +63,7 @@ test('显式根与组件地址不跟随消费者移动，普通长度仍直接�
     name: 'explicit-fixed-home',
     address: '.FixedHome',
   })
-  const plain = token('2px')
+  const plain = '2px'
   const css = compileRules([
     [['.Consumer'], 'padding-left', root],
     [['.Consumer'], 'padding-right', fixed],
@@ -84,7 +84,6 @@ test('显式根与组件地址不跟随消费者移动，普通长度仍直接�
   expect(getComputedStyle(outside).height).toBe('2px')
   expect(css.match(/--explicit-root-home: 8px/g)).toHaveLength(1)
   expect(css).toContain('height: 2px;')
-  expect(plain.name).toBeUndefined()
 })
 
 test('撤销一处消费与局部修改后，另一处的基础和状态仍独立生效', () => {

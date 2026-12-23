@@ -13,7 +13,7 @@ import { keyPriority, propertyName, type JSSKey,  } from '../../key'
 import type { ASTSession } from '../ast-controller'
 import { contentToCSSString } from '../content-nodes-to-css-string'
 import { keyRegistry } from '../../key-registry'
-import { token } from '../../token/core'
+import { joinTokens } from '../../pieces/token-factory/list'
 import { isCSSDefinitionControl } from '../../token/declare'
 import type {
   JSSStyleNode,
@@ -368,7 +368,7 @@ export class Join {
     const values = Array.from(selected, ([node, input]) =>
       createCompiledContent(input.content, this.compiledContents(node)),
     )
-    return join ? join(values) : token(values)
+    return join ? join(values) : joinTokens(values)
   }
 
   /**

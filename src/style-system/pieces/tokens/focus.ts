@@ -6,7 +6,7 @@
  * 状态展开后仍保留颜色变量引用，使局部配色继续生效。
  */
 import { token, type TokenAddress } from '../../token'
-import type { TokenInput } from '../../token'
+import type { JSSValue } from '../../content'
 import { joinTokens } from '../token-factory/list'
 import { baseSpace } from './space'
 import { baseBorderWidth } from './boundary'
@@ -22,7 +22,7 @@ import { allocateVariableName } from '../../custom-property-names'
  * focusOutline('blue') // 需要显示焦点提示时，用蓝色轮廓
  */
 export const focusOutline = (
-  color: TokenInput = 'currentColor',
+  color: JSSValue = 'currentColor',
   address?: TokenAddress,
 ) =>
   token('none', {
