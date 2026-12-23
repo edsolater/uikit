@@ -110,7 +110,7 @@ test('数据前插后保持可见行的屏幕位置', async () => {
         data={rows}
         keys={['id', 'value']}
         rowKey={row => row.id}
-        tableSettings={{ $maxHeight: "160px", virtual: { key: 'table-reorder-anchor-test' } }}
+        tableSettings={{ $maxHeight: "160px", $stickyHeader: true, virtual: { key: 'table-reorder-anchor-test' } }}
         cellAriaLabel={{ value: row => row.id }}
         selectableColumns={['value']}
         onCellSelect={() => {}}
@@ -121,16 +121,25 @@ test('数据前插后保持可见行的屏幕位置', async () => {
   const root = host.querySelector<HTMLElement>('.Table')!
   await expect.poll(() => root.scrollHeight).toBeGreaterThan(500)
   root.scrollTop = 500
-  await new Promise<void>(resolve => setTimeout(resolve, 300))
-  const top = root.getBoundingClientRect().top
-  const cell = [...root.querySelectorAll<HTMLElement>('.Table-body [role="cell"][aria-label]')].find(
-    item => item.getBoundingClientRect().top >= top + 40,
-  )!
+  // 锚点是表头下第一条可见行，下一行的位置还会受锚点行自身高度变化影响。
+  const anchor = () => {
+    const top = root.querySelector('.Table-header-cell')!.getBoundingClientRect().bottom
+    return [...root.querySelectorAll<HTMLElement>('.Table-body [role="cell"][aria-label]')].find(item => {
+      const rect = item.getBoundingClientRect()
+      return rect.top <= top && rect.bottom > top
+    })
+  }
+  await expect.poll(anchor).toBeDefined()
+  await expect.poll(() => root.getAnimations({ subtree: true }).length).toBe(0)
+  const cell = anchor()!
+  const row = cell.closest('[role="row"]')!
+  const index = Number(row.getAttribute('aria-rowindex'))
   const label = cell.getAttribute('aria-label'),
     position = cell.getBoundingClientRect().top
   rows.set([{ id: 'new', value: '新项目' }, ...val(rows)])
   flush()
-  await new Promise<void>(resolve => setTimeout(resolve, 300))
+  await expect.poll(() => row.getAttribute('aria-rowindex')).toBe(String(index + 1))
+  await expect.poll(() => root.getAnimations({ subtree: true }).length).toBe(0)
   const after = root.querySelector<HTMLElement>(`.Table-body [role="cell"][aria-label="${label}"]`)!
   expect(after).toBe(cell)
   expect(Math.abs(after.getBoundingClientRect().top - position)).toBeLessThan(2)

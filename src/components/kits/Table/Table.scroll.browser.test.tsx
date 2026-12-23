@@ -17,7 +17,7 @@ test('滚动中只登记来源变化，停稳后交付最新内容、列和样�
   const data = createState(rows)
   const keys = createState<Array<'id' | 'text' | 'extra'>>(['id', 'text'])
   const width = createState('120px')
-  const styleConfig = createState<{ $cellPadding?: string }>({})
+  const styleConfig = createState<{ $cellPadding?: string; $stickyHeader?: boolean }>({})
   const label = createState('原提示')
   const field = createState('原字段')
   const pending = Promise.withResolvers<string>()
@@ -63,6 +63,11 @@ test('滚动中只登记来源变化，停稳后交付最新内容、列和样�
   })
   observer.observe(root, { subtree: true, attributes: true, attributeOldValue: true, characterData: true, childList: true })
   const stopped = new Promise<void>(resolve => {
+    // 在 Table 处理首个滚动事件前更新布局，让锚点先读到本次位移。
+    root.addEventListener('scroll', () => {
+      styleConfig.set({ $stickyHeader: true })
+      flush()
+    }, { capture: true, once: true })
     root.addEventListener('scroll', () => {
       observer.takeRecords()
       observing = true

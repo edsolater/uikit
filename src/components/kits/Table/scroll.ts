@@ -142,7 +142,7 @@ export function createScrollEvents(
   // 开始滚动时暂停窗口更新
   const scroll: EventCallback<'scroll'> = ({ event, element }) => {
     if (event.target !== element || !val(props.virtual) || windowWork.moving) return
-    if (element.scrollTop === viewport.top && element.scrollLeft === viewport.left) return
+    // 布局更新可能已读到本次位移，不能用视口缓存判断滚动是否开始。
     viewport.timestamp = performance.now()
     windowWork.pause()
   }
