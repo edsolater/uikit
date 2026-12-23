@@ -1,4 +1,4 @@
-/** 控件尺寸基准及相对状态；组件读取定义后创建自己的地址与状态。 */
+/** 控件尺寸基准。 */
 import { token } from '../../token'
 import { multiply } from '../functions/calc'
 import { whenSmall, whenLarge, whenXlarge } from '../conditions/profile'

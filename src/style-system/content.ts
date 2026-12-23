@@ -24,7 +24,7 @@ import type { JSSStyleNode, ASTController } from './compiler/contracts'
  */
 export type JSSContentResolver = (content: unknown) => string | undefined
 
-/** 对象首次被扫描到时的编译位置。 */
+/** 对象被扫描到时的声明位置。 */
 export interface JSSContentContext {
   /** 本次编译的源 Rules。 */
   root: Rules
@@ -33,6 +33,9 @@ export interface JSSContentContext {
   /** 当前声明的目标；无目标时省略。 */
   key?: JSSKey
 }
+
+/** 一次实际访问的内容、声明角色和规则来源。 */
+export type JSSScanContext = JSSContentContext & JSSCompileContext
 
 /** 一次声明角色访问的输入快照；node 保留可改写的原节点引用。 */
 export interface JSSCompileContext {
@@ -51,6 +54,8 @@ export interface JSSCompileContext {
 export interface JSSContentProtocol {
   /** 按需 Rules 中需要独立保留的内容，可显式声明资源身份。 */
   resourceIdentity?: string | symbol
+  /** 每次访问该对象时通知，包含同一位置跨编译波的重访。 */
+  onScan?: (context: JSSScanContext, ast: ASTController) => void
   /**
    * 首次扫描时提供编译规则。
    * @param context - 本次编译的上下文
@@ -80,6 +85,7 @@ export interface JSSContentProtocol {
 export type JSSContent = JSSContentProtocol &
   (
     | Required<Pick<JSSContentProtocol, 'onCompile'>>
+    | Required<Pick<JSSContentProtocol, 'onScan'>>
     | Required<Pick<JSSContentProtocol, 'onFirstScan'>>
     | Required<Pick<JSSContentProtocol, 'toCSSString'>>
     | Required<Pick<JSSContentProtocol, 'dependencies'>>
@@ -98,6 +104,7 @@ export interface Expression extends JSSContentProtocol {
    */
   toCSSString(resolve?: JSSContentResolver): string | undefined
   onFirstScan?: never
+  onScan?: never
   onCompile?: never
   compileWaveIndex?: never
   resourceIdentity?: never
@@ -147,6 +154,12 @@ export const hasJSSContentOnFirstScanMethod = (
 ): input is JSSContent & Required<Pick<JSSContent, 'onFirstScan'>> =>
   isObjectLike(input) && 'onFirstScan' in input && isFunction(input.onFirstScan)
 
+/** 判断对象是否提供逐次扫描回调。 */
+export const hasJSSContentOnScanMethod = (
+  input: unknown,
+): input is JSSContent & Required<Pick<JSSContent, 'onScan'>> =>
+  isObjectLike(input) && 'onScan' in input && isFunction(input.onScan)
+
 /**
  * 判断对象是否承担任一种 JSS 内容行为。
  * @param input - 候选对象
@@ -154,6 +167,7 @@ export const hasJSSContentOnFirstScanMethod = (
  */
 export const isJSSContent = (input: unknown): input is JSSContent =>
   hasJSSContentOnCompileMethod(input) ||
+  hasJSSContentOnScanMethod(input) ||
   hasJSSContentOutput(input) ||
   (isObjectLike(input) &&
     'dependencies' in input &&

@@ -41,6 +41,27 @@ rules(button, [paint({ content: buttonContentColor })])
 
 `token()` 第一个参数是基础内容，第二个参数提供名称、状态和定义位置等配置。显式 `address` 固定定义位置，省略时，编译器按实际消费位置发布需要的变量声明。全局共享材料显式指定 `:root`。表达式显式定义在祖先时，后代继承祖先计算出的值。具体输出见 [Token 的定义与消费](../../src/style-system/docs/Token定义与消费.md)。
 
+## 相对于元素尺寸的长度
+
+在组件的 `.style.ts` 中，从 `@edsolater/uikit/style-system` 引入尺寸 Token 和计算函数。
+
+```ts
+import { multiply, rules, sw } from '@edsolater/uikit/style-system'
+
+rules('.Button', { 'margin-left': multiply(3, sw) })
+```
+
+| Token | 一个单位对应的长度 |
+| --- | --- |
+| `sw` / `sh` | 自身边框盒的物理宽度／高度的 1% |
+| `pw` / `ph` | 直接父元素边框盒的物理宽度／高度的 1% |
+
+边框盒包含内边距和边框。横排和竖排都按物理方向读取宽高。示例中，按钮宽 400px 时左外边距为 12px，变为 500px 时为 15px。JSS 按实际用到的尺寸启用观察，实例也可以在 `Token.set` 的样式材料中使用这些单位，无需额外提供 ref。
+
+实例材料会在使用尺寸的内联字段的 `var()` 中保留来源注释。直接通过 `element.style` 替换该字段时，浏览器在下一次 DOM 变动通知中更新观察关系。需要恢复时保存并写回原有字段值，包括注释。
+
+每组变量在取得测量前保持未定义，测得零时为 `0px`。`--sw`、`--sh`、`--pw`、`--ph` 由尺寸 Token 管理，使用者在表达式中引用 Token。用尺寸比例计算会反过来改变同一测量尺寸的属性时，布局可能反复变化。例如，自适应宽度的元素使用自身宽度的一部分作为内边距时，应先确定该宽度由谁提供。尺寸单位适用于文档中的普通 HTML 元素盒，伪元素和多分片盒没有独立的尺寸单位。
+
 ## Context Token
 
 Context Token 不是新机制，是把具名 Token 当作环境值使用：提供方在祖先声明它，后代按 CSS 继承取得，也可以直接忽略。`contextDisplay` 就是这样一个普通 Token。

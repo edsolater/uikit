@@ -85,13 +85,14 @@ const metadata = token(
   address,
   registration,
   onFirstScan,
+  onScan,
   compileWaveIndex,
 }
 ```
 
 ## Token 属性与方法的职责
 
-前七项是 argument parser 的固定输出字段；后三项是内部信息或编译协议，不增加 parser 的 key。
+前八项是 argument parser 的固定输出字段。其余是内部信息或编译协议。
 
 | 属性或方法         | 所属与配置方式                                                       | 职能                                                                                                                        | 生效时机与边界                                                                                                                                                    |
 | ------------------ | -------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -101,6 +102,7 @@ const metadata = token(
 | `address`          | Parser 字段；可选固定定义地址                                        | 指定 default 与 state 的固定发布位置；继承与覆盖后仍未指定时，需要 CSS variable 的定义建立在当前 AST 消费地址               | 显式提供就需要 CSS variable 身份；真正全局材料显式指定 root。同一无地址 Token 可在多处分别建立定义，不锁定首次使用地，也不写回 address；普通 CSS value 仍直接输出 |
 | `registration`     | Parser 字段；可选 CSS 注册配置                                       | 描述 @property 的 syntax、inherits 及可选 initialValue，约束 CSS 自定义属性的类型、继承和初始值                             | 提供就需要 CSS variable 身份，并在 CSS 输出中建立所需注册；initialValue 独立于 default，不自动从 default 推断                                                     |
 | `onFirstScan`      | Parser 字段；可选生命周期回调                                        | 同一对象在一次编译中首次被 AST 扫描到时提供附加规则，可以返回包含 modify 的规则                                             | 每对象每次编译只调用一次，后续位置或波次扫描复用其规则；不受 compileWaveIndex 门槛限制，也不代表已坍缩                                                            |
+| `onScan`           | Parser 字段；可选生命周期回调                                        | 每次实际访问对象时提供声明 Path、键、角色、源 Rules 和通用 AST                                                               | 嵌套内容、多声明位置和跨波重访分别通知，返回值不参与编译                                                                                            |
 | `compileWaveIndex` | Parser 字段；可选非负整数，缺省为 0                                  | 指定 onCompile 最早允许执行的编译波次                                                                                       | 是允许开始的门槛，不是必须完成的波次，不要求每波重复执行；不推迟首次扫描，也不绕过坍缩前读完相关修改的要求                                                        |
 | `_kind`            | 内部字段；可对外读取，不由 parser 接收，调用方按约定不修改           | 表达系统根据定义及 AST 操作确定的 CSS 坍缩类别                                                                              | name、state、address、registration 或 modify 使其需要 CSS variable，否则输出 CSS value；修改读取完成后才能据此坍缩，不用于判断是否复制来源定义                    |
 | `onCompile`        | 编译协议的生命周期方法；Token 实现可提供，特殊创建者也可在定义时提供 | 在编译阶段获得操作 AST 的机会，可以通过内部调用设置内容、插入或改写节点                                                     | 按接受编译的对象身份，每对象每次编译调用一次，不因多个引用位置重复调用；受 compileWaveIndex 门槛约束，返回 void，不将返回值当作解析结果或操作描述                 |
@@ -309,11 +311,11 @@ Token 内部具有 `_kind`，由系统根据定义及 AST 上的使用情况确�
 
 原 onActive 的目标名称改为 `onFirstScan`。它表示同一对象在一次编译中首次被 AST 扫描到的时机，而不是整个编译的第一波。同一对象后续被其他位置或后续波扫描时，不重复调用，复用其提供的规则；新的一次编译重新取得首次扫描机会。
 
-各入口的职责和配置归属统一见上方属性表：onFirstScan 是首次扫描机会，onCompile 是编译阶段的 AST 操作机会，toCSSString 是内容输出方法。
+`onScan(context, ast)` 接收 `JSSScanContext` 和本次编译的 AST Controller。可用当前声明 Path 和键查询队列。`setContent` 仍属于 `onCompile` 的当前编译通知。同一对象出现在两个属性里时，两次实际访问分别通知，等待编译波而重访也会通知。派生 Token 沿用来源的回调，可显式覆盖。最终输出可能因替换、删除或组合而放弃这次访问。
 
 onCompile 操作 AST 是允许的，包括设置内容或插入节点。这些操作通过回调内部调用完成，不把回调返回值当作解析结果或操作描述。toCSSString 表达输出，onCompile 提供阶段操作机会，两者可以同时存在，不因允许 AST 操作就判定职责混乱。
 
-onCompile 可以由 Token 实现预先定义，也允许特殊创建者在定义时提供；不能因为它不在上述七个基础参数字段中，就禁止创建者提供编译协议方法。基础配置归一与对象提供的编译方法是不同职责，本文不另造专门的对象类型或构造层。
+onCompile 可以由 Token 实现预先定义，也允许特殊创建者在定义时提供。基础配置归一与对象提供的编译方法各自负责其对应阶段。
 
 回调属于接受编译的对象。多个位置引用同一 Token，不使该 Token 的 onCompile 重复执行；无地址 Token 的多处定义由 AST 的每位置准备负责，不借生命周期回调重复接线。如果实际建立了独立的引用对象，其生命周期按自己的对象身份处理。等待 compileWaveIndex 或后续遍历不等于再次调用已经执行的回调。
 
@@ -353,7 +355,7 @@ compileWaveIndex 是最早处理门槛，不表示指定波次必定完成，也
 
 - 基础内容固定为第一个参数，状态与其他配置放在第二个参数，不解析第一个参数中的 default、hover 等数据字段。
 - 对象和数组直接承载原始数据，格式器、依赖及当前 default 替换能力继续有效；数据形式不改变公式的定义位置。
-- Argument parser 返回固定的七个 key；后续流程不再根据原始参数写法分支。
+- Argument parser 返回固定的八个 key；后续流程使用统一参数。
 - 状态回调基于所属 Token 的基础值求值，固定状态值直接替换该状态下的取值。
 - rules 对普通 CSS 属性或 Key 的对象、entry 和嵌套集合自动完成声明，调用方不再手动调用 declare；Token 作为属性内容正常消费。
 - Token 的 CSS variable 定义由编译器在显式 address 或当前消费地址建立；无须先补一条赋值或空值声明。
@@ -374,6 +376,7 @@ compileWaveIndex 是最早处理门槛，不表示指定波次必定完成，也
 - 因 state、address、registration 或 modify 需要 CSS variable 的匿名 Token 自动生成名称，声明、引用和修改共用该名称。
 - onFirstScan 可以产生 modify；坍缩前相关修改读取完成，不限定激活波次，内容处理仍遵守 compileWaveIndex。
 - onFirstScan 在一次编译中对同一对象只调用一次，与首次扫描所在的全局波次无关；后续扫描复用返回的规则。
+- onScan 对每次实际访问通知。从扫描到输出保留声明位置；尺寸 Token 在成功提交后观察仍在使用的元素。
 - onCompile 是返回 void 的生命周期回调，允许通过内部调用操作 AST；toCSSString 负责 CSS 文本输出，不将两者混为返回解析结果的入口。
 - onCompile 可由 Token 实现或特殊创建者提供，按被编译对象身份每次编译调用一次，同一对象的多个引用不重复触发。
 - 需要 CSS variable 且未指定 address 时，在各 AST 消费地址分别建立自身 default 和 state，不写回 address；全局材料显式指定 root。危险重声明仍可使用底层 CSS 层叠能力，不反过来成为正常定义模板。环境值的提供方声明是取值归属下的正常写法，不属于危险的重复赋值。

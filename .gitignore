@@ -33,3 +33,6 @@ dist-ssr
 .tmp-edge/
 .vitest-attachments/
 **/__screenshots__/
+
+# 临时生成的测试文件
+scriptkit-output/

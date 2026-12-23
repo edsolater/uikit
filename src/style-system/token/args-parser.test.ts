@@ -12,10 +12,11 @@ const keys = [
   'address',
   'registration',
   'onFirstScan',
+  'onScan',
   'compileWaveIndex',
 ].sort()
 
-test('基础内容和配置形成七字段结果，缺省地址与名称不提前补齐', () => {
+test('基础内容与配置保留协议字段，缺省地址与名称不提前补齐', () => {
   for (const parsed of [
     parseTokenArgs(2),
     parseTokenArgs(2, 'amount'),

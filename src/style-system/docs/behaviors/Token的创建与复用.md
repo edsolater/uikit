@@ -15,7 +15,7 @@ token(2, {
 })
 ```
 
-第一个参数是基础内容，第二个参数是配置；状态统一放在配置的 state 中。Argument parser 归一为固定的七个 key：`default`、`name`、`state`、`address`、`registration`、`onFirstScan`、`compileWaveIndex`。可选项可以未提供，后续流程只处理统一结果。
+第一个参数是基础内容，第二个参数是配置；状态统一放在配置的 state 中。可选项可以未提供，后续流程消费 [Token 统一参数](../Token设计.md#argument-parser-的统一结果)。
 
 state 接受快捷名对象、Map、单个条件 entry，以及这些形式的任意嵌套数组或 Iterable；按顺序展开容器，entry 的条件和值保持配对。条件只接受静态预置字符串快捷名或 StateCondition，未知字符串立即报错。新增共享预置在所属 Pieces 条件文件的映射中维护，临时自定义及原始 CSS 通过 stateCondition 对象 entry 传入；结果统一为 `Map<StateCondition, TokenStateRule>`，不把条件对象隐式转成字符串。
 

@@ -17,7 +17,7 @@ JSSContentNode[] → content-nodes-to-css-string.ts → CSS string → 浏览器
 
 Pieces 是可复用碎片的统称；Atom 表示可作为一块使用的 Token，不增加独立类型。Rules 将声明目标、内容和条件组合，通用编译器处理 AST 及 CSS 输出，不按原有两套内容对象分流。
 
-Token 的参数归一为 default、name、state、address、registration、onFirstScan、compileWaveIndex 七项。内部 _kind 由系统确定，不是第八个公开配置。name、state、address、registration 或 modify 需要 CSS variable 身份，匿名时自动生成名称；其余直接输出 CSS value。
+Token 的参数归一为 default、name、state、address、registration、onFirstScan、onScan、compileWaveIndex 八项。内部 _kind 由系统确定。name、state、address、registration 或 modify 需要 CSS variable 身份，匿名时自动生成名称；其余直接输出 CSS value。
 
 直接 token(source) 继承来源配置并合并追加 state；计算表达式内部的 Token 按普通内容引用其坍缩结果。其他加工由普通函数返回新 Token，不保留内置用途变体、独立定义调整操作、加工来源记录、附带声明列表或额外声明目标键。
 
@@ -40,7 +40,7 @@ compileCSS 只返回字符串；cssRoot.mount 默认要求已有有效的 style#
 | key.ts                                                        | 声明目标识别、原名与别名解析、显式登记自定义 Key                                   |
 | custom-property-names.ts                                      | Token 与 Modification 共用的自动实体标识生成，可附加前缀                           |
 | token/css.ts                                                  | CSS 名称、声明目标及编译准备操作；自动名称缓存不作为显式配置                       |
-| token/args-parser.ts                                          | 创建参数归一为七个固定 key                                                         |
+| token/args-parser.ts                                          | 创建参数归一为八个固定 key                                                         |
 | operations/declare.ts                                         | 声明配对及危险手动入口；rules 内部复用，业务默认不手动调用                         |
 | rule.ts                                                       | 声明组合、Rules 登记与句柄                                                         |
 | content.ts                                                    | 广义 JSSContent、窄 Expression、子内容读取与表达式构造                             |
@@ -54,7 +54,10 @@ compileCSS 只返回字符串；cssRoot.mount 默认要求已有有效的 style#
 | modification.ts                                               | Modification 的 type/detail 定义、内置颜色转译、独立声明与应用材料                 |
 | css-function.ts                                               | CSSFunction 定义主体、按需完整定义与调用 Token                                     |
 | rule-registry.ts                                              | 单一源规则账本与登记句柄，内部共享                                                 |
-| css-root.ts                                                   | 三步编译调用和宿主提交                                                             |
+| css-root.ts                                                   | 三步编译、CSS 宿主提交及已提交样式效果同步                                          |
+| token/scope.ts                                                | 收集单个实例的 Token 覆盖并交给材料作用域                                           |
+| token/style-value-scope.ts                                    | 缓存实例材料的 CSS 字段，随局部样式提交和释放本次需求                                 |
+| style-commit.ts                                              | 按规则快照关联扫描和成功提交，交接上次提交的清理动作                              |
 | compiler/contracts.ts                                         | 公开的节点、查询与内容访问协议；实现依赖这些声明                                   |
 | compiler/rules-to-style-nodes.ts                              | 将 Rules 展开为有序 JSSStyleNode 队列                                              |
 | compiler/style-nodes-to-content-nodes/compilation.ts          | 组合三项编译账本，编排访问、资源发布、波末核验、聚合和输出                         |
@@ -63,7 +66,7 @@ compileCSS 只返回字符串；cssRoot.mount 默认要求已有有效的 style#
 | compiler/style-nodes-to-content-nodes/join.ts                 | 同址贡献收集、回调前输入快照、位置内容视图、连接、历史撤销与最新输出选择           |
 | compiler/ast-controller.ts                                    | 节点变化与顺序事实、节点查询、实际内容记录与位置视图读取、声明编辑及撤销生命周期   |
 | compiler/compiled-content.ts                                  | Join 与状态配方读取的中性位置内容视图，不重新求值原内容                            |
-| compiler/content-nodes-to-css-string.ts                       | 惰性读取已编译内容，并按 JSSContentNode 队列顺序输出 CSS 字符串                    |
+| compiler/content-nodes-to-css-string.ts                       | 读取已编译内容，并按 JSSContentNode 队列顺序输出 CSS 字符串                         |
 | key-registry                                                  | 按直接用途组织现成 Key 与分类字面量；背景独立，边框/轮廓/盒阴影归统一外框          |
 | key-registry/index.ts                                         | 静态汇总唯一 keyRegistry；字符串查找直接依赖完整表，显式扩展写入同一表             |
 | pieces/conditions                                             | 可复用的主体 StateCondition；组件可另行创建局部条件                                |
@@ -71,6 +74,10 @@ compileCSS 只返回字符串；cssRoot.mount 默认要求已有有效的 style#
 | pieces/conditions/interaction.ts                              | 焦点、悬停、按下、禁用、可用和加载条件                                             |
 | pieces/conditions/environment.ts                              | 暗色主题标记与减少动效偏好的共享 StateCondition                                    |
 | pieces/tokens                                                 | 描述自身视觉作用与尺度的现成 Token；组件选择材料，不由材料识别组件类型             |
+| pieces/tokens/size.ts                                         | 控件尺寸基准                                                                      |
+| pieces/tokens/custom-unit/index.ts                            | 汇总自定义单位                                                                    |
+| pieces/tokens/custom-unit/element-size/index.ts               | 定义自身与父元素的宽高单位，成对注册变量，按最终引用关联主体与实例字段            |
+| pieces/tokens/custom-unit/element-size/size-observer.ts       | 匹配消费元素，按测量目标共享观察，写入与释放内联变量                              |
 | pieces/functions                                              | 遵守内容工具公约的混色、计算和相对颜色等 Token 构造                                |
 | pieces/functions/calc.ts                                      | 保存操作数依赖，构造 CSS calc 算术 Token                                           |
 | pieces/functions/oklch.ts                                     | 普通与相对 OKLCH 表达式、通道配置及共享的源无关通道转译                            |
@@ -179,6 +186,16 @@ Token 的声明与修改由编译准备过程调用 prepareCSSDeclaration 和 cs
 内容编译按角色保存实际访问，输入或地址签名改变后重访。ResourceCompilation只对失效onFirstScan资源解除来源；暂缓角色完成前保留已取得资源，不按revision清空普通产物。Token的根据地绑定及注册消费者复用usesContent/release清理，不建立另一套内容引用图。
 
 Token 的注册配方使用 `resourceAddress` 查找同址资源、`productTag` 区分对象身份，并组合 `search`、`depend`、`remove`、`insert`。同一对象的活跃消费者复用现存产物；不同对象首次消费替换同址注册。旧对象在本次激活期内再次消费不会反过来覆盖新注册；其全部消费者撤销后可重新激活。该激活期由 Token 自己保存，不由 Controller 管理。
+
+## 元素尺寸自定义单位
+
+`sw`、`sh`、`pw`、`ph` 是可用于尺寸、间距等长度值的自定义单位。`element-size/index.ts` 为每对单位指定测量目标，按需注册成对的 `@property` 规则。`visitContent` 通过 `onScan` 交付当前声明位置和通用 AST。单位按快照登记一次提交动作，按声明顺序读取内容并把所得字符串交回 CSS 输出器。只保留实际读取且出现在结果中的单位，避免同址组合放弃 Token 后仅凭同名文本启动观察。`compileRules` 与 `compileCSS` 只返回 CSS 字符串，编译失败时丢弃本次应用。
+
+静态样式由 `cssRoot.mount` 提交。尺寸能力从声明的 Path 还原并校验主体选择器。提交成功后先接入新来源，再释放旧来源，CSS 文本相同也会交接。实例材料由 `StyleValueScope` 提交与释放。尺寸能力沿现有 CSS 定义的消费者关系确认每个字段的来源，分开处理不同地址的同名变量。
+
+实例材料只在使用尺寸的字段的 `var()` 内加一段可区分来源的 CSS 注释。插入元素时按标记缩小查找范围，随后通过 `element.style.getPropertyValue` 核对字段名、值和有效来源。原生 DOM 写入、覆盖和恢复在 MutationObserver 通知时生效。没有额外的 DOM 属性或组件回调。Piv 无须读取或执行 Token 能力。
+
+`element-size/size-observer.ts` 按文档共享 MutationObserver 和 ResizeObserver。普通主体按变更子树重查，兄弟和结构条件带上同级范围，跨树关系按相关选择器重查。实例随真实节点插入、移除和换父更新。观察对自身与父级按被测 Element 复用，以 `borderBoxSize` 和被测对象的书写模式得出物理宽高。消费元素接收当前尺寸百分之一的像素值。最后一个尺寸来源退出时清除该组内联变量，最后一个目标引用退出时停止测量，文档无静态或实例需求时释放变动监听。
 
 ## 状态与变量接入
 

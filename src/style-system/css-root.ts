@@ -11,6 +11,7 @@ import { rulesToStyleNodes } from './compiler/rules-to-style-nodes'
 import { styleNodesToContentNodes } from './compiler/style-nodes-to-content-nodes/compilation'
 import { contentNodesToCSSString } from './compiler/content-nodes-to-css-string'
 import type { Rules } from './rule'
+import { prepareCommit, type InlineFields } from './style-commit'
 
 /**
  * 依次将源 Rules 建为样式节点、已编译内容节点和 CSS 字符串。
@@ -18,10 +19,20 @@ import type { Rules } from './rule'
  * @returns 编译得到的 CSS 文本
  */
 export function compileRules(sourceRules: Rules): string {
+  return contentNodesToCSSString(compileRuleNodes(sourceRules).nodes)
+}
+
+/** 挂载和实例样式共用同一次编译；全部准备成功后才允许交接。 */
+export function prepareStyleApplication(sourceRules: Rules, fields?: InlineFields) {
+  const { nodes, snapshot } = compileRuleNodes(sourceRules)
+  const commit = prepareCommit(snapshot, nodes, document, fields)
+  return { css: contentNodesToCSSString(nodes), commit }
+}
+
+function compileRuleNodes(sourceRules: Rules) {
   const styleNodes = rulesToStyleNodes(sourceRules)
   const snapshot = snapshotRules(sourceRules)
-  const contentNodes = styleNodesToContentNodes(styleNodes, snapshot)
-  return contentNodesToCSSString(contentNodes)
+  return { nodes: styleNodesToContentNodes(styleNodes, snapshot), snapshot }
 }
 
 /**
@@ -62,6 +73,7 @@ interface MountOptions {
 /** 宿主提交状态；编译始终读取共享源账本。 */
 class Root {
   private hosts = new WeakMap<HTMLStyleElement, MountedRules>()
+  private releases = new WeakMap<Document, () => void>()
 
   /**
    * 把已登记的规则编译成 CSS，不写入页面。
@@ -91,7 +103,8 @@ class Root {
       css: '',
     }
     // 先编译成功，再创建文档级宿主；失败时不留下空节点或改写已有结果。
-    const css = this.compile()
+    const application = prepareStyleApplication(registeredRules)
+    const css = application.css
     const style = host ?? document.createElement('style')
     if (!host) {
       style.id = 'css-root'
@@ -100,6 +113,9 @@ class Root {
     if (css !== mounted.css)
       style.textContent = [mounted.prefix, css].filter(Boolean).join('\n')
     this.hosts.set(style, { prefix: mounted.prefix, css })
+    const release = application.commit(this.releases.get(document))
+    if (release) this.releases.set(document, release)
+    else this.releases.delete(document)
     return this
   }
 }

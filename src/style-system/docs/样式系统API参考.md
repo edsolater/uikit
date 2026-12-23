@@ -41,7 +41,7 @@ token(value, {
 })
 ```
 
-第一个参数是基础内容，第二个参数是配置；普通对象和数组原样作为数据，即使含有 default、hover 等字段也不解析为配置。Argument parser 返回固定的 default、name、state、address、registration、onFirstScan、compileWaveIndex 七个 key。可选项不要求全部填写。
+第一个参数是基础内容，第二个参数是配置；普通对象和数组原样作为数据，即使含有 default、hover 等字段也不解析为配置。归一后的字段及缺省规则见 [Token 设计](Token设计.md#argument-parser-的统一结果)。
 
 state 输入接受快捷名对象、Map、单个条件 entry，以及这些形式的任意嵌套数组或 Iterable，按顺序展开且保留 entry 配对。所有字符串条件必须是静态预置快捷名，解析后统一为 Map。hover、active 等名称可直接使用；新增共享预置在所属 Pieces 条件文件的映射中维护，临时自定义使用 stateCondition(input) 对象。未定义字符串立即报错，原始 CSS 只能通过对象 entry 输入。
 
@@ -186,6 +186,8 @@ colorMix(
 显式 address 固定 default 与 state 的发布位置；继承与覆盖后仍未指定时，需要 CSS variable 的 Token 在各 AST 消费地址分别定义，不锁定首次位置或写回 address。普通 token('2px') 仍直接输出。全局材料明确指定 address: ':root'；多处定义不会重复调用同一对象的 onFirstScan 或 onCompile。
 
 onFirstScan 可以返回包含 modify 的规则。系统在坍缩前必须完成能影响相关 Token 的修改读取，再确定最终输出；不限定激活波次。compileWaveIndex 只限制内容允许处理的最早时机。
+
+`onScan(context, ast)` 提供每次实际访问的声明 Path、键、角色、源 Rules 和通用 AST Controller。尺寸 Token `sw`、`sh`、`pw`、`ph` 从样式入口公开。用法见 [相对于元素尺寸的长度](../../../docs/style/Token使用方法.md#相对于元素尺寸的长度)。
 
 registration 提供 syntax、inherits 及可选 initialValue，分别对应 CSS @property 的语法、继承和注册初始值。initialValue 不从 default 自动推断。
 

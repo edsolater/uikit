@@ -91,6 +91,8 @@ export interface TokenOptions<T extends TokenData = TokenData> {
    * @returns 需要加入的规则，可省略
    */
   onFirstScan?: (context: JSSContentContext) => Rules | void
+  /** 每次编译器实际访问该 Token 时通知。 */
+  onScan?: JSSContentProtocol['onScan']
   compileWaveIndex?: number
   /**
    * 特殊定义的对象生命周期；通过 AST 操作生效，不消费返回值。
@@ -116,7 +118,7 @@ export interface TokenOptions<T extends TokenData = TokenData> {
 /** 基础内容、可选状态及内容协议组成的同一份样式定义。 */
 export interface Token<T extends TokenData = TokenData>
   extends
-    Omit<JSSContentProtocol, 'compileWaveIndex' | 'onFirstScan'>,
+    Omit<JSSContentProtocol, 'compileWaveIndex' | 'onFirstScan' | 'onScan'>,
     TokenConfig<T> {
   /** CSS 坍缩产生的内部类别；调用方按约定不修改。 */
   _kind?: 'css-value' | 'css-variable'
@@ -300,6 +302,7 @@ function tokenFrom<T extends TokenData>(
     state: source.state,
     registration: source.registration,
     onFirstScan: source.onFirstScan,
+    onScan: source.onScan,
     compileWaveIndex: source.compileWaveIndex,
     onCompile: source.onCompile,
     ...additional,

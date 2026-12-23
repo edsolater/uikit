@@ -7,7 +7,7 @@
  */
 import { createJSSContent, isJSSContent, type JSSContent } from '../content'
 import { resolveConditionPath } from '../condition'
-import { compileRules } from '../css-root'
+import { prepareStyleApplication } from '../css-root'
 import type { Rules } from '../rule'
 import type { Token } from './core'
 import { cssTokenName } from './css'
@@ -24,6 +24,7 @@ export function createStyleValueScope() {
   let compiledMaterials = new Map<Token, JSSContent>()
   /** 已编译材料对应的实例覆盖。 */
   let compiledValues: Record<string, TokenStyleValue> = {}
+  let release: (() => void) | undefined
   /** 局部样式宿主，仅有 CSS 时创建。 */
   let styleElement: HTMLStyleElement | undefined
 
@@ -44,23 +45,25 @@ export function createStyleValueScope() {
       ) {
         /** 本次编译取得的实例覆盖。 */
         const resolvedValues: Record<string, TokenStyleValue> = {}
+        const fields = new Map<unknown, string>()
         /** 在目标地址消费材料，让编译器发布其依赖。 */
         const materialRules: Rules = [...materials].map(
         // 按目标地址创建用于解析输入的声明
-        ([target, source]) => [
-          resolveConditionPath(target.address),
-          undefined,
-          createJSSContent(
+        ([target, source]) => {
+          const field = cssTokenName(target)
+          const material = createJSSContent(
             // 记录编译后的变量值，不额外输出声明
             resolve => {
-              resolvedValues[cssTokenName(target)] = resolve(source)
+              resolvedValues[field] = resolve(source)
               return undefined
             },
             [source],
-          ),
-        ])
+          )
+          fields.set(material, field)
+          return [resolveConditionPath(target.address), undefined, material]
+        })
         /** 当前材料生成的局部样式。 */
-        const css = materials.size ? compileRules(materialRules) : ''
+        const { css, commit } = prepareStyleApplication(materialRules, { names: fields, values: resolvedValues })
         if (css) {
           if (!styleElement) {
             styleElement = document.createElement('style')
@@ -74,6 +77,7 @@ export function createStyleValueScope() {
         }
         compiledMaterials = materials
         compiledValues = resolvedValues
+        release = commit(release)
       }
       return Object.fromEntries(
         [...values].map(
@@ -92,6 +96,8 @@ export function createStyleValueScope() {
       styleElement = undefined
       compiledMaterials.clear()
       compiledValues = {}
+      release?.()
+      release = undefined
     },
   }
 }

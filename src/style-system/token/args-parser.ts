@@ -1,7 +1,7 @@
 /**
  * Token 创建参数的统一入口。
  *
- * 将基础内容与配置归一为七个固定字段，状态组合统一展开为条目。
+ * 将基础内容与配置归一，状态组合统一展开为条目。
  *
  * 后续定义处理不再识别原始调用形式。
  */
@@ -56,6 +56,7 @@ export interface TokenConfig<T extends TokenData = TokenData> {
   address: TokenOptions['address']
   registration: TokenOptions['registration']
   onFirstScan: TokenOptions['onFirstScan']
+  onScan: TokenOptions['onScan']
   compileWaveIndex: number
 }
 
@@ -102,6 +103,7 @@ export function parseTokenArgs<T extends TokenData>(
     address: config.address,
     registration: config.registration,
     onFirstScan: config.onFirstScan,
+    onScan: config.onScan,
     compileWaveIndex: config.compileWaveIndex ?? 0,
   }
 }

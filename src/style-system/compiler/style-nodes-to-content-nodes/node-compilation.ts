@@ -27,8 +27,10 @@ import {
   isJSSContent,
   hasJSSContentOnFirstScanMethod,
   hasJSSContentOnCompileMethod,
+  hasJSSContentOnScanMethod,
   hasJSSContentOutput,
   type JSSCompileContext,
+  type JSSScanContext,
   type JSSContent,
 } from '../../content'
 import { isToken } from '../../token/core'
@@ -65,6 +67,7 @@ const roleCompilationState = (
   complete:
     role === 'declaration-key' &&
     !hasJSSContentOnCompileMethod(input) &&
+    !hasJSSContentOnScanMethod(input) &&
     !isToken(input),
 })
 
@@ -92,7 +95,7 @@ interface CompileBudget {
  */
 function visitContent(
   input: unknown,
-  context: Omit<JSSCompileContext, 'input'>,
+  context: Omit<JSSScanContext, 'input'>,
   controller: ASTController,
   session: ASTSession,
   wave: number,
@@ -133,6 +136,10 @@ function visitContent(
           record.notified = true
         }
         return visit(record.content, depth + 1)
+      }
+      if (hasJSSContentOnScanMethod(input)) {
+        input.onScan({ ...context, input }, controller)
+        if (!session.hasOutput(context.node)) return true
       }
       if (hasJSSContentOnFirstScanMethod(input)) activate(input)
 
@@ -257,6 +264,7 @@ function visitContent(
     if (
       hasJSSContentOutput(input) ||
       hasJSSContentOnCompileMethod(input) ||
+      hasJSSContentOnScanMethod(input) ||
       dependencies ||
       hasJSSContentOnFirstScanMethod(input)
     )
@@ -483,7 +491,8 @@ export class NodeCompilation {
   ): void {
     state.visitedContents.clear()
     const activatedContents = new Set<JSSContent>()
-    const context: Omit<JSSCompileContext, 'input'> = {
+    const context: Omit<JSSScanContext, 'input'> = {
+      root: this.sourceRules,
       node,
       session: this.session.identity,
       conditionPath: conditionPathSnapshot(node.conditionPath),

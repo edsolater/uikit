@@ -109,6 +109,8 @@ Board、Loop、Database、Tabs 和 Value 保留泛型调用与精确实例 `ref`
 
 kit 的透明 ComponentIdentityMarker 建立身份与用途边界，`Piv/elementDeclarations.ts` 承接同根组合的实例样式与原生属性声明。组件把公共节点输入沿 shadowProps 交给真实根。Piv/Dode 消费后在子内容边界终止传递。Piv、Dode、ComponentIdentityMarker、StructureViewOverlay 与定位开关属于基础设施。
 
+样式编译通过 `onScan(context, ast)` 向内容交付本次访问的声明地址与通用 AST。相对自身和父元素的长度单位由 `src/style-system/pieces/tokens/custom-unit/element-size/` 定义，随样式提交建立观察，直接向消费元素写入 CSS 变量。Piv 沿用原有样式绑定。详见[元素尺寸自定义单位](src/style-system/architecture.md#元素尺寸自定义单位)。
+
 Kit 根据用途选择自己的语义根，或通过已有的承载组件取得真实根。Piv/Dode 创建元素，Kit 提供组件的透明 Marker。普通内容流由 [Content](src/components/kits/Content/SPEC.md) 维护同级内容留白和四周裁切。Flex 和 Grid 用各自的根 ID 限定直系子项的外边距清零规则，并由 `gap` 排列子项。
 
 StyleConfig 独立声明配置值域，解释函数仅接受该契约校验。KitComponent 的公开调用类型复用该契约中的 `$direction` 等同名样式属性；Table 的样式快捷属性复用相同类型规则，组件内部 Props、字段协议与 Controller 不新增别名字段。
