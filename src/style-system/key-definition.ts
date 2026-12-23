@@ -5,7 +5,7 @@
  *
  * 让属性定义无需依赖全局名称解析或登记状态。
  */
-import type { ContentView, JSSValue } from './content'
+import type { ContentView, JSSValuable } from './content'
 
 /** 样式属性键，规定如何输出属性名、展开缩写和合并同名声明。 */
 export interface JSSKeyObject {
@@ -36,7 +36,7 @@ export interface JSSKeyObject {
    * @param values - 按声明顺序排列的同级内容
    * @returns 合并后的属性值
    */
-  join?: (values: ContentView[]) => JSSValue
+  join?: (values: ContentView[]) => JSSValuable
 }
 
 /** 原生属性名称与可输出的自定义 Key。 */

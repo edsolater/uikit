@@ -6,7 +6,7 @@
  * 只有样式用到函数时，才输出一份供各处调用的定义。
  */
 import { assert, isArray } from '@edsolater/fnkit'
-import { createJSSContent, type Expression, type JSSContent, type JSSContentProtocol, type JSSValue } from './content'
+import { createJSSContent, type JSSContentProtocol, type JSSValuable, type JSSValue } from './content'
 import { functionDefinition } from './condition'
 import type { Rules } from './rule'
 
@@ -17,15 +17,15 @@ export interface CSSFunction extends JSSContentProtocol {
    * @param args - 依次传给 CSS 函数的值
    * @returns 按需带入函数定义的调用表达式
    */
-  (...args: JSSValue[]): Expression
+  (...args: JSSValuable[]): JSSValue
   /** 首次编译调用时提供完整的函数定义。 */
-  onFirstScan: NonNullable<JSSContent['onFirstScan']>
+  onFirstScan: NonNullable<JSSValue['onFirstScan']>
 }
 
 /** 用完整的 CSS 文本定义函数时可指定的选项。 */
 interface CSSFunctionOptions {
   /** 模板插值只保留文本，在此列出函数体引用的 Token。 */
-  dependencies?: JSSValue[]
+  dependencies?: JSSValuable[]
 }
 
 /**
@@ -63,11 +63,11 @@ export function cssFunction(source: string, options: CSSFunctionOptions | Rules 
  * const echo = defineFunction('--echo(--x)', [[[], 'result', 'var(--x)']])
  * echo('2px') // 调用部分输出 --echo(2px)
  */
-function defineFunction(signature: string, body: Rules | JSSContent): CSSFunction {
+function defineFunction(signature: string, body: Rules | JSSValue): CSSFunction {
   const name = signature.split('(')[0].trim()
   const definition: Rules = [[[functionDefinition(signature)], undefined, body]]
   const subject: CSSFunction = Object.assign(
-    (...args: JSSValue[]) =>
+    (...args: JSSValuable[]) =>
       createJSSContent(resolve => {
         const parts = args.map(resolve)
         return parts.some(part => part === undefined)

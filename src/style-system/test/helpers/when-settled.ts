@@ -6,7 +6,7 @@
  * 共享等待与重访控制，让各案例只描述需要发生的队列变化。
  */
 
-import type { JSSContent } from '../../content'
+import type { JSSValue } from '../../content'
 import type { ASTController } from '../../compiler/contracts'
 
 /**
@@ -15,7 +15,7 @@ import type { ASTController } from '../../compiler/contracts'
  */
 export function whenSettled(
   change: (controller: ASTController) => boolean,
-): JSSContent {
+): JSSValue {
   return {
     onCompile(_context, controller) {
       let done = false

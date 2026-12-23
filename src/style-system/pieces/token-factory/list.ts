@@ -4,7 +4,7 @@ import {
   contentDataToCSSString,
   contentDependencies,
   createJSSContent,
-  type Expression,
+  type JSSValue,
 } from '../../content'
 import type { TokenData } from '../../token/core'
 
@@ -15,7 +15,8 @@ const sequences = new WeakMap<object, TokenData[]>()
  * 保存有序输入，编译时拼接已解析的值。默认采用 CSS 逗号列表，也可选择空格序列或指定分隔符。
  *
  * @example
- * joinTokens(['8px', '24px'], 'in-sequence').toCSSString() // '8px 24px'
+ * const value = joinTokens(['8px', '24px'], 'in-sequence')
+ * if (hasJSSContentOutput(value)) value.toCSSString() // '8px 24px'
  * @param items - 按输出顺序排列的值
  * @param options - 列表格式或分隔符
  * @returns 拼接样式值的表达式
@@ -23,7 +24,7 @@ const sequences = new WeakMap<object, TokenData[]>()
 export function joinTokens(
   items: TokenData[],
   options: 'in-list' | 'in-sequence' | { separator: string } = 'in-list',
-): Expression {
+): JSSValue {
   const separator =
     options === 'in-sequence'
       ? ' '

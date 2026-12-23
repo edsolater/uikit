@@ -1,13 +1,13 @@
 /** CSS 阴影内容。 */
-import { createJSSContent, type Expression, type JSSValue } from '../../content'
+import { createJSSContent, type JSSValue, type JSSValuable } from '../../content'
 
 /** 单层阴影配置。 */
 export interface ShadowShape {
-  x: JSSValue
-  y: JSSValue
-  blur?: JSSValue
-  spread?: JSSValue
-  color?: JSSValue
+  x: JSSValuable
+  y: JSSValuable
+  blur?: JSSValuable
+  spread?: JSSValuable
+  color?: JSSValuable
   inset?: boolean
 }
 
@@ -18,7 +18,7 @@ export interface ShadowShape {
  * @example
  * shadowValue({ x: 0, y: '2px' }) // 阴影向下偏移 2px
  */
-export function shadowValue(shape: ShadowShape): Expression {
+export function shadowValue(shape: ShadowShape): JSSValue {
   return createJSSContent(
     resolve => {
       const horizontal = resolve(shape.x)

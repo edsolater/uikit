@@ -20,7 +20,7 @@ import {
 import { isJSSKey, resolveJSSKey, type JSSKey } from './key'
 import { declare, isCSSPair, type Declaration } from './operations/declare'
 import { registerRule } from './rule-registry'
-import { createJSSContent, type JSSValue } from './content'
+import { createJSSContent, type JSSValuable } from './content'
 
 /**
  * 显式省略当前声明。组件只在负责某项样式的条件下声明属性，其余条件可以用
@@ -38,7 +38,7 @@ import { createJSSContent, type JSSValue } from './content'
 export const omit = createJSSContent(() => undefined)
 
 /** 待编译内容、嵌套规则或显式省略的声明。 */
-export type RuleValue = JSSValue | Rules
+export type RuleValue = JSSValuable | Rules
 
 /** 路径、目标与内容；字符串是普通 CSS 条件，空项沿用外层。 */
 export type Rule = [

@@ -7,21 +7,21 @@
  */
 import type { Token } from './core'
 import { cssTokenName } from './css'
-import { isJSSContent, type JSSContent } from '../content'
+import { isJSSContent, type JSSValue } from '../content'
 import type { StyleValueScope } from './style-value-scope'
 
 /** 交给 DOM 的实例覆盖是 CSS 字符串、数字或清除值。 */
 export type TokenStyleValue = string | number | undefined
 
 /** 当前同步解释所收集的目标与覆盖。 */
-let currentValues: Map<Token, TokenStyleValue | JSSContent> | undefined
+let currentValues: Map<Token, TokenStyleValue | JSSValue> | undefined
 
 /**
  * 在 collectTokenStyles 的同步回调里覆盖当前实例的样式，不改共享默认值。
  * @param target - 要覆盖的 Token
  * @param value - 当前实例的值，传 undefined 撤销覆盖
  */
-export function writeTokenValue(target: Token, value: TokenStyleValue | JSSContent): void {
+export function writeTokenValue(target: Token, value: TokenStyleValue | JSSValue): void {
   currentValues!.set(target, value)
 }
 
@@ -44,7 +44,7 @@ export function collectTokenStyles(
   /** 嵌套解释结束后恢复上层收集。 */
   const parentValues = currentValues
   /** 本次解释产生的覆盖。 */
-  const values = new Map<Token, TokenStyleValue | JSSContent>()
+  const values = new Map<Token, TokenStyleValue | JSSValue>()
   currentValues = values
   try {
     interpret()

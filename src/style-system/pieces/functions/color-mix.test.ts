@@ -1,11 +1,14 @@
 /** 验证混色项的具名输入、通道调整和编译消费行为。 */
-import { expect, test } from 'vitest'
+import { assert, expect, test } from 'vitest'
+import { hasJSSContentOutput } from '../../content'
 import { compileRules } from '../../css-root'
 import { token } from '../../token'
 import { colorMix, type MixColorInput, type WeightedMixColor } from './color-mix'
 
 test('直接颜色与元组保留不经编译读取字面量的能力', () => {
-  expect(colorMix(['red', 0.18], 'white').toCSSString()).toBe(
+  const mixed = colorMix(['red', 0.18], 'white')
+  assert(hasJSSContentOutput(mixed), '混色结果应提供直接输出')
+  expect(mixed.toCSSString()).toBe(
     'color-mix(in oklab, red 18%, white)',
   )
 })

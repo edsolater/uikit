@@ -68,6 +68,7 @@ export function ThemeControls() {
 
 ```ts
 import {
+  add,
   baseSpace,
   contentColorTheme,
   rules,
@@ -75,8 +76,8 @@ import {
 
 rules('.OrderNote', {
   color: contentColorTheme,
-  'padding-block': baseSpace,
+  'padding-block': add(baseSpace, '4px'),
 })
 ```
 
-在渲染前导入该样式文件。使用该规则的内容可以写成 `<Text class="OrderNote">订单说明</Text>`。固定值可直接声明，计算使用 Expression，需要独立控制的值用 `token(value, { name })` 定义。[Style System 公开出口](../../src/style-system/index.ts)
+在渲染前导入该样式文件。使用该规则的内容可以写成 `<Text class="OrderNote">订单说明</Text>`。`add` 接收 `JSSValuable`，所以可以直接传入 `baseSpace` 和 `'4px'`。其 `JSSValue` 结果可直接用于属性或继续参与计算。需要把结果作为独立变量控制时，用 `token(value, { name })` 定义。[Style System 公开出口](../../src/style-system/index.ts)

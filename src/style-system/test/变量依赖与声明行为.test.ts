@@ -7,7 +7,7 @@ import { whenSettled } from './helpers/when-settled'
 import { parse, type AnyNode } from 'postcss'
 import { compileRules } from '../css-root'
 import { condition, appendStateCondition } from '../condition'
-import type { JSSContent } from '../content'
+import type { JSSValue } from '../content'
 import { declare } from '../operations/declare'
 import { key } from '../key-definition'
 import { multiply } from '../pieces/functions/calc'
@@ -108,7 +108,7 @@ function declarationsAt(css: string, path: string[]): string[] {
  * 通过现役 AST 编辑接口把直接声明放到真正的 StateCondition 地址，
  * 不伪造领域行为。
  */
-function inPhase(target: Token, content: string): JSSContent {
+function inPhase(target: Token, content: string): JSSValue {
   return {
     onCompile(context, controller) {
       controller.insert(

@@ -9,7 +9,7 @@ import { allocateVariableName } from '../custom-property-names'
 import {
   createJSSContent,
   type JSSCompileContext,
-  type JSSContent,
+  type JSSValue,
 } from '../content'
 import type { ASTController } from '../compiler/contracts'
 import type { JSSKeyObject } from '../key-definition'
@@ -101,7 +101,7 @@ export function cssCustomProperty(token: Token): CSSCustomProperty {
  */
 export function cssOperation(
   prepare: (context: JSSCompileContext, controller: ASTController) => void,
-): JSSContent {
+): JSSValue {
   const operation = createJSSContent(() => undefined)
   operations.set(operation, prepare)
   return operation

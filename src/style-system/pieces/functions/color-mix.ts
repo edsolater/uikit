@@ -10,22 +10,22 @@ import {
   contentDependencies,
   createJSSContent,
   isJSSContent,
-  type Expression,
-  type JSSContentResolver,
   type JSSValue,
+  type JSSContentResolver,
+  type JSSValuable,
 } from '../../content'
 import { color, type ColorInput } from './color'
 
 /** 一份参与混合的颜色；省略权重时采用 CSS 的默认比例。 */
 export interface WeightedMixColor {
   color: ColorInput
-  weight?: JSSValue
+  weight?: JSSValuable
 }
 
 /** 直接颜色、颜色与权重元组，或具名混色项。 */
 export type MixColorInput = DirectMixColor | WeightedMixColor
 
-type DirectMixColor = JSSValue | [color: JSSValue, weight: JSSValue]
+type DirectMixColor = JSSValuable | [color: JSSValuable, weight: JSSValuable]
 
 /**
  * 延迟生成 oklab 混色；比例换算为百分比。
@@ -34,7 +34,7 @@ type DirectMixColor = JSSValue | [color: JSSValue, weight: JSSValue]
  * @example
  * colorMix('red', 'blue') // 生成红蓝混色表达式
  */
-export function colorMix(...colors: MixColorInput[]): Expression {
+export function colorMix(...colors: MixColorInput[]): JSSValue {
   if (!colors.some(isWeightedMixColor))
     return mixExpression(colors as DirectMixColor[])
 
@@ -54,7 +54,7 @@ export function colorMix(...colors: MixColorInput[]): Expression {
  * @param items - 已展开为直接颜色或带权元组的输入
  * @returns 混色表达式
  */
-function mixExpression(items: DirectMixColor[]): Expression {
+function mixExpression(items: DirectMixColor[]): JSSValue {
   return createJSSContent(resolve => {
     const parts = formatMixItems(items, resolve)
     return parts === undefined ? undefined : `color-mix(in oklab, ${parts})`

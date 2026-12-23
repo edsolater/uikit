@@ -1,7 +1,7 @@
 /**
- * JSS 内容与表达式的消费协议。
+ * JSS 样式值的输入与对象协议。
  *
- * 定义广义生命周期、子内容解析与纯内容表达式的输出边界。
+ * 定义样式输入、对象生命周期和 CSS 输出。
  *
  * 让编译器消费对象能力，同时让内容组织工具保持自身职责。
  */
@@ -41,7 +41,7 @@ export type JSSScanContext = JSSContentContext & JSSCompileContext
 export interface JSSCompileContext {
   node: JSSStyleNode
   /** 此次通知的内容对象；嵌套内容各自取得自己的输入身份。 */
-  input: JSSContent
+  input: JSSValue
   /** 本次编译的不透明稳定身份，供消费者保存私有状态。 */
   session: object
   conditionPath: ConditionPath
@@ -81,8 +81,8 @@ export interface JSSContentProtocol {
   toCSSString?: (resolve?: JSSContentResolver) => string | undefined
 }
 
-/** 至少具有一种实际内容能力的对象；与 isJSSContent 的识别范围一致。 */
-export type JSSContent = JSSContentProtocol &
+/** 具备至少一种内容能力的对象。按需资源可以仅提供扫描方法。 */
+export type JSSValue = JSSContentProtocol &
   (
     | Required<Pick<JSSContentProtocol, 'onCompile'>>
     | Required<Pick<JSSContentProtocol, 'onScan'>>
@@ -91,30 +91,11 @@ export type JSSContent = JSSContentProtocol &
     | Required<Pick<JSSContentProtocol, 'dependencies'>>
   )
 
-/** 声明、计算或状态可读取的值，函数延迟到编译位置求值。 */
-export type JSSValue = string | number | JSSContent | (() => JSSValue) | undefined
+/** 供声明、计算和状态使用的输入。生产函数延迟到编译位置求值。 */
+export type JSSValuable = string | number | undefined | JSSValue | (() => JSSValuable)
 
 /**
- * 只组织自身依赖与 CSS 输出的表达式；
- * 不承担消费位置、AST 操作或资源定义。
- */
-export interface Expression extends JSSContentProtocol {
-  dependencies: unknown[]
-  /**
-   * 输出 CSS 文本。
-   * @param resolve - 读取已编译的子内容
-   * @returns CSS 文本，无需输出时为 undefined
-   */
-  toCSSString(resolve?: JSSContentResolver): string | undefined
-  onFirstScan?: never
-  onScan?: never
-  onCompile?: never
-  compileWaveIndex?: never
-  resourceIdentity?: never
-}
-
-/**
- * 连接依赖内容和输出方法，构造自身没有编译或激活行为的 Expression。
+ * 将依赖和输出方法组合成样式值。
  * @param toCSSString - 生成样式文本
  * @param dependencies - 依赖列表，原始输入可变时传函数在编译位置收集
  * @returns 可供编译器解析的表达式
@@ -122,7 +103,7 @@ export interface Expression extends JSSContentProtocol {
 export function createJSSContent(
   toCSSString: (resolve: JSSContentResolver) => string | undefined,
   dependencies: unknown[] | (() => unknown[]) = [],
-): Expression {
+): JSSValue {
   const output = (resolve = primitiveToCSSString) => toCSSString(resolve)
   return typeof dependencies === 'function'
     ? {
@@ -152,7 +133,7 @@ function primitiveToCSSString(input: unknown): string | undefined {
  */
 export const hasJSSContentOnCompileMethod = (
   input: unknown,
-): input is JSSContent & Required<Pick<JSSContent, 'onCompile'>> =>
+): input is JSSValue & Required<Pick<JSSValue, 'onCompile'>> =>
   isObjectLike(input) && 'onCompile' in input && isFunction(input.onCompile)
 
 /**
@@ -162,7 +143,7 @@ export const hasJSSContentOnCompileMethod = (
  */
 export const hasJSSContentOutput = (
   input: unknown,
-): input is JSSContent & Required<Pick<JSSContent, 'toCSSString'>> =>
+): input is JSSValue & Required<Pick<JSSValue, 'toCSSString'>> =>
   isObjectLike(input) && 'toCSSString' in input && isFunction(input.toCSSString)
 
 /**
@@ -172,13 +153,13 @@ export const hasJSSContentOutput = (
  */
 export const hasJSSContentOnFirstScanMethod = (
   input: unknown,
-): input is JSSContent & Required<Pick<JSSContent, 'onFirstScan'>> =>
+): input is JSSValue & Required<Pick<JSSValue, 'onFirstScan'>> =>
   isObjectLike(input) && 'onFirstScan' in input && isFunction(input.onFirstScan)
 
 /** 判断对象是否提供逐次扫描回调。 */
 export const hasJSSContentOnScanMethod = (
   input: unknown,
-): input is JSSContent & Required<Pick<JSSContent, 'onScan'>> =>
+): input is JSSValue & Required<Pick<JSSValue, 'onScan'>> =>
   isObjectLike(input) && 'onScan' in input && isFunction(input.onScan)
 
 /**
@@ -186,7 +167,7 @@ export const hasJSSContentOnScanMethod = (
  * @param input - 候选对象
  * @returns 是否提供样式内容协议中的任一能力
  */
-export const isJSSContent = (input: unknown): input is JSSContent =>
+export const isJSSContent = (input: unknown): input is JSSValue =>
   hasJSSContentOnCompileMethod(input) ||
   hasJSSContentOnScanMethod(input) ||
   hasJSSContentOutput(input) ||

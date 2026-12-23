@@ -14,7 +14,7 @@ import {
   isString,
   matchShape,
 } from '@edsolater/fnkit'
-import type { Expression, JSSValue } from '../content'
+import type { JSSValue, JSSValuable } from '../content'
 import type { Declaration } from './declare'
 import {
   colorModificationShape,
@@ -73,9 +73,9 @@ export function modify(
         current =>
           (
             strategy.apply as (
-              current: Expression,
+              current: JSSValue,
               change: ModifyProtocol,
-            ) => JSSValue
+            ) => JSSValuable
           )(current, modification),
         options?.id,
       )
@@ -93,7 +93,7 @@ export interface ExpressionModification {
    * @param currentExpression - 当前表达式
    * @returns 替换当前表达式的内容
    */
-  detail: (currentExpression: Expression) => JSSValue
+  detail: (currentExpression: JSSValue) => JSSValuable
 }
 
 /** 各领域的材料检查及前序表达式应用；不介入通用步骤、归属和撤销。 */
@@ -112,7 +112,7 @@ const modifyTypes = {
      * @param change - 描述通道变化的颜色配方
      * @returns 调整后的 OKLCH 表达式
      */
-    apply: (current: Expression, change: ColorModificationContent) =>
+    apply: (current: JSSValue, change: ColorModificationContent) =>
       oklch(current, change),
   },
   expression: {
@@ -129,7 +129,7 @@ const modifyTypes = {
      * @param change - 提供 detail 回调的修改项
      * @returns 回调返回的内容
      */
-    apply: (current: Expression, change: ExpressionModification) =>
+    apply: (current: JSSValue, change: ExpressionModification) =>
       change.detail(current),
   },
 }

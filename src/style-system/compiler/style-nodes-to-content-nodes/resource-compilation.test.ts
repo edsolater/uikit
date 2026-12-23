@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import type { JSSContent } from '../../content'
+import type { JSSValue } from '../../content'
 import { compileRules } from '../../css-root'
 import type { JSSKeyObject } from '../../key-definition'
 import type { Rules } from '../../rule'
@@ -15,7 +15,7 @@ test('退出资源的真实释放回调改变存活规则后，不再发布已�
   /** 真实资源账本同时拥有已发布与待发布规则。 */
   const resources = new ResourceCompilation(session)
   /** 准备退出的内容先交付真实节点。 */
-  const old: JSSContent = { onFirstScan: () => [[['.RemovedResource'], 'height', 2]] }
+  const old: JSSValue = { onFirstScan: () => [[['.RemovedResource'], 'height', 2]] }
   /** 内容首次扫描所需的源地址。 */
   const context = { root: [], conditionPath: owner.conditionPath }
   resources.activate(old, context, owner)
@@ -25,7 +25,7 @@ test('退出资源的真实释放回调改变存活规则后，不再发布已�
   /** 新内容尚未发布的规则，可以被退出回调同步撤销。 */
   const pending: Rules = [[['.WithdrawnResource'], 'opacity', 0.5]]
   /** 消费关系仍保留，但其按需规则将在释放旧节点时变化。 */
-  const retained: JSSContent = { onFirstScan: () => pending }
+  const retained: JSSValue = { onFirstScan: () => pending }
   resources.activate(retained, context, owner)
   session.onRemove(session.nodes[1], () => { pending.length = 0 })
 
@@ -38,11 +38,11 @@ test('退出资源的真实释放回调改变存活规则后，不再发布已�
 test.each([false, true])(
   '消费内容更换后旧资源仅在最后一个消费者退出时撤销，共享=%s',
   shared => {
-    const old: JSSContent = {
+    const old: JSSValue = {
       toCSSString: () => '1px',
       onFirstScan: () => [[['.OldResource'], 'opacity', 0.5]],
     }
-    const next: JSSContent = {
+    const next: JSSValue = {
       toCSSString: () => '2px',
       onFirstScan: () => [[['.NewResource'], 'opacity', 0.8]],
     }
@@ -73,7 +73,7 @@ test.each([false, true])(
 )
 
 test('同一声明的Key仍消费资源时，更换Content保留Key需要的资源', () => {
-  const source: JSSKeyObject & JSSContent = {
+  const source: JSSKeyObject & JSSValue = {
     toCSSString: () => 'width',
     onCompile() {},
     onFirstScan: () => [[['.KeyResource'], 'opacity', 0.5]],

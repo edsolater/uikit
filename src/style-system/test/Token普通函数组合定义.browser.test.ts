@@ -2,7 +2,7 @@
 import { stateCondition } from '../state-condition'
 import { afterEach, expect, test } from 'vitest'
 import { token, type Token } from '../token'
-import type { JSSValue } from '../content'
+import type { JSSValuable } from '../content'
 import { compileRules } from '../css-root'
 import { declare } from '../operations/declare'
 import { modify } from '../operations/modify'
@@ -25,7 +25,7 @@ test('换基础与逐项加工是不同函数行为，来源保持原结果', ()
       address: source.address,
       state: source.state,
     })
-  const half = (input: Token<JSSValue>) =>
+  const half = (input: Token<JSSValuable>) =>
     token(multiply(input.default, 0.5), {
       name: 'ordinary-half',
       address: input.address,
@@ -62,7 +62,7 @@ test('换基础与逐项加工是不同函数行为，来源保持原结果', ()
 
 test('值表达式读取来源当前 CSS 值，后代覆盖不重算祖先公式', () => {
   const source = token('10px', { name: 'current-source', address: '.Home' })
-  const half = (base: Token<JSSValue>) =>
+  const half = (base: Token<JSSValuable>) =>
     token(multiply(base, 0.5), { name: 'current-half', address: base.address })
   const result = half(source)
   document.body.appendChild(document.createElement('style')).textContent =

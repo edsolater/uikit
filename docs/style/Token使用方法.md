@@ -1,11 +1,16 @@
 # Token 使用方法
 
-固定值直接写在声明中，计算和拼接使用 Expression。需要独立引用、按状态设置或单独覆盖的 CSS 变量用 `token()` 创建。`JSSValue` 是这些样式值共用的输入类型。
+固定值可直接用于声明或计算。`JSSValuable` 是这两类入口共用的输入类型，接受字符串、数字、`undefined`、延迟生产器和 `JSSValue` 对象。计算结果是 `JSSValue`，可以直接交给声明或下一步计算。需要独立引用、按状态设置或单独覆盖的 CSS 变量用 `token()` 创建。
 
 ```mermaid
 flowchart LR
   Property[CSS 属性] --> Declaration[rules 中的声明]
-  JSSValue[原始值、Expression 或 Token] --> Declaration
+  Input[JSSValuable] --> Declaration
+  Input --> Calculation[计算]
+  Calculation --> Value[JSSValue]
+  Value --> Input
+  Value -->|调用 token| Token[独立变量]
+  Token --> Value
   Declaration --> Compiler[Style System 编译器]
   Compiler --> CSS[浏览器消费的 CSS]
 ```
@@ -25,15 +30,17 @@ flowchart LR
 每次调用 `token()` 都创建独立变量。`name` 给它一个便于调试的 CSS 名称。省略 `name` 也可以使用，系统会按需分配稳定名称。变量被消费时才发布。
 
 ```ts
-import { multiply, rules, token } from '@edsolater/uikit/style-system'
+import { add, multiply, rules, token } from '@edsolater/uikit/style-system'
 
 const gap = token('8px', 'gap')
-const doubleGap = token(multiply(gap, 2), 'double-gap')
+const paddedGap = add(gap, '4px')
+const doubled = multiply(paddedGap, 2)
+const adjustableGap = token(doubled, 'adjustable-gap')
 
-rules('.Card', { margin: '8px', padding: multiply(gap, 2), gap: doubleGap })
+rules('.Card', { margin: '8px', padding: doubled, gap: adjustableGap })
 ```
 
-`margin` 直接输出 `8px`。`padding` 输出 `calc(var(--gap) * 2)`，在 `.Card` 读取 `--gap`。`gap` 读取独立的 `--double-gap`，还可以单独覆盖。
+`margin` 直接输出 `8px`。`padding` 在 `.Card` 读取 `--gap`，加上 `4px` 再乘以 `2`。`gap` 通过 `var(--adjustable-gap)` 取得同一个计算结果，可单独覆盖。
 
 组件独有、具有稳定视觉含义且可由外部独立控制的量，应先独立命名并导出，再在属性消费处统一引用。Button 的 gap、两向 padding、字重等即使只消费一次，也各有独立的控制意义。外部读取、引用和组合也属于使用这些控制点。[样式书写的一些权衡建议](../../src/style-system/docs/样式书写的一些权衡建议.md)
 

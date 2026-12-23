@@ -8,7 +8,7 @@
 import { isObject } from '@edsolater/fnkit'
 import { propertyName } from '../../key'
 import type { Rule, Rules } from '../../rule'
-import type { JSSContentContext, JSSContent } from '../../content'
+import type { JSSContentContext, JSSValue } from '../../content'
 import { rulesToStyleNodes } from '../rules-to-style-nodes'
 import type { ASTSession } from '../ast-controller'
 import { resolveConditionPath, conditionAddressKey } from '../../condition'
@@ -57,10 +57,10 @@ export class ResourceCompilation {
     { owners: Set<JSSStyleNode>; order: number }
   >()
   private pendingOrder = 0
-  private activatedContents = new Map<JSSContent, ActivationRecord>()
+  private activatedContents = new Map<JSSValue, ActivationRecord>()
   private consumers = new Map<
     JSSStyleNode,
-    Map<'key' | 'content', Set<JSSContent>>
+    Map<'key' | 'content', Set<JSSValue>>
   >()
 
   /**
@@ -78,7 +78,7 @@ export class ResourceCompilation {
    * this.activate(value, context, owner) // 收集依赖规则
    */
   activate(
-    value: JSSContent,
+    value: JSSValue,
     context: JSSContentContext,
     owner: JSSStyleNode,
   ): void {
@@ -113,7 +113,7 @@ export class ResourceCompilation {
   updateConsumer(
     owner: JSSStyleNode,
     role: 'key' | 'content',
-    contents: Set<JSSContent>,
+    contents: Set<JSSValue>,
     complete: boolean,
   ): void {
     let roles = this.consumers.get(owner)
@@ -149,7 +149,7 @@ export class ResourceCompilation {
    * @example
    * this.retainedResources(contents) // 取得仍被引用的资源
    */
-  private retainedResources(contents: Set<JSSContent>) {
+  private retainedResources(contents: Set<JSSValue>) {
     /** 存活内容共同持有的已发布节点。 */
     const nodes = new Set<JSSStyleNode>()
     /** 保留原记录引用，后续仍能读取释放回调修改过的规则。 */

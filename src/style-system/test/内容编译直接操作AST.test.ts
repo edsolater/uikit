@@ -2,7 +2,7 @@
 import { token } from '../token'
 import { expect, it } from 'vitest'
 import { condition } from '../condition'
-import { createJSSContent, type JSSContent } from '../content'
+import { createJSSContent, type JSSValue } from '../content'
 import { key, type JSSKeyObject } from '../key-definition'
 import { compileRules } from '../css-root'
 import type { JSSStyleNode } from '../compiler/contracts'
@@ -10,7 +10,7 @@ import type { JSSStyleNode } from '../compiler/contracts'
 it('当前操作立即改写，产物中的按需规则继续独立编译', () => {
   const path = condition('.rewriter-test')
   const events: string[] = []
-  function operation(amount: number): JSSContent {
+  function operation(amount: number): JSSValue {
     return {
       onCompile(context, controller) {
         events.push(`rewrite-${amount}`)
@@ -29,7 +29,7 @@ it('当前操作立即改写，产物中的按需规则继续独立编译', () =
       },
     }
   }
-  const unrelated: JSSContent = {
+  const unrelated: JSSValue = {
     onCompile(context, controller) {
       events.push('unrelated')
       controller.setContent(context, '1')
@@ -49,7 +49,7 @@ it('当前操作立即改写，产物中的按需规则继续独立编译', () =
 it('即时改写可删除当前节点，不保留全局提交集等待收口', () => {
   const path = condition('.rewriter-removal')
   let visits = 0
-  const content: JSSContent = {
+  const content: JSSValue = {
     onCompile(context, controller) {
       visits++
       controller.remove(context.node)
@@ -65,7 +65,7 @@ it('删除首次消费位置不会撤销另一消费者共享的一次性注册�
     name: 'shared-registration',
     registration: { syntax: '<number>', inherits: false, initialValue: 1 },
   })
-  const first: JSSContent = {
+  const first: JSSValue = {
     onCompile(context, controller) {
       const target = context.node
       controller.setContent(
@@ -123,7 +123,7 @@ it('天然材料同名资源替换后旧对象所有消费者撤销，再消费�
     name: 'registration-natural-restart',
     registration: { syntax: '<color>', inherits: true },
   })
-  const remove: JSSContent = {
+  const remove: JSSValue = {
     onCompile(context, controller) {
       controller.remove(controller.search({ key: 'width' })[0])
       controller.remove(controller.search({ key: 'height' })[0])
@@ -154,7 +154,7 @@ it.each([false, true])(
     const dependency = token('1px', {
       onFirstScan: () => [[[condition('.pending-resource')], 'color', 'red']],
     })
-    const removeFirst: JSSContent = {
+    const removeFirst: JSSValue = {
       onCompile(context, controller) {
         const first = controller.search({ key: 'width' })[0]!
         controller.remove(first)
@@ -173,7 +173,7 @@ it.each([false, true])(
 it('已暂缓节点收到显式重访后，继续编译而不误报无进展', () => {
   const path = condition('.deferred-revisit')
   let ready = false
-  const first: JSSContent = {
+  const first: JSSValue = {
     onCompile(context, controller) {
       if (!ready) {
         controller.defer(context.node, '等待前提')
@@ -182,7 +182,7 @@ it('已暂缓节点收到显式重访后，继续编译而不误报无进展', (
       controller.setContent(context, '1px')
     },
   }
-  const second: JSSContent = {
+  const second: JSSValue = {
     onCompile(context, controller) {
       ready = true
       const waiting = controller
@@ -208,7 +208,7 @@ it('已暂缓节点收到显式重访后，继续编译而不误报无进展', (
 it('声明目标暂缓后等待下一波重试，不因本波通知自身就提前完成', () => {
   const path = condition('.deferred-key')
   let visits = 0
-  const target: JSSKeyObject & JSSContent = {
+  const target: JSSKeyObject & JSSValue = {
     toCSSString: () => 'width',
     onCompile(context, controller) {
       visits++
@@ -238,7 +238,7 @@ it('声明目标暂缓后等待下一波重试，不因本波通知自身就提�
 })
 
 it('声明目标暂缓且没有进展时报告原因', () => {
-  const target: JSSKeyObject & JSSContent = {
+  const target: JSSKeyObject & JSSValue = {
     toCSSString: () => 'width',
     onCompile(context, controller) {
       controller.defer(context.node, '目标没有前提')
@@ -250,7 +250,7 @@ it('声明目标暂缓且没有进展时报告原因', () => {
 it('展开入口脱离输出后仍保留来源链，撤销祖先时产物一并撤销', () => {
   const path = condition('.detached-source')
   let original: JSSStyleNode
-  const child: JSSContent = {
+  const child: JSSValue = {
     onCompile(context, controller) {
       controller.insert(
         { before: context.node, conditionPath: context.conditionPath },
@@ -262,7 +262,7 @@ it('展开入口脱离输出后仍保留来源链，撤销祖先时产物一并�
       controller.remove(context.node, { from: 'output' })
     },
   }
-  const source: JSSContent = {
+  const source: JSSValue = {
     onCompile(context, controller) {
       original = context.node
       controller.insert(
@@ -274,7 +274,7 @@ it('展开入口脱离输出后仍保留来源链，撤销祖先时产物一并�
       )
     },
   }
-  const removal: JSSContent = {
+  const removal: JSSValue = {
     toCSSString: () => '1',
     onFirstScan: () => [
       [
@@ -300,7 +300,7 @@ it.each(['output', 'session'])(
   '当前位置退出后不再出现在查询结果中：%s',
   from => {
     const path = condition('.missing-position')
-    const content: JSSContent = {
+    const content: JSSValue = {
       onCompile(context, controller) {
         controller.remove(
           context.node,

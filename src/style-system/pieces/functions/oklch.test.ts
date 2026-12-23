@@ -1,6 +1,7 @@
 /** 验证普通与相对 OKLCH 通道、依赖消费和缺失内容边界。 */
 import { token } from '../../token'
-import { expect, test } from 'vitest'
+import { assert, expect, test } from 'vitest'
+import { hasJSSContentOutput, type JSSValue } from '../../content'
 import { oklch, oklchChannels } from './oklch'
 import { condition } from '../../condition'
 import { compileRules } from '../../css-root'
@@ -75,7 +76,9 @@ test('通道回调在编译消费时取得当前表达式，并保留内容对�
 })
 
 test('完整通道内容保留输出，来源或通道缺失时不产生颜色', () => {
-  expect(oklch('red', 'l c h / 0.4').toCSSString()).toBe(
+  const relative = oklch('red', 'l c h / 0.4')
+  assert(hasJSSContentOutput(relative), '相对颜色应提供直接输出')
+  expect(relative.toCSSString()).toBe(
     'oklch(from red l c h / 0.4)',
   )
   const css = compileRules([
@@ -99,8 +102,7 @@ test('完整通道内容保留输出，来源或通道缺失时不产生颜色',
 test('直接构造通道时不提前读取闭包，实际消费使用当时的变化', () => {
   let delta = 0.1
   const changes = {
-    lightness: (current: import('../../content').Expression) =>
-      add(current, delta),
+    lightness: (current: JSSValue) => add(current, delta),
   }
   const channels = oklchChannels(changes)
   delta = 0.2

@@ -1,13 +1,13 @@
 /** 字体简写配置。 */
 
-import { createJSSContent, type Expression, type JSSValue } from '../../content'
+import { createJSSContent, type JSSValue, type JSSValuable } from '../../content'
 
 export interface FontParts {
-  style?: JSSValue
-  weight?: JSSValue
-  size: JSSValue
-  lineHeight?: JSSValue
-  family: JSSValue
+  style?: JSSValuable
+  weight?: JSSValuable
+  size: JSSValuable
+  lineHeight?: JSSValuable
+  family: JSSValuable
 }
 
 /**
@@ -17,7 +17,7 @@ export interface FontParts {
  * @example
  * fontValue({ size: '16px', family: 'serif' }) // 声明字号和字体族
  */
-export function fontValue(parts: FontParts): Expression {
+export function fontValue(parts: FontParts): JSSValue {
   return createJSSContent(
     resolve => {
       const fontSize = resolve(parts.size)

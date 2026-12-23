@@ -12,7 +12,7 @@ import {
   isFunction,
   isString,
 } from '@edsolater/fnkit'
-import { isJSSContent, type JSSContent } from '../content'
+import { isJSSContent, type JSSValue } from '../content'
 import type {
   TokenData,
   TokenInput,
@@ -30,7 +30,7 @@ import { resolveStateCondition } from '../state-condition-registry'
 import { omit } from '../rule'
 
 /** 默认内容中的普通函数是生产器，只能返回内容链可消费的输入。 */
-export type TokenDefaultInput<T extends TokenData> = T extends JSSContent
+export type TokenDefaultInput<T extends TokenData> = T extends JSSValue
   ? T
   : T extends Function
     ? T extends () => TokenInput

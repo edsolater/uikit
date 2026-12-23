@@ -16,7 +16,7 @@ import {
   createJSSContent,
   type JSSCompileContext,
   type JSSContentContext,
-  type JSSContent,
+  type JSSValue,
 } from '../content'
 import type { Rules } from '../rule'
 import type { ASTController } from '../compiler/contracts'
@@ -65,7 +65,7 @@ const contentWaveHover = stateCondition('&:where([data-wave-hover])')
 
 test('Key 替换路径后，Content 激活仍复制节点访问开始时取得的路径引用', () => {
   let observed: string[] = []
-  const target: JSSKeyObject & JSSContent = {
+  const target: JSSKeyObject & JSSValue = {
     toCSSString: () => 'width',
     onCompile(context, controller) {
       context.node.conditionPath.targetConditionPath.push(
@@ -77,7 +77,7 @@ test('Key 替换路径后，Content 激活仍复制节点访问开始时取得�
       }
     },
   }
-  const content: JSSContent = {
+  const content: JSSValue = {
     onFirstScan(context) {
       observed = context.conditionPath.targetConditionPath.map(
         item => item.header,
@@ -94,7 +94,7 @@ test('Key 替换路径后，Content 激活仍复制节点访问开始时取得�
 
 test('Controller 设定的替代内容跨波等待，源回调不重调且最早波限制生效', () => {
   const events: string[] = []
-  const delayed: JSSContent = {
+  const delayed: JSSValue = {
     compileWaveIndex: 2,
     onCompile(context, controller) {
       expect(events).toEqual(['source', 'middle'])
@@ -102,13 +102,13 @@ test('Controller 设定的替代内容跨波等待，源回调不重调且最早
       controller.setContent(context, '9px')
     },
   }
-  const source: JSSContent = {
+  const source: JSSValue = {
     onCompile(context, controller) {
       events.push('source')
       controller.setContent(context, delayed)
     },
   }
-  const middle: JSSContent = {
+  const middle: JSSValue = {
     compileWaveIndex: 1,
     onCompile(context, controller) {
       events.push('middle')
@@ -126,7 +126,7 @@ test('Controller 设定的替代内容跨波等待，源回调不重调且最早
 
 test('多层替代链分别等待各自编译波，完成结果回到原声明', () => {
   const events: string[] = []
-  const final: JSSContent = {
+  const final: JSSValue = {
     compileWaveIndex: 4,
     onCompile(context, controller) {
       expect(events).toEqual(['source', 'middle', 'delayed', 'later'])
@@ -134,27 +134,27 @@ test('多层替代链分别等待各自编译波，完成结果回到原声明',
       controller.setContent(context, '11px')
     },
   }
-  const delayed: JSSContent = {
+  const delayed: JSSValue = {
     compileWaveIndex: 2,
     onCompile(context, controller) {
       events.push('delayed')
       controller.setContent(context, final)
     },
   }
-  const source: JSSContent = {
+  const source: JSSValue = {
     onCompile(context, controller) {
       events.push('source')
       controller.setContent(context, delayed)
     },
   }
-  const middle: JSSContent = {
+  const middle: JSSValue = {
     compileWaveIndex: 1,
     onCompile(context, controller) {
       events.push('middle')
       controller.setContent(context, 1)
     },
   }
-  const later: JSSContent = {
+  const later: JSSValue = {
     compileWaveIndex: 3,
     onCompile(context, controller) {
       events.push('later')
@@ -173,7 +173,7 @@ test('多层替代链分别等待各自编译波，完成结果回到原声明',
 
 test('Key 设定的内容链也继续等待，不因源回调已调用就跳过后续对象', () => {
   const events: string[] = []
-  const delayed: JSSContent = {
+  const delayed: JSSValue = {
     compileWaveIndex: 2,
     onCompile(context, controller) {
       expect(events).toEqual(['key', 'middle'])
@@ -181,14 +181,14 @@ test('Key 设定的内容链也继续等待，不因源回调已调用就跳过�
       controller.setContent(context, 'width')
     },
   }
-  const target: JSSKeyObject & JSSContent = {
+  const target: JSSKeyObject & JSSValue = {
     toCSSString: () => 'width',
     onCompile(context, controller) {
       events.push('key')
       controller.setContent(context, delayed)
     },
   }
-  const middle: JSSContent = {
+  const middle: JSSValue = {
     compileWaveIndex: 1,
     onCompile(context, controller) {
       events.push('middle')
@@ -207,14 +207,14 @@ test('Key 设定的内容链也继续等待，不因源回调已调用就跳过�
 test('跨波替代链回到已有对象时仍诊断循环', () => {
   let sourceCalls = 0
   let delayedCalls = 0
-  const delayed: JSSContent = {
+  const delayed: JSSValue = {
     compileWaveIndex: 2,
     onCompile(context, controller) {
       delayedCalls++
       controller.setContent(context, source)
     },
   }
-  const source: JSSContent = {
+  const source: JSSValue = {
     onCompile(context, controller) {
       sourceCalls++
       controller.setContent(context, delayed)
@@ -229,14 +229,14 @@ test('跨波替代链回到已有对象时仍诊断循环', () => {
 test('角色输入保持快照，嵌套编译沿用快照，Controller 跨角色复用', () => {
   const contexts: JSSCompileContext[] = []
   const controllers: ASTController[] = []
-  const nested: JSSContent = {
+  const nested: JSSValue = {
     onCompile(context, ast) {
       contexts.push(context)
       controllers.push(ast)
       ast.setContent(context, '3px')
     },
   }
-  const replacement: JSSContent = {
+  const replacement: JSSValue = {
     dependencies: [nested],
     onCompile(context, ast) {
       contexts.push(context)
@@ -244,7 +244,7 @@ test('角色输入保持快照，嵌套编译沿用快照，Controller 跨角色
     },
     toCSSString: () => '3px',
   }
-  const source: JSSContent = {
+  const source: JSSValue = {
     onCompile(context, ast) {
       contexts.push(context)
       controllers.push(ast)
@@ -254,7 +254,7 @@ test('角色输入保持快照，嵌套编译沿用快照，Controller 跨角色
       ast.setContent(context, replacement)
     },
   }
-  const target: JSSKeyObject & JSSContent = {
+  const target: JSSKeyObject & JSSValue = {
     toCSSString: () => 'height',
     onCompile(context, ast) {
       contexts.push(context)
@@ -432,13 +432,13 @@ test('角色改写自身的内容或 Key 时，旧访问结果不归给新输入
       controller.setContent(context, '3px')
     },
   }
-  const nextKey: JSSKeyObject & JSSContent = {
+  const nextKey: JSSKeyObject & JSSValue = {
     onCompile(context, controller) {
       nextKeyCalls++
     },
     toCSSString: () => '--next-key',
   }
-  const sourceKey: JSSKeyObject & JSSContent = {
+  const sourceKey: JSSKeyObject & JSSValue = {
     onCompile(context, controller) {
       context.node.key = nextKey
     },
@@ -489,7 +489,7 @@ test('输入替换重新消费新对象，revision 改写不重调已有对象�
       controller.setContent(context, calls.revised === 1 ? '5px' : '6px')
     },
   }
-  const newKey: JSSKeyObject & JSSContent = {
+  const newKey: JSSKeyObject & JSSValue = {
     onCompile(context, controller) {
       calls.key++
     },
@@ -566,19 +566,19 @@ test('访问前失效本波重访已有缓存，波末失效重访被后项替�
       controller.setContent(context, '2px')
     },
   }
-  const oldKey: JSSKeyObject & JSSContent = {
+  const oldKey: JSSKeyObject & JSSValue = {
     onCompile(context, controller) {
       events.push('old-key')
     },
     toCSSString: () => '--before-key',
   }
-  const nextKey: JSSKeyObject & JSSContent = {
+  const nextKey: JSSKeyObject & JSSValue = {
     onCompile(context, controller) {
       events.push('next-key')
     },
     toCSSString: () => '--before-next',
   }
-  const afterKey: JSSKeyObject & JSSContent = {
+  const afterKey: JSSKeyObject & JSSValue = {
     onCompile(context, controller) {
       events.push('after-key')
     },
@@ -701,11 +701,11 @@ test('同一 Rule 身份的多个激活记录均关联最后产物，不将不�
       },
     },
   ]
-  const first: JSSContent = { onFirstScan: () => [sharedRule] }
-  const other: JSSContent = {
+  const first: JSSValue = { onFirstScan: () => [sharedRule] }
+  const other: JSSValue = {
     onFirstScan: () => [[[condition('.SharedRuleIdentity')], 'color', 'red']],
   }
-  const same: JSSContent = { onFirstScan: () => [sharedRule] }
+  const same: JSSValue = { onFirstScan: () => [sharedRule] }
   const css = compileRules([
     [[], 'width', first],
     [[], 'height', other],
@@ -728,7 +728,7 @@ test('同一 Rule 身份的多个激活记录均关联最后产物，不将不�
 
 test('再次消费激活内容时使用当前 Rules，并退出已经替换的 Rule 关联', () => {
   const resources: Rules = []
-  const content: JSSContent = { onFirstScan: () => resources }
+  const content: JSSValue = { onFirstScan: () => resources }
   const css = compileRules([
     [[], 'width', content],
     [
@@ -768,7 +768,7 @@ test('再次消费激活内容时使用当前 Rules，并退出已经替换的 R
     },
   ]
   const changed: Rules = [original]
-  const active: JSSContent = { onFirstScan: () => changed }
+  const active: JSSValue = { onFirstScan: () => changed }
   const output = compileRules([
     [[], 'width', active],
     [
@@ -824,8 +824,8 @@ test.each(['append', 'delete', 'replace'])(
       },
     ]
     const resources: Rules = change === 'append' ? [] : [original]
-    const first: JSSContent = { onFirstScan: () => resources }
-    const winner: JSSContent = { onFirstScan: () => [original] }
+    const first: JSSValue = { onFirstScan: () => resources }
+    const winner: JSSValue = { onFirstScan: () => [original] }
     const css = compileRules([
       [[], 'width', first],
       [[], 'height', winner],
@@ -868,10 +868,10 @@ test.each([false, true])(
   '同址按需资源最后替换，多个消费者撤销仍保留共享=%s',
   keepShared => {
     let cleanups = 0
-    const old: JSSContent = {
+    const old: JSSValue = {
       onFirstScan: () => [[[condition('.SharedResource')], 'color', 'red']],
     }
-    const shared: JSSContent = {
+    const shared: JSSValue = {
       onFirstScan: () => [
         [
           [condition('.SharedResource')],
@@ -912,7 +912,7 @@ test.each([false, true])(
 
 test('自定义 Key 只凭通用 onCompile 与输出能力插入节点', () => {
   let compileCalls = 0
-  const customKey: JSSKeyObject & JSSContent = {
+  const customKey: JSSKeyObject & JSSValue = {
     toCSSString: () => '--custom-compiled-key',
     onCompile(context: JSSCompileContext, controller: ASTController) {
       compileCalls++
@@ -974,14 +974,14 @@ test.each([false, true])(
 
 test('只有子内容的对象等依赖完成后不输出当前声明', () => {
   let visits = 0
-  const child: JSSContent = {
+  const child: JSSValue = {
     compileWaveIndex: 2,
     onCompile(context, controller) {
       visits++
       controller.setContent(context, '9px')
     },
   }
-  const container: JSSContent = { dependencies: [child] }
+  const container: JSSValue = { dependencies: [child] }
 
   expect(compileRules([[[], 'width', container]])).toBe('')
   expect(visits).toBe(1)
@@ -989,7 +989,7 @@ test('只有子内容的对象等依赖完成后不输出当前声明', () => {
 
 test('设定的无输出容器保留未完成依赖，完成后才退出当前声明', () => {
   const events: string[] = []
-  const child: JSSContent = {
+  const child: JSSValue = {
     compileWaveIndex: 2,
     onCompile(context, controller) {
       expect(events).toEqual(['source', 'middle'])
@@ -997,17 +997,17 @@ test('设定的无输出容器保留未完成依赖，完成后才退出当前�
       controller.setContent(context, '9px')
     },
   }
-  const container: JSSContent = {
+  const container: JSSValue = {
     dependencies: [child],
     onFirstScan: () => [[[condition('.NoOutputResource')], 'color', 'red']],
   }
-  const source: JSSContent = {
+  const source: JSSValue = {
     onCompile(context, controller) {
       events.push('source')
       controller.setContent(context, container)
     },
   }
-  const middle: JSSContent = {
+  const middle: JSSValue = {
     compileWaveIndex: 1,
     onCompile(context, controller) {
       events.push('middle')
@@ -1027,14 +1027,14 @@ test('设定的无输出容器保留未完成依赖，完成后才退出当前�
 
 test('延后的动态依赖完成后输出 CSS，成功编译通知不重复', () => {
   let childCalls = 0
-  const child: JSSContent = {
+  const child: JSSValue = {
     compileWaveIndex: 2,
     onCompile(context, controller) {
       childCalls++
       controller.setContent(context, '9px')
     },
   }
-  const content: JSSContent = {
+  const content: JSSValue = {
     get dependencies() {
       return [child]
     },

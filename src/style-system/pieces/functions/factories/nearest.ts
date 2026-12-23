@@ -6,7 +6,7 @@
  * 长度、角度和时间可以共用同一套算法。
  */
 import { cssFunction } from '../../../css-function'
-import type { Expression, JSSValue } from '../../../content'
+import type { JSSValue, JSSValuable } from '../../../content'
 
 /** 吸附函数的名称和候选值。 */
 export interface NearestOptions {
@@ -28,7 +28,7 @@ export interface NearestOptions {
  * nearest('5px') // 浏览器选中 4px
  * nearest('6px') // 恰好在 4px 和 8px 的中点，选中 8px
  */
-export function createNearest({ name, curve, unit }: NearestOptions): (value: JSSValue) => Expression {
+export function createNearest({ name, curve, unit }: NearestOptions): (value: JSSValuable) => JSSValue {
   /** 候选值按升序排列，重复值只保留一次。 */
   const points = [...new Set(curve)].sort((a, b) => a - b)
   return cssFunction(`

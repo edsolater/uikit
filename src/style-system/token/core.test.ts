@@ -1,10 +1,13 @@
 /** Token 的基础内容、嵌套引用与特殊输出协议。 */
 import { stateCondition } from '../state-condition'
-import { expect, test, vi } from 'vitest'
+import { expect, expectTypeOf, test, vi } from 'vitest'
 import { compileRules } from '../css-root'
 import { token, createTokenDefinition } from './core'
-import { declare, modify, multiply, token as publicToken, type Expression, type JSSValue } from '../index'
-import { add } from '../pieces/functions/calc'
+import { add, declare, modify, multiply, token as publicToken, type JSSValuable, type JSSValue } from '../index'
+// @ts-expect-error 旧表达式类型已退出公开入口。
+import type { Expression } from '../index'
+// @ts-expect-error 旧内容类型已退出公开入口。
+import type { JSSContent } from '../index'
 import { cssTokenName, resolveTokenName } from './css'
 import { createNewTokenGenerator } from './tools/createNewTokenGenerator'
 
@@ -47,20 +50,34 @@ test('公开入口创建不同匿名变量，重复引用沿用名称，未使�
   expect(css).not.toContain(`${cssTokenName(unused)}:`)
 })
 
-test('公开样式入口接收各类值，纯计算保留表达式接口', () => {
+test('公开样式入口接受宽输入，计算结果为可继续组合的样式值', () => {
   const gap = publicToken('8px', 'gap')
-  const expression: Expression = multiply(gap, 2)
+  const padded = add(gap, '4px')
+  const produce = vi.fn(() => () => padded)
+  const expression = multiply(produce, 2)
   const double = publicToken(expression, 'double-gap')
-  const produce: JSSValue = () => expression
+  const omitted = add(undefined, '4px')
+  expectTypeOf(add).toEqualTypeOf<(a: JSSValuable, b: JSSValuable) => JSSValue>()
+  expectTypeOf(padded).toEqualTypeOf<JSSValue>()
+  expectTypeOf(expression).toEqualTypeOf<JSSValue>()
+  expectTypeOf<JSSValue>().toExtend<JSSValuable>()
+  expectTypeOf<JSSValuable>().not.toExtend<JSSValue>()
+  expectTypeOf<string>().not.toExtend<JSSValue>()
+  expectTypeOf<() => string>().not.toExtend<JSSValue>()
+  expectTypeOf<{}>().not.toExtend<JSSValue>()
+  expectTypeOf(gap).toExtend<JSSValue>()
+  expect(produce).not.toHaveBeenCalled()
   const css = compileRules([
     [['.Static'], ...declare('padding', '8px')],
-    [['.Inline'], ...declare('padding', produce)],
+    [['.Inline'], ...declare('padding', () => expression)],
     [['.Variable'], ...declare('padding', double)],
+    [['.Omitted'], ...declare('width', omitted)],
   ])
   expect(css).toContain('.Static {\npadding: 8px;\n}')
-  expect(css).toContain('.Inline {\n--gap: 8px;\npadding: calc(var(--gap) * 2);\n}')
-  expect(css).toContain('--double-gap: calc(var(--gap) * 2);')
+  expect(css).toContain('.Inline {\n--gap: 8px;\npadding: calc(calc(var(--gap) + 4px) * 2);\n}')
+  expect(css).toContain('--double-gap: calc(calc(var(--gap) + 4px) * 2);')
   expect(css).toContain('padding: var(--double-gap);')
+  expect(css).not.toContain('.Omitted')
 
   if (false) {
     // @ts-expect-error 表达式不提供实例覆盖入口。
@@ -69,6 +86,8 @@ test('公开样式入口接收各类值，纯计算保留表达式接口', () =>
     declare(expression, '16px')
     // @ts-expect-error 表达式不能用作修改目标。
     modify(expression, { type: 'expression', detail: () => '16px' })
+    // @ts-expect-error 实例覆盖接收 CSS 标量或样式对象。
+    gap.set(() => '16px')
   }
 })
 

@@ -1,5 +1,5 @@
 /** 可组合的交互颜色状态定义。 */
-import type { JSSValue } from '../../../content'
+import type { JSSValuable } from '../../../content'
 import { add } from '../../functions/calc'
 import { oklch } from '../../functions/oklch'
 
@@ -34,7 +34,7 @@ export function interactiveColorStates({
    */
   const state =
     (lightnessDelta: number, chromaDelta: number) =>
-    (currentBase: JSSValue) =>
+    (currentBase: JSSValuable) =>
       oklch(currentBase, {
         lightness: current => add(current, lightnessDelta * lightnessResponse),
         chroma:

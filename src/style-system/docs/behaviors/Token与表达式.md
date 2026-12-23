@@ -1,6 +1,6 @@
 # Token 与表达式
 
-本文以 CSS 输出和浏览器求值验证原始值、Expression 和 Token 的组合行为。[Token 的创建与复用](Token的创建与复用.md)
+本文以 CSS 输出和浏览器求值验证原始值、计算结果和 Token 的组合行为。[Token 的创建与复用](Token的创建与复用.md)
 
 ## 内容按其表达的含义组合
 
@@ -11,13 +11,13 @@ const adjustable = token(width, 'adjustable-width')
 const surface = colorMix(['black', 0.5], 'white')
 ```
 
-直接消费 `width` 输出 `calc(var(--spacing) * 2)`。消费 `adjustable` 额外发布一个变量，使用 `var(--adjustable-width)` 读取结果。覆盖 `--spacing` 后，两处公式都读取新的有效输入。覆盖 `--adjustable-width` 可以单独改变后者。混色输出为 Expression，读取实际颜色与比例。
+直接消费 `width` 输出 `calc(var(--spacing) * 2)`。消费 `adjustable` 额外发布一个变量，使用 `var(--adjustable-width)` 读取结果。覆盖 `--spacing` 后，两处公式都读取新的有效输入。覆盖 `--adjustable-width` 可以单独改变后者。`width` 和 `surface` 都是 `JSSValue`，可直接用于后续组合。混色在消费位置读取实际颜色与比例。
 
 混色比例、单位、列表的逗号和空格含义不能被通用输出丢掉。合法 0 保留，空项不额外占据分隔位置。组合读取已经取得的子项结果，不为格式化再次执行业务生产函数。
 
 ## 表达式引用保留 CSS 含义
 
-Expression 中的 Token 始终提供变量引用。公式按实际消费位置读取输入。
+计算中的 Token 始终提供变量引用。公式按实际消费位置读取输入。
 
 表达式依赖的是来源变量的有效 CSS 值。显式发布在祖先的公式在祖先读取输入，子元素上的覆盖适用于在子元素求值的公式。[CSS 作用域与层叠](CSS作用域与层叠.md)
 
@@ -45,6 +45,8 @@ CSS 函数调用和动画简写通过表达式依赖按需激活函数定义与�
 ## 求值与失败
 
 编译只求值本次实际消费的内容。单次输出中的依赖读取使用已经取得的生产结果。
+
+`add(undefined, '4px')` 仍构造 `JSSValue`，编译时省略使用该结果的宽度声明。无需编译的混色和相对颜色可以直接读取字面量。通过 `hasJSSContentOutput` 确认输出方法后，检查颜色通道和权重的完整文本。
 
 这里要求的是同一次结果的一致性，不规定所有普通函数永久精确调用几次。组合失败明确报错，不能把函数源码作为 CSS 或吞掉异常。
 

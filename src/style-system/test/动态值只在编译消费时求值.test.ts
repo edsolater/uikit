@@ -5,7 +5,7 @@ import { cssTokenName } from '../token/css'
 import { expect, test, vi } from 'vitest'
 import { compileRules } from '../css-root'
 import { condition, media, functionDefinition } from '../condition'
-import { createJSSContent, type JSSContent } from '../content'
+import { createJSSContent, type JSSValue } from '../content'
 import { joinTokens } from '../pieces/token-factory/list'
 import { multiply } from '../pieces/functions/calc'
 import { key } from '../key-definition'
@@ -54,7 +54,7 @@ test.each([
       onCompile(context, controller) {
         controller.setContent(context, produce)
       },
-    } satisfies JSSContent,
+    } satisfies JSSValue,
     表达式: multiply(produce, 2),
     自定义resolve: token(produce, {
       name: 'formatted-producer',
@@ -279,7 +279,7 @@ test.each(['函数', 'onCompile'])(
 
 test('编译波前访问过依赖后，onCompile 更新的依赖仍在完成阶段实际编译', () => {
   const produce = () => 'red'
-  const input: JSSContent = {
+  const input: JSSValue = {
     compileWaveIndex: 1,
     dependencies: [],
     onCompile() {

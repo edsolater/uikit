@@ -1,13 +1,13 @@
 /** CSS 过渡内容。 */
 import { propertyName, type JSSKey } from '../../key'
-import { arraySequenceToCSSString, createJSSContent, type Expression, type JSSValue } from '../../content'
+import { arraySequenceToCSSString, createJSSContent, type JSSValue, type JSSValuable } from '../../content'
 
 /** 目标、时长、缓动与可选延迟。 */
 export type Transition = [
   key: JSSKey,
-  duration: JSSValue,
-  easing: JSSValue,
-  delay?: JSSValue,
+  duration: JSSValuable,
+  easing: JSSValuable,
+  delay?: JSSValuable,
 ]
 
 /**
@@ -17,7 +17,7 @@ export type Transition = [
  * @example
  * transitionValue(['opacity', '1s', 'linear']) // 透明度线性过渡一秒
  */
-export function transitionValue(...items: Transition[]): Expression {
+export function transitionValue(...items: Transition[]): JSSValue {
   return createJSSContent(
     resolve =>
       items

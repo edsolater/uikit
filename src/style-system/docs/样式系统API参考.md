@@ -11,12 +11,16 @@
 | Key、Declaration     | CSS 属性目标与内容的配对                                    | [规则登记和撤销](behaviors/rule与rules的登记和撤销.md)    |
 | Condition            | 选择作用位置和环境条件                                      | [CSS 作用域与层叠](behaviors/CSS作用域与层叠.md)          |
 | StateCondition       | 当前主体的分类或状态条件，可直接复用                        | [主体状态条件](主体状态条件.md)                           |
-| Expression           | 依赖已知输入的计算或格式化                                   | [Token 与表达式](behaviors/Token与表达式.md)              |
+| `JSSValue`           | 计算、格式化或资源等提供样式内容能力的对象                   | [Token 与表达式](behaviors/Token与表达式.md)              |
 | modify               | 在指定位置或条件下修改同一个 Token                          | [定义组合与 modify](behaviors/Token的定义组合与modify.md) |
 | Mixin                | 布局、文字、边界等完整效果                                  | [规则登记和撤销](behaviors/rule与rules的登记和撤销.md)    |
 | rule、rules、CSSRoot | 登记、更新、撤销、读取与提交                                | [编译与挂载](behaviors/Compile与挂载.md)                  |
 
-`JSSValue` 是普通声明、运算和状态接收的公共类型，包含字符串、数字、`JSSContent`、延迟生产器和 `undefined`。Expression 和 Token 都可作为内容使用。只有 Token 可作变量声明及 `modify` 的目标，并提供 `set` 方法。
+`JSSValuable` 是普通声明、运算和状态接收的公共输入类型，包含字符串、数字、`JSSValue`、返回 `JSSValuable` 的生产器和 `undefined`。`JSSValue` 是提供依赖、输出、扫描或编译能力的对象类型，可交给声明或下一步计算。Token 也是 `JSSValue`，并具有变量身份，可以作为变量声明及 `modify` 的目标，还提供 `set` 用于实例覆盖。
+
+`add(a: JSSValuable, b: JSSValuable): JSSValue` 允许直接传字符串、数字或 Token。对象输出可交给编译器解析。只读字面量时，可通过 `hasJSSContentOutput` 确认结果具有 `toCSSString` 方法，该方法仍可能返回 `undefined`。例如函数定义对象可以通过扫描发布定义，函数调用对象才输出调用文本。[内容工具公约](../pieces/functions/SPEC.md)
+
+包入口的两个通用样式值类型为 `JSSValuable` 和 `JSSValue`，专用变量类型为 `Token`。原 `Expression` 和 `JSSContent` 类型已退出公开入口，扩展仍可使用 `createJSSContent`、`isJSSContent` 和 `JSSContentProtocol`。[当前接口与扩展协议](当前接口与扩展协议.md)
 
 ## 类名选择器
 
@@ -101,7 +105,7 @@ JS 变量名服务源码阅读；Token 的语义 name 或生成器前缀同时�
 
 ## 定义组合与修改
 
-计算可直接返回 Expression。需要基于现有定义建立独立变量的函数，可以读取 `default`、`state` 等信息并调用 `token()`。
+计算可直接返回 `JSSValue`。需要基于现有定义建立独立变量的函数，可以读取 `default`、`state` 等信息并调用 `token()`。
 
 ```ts
 const doubled = base => token(multiply(base, 2))
@@ -122,13 +126,13 @@ rules(
 )
 ```
 
-`modify` 使用目标 Token 自己的 CSS 名称，配方可返回 Expression。
+`modify` 使用目标 Token 自己的 CSS 名称。`ExpressionModification` 的配方收到当前 `JSSValue`，可以返回任何 `JSSValuable`。
 
 ## 独立颜色与着色声明
 
-`color(input)` 保留原有样式值。输入为 `ColorDescription` 时，`oklch` 解释描述并返回 Expression。两类输入合称 `ColorInput`。
+`color(input)` 保留直接输入的类型和值，例如 `color('red')` 保留字面量，传入已有 Token 则返回同一对象。输入为 `ColorDescription` 时，`oklch` 解释描述并返回 `JSSValue`。`ColorInput` 包含 `JSSValuable` 与 `ColorDescription`。
 
-第二项显式传入名称字符串或 `TokenOptions` 时，结果为独立 Token，例如 `color('red', 'accent-color')` 或 `color({ base: brandColor, alpha: 0.8 }, { name: 'accent-color', state: { hover: 'blue' } })`。已有 Token 带配置时按 `token(source, options)` 继承和覆盖定义。来源描述也可用 `oklch(description, options)` 创建变量，配置中的 `dependencies` 和 `toCSSString` 可指定自定义输出。`oklch(source, changes)` 的第二项是通道调整，结果为 Expression。
+第二项显式传入名称字符串或 `TokenOptions` 时，结果为独立 Token，例如 `color('red', 'accent-color')` 或 `color({ base: brandColor, alpha: 0.8 }, { name: 'accent-color', state: { hover: 'blue' } })`。已有 Token 带配置时按 `token(source, options)` 继承和覆盖定义。来源描述也可用 `oklch(description, options)` 创建变量，配置中的 `dependencies` 和 `toCSSString` 可指定自定义输出。`oklch(source, changes)` 的第二项是通道调整，结果为 `JSSValue`。
 
 ```ts
 const boundaryColor = color({
@@ -176,7 +180,7 @@ Token 在消费时提供变量引用，匿名实例按需取得稳定名称。�
 
 `onFirstScan` 可以提供包含 `modify` 的附加规则。编译处理这些规则，并按声明顺序应用修改。`compileWaveIndex` 限制内容最早可处理的波次。
 
-`animationName(name, frames)` 提供按需激活的帧资源。`animationValue(parts)` 返回动画简写 Expression，保存各项的值依赖。`cssFunction` 的调用也返回 Expression，实际消费其依赖时才发布函数定义。
+`animationName(name, frames)` 提供按需激活的帧资源。`animationValue(parts)` 返回用于动画简写的 `JSSValue`，保存各项的值依赖。`cssFunction` 创建的函数接收 `JSSValuable` 实参并返回 `JSSValue`，实际消费其依赖时才发布函数定义。
 
 `onScan(context, ast)` 提供每次实际访问的声明 Path、键、角色、源 Rules 和通用 AST Controller。尺寸 Token `sw`、`sh`、`pw`、`ph` 从样式入口公开。用法见 [相对于元素尺寸的长度](../../../docs/style/Token使用方法.md#相对于元素尺寸的长度)。
 
@@ -184,7 +188,7 @@ registration 提供 syntax、inherits 及可选 initialValue，分别对应 CSS 
 
 ## 登记、读取与提交
 
-rules(path, declarations) 登记属性和效果。输入支持普通对象、单个 `[属性或 Key, 内容]` 及嵌套数组或标准 Iterable，按顺序自动完成声明。对象键使用 CSS 原名；Key 通过二元组保留身份。Token 作为内容消费，由架构根据自身 default、state、address 自动建立定义，不需要手动补一条 Token 声明。
+`rules(path, declarations)` 登记属性和效果。输入支持普通对象、单个 `[属性或 Key, 内容]` 及嵌套数组或标准 Iterable，按顺序自动完成声明。声明的 `RuleValue` 接收 `JSSValuable` 或嵌套 `Rules`。对象键使用 CSS 原名，Key 通过二元组保留身份。用作内容的 Token 按自身 `default`、`state` 和 `address` 自动建立定义。
 
 Token 的条件变化在自身 state 中表达；独立配置用新 Token，并在具体属性中明确消费，不自动替换旧引用。`[token, value]` 与 `[token, undefined]` 和手动 declare 等价（entry 隐式经过 declare），写法本身是正常入口；风险在于取值归属：取值完全由自身 default、state、address 确定的 Token 被外部重新赋值会遮蔽状态与其它消费，环境值的提供方声明则属于正常用法。modify 的表达式加工及 Mixin 结果仍可作为输入，集合空项和普通属性 undefined 不输出。
 

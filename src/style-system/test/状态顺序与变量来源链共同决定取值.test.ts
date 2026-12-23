@@ -6,7 +6,7 @@ import { expect, test, vi } from 'vitest'
 import { condition } from '../condition'
 import { compileCSS, compileRules } from '../css-root'
 import { rulesToStyleNodes } from '../compiler/rules-to-style-nodes'
-import { createJSSContent, type JSSContent } from '../content'
+import { createJSSContent, type JSSValue } from '../content'
 import { key } from '../key-definition'
 import { propertyName } from '../key'
 import { declare } from '../operations/declare'
@@ -64,7 +64,7 @@ test('按需发布同址变量后沿用原有的物理状态分支', () => {
     name: 'layout-height',
     state: [[stateCondition('&[data-plain]'), omit]],
   })
-  const resource: JSSContent = {
+  const resource: JSSValue = {
     onFirstScan: () => [[scope, ...declare(height, '90px')]],
   }
   const css = compileRules([[scope, 'min-height', height], [scope, undefined, resource]])

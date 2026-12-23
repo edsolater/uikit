@@ -1,12 +1,12 @@
 # Token 设计
 
-Token 表达可以独立引用、声明、按条件修改或按实例覆盖的 CSS 变量。简单值可直接交给属性，计算和格式化交给 Expression。三者都可作为样式输入 `JSSValue`。
+Token 表达可以独立引用、声明、按条件修改或按实例覆盖的 CSS 变量。简单值、计算结果和 Token 都可直接作为 `JSSValuable` 交给声明或计算工具。
 
 ## Token 的基本结构
 
 每次 `token()` 创建一个变量身份。对象保存 `default` 和可选的 `state`、`address`、`registration` 等配置。变量消费时提供 `var()` 引用，编译器按实际消费发布基础定义和状态。匿名变量在需要引用时取得稳定名称。
 
-`JSSValue` 是公共输入类型，包含字符串、数字、样式内容、延迟生产器和 `undefined`。Expression 是样式内容的一种，声明依赖并用解析结果生成 CSS。Token 引用出现在公式中时，公式在自己的消费位置读取变量。定义独立变量时才使用 `token(expression)`。
+`JSSValuable` 是公共输入类型，包含字符串、数字、`JSSValue`、返回 `JSSValuable` 的延迟生产器和 `undefined`。计算产生的 `JSSValue` 记录依赖，并在消费位置用解析结果生成 CSS。公式中的 Token 以变量引用参与计算。需要独立控制计算结果时，可调用 `token(result)` 创建变量。
 
 ## 创建写法
 
@@ -39,7 +39,7 @@ token(value, {
 | ------------------ | ------------------------------------------------------------------ |
 | 可直接消费的原语   | 作为基础内容，例如 token('2px')                                    |
 | 已有 Token         | 创建独立 Token，继承来源配置并合并追加 state；default 默认引用来源 |
-| Expression         | 作为基础内容，按依赖读取公式中的变量引用                           |
+| `JSSValue` 计算结果 | 作为基础内容，按依赖读取公式中的变量引用                           |
 | 内容生产函数       | 作为延迟内容保存，创建时不执行                                     |
 | 普通对象或数组数据 | 原样保存为基础数据，由普通格式或第二参数中的特殊输出方法解释       |
 
@@ -58,7 +58,7 @@ const metadata = token(
 
 对象和数组无需额外包装；特殊格式通过第二参数提供 toCSSString 和 dependencies，不把基础数据当成定义配置。
 
-状态规则中的 `base` 是这个 Token 的基础值。例如基础值为 `2`，则 `hover: base => multiply(base, 2)` 表达悬停时使用基础值的两倍，`active: 4` 表达按下时直接使用固定值 `4`。这些规则描述条件下的取值，不要求 JavaScript 在每次交互时重新计算。
+状态规则中的 `base` 是这个 Token 的基础值，类型为 `JSSValuable`，可能直接是字符串或数字。例如基础值为 `2`，则 `hover: base => multiply(base, 2)` 表达悬停时使用基础值的两倍，`active: 4` 表达按下时直接使用固定值 `4`。这些取值随浏览器中的 CSS 条件生效。
 
 ## Argument parser 的统一结果
 
@@ -83,7 +83,7 @@ const metadata = token(
 
 | 属性或方法 | 职责 |
 | --- | --- |
-| `default` | 保存原始基础值，基础定义可引用其他变量或使用 Expression。为 `undefined` 时可保留外部写入用途，省略默认声明。 |
+| `default` | 保存原始基础值，基础定义可引用其他变量或使用计算结果。为 `undefined` 时可保留外部写入用途，省略默认声明。 |
 | `name` | 显式 CSS 名称，可省略。自动名称与对象身份关联，声明、引用和修改共用。 |
 | `state` | 条件到固定值或基础值回调的 Map，由 CSS 条件决定当前取值。 |
 | `address` | 默认为各实际消费位置，可显式固定默认值与状态的发布位置。 |
@@ -207,7 +207,7 @@ StateCondition 直接使用单个 Condition 的 { header } 对象。参数入口
 
 ## 产生 Token 的函数
 
-计算工具返回 Expression，可以直接交给声明。需要独立地址、状态或覆盖的结果，由定义方显式创建 Token。
+`add` 和 `multiply` 等计算工具返回 `JSSValue`，可以直接交给声明。需要独立地址、状态或覆盖的结果，由定义方显式创建 Token。
 
 ```ts
 const gap = token('8px', 'gap')
@@ -248,6 +248,6 @@ const panelSpace = panelToken(baseSpace)
 
 `modify(target, recipe)` 在明确位置或条件下修改一个 Token。配方读取当前结果并返回值，后一步可以读取前一步的结果。`onFirstScan` 提供的规则和 `onCompile` 插入的节点也可以引入修改，编译完成节点及资源队列处理后按声明顺序输出。[定义组合与修改](behaviors/Token的定义组合与modify.md)
 
-Expression 通过依赖引用具备生命周期的内容。CSSFunction 定义与动画帧各自由对应资源对象按需提供，编译器沿实际内容引用激活资源，其最后的消费退出时释放。显式 `registration` 的 `initialValue` 可依赖普通值输入，由注册规则负责准备。[按需资源与同名替换](behaviors/按需资源与同名替换.md)
+`JSSValue` 可通过依赖引用具备生命周期的资源。CSSFunction 定义与动画帧各自由对应资源对象按需提供，编译器沿实际内容引用激活资源，其最后的消费退出时释放。显式 `registration` 的 `initialValue` 可依赖普通值输入，由注册规则负责准备。[按需资源与同名替换](behaviors/按需资源与同名替换.md)
 
 实例覆盖由组件样式解释器同步收集。样式材料在实例作用域中求值得到 CSS 标量，Piv 写入或撤销对应的内联变量。[实例配置中的 set](Token定义与消费.md#实例配置中的-set)

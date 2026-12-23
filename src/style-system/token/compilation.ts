@@ -8,7 +8,7 @@
 import {
   createJSSContent,
   type JSSCompileContext,
-  type JSSContent,
+  type JSSValue,
 } from '../content'
 import {
   appendStateCondition,
@@ -40,7 +40,7 @@ export function prepareToken(
   token: Token,
   context: JSSCompileContext,
   controller: ASTController,
-): JSSContent {
+): JSSValue {
   const { node, key, content, conditionPath, role } = context
   const target = cssCustomProperty(token)
   activateCSSRegistration(target, context, controller)

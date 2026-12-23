@@ -5,7 +5,7 @@
  *
  * 变化回调和其他内容组合使用同一份 CSS 算术语义。
  */
-import { createJSSContent, type Expression, type JSSValue } from '../../content'
+import { createJSSContent, type JSSValue, type JSSValuable } from '../../content'
 
 /**
  * 延迟生成 calc 乘法，数值与单位由浏览器解释。
@@ -14,9 +14,9 @@ import { createJSSContent, type Expression, type JSSValue } from '../../content'
  * @returns 表示乘积的样式值
  */
 export const multiply = (
-  amount: JSSValue,
-  factor: JSSValue,
-): Expression => calculate(amount, factor, '*')
+  amount: JSSValuable,
+  factor: JSSValuable,
+): JSSValue => calculate(amount, factor, '*')
 
 /**
  * 延迟生成 calc 加法，数值与单位由浏览器解释。
@@ -25,9 +25,9 @@ export const multiply = (
  * @returns 表示和的样式值
  */
 export const add = (
-  amount: JSSValue,
-  change: JSSValue,
-): Expression => calculate(amount, change, '+')
+  amount: JSSValuable,
+  change: JSSValuable,
+): JSSValue => calculate(amount, change, '+')
 
 /**
  * 保存两侧操作数与依赖，在输出时生成 calc 文本。
@@ -36,13 +36,14 @@ export const add = (
  * @param operator - 加法或乘法
  * @returns 延迟求值的算式
  * @example
- * calculate('8px', 2, '*').toCSSString() // 'calc(8px * 2)'
+ * const value = calculate('8px', 2, '*')
+ * if (hasJSSContentOutput(value)) value.toCSSString() // 'calc(8px * 2)'
  */
 const calculate = (
-  amount: JSSValue,
-  change: JSSValue,
+  amount: JSSValuable,
+  change: JSSValuable,
   operator: '+' | '*',
-): Expression =>
+): JSSValue =>
   createJSSContent(resolve => {
     const left = resolve(amount)
     const right = resolve(change)

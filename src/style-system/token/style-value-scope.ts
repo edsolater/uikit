@@ -5,7 +5,7 @@
  *
  * 材料清空或实例卸载时撤销其局部样式。
  */
-import { createJSSContent, isJSSContent, type JSSContent } from '../content'
+import { createJSSContent, isJSSContent, type JSSValue } from '../content'
 import { resolveConditionPath } from '../condition'
 import { prepareStyleApplication } from '../css-root'
 import type { Rules } from '../rule'
@@ -21,7 +21,7 @@ import type { TokenStyleValue } from './scope'
  */
 export function createStyleValueScope() {
   /** 已编译的目标与材料身份。 */
-  let compiledMaterials = new Map<Token, JSSContent>()
+  let compiledMaterials = new Map<Token, JSSValue>()
   /** 已编译材料对应的实例覆盖。 */
   let compiledValues: Record<string, TokenStyleValue> = {}
   let release: (() => void) | undefined
@@ -36,9 +36,9 @@ export function createStyleValueScope() {
      * @example
      * scope.resolve(values) // 直接返回标量，按需编译材料
      */
-    resolve(values: Map<Token, TokenStyleValue | JSSContent>): Record<string, TokenStyleValue> {
+    resolve(values: Map<Token, TokenStyleValue | JSSValue>): Record<string, TokenStyleValue> {
       /** 当前需要编译的目标和材料。 */
-      const materials = new Map([...values].filter((entry): entry is [Token, JSSContent] => isJSSContent(entry[1])))
+      const materials = new Map([...values].filter((entry): entry is [Token, JSSValue] => isJSSContent(entry[1])))
       if (
         materials.size !== compiledMaterials.size ||
         [...materials].some(([target, material]) => compiledMaterials.get(target) !== material)

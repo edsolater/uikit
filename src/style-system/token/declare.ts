@@ -17,9 +17,9 @@ import {
   isJSSContent,
   type ContentView,
   type JSSCompileContext,
-  type JSSContent,
-  type JSSContentProtocol,
   type JSSValue,
+  type JSSContentProtocol,
+  type JSSValuable,
 } from '../content'
 import type { Declaration } from '../operations/declare'
 import { keyPriority, propertyName, type JSSKey } from '../key'
@@ -54,7 +54,7 @@ export interface CSSDefinition {
 interface CSSDeclaration extends JSSContentProtocol {
   kind: 'css-declaration'
   variable: CSSCustomProperty
-  content: JSSValue
+  content: JSSValuable
   dependencies: unknown[]
 }
 const definitions = new WeakMap<
@@ -133,7 +133,7 @@ export function cssHomePath(
  * @param values - 按声明顺序排列的候选项
  * @returns 输出时取最后一个有效值的表达式
  */
-export const joinCSSPropertyValues = (values: ContentView[]): JSSValue =>
+export const joinCSSPropertyValues = (values: ContentView[]): JSSValuable =>
   createJSSContent(
     resolve => values.map(resolve).findLast(output => output !== undefined),
     values,
@@ -182,7 +182,7 @@ export const cssDefinition = (node: JSSStyleNode): CSSDefinition | undefined =>
  */
 export function declareCSSProperty(
   variable: CSSCustomProperty,
-  content: JSSValue,
+  content: JSSValuable,
 ): Declaration {
   const declaration: CSSDeclaration = {
     kind: 'css-declaration',
@@ -272,7 +272,7 @@ export function ensureDefinition(
   }
   const declared = declaredCSSProperty(node)
   const variable = declared ?? requested
-  const baseContent = declared ? (node.content as CSSDeclaration).content : (node.content as JSSValue)
+  const baseContent = declared ? (node.content as CSSDeclaration).content : (node.content as JSSValuable)
   const definition = insertBase(node, controller, variable, baseContent, signature)
   // 非根据地显式赋值只建立当地基础；状态发布属于根据地。
   // 同根别名由 AST 统一匹配。
@@ -288,7 +288,7 @@ export function ensureDefinition(
       controller,
       definition,
       baseContent === variable.content
-        ? (variable.token.default as JSSValue)
+        ? (variable.token.default as JSSValuable)
         : baseContent,
       variable.states,
     )
@@ -309,7 +309,7 @@ export function ensureDefinition(
 function publishHomeStates(
   controller: ASTController,
   definition: CSSDefinition,
-  baseContent: JSSValue,
+  baseContent: JSSValuable,
   states: TokenState | undefined,
 ): void {
   const node = definition.node
@@ -317,7 +317,7 @@ function publishHomeStates(
   for (const [state, rule] of states ?? []) {
     if (rule === omit) continue
     const path = appendStateCondition(node.conditionPath, state)
-    const content: JSSContent = cssOperation(
+    const content: JSSValue = cssOperation(
     // 沿引用寻找基础内容，避免重复访问
     (context, controller) => {
       let base = baseContent
@@ -327,7 +327,7 @@ function publishHomeStates(
         const compiled = controller.getCompiledContent(
           definition.node,
           base,
-        ) as JSSValue
+        ) as JSSValuable
         if (compiled === base) break
         base = compiled
       }
@@ -406,7 +406,7 @@ function insertBase(
   node: JSSStyleNode,
   controller: ASTController,
   variable: CSSCustomProperty,
-  baseContent: JSSValue,
+  baseContent: JSSValuable,
   signature: string,
 ): CSSDefinition {
   const definition: CSSDefinition = {

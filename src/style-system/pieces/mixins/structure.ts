@@ -1,6 +1,6 @@
 /** 主体尺寸与边界 Mixin。 */
 import type { Declarations } from '../../rule'
-import type { JSSValue } from '../../content'
+import type { JSSValuable } from '../../content'
 import { joinTokens } from '../token-factory/list'
 import {
   $minHeight,
@@ -16,7 +16,7 @@ import {
 
 /** 盒子尺寸配置。 */
 export interface SizeMixinOptions {
-  minHeight?: JSSValue
+  minHeight?: JSSValuable
 }
 
 /**
@@ -30,15 +30,15 @@ export const size = (options: SizeMixinOptions = {}): Declarations => [
 
 /** 空间边界配置。 */
 export interface BoundaryMixinOptions {
-  border?: JSSValue | JSSValue[]
-  borderColor?: JSSValue
-  radius?: JSSValue
-  cornerShape?: JSSValue
+  border?: JSSValuable | JSSValuable[]
+  borderColor?: JSSValuable
+  radius?: JSSValuable
+  cornerShape?: JSSValuable
   outline?: {
-    width?: JSSValue
-    style?: JSSValue
-    color?: JSSValue
-    offset?: JSSValue
+    width?: JSSValuable
+    style?: JSSValuable
+    color?: JSSValuable
+    offset?: JSSValuable
   }
 }
 

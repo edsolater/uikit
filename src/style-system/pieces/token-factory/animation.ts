@@ -2,7 +2,7 @@
 import { assert, isString } from '@edsolater/fnkit'
 import { condition } from '../../condition'
 import type { Rules } from '../../rule'
-import { arraySequenceToCSSString, type Expression, type JSSContent, type JSSValue, createJSSContent } from '../../content'
+import { arraySequenceToCSSString, createJSSContent, type JSSValuable, type JSSValue } from '../../content'
 
 /**
  * 动画名称；使用时提供帧定义。
@@ -10,7 +10,7 @@ import { arraySequenceToCSSString, type Expression, type JSSContent, type JSSVal
  * @param frames - 各关键帧的样式
  * @returns 引用时带出帧定义的动画名
  */
-export function animationName(name: string, frames: Rules): JSSContent {
+export function animationName(name: string, frames: Rules): JSSValue {
   assert(isString(name), 'animationName 的名称必须是字符串。')
   return {
     onFirstScan: () => [[[condition(`@keyframes ${name}`)], undefined, frames]],
@@ -20,14 +20,14 @@ export function animationName(name: string, frames: Rules): JSSContent {
 
 /** 单条动画配置。 */
 export interface AnimationParts {
-  name: JSSValue
-  duration: JSSValue
-  easing?: JSSValue
-  delay?: JSSValue
-  iterations?: JSSValue
-  direction?: JSSValue
-  fillMode?: JSSValue
-  playState?: JSSValue
+  name: JSSValuable
+  duration: JSSValuable
+  easing?: JSSValuable
+  delay?: JSSValuable
+  iterations?: JSSValuable
+  direction?: JSSValuable
+  fillMode?: JSSValuable
+  playState?: JSSValuable
 }
 
 /**
@@ -37,7 +37,7 @@ export interface AnimationParts {
  * @example
  * animationValue({ name: 'fade', duration: '1s' }) // 声明时长一秒的 fade 动画
  */
-export function animationValue(parts: AnimationParts): Expression {
+export function animationValue(parts: AnimationParts): JSSValue {
   const values = () => [
     parts.name,
     parts.duration,

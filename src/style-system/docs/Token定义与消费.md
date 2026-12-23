@@ -1,6 +1,6 @@
 # Token 的定义与消费
 
-本文说明怎样在声明中选用原始值、Expression 或 Token，以及怎样覆盖已有变量。[Token 设计](Token设计.md)
+本文说明怎样在声明中使用原始值、计算结果或 Token，以及怎样覆盖已有变量。[Token 设计](Token设计.md)
 
 ## 从固定值到独立变量
 
@@ -12,7 +12,7 @@ const doubled = multiply(spacing, 2)
 const adjustable = token(doubled, 'adjustable-spacing')
 ```
 
-`doubled` 是 Expression，属性直接输出 `calc(var(--spacing) * 2)`。`adjustable` 又创建了一个变量，属性输出 `var(--adjustable-spacing)`，可以单独覆盖这份结果。
+`doubled` 是 `JSSValue`，属性直接使用它时输出 `calc(var(--spacing) * 2)`。`adjustable` 将同一结果定义成独立变量，使用它的属性输出 `var(--adjustable-spacing)`，可以单独覆盖这份结果。
 
 ## 实例配置中的 set
 
@@ -50,11 +50,11 @@ const buttonStrength = token(2, {
 
 显式 `address` 固定 `default` 与 `state` 的发布位置。省略时，同一 Token 的定义在各实际消费位置分别发布。全局材料显式指定 `:root`。
 
-公式在其发布位置读取输入。显式把公式发布在祖先时，后代继承已算好的结果。需要使用后代覆盖的输入时，直接在后代的属性中使用 Expression，或在该元素的地址定义 Token。
+公式在其发布位置读取输入。显式把公式发布在祖先时，后代继承已算好的结果。需要使用后代覆盖的输入时，直接把计算结果用于后代的属性，或在该元素的地址定义 Token。
 
 ## Modify 改变既有变量的值
 
-`modify` 在指定位置或条件下改变同一个 Token 的值。配方可以接收当前值并返回 Expression，目标仍使用原来的变量名。
+`modify` 在指定位置或条件下改变同一个 Token 的值。配方接收当前 `JSSValue` 并返回 `JSSValuable`，目标仍使用原来的变量名。
 
 编译器处理扫描后续提供的 `modify`，并按声明位置组织修改链。[Token 的定义组合与 modify](behaviors/Token的定义组合与modify.md)
 

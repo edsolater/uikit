@@ -1,6 +1,6 @@
 /** 颜色与层级 Mixin。 */
 import type { Declarations } from '../../rule'
-import type { JSSValue } from '../../content'
+import type { JSSValuable } from '../../content'
 import { color, type ColorInput } from '../functions/color'
 import { joinTokens } from '../token-factory/list'
 import {
@@ -33,6 +33,6 @@ export const paint = (options: ColorMixinOptions = {}): Declarations => [
  * @param level - 一层阴影或按顺序叠加的多层阴影
  * @returns 设置 box-shadow 的声明列表
  */
-export const elevation = (level?: JSSValue | JSSValue[]): Declarations => [
+export const elevation = (level?: JSSValuable | JSSValuable[]): Declarations => [
   [$boxShadow, Array.isArray(level) ? joinTokens(level) : level],
 ]

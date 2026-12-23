@@ -9,7 +9,7 @@ import { getOrInsert } from '@edsolater/fnkit'
 import { conditionAddressKey, type ConditionPath } from '../condition'
 import {
   createJSSContent,
-  type Expression,
+  type JSSValue,
   type JSSCompileContext,
 } from '../content'
 import { keyPriority } from '../key'
@@ -41,7 +41,7 @@ export function compileCSSModification(
   context: JSSCompileContext,
   controller: ASTController,
   variable: CSSCustomProperty,
-  apply: (current: Expression) => TokenInput,
+  apply: (current: JSSValue) => TokenInput,
   id?: string | symbol,
 ): void {
   cssProductRoles.set(context.node, 'control')
@@ -119,7 +119,7 @@ function addCandidate(
   context: JSSCompileContext,
   controller: ASTController,
   instance: CSSModificationInstance,
-  apply: (current: Expression) => TokenInput,
+  apply: (current: JSSValue) => TokenInput,
   id?: string | symbol,
 ): void {
   const step =
@@ -185,7 +185,7 @@ interface CSSModificationStep {
       revision: number
     }
   >
-  currentExpression: Expression
+  currentExpression: JSSValue
   count: number
   id?: string | symbol
 }
@@ -296,7 +296,7 @@ const candidateSelection = (
   step: CSSModificationStep,
   gate: () => string,
   output: TokenInput,
-): Expression =>
+): JSSValue =>
   createJSSContent(
     resolve =>
       resolve(output) === undefined ? undefined : selectionText(step, gate()),

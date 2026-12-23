@@ -9,13 +9,13 @@
 ## 从定义到浏览器
 
 ```text
-Condition + Declaration(声明目标, JSSValue) → Rules → CSSRoot
+Condition + Declaration(声明目标, JSSValuable) → Rules → CSSRoot
 Rules → rules-to-style-nodes.ts → JSSStyleNode[]
 JSSStyleNode[] → compiler/style-nodes-to-content-nodes/compilation.ts → JSSContentNode[]
 JSSContentNode[] → content-nodes-to-css-string.ts → CSS string → 浏览器
 ```
 
-Pieces 提供组件共享的值、规则和效果。规则声明以 `JSSValue` 接收字符串、数字、内容对象、延迟生产器或 `undefined`。Expression 记录依赖，并在当前声明位置生成计算或格式化后的 CSS 内容。Token 对应独立 CSS 变量，消费位置读取 `var()`，其基础内容在定义位置展开。
+Pieces 提供组件共享的值、规则和效果。规则声明以 `JSSValuable` 接收字符串、数字、`JSSValue` 对象、延迟生产器或 `undefined`。计算工具接收同样的输入，返回记录依赖和输出方法的 `JSSValue`，可继续作为输入。`JSSValue` 也包括只参与资源激活等生命周期的对象。Token 是具备独立 CSS 变量身份的 `JSSValue`，消费位置读取 `var()`，其基础内容在定义位置展开。
 
 例如 [焦点轮廓](pieces/tokens/focus.ts)的基础是 `none`。焦点状态使用 `multiply(baseBorderWidth, 2)` 与当前颜色拼成轮廓。乘法和拼接在状态声明中输出，轮廓变量承担默认值与焦点状态。CSSRoot 提交 CSS 后，浏览器按焦点条件及有效变量值决定轮廓。
 
@@ -41,7 +41,7 @@ compileCSS 只返回字符串；cssRoot.mount 默认要求已有有效的 style#
 | token/args-parser.ts                                          | 创建参数归一为八个固定 key                                                         |
 | operations/declare.ts                                         | 声明配对及危险手动入口；rules 内部复用，业务默认不手动调用                         |
 | rule.ts                                                       | 声明组合、Rules 登记与句柄                                                         |
-| content.ts                                                    | 公共 JSSValue 输入、JSSContent 与 Expression 协议、依赖读取与表达式构造               |
+| content.ts                                                    | 定义递归 `JSSValuable` 输入与 `JSSValue` 对象协议，提供依赖读取和对象构造               |
 | token/index.ts                                                | Token 创建、参数与类型的公开入口                                                   |
 | token/core.ts                                                 | 创建变量身份，分别提供基础定义和消费引用                                           |
 | token/compilation.ts                                          | 准备各位置的变量定义及引用，接入状态省略和注册                                     |
@@ -50,7 +50,7 @@ compileCSS 只返回字符串；cssRoot.mount 默认要求已有有效的 style#
 | operations/modify.ts                                          | Modify 双方协议、材料校验、领域应用策略与操作内容构造                              |
 | token/modify.ts                                               | 执行已选应用、按需修改步骤、结果消费与撤销；引用公共声明                           |
 | modification.ts                                               | Modification 的 type/detail 定义、内置颜色转译、独立声明与应用材料                 |
-| css-function.ts                                               | 提供按需 CSSFunction 定义与调用 Expression                                         |
+| css-function.ts                                               | 提供按需 CSSFunction 定义，调用接收 `JSSValuable` 实参并返回 `JSSValue`              |
 | rule-registry.ts                                              | 单一源规则账本与登记句柄，内部共享                                                 |
 | css-root.ts                                                   | 三步编译、CSS 宿主提交及已提交样式效果同步                                          |
 | token/scope.ts                                                | 收集单个实例的 Token 覆盖并交给材料作用域                                           |
@@ -76,15 +76,15 @@ compileCSS 只返回字符串；cssRoot.mount 默认要求已有有效的 style#
 | pieces/tokens/custom-unit/index.ts                            | 汇总自定义单位                                                                    |
 | pieces/tokens/custom-unit/element-size/index.ts               | 定义自身与父元素的宽高单位，成对注册变量，按最终引用关联主体与实例字段            |
 | pieces/tokens/custom-unit/element-size/size-observer.ts       | 匹配消费元素，按测量目标共享观察，写入与释放内联变量                              |
-| pieces/functions                                              | 混色、算术和相对颜色等 Expression 工具                                            |
+| pieces/functions                                              | 提供混色、算术和相对颜色等计算工具                                                   |
 | pieces/functions/calc.ts                                      | 保存操作数依赖，构造 CSS calc 算术表达式                                           |
 | pieces/functions/oklch.ts                                     | OKLCH 公开入口，解释完整通道、来源描述或来源加通道调整                            |
 | pieces/functions/color.ts                                     | 解释颜色输入，按配置创建 Token，供混色和着色声明复用                               |
 | pieces/functions/relative-color.ts                            | 识别来源描述、构造相对颜色与通道表达式，按配置建立独立变量                         |
-| pieces/functions/SPEC.md                                      | JSS 内容组织工具公约与 Expression、规则及定义主体的边界                            |
+| pieces/functions/SPEC.md                                      | 说明值组合工具的输入、输出及其与资源定义的关系                                       |
 | pieces/token-factory                                          | 按结构生成列表、动画、阴影等样式值及动画帧资源                                     |
-| pieces/token-factory/list.ts                                  | 保存有序列表输入，构造 Expression 并保留空格序列的拆分信息                         |
-| pieces/token-factory/animation.ts                             | 提供按需帧定义，构造动画简写 Expression                                            |
+| pieces/token-factory/list.ts                                  | 保存有序列表输入，构造 `JSSValue` 并保留空格序列的拆分信息                           |
+| pieces/token-factory/animation.ts                             | 提供按需帧定义，构造用于动画简写的 `JSSValue`                                         |
 | pieces/tokens/color/roles.ts                                  | 供组件在自身选择器中赋值的共享颜色角色                                             |
 | pieces/mixins                                                 | 把完整效果转换成声明组合                                                           |
 | test                                                          | 验证 Style System 多文件协作与完整业务流程                                         |
@@ -92,7 +92,7 @@ compileCSS 只返回字符串；cssRoot.mount 默认要求已有有效的 style#
 | test/fixtures                                                 | 测试使用的固定参考数据                                                             |
 | docs                                                          | 面向使用和设计阅读的对象契约                                                       |
 
-`index.ts` 公开规则、声明、JSSValue 与 Expression、Token、修改、CSSFunction、动画及共享 Pieces。Token 的公开导出由 `token/index.ts` 汇总，底层变量准备和定义关联属于内部编译。[API 参考](docs/样式系统API参考.md)
+`index.ts` 公开规则、声明、`JSSValuable` 与 `JSSValue`、Token、修改、CSSFunction、动画及共享 Pieces。Token 的公开导出由 `token/index.ts` 汇总，底层变量准备和定义关联属于内部编译。[API 参考](docs/样式系统API参考.md)
 
 Key 文件的用途边界与收录依据见 [Key 注册表文件职责](docs/Key注册表文件职责.md)。
 现役预置表包含 545 个属性、87 个用途文件；废弃、前缀及未满足收录证据的项不预置。
@@ -121,7 +121,7 @@ interface JSSStyleNode {
 
 队列位置决定 Rule 声明顺序。`targetConditionPath` 表示 `.button`、`@media` 等普通条件地址；`stateConditionPath` 直接保存当前主体的条件对象。快捷名只在 Token 参数入口查表，编译器读取对象的 header 合成输出地址，不再次解释名称或推断状态。
 
-每个 `JSSStyleNode` 的 Key 和 Content 都有自己的编译位置。编译器通过 `dependencies` 和 `toCSSString` 读取表达式，沿对象依赖访问广义内容的扫描及编译生命周期。Token 在对应位置接入变量定义和引用准备。`onCompile` 通过 Controller 操作节点，返回 `void`。节点的全部内容角色完成后成为 `JSSContentNode`。
+每个 `JSSStyleNode` 的 Key 和 Content 都有自己的编译位置。编译器在该位置读取延迟生产器，通过 `dependencies` 扫描 `JSSValue` 的依赖，并执行对象提供的扫描及编译回调。Token 在对应位置接入变量定义和引用准备。`onCompile` 通过 Controller 操作节点，返回 `void`。节点的全部内容角色完成后成为 `JSSContentNode`，最终由输出器读取可用的 `toCSSString`。
 
 ```text
 Rules → JSSStyleNode[] → 逐波编译并改写当前队列 → JSSContentNode[] → CSS string
@@ -170,13 +170,13 @@ onCompile(context, ast) {
 
 ## 表达式解析与 Token 声明
 
-`content.ts` 提供公共 `JSSValue` 和依赖读取协议。Expression 的输出函数读取已解析子项。`joinTokens` 默认用逗号连接，可选择空格序列或指定分隔符。空格序列保留原始项，方向属性可递归拆分嵌套序列。每个声明角色记录本次内容访问，最终输出与同址聚合读取该位置的结果。
+`content.ts` 提供公共 `JSSValuable`、`JSSValue` 和依赖读取协议。计算对象的输出函数读取已解析子项。`joinTokens` 默认用逗号连接，可选择空格序列或指定分隔符。空格序列保留原始项，方向属性可递归拆分嵌套序列。每个声明角色记录本次内容访问，最终输出与同址聚合读取该位置的结果。
 
 `token/core.ts` 分别提供变量引用和基础内容。`token/compilation.ts` 在引用时接入变量的注册及声明，并在必要时为直接消费的属性处理省略状态。`token/declare.ts` 按实际声明维护依赖、消费者与撤销。编译器逐波处理节点和新增资源，扫描回调产生的修改也进入队列。确立有效基础后，修改步骤按声明顺序连接，最后稳定同址贡献并输出 CSS。
 
-`JSSContentNode` 是编译完成的声明，保留输出地址、JSSKey、内容对象及子内容编译结果。其 `conditionPath` 已合并 target/state，描述最终 CSS 嵌套位置。同址同名至少两项在稳定队列中默认形成逗号组合内容，或调用组内唯一显式 Key `join`；若结果带待编译内容，继续进入编译波。输出器读取最终队列内容对象的 `toCSSString`，打开和关闭条件块并返回 CSS 字符串，不再编译或聚合。
+`JSSContentNode` 是编译完成的声明，保留输出地址、JSSKey、内容对象及子内容编译结果。其 `conditionPath` 已合并 target/state，描述最终 CSS 嵌套位置。同址同名至少两项在稳定队列中默认形成逗号组合内容，或调用组内唯一显式 Key `join`。若结果带待编译内容，继续进入编译波。输出器读取最终队列的已编译内容，有文本时生成声明，缺值时省略声明，再按地址组织 CSS 条件块。
 
-相关实现：[Rule](rule.ts)、[JSSKey](key.ts)、[JSSContent](content.ts)、[Token](token/core.ts)、[Rules 到样式节点](compiler/rules-to-style-nodes.ts)、[样式节点到内容节点](compiler/style-nodes-to-content-nodes/compilation.ts)、[CSS 输出](compiler/content-nodes-to-css-string.ts) 与 [CSSRoot](css-root.ts)。正式入口覆盖见 [内容编译波测试](test/内容编译波遍历及插入节点.test.ts) 和 [样式登记与依赖测试](test/样式登记经依赖解析生成CSS.test.ts)。
+相关实现包括 [Rule](rule.ts)、[JSSKey](key.ts)、[JSSValue](content.ts)、[Token](token/core.ts)、[Rules 到样式节点](compiler/rules-to-style-nodes.ts)、[样式节点到内容节点](compiler/style-nodes-to-content-nodes/compilation.ts)、[CSS 输出](compiler/content-nodes-to-css-string.ts) 与 [CSSRoot](css-root.ts)。正式入口覆盖见 [内容编译波测试](test/内容编译波遍历及插入节点.test.ts) 和 [样式登记与依赖测试](test/样式登记经依赖解析生成CSS.test.ts)。
 
 `remove(node, { from: 'output' })` 只移除输出位置，保留其来源和产物；`remove(node)` 撤销节点，并删除失去全部来源的后继。待入队依赖只接受仍存活的来源，共享资源不会因一个消费者消失而被撤销。节点插入和移动统一由 ASTSession 执行。
 

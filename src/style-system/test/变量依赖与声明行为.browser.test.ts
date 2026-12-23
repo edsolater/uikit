@@ -1,7 +1,7 @@
 /** 根据地状态使用该处基础；通过浏览器验证显式赋值与层叠。 */
 import { stateCondition } from '../state-condition'
 import { token } from '../token'
-import type { JSSValue } from '../content'
+import type { JSSValuable } from '../content'
 
 import { afterEach, expect, test } from 'vitest'
 import { userEvent } from 'vitest/browser'
@@ -31,7 +31,7 @@ test('普通 Key 两次声明保留 join，状态不移到局部', () => {
   })
   const target = key('--joined-key-state', {
     join: values =>
-      values.reduce<JSSValue>((total, item) => add(total, item), '0px'),
+      values.reduce<JSSValuable>((total, item) => add(total, item), '0px'),
   })
   const css = compileRules([
     [['.Parent'], 'width', source],

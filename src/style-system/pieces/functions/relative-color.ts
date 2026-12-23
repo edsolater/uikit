@@ -6,8 +6,8 @@
  * 让颜色入口与 OKLCH 入口共用同一套相对颜色规则。
  */
 import { isFunction, isObject, isString } from '@edsolater/fnkit'
-import { createJSSContent, isJSSContent, type Expression, type JSSValue } from '../../content'
-import { token, type Token, type TokenOptions } from '../../token/core'
+import { createJSSContent, isJSSContent, type JSSValue, type JSSValuable } from '../../content'
+import { token, type TokenOptions } from '../../token/core'
 
 /**
  * 固定通道内容或根据当前通道表达式计算的变化。
@@ -15,7 +15,7 @@ import { token, type Token, type TokenOptions } from '../../token/core'
  * @returns 修改后的通道内容
  */
 export type OKLCHChannelChange =
-  JSSValue | ((currentExpression: Expression) => JSSValue)
+  JSSValuable | ((currentExpression: JSSValue) => JSSValuable)
 
 /** 相对颜色的通道变化；未指定的通道及透明度保留来源。 */
 export interface OKLCHChanges {
@@ -27,7 +27,7 @@ export interface OKLCHChanges {
 
 /** 来源颜色与相对通道规则。 */
 export interface ColorDescription extends OKLCHChanges {
-  base: JSSValue
+  base: JSSValuable
 }
 
 /**
@@ -48,7 +48,7 @@ export function isColorDescription(input: unknown): input is ColorDescription {
 export function colorFromDescription(
   description: ColorDescription,
   options?: string | TokenOptions<ColorDescription>,
-): Expression | Token<ColorDescription> {
+): JSSValue {
   if (options === undefined) {
     const produce = () => relativeColor(description.base, prepareChannels(description))
     return createJSSContent(resolve => resolve(produce), [produce])
@@ -70,7 +70,7 @@ export function colorFromDescription(
  * @param channels - 完整通道内容
  * @returns 保留基础与通道引用的表达式
  */
-export function relativeColor(base: JSSValue, channels: JSSValue): Expression {
+export function relativeColor(base: JSSValuable, channels: JSSValuable): JSSValue {
   return createJSSContent(resolve => {
     const color = resolve(base)
     const parts = resolve(channels)
@@ -85,7 +85,7 @@ export function relativeColor(base: JSSValue, channels: JSSValue): Expression {
  * @param changes - 各通道的新值或回调，回调接收当前通道表达式
  * @returns 可套用到不同颜色上的通道配置
  */
-export function oklchChannels(changes: OKLCHChanges): Expression {
+export function oklchChannels(changes: OKLCHChanges): JSSValue {
   const produce = () => prepareChannels(changes)
   return createJSSContent(resolve => resolve(produce), [produce])
 }
@@ -95,7 +95,7 @@ export function oklchChannels(changes: OKLCHChanges): Expression {
  * @param changes - 通道替换值或计算函数
  * @returns 供依赖收集和输出共用的通道
  */
-function prepareChannels(changes: OKLCHChanges): Expression {
+function prepareChannels(changes: OKLCHChanges): JSSValue {
   const inputs = Object.entries({
     l: changes.lightness,
     c: changes.chroma,

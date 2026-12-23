@@ -5,7 +5,7 @@
  *
  * 让配方复用内容协议，避免将内容行为误当配置字段。
  */
-import { isJSSContent, type JSSValue } from '../../content'
+import { isJSSContent, type JSSValuable } from '../../content'
 import { isObject } from '@edsolater/fnkit'
 import type { Declarations } from '../../rule'
 import { joinTokens } from '../token-factory/list'
@@ -29,10 +29,10 @@ import { fontValue, type FontParts } from '../token-factory/font'
 
 /** 内部文字配置。 */
 export interface InnerTextMixinOptions {
-  font?: JSSValue | FontParts
-  fontSize?: JSSValue
-  emphasis?: JSSValue
-  leading?: JSSValue
+  font?: JSSValuable | FontParts
+  fontSize?: JSSValuable
+  emphasis?: JSSValuable
+  leading?: JSSValuable
 }
 
 /**
@@ -60,21 +60,21 @@ export const contentText = (
 
 /** 内边距方向配置。 */
 export interface PaddingSides {
-  top?: JSSValue
-  right?: JSSValue
-  bottom?: JSSValue
-  left?: JSSValue
+  top?: JSSValuable
+  right?: JSSValuable
+  bottom?: JSSValuable
+  left?: JSSValuable
 }
 
 /** 内边距：完整值、CSS 顺序位置值或指定方向。 */
-export type PaddingInput = JSSValue | JSSValue[] | PaddingSides
+export type PaddingInput = JSSValuable | JSSValuable[] | PaddingSides
 
 /** 内容布局配置；center 负责选择实现并完成居中，省略 mode 不改变排列。 */
 export interface ContentLayoutMixinOptions {
   mode?: 'center'
   /** 主体在父容器中的自身对齐，不随 mode 隐式设置。 */
-  alignSelf?: JSSValue
-  gap?: JSSValue
+  alignSelf?: JSSValuable
+  gap?: JSSValuable
   padding?: PaddingInput
 }
 
@@ -118,5 +118,5 @@ function paddingDeclarations(input: PaddingInput): Declarations {
       [$paddingLeft, sides.left],
     ]
   }
-  return [[$padding, input as JSSValue]]
+  return [[$padding, input as JSSValuable]]
 }

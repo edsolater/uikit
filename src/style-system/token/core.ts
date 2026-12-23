@@ -17,11 +17,11 @@ import {
   contentDataToCSSString,
   contentDependencies,
   type JSSCompileContext,
-  type JSSContent,
+  type JSSValue,
   type JSSContentProtocol,
   type JSSContentContext,
   type JSSContentResolver,
-  type JSSValue as TokenInput,
+  type JSSValuable as TokenInput,
 } from '../content'
 import type { ConditionInput } from '../condition'
 import type { ASTController } from '../compiler/contracts'
@@ -36,7 +36,7 @@ import { cssTokenName } from './css'
 import { writeTokenValue, type TokenStyleValue } from './scope'
 import { allocateVariableName } from '../custom-property-names'
 
-/** Token 领域内部的声明与状态输入，公共入口使用 JSSValue。 */
+/** Token 领域内部的声明与状态输入，公共入口使用 JSSValuable。 */
 export type { TokenInput }
 
 /** 创建时可直接传入的原始数据、表达式或内容生产器。 */
@@ -121,7 +121,7 @@ export interface Token<T extends TokenData = TokenData>
    * 不修改共享定义。
    * @param value - 本次实例覆盖值，传 undefined 撤销覆盖
    */
-  set(value: TokenStyleValue | JSSContent): void
+  set(value: TokenStyleValue | JSSValue): void
   /**
    * 输出 CSS 变量引用。
    * @param resolve - 读取已编译的子内容
@@ -221,7 +221,7 @@ function createToken<T extends TokenData>(
   const { dependencies, toCSSString: format } = protocol ?? {}
   const custom = format !== undefined || dependencies !== undefined
   /** 结构化基础首次使用时创建的格式内容，后续始终读取当前 default。 */
-  let formatted: JSSContent | undefined
+  let formatted: JSSValue | undefined
   baseOutputs.set(self, () => {
     const value = self.default
     if (

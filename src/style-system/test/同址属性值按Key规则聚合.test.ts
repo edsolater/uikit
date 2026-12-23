@@ -47,16 +47,13 @@ test('历史聚合结果提供新贡献与独占资源，隐藏结果后资源�
   const target = key('--historical-owner', {
     join(items) {
       joins++
-      return {
-        ...joinTokens(items, 'in-sequence'),
-        onFirstScan:
-          joins === 1
-            ? () => [
-                [[condition('.HistoricalOwner')], target, 'c'],
-                [[condition('.HistoricalResource')], 'color', 'red'],
-              ]
-            : undefined,
-      }
+      const value = joinTokens(items, 'in-sequence')
+      if (joins === 1)
+        value.onFirstScan = () => [
+          [[condition('.HistoricalOwner')], target, 'c'],
+          [[condition('.HistoricalResource')], 'color', 'red'],
+        ]
+      return value
     },
   })
   const css = compileRules([

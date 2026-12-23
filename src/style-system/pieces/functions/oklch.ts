@@ -5,7 +5,7 @@
  *
  * 通道数据供 JS 调整，JSS 依赖供编译输出。
  */
-import { createJSSContent, isJSSContent, type Expression, type JSSValue } from '../../content'
+import { createJSSContent, isJSSContent, type JSSValue, type JSSValuable } from '../../content'
 import type { Token, TokenOptions } from '../../token/core'
 import {
   colorFromDescription,
@@ -20,10 +20,10 @@ export { oklchChannels, type ColorDescription, type OKLCHChannelChange, type OKL
 
 /** 普通 OKLCH 颜色通道；透明度省略时为完全不透明。 */
 export interface OKLCHChannels {
-  lightness: JSSValue
-  chroma: JSSValue
-  hue: JSSValue
-  alpha?: JSSValue
+  lightness: JSSValuable
+  chroma: JSSValuable
+  hue: JSSValuable
+  alpha?: JSSValuable
 }
 
 /**
@@ -51,11 +51,10 @@ export function oklch(
   description: ColorDescription,
   options: string | TokenOptions<ColorDescription>,
 ): Token<ColorDescription>
-export function oklch(description: ColorDescription): Expression
 export function oklch(
   description: ColorDescription,
-  options: string | TokenOptions<ColorDescription> | undefined,
-): Token<ColorDescription> | Expression
+  options?: string | TokenOptions<ColorDescription>,
+): JSSValue
 
 /**
  * 用完整通道创建普通 OKLCH 颜色表达式。
@@ -66,7 +65,7 @@ export function oklch(
  * @example
  * const solid = oklch({ lightness: 0.6, chroma: 0.12, hue: 250 }) // 省略透明度，完全不透明
  */
-export function oklch(channels: OKLCHChannels): Expression
+export function oklch(channels: OKLCHChannels): JSSValue
 
 /**
  * 用「来源、通道变化」两个参数创建相对 OKLCH 颜色表达式。
@@ -80,15 +79,15 @@ export function oklch(channels: OKLCHChannels): Expression
  * const translucent = oklch('royalblue', { alpha: 0.6 }) // 只改透明度
  */
 export function oklch(
-  source: JSSValue,
-  changes: OKLCHChanges | JSSValue,
-): Expression
+  source: JSSValuable,
+  changes: OKLCHChanges | JSSValuable,
+): JSSValue
 
 // 区分来源描述、相对通道参数和完整通道参数。
 export function oklch(
-  source: OKLCHChannels | ColorDescription | JSSValue,
-  changes?: OKLCHChanges | JSSValue | TokenOptions<ColorDescription>,
-): Expression | Token {
+  source: OKLCHChannels | ColorDescription | JSSValuable,
+  changes?: OKLCHChanges | JSSValuable | TokenOptions<ColorDescription>,
+): JSSValue {
   if (isColorDescription(source))
     return colorFromDescription(
       source,
@@ -100,7 +99,7 @@ export function oklch(
       typeof changes === 'object' && !isJSSContent(changes)
         ? oklchChannels(changes as OKLCHChanges)
         : changes
-    return relativeColor(source as JSSValue, channels)
+    return relativeColor(source as JSSValuable, channels)
   }
 
   const input = source as OKLCHChannels

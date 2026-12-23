@@ -6,7 +6,7 @@ import { token } from '../token'
 import { expect, test } from 'vitest'
 import { compileRules } from '../css-root'
 import { declare } from '../operations/declare'
-import type { JSSContent } from '../content'
+import type { JSSValue } from '../content'
 import { key } from '../key-definition'
 import { condition } from '../condition'
 import { multiply } from '../pieces/functions/calc'
@@ -160,7 +160,7 @@ test('后续编译波生成无关位置声明时，消费默认仍保留', () =>
     name: 'root-late-color',
     address: ':where(:root)',
   })
-  const later: JSSContent = {
+  const later: JSSValue = {
     compileWaveIndex: 2,
     onCompile(context, controller) {
       controller.setContent(context, {
@@ -179,7 +179,7 @@ test('后续编译波生成无关位置声明时，消费默认仍保留', () =>
 })
 
 test('默认材料激活无关位置声明时，默认及显式产物同时存活', () => {
-  const content: JSSContent = {
+  const content: JSSValue = {
     toCSSString: () => 'white',
     onFirstScan: () => [[['.Other'], ...declare(color, 'red')]],
   }

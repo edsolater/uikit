@@ -8,7 +8,7 @@
 import { joinTokens } from '../../pieces/token-factory/list'
 import { expect, test, vi } from 'vitest'
 import { compileRules } from '../../css-root'
-import type { JSSCompileContext, JSSContent } from '../../content'
+import type { JSSCompileContext, JSSValue } from '../../content'
 import type { ASTController } from '../contracts'
 
 test('通知返回值不参与编译，自身输出保留而显式 undefined 抑制输出，旧上下文不能继续操作', () => {
@@ -17,7 +17,7 @@ test('通知返回值不参与编译，自身输出保留而显式 undefined 抑
   const hidden = vi.fn(() => 'hidden')
   let context: JSSCompileContext
   let controller: ASTController
-  const content: JSSContent = {
+  const content: JSSValue = {
     onCompile(current, ast) {
       context = current
       controller = ast
@@ -25,7 +25,7 @@ test('通知返回值不参与编译，自身输出保留而显式 undefined 抑
     },
     toCSSString: output,
   }
-  const suppressed: JSSContent = {
+  const suppressed: JSSValue = {
     onCompile(current, ast) {
       ast.setContent(current, undefined)
     },
@@ -57,7 +57,7 @@ test('暂缓不撤回已设置内容，嵌套前序通知与插入只执行一�
       )
     },
   )
-  const waiting: JSSContent = {
+  const waiting: JSSValue = {
     onCompile(context, controller) {
       attempts++
       if (!ready) {
@@ -66,7 +66,7 @@ test('暂缓不撤回已设置内容，嵌套前序通知与插入只执行一�
       }
     },
   }
-  const activate: JSSContent = {
+  const activate: JSSValue = {
     onCompile(_context, ast) {
       ready = true
       const target = ast.search({ key: 'width' })[0]

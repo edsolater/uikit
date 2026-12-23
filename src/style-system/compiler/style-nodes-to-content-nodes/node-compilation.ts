@@ -31,7 +31,7 @@ import {
   hasJSSContentOutput,
   type JSSCompileContext,
   type JSSScanContext,
-  type JSSContent,
+  type JSSValue,
 } from '../../content'
 import { isToken } from '../../token/core'
 import { cssPreparation } from '../../token/css'
@@ -100,7 +100,7 @@ function visitContent(
   wave: number,
   state: RoleCompilationState,
   budget: CompileBudget,
-  activate: (content: JSSContent) => void,
+  activate: (content: JSSValue) => void,
 ): boolean {
   const activeObjects = new Set<object>()
   return visit(input)
@@ -158,7 +158,7 @@ function visitContent(
    * compile(input, depth) // 沿替代链继续编译
    */
   function compile(
-    input: JSSContent & Required<Pick<JSSContent, 'onCompile'>>,
+    input: JSSValue & Required<Pick<JSSValue, 'onCompile'>>,
     depth: number,
   ): boolean {
     const record = state.contents.get(input)!
@@ -213,7 +213,7 @@ function visitContent(
     if (record.content !== input) return visit(record.content, depth + 1)
     const notification: JSSCompileContext = {
       ...context,
-      input: input as JSSContent,
+      input: input as JSSValue,
     }
     const operation = cssPreparation(input)
     if (operation && !record.notified) {
@@ -486,7 +486,7 @@ export class NodeCompilation {
     activationPath: ConditionPath,
   ): void {
     state.visitedContents.clear()
-    const activatedContents = new Set<JSSContent>()
+    const activatedContents = new Set<JSSValue>()
     const context: Omit<JSSScanContext, 'input'> = {
       root: this.sourceRules,
       node,
@@ -502,7 +502,7 @@ export class NodeCompilation {
      * @example
      * activate(content) // 激活本次编译用到的内容
      */
-    const activate = (content: JSSContent): void => {
+    const activate = (content: JSSValue): void => {
       activatedContents.add(content)
       this.resources.activate(
         content,
