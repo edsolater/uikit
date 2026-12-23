@@ -38,14 +38,19 @@ export function colorMix(...colors: MixColorInput[]): JSSValue {
   if (!colors.some(isWeightedMixColor))
     return mixExpression(colors as DirectMixColor[])
 
-  // 具名项在编译时转成直接颜色和权重，依赖与输出共用同一次转换。
+  /**
+   * 在编译时按各具名项的当前配置准备颜色和权重。
+   * @returns 供依赖收集和 CSS 输出共用的混色值
+   */
   const produce = () =>
-    mixExpression(colors.map(input => {
-      if (!isWeightedMixColor(input)) return input
-      const { color: inputColor, weight } = input
-      const value = color(inputColor)
-      return weight === undefined ? value : [value, weight]
-    }))
+    mixExpression(colors.map(
+      // 把具名描述转换成可编译的颜色。省略权重时沿用 CSS 的默认比例。
+      input => {
+        if (!isWeightedMixColor(input)) return input
+        const { color: inputColor, weight } = input
+        const value = color(inputColor)
+        return weight === undefined ? value : [value, weight]
+      }))
   return createJSSContent(resolve => resolve(produce), [produce])
 }
 
@@ -55,10 +60,12 @@ export function colorMix(...colors: MixColorInput[]): JSSValue {
  * @returns 混色表达式
  */
 function mixExpression(items: DirectMixColor[]): JSSValue {
-  return createJSSContent(resolve => {
-    const parts = formatMixItems(items, resolve)
-    return parts === undefined ? undefined : `color-mix(in oklab, ${parts})`
-  }, () => contentDependencies(items))
+  return createJSSContent(
+    // 用解析后的颜色和权重生成 oklab 混色文本。缺少任一项时省略整条混色。
+    resolve => {
+      const parts = formatMixItems(items, resolve)
+      return parts === undefined ? undefined : `color-mix(in oklab, ${parts})`
+    }, () => contentDependencies(items))
 }
 
 /**

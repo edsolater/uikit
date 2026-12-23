@@ -38,6 +38,13 @@ export interface AnimationParts {
  * animationValue({ name: 'fade', duration: '1s' }) // 声明时长一秒的 fade 动画
  */
 export function animationValue(parts: AnimationParts): JSSValue {
+  /**
+   * 读取最新的动画配置，供依赖收集和简写输出共用。
+   * @returns 按简写顺序排列的值，未指定的可选项为 undefined
+   * @example
+   * // parts 为 { name: 'fade', duration: '1s' }。
+   * values().slice(0, 2) // ['fade', '1s']
+   */
   const values = () => [
     parts.name,
     parts.duration,

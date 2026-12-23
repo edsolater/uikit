@@ -24,6 +24,7 @@ export function createStyleValueScope() {
   let compiledMaterials = new Map<Token, JSSValue>()
   /** 已编译材料对应的实例覆盖。 */
   let compiledValues: Record<string, TokenStyleValue> = {}
+  /** 撤销本实例当前材料的编译副作用，例如停止其尺寸观察。 */
   let release: (() => void) | undefined
   /** 局部样式宿主，仅有 CSS 时创建。 */
   let styleElement: HTMLStyleElement | undefined

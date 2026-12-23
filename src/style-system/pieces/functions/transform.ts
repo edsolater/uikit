@@ -7,8 +7,10 @@ import { createJSSContent, type JSSValue, type JSSValuable } from '../../content
  * @returns 表示纵向偏移的样式值
  */
 export function translateY(distance: JSSValuable): JSSValue {
-  return createJSSContent(resolve => {
-    const text = resolve(distance)
-    return text === undefined ? undefined : `translateY(${text})`
-  }, [distance])
+  return createJSSContent(
+    // 距离缺值时省略平移，避免生成空的 translateY()。
+    resolve => {
+      const text = resolve(distance)
+      return text === undefined ? undefined : `translateY(${text})`
+    }, [distance])
 }

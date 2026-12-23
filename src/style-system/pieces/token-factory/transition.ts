@@ -19,6 +19,7 @@ export type Transition = [
  */
 export function transitionValue(...items: Transition[]): JSSValue {
   return createJSSContent(
+    // 将每项过渡写成 opacity 1s linear 这样的片段，再用逗号连接。
     resolve =>
       items
         .map(([key, duration, easing, delay]) =>

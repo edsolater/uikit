@@ -222,6 +222,7 @@ function createToken<T extends TokenData>(
   const custom = format !== undefined || dependencies !== undefined
   /** 结构化基础首次使用时创建的格式内容，后续始终读取当前 default。 */
   let formatted: JSSValue | undefined
+  // 读取最新默认值。结构化数据或自定义格式由内容对象输出，例如把时长写成 200ms。
   baseOutputs.set(self, () => {
     const value = self.default
     if (

@@ -54,7 +54,11 @@ export interface JSSCompileContext {
 export interface JSSContentProtocol {
   /** 按需 Rules 中需要独立保留的内容，可显式声明资源身份。 */
   resourceIdentity?: string | symbol
-  /** 每次访问该对象时通知，包含同一位置跨编译波的重访。 */
+  /**
+   * 每次访问该对象时通知，包含同一位置跨编译波的重访。
+   * @param context - 当前声明位置、访问角色和内容对象
+   * @param ast - 查询或改写本次编译的声明节点
+   */
   onScan?: (context: JSSScanContext, ast: ASTController) => void
   /**
    * 首次扫描时提供编译规则。
@@ -91,14 +95,20 @@ export type JSSValue = JSSContentProtocol &
     | Required<Pick<JSSContentProtocol, 'dependencies'>>
   )
 
-/** 供声明、计算和状态使用的输入。生产函数延迟到编译位置求值。 */
+/**
+ * 供声明、计算和状态使用的输入。生产函数延迟到编译位置求值。
+ * @returns 生产函数可返回字符串、数字、样式对象或下一层生产函数。返回 undefined 表示缺值。
+ */
 export type JSSValuable = string | number | undefined | JSSValue | (() => JSSValuable)
 
 /**
  * 将依赖和输出方法组合成样式值。
  * @param toCSSString - 生成样式文本
- * @param dependencies - 依赖列表，原始输入可变时传函数在编译位置收集
+ * @param dependencies - 依赖列表，默认无依赖。输入会变化时传函数，在编译时收集。
  * @returns 可供编译器解析的表达式
+ * @example
+ * const value = createJSSContent(resolve => resolve('8px'))
+ * if (hasJSSContentOutput(value)) value.toCSSString() // '8px'
  */
 export function createJSSContent(
   toCSSString: (resolve: JSSContentResolver) => string | undefined,
@@ -156,7 +166,11 @@ export const hasJSSContentOnFirstScanMethod = (
 ): input is JSSValue & Required<Pick<JSSValue, 'onFirstScan'>> =>
   isObjectLike(input) && 'onFirstScan' in input && isFunction(input.onFirstScan)
 
-/** 判断对象是否提供逐次扫描回调。 */
+/**
+ * 判断对象是否提供逐次扫描回调。
+ * @param input - 编译器访问到的候选值
+ * @returns 找到可调用的 onScan 方法时为 true
+ */
 export const hasJSSContentOnScanMethod = (
   input: unknown,
 ): input is JSSValue & Required<Pick<JSSValue, 'onScan'>> =>

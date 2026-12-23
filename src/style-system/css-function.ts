@@ -68,12 +68,14 @@ function defineFunction(signature: string, body: Rules | JSSValue): CSSFunction 
   const definition: Rules = [[[functionDefinition(signature)], undefined, body]]
   const subject: CSSFunction = Object.assign(
     (...args: JSSValuable[]) =>
-      createJSSContent(resolve => {
-        const parts = args.map(resolve)
-        return parts.some(part => part === undefined)
-          ? undefined
-          : `${name}(${parts.join(', ')})`
-      }, [subject, ...args]),
+      createJSSContent(
+        // 用解析后的参数拼出调用。任一参数缺值时省略整个调用。
+        resolve => {
+          const parts = args.map(resolve)
+          return parts.some(part => part === undefined)
+            ? undefined
+            : `${name}(${parts.join(', ')})`
+        }, [subject, ...args]),
     { onFirstScan: () => definition },
   )
   return subject

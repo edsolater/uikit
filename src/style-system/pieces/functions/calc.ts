@@ -44,10 +44,12 @@ const calculate = (
   change: JSSValuable,
   operator: '+' | '*',
 ): JSSValue =>
-  createJSSContent(resolve => {
-    const left = resolve(amount)
-    const right = resolve(change)
-    return left === undefined || right === undefined
-      ? undefined
-      : `calc(${left} ${operator} ${right})`
-  }, [amount, change])
+  createJSSContent(
+    // 两侧都有值才输出算式，例如把 8px 和 2 拼成 calc(8px * 2)。
+    resolve => {
+      const left = resolve(amount)
+      const right = resolve(change)
+      return left === undefined || right === undefined
+        ? undefined
+        : `calc(${left} ${operator} ${right})`
+    }, [amount, change])

@@ -19,6 +19,7 @@ export interface FontParts {
  */
 export function fontValue(parts: FontParts): JSSValue {
   return createJSSContent(
+    // 字号和字体族都齐全时才输出简写。有行高时与字号合成 16px/1.5 这样的写法。
     resolve => {
       const fontSize = resolve(parts.size)
       const leading = resolve(parts.lineHeight)

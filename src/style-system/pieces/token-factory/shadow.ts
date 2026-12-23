@@ -20,6 +20,7 @@ export interface ShadowShape {
  */
 export function shadowValue(shape: ShadowShape): JSSValue {
   return createJSSContent(
+    // 两个方向的偏移都齐全时才输出阴影。仅指定扩散时补上零模糊。
     resolve => {
       const horizontal = resolve(shape.x)
       const vertical = resolve(shape.y)

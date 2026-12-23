@@ -35,6 +35,10 @@ import {
  * @param context - 声明位置与消费角色
  * @param controller - 发布定义与状态的编译控制器
  * @returns 变量名、变量引用或省略原属性声明的标记
+ * @example
+ * // 当前编译位置是 width: gap 的值，gap 是名为 gap 的 Token。
+ * const reference = prepareToken(gap, context, controller)
+ * if (hasJSSContentOutput(reference)) reference.toCSSString() // 'var(--gap)'
  */
 export function prepareToken(
   token: Token,

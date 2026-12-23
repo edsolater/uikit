@@ -104,6 +104,7 @@ export function oklch(
 
   const input = source as OKLCHChannels
   return createJSSContent(
+    // 组合明度、彩度和色相。透明度为 1 时可省略斜线与透明度。
     resolve => {
       const { lightness, chroma, hue, alpha } = input
       const channels = [lightness, chroma, hue].map(resolve)
