@@ -54,6 +54,7 @@ import { StructurePluginsExample } from '@/components/Piv/examples/structure-plu
 import { PointerDraggingExample } from '@/components/plugins/kits/dragAndDrop/draggable/examples/pointer-dragging'
 import { InternalAndFileDropExample } from '@/components/plugins/kits/dragAndDrop/droppable/examples/internal-and-file-drop'
 import { GroupedDragAndDropExample } from '@/components/plugins/kits/dragAndDrop/examples/grouped-drag-and-drop'
+import { FlowBasicExample } from '@/components/plugins/kits/flow/examples/basic'
 import { ColorShowcase } from '@/style-system/pieces/tokens/color/ColorShowcase/ColorShowcase.example'
 import { FrostedAcrylicExample } from '@/style-system/pieces/mixins/surface-material/frostedAcrylic.example'
 import { UseDocumentTitleExample } from '@/capabilities/browser/document/title/example'
@@ -254,6 +255,14 @@ export const exampleEntries: ExampleEntry[] = [
     thumbnail: new URL('../thumbnails/drag-and-drop.webp', import.meta.url)
       .href,
     content: GroupedDragAndDropExample,
+  },
+  {
+    id: 'flow',
+    title: 'Flow',
+    category: exampleCategories.plugin,
+    summary: '拖动标签拆分或合并区域，调整分隔线并保留编辑记录。',
+    thumbnail: new URL('../thumbnails/flow.webp', import.meta.url).href,
+    content: FlowBasicExample,
   },
   {
     id: 'piv-structure',

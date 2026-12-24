@@ -261,6 +261,8 @@ export {
 } from './kits/utils/parseVariantProps'
 export * from './kits/utils/parseStatusProps'
 export * from './plugins/kits/dragAndDrop/dragAndDrop'
+export { flow, type FlowOptions } from './plugins/kits/flow/flow'
+export { flowArea } from './plugins/kits/flow/flowArea'
 export { absolute, fixed, type PositionOptions } from './plugins/kits/position/position'
 export * from './plugins/tools/createInactivePlugin'
 export * from './plugins/tools/createInactivePlugins'
