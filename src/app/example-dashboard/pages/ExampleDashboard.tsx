@@ -55,6 +55,7 @@ import { PointerDraggingExample } from '@/components/plugins/kits/dragAndDrop/dr
 import { InternalAndFileDropExample } from '@/components/plugins/kits/dragAndDrop/droppable/examples/internal-and-file-drop'
 import { GroupedDragAndDropExample } from '@/components/plugins/kits/dragAndDrop/examples/grouped-drag-and-drop'
 import { ColorShowcase } from '@/style-system/pieces/tokens/color/ColorShowcase/ColorShowcase.example'
+import { FrostedAcrylicExample } from '@/style-system/pieces/mixins/surface-material/frostedAcrylic.example'
 import { UseDocumentTitleExample } from '@/capabilities/browser/document/title/example'
 import './ExampleDashboard.style'
 import './ExampleHome.style'
@@ -263,6 +264,14 @@ export const exampleEntries: ExampleEntry[] = [
     thumbnail: new URL('../thumbnails/piv-structure.webp', import.meta.url)
       .href,
     content: StructurePluginsExample,
+  },
+  {
+    id: 'frosted-acrylic',
+    title: '磨砂亚克力 · frostedAcrylic()',
+    category: exampleCategories.styleSystem,
+    summary: '在同一幅风景上对比磨砂亚克力的模糊、颗粒和边缘光。',
+    thumbnail: new URL('../thumbnails/frosted-acrylic.webp', import.meta.url).href,
+    content: FrostedAcrylicExample,
   },
   {
     id: 'color',
