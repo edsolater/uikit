@@ -7,6 +7,8 @@
  */
 import { componentName } from './Input.prop'
 import {
+  margin,
+  token,
   rules,
   createNewTokenGenerator,
   stateCondition,
@@ -105,6 +107,7 @@ export const inputCursor = inputToken('inherit', {
 export const inputOpacity = inputToken(baseOpacity)
 
 rules(inputAddress, [
+  margin(0.5),
   {
     'width': '100%',
     'min-height': inputMinHeight,

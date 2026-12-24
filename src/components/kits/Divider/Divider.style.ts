@@ -5,12 +5,14 @@
  *
  * 沿正文流为线条留出阅读距离。
  */
-import { baseBorderWidth, baseSpace, boundaryColorTheme, rules } from '@/style-system'
+import { baseBorderWidth, boundaryColorTheme, margin, rules } from '@/style-system'
 import { componentName } from './Divider.prop'
 
-rules(`.${componentName}`, {
-  border: 0,
-  height: baseBorderWidth,
-  'background-color': boundaryColorTheme,
-  'margin-block': baseSpace,
-})
+rules(`.${componentName}`, [
+  margin(),
+  {
+    border: 0,
+    height: baseBorderWidth,
+    'background-color': boundaryColorTheme,
+  },
+])

@@ -7,6 +7,7 @@
  */
 import { componentName } from './TextArea.prop'
 import {
+  margin,
   rules,
   baseSpace,
   baseRadius,
@@ -22,6 +23,7 @@ import {
 } from '@/style-system'
 import { focusOutline, focusOffset } from '@/style-system/pieces/tokens/focus'
 rules(`.${componentName}`, [
+  margin(0.5),
   {
     'width': '100%',
     'min-width': '0',

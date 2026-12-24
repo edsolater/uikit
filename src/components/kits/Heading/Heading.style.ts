@@ -6,7 +6,7 @@
  * 让标题与说明保持为一个内容单元。
  */
 import { componentName } from './Heading.prop'
-import { contextDisplay, rules, token, stateCondition, shrinkableText, shrinkableTextMinWidth } from '@/style-system'
+import { contextDisplay, margin, rules, token, stateCondition, shrinkableText, shrinkableTextMinWidth } from '@/style-system'
 
 /** 板块标题层级对应的整体字号。 */
 export const headingTextSize = token('2em', {
@@ -18,12 +18,22 @@ export const headingTextSize = token('2em', {
   ],
 })
 
-rules('.HeadingRegion', {
-  'display': 'block',
-  'font-size': headingTextSize,
-  'margin-trim': 'block',
-  'min-width': shrinkableTextMinWidth,
-})
+rules('.HeadingRegion', [
+  // 上方分隔主题，下方靠近正文。
+  margin('4.5rem 2.25rem', {
+    state: {
+      '&[data-level="2"]': '3rem 1.5rem',
+      '&[data-level="3"]': '2rem 1rem',
+      '&:is([data-level="4"], [data-level="5"], [data-level="6"])': '1.5rem 0.75rem',
+    },
+  }),
+  {
+    'display': 'block',
+    'font-size': headingTextSize,
+    'margin-trim': 'block',
+    'min-width': shrinkableTextMinWidth,
+  },
+])
 rules(`.${componentName}`, [
   shrinkableText,
   [contextDisplay, 'inline-block'],

@@ -325,10 +325,11 @@ describe('ExampleDashboard', () => {
     dispose = render(() => <ExampleDashboard />, host)
 
     const section = host.querySelector('.example-detail section.Section.Content')
-    const panel = host.querySelector('.example-detail aside.Panel.Content')
+    const panel = host.querySelector('.example-detail aside.Panel')
     expect(section?.getAttribute('aria-label')).toBe('复核结果')
     expect(section?.querySelector('h1')?.textContent).toBe('复核结果')
     expect(panel?.getAttribute('aria-label')).toBe('统计口径')
+    expect(panel?.classList.contains('Content')).toBe(false)
     expect(panel?.querySelector('h1')?.textContent).toBe('统计口径')
     expect(section?.parentElement?.matches('.Flex')).toBe(true)
     expect(section?.parentElement).toBe(panel?.parentElement)

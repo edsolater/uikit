@@ -6,6 +6,7 @@
  * 布局和吸附状态留在 CSS，不随每次滚动更新样式。
  */
 import {
+  margin,
   rules,
   stateCondition,
   token,
@@ -331,13 +332,16 @@ const headerContainer = token('table-sticky-header', {
   state: [[firstColumn, 'table-sticky-header table-sticky-first']],
 })
 
-rules(address, {
-  'overflow': 'auto',
-  'max-height': maxHeight,
-  'overflow-anchor': 'none',
-  'container-type': 'scroll-state',
-  'container-name': 'table-scroll',
-})
+rules(address, [
+  margin(),
+  {
+    'overflow': 'auto',
+    'max-height': maxHeight,
+    'overflow-anchor': 'none',
+    'container-type': 'scroll-state',
+    'container-name': 'table-scroll',
+  },
+])
 rules(address + ' > .Table-grid', {
   'display': 'grid',
   'grid-template-columns': gridColumns,

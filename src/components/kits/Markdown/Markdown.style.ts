@@ -5,12 +5,15 @@
  *
  * 样式仅作用于默认生成的部分，不接管 Heading、Link 或自定义组件。
  */
-import { rules, token, stateCondition } from '@/style-system'
+import { rules, token, stateCondition, margin } from '@/style-system'
 import { baseSpace } from '@/style-system/pieces/tokens/space'
 
 /** Markdown 块内容之间的阅读间隔。 */
 export const markdownBlockSpace = token('1em', { name: 'markdown-block-space' })
-rules('.Markdown', { 'min-inline-size': 0 })
+rules('.Markdown', [
+  { 'min-inline-size': 0 },
+  margin(),
+])
 rules('.Markdown-paragraph', {
   'margin-block': markdownBlockSpace,
   'overflow-wrap': 'break-word',

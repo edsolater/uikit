@@ -1,5 +1,6 @@
 /** 画布与节点的定位、方向边和脉冲的默认呈现。 */
 import {
+  margin,
   accentColorTheme,
   animationName,
   animationValue,
@@ -11,6 +12,8 @@ import {
   surfaceColorTheme,
   token,
 } from '@/style-system'
+
+rules('.GraphCanvas', [margin()])
 
 rules('.GraphCanvasViewport', {
   position: 'relative',

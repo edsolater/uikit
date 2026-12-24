@@ -7,6 +7,7 @@
  */
 import { componentName } from './Button.prop'
 import {
+  margin,
   rules,
   omit,
   createNewTokenGenerator,
@@ -119,6 +120,7 @@ export const buttonOpacity = buttonToken(buttonOpacitySource, {
 })
 
 rules(buttonAddress, [
+  margin(0.5, { state: { plain: omit } }),
   paint({ background: buttonSurfaceColor, content: buttonContentColor }),
   boundary({
     border: [buttonBorderWidth, 'solid', buttonBorderColor],

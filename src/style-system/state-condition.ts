@@ -24,3 +24,21 @@ export function stateCondition(input: string | Condition): StateCondition {
  */
 export const isStateCondition = (input: unknown): input is StateCondition =>
   isObject(input) && hasProperty(input, 'header', isString)
+
+/**
+ * 判断状态能否用选择器排除。
+ * @param state - 已解析的状态条件
+ * @returns 选择器状态为 true，媒体查询等规则条件为 false
+ */
+export function isOmittableState(state: StateCondition): boolean {
+  return !state.header.trimStart().startsWith('@')
+}
+
+/**
+ * 构造排除给定状态的零权重选择器后缀。
+ * @param selectors - 已校验的状态选择器
+ * @returns 可附在主体后的选择器片段，无状态时为空字符串
+ */
+export function stateOmissionSuffix(selectors: readonly string[]): string {
+  return selectors.length ? `:where(:not(${[...selectors].sort().join(', ')}))` : ''
+}

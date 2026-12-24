@@ -14,7 +14,7 @@ export const stateConditionRegistry: Record<string, StateCondition> =
   })
 
 /**
- * Token 参数入口只把已登记字符串换成对应对象，对象直接通过。
+ * 把已登记字符串换成对应条件对象，已有对象直接通过。
  * @param input - 状态名或显式条件对象
  * @returns 对应的条件对象，状态名未登记时抛错
  */

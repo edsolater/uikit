@@ -3,9 +3,12 @@
  *
  * 内部结构按内容职责组合 Content、Flex 或 Grid。
  *
- * 复用Board材质，不重复定义背景、padding或边界。
+ * 复用 Board 材质，以自身的外边距与相邻信息分隔。
  */
 import { componentName } from './Card.prop'
-import { rules } from '@/style-system'
+import { margin, rules } from '@/style-system'
 
-rules(`.${componentName}`, { 'display': 'flow-root' })
+rules(`.${componentName}`, [
+  { display: 'flow-root' },
+  margin(),
+])

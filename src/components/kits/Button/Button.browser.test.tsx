@@ -27,6 +27,7 @@ import {
   contentLayout,
   baseRadius,
   baseSpace,
+  baseMargin,
   multiply,
   badColor,
   oklch,
@@ -36,6 +37,7 @@ import {
   textSize,
   baseOpacity,
 } from '@/style-system'
+import { cssTokenName } from '@/style-system/token/css'
 import '../../../css/uikit-root.css'
 import { render } from '@solidjs/web'
 import { afterEach, describe, expect, test } from 'vitest'
@@ -417,6 +419,9 @@ describe('Button styles', () => {
     )
     mountButtonStyles()
     const host = document.body.appendChild(document.createElement('div'))
+    /** 用例容器提供的基础外边距，单位为像素。 */
+    const baseMarginPixels = 18
+    host.style.setProperty(cssTokenName(baseMargin), `${baseMarginPixels}px`)
     const selectedAppearance = createState<ButtonAppearance | undefined>(
       'filled',
     )
@@ -449,6 +454,7 @@ describe('Button styles', () => {
     expect(read(outlined).borderTopColor).not.toBe(read(plain).borderTopColor)
     expect(read(danger).backgroundColor).not.toBe(read(filled).backgroundColor)
     expectSameAppearance(appearance(dynamic), appearance(filled))
+    expect(read(dynamic).marginBlockStart).toBe(`${baseMarginPixels / 2}px`)
     selectedAppearance.set('plain')
     flush()
     expectSameAppearance(appearance(dynamic), appearance(plain))
@@ -458,6 +464,7 @@ describe('Button styles', () => {
     selectedAppearance.set(undefined)
     flush()
     expectSameAppearance(appearance(dynamic), appearance(outlined))
+    expect(read(dynamic).marginBlockStart).toBe(`${baseMarginPixels / 2}px`)
     expect(read(dynamic).minHeight).toBe('48px')
     expect(read(dynamic).padding).toBe(read(outlined).padding)
     expect(read(dynamic).padding).not.toBe('5px 11px')

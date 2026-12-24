@@ -10,6 +10,7 @@ import { Board } from './Board'
 import { Card } from '../Card/Card'
 import { Article } from '../Article/Article'
 import { Content } from '../Content/Content'
+import { Button } from '../Button/Button'
 import { MessageBoard } from '../MessageBoard/MessageBoard'
 import { createState, render } from '@/foundation'
 import { baseBorderWidth, cssRoot } from '@/style-system'
@@ -35,6 +36,38 @@ test('Board 使用系统材料并响应根主题', () => {
   } finally {
     if (previousTheme === null) root.removeAttribute('data-theme')
     else root.setAttribute('data-theme', previousTheme)
+    dispose()
+    host.remove()
+    style.remove()
+  }
+})
+
+test('卡片和按钮只在普通流中使用默认块外边距', () => {
+  const host = document.body.appendChild(document.createElement('div'))
+  const style = document.head.appendChild(document.createElement('style'))
+  style.id = 'css-root'
+  cssRoot.mount()
+  const dispose = render(() => (
+    <>
+      <Card>浮层内容</Card>
+      <Button>操作</Button>
+    </>
+  ), host)
+  try {
+    const [card, button] = host.querySelectorAll<HTMLElement>('.Card, .Button')
+    const margins = () => [card, button].map(item => Number.parseFloat(getComputedStyle(item).marginBlockStart))
+    const ordinary = margins()
+    expect(ordinary.every(margin => margin > 0)).toBe(true)
+    expect([card, button].map(item => getComputedStyle(item).marginInlineStart)).toEqual(['0px', '0px'])
+
+    card.popover = 'manual'
+    button.dataset.plugin = 'absolute'
+    expect(margins()).toEqual([0, 0])
+
+    card.removeAttribute('popover')
+    button.removeAttribute('data-plugin')
+    expect(margins()).toEqual(ordinary)
+  } finally {
     dispose()
     host.remove()
     style.remove()

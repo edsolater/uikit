@@ -8,6 +8,8 @@
 import { componentName } from './Text.prop'
 import { componentName as valueComponentName } from '../Value/Value.prop'
 import {
+  margin,
+  omit,
   rules,
   token,
   stateCondition,
@@ -45,6 +47,7 @@ export const textStyleConfig = {
 /** 纯文字和标量读数采用相同的排版、颜色继承和结构查看行为。 */
 rules(`:is(.${componentName}, .${valueComponentName})`, [
   [contextDisplay, 'inline-block'],
+  margin(omit, { state: { [`&:is(p, div).${componentName}`]: 1 } }),
   {
     'visibility': token('inherit', {
       name: 'text-visibility',

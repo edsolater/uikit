@@ -12,6 +12,7 @@ import {
   componentName,
   type DetailsProps,
 } from './Details.prop'
+import './Details.style'
 
 /**
  * 保留原生键盘与展开语义的按需阅读区域。

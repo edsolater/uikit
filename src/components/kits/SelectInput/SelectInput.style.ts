@@ -7,6 +7,7 @@
  */
 import { componentName } from './SelectInput.prop'
 import {
+  margin,
   rules,
   surfaceColorTheme,
   contentColorTheme,
@@ -34,6 +35,7 @@ const selectInputBorderColor = selectInputToken(
   { state: { focusWithin: brandColorTheme } },
 )
 rules(selectInputAddress, [
+  margin(0.5),
   {
     'display': 'flex',
     'align-items': 'center',

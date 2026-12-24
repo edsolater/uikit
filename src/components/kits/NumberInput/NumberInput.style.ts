@@ -6,6 +6,7 @@
  * 按 UIKit 主题变化，并把运行时拖动比例限制在本实例。
  */
 import {
+  margin,
   baseBorderWidth, baseRadius, baseSpace, boundary, brandColorTheme, colorMix,
   contentColorTheme, controlSize, createJSSContent, multiply, rules, stateCondition, surfaceColorTheme,
   token,
@@ -76,6 +77,7 @@ const fillGradient = createJSSContent(
 const backgroundImage = token('none', { name: 'number-input-background-image', state: [[slider, fillGradient]] })
 
 rules(rootAddress, [
+  margin(0.5),
   {
     display: 'grid',
     'min-width': '0',

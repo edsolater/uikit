@@ -40,11 +40,11 @@ test('信息组独立留白，也能交给外层内容流或排列容器管理',
     const edges = standalone.getBoundingClientRect()
     const group = standalone.firstElementChild!
     const rect = group.getBoundingClientRect()
-    const margin = rect.left - edges.left
+    const margin = rect.top - edges.top
     expect(group.matches('div.Group')).toBe(true)
     expect(margin).toBeGreaterThan(0)
-    expect(edges.right - rect.right).toBeCloseTo(margin, 1)
-    expect(rect.top - edges.top).toBeCloseTo(margin, 1)
+    expect(rect.left).toBeCloseTo(edges.left, 1)
+    expect(rect.right).toBeCloseTo(edges.right, 1)
     expect(edges.bottom - rect.bottom).toBeCloseTo(margin, 1)
 
     const models = host.querySelector('ul#models')!

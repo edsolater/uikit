@@ -11,6 +11,7 @@ import {
   componentName,
   type ArticleProps,
 } from './Article.prop'
+import './Article.style'
 
 /**
  * 用原生 article 根表达独立正文，正文的阅读排版由 Content 提供。

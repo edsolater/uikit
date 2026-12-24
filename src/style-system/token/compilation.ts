@@ -18,6 +18,7 @@ import {
 } from '../condition'
 import { propertyName } from '../key'
 import { omit } from '../rule'
+import { stateOmissionSuffix } from '../state-condition'
 import type { ASTController } from '../compiler/contracts'
 import type { Token } from './core'
 import { cssCustomProperty, cssTokenName } from './css'
@@ -95,5 +96,5 @@ function getPropertyOutputCondition(token: Token, path: ConditionPath) {
   if (!omittedStateSelectors.length) return
   const home = cssHomePath(cssCustomProperty(token), path)
   if (conditionAddressKey(home) !== conditionAddressKey(path)) return
-  return condition(`&:where(:not(${omittedStateSelectors.sort().join(', ')}))`)
+  return condition(`&${stateOmissionSuffix(omittedStateSelectors)}`)
 }

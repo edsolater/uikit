@@ -82,45 +82,60 @@ test('视口页面在宽屏为双区保留独立滚动，窄屏按内容自然�
   }
 })
 
-test('Flex 与 Grid 清零直系子项的外边距，由 gap 决定子项距离', () => {
+test('Flex 横排换行和纵排由 gap 排列，只清零流内直系子项的外边距', async () => {
   style = document.head.appendChild(document.createElement('style'))
   style.id = 'css-root'
   cssRoot.mount()
   host = document.body.appendChild(document.createElement('main'))
   host.appendChild(document.createElement('style')).textContent = `
     .layout-item { margin-block: 3px; margin-inline: 5px }
+    .layout-wrap-item { flex: 0 0 30px; block-size: 20px }
+    .layout-item-spaced .layout-wrap-item { margin-block: 21px; margin-inline: 13px }
   `
   const target = host.appendChild(document.createElement('div'))
+  const gap = createState<string | undefined>()
   dispose = render(() => (
     <>
       <div id="root">
-        <Flex id="custom-flex" $col $gap="13px">
+        <Flex id="column-flex" $col>
           <div class="layout-item"><div class="layout-item">内容内部</div></div>
           <div class="layout-item">另一项</div>
         </Flex>
       </div>
-      <Grid id="custom-grid" $gap="19px">
-        <div class="layout-item"><div class="layout-item">内容内部</div></div>
-        <div class="layout-item">另一项</div>
-      </Grid>
+      <Flex id="wrapped-flex" $width="84px" $gap={gap}>
+        <div class="layout-item layout-wrap-item" />
+        <div class="layout-item layout-wrap-item" />
+        <div class="layout-item layout-wrap-item" />
+      </Flex>
       <div class="layout-item">独立内容</div>
     </>
   ), target)
 
-  const flex = target.querySelector('#custom-flex')!
-  const grid = target.querySelector('#custom-grid')!
-  for (const [layout, gap] of [[flex, 13], [grid, 19]] as const) {
-    const [first, second] = layout.children
-    for (const item of [first!, second!]) {
-      const computed = getComputedStyle(item)
-      expect(computed.marginBlock).toBe('0px')
-      expect(computed.marginInline).toBe('0px')
-    }
-    expect(getComputedStyle(first!.firstElementChild!).marginBlock).toBe('3px')
-    expect(getComputedStyle(first!.firstElementChild!).marginInline).toBe('5px')
-    expect(second!.getBoundingClientRect().top - first!.getBoundingClientRect().bottom).toBeCloseTo(gap)
-  }
+  const defaultGap = parseFloat(getComputedStyle(document.documentElement).fontSize)
+  const flex = target.querySelector('#column-flex')!
+  const [first, second] = flex.children
+  expect(second!.getBoundingClientRect().top - first!.getBoundingClientRect().bottom).toBeCloseTo(defaultGap)
+  expect(getComputedStyle(first!).margin).toBe('0px')
+  expect(getComputedStyle(first!.firstElementChild!).marginBlock).toBe('3px')
+  expect(getComputedStyle(first!.firstElementChild!).marginInline).toBe('5px')
   expect(getComputedStyle(target.lastElementChild!).marginBlock).toBe('3px')
+
+  const wrapped = target.querySelector('#wrapped-flex')!
+  const distances = () => {
+    const [left, right, nextRow] = [...wrapped.children].map(item => item.getBoundingClientRect())
+    return [right!.left - left!.right, nextRow!.top - left!.bottom]
+  }
+  expect(distances()).toEqual([defaultGap, defaultGap])
+  target.classList.add('layout-item-spaced')
+  expect(distances()).toEqual([defaultGap, defaultGap])
+
+  gap.set('compact')
+  await expect.poll(() => distances()[0]).toBeLessThan(defaultGap)
+  const [compactColumnGap, compactRowGap] = distances()
+  expect(compactColumnGap).toBeGreaterThan(0)
+  expect(compactRowGap).toBe(compactColumnGap)
+  gap.set('0px')
+  await expect.poll(distances).toEqual([0, 0])
 })
 
 test('布局容器与内容流保留对话框居中和弹出层的锚点距离', () => {

@@ -4,6 +4,7 @@ import {
   componentName,
   type SectionProps,
 } from './Section.prop'
+import './Section.style'
 
 /**
  * 组织页面或文章主线中的一个主题。主题标题由调用方通过 Heading 提供。

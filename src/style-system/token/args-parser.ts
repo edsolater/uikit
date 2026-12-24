@@ -22,6 +22,7 @@ import type {
   TokenStateInput,
 } from './core'
 import {
+  isOmittableState,
   isStateCondition,
   type StateCondition,
   type StateConditionInput,
@@ -90,7 +91,7 @@ export function parseTokenArgs<T extends TokenData>(
       const resolved = resolveStateCondition(inputCondition)
       if (rule === omit)
         assert(
-          !resolved.header.trimStart().startsWith('@'),
+          isOmittableState(resolved),
           'Token 的 omit 状态必须使用同一主体的选择器。',
         )
       states.set(resolved.header, [resolved, rule])

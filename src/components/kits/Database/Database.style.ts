@@ -1,4 +1,7 @@
 /** 允许当前视图在可用空间内收缩。 */
-import { rules } from '@/style-system'
+import { rules, margin } from '@/style-system'
 
-rules('.Database', { 'min-inline-size': 0 })
+rules('.Database', [
+  { 'min-inline-size': 0 },
+  margin(),
+])

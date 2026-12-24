@@ -5,7 +5,14 @@
  *
  * 不接管标题自身的布局与外观。
  */
-import { baseSpace, colorMix, contentColorTheme, multiply, rules, surfaceColorTheme, token } from '@/style-system'
+import {
+  colorMix,
+  contentColorTheme,
+  margin,
+  rules,
+  surfaceColorTheme,
+  token,
+} from '@/style-system'
 
 /** 说明相对所属标题的字号。 */
 export const descriptionTextSize = token('0.75em', { name: 'description-text-size' })
@@ -16,14 +23,12 @@ export const descriptionColor = token(colorMix([contentColorTheme, 0.7], [surfac
   name: 'description-color',
 })
 
-/** 说明在块方向两侧的留白，标题单元裁剪触及首尾的部分。 */
-export const descriptionBlockSpace = token(multiply(baseSpace, 0.5), { name: 'description-block-space' })
-
-rules('.Description', {
-  'font-size': descriptionTextSize,
-  'font-weight': descriptionFontWeight,
-  'color': descriptionColor,
-  'margin-block': descriptionBlockSpace,
-  'margin-inline': 0,
-  'margin-trim': 'block',
-})
+rules('.Description', [
+  margin(0.5),
+  {
+    'font-size': descriptionTextSize,
+    'font-weight': descriptionFontWeight,
+    'color': descriptionColor,
+    'margin-trim': 'block',
+  },
+])

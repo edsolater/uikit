@@ -7,6 +7,7 @@
  */
 import { componentName } from './Select.prop'
 import {
+  margin,
   rules,
   baseSpace,
   baseRadius,
@@ -26,6 +27,7 @@ import { focusOutline, focusOffset } from '@/style-system/pieces/tokens/focus'
 
 const supportsPicker = stateCondition('@supports (appearance: base-select)')
 rules(`.${componentName}`, [
+  margin(0.5),
   {
     'width': '100%',
     'min-width': '0',

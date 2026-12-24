@@ -67,7 +67,7 @@ App手动放入ComponentIdentityMarkerStructureViewTrigger，作为ComponentIden
 
 共同descriptionDisplay由Marker处理，显式值优先：false隐藏自身与后代范围；true允许显示自身范围，即使没有文字也不编造标注；未指定时仅有有效标注的范围显示，无说明返回undefined而不隐藏后代。Kit不再提供标注格式或默认显示配置。仅在Overlay挂载的受管消费中读取Source，帧循环不直接读取异步Source。false元素根及原生浮层根通过专属模式属性保持opacity为0；裸文字根以透明色Highlight保留原节点，Comment范围同时排除后代定位框。Overlay负责同步与清理，不另建开关、组件树或项目私有隐藏逻辑；普通样式及其Source持续更新，不用旧opacity快照覆盖。
 
-内容表述包含 Heading、Description、Text 和 Divider，也可组合图片和小组件。每个内容块最多拥有一个 Heading，独立子块有各自的标题归属。Content 沿 Kit 祖先链计算层级。Section、Panel、Article 复用 Content，Flex 与 Grid 只组织排版。Main 以原生 main 开启一级，Page 用 Main 作为单一根。Heading 默认读取最近 Content 的层级，也可显式指定 1～6，解析结果决定默认的 h1～h6，显式 as 优先。未指定 id 时，Heading 观察最终 DOM 文本并同步为导航定位 ID，观察器随原生节点退出释放。旧名称 Title 是已弃用的 Heading 别名。Heading 的 `description` 接收 Piv children 类型，由 Description 承担自身外观和外边距，标题单元裁剪边缘外边距。Divider 以原生 hr 表达同一块内的内容分割。Text 承载纯文字 Source，默认使用 span，互斥的 block／p 分别选择 div／p。
+内容表述包含 Heading、Description、Text 和 Divider，也可组合图片和小组件。每个内容块最多拥有一个 Heading，独立子块有各自的标题归属。Content 在自己的 Kit 实例上登记标题层级。[层级查询](src/components/tools/kit/nestingLevel.ts)沿祖先链查找最近的 Content。Section、Article 复用 Content，Flex 与 Grid 只组织排版。Main 以原生 main 开启一级，Page 用 Main 作为单一根。Heading 默认读取最近 Content 的标题层级，也可显式指定 1～6，解析结果决定默认的 h1～h6，显式 as 优先。未指定 id 时，Heading 观察最终 DOM 文本并同步为导航定位 ID，观察器随原生节点退出释放。Title 与 Heading 共用定义。Heading 的 `description` 接收 Piv children 类型，由 Description 承担自身外观和外边距，标题单元裁剪边缘外边距。Divider 以原生 hr 表达同一块内的内容分割。Text 默认使用 p 承载段落，`inline` 与 `strong` 分别选择 span 与 strong。
 
 Text 与 Heading 的 .style.ts 感知既有 Overlay 的原生开启状态，只隐藏文字显示并保留排版、身份和 Source 更新。关闭或卸载 FAB 即恢复最新内容。Marker 和统一 Overlay 负责定位框与标注。
 
@@ -111,7 +111,11 @@ kit 的透明 ComponentIdentityMarker 建立身份与用途边界，`Piv/element
 
 样式编译通过 `onScan(context, ast)` 向内容交付本次访问的声明地址与通用 AST。相对自身和父元素的长度单位由 `src/style-system/pieces/tokens/custom-unit/element-size/` 定义，随样式提交建立观察，直接向消费元素写入 CSS 变量。Piv 沿用原有样式绑定。详见[元素尺寸自定义单位](src/style-system/architecture.md#元素尺寸自定义单位)。
 
-Kit 根据用途选择自己的语义根，或通过已有的承载组件取得真实根。Piv/Dode 创建元素，Kit 提供组件的透明 Marker。普通内容流由 [Content](src/components/kits/Content/SPEC.md) 维护同级内容留白和四周裁切。Flex 和 Grid 用各自的根 ID 限定直系子项的外边距清零规则，并由 `gap` 排列子项。
+Kit 根据用途选择语义根，或通过已有承载组件取得真实根。Piv/Dode 创建元素，Kit 提供组件的透明 Marker。Panel 直接用 Piv 渲染原生 `aside`，只登记 Panel 身份，保留区域名称，不参与标题层级计算。Content 通过 `flow-root` 与 `margin-trim: block` 裁掉内容块首尾外边距，行内间距与换行沿用自然文档流。Panel 用 `flow-root` 保留子项自身的外边距。Card 经 `renderBoard` 复用 Board 材质，自身的块排版保留内容外边距。Heading 的标题单元按自动推导或显式指定的层级设置块方向外边距。[Panel 实现](src/components/kits/Panel/Panel.tsx) · [Panel 样式](src/components/kits/Panel/Panel.style.ts) · [Content 样式](src/components/kits/Content/Content.style.ts) · [Card 样式](src/components/kits/Card/Card.style.ts) · [Heading 样式](src/components/kits/Heading/Heading.style.ts)
+
+各组件在自己的 `.style.ts` 中用 [margin](src/style-system/pieces/mixins/margin.ts) 声明块方向外边距。Mixin 统一应用 `inFlowItem`，数字按 `baseMargin` 的倍率换算，具体样式值直接使用。`state` 里的快捷名由状态注册表解析，`&` 开头的条件用于当前主体。`omit` 让外部排版接管该状态的边距。
+
+Flex 和 Grid 都通过 Container 渲染根节点。`Container.style.ts` 用 `inFlowItem` 把外边距重置限定在正常参与当前布局的直系子项，定位、全屏、对话框和浮层保留自己的边距。Flex 和 Grid 各自在样式文件定义默认及实例 `gap`。[Container 样式](src/components/kits/Container/Container.style.ts) · [Flex 样式](src/components/kits/Flex/Flex.style.ts) · [Grid 样式](src/components/kits/Grid/Grid.style.ts)
 
 StyleConfig 独立声明配置值域，解释函数仅接受该契约校验。KitComponent 的公开调用类型复用该契约中的 `$direction` 等同名样式属性；Table 的样式快捷属性复用相同类型规则，组件内部 Props、字段协议与 Controller 不新增别名字段。
 

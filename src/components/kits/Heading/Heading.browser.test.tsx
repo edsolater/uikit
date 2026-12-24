@@ -15,6 +15,8 @@ import {
   Flex,
   Grid,
   Main,
+  Panel,
+  UIKitRoot,
   Section,
   Heading,
   ComponentIdentityMarkerStructureViewTrigger,
@@ -157,6 +159,8 @@ describe('Heading', () => {
     const overridden = host.querySelector<HTMLElement>(':scope > .HeadingRegion > .Heading')!
     expect(overridden.style.marginBlockStart).toBe('7px')
     expect(overridden.style.marginBlockEnd).toBe('9px')
+    expect(getComputedStyle(overridden.parentElement!).marginBlockStart).toBe(getComputedStyle(headings[1]!).marginBlockStart)
+    expect(getComputedStyle(overridden.parentElement!).marginBlockEnd).toBe(getComputedStyle(headings[1]!).marginBlockEnd)
   })
 
   test('示例的四级原生标题各归属一个具名内容块', () => {
@@ -178,7 +182,7 @@ describe('Heading', () => {
     expect(host.querySelector('hr, .Divider')).toBeNull()
   })
 
-  test('标题沿用最近的 Content 层级，布局与手动标题均不改变正文大纲', () => {
+  test('标题沿用最近的 Content 层级，Panel 不增加层级，Main 和 UIKitRoot 各自重新开始', async () => {
     const host = document.body.appendChild(document.createElement('div'))
     dispose = render(() => (
       <>
@@ -193,9 +197,19 @@ describe('Heading', () => {
             <Section><Heading>并列二级</Heading></Section>
           </Grid>
           <Content>
+            <Panel label="辅助说明">
+              <Heading>辅助二级</Heading>
+              <Heading level={5} id="辅助手动定位">辅助五级</Heading>
+              <Content><Heading>显式内容三级</Heading></Content>
+              <Panel><Heading>嵌套辅助二级</Heading></Panel>
+              <UIKitRoot>
+                <Panel><Heading>独立辅助一级</Heading></Panel>
+              </UIKitRoot>
+            </Panel>
             <Main>
               <Heading>页面一级</Heading>
               <Section><Heading>页面二级</Heading></Section>
+              <Panel><Heading>页面辅助一级</Heading></Panel>
             </Main>
           </Content>
         </Content>
@@ -209,10 +223,20 @@ describe('Heading', () => {
       ['H4', '显式标题'],
       ['H3', '正文三级'],
       ['H2', '并列二级'],
+      ['H2', '辅助二级'],
+      ['H5', '辅助五级'],
+      ['H3', '显式内容三级'],
+      ['H2', '嵌套辅助二级'],
+      ['H1', '独立辅助一级'],
       ['H1', '页面一级'],
       ['H2', '页面二级'],
+      ['H1', '页面辅助一级'],
     ])
     expect(host.querySelector('main.Main.Content > .HeadingRegion > h1')?.textContent).toBe('页面一级')
+    const panel = host.querySelector('aside.Panel')!
+    await expect.poll(() => [...panel.querySelectorAll('.Heading')].map(heading => heading.id)).toEqual([
+      '辅助二级', '辅助手动定位', '显式内容三级', '嵌套辅助二级', '独立辅助一级',
+    ])
   })
 
   test('Content 深度超过六级时仍呈现六级标题', () => {

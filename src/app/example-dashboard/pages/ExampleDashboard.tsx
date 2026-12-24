@@ -144,7 +144,7 @@ export const exampleEntries: ExampleEntry[] = [
     level: 0.5,
     title: 'Content',
     category: exampleCategories.component,
-    summary: '按阅读顺序组织标题、说明和其他内容，保留同级留白并裁切四周。',
+    summary: '按文档流排列标题和正文，保留相邻内容间距，只裁掉块方向首尾的外边距。',
     thumbnail: new URL('../thumbnails/content.webp', import.meta.url).href,
     content: ContentBoundaryExample,
   },

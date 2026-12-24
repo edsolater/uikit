@@ -11,6 +11,7 @@ import { Label } from '../Label/Label'
 import { kit } from '../../tools/kit'
 import { createFieldElementId, createFieldId } from './id'
 import { componentName, type FieldProps } from './Field.prop'
+import './Field.style'
 
 /**
  * 关联字段标题与单个控件。
