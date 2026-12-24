@@ -12,6 +12,7 @@ import {
   isFunction,
   isNullish,
 } from '@edsolater/fnkit'
+import type { JSSAtom } from './atom'
 import type { ConditionPath } from './condition'
 import type { JSSKey } from './key'
 import type { Rules } from './rule'
@@ -88,6 +89,7 @@ export interface JSSContentProtocol {
 /** 具备至少一种内容能力的对象。按需资源可以仅提供扫描方法。 */
 export type JSSValue = JSSContentProtocol &
   (
+    | JSSAtom
     | Required<Pick<JSSContentProtocol, 'onCompile'>>
     | Required<Pick<JSSContentProtocol, 'onScan'>>
     | Required<Pick<JSSContentProtocol, 'onFirstScan'>>
@@ -176,12 +178,20 @@ export const hasJSSContentOnScanMethod = (
 ): input is JSSValue & Required<Pick<JSSValue, 'onScan'>> =>
   isObjectLike(input) && 'onScan' in input && isFunction(input.onScan)
 
+/** Atom 的类型标识，与自定义格式数据的 kind 字段区分。 */
+export const atomKind = Symbol('atom')
+
+/** 识别由编译器直接展开的条件值。 */
+export const isJSSAtom = (input: unknown): input is JSSAtom =>
+  isObjectLike(input) && 'kind' in input && input.kind === atomKind
+
 /**
  * 判断对象是否承担任一种 JSS 内容行为。
  * @param input - 候选对象
  * @returns 是否提供样式内容协议中的任一能力
  */
 export const isJSSContent = (input: unknown): input is JSSValue =>
+  isJSSAtom(input) ||
   hasJSSContentOnCompileMethod(input) ||
   hasJSSContentOnScanMethod(input) ||
   hasJSSContentOutput(input) ||
@@ -189,6 +199,10 @@ export const isJSSContent = (input: unknown): input is JSSValue =>
     'dependencies' in input &&
     isArray(input.dependencies)) ||
   hasJSSContentOnFirstScanMethod(input)
+
+/** 可调用的样式对象按自身协议读取，只有普通函数才是延迟生产器。 */
+export const isJSSProducer = (input: unknown): input is (() => JSSValuable) =>
+  isFunction(input) && !isJSSContent(input)
 
 /**
  * 一项声明贡献及其原编译位置的内容视图；

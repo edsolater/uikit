@@ -19,7 +19,7 @@ import {
 } from '@/style-system'
 import { joinTokens } from '@/style-system/pieces/token-factory/list'
 
-const narrow = stateCondition('@media (max-width: 640px)')
+const isNarrow = stateCondition('@media (max-width: 640px)')
 const muted = colorMix([contentColorTheme, 0.7], [surfaceColorTheme, 0.3])
 const smallText = multiply(textSize, 0.75)
 const semibold = multiply(fontWeight, 1.25)
@@ -27,21 +27,18 @@ const shellPadding = token(
   joinTokens(['24px', 'clamp(16px, 5vw, 80px)', '96px'], 'in-sequence'),
   {
     name: 'example-shell-padding',
-    state: [
-      [
-        narrow,
-        joinTokens([
+    state: {
+      [isNarrow]: joinTokens([
           multiply(baseSpace, 3),
           multiply(baseSpace, 1.5),
           multiply(baseSpace, 4),
         ], 'in-sequence'),
-      ],
-    ],
+    },
   },
 )
 const buttonGap = token(() => baseSpace, {
   name: 'example-button-gap',
-  state: [[narrow, multiply(baseSpace, 0.5)]],
+  state: { [isNarrow]: multiply(baseSpace, 0.5) },
 })
 const shellAccent = colorMix([accentColorTheme, 0.2], 'transparent')
 const shellBrand = colorMix([brandColorTheme, 0.14], 'transparent')

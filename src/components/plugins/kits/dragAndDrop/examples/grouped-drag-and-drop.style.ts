@@ -27,29 +27,31 @@ const targetToken = createNewTokenGenerator({
   prefixName: 'drag-example-target',
   address: targetAddress,
 })
-const hovering = stateCondition('&[data-drop-hovering="true"]')
-const acceptable = stateCondition('&[data-drop-acceptable="true"]')
-const received = stateCondition('&[data-drop-received="true"]')
+const isInteracting = stateCondition('&[data-interacting="true"]')
+const isTargetReceived = stateCondition('.drag-drop-example-target[data-drop-received="true"] &')
+const isHovering = stateCondition('&[data-drop-hovering="true"]')
+const isAcceptable = stateCondition('&[data-drop-acceptable="true"]')
+const isReceived = stateCondition('&[data-drop-received="true"]')
 const targetBorderColor = targetToken(() => boundaryColorTheme, {
-  state: [
-    [hovering, badColorTheme],
-    [acceptable, goodColorTheme],
-    [received, goodColorTheme],
-  ],
+  state: {
+    [isHovering]: badColorTheme,
+    [isAcceptable]: goodColorTheme,
+    [isReceived]: goodColorTheme,
+  },
 })
 const targetBackground = targetToken(
   colorMix([surfaceColorTheme, 0.8], 'transparent'),
   {
-    state: [
-      [hovering, colorMix([badColorTheme, 0.08], surfaceColorTheme)],
-      [acceptable, colorMix([goodColorTheme, 0.1], surfaceColorTheme)],
-      [received, colorMix([goodColorTheme, 0.12], surfaceColorTheme)],
-    ],
+    state: {
+      [isHovering]: colorMix([badColorTheme, 0.08], surfaceColorTheme),
+      [isAcceptable]: colorMix([goodColorTheme, 0.1], surfaceColorTheme),
+      [isReceived]: colorMix([goodColorTheme, 0.12], surfaceColorTheme),
+    },
   },
 )
 const targetContentColor = targetToken(() => contentColorTheme)
 const targetBorderStyle = targetToken('dashed', {
-  state: [[received, 'solid']],
+  state: { [isReceived]: 'solid' },
 })
 const cardCursor = createNewTokenGenerator({ prefixName: 'drag-example-card' })(
   'grab',
@@ -60,27 +62,17 @@ const cardCursor = createNewTokenGenerator({ prefixName: 'drag-example-card' })(
 const cardOpacity = createNewTokenGenerator({
   prefixName: 'drag-example-card-opacity',
 })(1, {
-  state: [[stateCondition('&[data-interacting="true"]'), 1]],
+  state: { [isInteracting]: 1 },
 })
 const resultColor = createNewTokenGenerator({
   prefixName: 'drag-example-result',
 })(contentColorTheme, {
-  state: [
-    [
-      stateCondition('.drag-drop-example-target[data-drop-received="true"] &'),
-      goodColorTheme,
-    ],
-  ],
+  state: { [isTargetReceived]: goodColorTheme },
 })
 const resultWeight = createNewTokenGenerator({
   prefixName: 'drag-example-result-weight',
 })(fontWeight, {
-  state: [
-    [
-      stateCondition('.drag-drop-example-target[data-drop-received="true"] &'),
-      multiply(fontWeight, 1.25),
-    ],
-  ],
+  state: { [isTargetReceived]: multiply(fontWeight, 1.25) },
 })
 /** 卡片和接收区共享的过渡时长。 */
 const duration = multiply(motionDuration, 2 / 3)

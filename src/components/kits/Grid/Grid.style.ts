@@ -65,9 +65,10 @@ export const gridStyleConfig = {
 export const gridColumns = token('repeat(1, minmax(0, 1fr))', {
   name: 'grid-columns',
 })
+const isNarrow = stateCondition('@media (width < 48rem)')
 const columns = token(gridColumns, {
   name: 'grid-template-columns',
-  state: [[stateCondition('@media (width < 48rem)'), 'minmax(0, 1fr)']],
+  state: { [isNarrow]: 'minmax(0, 1fr)' },
 })
 /** 当前网格作为父级子项的列跨度。 */
 export const gridColumnSpan = token('auto', { name: 'grid-column' })
@@ -76,16 +77,15 @@ export const gridGap = token('1rem', { name: 'grid-gap' })
 /** 列与行间隙各自的装饰材料。 */
 export const gridColumnRule = token('none', { name: 'grid-column-rule' })
 export const gridRowRule = token('none', { name: 'grid-row-rule' })
-const narrow = stateCondition('@media (width < 48rem)')
 const fillFlex = token('initial', { name: 'grid-fill-flex' })
-const responsiveFlex = token(fillFlex, { name: 'grid-responsive-flex', state: [[narrow, 'initial']] })
+const responsiveFlex = token(fillFlex, { name: 'grid-responsive-flex', state: { [isNarrow]: 'initial' } })
 const flex = token(responsiveFlex, { name: 'grid-flex' })
 const alignment = token('start', { name: 'grid-alignment' })
-const responsiveAlignment = token(alignment, { name: 'grid-responsive-alignment', state: [[narrow, 'start']] })
+const responsiveAlignment = token(alignment, { name: 'grid-responsive-alignment', state: { [isNarrow]: 'start' } })
 const minBlockSize = token('auto', { name: 'grid-min-block-size' })
-const responsiveMinBlockSize = token(minBlockSize, { name: 'grid-responsive-min-block-size', state: [[narrow, 'auto']] })
+const responsiveMinBlockSize = token(minBlockSize, { name: 'grid-responsive-min-block-size', state: { [isNarrow]: 'auto' } })
 const autoRows = token('auto', { name: 'grid-auto-rows' })
-const responsiveAutoRows = token(autoRows, { name: 'grid-responsive-auto-rows', state: [[narrow, 'auto']] })
+const responsiveAutoRows = token(autoRows, { name: 'grid-responsive-auto-rows', state: { [isNarrow]: 'auto' } })
 
 rules(`.${componentName}`, [
   [contextDisplay, 'block'],

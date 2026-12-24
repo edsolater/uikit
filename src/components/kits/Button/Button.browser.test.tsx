@@ -19,9 +19,9 @@ import {
   rule,
   rules,
   type RulesHandle,
-  whenHover,
-  whenActive,
-  whenDisabled,
+  isHovered,
+  isActive,
+  isDisabled,
   $borderRadius,
   $backgroundColor,
   contentLayout,
@@ -590,8 +590,8 @@ describe('Button styles', () => {
       name: 'button-review-surface',
       address: path,
       state: [
-        [whenHover, 'rgb(190, 215, 240)'],
-        [whenActive, 'rgb(170, 200, 230)'],
+        [isHovered, 'rgb(190, 215, 240)'],
+        [isActive, 'rgb(170, 200, 230)'],
       ],
     })
     const consumer = rules(path, { 'background-color': surface })

@@ -5,7 +5,7 @@
  *
  * 让局部赋值与根据地状态遵循原生 CSS 作用域。
  */
-import { assert, hasProperty, isFunction, result } from '@edsolater/fnkit'
+import { assert, hasProperty, isFunction } from '@edsolater/fnkit'
 import {
   resolveConditionPath,
   conditionAddressKey,
@@ -27,7 +27,7 @@ import { isToken, type TokenState } from './core'
 import { cssCustomProperty, cssOperation, type CSSCustomProperty } from './css'
 
 import type { ASTController, JSSStyleNode } from '../compiler/contracts'
-import { omit } from '../rule'
+import { isOmittableState, type StateCondition } from '../state-condition'
 
 /** 修改链绑定的真实声明及其结果；不持有局部依赖投影。 */
 export interface CSSDefinition {
@@ -42,6 +42,9 @@ export interface CSSDefinition {
   getBaseName(): string
   baseNode?: JSSStyleNode
   stateProducts: Map<string, JSSStyleNode>
+  /** 同一份定义的直接消费者共用状态回调结果。 */
+  pendingStates: Set<StateCondition>
+  omittedStates: string[]
   consumers?: Set<JSSStyleNode>
   /**
    * 通知节点消费状态变化。
@@ -315,11 +318,16 @@ function publishHomeStates(
   const node = definition.node
   let anchor = definition.node
   for (const [state, rule] of states ?? []) {
-    if (rule === omit) continue
+    if (rule === 'omit') {
+      definition.omittedStates.push(state.header)
+      continue
+    }
+    const callback = isFunction(rule) && !isJSSContent(rule)
+    if (callback) definition.pendingStates.add(state)
     const path = appendStateCondition(node.conditionPath, state)
     const content: JSSValue = cssOperation(
     // 沿引用寻找基础内容，避免重复访问
-    (context, controller) => {
+    (context, controller, resolveValue) => {
       let base = baseContent
       const seen = new Set<unknown>()
       while (!seen.has(base)) {
@@ -335,10 +343,13 @@ function publishHomeStates(
         controller.defer(context.node, '状态等待根据地基础完成求值。')
         return
       }
-      controller.setContent(
-        context,
-        isJSSContent(rule) ? rule : result<unknown>(rule, base),
-      )
+      const value = callback ? resolveValue(rule(base)) : rule
+      definition.pendingStates.delete(state)
+      if (value === 'omit') {
+        assert(isOmittableState(state), 'Token 的 omit 状态必须使用同一主体的选择器。')
+        definition.omittedStates.push(state.header)
+      }
+      controller.setContent(context, value === 'omit' ? undefined : value)
     })
     const product = controller.insert(
       { after: anchor!, conditionPath: path },
@@ -420,6 +431,8 @@ function insertBase(
       join: joinCSSPropertyValues,
     },
     stateProducts: new Map(),
+    pendingStates: new Set(),
+    omittedStates: [],
   }
   definitions.set(node, {
     input: node.content,

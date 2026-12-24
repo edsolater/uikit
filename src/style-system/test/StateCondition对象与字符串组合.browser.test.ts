@@ -1,27 +1,27 @@
-/** 验证状态对象与字符串的统一消费、独立状态叠加和局部条件独立性。 */
+/** 验证复用条件与快捷名的统一消费、独立状态叠加和局部条件独立性。 */
 import { afterEach, expect, test } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { compileCSS } from '../css-root'
 import { rules, type RulesHandle } from '../rule'
 import { token } from '../token'
 import { stateCondition } from '../state-condition'
-import { whenDanger } from '../pieces/conditions/profile'
+import { isDanger } from '../pieces/conditions/profile'
 import {
-  whenHover,
-  whenEnabled,
-  whenDisabled,
+  isHovered,
+  isEnabled,
+  isDisabled,
 } from '../pieces/conditions/interaction'
 
 const handles: RulesHandle[] = []
 
 test('配置覆盖同义条件只替换值，不移动直接条件的原有顺序', () => {
-  const first = stateCondition('&[data-first]')
+  const isFirst = stateCondition('&[data-first]')
   const width = token('4px', {
     address: '.OverrideOrder',
     state: [
       [stateCondition('&[data-first]'), '8px'],
       [stateCondition('&[data-second]'), '12px'],
-      [first, '16px'],
+      [isFirst, '16px'],
     ],
   })
   handles.push(rules('.OverrideOrder', { 'padding-left': width }))
@@ -49,15 +49,15 @@ test('对象与字符串 hover 等价，disabled 与 enabled 各自控制自己�
   })
   const fromObject = token('4px', {
     address: '.EquivalentState',
-    state: new Map([[whenHover, '8px']]),
+    state: { [isHovered]: '8px' },
   })
   const availability = token('4px', {
     address: '.EquivalentState',
-    state: [[whenEnabled, '12px']],
+    state: [[isEnabled, '12px']],
   })
   const opacity = token(1, {
     address: '.EquivalentState',
-    state: [[whenDisabled, 0.5]],
+    state: [[isDisabled, 0.5]],
   })
   handles.push(
     rules('.EquivalentState', {
@@ -93,17 +93,17 @@ test('对象与字符串 hover 等价，disabled 与 enabled 各自控制自己�
 })
 
 test('独立局部条件可用于 Token 与规则地址，取消一个不影响另一个', async () => {
-  const selected = stateCondition('&[data-selected]')
+  const isSelected = stateCondition('&[data-selected]')
   const distance = token('4px', {
     address: '.IndependentSubject',
-    state: [[whenHover, '12px']],
+    state: [[isHovered, '12px']],
   })
   handles.push(
     rules('.IndependentSubject', {
       'padding-left': distance,
       'padding-right': '4px',
     }),
-    rules(['.IndependentSubject', selected], { 'padding-right': '10px' }),
+    rules(['.IndependentSubject', isSelected], { 'padding-right': '10px' }),
   )
   document.body.appendChild(document.createElement('style')).textContent =
     compileCSS()
@@ -126,7 +126,7 @@ test('已登记快捷名与对象按各自定义顺序参与 CSS 层叠', () => 
   const fromObject = token('4px', {
     address: '.OrderedState',
     state: [
-      [whenDanger, '24px'],
+      [isDanger, '24px'],
       ['toned', '12px'],
     ],
   })
@@ -185,16 +185,16 @@ test('focus 与 focusVisible 对应同一条件，后写配置覆盖前写配置
   expect(getComputedStyle(button).paddingRight).toBe('4px')
 })
 
-test('同头局部对象不争抢全局名称，撤销再消费后各自定义和状态仍独立', () => {
-  const firstCondition = stateCondition('&[data-local]')
-  const secondCondition = stateCondition('&[data-local]')
+test('相同局部选择器不争抢全局名称，撤销再消费后各自定义和状态仍独立', () => {
+  const isFirstLocal = stateCondition('&[data-local]')
+  const isSecondLocal = stateCondition('&[data-local]')
   const first = token('4px', {
     address: '.FirstLocalState',
-    state: [[firstCondition, '8px']],
+    state: [[isFirstLocal, '8px']],
   })
   const second = token('6px', {
     address: '.SecondLocalState',
-    state: [[secondCondition, '12px']],
+    state: [[isSecondLocal, '12px']],
   })
   const firstConsumption = rules('.FirstLocalState', { 'padding-left': first })
   const secondConsumption = rules('.SecondLocalState', {

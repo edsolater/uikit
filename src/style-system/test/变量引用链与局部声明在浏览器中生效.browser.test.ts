@@ -10,11 +10,11 @@ import { createJSSContent } from '../content'
 import { focusOutline } from '../pieces/tokens/focus'
 import type { Rules } from '../rule'
 
-const chainHover = stateCondition('&:where([data-hover])')
-const chainActive = stateCondition('&:where([data-active])')
+const isChainHovered = stateCondition('&:where([data-hover])')
+const isChainActive = stateCondition('&:where([data-active])')
 
-const specificState = stateCondition('&[data-specific]')
-const laterState = stateCondition('&:where([data-later])')
+const isSpecific = stateCondition('&[data-specific]')
+const isLater = stateCondition('&:where([data-later])')
 
 afterEach(() => document.body.replaceChildren())
 
@@ -94,12 +94,12 @@ test.each([false, true])(
     const inner = token('10px', {
       name: 'audit-inner-size',
       address: '.Audit',
-      state: [[chainHover, '20px']],
+      state: [[isChainHovered, '20px']],
     })
     const outer = token('1px', {
       name: 'audit-outer-size',
       address: '.Audit',
-      state: [[chainHover, inner]],
+      state: [[isChainHovered, inner]],
     })
     const rules: Rules = [
       [[condition('.Audit')], 'margin-left', outer],
@@ -125,8 +125,8 @@ test('登记不降低条件特异性，较早的高特异性规则仍可生效',
     name: 'priority-size',
     address: '.Priority',
     state: [
-      [specificState, '20px'],
-      [laterState, '30px'],
+      [isSpecific, '20px'],
+      [isLater, '30px'],
     ],
   })
   const style = document.body.appendChild(document.createElement('style'))
@@ -147,42 +147,42 @@ test('状态内容组合各来源当前 CSS 状态值', () => {
     name: 'context-palette-color',
     address: '.StateContext, .IndependentPalette',
     state: [
-      [chainHover, 'blue'],
-      [chainActive, 'red'],
+      [isChainHovered, 'blue'],
+      [isChainActive, 'red'],
     ],
   })
   const surface = token('white', {
     name: 'context-surface-color',
     address: '.StateContext',
-    state: [[chainHover, palette]],
+    state: [[isChainHovered, palette]],
   })
   const first = token('10px', {
     name: 'context-first-size',
     address: '.StateContext',
     state: [
-      [chainHover, '20px'],
-      [chainActive, '30px'],
+      [isChainHovered, '20px'],
+      [isChainActive, '30px'],
     ],
   })
   const second = token('1px', {
     name: 'context-second-size',
     address: '.StateContext',
     state: [
-      [chainHover, '3px'],
-      [chainActive, '5px'],
+      [isChainHovered, '3px'],
+      [isChainActive, '5px'],
     ],
   })
   const missing = token('7px', {
     name: 'context-missing-size',
     address: '.StateContext',
-    state: [[chainActive, '9px']],
+    state: [[isChainActive, '9px']],
   })
   const combined = token('1px', {
     name: 'context-combined-size',
     address: '.StateContext',
     state: [
       [
-        chainHover,
+        isChainHovered,
         createJSSContent(
           resolve =>
             `calc(${resolve(first)} + ${resolve(second)} + ${resolve(missing)})`,
@@ -221,14 +221,14 @@ test('普通 hover 条件中的状态配方引用来源当前状态', () => {
     name: 'explicit-palette-color',
     address: '.ExplicitContext',
     state: [
-      [chainHover, 'blue'],
-      [chainActive, 'red'],
+      [isChainHovered, 'blue'],
+      [isChainActive, 'red'],
     ],
   })
   const surface = token('white', {
     name: 'explicit-surface-color',
     address: '.ExplicitContext',
-    state: [[chainHover, palette]],
+    state: [[isChainHovered, palette]],
   })
   document.body.appendChild(document.createElement('style')).textContent =
     compileRules([
@@ -251,14 +251,14 @@ test('普通 active 条件内的 hover 配方读取来源 active 值', () => {
     name: 'nested-palette-color',
     address: '.NestedContext',
     state: [
-      [chainHover, 'blue'],
-      [chainActive, 'red'],
+      [isChainHovered, 'blue'],
+      [isChainActive, 'red'],
     ],
   })
   const surface = token('white', {
     name: 'nested-surface-color',
     address: '.NestedContext',
-    state: [[chainHover, palette]],
+    state: [[isChainHovered, palette]],
   })
   document.body.appendChild(document.createElement('style')).textContent =
     compileRules([

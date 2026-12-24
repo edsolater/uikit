@@ -21,7 +21,7 @@ import { multiply } from '../functions/calc'
 import { motionDuration, motionEasing } from '../tokens/motion'
 import { transitionValue } from '../token-factory/transition'
 import { focusOutline, focusOffset } from '../tokens/focus'
-import { whenActive, whenDisabled } from '../conditions/interaction'
+import { isActive, isDisabled } from '../conditions/interaction'
 
 /** 可点击效果配置；省略透明度时保留通用禁用淡化策略。 */
 export interface ClickableMixinOptions {
@@ -78,8 +78,8 @@ export const clickable = (
       name: 'clickable-transform',
       address: options.address,
       state: [
-        [whenActive, translateY('1px')],
-        [whenDisabled, 'none'],
+        [isActive, translateY('1px')],
+        [isDisabled, 'none'],
       ],
     }),
   ],

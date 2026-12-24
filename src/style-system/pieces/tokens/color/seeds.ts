@@ -5,7 +5,7 @@
  *
  * 全局主题响应集中在根部，组件按角色引用，无需重复判断主题。
  */
-import { whenDarkTheme } from '../../conditions/environment'
+import { isDarkTheme } from '../../conditions/environment'
 import { token, type Token } from '../../../token'
 import { oklch, type OKLCHChanges } from '../../functions/oklch'
 import { add, multiply } from '../../functions/calc'
@@ -20,7 +20,7 @@ export const brandColorTheme = token(brandColor, {
   address: ':root',
   state: [
     [
-      whenDarkTheme,
+      isDarkTheme,
       base =>
         oklch(base, {
           lightness: current => add(current, 0.12),
@@ -41,7 +41,7 @@ export const accentColorTheme = token(
     address: ':root',
     state: [
       [
-        whenDarkTheme,
+        isDarkTheme,
         base => oklch(base, { chroma: current => add(current, -0.01) }),
       ],
     ],
@@ -70,7 +70,7 @@ function createFeedbackTheme(
     {
       name,
       address: ':root',
-      state: [[whenDarkTheme, base => oklch(base, darkChanges)]],
+      state: [[isDarkTheme, base => oklch(base, darkChanges)]],
     },
   )
 }
@@ -117,7 +117,7 @@ export const canvasColorTheme = token(
     address: ':root',
     state: [
       [
-        whenDarkTheme,
+        isDarkTheme,
         base =>
           oklch(base, {
             lightness: current => add(current, -0.815),
@@ -133,7 +133,7 @@ export const surfaceColorTheme = token(paperColor, {
   address: ':root',
   state: [
     [
-      whenDarkTheme,
+      isDarkTheme,
       base =>
         oklch(base, {
           lightness: current => add(current, -0.81),
@@ -150,7 +150,7 @@ export const contentColorTheme = token(
     address: ':root',
     state: [
       [
-        whenDarkTheme,
+        isDarkTheme,
         base =>
           oklch(base, {
             lightness: current => add(current, 0.61),
@@ -168,7 +168,7 @@ export const boundaryColorTheme = token(
     address: ':root',
     state: [
       [
-        whenDarkTheme,
+        isDarkTheme,
         base =>
           oklch(base, {
             lightness: current => add(current, -0.11),
@@ -183,5 +183,5 @@ export const boundaryColorTheme = token(
 export const inkColorTheme = token('black', {
   name: 'ink-color-theme',
   address: ':root',
-  state: [[whenDarkTheme, 'white']],
+  state: [[isDarkTheme, 'white']],
 })

@@ -7,8 +7,8 @@ import { compileRules } from '../css-root'
 
 import { multiply } from '../pieces/functions/calc'
 
-const currentHover = stateCondition('&:where([data-hover])')
-const currentActive = stateCondition('&:where([data-active])')
+const isHovered = stateCondition('&:where([data-hover])')
+const isActive = stateCondition('&:where([data-active])')
 
 afterEach(() => document.body.replaceChildren())
 
@@ -21,7 +21,7 @@ test('状态配方将来源的局部7px乘2，直接派生也读取局部值', (
   const mapped = token('1px', {
     name: 'current-local-mapped-size',
     address: '.LocalContext',
-    state: [[currentHover, multiply(source, 2)]],
+    state: [[isHovered, multiply(source, 2)]],
   })
   document.body.appendChild(document.createElement('style')).textContent =
     compileRules([
@@ -43,19 +43,19 @@ test('外层hover引用来源当前active值，来源独立按浏览器状态变
     name: 'current-inner-size',
     address: '.Ordered',
     state: [
-      [currentHover, '20px'],
-      [currentActive, '30px'],
+      [isHovered, '20px'],
+      [isActive, '30px'],
     ],
   })
   const active = token('1px', {
     name: 'current-active-size',
     address: '.Ordered',
-    state: [[currentActive, inner]],
+    state: [[isActive, inner]],
   })
   const hover = token('2px', {
     name: 'current-hover-size',
     address: '.Ordered',
-    state: [[currentHover, inner]],
+    state: [[isHovered, inner]],
   })
   document.body.appendChild(document.createElement('style')).textContent =
     compileRules([
@@ -87,7 +87,7 @@ test('仅在状态配方中引用的来源保留注册初始值', () => {
   const target = token('1px', {
     name: 'current-registered-target-size',
     address: '.RegisteredContext',
-    state: [[currentHover, multiply(source, 2)]],
+    state: [[isHovered, multiply(source, 2)]],
   })
   document.body.appendChild(document.createElement('style')).textContent =
     compileRules([[[condition('.RegisteredContext')], 'width', target]])

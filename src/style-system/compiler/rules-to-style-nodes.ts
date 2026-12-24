@@ -8,14 +8,15 @@ import {
 } from '@edsolater/fnkit'
 import {
   resolveConditionPath,
-  type ConditionPath,
   type TargetConditionPath,
 } from '../condition'
 import { resolveJSSKey, type JSSKey } from '../key'
-import { omit, type Rules } from '../rule'
-import { isJSSContent, type JSSValuable } from '../content'
-import { sequenceParts } from '../pieces/token-factory/list'
+import type { Rules } from '../rule'
+import { isJSSContent, isJSSProducer, type JSSValuable } from '../content'
+import { joinTokens, sequenceParts } from '../pieces/token-factory/list'
 import { isToken } from '../token/core'
+import { cssOperation } from '../token/css'
+import { localOmissions } from '../token/compilation'
 import type { JSSStyleNode } from './contracts'
 
 /**
@@ -41,6 +42,7 @@ export function rulesToStyleNodes(sourceRules: Rules): JSSStyleNode[] {
     rules: Rules,
     parentPath: TargetConditionPath = [],
     inheritedKey?: JSSKey,
+    declarationGroup?: object,
   ): void => {
     assert(
       !expandingRuleGroups.has(rules),
@@ -50,7 +52,7 @@ export function rulesToStyleNodes(sourceRules: Rules): JSSStyleNode[] {
     try {
       for (const [relativePath, ruleKey, ruleContent] of rules) {
         // 省略的声明不建节点，也不参与同一属性的归并。
-        if (ruleContent === omit) continue
+        if (ruleContent === 'omit') continue
         const targetConditionPath = [
           ...parentPath,
           ...(resolveConditionPath(relativePath) ?? []),
@@ -72,15 +74,17 @@ export function rulesToStyleNodes(sourceRules: Rules): JSSStyleNode[] {
           isDeclarationValue(ruleContent),
           'Rules 声明内容不是可编译的 CSS 内容。',
         )
+        const conditionPath = { targetConditionPath, stateConditionPath: [] }
         const longhands =
           key === undefined ? undefined : expandKey(key, ruleContent)
         if (longhands) {
-          appendStyleNodes(longhands, targetConditionPath)
+          appendStyleNodes(longhands, targetConditionPath, undefined, longhands)
           continue
         }
         styleNodes.push({
           compileRevision: 0,
-          conditionPath: { targetConditionPath, stateConditionPath: [] },
+          declarationGroup,
+          conditionPath,
           key,
           content: ruleContent,
         })
@@ -121,21 +125,33 @@ function expandKey(key: JSSKey, value: JSSValuable): Rules | undefined {
   const target = resolveJSSKey(key)
   if (isString(target) || isToken(target) || !target.shorthand) return
   if (parts.length === 1) return [[undefined, target, parts[0]]]
-  const explicitOmit = parts.some(
-    // 检查各项及其状态是否要求省略
-    part =>
-      part === omit ||
-      (isToken(part) && part.state?.values().some(rule => rule === omit)),
-  )
   const shorthand = target.shorthand
   const { longhands, positions } = shorthand
-  // 无显式省略时，未确定语义的原生值仍交给浏览器解析。
-  if (!explicitOmit && !parts.every(part => shorthand.isLiteral(part))) return
   const mapping = positions[parts.length - 1]
-  if (mapping)
-    return longhands.map(
-    // 将缩写值按映射分配给各个长属性
-    (longhand, index) => [
-      undefined, longhand, parts[mapping[index]],
-    ])
+  if (!mapping) return
+  if (parts.includes('omit') || parts.every(part => shorthand.isLiteral(part)))
+    return longhands.map((longhand, index) => [undefined, longhand, parts[mapping[index]]])
+
+  // 不透明的多值保留原生简写。只有同址变量让位时才需要独立控制方向。
+  if (!parts.some(part => isJSSProducer(part) || (isToken(part) && part.state))) return
+  const sequence = cssOperation((context, controller, resolveValue) => {
+    const resolved = parts.map(resolveValue)
+    const split = resolved.some(part => localOmissions(part, context, controller).length)
+    if (context.node.deferredReason) return
+    if (!split) {
+      controller.setContent(context, resolved.includes('omit')
+        ? joinTokens(resolved.filter(part => part !== 'omit'), 'in-sequence')
+        : value)
+      return
+    }
+    for (const [index, longhand] of longhands.entries()) {
+      controller.insert(
+        { before: context.node, conditionPath: context.conditionPath },
+        [longhand, resolved[mapping[index]]],
+        { owner: context.node, initialize: node => { node.declarationGroup = context.node.declarationGroup } },
+      )
+    }
+    controller.setContent(context, undefined)
+  })
+  return [[undefined, target, sequence]]
 }

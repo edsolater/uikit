@@ -14,7 +14,7 @@ import {
   contentColorTheme as contentColor,
   accentColorTheme,
   lineColor,
-  whenStuck,
+  isStuck,
   surfaceColorTheme,
   colorMix,
 } from '@/style-system'
@@ -288,11 +288,11 @@ export const windowStyleConfig = {
 } satisfies StyleConfig<TableWindowStyleConfig>
 
 /** 第一列按完整列身份判定，与挂载顺序无关。 */
-const firstColumn = stateCondition('&[aria-colindex="1"]')
+const isFirstColumn = stateCondition('&[aria-colindex="1"]')
 /** 只有正文首列使用表面蒙层和横向阴影。 */
 const firstBodyCell = bodyCell + '[aria-colindex="1"]'
 /** 强度状态。 */
-const hasIntensity = stateCondition('&[data-intensity="true"]')
+const isIntensityEnabled = stateCondition('&[data-intensity="true"]')
 /** 单元格业务着色。 */
 const intensityColor = createJSSContent(
   resolve => 'rgb(from ' + resolve(accentColorTheme) + ' r g b / calc(0.04 + ' + resolve(cellIntensity) + ' * 0.23))',
@@ -302,34 +302,34 @@ const intensityColor = createJSSContent(
 const background = token('transparent', {
   name: 'table-cell-background',
   address: headCell + ',' + bodyCell,
-  state: [[hasIntensity, intensityColor]],
+  state: { [isIntensityEnabled]: intensityColor },
 })
 /** 有强度时强调数值。 */
-const weight = token('normal', { name: 'table-cell-font-weight', state: [[hasIntensity, '650']] })
+const weight = token('normal', { name: 'table-cell-font-weight', state: { [isIntensityEnabled]: '650' } })
 /** 首列固定位置。 */
-const bodyPosition = token('relative', { name: 'table-body-position', state: [[firstColumn, firstPosition]] })
+const bodyPosition = token('relative', { name: 'table-body-position', state: { [isFirstColumn]: firstPosition } })
 /** 首列固定边缘。 */
-const bodyLeft = token('auto', { name: 'table-body-left', state: [[firstColumn, firstLeft]] })
+const bodyLeft = token('auto', { name: 'table-body-left', state: { [isFirstColumn]: firstLeft } })
 /** 首列层级。 */
-const bodyLayer = token('auto', { name: 'table-body-layer', state: [[firstColumn, 1]] })
+const bodyLayer = token('auto', { name: 'table-body-layer', state: { [isFirstColumn]: 1 } })
 /** 首列强度已在叠层中表达，不在底色重复叠加。 */
-const bodyColor = token(background, { name: 'table-body-background-color', state: [[firstColumn, 'transparent']] })
+const bodyColor = token(background, { name: 'table-body-background-color', state: { [isFirstColumn]: 'transparent' } })
 /** 只有首列参与横向吸附查询，普通格不创建无用途的 scroll-state 容器。 */
-const bodyContainer = token('normal', { name: 'table-body-container-type', state: [[firstColumn, 'scroll-state']] })
+const bodyContainer = token('normal', { name: 'table-body-container-type', state: { [isFirstColumn]: 'scroll-state' } })
 /** 表头交叉格固定。 */
 const effectiveHeaderPosition = token(headerPosition, {
   name: 'table-effective-header-position',
   address: headCell,
-  state: [[firstColumn, cornerPosition]],
+  state: { [isFirstColumn]: cornerPosition },
 })
 /** 表头交叉格横向固定。 */
-const headerLeft = token('auto', { name: 'table-effective-header-left', state: [[firstColumn, firstLeft]] })
+const headerLeft = token('auto', { name: 'table-effective-header-left', state: { [isFirstColumn]: firstLeft } })
 /** 表头交叉格最高层。 */
-const headerLayer = token(2, { name: 'table-header-layer', state: [[firstColumn, 3]] })
+const headerLayer = token(2, { name: 'table-header-layer', state: { [isFirstColumn]: 3 } })
 /** 交叉格拥有两个具名吸附作用域。 */
 const headerContainer = token('table-sticky-header', {
   name: 'table-header-container-name',
-  state: [[firstColumn, 'table-sticky-header table-sticky-first']],
+  state: { [isFirstColumn]: 'table-sticky-header table-sticky-first' },
 })
 
 rules(address, [
@@ -445,17 +445,22 @@ rules(horizontalShadow, {
   'visibility': 'hidden',
   'transition': 'opacity 480ms ease-out, visibility 0s 480ms',
 })
-rules([verticalShadow, whenStuck('table-sticky-header', 'top')], { 'opacity': '1', 'visibility': 'visible', 'transition-delay': '0s' })
-rules([horizontalShadow, whenStuck('table-sticky-first', 'left')], { 'opacity': '1', 'visibility': 'visible', 'transition-delay': '0s' })
+rules([verticalShadow, isStuck('table-sticky-header', 'top')], { 'opacity': '1', 'visibility': 'visible', 'transition-delay': '0s' })
+rules([horizontalShadow, isStuck('table-sticky-first', 'left')], { 'opacity': '1', 'visibility': 'visible', 'transition-delay': '0s' })
+
+const isScrollableToTop = stateCondition('@container table-scroll scroll-state(scrollable: top)')
+const isHeaderAtZeroOffset = stateCondition('@container table-sticky-header style(--table-header-top: 0px)')
+const isScrollableToLeft = stateCondition('@container table-scroll scroll-state(scrollable: left)')
+const isFirstColumnAtZeroOffset = stateCondition('@container table-sticky-first style(--table-shadow-left: 0px)')
 
 /** 零偏移的新格可沿用同表的透明度，等待格子自己的吸附快照决定是否显示。 */
 rules([
   verticalShadow,
-  stateCondition('@container table-scroll scroll-state(scrollable: top)'),
-  stateCondition('@container table-sticky-header style(--table-header-top: 0px)'),
+  isScrollableToTop,
+  isHeaderAtZeroOffset,
 ], { 'opacity': '1' })
 rules([
   horizontalShadow,
-  stateCondition('@container table-scroll scroll-state(scrollable: left)'),
-  stateCondition('@container table-sticky-first style(--table-shadow-left: 0px)'),
+  isScrollableToLeft,
+  isFirstColumnAtZeroOffset,
 ], { 'opacity': '1' })

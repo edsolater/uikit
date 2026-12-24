@@ -34,10 +34,13 @@ export interface CSSCustomProperty {
 
 const names = new WeakMap<Token, string>()
 const properties = new WeakMap<Token, CSSCustomProperty>()
-const operations = new WeakMap<
-  object,
-  (context: JSSCompileContext, controller: ASTController) => void
->()
+/** 编译操作按声明共享生产器的读取结果。 */
+type CSSPreparation = (
+  context: JSSCompileContext,
+  controller: ASTController,
+  resolveValue: (value: TokenInput) => TokenInput,
+) => void
+const operations = new WeakMap<object, CSSPreparation>()
 
 /**
  * 取得稳定的内部完整名；缓存的自动实体不改变 Token 的 CSS 身份。
@@ -99,9 +102,7 @@ export function cssCustomProperty(token: Token): CSSCustomProperty {
  * @param prepare - 编译时接收声明上下文和队列控制器
  * @returns 在编译期执行的样式操作
  */
-export function cssOperation(
-  prepare: (context: JSSCompileContext, controller: ASTController) => void,
-): JSSValue {
+export function cssOperation(prepare: CSSPreparation): JSSValue {
   const operation = createJSSContent(() => undefined)
   operations.set(operation, prepare)
   return operation

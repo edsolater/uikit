@@ -3,7 +3,7 @@ import { token, type TokenData } from '../token'
 import { expect, test, vi } from 'vitest'
 import { condition } from '../condition'
 import { compileRules } from '../css-root'
-import { omit, type Rules } from '../rule'
+import { type Rules } from '../rule'
 import { joinTokens } from '../pieces/token-factory/list'
 import { transitionValue, type Transition } from '../pieces/token-factory/transition'
 import { arraySequenceToCSSString } from '../content'
@@ -25,7 +25,7 @@ test.each([
 })
 
 test('Key 能展开 joinTokens 生成的嵌套空格序列并只跳过 omit 项', () => {
-  const inner = joinTokens([omit, '8px'], 'in-sequence')
+  const inner = joinTokens(['omit', '8px'], 'in-sequence')
   const padding = joinTokens([inner, '24px'], { separator: ' ' })
   const css = compileRules([[['.Joined'], 'padding', padding]])
   expect(css).toBe('.Joined {\npadding-right: 8px;\npadding-bottom: 24px;\npadding-left: 8px;\n}')

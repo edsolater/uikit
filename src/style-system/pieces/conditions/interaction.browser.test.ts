@@ -4,12 +4,12 @@ import { userEvent } from 'vitest/browser'
 import { compileCSS } from '../../css-root'
 import { rules, type RulesHandle } from '../../rule'
 import {
-  whenFocus,
-  whenFocusWithin,
-  whenHover,
-  whenActive,
-  whenDisabled,
-  whenEnabled,
+  isFocused,
+  isFocusedWithin,
+  isHovered,
+  isActive,
+  isDisabled,
+  isEnabled,
 } from './interaction'
 
 const handles: RulesHandle[] = []
@@ -28,15 +28,15 @@ test('hover、active、enabled、disabled 独立匹配并共同影响属性', as
       'margin-right': '0px',
       'opacity': 1,
     }),
-    rules(['.InteractionSubject', whenHover], { 'padding-left': '8px' }),
-    rules(['.InteractionSubject', whenEnabled], {
+    rules(['.InteractionSubject', isHovered], { 'padding-left': '8px' }),
+    rules(['.InteractionSubject', isEnabled], {
       'padding-right': '8px',
     }),
-    rules(['.InteractionSubject', whenActive], {
+    rules(['.InteractionSubject', isActive], {
       'margin-left': '2px',
       'margin-right': '2px',
     }),
-    rules(['.InteractionSubject', whenDisabled], { opacity: 0.5 }),
+    rules(['.InteractionSubject', isDisabled], { opacity: 0.5 }),
   )
   document.body.appendChild(document.createElement('style')).textContent =
     compileCSS()
@@ -71,8 +71,8 @@ test('hover、active、enabled、disabled 独立匹配并共同影响属性', as
 test('focus 与 focus-within 分别匹配焦点主体和包含主体', () => {
   handles.push(
     rules('.FocusSubject', { 'padding-left': '4px', 'padding-right': '4px' }),
-    rules(['.FocusSubject', whenFocus], { 'padding-left': '8px' }),
-    rules(['.FocusSubject', whenFocusWithin], { 'padding-right': '12px' }),
+    rules(['.FocusSubject', isFocused], { 'padding-left': '8px' }),
+    rules(['.FocusSubject', isFocusedWithin], { 'padding-right': '12px' }),
   )
   document.body.appendChild(document.createElement('style')).textContent =
     compileCSS()

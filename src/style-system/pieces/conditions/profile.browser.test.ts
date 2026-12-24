@@ -7,18 +7,18 @@ import { token } from '../../token'
 import { baseRadius } from '../tokens/radius'
 import { baseOpacity } from '../tokens/opacity'
 import {
-  whenFilled,
-  whenOutlined,
-  whenPlain,
-  whenToned,
-  whenDanger,
-  whenSoft,
-  whenStrong,
-  whenSmall,
-  whenLarge,
-  whenXlarge,
+  isFilled,
+  isOutlined,
+  isPlain,
+  isToned,
+  isDanger,
+  isSoft,
+  isStrong,
+  isSmall,
+  isLarge,
+  isXlarge,
 } from './profile'
-import { whenLoading, whenEnabled } from './interaction'
+import { isLoading, isEnabled } from './interaction'
 
 const handles: RulesHandle[] = []
 
@@ -65,16 +65,16 @@ afterEach(() => {
 })
 
 test.each([
-  ['填充', whenFilled, 'data-appearance', 'filled', 'filled-extra'],
-  ['轮廓', whenOutlined, 'data-appearance', 'outlined', 'filled'],
-  ['轻量', whenPlain, 'data-appearance', 'plain', 'outlined'],
-  ['有语气', whenToned, 'data-tone', 'info', undefined],
-  ['危险', whenDanger, 'data-tone', 'danger', 'dangerous'],
-  ['柔和', whenSoft, 'data-emphasis', 'soft', 'strong'],
-  ['强调', whenStrong, 'data-emphasis', 'strong', 'soft'],
-  ['小尺寸', whenSmall, 'data-size', 'small', 'large'],
-  ['大尺寸', whenLarge, 'data-size', 'large', 'xlarge'],
-  ['超大尺寸', whenXlarge, 'data-size', 'xlarge', 'large'],
+  ['填充', isFilled, 'data-appearance', 'filled', 'filled-extra'],
+  ['轮廓', isOutlined, 'data-appearance', 'outlined', 'filled'],
+  ['轻量', isPlain, 'data-appearance', 'plain', 'outlined'],
+  ['有语气', isToned, 'data-tone', 'info', undefined],
+  ['危险', isDanger, 'data-tone', 'danger', 'dangerous'],
+  ['柔和', isSoft, 'data-emphasis', 'soft', 'strong'],
+  ['强调', isStrong, 'data-emphasis', 'strong', 'soft'],
+  ['小尺寸', isSmall, 'data-size', 'small', 'large'],
+  ['大尺寸', isLarge, 'data-size', 'large', 'xlarge'],
+  ['超大尺寸', isXlarge, 'data-size', 'xlarge', 'large'],
 ] as const)(
   '%s 条件在不同主体中同时支持 state 和规则地址',
   (_, profile, attribute, matching, other) => {
@@ -112,8 +112,8 @@ test.each([
 test('loading 只匹配状态集合成员，enabled 同时排除原生和标记禁用', () => {
   handles.push(
     rules('.ProfileStatus', { 'padding-left': '4px', 'padding-right': '4px' }),
-    rules(['.ProfileStatus', whenLoading], { 'padding-left': '12px' }),
-    rules(['.ProfileStatus', whenEnabled], { 'padding-right': '8px' }),
+    rules(['.ProfileStatus', isLoading], { 'padding-left': '12px' }),
+    rules(['.ProfileStatus', isEnabled], { 'padding-right': '8px' }),
   )
   const style = document.body.appendChild(document.createElement('style'))
   style.textContent = compileCSS()
@@ -144,13 +144,13 @@ test('loading 只匹配状态集合成员，enabled 同时排除原生和标记�
 })
 
 test('局部 StateCondition 无需注册，独立条件不改写共享分类的含义', () => {
-  const open = stateCondition('&[data-local="open"]')
-  const closed = stateCondition('&[data-local="closed"]')
+  const isOpen = stateCondition('&[data-local="open"]')
+  const isClosed = stateCondition('&[data-local="closed"]')
   const distance = token('10px', {
     address: '.LocalProfile',
     state: [
-      [open, '12px'],
-      [closed, '14px'],
+      [isOpen, '12px'],
+      [isClosed, '14px'],
     ],
   })
   handles.push(
@@ -158,7 +158,7 @@ test('局部 StateCondition 无需注册，独立条件不改写共享分类的�
       'padding-left': distance,
       'padding-right': '4px',
     }),
-    rules(['.LocalProfile', whenFilled], { 'padding-right': '8px' }),
+    rules(['.LocalProfile', isFilled], { 'padding-right': '8px' }),
   )
   const style = document.body.appendChild(document.createElement('style'))
   style.textContent = compileCSS()

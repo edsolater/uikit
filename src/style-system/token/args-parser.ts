@@ -5,30 +5,10 @@
  *
  * 后续定义处理不再识别原始调用形式。
  */
-import {
-  assert,
-  hasProperty,
-  isArray,
-  isFunction,
-  isString,
-} from '@edsolater/fnkit'
-import { isJSSContent, type JSSValue } from '../content'
-import type {
-  TokenData,
-  TokenInput,
-  TokenOptions,
-  TokenState,
-  TokenStateRule,
-  TokenStateInput,
-} from './core'
-import {
-  isOmittableState,
-  isStateCondition,
-  type StateCondition,
-  type StateConditionInput,
-} from '../state-condition'
-import { resolveStateCondition } from '../state-condition-registry'
-import { omit } from '../rule'
+import { assert, isString } from '@edsolater/fnkit'
+import type { JSSValue } from '../content'
+import type { TokenData, TokenInput, TokenOptions, TokenState } from './core'
+import { parseValueState } from '../value-state'
 
 /** 默认内容中的普通函数是生产器，只能返回内容链可消费的输入。 */
 export type TokenDefaultInput<T extends TokenData> = T extends JSSValue
@@ -73,61 +53,15 @@ export function parseTokenArgs<T extends TokenData>(
   options?: string | TokenOptions<T>,
 ): TokenConfig<T> {
   const config = isString(options) ? { name: options } : (options ?? {})
-  const states = new Map<string, [StateCondition, TokenStateRule]>()
-  if (config.state !== undefined)
-    for (const [inputCondition, rule] of stateEntries(config.state)) {
-      assert(
-        isString(inputCondition) || isStateCondition(inputCondition),
-        'Token 状态条件必须是已登记快捷名或 StateCondition。',
-      )
-      assert(
-        rule === undefined ||
-          isString(rule) ||
-          typeof rule === 'number' ||
-          isJSSContent(rule) ||
-          isFunction(rule),
-        'Token 状态必须是可编译内容或状态回调。',
-      )
-      const resolved = resolveStateCondition(inputCondition)
-      if (rule === omit)
-        assert(
-          isOmittableState(resolved),
-          'Token 的 omit 状态必须使用同一主体的选择器。',
-        )
-      states.set(resolved.header, [resolved, rule])
-    }
+  assert(!('when' in config), 'Token 状态请写在 options.state 中，不能使用 when。')
   return {
     default: input,
     name: config.name,
-    state: config.state === undefined ? undefined : new Map(states.values()),
+    state: config.state === undefined ? undefined : parseValueState(config.state, 'Token'),
     address: config.address,
     registration: config.registration,
     onFirstScan: config.onFirstScan,
     onScan: config.onScan,
     compileWaveIndex: config.compileWaveIndex ?? 0,
-  }
-}
-
-/**
- * 递归展开状态组合，条件与规则的二元组始终作为一个条目保留。
- * @param source - 可能嵌套的状态配置
- * @returns 逐项给出条件和对应规则的迭代器
- * @example
- * Array.from(stateEntries(source)) // 展开为条件与规则的配对
- */
-function* stateEntries(
-  source: TokenStateInput,
-): Generator<readonly [StateConditionInput, TokenStateRule]> {
-  if (
-    isArray(source) &&
-    source.length === 2 &&
-    (isString(source[0]) || isStateCondition(source[0]))
-  ) {
-    yield [source[0], source[1]]
-  } else if (hasProperty(source, Symbol.iterator)) {
-    for (const child of source as Iterable<TokenStateInput>)
-      yield* stateEntries(child)
-  } else {
-    yield* Object.entries(source)
   }
 }

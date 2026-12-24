@@ -1,5 +1,6 @@
 /** 示例主页的条目、类别和响应式布局。 */
 import {
+  isFocusVisible,
   rules,
   token,
   stateCondition,
@@ -17,40 +18,40 @@ import {
 } from '@/style-system'
 import { joinTokens } from '@/style-system/pieces/token-factory/list'
 
-const narrow = stateCondition('@media (max-width: 640px)')
-const medium = stateCondition('@media (max-width: 1100px)')
+const isNarrow = stateCondition('@media (max-width: 640px)')
+const isMedium = stateCondition('@media (max-width: 1100px)')
 const columns = token('repeat(6, minmax(0, 1fr))', {
   name: 'example-list-columns',
-  state: [
-    [medium, 'repeat(4, minmax(0, 1fr))'],
-    [narrow, 'repeat(2, minmax(0, 1fr))'],
-  ],
+  state: {
+    [isMedium]: 'repeat(4, minmax(0, 1fr))',
+    [isNarrow]: 'repeat(2, minmax(0, 1fr))',
+  },
 })
 const listGap = token(multiply(baseSpace, 3), {
   name: 'example-list-gap',
-  state: [[narrow, baseSpace]],
+  state: { [isNarrow]: baseSpace },
 })
 const ratio = token('16 / 10', {
   name: 'example-link-ratio',
-  state: [[narrow, 1.25]],
+  state: { [isNarrow]: 1.25 },
 })
 const ribbonTop = token(0, {
   name: 'example-ribbon-top',
-  state: [[narrow, multiply(baseSpace, 0.5)]],
+  state: { [isNarrow]: multiply(baseSpace, 0.5) },
 })
 const ribbonPadding = token('5px 12px', {
   name: 'example-ribbon-padding',
-  state: [[narrow, '5px 10px']],
+  state: { [isNarrow]: '5px 10px' },
 })
 const ribbonSize = token('11px', {
   name: 'example-ribbon-size',
-  state: [[narrow, '10px']],
+  state: { [isNarrow]: '10px' },
 })
 const copyPadding = token(
   joinTokens(['48px', multiply(baseSpace, 1.5), multiply(baseSpace, 1.5)], 'in-sequence'),
   {
     name: 'example-copy-padding',
-    state: [[narrow, joinTokens(['40px', baseSpace, baseSpace], 'in-sequence')]],
+    state: { [isNarrow]: joinTokens(['40px', baseSpace, baseSpace], 'in-sequence') },
   },
 )
 
@@ -94,7 +95,7 @@ rules('.example-link', [
     outline: {
       width: token(0, {
         name: 'example-link-outline-width',
-        state: [[stateCondition('&:focus-visible'), '2px']],
+        state: { [isFocusVisible]: '2px' },
       }),
       style: 'solid',
       color: accentColorTheme,

@@ -32,13 +32,13 @@ test('基础内容与配置保留协议字段，缺省地址与名称不提前�
 })
 
 test('状态对象和任意嵌套容器统一展开，条件条目不会被拆开', () => {
-  const local = stateCondition('&[data-local]')
+  const isLocal = stateCondition('&[data-local]')
   const source = { hover: 2 }
   const parsed = parseTokenArgs(1, {
-    state: [source, [[new Map([['active', 3]])]], [local, 4], { hover: 5 }],
+    state: [source, [[new Map([['active', 3]])]], [isLocal, 4], { hover: 5 }],
   })
   expect([...parsed.state!.values()]).toEqual([5, 3, 4])
-  expect(parsed.state!.get(local)).toBe(4)
+  expect(parsed.state!.get(isLocal)).toBe(4)
   expect(source).toEqual({ hover: 2 })
   expect(
     parseTokenArgs(1, { state: ['hover', 7] }).state!.get(
@@ -47,17 +47,17 @@ test('状态对象和任意嵌套容器统一展开，条件条目不会被拆�
   ).toBe(7)
 })
 
-test('StateCondition 同 header 的后项覆盖原位置，显式 undefined 不丢失', () => {
-  const local = stateCondition('&[data-local]')
+test('StateCondition 同 header 的后项覆盖原位置，显式 undefined 保留有效值', () => {
+  const isLocal = stateCondition('&[data-local]')
   const parsed = parseTokenArgs(1, {
     state: [
-      [local, 2],
+      [isLocal, 2],
       { hover: 3 },
-      [[stateCondition(local.header), undefined]],
+      [[stateCondition(isLocal.header), undefined]],
       { active: 4 },
     ],
   })
-  expect([...parsed.state!.values()]).toEqual([undefined, 3, 4])
+  expect([...parsed.state!.values()]).toEqual([2, 3, 4])
   expect(parsed.state!.size).toBe(3)
 })
 
@@ -88,12 +88,8 @@ test.each(['2px', 0, false, null, undefined])('无状态值 %s 原样保留', va
   expect(parsed.state).toBeUndefined()
 })
 
-test('所有状态组合入口拒绝未登记快捷名和直接 CSS 字符串', () => {
-  for (const name of [
-    'unknownParserShortcut',
-    '&[data-unregistered]',
-    '@media (width > 1px)',
-  ]) {
+test('所有状态组合入口拒绝未登记快捷名', () => {
+  for (const name of ['unknownParserShortcut', 'constructor']) {
     for (const state of [
       { [name]: 2 },
       [[name, 2]],

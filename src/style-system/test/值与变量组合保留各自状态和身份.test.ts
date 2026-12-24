@@ -13,7 +13,7 @@ import { stateCondition } from '../state-condition'
 import { cssFunction } from '../css-function'
 import type { Rules } from '../rule'
 
-const functionMedia = stateCondition('@media (width > 1px)')
+const isViewportWideEnough = stateCondition('@media (width > 1px)')
 
 const independentStates = Array.from({ length: 10 }, (_, index) =>
   stateCondition(`&[data-independentState${index}]`),
@@ -71,7 +71,7 @@ test.each([false, true])(
 test('函数的局部 Token 与 result 留在同一份函数定义', () => {
   const size = token('16px', {
     name: 'function-size',
-    state: [[functionMedia, '20px']],
+    state: [[isViewportWideEnough, '20px']],
   })
   const content = cssFunction('--measured-size() returns <length>', [
     [undefined, 'result', size],

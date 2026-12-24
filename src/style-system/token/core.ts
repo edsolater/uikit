@@ -31,7 +31,7 @@ import {
   type TokenConfig,
   type TokenDefaultInput,
 } from './args-parser'
-import type { StateCondition, StateConditionInput } from '../state-condition'
+import type { ValueState, ValueStateInput, ValueStateRule } from '../value-state'
 import { cssTokenName } from './css'
 import { writeTokenValue, type TokenStyleValue } from './scope'
 import { allocateVariableName } from '../custom-property-names'
@@ -42,21 +42,10 @@ export type { TokenInput }
 /** 创建时可直接传入的原始数据、表达式或内容生产器。 */
 export type TokenData = TokenInput | boolean | null | object
 
-/**
- * 状态固定值或根据所属定义的基础内容产生结果的规则。
- * @param base - 所属定义的基础内容
- * @returns 当前状态下的值
- */
-export type TokenStateRule = TokenInput | ((base: TokenInput) => TokenInput)
-
-/** 参数入口归一后的内部状态表；定义状态使用 TokenStateInput 对象或条目。 */
-export type TokenState = Map<StateCondition, TokenStateRule>
-
-/** 状态对象、条件条目及其任意层级的可迭代组合。 */
-export type TokenStateInput =
-  | Record<string, TokenStateRule>
-  | readonly [StateConditionInput, TokenStateRule]
-  | Iterable<TokenStateInput>
+/** Token 与 Atom 使用相同的状态值和条目。 */
+export type TokenStateRule = ValueStateRule
+export type TokenState = ValueState
+export type TokenStateInput = ValueStateInput
 
 /** 显式固定的声明地址；未指定时由各个使用位置提供。 */
 export type TokenAddress = Exclude<ConditionInput, undefined>

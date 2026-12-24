@@ -19,21 +19,25 @@ const rootAddress = ['@layer uikit', root]
 /** 组件的实际原生输入。 */
 const editorAddress = [...rootAddress, '> .NumberInput-editor']
 /** 开启调值时显示进度填充。 */
-const slider = stateCondition('&[data-number-slider="true"]:not([data-number-disabled="true"])')
+const isSliderEnabled = stateCondition('&[data-number-slider="true"]:not([data-number-disabled="true"])')
 /** 在整个控件包含焦点时高亮外边界。 */
-const focused = stateCondition('&:focus-within:not([data-number-disabled="true"])')
+const isFocused = stateCondition('&:focus-within:not([data-number-disabled="true"])')
 /** 组件禁用状态。 */
-const disabled = stateCondition('&[data-number-disabled="true"]')
+const isDisabled = stateCondition('&[data-number-disabled="true"]')
 /** 定位框开启时保留正常几何，隐藏数字和光标。 */
-const structureView = stateCondition('body:has(.StructureViewOverlay:popover-open) &')
+const isStructureViewOpen = stateCondition('body:has(.StructureViewOverlay:popover-open) &')
+
+const isCompact = stateCondition('&[data-number-size="compact"]')
+const isFluid = stateCondition('&[data-number-size="fluid"]')
+const isNegative = stateCondition('&[data-number-negative="true"]')
 
 /** 控件横向占位。 */
 export const numberInputWidth = token('11.25rem', {
   name: 'number-input-width',
-  state: [
-    [stateCondition('&[data-number-size="compact"]'), '6.875rem'],
-    [stateCondition('&[data-number-size="fluid"]'), '100%'],
-  ],
+  state: {
+    [isCompact]: '6.875rem',
+    [isFluid]: '100%',
+  },
 })
 /** 与 UIKit 单行控件共用的行高依据。 */
 export const numberInputMinHeight = token(multiply(controlSize, 5 / 6), { name: 'number-input-min-height' })
@@ -44,29 +48,29 @@ export const numberInputRadius = token(multiply(baseRadius, 2), { name: 'number-
 /** 普通、焦点和禁用态的底色。 */
 export const numberInputBackground = token(colorMix([contentColorTheme, 0.03], surfaceColorTheme), {
   name: 'number-input-background',
-  state: [
-    [focused, surfaceColorTheme],
-    [disabled, colorMix([contentColorTheme, 0.05], surfaceColorTheme)],
-  ],
+  state: {
+    [isFocused]: surfaceColorTheme,
+    [isDisabled]: colorMix([contentColorTheme, 0.05], surfaceColorTheme),
+  },
 })
 /** 统一反馈所在的边界颜色。 */
 export const numberInputBorderColor = token(colorMix([contentColorTheme, 0.18], 'transparent'), {
   name: 'number-input-border-color',
-  state: [
-    [focused, brandColorTheme],
-    [disabled, colorMix([contentColorTheme, 0.12], 'transparent')],
-  ],
+  state: {
+    [isFocused]: brandColorTheme,
+    [isDisabled]: colorMix([contentColorTheme, 0.12], 'transparent'),
+  },
 })
 /** 已覆盖范围的填色在获得焦点时使用品牌色。 */
 export const numberInputFillColor = token(colorMix([contentColorTheme, 0.1], 'transparent'), {
   name: 'number-input-fill-color',
-  state: [[focused, colorMix([brandColorTheme, 0.2], 'transparent')]],
+  state: { [isFocused]: colorMix([brandColorTheme, 0.2], 'transparent') },
 })
 
 /** 负数范围从右端开始。 */
 const fillDirection = token('to right', {
   name: 'number-input-fill-direction',
-  state: [[stateCondition('&[data-number-negative="true"]'), 'to left']],
+  state: { [isNegative]: 'to left' },
 })
 /** 交互进度由组件直传，主题材料由 Token 解释。 */
 const fillGradient = createJSSContent(
@@ -74,7 +78,7 @@ const fillGradient = createJSSContent(
   [fillDirection, numberInputFillColor],
 )
 /** 仅在可拖动模式展示填充。 */
-const backgroundImage = token('none', { name: 'number-input-background-image', state: [[slider, fillGradient]] })
+const backgroundImage = token('none', { name: 'number-input-background-image', state: { [isSliderEnabled]: fillGradient } })
 
 rules(rootAddress, [
   margin(0.5),
@@ -85,7 +89,7 @@ rules(rootAddress, [
     width: numberInputWidth,
     'background-color': numberInputBackground,
     'background-image': backgroundImage,
-    'touch-action': token('auto', { name: 'number-input-touch-action', state: [[slider, 'none']] }),
+    'touch-action': token('auto', { name: 'number-input-touch-action', state: { [isSliderEnabled]: 'none' } }),
   },
   boundary({ border: [baseBorderWidth, 'solid', numberInputBorderColor], radius: numberInputRadius }),
 ])
@@ -93,12 +97,15 @@ rules(rootAddress, [
 /** 原生文本在禁用和结构查看时分别弱化与隐藏。 */
 export const numberInputContentColor = token(() => contentColorTheme, {
   name: 'number-input-content-color',
-  state: [['disabled', colorMix([contentColorTheme, 0.45], 'transparent')], [structureView, 'transparent']],
+  state: {
+    disabled: colorMix([contentColorTheme, 0.45], 'transparent'),
+    [isStructureViewOpen]: 'transparent',
+  },
 })
 /** 编辑光标保持低于正文的对比度。 */
 export const numberInputCaretColor = token(colorMix([contentColorTheme, 0.5], 'transparent'), {
   name: 'number-input-caret-color',
-  state: [[structureView, 'transparent']],
+  state: { [isStructureViewOpen]: 'transparent' },
 })
 
 rules(editorAddress, {

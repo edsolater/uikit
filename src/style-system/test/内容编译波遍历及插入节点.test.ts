@@ -61,7 +61,7 @@ test.each([
   expect(css).toBe('color: red;')
   expect(delayedCalls).toBe(waiting === '最早编译波' ? 0 : 1)
 })
-const contentWaveHover = stateCondition('&:where([data-wave-hover])')
+const isWaveHovered = stateCondition('&:where([data-wave-hover])')
 
 test('Key 替换路径后，Content 激活仍复制节点访问开始时取得的路径引用', () => {
   let observed: string[] = []
@@ -1089,7 +1089,7 @@ test('Token source 与状态中的可调用内容按对象编译而非工厂调�
       'color',
       token(source, {
         name: 'compilable-function-color',
-        state: [[contentWaveHover, state]],
+        state: [[isWaveHovered, state]],
       }),
     ],
   ])

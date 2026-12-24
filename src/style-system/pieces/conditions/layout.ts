@@ -1,3 +1,5 @@
+import { stateCondition } from '../../state-condition'
+
 /**
  * inFlowItem 表示由父布局管理间距的子项。absolute 和 fixed 插件公开脱流身份。
  * dialog 的自动外边距负责居中，popover 的
@@ -6,3 +8,6 @@
  */
 export const inFlowItem =
   ':not(:where(dialog, [popover], :fullscreen, [data-plugin~="absolute"], [data-plugin~="fixed"]))'
+
+/** 当前组件由普通文档流管理间距。 */
+export const isInFlowItem = stateCondition(inFlowItem)

@@ -1,25 +1,42 @@
 /** 可调用内容遵守自身输出协议，不因状态缺项而重复执行。 */
 import { stateCondition } from '../state-condition'
 import { token } from '../token'
+import { atom } from '../atom'
 import { expect, test, vi } from 'vitest'
 
 import { condition } from '../condition'
 import { compileCSS, compileRules } from '../css-root'
 import { rulesToStyleNodes } from '../compiler/rules-to-style-nodes'
 import { createJSSContent, type JSSValue } from '../content'
-import { key } from '../key-definition'
+import { directionalKey, key } from '../key-definition'
 import { propertyName } from '../key'
 import { declare } from '../operations/declare'
-import { omit, rule, rules } from '../rule'
+import { rule, rules } from '../rule'
 import { joinTokens } from '../pieces/token-factory/list'
 import { $padding, $paddingBlock, $paddingInline } from '../key-registry'
 
-const compositionA = stateCondition('&:where([data-a])')
+const isA = stateCondition('&:where([data-a])')
+
+test('显式省略 Token 声明时，保留同址的独立定义', () => {
+  const value = token('8px', 'explicit-space')
+  const handle = rules('.ExplicitSpace', [
+    declare(value, '12px'),
+    declare(value, 'omit'),
+    ['width', value],
+  ])
+  try {
+    const css = compileCSS()
+    expect(css).toContain('--explicit-space: 12px;')
+    expect(css).not.toContain('--explicit-space: omit;')
+  } finally {
+    handle.remove()
+  }
+})
 
 test('公开规则保留 margin 的负数、auto 与逐项省略', () => {
   const handle = rules('.ShorthandMargin', {
     margin: joinTokens(['-8px', 'auto'], 'in-sequence'),
-    'margin-inline': joinTokens([omit, 'auto'], 'in-sequence'),
+    'margin-inline': joinTokens(['omit', 'auto'], 'in-sequence'),
   })
   try {
     expect(compileCSS()).toContain(
@@ -50,7 +67,7 @@ test('单值 min-height 在正常状态输出，plain 时让出完整声明', ()
   const scope = [condition('.Example')]
   const height = token('48px', {
     name: 'layout-height',
-    state: [[stateCondition('&[data-plain]'), omit]],
+    state: [[stateCondition('&[data-plain]'), 'omit']],
   })
 
   expect(compileRules([[scope, 'min-height', height]])).toBe(
@@ -62,7 +79,7 @@ test('按需发布同址变量后沿用原有的物理状态分支', () => {
   const scope = [condition('.Example')]
   const height = token('48px', {
     name: 'layout-height',
-    state: [[stateCondition('&[data-plain]'), omit]],
+    state: [[stateCondition('&[data-plain]'), 'omit']],
   })
   const resource: JSSValue = {
     onFirstScan: () => [[scope, ...declare(height, '90px')]],
@@ -77,7 +94,7 @@ test('按需发布同址变量后沿用原有的物理状态分支', () => {
 test('通过 rule.replace 重编译后只输出新的声明值', () => {
   const height = token('48px', {
     name: 'replace-layout-height',
-    state: [[stateCondition('&[data-plain]'), omit]],
+    state: [[stateCondition('&[data-plain]'), 'omit']],
   })
   const statement = rule('.ReplaceExample', 'min-height', height)
   try {
@@ -96,7 +113,7 @@ test('Token 的同主体 omit 只限制引用它的方向，后代继续继承',
   const spacing = token('8px', {
     name: 'layout-space',
     address: subject,
-    state: [[stateCondition('&[data-plain]'), omit]],
+    state: [[stateCondition('&[data-plain]'), 'omit']],
   })
   const css = compileRules([
     [[subject], $padding, joinTokens([spacing, '20px'], 'in-sequence')],
@@ -111,7 +128,7 @@ test('Token 的同主体 omit 只限制引用它的方向，后代继续继承',
   expect(css).toContain('.Child {\npadding: var(--layout-space);\n}')
   expect(css).toContain('padding-left: 20px;\nmargin: 7px;')
   expect(() =>
-    token('10px', { state: [[stateCondition('@media (width > 1px)'), omit]] }),
+    token('10px', { state: [[stateCondition('@media (width > 1px)'), 'omit']] }),
   ).toThrow('Token 的 omit 状态必须使用同一主体的选择器。')
 })
 
@@ -119,9 +136,9 @@ test('物理与逻辑 Key 在归并前展开方向，omit 只跳过对应项', (
   const scope = [condition('.Example')]
   const nodes = rulesToStyleNodes([
     [scope, $padding, joinTokens(['8px', '24px'], 'in-sequence')],
-    [scope, $padding, joinTokens([omit, '24px'], 'in-sequence')],
-    [scope, $paddingBlock, joinTokens([omit, '24px'], 'in-sequence')],
-    [scope, $paddingInline, omit],
+    [scope, $padding, joinTokens(['omit', '24px'], 'in-sequence')],
+    [scope, $paddingBlock, joinTokens(['omit', '24px'], 'in-sequence')],
+    [scope, $paddingInline, 'omit'],
   ])
   expect(nodes.map(node => [propertyName(node.key!), node.content])).toEqual([
     ['padding-top', '8px'],
@@ -138,7 +155,7 @@ test('其他格式器只登记资源依赖时照常输出', () => {
   const scope = [condition('.Example')]
   const spacing = token('8px', {
     name: 'layout-space',
-    state: [[stateCondition('&[data-plain]'), omit]],
+    state: [[stateCondition('&[data-plain]'), 'omit']],
   })
   const format = vi.fn(() => '7px')
   const css = compileRules([
@@ -153,8 +170,8 @@ test('其他格式器只登记资源依赖时照常输出', () => {
 })
 
 test.each([
-  { label: '直接项', padding: joinTokens([omit, '24px'], 'in-sequence'), result: 'padding-right: 24px;\npadding-left: 24px;' },
-  { label: '嵌套项', padding: joinTokens([joinTokens([omit, '8px'], 'in-sequence'), '24px'], 'in-sequence'), result: 'padding-right: 8px;\npadding-bottom: 24px;\npadding-left: 8px;' },
+  { label: '直接项', padding: joinTokens(['omit', '24px'], 'in-sequence'), result: 'padding-right: 24px;\npadding-left: 24px;' },
+  { label: '嵌套项', padding: joinTokens([joinTokens(['omit', '8px'], 'in-sequence'), '24px'], 'in-sequence'), result: 'padding-right: 8px;\npadding-bottom: 24px;\npadding-left: 8px;' },
 ])('值序列中的显式 omit 保留其他方向（$label）', ({ padding, result }) => {
   const scope = [condition('.Example')]
   const css = compileRules([
@@ -235,7 +252,7 @@ test('同址普通 padding 在另一条 padding 的 omit 状态下保留', () =>
   const scope = [condition('@layer uikit'), condition('.Example')]
   const spacing = token('10px', {
     name: 'layout-space',
-    state: [[stateCondition('&[data-plain]'), omit]],
+    state: [[stateCondition('&[data-plain]'), 'omit']],
   })
   const css = compileRules([
     [scope, $padding, '13px'],
@@ -251,7 +268,7 @@ test('普通声明与状态值中的 undefined 均省略输出', () => {
   const scope = [condition('.Example')]
   const optional = token('10px', {
     name: 'optional-size',
-    state: [[compositionA, undefined]],
+    state: [[isA, undefined]],
   })
   const css = compileRules([
     [scope, 'min-height', optional],
@@ -262,6 +279,115 @@ test('普通声明与状态值中的 undefined 均省略输出', () => {
   )
 })
 
+test('状态回调每次编译只执行一次，同址间距方向与普通引用共享省略结果', () => {
+  let skip = true
+  const read = vi.fn(() => '10px')
+  const plain = vi.fn(() => skip ? 'omit' : undefined)
+  const size = token(read, {
+    name: 'dynamic-space',
+    address: '.Example',
+    state: { plain, hover: '12px' },
+  })
+  const declarations: import('../rule').Rules = [
+    [['.Example'], $padding, joinTokens([size, '24px'], 'in-sequence')],
+    [['.Example'], 'width', size],
+    [['.Example .Child'], 'height', size],
+  ]
+  expect(plain).not.toHaveBeenCalled()
+  const css = compileRules(declarations)
+  expect(plain).toHaveBeenCalledExactlyOnceWith('10px')
+  expect(read).toHaveBeenCalledTimes(1)
+  expect(css).toContain('--dynamic-space: 10px;')
+  expect(css).toContain('--dynamic-space: 12px;')
+  expect(css).not.toContain('omit;')
+  expect(css).toContain('padding-right: 24px;')
+  expect(css).toContain('height: var(--dynamic-space);')
+  expect(css).toMatch(/:not\([^\n]+plain[^\n]+\)\) \{[^}]+padding-top: var\(--dynamic-space\);/)
+  expect(css).toMatch(/:not\([^\n]+plain[^\n]+\)\) \{[^}]+width: var\(--dynamic-space\);/)
+  skip = false
+  const restored = compileRules(declarations)
+  expect(restored).not.toContain('plain')
+  expect(restored).toContain('width: var(--dynamic-space);')
+  expect(plain).toHaveBeenCalledTimes(2)
+  expect(read).toHaveBeenCalledTimes(2)
+})
+
+test.each([undefined, '10px 14px'])('同址状态回调返回 %s 时保留完整间距', value => {
+  const hover = vi.fn(() => value)
+  const inset = token('8px 12px', { name: 'full-inset', state: { hover } })
+  const css = compileRules([[['.Example'], $padding, joinTokens([inset, '24px'], 'in-sequence')]])
+  expect(css).toContain('padding: var(--full-inset) 24px;')
+  expect(css).not.toContain('padding-top:')
+  expect(hover).toHaveBeenCalledExactlyOnceWith('8px 12px')
+})
+
+test('远端变量的状态回调不会拆开本地完整间距', () => {
+  const inset = token('8px 12px', {
+    name: 'remote-inset',
+    address: ':root',
+    state: { plain: () => 'omit' },
+  })
+  const css = compileRules([[['.Example'], $padding, joinTokens([inset, '24px'], 'in-sequence')]])
+  expect(css).toContain('padding: var(--remote-inset) 24px;')
+  expect(css).not.toContain('padding-top:')
+})
+
+test('未拆分的延迟间距序列跳过省略项，保留完整多值，每次只读取一次', () => {
+  const read = vi.fn(() => 'omit')
+  const declarations: import('../rule').Rules = [
+    [['.Example'], $padding, joinTokens([read, '24px'], 'in-sequence')],
+  ]
+  expect(compileRules(declarations)).toBe('.Example {\npadding: 24px;\n}')
+  expect(read).toHaveBeenCalledTimes(1)
+  read.mockReturnValue('8px 12px')
+  expect(compileRules(declarations)).toBe('.Example {\npadding: 8px 12px 24px;\n}')
+  expect(read).toHaveBeenCalledTimes(2)
+})
+
+test('省略相邻方向时，两个长属性仍共享原声明中的生产器', () => {
+  for (const other of ['omit', token('24px', { state: { plain: 'omit' } })]) {
+    const read = vi.fn(() => '8px')
+    const css = compileRules([[['.Example'], $padding, joinTokens([read, other], 'in-sequence')]])
+    expect(css).toContain('padding-top: 8px;')
+    expect(css).toContain('padding-bottom: 8px;')
+    expect(read).toHaveBeenCalledTimes(1)
+  }
+})
+
+test('自定义缩写的延迟项与 Atom 默认值沿用同一声明的求值结果', () => {
+  const pair = directionalKey('sample', [
+    key('sample-a'), key('sample-b'), key('sample-c'), key('sample-d'),
+  ], () => false)
+  const first = token('8px', { name: 'first', state: { plain: () => 'omit' } })
+  let count = 0
+  const read = () => `${++count}px`
+  const value = joinTokens([first, read, atom(read)], 'in-sequence')
+  const css = compileRules([[['.Example'], pair, value]])
+  expect(css).toContain('sample-a: var(--first);')
+  expect(css).toContain('sample-b: 1px;\nsample-c: 1px;\nsample-d: 1px;')
+  expect(count).toBe(1)
+})
+
+test('长属性共用一个 Atom 的求值结果，每次编译重新取值', () => {
+  const read = vi.fn(() => '8px')
+  const wide = vi.fn(() => '12px')
+  const size = atom(read, { '&.wide': wide })
+  for (const other of ['omit', token('24px', { state: { plain: () => 'omit' } })]) {
+    const declarations: import('../rule').Rules = [
+      [['.Example'], $padding, joinTokens([size, other], 'in-sequence')],
+    ]
+    for (const round of [1, 2]) {
+      const css = compileRules(declarations)
+      expect(css).toContain('padding-top: 8px;')
+      expect(css).toContain('padding-bottom: 12px;')
+      expect(read).toHaveBeenCalledTimes(round)
+      expect(wide).toHaveBeenCalledTimes(round)
+    }
+    read.mockClear()
+    wide.mockClear()
+  }
+})
+
 test('生产器返回的可调用协议内容不会在状态缺项时再次调用', () => {
   const content = Object.assign(
     vi.fn(() => 'wrong'),
@@ -269,7 +395,7 @@ test('生产器返回的可调用协议内容不会在状态缺项时再次调�
   )
   const size = token(() => content, {
     name: 'callable-default-size',
-    state: [[compositionA, '20px']],
+    state: [[isA, '20px']],
   })
   const css = compileRules([[[condition('.Example')], 'width', size]])
   expect(css).toContain('--callable-default-size: 10px;')

@@ -1,5 +1,5 @@
 /** 阴影材料按几何尺度分档，模糊半径由单一长度基准提供。 */
-import { whenDarkTheme } from '../conditions/environment'
+import { isDarkTheme } from '../conditions/environment'
 import { shadowValue } from '../token-factory/shadow'
 import { joinTokens } from '../token-factory/list'
 import { token } from '../../token'
@@ -12,7 +12,7 @@ export const shadowColor = token('rgb(0 0 0 / 4%)', {
   address: ':root',
   state: [
     [
-      whenDarkTheme,
+      isDarkTheme,
       base => oklch(base, { alpha: current => multiply(current, 38 / 4) }),
     ],
   ],
@@ -22,7 +22,7 @@ export const backdropColor = token('rgb(0 0 0 / 62%)', {
   address: ':root',
   state: [
     [
-      whenDarkTheme,
+      isDarkTheme,
       base => oklch(base, { alpha: current => multiply(current, 72 / 62) }),
     ],
   ],
@@ -47,7 +47,7 @@ export const baseShadowSmall = token(
     address: ':root',
     state: [
       [
-        whenDarkTheme,
+        isDarkTheme,
         shadowValue({
           x: 0,
           y: shadowDistance,
@@ -83,7 +83,7 @@ export const baseShadow = token(
     address: ':root',
     state: [
       [
-        whenDarkTheme,
+        isDarkTheme,
         joinTokens([
           shadowValue({
             x: 0,
@@ -128,7 +128,7 @@ export const baseShadowLarge = token(
     address: ':root',
     state: [
       [
-        whenDarkTheme,
+        isDarkTheme,
         joinTokens([
           shadowValue({
             x: 0,
@@ -171,7 +171,7 @@ export const baseShadowLarger = token(
     address: ':root',
     state: [
       [
-        whenDarkTheme,
+        isDarkTheme,
         joinTokens([
           shadowValue({
             x: 0,
@@ -214,7 +214,7 @@ export const baseShadowLargest = token(
     address: ':root',
     state: [
       [
-        whenDarkTheme,
+        isDarkTheme,
         joinTokens([
           shadowValue({
             x: 0,

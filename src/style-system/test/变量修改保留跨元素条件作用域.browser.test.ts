@@ -169,7 +169,7 @@ test('一个Condition包含两层后代时仍应用较浅宿主的后续状态�
 })
 
 test('登记状态在父宿主命中时继续作用于子结果，退出时恢复', async () => {
-  const activeState = stateCondition('&[data-active]')
+  const isActive = stateCondition('&[data-active]')
   const n = amount('named-state-host')
   mount(
     compileRules([
@@ -187,7 +187,7 @@ test('登记状态在父宿主命中时继续作用于子结果，退出时恢�
                 before: context.node,
                 conditionPath: appendStateCondition(
                   context.conditionPath,
-                  activeState,
+                  isActive,
                 ),
               },
               modify(n, amountModification({ operator: '*', amount: 2 })),

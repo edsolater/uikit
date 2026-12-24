@@ -1,5 +1,6 @@
 /** 画布与节点的定位、方向边和脉冲的默认呈现。 */
 import {
+  isReducedMotion,
   margin,
   accentColorTheme,
   animationName,
@@ -8,7 +9,6 @@ import {
   condition,
   contentColorTheme,
   rules,
-  stateCondition,
   surfaceColorTheme,
   token,
 } from '@/style-system'
@@ -64,7 +64,7 @@ const pulse = animationName('graph-canvas-pulse', [
 ])
 const pulseAnimation = token(animationValue({ name: pulse, duration: '1.05s', easing: 'linear' }), {
   name: 'graph-canvas-pulse-animation',
-  state: [[stateCondition('@media (prefers-reduced-motion: reduce)'), 'none']],
+  state: { [isReducedMotion]: 'none' },
 })
 rules('.GraphCanvasPulse', {
   fill: 'none',

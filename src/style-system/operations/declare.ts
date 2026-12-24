@@ -51,6 +51,7 @@ export function declare(
 ): Declaration<unknown> {
   assert(isJSSKey(key), 'declare 需要有效属性或 Token。')
   key = resolveJSSKey(key)
+  if (contents[0] === 'omit') return [key, 'omit']
   if (isToken(key)) {
     const target = cssCustomProperty(key)
     const content = contents.length ? contents[0] : target.content

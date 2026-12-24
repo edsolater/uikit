@@ -35,12 +35,12 @@ const inputToken = createNewTokenGenerator({
   prefixName: 'input',
   address: inputAddress,
 })
-const hoverEnabled = stateCondition('&:hover:not(:disabled)')
-const hoverValid = stateCondition(
+const isHoveredAndEnabled = stateCondition('&:hover:not(:disabled)')
+const isHoveredAndValid = stateCondition(
   '&:hover:not(:disabled, [data-status~="invalid"])',
 )
-const invalid = stateCondition('&[data-status~="invalid"]')
-const invalidFocus = stateCondition('&[data-status~="invalid"]:focus-visible')
+const isInvalid = stateCondition('&[data-status~="invalid"]')
+const isInvalidAndFocusVisible = stateCondition('&[data-status~="invalid"]:focus-visible')
 
 export const inputMinHeight = inputToken(multiply(controlSize, 5 / 6))
 export const inputPaddingInline = inputToken(() => baseSpace)
@@ -51,11 +51,11 @@ export const inputBorderWidth = inputToken(baseBorderWidth)
 export const inputBackgroundColor = inputToken(
   colorMix([contentColorTheme, 0.03], surfaceColorTheme),
   {
-    state: [
-      [hoverEnabled, surfaceColorTheme],
-      ['focus', surfaceColorTheme],
-      ['disabled', colorMix([contentColorTheme, 0.05], 'transparent')],
-    ],
+    state: {
+      [isHoveredAndEnabled]: surfaceColorTheme,
+      focus: surfaceColorTheme,
+      disabled: colorMix([contentColorTheme, 0.05], 'transparent'),
+    },
   },
 )
 export const inputContentColor = inputToken(() => contentColorTheme, {
@@ -70,35 +70,29 @@ export const inputPlaceholderColor = inputToken(
 export const inputBorderColor = inputToken(
   colorMix([contentColorTheme, 0.18], 'transparent'),
   {
-    state: [
-      [hoverValid, colorMix([contentColorTheme, 0.35], 'transparent')],
-      ['focus', brandColorTheme],
-      ['disabled', colorMix([contentColorTheme, 0.12], 'transparent')],
-      [invalid, badColorTheme],
-    ],
+    state: {
+      [isHoveredAndValid]: colorMix([contentColorTheme, 0.35], 'transparent'),
+      focus: brandColorTheme,
+      disabled: colorMix([contentColorTheme, 0.12], 'transparent'),
+      [isInvalid]: badColorTheme,
+    },
   },
 )
 export const inputFocusShadow = inputToken('none', {
-  state: [
-    [
-      'focus',
-      shadowValue({
+  state: {
+    focus: shadowValue({
         x: 0,
         y: 0,
         spread: '0.2em',
         color: colorMix([brandColorTheme, 0.25], 'transparent'),
       }),
-    ],
-    [
-      invalidFocus,
-      shadowValue({
+    [isInvalidAndFocusVisible]: shadowValue({
         x: 0,
         y: 0,
         spread: '0.2em',
         color: colorMix([badColorTheme, 0.25], 'transparent'),
       }),
-    ],
-  ],
+  },
 })
 export const inputCursor = inputToken('inherit', {
   state: { disabled: 'not-allowed' },

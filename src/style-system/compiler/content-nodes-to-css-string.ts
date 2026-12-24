@@ -21,6 +21,7 @@ import type { JSSContentNode, ContentCompilationRecord } from './contracts'
  * @param input - 原始值或表达式
  * @param compiledContents - 表达式对应的编译记录
  * @param reading - 正在读取的对象，用于识别循环
+ * @param declaration - 当前输入是否属于声明本身或其替代链
  * @returns 最终 CSS 文本，无内容时为 undefined
  * @example
  * contentToCSSString(12, compiledContents) // '12'
@@ -29,8 +30,9 @@ export function contentToCSSString(
   input: unknown,
   compiledContents: WeakMap<object, ContentCompilationRecord>,
   reading = new Set<object>(),
+  declaration = true,
 ): string | undefined {
-  if (input === undefined) return undefined
+  if (input === undefined || (declaration && input === 'omit')) return undefined
   if (isString(input) || isNumber(input)) return String(input)
   assert(isObjectLike(input), '无效的 CSS 内容。')
   assert(!reading.has(input), 'CSS 内容存在循环引用，无法生成 CSS。')
@@ -38,7 +40,7 @@ export function contentToCSSString(
   try {
     const compiled = compiledContents.get(input)
     if (compiled && compiled.content !== input) {
-      return contentToCSSString(compiled.content, compiledContents, reading)
+      return contentToCSSString(compiled.content, compiledContents, reading, declaration)
     }
     assert(
       !isFunction(input) || isJSSContent(input),
@@ -46,7 +48,7 @@ export function contentToCSSString(
     )
     if (!hasJSSContentOutput(input)) return undefined
     const output = input.toCSSString(child =>
-      contentToCSSString(child, compiledContents, reading),
+      contentToCSSString(child, compiledContents, reading, false),
     )
     assert(
       output === undefined || isString(output),

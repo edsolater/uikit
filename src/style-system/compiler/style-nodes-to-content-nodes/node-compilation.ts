@@ -7,13 +7,13 @@
  */
 import {
   assert,
+  getOrInsert,
   isArray,
   isIndexNumber,
   isObjectLike,
   isString,
   isNumber,
   isUndefined,
-  isFunction,
 } from '@edsolater/fnkit'
 import {
   conditionAddressKey,
@@ -24,7 +24,8 @@ import {
 import type { JSSKey } from '../../key'
 import type { Rules } from '../../rule'
 import {
-  isJSSContent,
+  isJSSProducer,
+  isJSSAtom,
   hasJSSContentOnFirstScanMethod,
   hasJSSContentOnCompileMethod,
   hasJSSContentOnScanMethod,
@@ -33,9 +34,12 @@ import {
   type JSSScanContext,
   type JSSValue,
 } from '../../content'
+import { DeclarationValues, expandAtom } from './atom'
+import { atomSource, atomValue } from '../../atom'
 import { isToken } from '../../token/core'
 import { cssPreparation } from '../../token/css'
 import {
+  cssDefinition,
   prepareCSSDeclaration,
   isCSSDefinitionControl,
 } from '../../token/declare'
@@ -105,6 +109,12 @@ function visitContent(
   const activeObjects = new Set<object>()
   return visit(input)
 
+  /** 同一声明的生产器与 Atom 状态只在首次访问时求值。 */
+  function values(): DeclarationValues {
+    const origin = context.role === 'declaration-content' ? context.node.declarationGroup ?? state : state
+    return getOrInsert(session.declarationValues, origin, () => new DeclarationValues(origin))
+  }
+
   /**
    * 访问当前键或值，判断是否还要继续编译。
    * @param input - 原输入或依赖项
@@ -118,21 +128,21 @@ function visitContent(
     assert(depth <= 256, 'Content 编译嵌套超过上限 256，编译无法终止。')
     if (isUndefined(input) || isString(input) || isNumber(input)) return true
     assert(isObjectLike(input), '无效的 CSS 内容。')
-    assert(!activeObjects.has(input), 'CSS 内容存在循环引用，无法生成 CSS。')
-    activeObjects.add(input)
+    const atom = isJSSAtom(input) ? input : undefined
+    const source = atom ? atomSource(atom) : input
+    assert(!activeObjects.has(source), 'CSS 内容存在循环引用，无法生成 CSS。')
+    activeObjects.add(source)
     state.visitedContents.add(input)
     try {
       let record = state.contents.get(input)
       if (!record) {
-        record = { content: input, notified: false }
+        const selected = context.node.atomBranch?.inputs.get(source)
+        const content = atom && selected !== undefined ? atomValue(atom, selected) : input
+        record = { content, notified: false }
         state.contents.set(input, record)
       }
-      if (isFunction(input) && !isJSSContent(input)) {
-        if (!record.notified) {
-          // 只求值当前一层；返回的生产函数继续走同一访问链，保留已有循环检测。
-          record.content = input()
-          record.notified = true
-        }
+      if (isJSSProducer(input)) {
+        record.content = values().resolve(input)
         return visit(record.content, depth + 1)
       }
       if (hasJSSContentOnScanMethod(input)) {
@@ -145,7 +155,7 @@ function visitContent(
         ? compile(input, depth)
         : prepare(input, depth)
     } finally {
-      activeObjects.delete(input)
+      activeObjects.delete(source)
     }
   }
 
@@ -215,12 +225,19 @@ function visitContent(
       ...context,
       input: input as JSSValue,
     }
+    if (isJSSAtom(input)) {
+      // Token 控制节点保留变量绑定。首个 Atom 展开实际输出后，其他操作数由各分支继续访问。
+      const node = context.node
+      const output = isCSSDefinitionControl(node) ? cssDefinition(node)!.baseNode! : node
+      if (session.hasOutput(output)) expandAtom(input, output, state, values(), controller)
+      return true
+    }
     const operation = cssPreparation(input)
     if (operation && !record.notified) {
       const before = context.node.deferredReason
       record.notifyingContext = notification
       try {
-        operation(notification, controller)
+        operation(notification, controller, value => values().resolve(value))
       } finally {
         delete record.notifyingContext
       }
@@ -229,8 +246,11 @@ function visitContent(
     }
     const declaration = prepareCSSDeclaration(input, notification, controller)
     if (declaration !== input) record.content = declaration
-    else if (isToken(input))
-      record.content = prepareToken(input, notification, controller)
+    else if (isToken(input)) {
+      const result = prepareToken(input, notification, controller)
+      if (context.node.deferredReason) return false
+      record.content = result
+    }
     if (record.content !== input) return visit(record.content, depth + 1)
     return visitChildren(input, depth)
   }

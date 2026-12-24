@@ -4,11 +4,11 @@ import { stateCondition } from '../../../state-condition'
 import { oklch } from '../../functions/oklch'
 import { add, multiply } from '../../functions/calc'
 import {
-  whenHover,
-  whenActive,
-  whenDisabled,
+  isHovered,
+  isActive,
+  isDisabled,
 } from '../../conditions/interaction'
-import { whenSoft, whenStrong } from '../../conditions/profile'
+import { isSoft, isStrong } from '../../conditions/profile'
 import { colorMix } from '../../functions/color-mix'
 import {
   brandColorTheme,
@@ -30,11 +30,11 @@ export const brandColorEmphasis = token(brandColorTheme, {
   address: undefined,
   state: [
     [
-      whenSoft,
+      isSoft,
       base => oklch(base, { alpha: current => multiply(current, 0.14) }),
     ],
     [
-      whenStrong,
+      isStrong,
       base =>
         oklch(base, {
           lightness: current => add(current, 0.08),
@@ -51,7 +51,7 @@ export const actionColor = token(brandColorTheme, {
   state: [
     ...(brandColorEmphasis.state ?? []),
     [
-      whenHover,
+      isHovered,
       base =>
         oklch(base, {
           lightness: current => add(current, -0.04),
@@ -59,7 +59,7 @@ export const actionColor = token(brandColorTheme, {
         }),
     ],
     [
-      whenActive,
+      isActive,
       base =>
         oklch(base, {
           lightness: current => add(current, -0.08),
@@ -67,7 +67,7 @@ export const actionColor = token(brandColorTheme, {
         }),
     ],
     [
-      whenDisabled,
+      isDisabled,
       base =>
         oklch(base, {
           alpha: current => multiply(current, 0.48),
@@ -100,13 +100,15 @@ export const infoColorEmphasis = token(infoColorTheme, {
   address: undefined,
   state: brandColorEmphasis.state,
 })
+const isVisited = stateCondition('&:visited')
+
 export const linkColor = token(brandColorTheme, {
   name: 'link-color',
   address: undefined,
   state: [
     ...(actionColor.state ?? []),
     [
-      stateCondition('&:visited'),
+      isVisited,
       base =>
         oklch(base, {
           hue: current => add(current, 36),
@@ -124,16 +126,16 @@ export const surfaceColorEmphasis = token(surfaceColorTheme, {
   name: 'surface-color-emphasis',
   address: undefined,
   state: [
-    [whenSoft, base => colorMix([base, 0.5], [canvasColorTheme, 0.5])],
-    [whenStrong, base => colorMix([base, 0.9], [inkColorTheme, 0.1])],
+    [isSoft, base => colorMix([base, 0.5], [canvasColorTheme, 0.5])],
+    [isStrong, base => colorMix([base, 0.9], [inkColorTheme, 0.1])],
   ],
 })
 export const contentColorEmphasis = token(contentColorTheme, {
   name: 'content-color-emphasis',
   address: undefined,
   state: [
-    [whenSoft, base => colorMix([base, 0.7], [surfaceColorTheme, 0.3])],
-    [whenStrong, base => colorMix([base, 0.4], [inkColorTheme, 0.6])],
+    [isSoft, base => colorMix([base, 0.7], [surfaceColorTheme, 0.3])],
+    [isStrong, base => colorMix([base, 0.4], [inkColorTheme, 0.6])],
   ],
 })
 export const boundaryColorEmphasis = token(boundaryColorTheme, {
@@ -141,11 +143,11 @@ export const boundaryColorEmphasis = token(boundaryColorTheme, {
   address: undefined,
   state: [
     [
-      whenSoft,
+      isSoft,
       base => oklch(base, { alpha: current => multiply(current, 0.5) }),
     ],
     [
-      whenStrong,
+      isStrong,
       base => oklch(base, { alpha: current => multiply(current, 1.6) }),
     ],
   ],

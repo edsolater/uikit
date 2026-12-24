@@ -6,27 +6,30 @@
  * 让标题与说明保持为一个内容单元。
  */
 import { componentName } from './Heading.prop'
-import { contextDisplay, margin, rules, token, stateCondition, shrinkableText, shrinkableTextMinWidth } from '@/style-system'
+import { stateCondition, atom, contextDisplay, margin, rules, token, shrinkableText, shrinkableTextMinWidth } from '@/style-system'
+
+const isLevel2 = stateCondition('&[data-level="2"]')
+const isLevel3 = stateCondition('&[data-level="3"]')
+const isLevel4To6 = stateCondition('&:is([data-level="4"], [data-level="5"], [data-level="6"])')
+const isStructureViewOpen = stateCondition('body:has(.StructureViewOverlay:popover-open) &')
 
 /** 板块标题层级对应的整体字号。 */
 export const headingTextSize = token('2em', {
   name: 'heading-region-size',
-  state: [
-    [stateCondition('&[data-level="2"]'), '1.5em'],
-    [stateCondition('&[data-level="3"]'), '1.17em'],
-    [stateCondition('&:is([data-level="4"], [data-level="5"], [data-level="6"])'), '1em'],
-  ],
+  state: {
+    [isLevel2]: '1.5em',
+    [isLevel3]: '1.17em',
+    [isLevel4To6]: '1em',
+  },
 })
 
 rules('.HeadingRegion', [
   // 上方分隔主题，下方靠近正文。
-  margin('4.5rem 2.25rem', {
-    state: {
-      '&[data-level="2"]': '3rem 1.5rem',
-      '&[data-level="3"]': '2rem 1rem',
-      '&:is([data-level="4"], [data-level="5"], [data-level="6"])': '1.5rem 0.75rem',
-    },
-  }),
+  margin(atom('4.5rem 2.25rem', {
+    [isLevel2]: '3rem 1.5rem',
+    [isLevel3]: '2rem 1rem',
+    [isLevel4To6]: '1.5rem 0.75rem',
+  })),
   {
     'display': 'block',
     'font-size': headingTextSize,
@@ -42,7 +45,7 @@ rules(`.${componentName}`, [
     'line-height': 'normal',
     'visibility': token('inherit', {
       name: 'heading-visibility',
-      state: [[stateCondition('body:has(.StructureViewOverlay:popover-open) &'), 'hidden']],
+      state: { [isStructureViewOpen]: 'hidden' },
     }),
   },
 ])

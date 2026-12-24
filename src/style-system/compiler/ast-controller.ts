@@ -10,6 +10,7 @@ import { createCompiledContent } from './compiled-content'
 import { conditionAddressKey, type ConditionPath } from '../condition'
 import { keyPriority, propertyName, type JSSKey } from '../key'
 import type { JSSCompileContext } from '../content'
+import type { DeclarationValues } from './style-nodes-to-content-nodes/atom'
 import type {
   JSSStyleNode,
   ASTController,
@@ -202,6 +203,8 @@ export class ASTSession {
    * 节点编译维护进度，Controller 操作其中的当前内容。
    */
   compilations = new WeakMap<JSSStyleNode, StyleNodeCompileState>()
+  /** 原声明与派生节点在本轮共享求值结果。 */
+  declarationValues = new WeakMap<object, DeclarationValues>()
   /** 对象生命周期每会话只执行一次；位置记录分别消费同一份替代结果。 */
   objectCompilations = new WeakMap<object, ContentCompilationRecord>()
   settlementChecks = new Set<() => boolean>()

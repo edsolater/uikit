@@ -5,7 +5,7 @@
  *
  * 样式仅作用于默认生成的部分，不接管 Heading、Link 或自定义组件。
  */
-import { rules, token, stateCondition, margin } from '@/style-system'
+import { stateCondition, rules, token, margin } from '@/style-system'
 import { baseSpace } from '@/style-system/pieces/tokens/space'
 
 /** Markdown 块内容之间的阅读间隔。 */
@@ -39,16 +39,20 @@ rules('.Markdown-quote', {
   'border-inline-start': '3px solid currentColor',
 })
 rules('.Markdown-table', { 'margin-block': markdownBlockSpace })
+const isAlignedLeft = stateCondition('&[data-align="left"]')
+const isAlignedCenter = stateCondition('&[data-align="center"]')
+const isAlignedRight = stateCondition('&[data-align="right"]')
+
 rules('.Markdown-cell', {
   'padding': baseSpace,
   'border': '1px solid currentColor',
   'text-align': token('start', {
     name: 'markdown-cell-align',
-    state: [
-      [stateCondition('&[data-align="left"]'), 'left'],
-      [stateCondition('&[data-align="center"]'), 'center'],
-      [stateCondition('&[data-align="right"]'), 'right'],
-    ],
+    state: {
+      [isAlignedLeft]: 'left',
+      [isAlignedCenter]: 'center',
+      [isAlignedRight]: 'right',
+    },
   }),
 })
 rules('.Markdown-inline-code', {

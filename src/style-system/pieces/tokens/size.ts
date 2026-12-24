@@ -1,14 +1,14 @@
 /** 控件尺寸基准。 */
 import { token } from '../../token'
 import { multiply } from '../functions/calc'
-import { whenSmall, whenLarge, whenXlarge } from '../conditions/profile'
+import { isSmall, isLarge, isXlarge } from '../conditions/profile'
 
 export const controlSize = token('48px', {
   name: 'control-size',
   address: ':root',
   state: [
-    [whenSmall, base => multiply(base, 2 / 3)],
-    [whenLarge, base => multiply(base, 4 / 3)],
-    [whenXlarge, base => multiply(base, 5 / 3)],
+    [isSmall, base => multiply(base, 2 / 3)],
+    [isLarge, base => multiply(base, 4 / 3)],
+    [isXlarge, base => multiply(base, 5 / 3)],
   ],
 })

@@ -25,7 +25,8 @@ import {
 } from '@/style-system'
 import { focusOutline, focusOffset } from '@/style-system/pieces/tokens/focus'
 
-const supportsPicker = stateCondition('@supports (appearance: base-select)')
+const isChecked = stateCondition('&:checked')
+const isPickerSupported = stateCondition('@supports (appearance: base-select)')
 rules(`.${componentName}`, [
   margin(0.5),
   {
@@ -39,7 +40,7 @@ rules(`.${componentName}`, [
     'outline-offset': focusOffset,
     'cursor': token('pointer', { name: 'select-cursor', state: { disabled: 'not-allowed' } }),
     'opacity': token(baseOpacity, { name: 'select-opacity', address: `.${componentName}` }),
-    'appearance': token('auto', { name: 'select-appearance', state: [[supportsPicker, 'base-select']] }),
+    'appearance': token('auto', { name: 'select-appearance', state: { [isPickerSupported]: 'base-select' } }),
   },
   boundary({
     border: [baseBorderWidth, 'solid', boundaryColorTheme],
@@ -49,7 +50,7 @@ rules(`.${componentName}`, [
 
 /** 选择面板属于 Select 的原生部分，不影响其他选择框。 */
 rules(
-  [supportsPicker, `.${componentName}::picker(select)`],
+  [isPickerSupported, `.${componentName}::picker(select)`],
   [
     {
       appearance: 'base-select',
@@ -66,6 +67,6 @@ rules('.Select-option', {
   padding: '0.5em 0.75em',
   background: token('transparent', {
     name: 'select-option-background',
-    state: [[stateCondition('&:checked'), colorMix([accentColorTheme, 0.16], 'transparent')]],
+    state: { [isChecked]: colorMix([accentColorTheme, 0.16], 'transparent') },
   }),
 })

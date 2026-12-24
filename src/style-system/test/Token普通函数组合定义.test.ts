@@ -13,7 +13,7 @@ test('普通函数换基础并显式复用 State，规则用新基础而固定�
   ] as const
   const source = token('10px', {
     name: 'function-source',
-    state,
+    state: state,
     address: '.FunctionHome',
   })
   const replaceBase = (base: JSSValuable) =>
@@ -95,8 +95,8 @@ test('独立 State 被多个基础值复用，状态不复制来源定义', () =
   const state = [
     [stateCondition('&[data-large]'), base => multiply(base, 2)],
   ] as const
-  const first = token('3px', { name: 'state-first', state })
-  const second = token('7px', { name: 'state-second', state })
+  const first = token('3px', { name: 'state-first', state: state })
+  const second = token('7px', { name: 'state-second', state: state })
   const css = compileRules([
     [['.First'], 'width', first],
     [['.Second'], 'width', second],

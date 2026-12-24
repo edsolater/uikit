@@ -13,13 +13,13 @@ test('内置状态可由 Token 直接采用', () => {
     '--state-color: blue;',
   )
 })
-test('StateCondition 对象无需登记，hover 快捷条件保留纯交互语义', () => {
+test('StateCondition 无需登记，hover 快捷条件保留纯交互语义', () => {
   const factory = vi.fn(() => 'blue')
   const color = token('red', {
     name: 'raw-color',
     state: [
       ['hover', factory],
-      [stateCondition('&[data-tone="danger"]'), 'green'],
+      { '&[data-tone="danger"]': 'green' },
     ],
   })
   const css = compileRules([[['.RawState'], 'color', color]])
@@ -98,14 +98,14 @@ test('两个自写条件保留输入顺序，状态内容保留来源引用', ()
 })
 
 test('状态输出按定义顺序，默认生产函数保持消费前惰性', () => {
-  const factoryOrderFirst = stateCondition('&[data-first]')
-  const factoryOrderSecond = stateCondition('&[data-second]')
+  const isFirst = stateCondition('&[data-first]')
+  const isSecond = stateCondition('&[data-second]')
   const defaultFactory = vi.fn(() => 1)
   const source = token(defaultFactory, {
     name: 'ordered-state-source',
     state: [
-      [factoryOrderSecond, () => 3],
-      [factoryOrderFirst, () => 2],
+      [isSecond, () => 3],
+      [isFirst, () => 2],
     ],
   })
   expect(defaultFactory).not.toHaveBeenCalled()

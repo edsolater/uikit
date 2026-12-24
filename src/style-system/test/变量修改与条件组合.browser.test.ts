@@ -89,7 +89,7 @@ test.each([true, false])(
     const n = token(1, {
       name: 'state-count',
       address: '.ModifyButton',
-      state: [[hover, 10]],
+      state: { [hover.header]: 10 },
     })
     const declarations: Rules = [
       row(

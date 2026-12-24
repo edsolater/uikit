@@ -6,7 +6,7 @@
  * 组件内部的间距与组件之间的留白可以分别调整。
  */
 import { token } from '../../token'
-import { whenSmall, whenLarge, whenXlarge } from '../conditions/profile'
+import { isSmall, isLarge, isXlarge } from '../conditions/profile'
 import { multiply } from '../functions/calc'
 import { toNearestSpace, toNearestMargin } from '../functions/space'
 
@@ -15,9 +15,9 @@ export const baseSpace = token('8px', {
   name: 'base-space',
   address: ':root',
   state: [
-    [whenSmall,  base => toNearestSpace(multiply(base, 1 / 2))],
-    [whenLarge,  base => toNearestSpace(multiply(base, 4 / 3))],
-    [whenXlarge, base => toNearestSpace(multiply(base, 2))],
+    [isSmall,  base => toNearestSpace(multiply(base, 1 / 2))],
+    [isLarge,  base => toNearestSpace(multiply(base, 4 / 3))],
+    [isXlarge, base => toNearestSpace(multiply(base, 2))],
   ],
 })
 
@@ -26,9 +26,9 @@ export const baseMargin = token('8px', {
   name: 'base-margin',
   address: ':root',
   state: [
-    [whenSmall,  base => toNearestMargin(multiply(base, 1 / 2))],
-    [whenLarge,  base => toNearestMargin(multiply(base, 4 / 3))],
-    [whenXlarge, base => toNearestMargin(multiply(base, 2))],
+    [isSmall,  base => toNearestMargin(multiply(base, 1 / 2))],
+    [isLarge,  base => toNearestMargin(multiply(base, 4 / 3))],
+    [isXlarge, base => toNearestMargin(multiply(base, 2))],
   ],
 })
 

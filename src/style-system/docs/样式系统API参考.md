@@ -6,8 +6,9 @@
 
 | 对象                 | 用来表达什么                                                | 负责行为                                                  |
 | -------------------- | ----------------------------------------------------------- | --------------------------------------------------------- |
+| Atom                 | 带条件或状态、直接在使用处展开的样式值 | [创建 Atom](#创建-atom) |
 | Token                | 可独立引用、修改和覆盖的 CSS 变量                            | [Token 的创建与复用](behaviors/Token的创建与复用.md)      |
-| State                | 可单独复用或直接写进 Token 的状态取值规则                   | [states 与条件选择](behaviors/states与条件选择.md)        |
+| State                | 可单独复用或直接写进 Atom 或 Token 的状态取值规则                   | [states 与条件选择](behaviors/states与条件选择.md)        |
 | Key、Declaration     | CSS 属性目标与内容的配对                                    | [规则登记和撤销](behaviors/rule与rules的登记和撤销.md)    |
 | Condition            | 选择作用位置和环境条件                                      | [CSS 作用域与层叠](behaviors/CSS作用域与层叠.md)          |
 | StateCondition       | 当前主体的分类或状态条件，可直接复用                        | [主体状态条件](主体状态条件.md)                           |
@@ -16,7 +17,7 @@
 | Mixin                | 布局、文字、边界等完整效果                                  | [规则登记和撤销](behaviors/rule与rules的登记和撤销.md)    |
 | rule、rules、CSSRoot | 登记、更新、撤销、读取与提交                                | [编译与挂载](behaviors/Compile与挂载.md)                  |
 
-`JSSValuable` 是普通声明、运算和状态接收的公共输入类型，包含字符串、数字、`JSSValue`、返回 `JSSValuable` 的生产器和 `undefined`。`JSSValue` 是提供依赖、输出、扫描或编译能力的对象类型，可交给声明或下一步计算。Token 也是 `JSSValue`，并具有变量身份，可以作为变量声明及 `modify` 的目标，还提供 `set` 用于实例覆盖。
+`JSSValuable` 是普通声明、运算和状态接收的公共输入类型，包含字符串、数字、`JSSValue`、返回 `JSSValuable` 的生产器和 `undefined`。`JSSValue` 包括编译器直接识别的 `JSSAtom` 和提供依赖、输出、扫描或编译能力的对象，可交给声明或下一步计算。Token 也是 `JSSValue`，并具有变量身份，可以作为变量声明及 `modify` 的目标，还提供 `set` 用于实例覆盖。
 
 `add(a: JSSValuable, b: JSSValuable): JSSValue` 允许直接传字符串、数字或 Token。对象输出可交给编译器解析。只读字面量时，可通过 `hasJSSContentOutput` 确认结果具有 `toCSSString` 方法，该方法仍可能返回 `undefined`。例如函数定义对象可以通过扫描发布定义，函数调用对象才输出调用文本。[内容工具公约](../pieces/functions/SPEC.md)
 
@@ -34,6 +35,28 @@ rules(['@layer is', '.is:scroll-area', '&::-webkit-scrollbar-track'], {
 
 伪类或伪元素应写在独立地址层，例如 `['.Item', '&:hover']`；需要完整原始 CSS 时使用 `condition('.Item:hover')`。复合 CSS 地址保留原样；地址归一不依赖浏览器 DOM，可在 Node 和 Bun 中使用。
 
+## 创建 Atom
+
+`atom(value, state?)` 返回 `JSSAtom`。和 Token 一样，Atom 属于 `JSSValue`，可以直接赋给属性，也能参与计算。Atom 在每个使用位置展开，自己不生成 CSS 变量。
+
+```ts
+const opacity = atom('omit', {
+  disabled: atom(0.5, { hover: 0.7, plain: 'omit' }),
+})
+
+rules('.Button', { opacity })
+```
+
+只有处于禁用状态时，Button 才从这里取得透明度。禁用时默认取 0.5，悬停取 0.7。命中 `plain` 时整条声明省略，其他 CSS 继续参与层叠。状态项为 `undefined` 时等同于缺键，保留先前同条件的值。状态回调返回 `undefined` 时跳过该分支。状态值或回调结果为 `'omit'` 时，条件必须是可排除的主体选择器。
+
+Atom 的第二项直接传状态表，Token 在配置的 `state` 中传入同样的状态表。常用条件直接写 `hover`、`disabled` 等快捷名。临时条件直接写 `&[data-ready]`、`@media print` 等 CSS 条件。需要复用时定义 `const isReady = stateCondition('&[data-ready]')`，用 `[isReady]` 作为键。未知快捷名在创建时报告错误。Atom 和 Token 还接受条目、Map 及其组合，状态回调接收基础值。
+
+如果 Atom 的默认值是 `() => '4px'`，状态回调收到 `'4px'`。同一条声明中的多个分支共享本次编译读取的值。交换乘法操作数不会多调用生产器。重新编译时会重新读取。
+
+`multiply(atom('omit', { hover: size }), 2)` 只在悬停时输出整个乘积。把 Atom 作为 Token 的基础值时，条件作用在变量声明上。
+
+`margin(atom(0.5, { hover: '2rem', plain: 'omit' }))` 在流内默认使用半倍 `baseMargin`，悬停时用 `2rem`，轻量外观下让位。直接将属性值设为 `'omit'` 时跳过该声明，在可拆分的间距序列中只跳过对应方向。CSS 文本和格式化数据保留原值，例如 `content: '"omit"'` 显示文字。
+
 ## 创建 Token
 
 ```ts
@@ -47,7 +70,7 @@ token(value, {
 
 第一个参数是基础内容，第二个参数是配置；普通对象和数组原样作为数据，即使含有 default、hover 等字段也不解析为配置。归一后的字段及缺省规则见 [Token 设计](Token设计.md#argument-parser-的统一结果)。
 
-state 输入接受快捷名对象、Map、单个条件 entry，以及这些形式的任意嵌套数组或 Iterable，按顺序展开且保留 entry 配对。所有字符串条件必须是静态预置快捷名，解析后统一为 Map。hover、active 等名称可直接使用；新增共享预置在所属 Pieces 条件文件的映射中维护，临时自定义使用 stateCondition(input) 对象。未定义字符串立即报错，原始 CSS 只能通过对象 entry 输入。
+条件键可以是快捷名、直接写的 CSS 条件或用 `stateCondition()` 定义的变量。支持对象、Map、单个条件条目及其嵌套组合。
 
 ```ts
 const buttonColorSource = buttonToken(brandColor, {
@@ -55,20 +78,20 @@ const buttonColorSource = buttonToken(brandColor, {
 })
 ```
 
-StateCondition 直接沿用 Condition 的单个 { header } 对象。stateConditionRegistry 汇总 Pieces 的预置快捷名表；Token 参数入口只查名并按 header 归一同条件规则，编译直接读取最终 Map。映射保留原对象和 CSS，不附加身份包装、:where() 或排序。
+`StateCondition` 扩展 `Condition`。直接作为条目或 Map 的条件时保留状态对象。用 `[isHovered]` 作对象键时，`Symbol.toPrimitive` 返回 `header`，此时只传递选择器文本。快捷名由 `stateConditionRegistry` 解析，相同 `header` 保留首次位置并采用最后一项。
 
 ```ts
-const whenCompact = stateCondition('&[data-density="compact"]')
+const isCompact = stateCondition('&[data-density="compact"]')
 const spacing = token('8px', {
   address: '.Panel',
   state: [
-    [whenCompact, '4px'],
+    [isCompact, '4px'],
     ['hover', '6px'],
   ],
 })
 ```
 
-hover/active 字符串与对应对象均只判断交互状态，禁用条件独立匹配。不同属性的反馈共同生效，同一属性按原 CSS 特异度和定义顺序层叠。组件 state 优先简写，rules 地址可传 stateConditionRegistry 中的对象，不读取 header。
+hover/active 字符串与对应条件均只判断交互状态，禁用条件独立匹配。不同属性的反馈共同生效，同一属性按原 CSS 特异度和定义顺序层叠。组件 state 优先简写，rules 地址可传 stateConditionRegistry 中的条件。
 
 ```ts
 const source = token('2px', { name: 'source-spacing' })

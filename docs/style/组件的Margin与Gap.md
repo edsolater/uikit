@@ -6,19 +6,17 @@
 
 组件在自己的 `.style.ts` 中用 `margin()` 设置流内的 `margin-block`。数字表示 `baseMargin` 的倍率。Panel、Card 和 Divider 用 `margin()`，Input 和 Description 用 `margin(0.5)`，Group 用 `margin(3)`。需要不同的块首、块尾距离时可以直接传入 CSS 双值。
 
-只在 `state` 中写状态差异。Button 用 `margin(0.5, { state: { plain: omit } })`，在 `plain` 状态下把边距交给外部排版。Heading 用当前元素的层级选择器调整标题上方和下方的距离。
+需要按状态调整间距时，把 Atom 作为 `margin` 的唯一参数。Button 用 `margin(atom(0.5, { plain: 'omit' }))`，在 `plain` 状态下把边距交给外部排版。Heading 用当前元素的层级选择器调整标题上方和下方的距离。
 
 ```ts
-margin('4.5rem 2.25rem', {
-  state: {
-    '&[data-level="2"]': '3rem 1.5rem',
-    '&[data-level="3"]': '2rem 1rem',
-    '&:is([data-level="4"], [data-level="5"], [data-level="6"])': '1.5rem 0.75rem',
-  },
-})
+margin(atom('4.5rem 2.25rem', {
+  '&[data-level="2"]': '3rem 1.5rem',
+  '&[data-level="3"]': '2rem 1rem',
+  '&:is([data-level="4"], [data-level="5"], [data-level="6"])': '1.5rem 0.75rem',
+}))
 ```
 
-基础值和状态值都受流内条件约束。命中 `omit` 时，两者都不提供边距。Text 用 `omit` 作为基础值，只给段落和块级文字设置边距。
+基础值和状态值都受流内条件约束。命中 `'omit'` 状态时，整条边距声明让位。Text 用 `'omit'` 作为基础值，只给段落和块级文字设置边距。
 
 行内文字可以紧跟标点，同行按钮也可能紧挨着。普通文档流里的空格、换行和显式外边距都交给浏览器处理。
 

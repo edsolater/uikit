@@ -7,6 +7,7 @@
  */
 import { componentName } from './SelectInput.prop'
 import {
+  stateCondition,
   margin,
   rules,
   surfaceColorTheme,
@@ -19,7 +20,6 @@ import {
   colorMix,
   oklch,
   createNewTokenGenerator,
-  stateCondition,
   token,
   boundary,
 } from '@/style-system'
@@ -70,6 +70,9 @@ rules(['@layer uikit', '.SelectInput-tag'], {
   'color': colorMix([contentColorTheme, 0.65], 'transparent'),
   'white-space': 'nowrap',
 })
+const isPopoverOpen = stateCondition('&:popover-open')
+const isSelected = stateCondition('&[aria-selected="true"]')
+
 // 候选列表与选中状态
 rules(
   ['@layer uikit', '.SelectInput-options'],
@@ -77,7 +80,7 @@ rules(
     {
       'display': token('none', {
         name: 'select-input-popup-display',
-        state: [[stateCondition('&:popover-open'), 'flex']],
+        state: { [isPopoverOpen]: 'flex' },
       }),
       'flex-direction': 'column',
       'max-height': '50vh',
@@ -105,12 +108,7 @@ const selectInputOptionToken = createNewTokenGenerator({
   address: selectInputOptionAddress,
 })
 const selectInputOptionBackground = selectInputOptionToken('transparent', {
-  state: [
-    [
-      stateCondition('&[aria-selected="true"]'),
-      colorMix([brandColorTheme, 0.12], surfaceColorTheme),
-    ],
-  ],
+  state: { [isSelected]: colorMix([brandColorTheme, 0.12], surfaceColorTheme) },
 })
 rules(selectInputOptionAddress, {
   'display': 'block',

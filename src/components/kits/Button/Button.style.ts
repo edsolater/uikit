@@ -9,7 +9,7 @@ import { componentName } from './Button.prop'
 import {
   margin,
   rules,
-  omit,
+  atom,
   createNewTokenGenerator,
   multiply,
   colorMix,
@@ -89,18 +89,18 @@ export const buttonRadius = buttonToken('999px', { state: { plain: 0 } })
 export const buttonTextSize = buttonToken(textSize)
 export const buttonFontWeight = buttonToken(multiply(fontWeight, 7 / 4))
 export const buttonMinHeight = buttonToken(controlSize, {
-  state: { plain: omit },
+  state: { plain: 'omit' },
 })
 export const buttonGap = buttonToken(baseSpace)
 export const buttonPaddingBlock = buttonToken(baseSpace, {
   state: {
     small: base => multiply(base, 1 / 2),
     xlarge: base => multiply(base, 3 / 2),
-    plain: omit,
+    plain: 'omit',
   },
 })
 export const buttonPaddingInline = buttonToken(multiply(baseSpace, 3), {
-  state: { plain: omit },
+  state: { plain: 'omit' },
 })
 export const buttonBoxShadow = buttonToken(baseShadowSmall, {
   state: {
@@ -120,7 +120,7 @@ export const buttonOpacity = buttonToken(buttonOpacitySource, {
 })
 
 rules(buttonAddress, [
-  margin(0.5, { state: { plain: omit } }),
+  margin(atom(0.5, { plain: 'omit' })),
   paint({ background: buttonSurfaceColor, content: buttonContentColor }),
   boundary({
     border: [buttonBorderWidth, 'solid', buttonBorderColor],

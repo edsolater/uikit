@@ -16,9 +16,9 @@ export interface PageStyleConfig {
 
 const display = token('grid', { name: 'page-display' })
 const blockSize = token('auto', { name: 'page-block-size' })
-const narrow = stateCondition('@media (width < 48rem)')
-const responsiveDisplay = token(display, { name: 'page-responsive-display', state: [[narrow, 'grid']] })
-const responsiveBlockSize = token(blockSize, { name: 'page-responsive-block-size', state: [[narrow, 'auto']] })
+const isNarrow = stateCondition('@media (width < 48rem)')
+const responsiveDisplay = token(display, { name: 'page-responsive-display', state: { [isNarrow]: 'grid' } })
+const responsiveBlockSize = token(blockSize, { name: 'page-responsive-block-size', state: { [isNarrow]: 'auto' } })
 
 /** 宽屏为子布局提供明确可用高度；窄屏按内容自然展开。 */
 export const pageStyleConfig = {

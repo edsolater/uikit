@@ -5,7 +5,8 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
 import { cdp, userEvent } from 'vitest/browser'
 import type { CDPSession } from '@vitest/browser-playwright'
-import { compileCSS, cssRoot as root } from '../css-root'
+import { createJSSContent } from '../content'
+import { compileRules, compileCSS, cssRoot as root } from '../css-root'
 import { rule, rules, type RulesHandle, type Rules } from '../rule'
 import { condition, media } from '../condition'
 import { declare } from '../operations/declare'
@@ -25,10 +26,10 @@ import { lineColor } from '../pieces/tokens/color/colors'
 import { stateCondition } from '../state-condition'
 import { joinTokens } from '../pieces/token-factory/list'
 
-const testLarge = stateCondition('&[data-large]')
-const testMedia = stateCondition('@media (width > 1px)')
-const browserA = stateCondition('&:where([data-a])')
-const browserB = stateCondition('&:where([data-b])')
+const isLarge = stateCondition('&[data-large]')
+const isViewportWideEnough = stateCondition('@media (width > 1px)')
+const isA = stateCondition('&:where([data-a])')
+const isB = stateCondition('&:where([data-b])')
 
 let style: HTMLStyleElement
 let element: HTMLDivElement
@@ -51,6 +52,26 @@ afterEach(() => {
   element.remove()
   style.remove()
   vi.restoreAllMocks()
+})
+
+test('直接与延迟 Token 在 plain 时只让出直接引用的属性和方向，退出后恢复', () => {
+  const size = token('8px', { name: 'lazy-space', state: { plain: 'omit' } })
+  const read = vi.fn(() => () => size)
+  const css = getComputedStyle(element)
+  for (const value of [size, read]) {
+    style.textContent = ':where(.example) { width: 41px; padding: 13px; height: 31px }' + compileRules([
+      [['.example'], 'width', value],
+      [['.example'], $padding, joinTokens([value, '24px'], 'in-sequence')],
+      [['.example'], 'height', createJSSContent(() => '7px', [value])],
+    ])
+    for (const plain of [false, true, false]) {
+      element.dataset.appearance = plain ? 'plain' : 'solid'
+      expect(css.width).toBe(plain ? '41px' : '8px')
+      expect(css.padding).toBe(plain ? '13px 24px' : '8px 24px')
+      expect(css.height).toBe('7px')
+    }
+  }
+  expect(read).toHaveBeenCalledTimes(3)
 })
 
 test('重复 margin 缩写与长属性保留浏览器的原生回退', () => {
@@ -113,7 +134,7 @@ test('不同 Token 分支分别匹配，并由浏览器执行嵌套交集', asyn
   const factor = token(2, {
     name: 'browser-distance-ratio',
     address: '.example',
-    state: [[testLarge, 3]],
+    state: [[isLarge, 3]],
   })
   handles.push(rule('.example', 'margin-left', multiply(distance, factor)))
   handles.push(rule('.example', 'transform', translateY(distance)))
@@ -250,7 +271,7 @@ test('完整函数定义作为依赖挂载，浏览器执行带媒体条件的�
       'result',
       token('16px', {
         name: 'browser-function-size',
-        state: [[testMedia, '20px']],
+        state: [[isViewportWideEnough, '20px']],
       }),
     ],
   ]
@@ -334,19 +355,19 @@ test('局部 StateCondition 实际叠加、读取来源当前值并退出恢复'
   handles.push(rule('.example', 'margin-left', '12px'))
   root.mount()
   const before = style.textContent
-  const danger = stateCondition('&[data-tone="danger"]')
-  const emphasis = stateCondition('&[data-emphasis]')
+  const isDanger = stateCondition('&[data-tone="danger"]')
+  const isEmphasisSet = stateCondition('&[data-emphasis]')
   const source = token('green', {
     name: 'browser-raw-source',
     address: '.example',
-    state: [[danger, 'blue']],
+    state: [[isDanger, 'blue']],
   })
   const color = token('red', {
     name: 'browser-raw-color',
     address: '.example',
     state: [
-      [danger, source],
-      [emphasis, source],
+      [isDanger, source],
+      [isEmphasisSet, source],
     ],
   })
   handles.push(rule('.example', 'color', color))
@@ -399,16 +420,16 @@ test('多个 Token 按各自状态顺序取值，交换计算参数不改变结�
     name: 'browser-first-ratio',
     address: '.example',
     state: [
-      [browserA, 2],
-      [browserB, 5],
+      [isA, 2],
+      [isB, 5],
     ],
   })
   const second = token(1, {
     name: 'browser-second-ratio',
     address: '.example',
     state: [
-      [browserB, 11],
-      [browserA, 7],
+      [isB, 11],
+      [isA, 7],
     ],
   })
   const width = rule(

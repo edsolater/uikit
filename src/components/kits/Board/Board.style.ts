@@ -22,18 +22,18 @@ import {
   multiply,
 } from '@/style-system'
 import { joinTokens } from '@/style-system/pieces/token-factory/list'
-const soft = stateCondition('&[data-variant="soft"]')
-const solid = stateCondition('&[data-variant="solid"]')
+const isSoft = stateCondition('&[data-variant="soft"]')
+const isSolid = stateCondition('&[data-variant="solid"]')
 const boardLineColor = color({
   base: boundaryColorTheme,
   alpha: alpha => multiply(alpha, 0.5),
 })
 const background = token(colorMix([surfaceColorTheme, 0.78], 'transparent'), {
   name: 'board-background',
-  state: [
-    [soft, colorMix([surfaceColorTheme, 0.58], 'transparent')],
-    [solid, surfaceColorTheme],
-  ],
+  state: {
+    [isSoft]: colorMix([surfaceColorTheme, 0.58], 'transparent'),
+    [isSolid]: surfaceColorTheme,
+  },
 })
 /** 面板边框，供消息面板等组件调整颜色。 */
 export const boardBorder = token(
@@ -44,22 +44,19 @@ export const boardBorder = token(
   ], 'in-sequence'),
   {
     name: 'board-border',
-    state: [
-      [
-        soft,
-        joinTokens([
+    state: {
+      [isSoft]: joinTokens([
           baseBorderWidth,
           'solid',
           colorMix([boardLineColor, 0.48], 'transparent'),
         ], 'in-sequence'),
-      ],
-      [solid, joinTokens([baseBorderWidth, 'solid', boardLineColor], 'in-sequence')],
-    ],
+      [isSolid]: joinTokens([baseBorderWidth, 'solid', boardLineColor], 'in-sequence'),
+    },
   },
 )
 const shadow = token(() => baseShadow, {
   name: 'board-shadow',
-  state: [[soft, baseShadowSmall]],
+  state: { [isSoft]: baseShadowSmall },
 })
 const padding = token(multiply(baseSpace, 3), {
   name: 'board-padding',

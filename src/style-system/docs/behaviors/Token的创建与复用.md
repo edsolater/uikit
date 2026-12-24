@@ -17,7 +17,7 @@ token(2, {
 
 第一个参数是基础内容，第二个参数是配置；状态统一放在配置的 state 中。可选项可以未提供，后续流程消费 [Token 统一参数](../Token设计.md#argument-parser-的统一结果)。
 
-state 接受快捷名对象、Map、单个条件 entry，以及这些形式的任意嵌套数组或 Iterable；按顺序展开容器，entry 的条件和值保持配对。条件只接受静态预置字符串快捷名或 StateCondition，未知字符串立即报错。新增共享预置在所属 Pieces 条件文件的映射中维护，临时自定义及原始 CSS 通过 stateCondition 对象 entry 传入；结果统一为 `Map<StateCondition, TokenStateRule>`，不把条件对象隐式转成字符串。
+state 接受快捷名对象、Map、单个条件 entry，以及这些形式的任意嵌套数组或 Iterable；按顺序展开容器，entry 的条件和值保持配对。条件键可以是快捷名、直接写的 CSS 条件或用 `stateCondition()` 定义的变量。解析结果为 `Map<StateCondition, TokenStateRule>`。
 
 普通对象和数组直接作为第一个参数传入，是原始数据；名为 default、hover 的字段也不作为配置解析。特殊格式通过第二参数提供。没有 state 配置时不生成隐式空状态，见 [Token 设计的参数入口](../Token设计.md#参数入口负责输入语法)。
 
@@ -68,6 +68,6 @@ const rawColor = buttonToken('blue')
 
 state 可以独立定义再交给 Token，也可以直接写入配置。已定义的 Token.state 是 Map，可以直接参与嵌套组合；手动读取它使用 Map 迭代，不使用对象展开或 Object.entries。状态回调读取所属 Token 的基础内容，固定值原样保留；详细结果见 [states与条件选择.md](states与条件选择.md)。
 
-局部条件通过根入口 stateCondition(input) 创建，直接作为对象复用。hover、active、enabled、disabled 等快捷名来自静态预置表，各自匹配，不自动互相排除，也不要求业务枚举交集。
+局部条件通过根入口 stateCondition(input) 创建，直接作为键复用。hover、active、enabled、disabled 等快捷名来自静态预置表，各自匹配，不自动互相排除，也不要求业务枚举交集。
 
 需要明确区分返回新定义和指定位置修改时，读 [Token的定义组合与modify.md](Token的定义组合与modify.md)。

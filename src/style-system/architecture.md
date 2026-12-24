@@ -15,13 +15,15 @@ JSSStyleNode[] → compiler/style-nodes-to-content-nodes/compilation.ts → JSSC
 JSSContentNode[] → content-nodes-to-css-string.ts → CSS string → 浏览器
 ```
 
-Pieces 提供组件共享的值、规则和效果。规则声明以 `JSSValuable` 接收字符串、数字、`JSSValue` 对象、延迟生产器或 `undefined`。计算工具接收同样的输入，返回记录依赖和输出方法的 `JSSValue`，可继续作为输入。`JSSValue` 也包括只参与资源激活等生命周期的对象。Token 是具备独立 CSS 变量身份的 `JSSValue`，消费位置读取 `var()`，其基础内容在定义位置展开。
+Pieces 提供组件共享的值、规则和效果。规则声明以 `JSSValuable` 接收字符串、数字、`JSSValue` 对象、延迟生产器或 `undefined`。计算工具接收同样的输入，返回记录依赖和输出方法的 `JSSValue`，可继续作为输入。`JSSValue` 也包括只参与资源激活等生命周期的对象。Atom 和 Token 都是 `JSSValue`。Atom 直接接收状态表，在使用位置展开整个声明。Token 在配置的 `state` 中接收状态表。Token 是具备独立 CSS 变量身份的 `JSSValue`，消费位置读取 `var()`，其基础内容在定义位置展开。
+
+[margin](pieces/mixins/margin.ts) 返回 `margin-block` 声明，外层 Atom 用 `atom('omit', { [isInFlowItem]: value })` 限定流内位置。内层 Atom 的回调先读取原始倍率，`mapAtom` 将换算留在当前用法上，原值和换算后的值共享状态选择。
 
 例如 [焦点轮廓](pieces/tokens/focus.ts)的基础是 `none`。焦点状态使用 `multiply(baseBorderWidth, 2)` 与当前颜色拼成轮廓。乘法和拼接在状态声明中输出，轮廓变量承担默认值与焦点状态。CSSRoot 提交 CSS 后，浏览器按焦点条件及有效变量值决定轮廓。
 
 `token(source)` 默认引用来源变量，继承来源地址、注册和扫描配置，合并追加状态。名称独立。`token(multiply(source, 2))` 的基础值是公式，公式中的变量引用沿依赖解析。
 
-`state` 接受静态预置快捷名或 `StateCondition`。参数入口将快捷名换成表中的条件对象，按 `header` 归一同条件规则并保留首次位置。编译读取最终 Map。显式 `address` 固定默认值和状态的发布位置，省略时随各实际消费位置发布。全局材料显式使用 `:root`，同址声明顺序由声明系统处理。
+条件键可以是快捷名、直接写的 CSS 条件或用 `stateCondition()` 定义的变量。参数入口按 CSS 文本归一并保留首次位置。编译读取最终 Map。显式 `address` 固定默认值和状态的发布位置，省略时随各实际消费位置发布。全局材料显式使用 `:root`，同址声明顺序由声明系统处理。
 
 计算工具组织值的依赖与输出，资源由对应内容对象按需提供。`color` 保留直接值、复用已有 Token，与 `oklch` 共用来源描述和通道调整。显式提供名称或配置时才定义新变量。[工具公约](pieces/functions/SPEC.md)
 
@@ -32,8 +34,8 @@ compileCSS 只返回字符串；cssRoot.mount 默认要求已有有效的 style#
 | 位置                                                          | 职责                                                                               |
 | ------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | condition.ts                                                  | Condition、普通与主体状态地址展开、完整路径及 CSS 输出地址身份                     |
-| state-condition.ts                                            | StateCondition 类型、纯构造与识别；直接沿用单个 Condition 对象                     |
-| state-condition-registry.ts                                   | 汇总 Pieces 的静态快捷名表并严格查名，直接引用预置条件对象                         |
+| state-condition.ts                                            | stateCondition() 构造可复用的 StateCondition 对象                     |
+| state-condition-registry.ts                                   | 解析 Pieces 快捷名与显式 CSS 条件                         |
 | key-definition.ts                                             | JSSKey 定义类型及无登记副作用的纯构造                                              |
 | key.ts                                                        | 声明目标识别、原名与别名解析、显式登记自定义 Key                                   |
 | custom-property-names.ts                                      | Token 与 Modification 共用的自动实体标识生成，可附加前缀                           |
@@ -41,6 +43,9 @@ compileCSS 只返回字符串；cssRoot.mount 默认要求已有有效的 style#
 | token/args-parser.ts                                          | 创建参数归一为八个固定 key                                                         |
 | operations/declare.ts                                         | 声明配对及危险手动入口；rules 内部复用，业务默认不手动调用                         |
 | rule.ts                                                       | 声明组合、Rules 登记与句柄                                                         |
+| atom.ts                                                       | 定义 `JSSAtom` 与 `atom(value, state?)`，内部 `mapAtom` 记录分支换算 |
+| value-state.ts                                                | 通过 `parseValueState` 归一 Atom 和 Token 的状态表，先跳过 undefined 项，再按条件合并 |
+| compiler/style-nodes-to-content-nodes/atom.ts                  | 在声明位置展开 Atom，记录选中的值，求值后执行分支换算 |
 | content.ts                                                    | 定义递归 `JSSValuable` 输入与 `JSSValue` 对象协议，提供依赖读取和对象构造               |
 | token/index.ts                                                | Token 创建、参数与类型的公开入口                                                   |
 | token/core.ts                                                 | 创建变量身份，分别提供基础定义和消费引用                                           |
@@ -57,7 +62,7 @@ compileCSS 只返回字符串；cssRoot.mount 默认要求已有有效的 style#
 | token/style-value-scope.ts                                    | 缓存实例材料的 CSS 字段，随局部样式提交和释放本次需求                                 |
 | style-commit.ts                                              | 按规则快照关联扫描和成功提交，交接上次提交的清理动作                              |
 | compiler/contracts.ts                                         | 公开的节点、查询与内容访问协议；实现依赖这些声明                                   |
-| compiler/rules-to-style-nodes.ts                              | 将 Rules 展开为有序 JSSStyleNode 队列                                              |
+| compiler/rules-to-style-nodes.ts                              | 将 Rules 展开为有序 JSSStyleNode 队列，按 Key 提供的缩写规则拆分声明                                              |
 | compiler/style-nodes-to-content-nodes/compilation.ts          | 组合三项编译账本，编排访问、资源发布、波末核验、聚合和输出                         |
 | compiler/style-nodes-to-content-nodes/node-compilation.ts     | 受影响节点队列、角色进度、输入失效、单次内容链访问、完成判断及内容节点结果         |
 | compiler/style-nodes-to-content-nodes/resource-compilation.ts | 内容激活、当前 Rules 身份关联、key/content实际消费合并、失效资源退出与同址完整提交 |
@@ -76,6 +81,7 @@ compileCSS 只返回字符串；cssRoot.mount 默认要求已有有效的 style#
 | pieces/tokens/custom-unit/index.ts                            | 汇总自定义单位                                                                    |
 | pieces/tokens/custom-unit/element-size/index.ts               | 定义自身与父元素的宽高单位，成对注册变量，按最终引用关联主体与实例字段            |
 | pieces/tokens/custom-unit/element-size/size-observer.ts       | 匹配消费元素，按测量目标共享观察，写入与释放内联变量                              |
+| pieces/mixins/margin.ts                                       | 返回流内 margin-block 声明，按分支换算倍率                                           |
 | pieces/functions                                              | 提供混色、算术和相对颜色等计算工具                                                   |
 | pieces/functions/calc.ts                                      | 保存操作数依赖，构造 CSS calc 算术表达式                                           |
 | pieces/functions/oklch.ts                                     | OKLCH 公开入口，解释完整通道、来源描述或来源加通道调整                            |
@@ -92,7 +98,7 @@ compileCSS 只返回字符串；cssRoot.mount 默认要求已有有效的 style#
 | test/fixtures                                                 | 测试使用的固定参考数据                                                             |
 | docs                                                          | 面向使用和设计阅读的对象契约                                                       |
 
-`index.ts` 公开规则、声明、`JSSValuable` 与 `JSSValue`、Token、修改、CSSFunction、动画及共享 Pieces。Token 的公开导出由 `token/index.ts` 汇总，底层变量准备和定义关联属于内部编译。[API 参考](docs/样式系统API参考.md)
+`index.ts` 公开规则、声明、`JSSValuable` 与 `JSSValue`、Atom、Token、修改、CSSFunction、动画及共享 Pieces。Token 的公开导出由 `token/index.ts` 汇总，底层变量准备和定义关联属于内部编译。[API 参考](docs/样式系统API参考.md)
 
 Key 文件的用途边界与收录依据见 [Key 注册表文件职责](docs/Key注册表文件职责.md)。
 现役预置表包含 545 个属性、87 个用途文件；废弃、前缀及未满足收录证据的项不预置。
@@ -106,6 +112,7 @@ Key 文件的用途边界与收录依据见 [Key 注册表文件职责](docs/Key
 
 ```ts
 interface JSSStyleNode {
+  atomBranch?: AtomBranch
   conditionPath: {
     targetConditionPath: Condition[]
     stateConditionPath: StateCondition[]
@@ -119,9 +126,23 @@ interface JSSStyleNode {
 }
 ```
 
-队列位置决定 Rule 声明顺序。`targetConditionPath` 表示 `.button`、`@media` 等普通条件地址；`stateConditionPath` 直接保存当前主体的条件对象。快捷名只在 Token 参数入口查表，编译器读取对象的 header 合成输出地址，不再次解释名称或推断状态。
+队列位置决定 Rule 声明顺序。`targetConditionPath` 表示 `.button`、`@media` 等普通条件地址；`stateConditionPath` 直接保存当前主体的 StateCondition 对象。快捷名在 Atom 和 Token 的参数入口查表，编译器读取对象的 header 合成输出地址，不再次解释名称或推断状态。
 
-每个 `JSSStyleNode` 的 Key 和 Content 都有自己的编译位置。编译器在该位置读取延迟生产器，通过 `dependencies` 扫描 `JSSValue` 的依赖，并执行对象提供的扫描及编译回调。Token 在对应位置接入变量定义和引用准备。`onCompile` 通过 Controller 操作节点，返回 `void`。节点的全部内容角色完成后成为 `JSSContentNode`，最终由输出器读取可用的 `toCSSString`。
+### Compiler 的职责边界
+
+Compiler 读取 Key 和样式值提供的能力。添加一个缩写时，由 Key 描述子属性、位置映射和可独立使用的字面量。Mixin 在调用时返回声明，具体倍率换算留在使用处。编译器不按属性名或组件用途分支。
+
+每个 `JSSStyleNode` 的 Key 和 Content 各有编译位置。编译器通过 `dependencies` 扫描依赖，执行对象提供的扫描及编译回调。`onCompile` 通过 Controller 操作节点，返回 `void`。所有角色完成后，输出器从 `JSSContentNode` 读取可用的 `toCSSString`。
+
+重构时容易混淆三种关系，回归用例见[声明求值与状态组合](docs/behaviors/声明求值与状态组合.md)。
+
+| 需要区分的关系 | 重构时要避免的错误 | 当前分工 |
+| --- | --- | --- |
+| 原始声明与派生节点 | 按拆出的长属性或状态分支分别执行生产器，同一条声明得到不同值 | 同一轮按原始声明共享求值记录，每个分支单独保存选值 |
+| 直接消费与表达式依赖 | 用原始输入和 Token 的对象相等性判断消费位置，延迟函数遮住了直接引用 | 先读出延迟值，再由 Token 核对定义地址、等待状态回调并决定省略范围 |
+| 共享来源与具体用法 | 将换算后的长度当成原始倍率，或把共享依赖当成循环 | Atom 按原值选择状态，再按各自用法换算。循环检查只追踪当前依赖链 |
+
+Atom 在消费位置展开整条声明，保留外层条件和各操作数的选择器权重。默认分支排除已由状态分支覆盖的组合。Token 的基础值包含 Atom 时，保留变量绑定，在变量实际输出位置展开。浏览器决定最终层叠结果。
 
 ```text
 Rules → JSSStyleNode[] → 逐波编译并改写当前队列 → JSSContentNode[] → CSS string

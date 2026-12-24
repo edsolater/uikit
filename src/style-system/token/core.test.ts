@@ -237,13 +237,13 @@ test('显式命名不影响注册继承，覆盖基础值不改写来源', () =>
 })
 
 test('同条件覆盖保持原位置，新条件追加，来源状态不变', () => {
-  const local = stateCondition('&[data-local]')
+  const isLocal = stateCondition('&[data-local]')
   const source = token(1, {
     name: 'from-state-source',
     address: '.SourceState',
     state: [
       ['hover', 2],
-      [local, 3],
+      [isLocal, 3],
     ],
   })
   const copy = token(source, {
@@ -251,7 +251,7 @@ test('同条件覆盖保持原位置，新条件追加，来源状态不变', ()
     name: 'from-state-copy',
     address: '.CopyState',
     state: [
-      [stateCondition(local.header), 5],
+      [stateCondition(isLocal.header), 5],
       ['active', 6],
     ],
   })

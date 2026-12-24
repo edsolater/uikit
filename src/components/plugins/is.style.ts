@@ -1,13 +1,15 @@
 /** 既有 is 功能类的样式，由 Style System 统一登记。 */
-import { rules, stateCondition, token } from '@/style-system'
+import { stateCondition, rules, token } from '@/style-system'
 
 rules(['@layer is', '.is:backdrop-root'], {
   'clip-path': 'inset(0)',
 })
 
+const isOverlaySupported = stateCondition('@supports (overflow: overlay)')
+
 const scrollOverflow = token('auto', {
   name: 'is-scroll-area-overflow',
-  state: [[stateCondition('@supports (overflow: overlay)'), 'overlay']],
+  state: { [isOverlaySupported]: 'overlay' },
 })
 rules(['@layer is', '.is:scroll-area'], {
   'overflow': scrollOverflow,

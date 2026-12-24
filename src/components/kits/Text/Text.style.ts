@@ -9,7 +9,7 @@ import { componentName } from './Text.prop'
 import { componentName as valueComponentName } from '../Value/Value.prop'
 import {
   margin,
-  omit,
+  atom,
   rules,
   token,
   stateCondition,
@@ -27,13 +27,19 @@ export interface TextStyleConfig {
   $small?: boolean
 }
 
-const hint = stateCondition('&[data-tone="hint"]')
+const isHint = stateCondition('&[data-tone="hint"]')
+const isWarning = stateCondition('&[data-tone="warning"]')
+const isResult = stateCondition('&[data-tone="result"]')
+const isBlockText = stateCondition(`&:is(p, div).${componentName}`)
+const isParagraph = stateCondition('&:is(p)')
+const isStructureViewOpen = stateCondition('body:has(.StructureViewOverlay:popover-open) &')
+
 const smallFontSize = '0.8em'
 
 /** 提示文字缩小显示，其他语气继承父级字号。可单独设置当前实例的字号。 */
 const textFontSize = token('inherit', {
   name: 'text-font-size',
-  state: [[hint, smallFontSize]],
+  state: { [isHint]: smallFontSize },
 })
 
 /** 仅在开启时覆盖当前实例的字号。 */
@@ -47,33 +53,25 @@ export const textStyleConfig = {
 /** 纯文字和标量读数采用相同的排版、颜色继承和结构查看行为。 */
 rules(`:is(.${componentName}, .${valueComponentName})`, [
   [contextDisplay, 'inline-block'],
-  margin(omit, { state: { [`&:is(p, div).${componentName}`]: 1 } }),
+  margin(atom('omit', { [isBlockText]: 1 })),
   {
     'visibility': token('inherit', {
       name: 'text-visibility',
-      state: [
-        [
-          stateCondition('body:has(.StructureViewOverlay:popover-open) &'),
-          'hidden',
-        ],
-      ],
+      state: { [isStructureViewOpen]: 'hidden' },
     }),
     'color': token('inherit', {
       name: 'text-color',
-      state: [
-        [
-          hint,
-          colorMix([contentColorTheme, 0.7], [surfaceColorTheme, 0.3]),
-        ],
-        [stateCondition('&[data-tone="warning"]'), warnColorTheme],
-        [stateCondition('&[data-tone="result"]'), contentColorTheme],
-      ],
+      state: {
+        [isHint]: colorMix([contentColorTheme, 0.7], [surfaceColorTheme, 0.3]),
+        [isWarning]: warnColorTheme,
+        [isResult]: contentColorTheme,
+      },
     }),
     'font-size': textFontSize,
     'white-space': 'normal',
     'text-wrap': token('inherit', {
       name: 'text-wrap',
-      state: [[stateCondition('&:is(p)'), 'pretty']],
+      state: { [isParagraph]: 'pretty' },
     }),
     'overflow-wrap': 'anywhere',
   },

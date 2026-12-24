@@ -55,6 +55,6 @@ const createPopoverPlugins = createInactivePlugins({
 
 父布局如果清除所有直接子元素的外边距，就会覆盖对话框居中所用的 `margin: auto`。普通 DOM 父子关系在弹窗进入浏览器顶层后仍然成立。
 
-Content、Container 通过 [inFlowItem](../../src/style-system/pieces/conditions/layout.ts) 识别接受间距管理的子项。真实元素需要绝对定位或固定定位时，统一通过 `absolute()`、`fixed()` 同时声明定位行为与身份。原生对话框、Popover 和全屏元素沿用原生标记。具体边界见[样式文件写法](样式文件写法.md#让父布局识别自行定位的元素)。
+Container 通过 [inFlowItem](../../src/style-system/pieces/conditions/layout.ts) 识别接受间距管理的子项。真实元素需要绝对定位或固定定位时，统一通过 `absolute()`、`fixed()` 同时声明定位行为与身份。原生对话框、Popover 和全屏元素沿用原生标记。具体边界见[样式文件写法](样式文件写法.md#让父布局识别自行定位的元素)。
 
 Plugin 的配置、生命周期与多角色协作见 [Plugin 使用参考](../reference/Plugin.md)。

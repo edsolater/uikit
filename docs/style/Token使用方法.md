@@ -116,9 +116,11 @@ const feedback: TokenStateInput = {
 const strength = token(2, { address: button, state: feedback })
 ```
 
-`state` 可以直接写入定义，也可以把同一组条件抽出复用。输入支持对象、Map、条件条目与嵌套集合，辅助函数优先返回对象或条件条目，由入口归一。同一条件后写的值覆盖前值，保留该条件第一次出现的位置。归一后的 `Token.state` 是 Map，可直接参与新的组合。
+`state` 可以直接写入定义，也可以把同一组条件抽出复用。输入支持对象、Map、条件条目与嵌套集合，辅助函数优先返回对象或条件条目，由入口归一。同一条件后写的值覆盖前值，保留该条件第一次出现的位置。值为 `undefined` 的条目视为缺键，保留同条件的已有值。归一后的 `Token.state` 是 Map，可直接参与新的组合。
 
-组件级状态优先用现有快捷名，例如 `hover` 和 `active`。没有现成快捷名时，用 `stateCondition(...)` 表达局部条件。需要直接传 CSS 条件时，用条件条目或 Map。快捷名由 Style System 的 Pieces 条件模块维护，未知快捷名会报错。Style System 内部优先复用已有条件对象。`rules()` 的地址仍按 CSS 地址解释，在那里复用状态条件要传条件对象。各状态独立匹配，按选择器权重和定义顺序层叠，有明确的组合需求时再定义交集。[主体状态条件](../../src/style-system/docs/主体状态条件.md)
+例如 `token(1, { state: { hover: 0.8, disabled: 'omit' } })` 在禁用时让同一主体的直接消费声明让位，其他主体仍可使用这个变量。只需在使用处展开值时，可直接写 `atom(1, { hover: 0.8, disabled: 'omit' })`。
+
+常用条件直接写 `hover`、`disabled` 等快捷名。临时条件直接写 `&[data-ready]`、`@media print` 等 CSS 条件。需要复用时定义 `const isReady = stateCondition('&[data-ready]')`，用 `[isReady]` 作为键。未知快捷名在创建时报告错误。 [主体状态条件](../../src/style-system/docs/主体状态条件.md)
 
 直接把已有 Token 交给 `token()` 时，新定义继承来源的配置并引用其内容，名称由自身决定。追加 `state` 按条件合并。颜色或数值只需计算时，使用 `colorMix`、`oklch`、`add`、`multiply` 等表达式。新的独立用途则通过普通函数组合定义，返回新 Token。生产函数用于延迟求值等实际需要。
 

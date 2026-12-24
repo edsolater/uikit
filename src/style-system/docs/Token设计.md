@@ -128,11 +128,11 @@ rules('.Panel.Special', [foreground, undefined])
 同一主体在某个条件下取不同值，放入该 Token 的 state；条件不局限于 hover、active，也可以表达区域、主题和组件分类：
 
 ```ts
-const whenSpecial = stateCondition('&.Special')
+const isSpecial = stateCondition('&.Special')
 const foreground = token('black', {
   address: '.Panel',
   state: [
-    [whenSpecial, 'blue'],
+    [isSpecial, 'blue'],
     ['hover', base => oklch(base, { alpha: 0.8 })],
   ],
 })
@@ -170,13 +170,13 @@ CSS 声明目标由变量名称派生。
 
 ## State 可以独立复用
 
-State 放在第二参数的 state 中，可以直接定义，也可以独立复用。输入支持快捷名对象、Map、单个条件 entry，以及这些形式的任意嵌套数组或 Iterable。入口按顺序展开容器，entry 保持条件和值的配对。条件只接受静态预置快捷名或 StateCondition：字符串键与 entry 中的字符串都查同一张预置表，条件对象不隐式转成字符串。
+State 放在第二参数的 state 中，可以直接定义，也可以独立复用。输入支持快捷名对象、Map、单个条件 entry，以及这些形式的任意嵌套数组或 Iterable。入口按顺序展开容器，entry 保持条件和值的配对。条件键可以是快捷名、直接写的 CSS 条件或用 `stateCondition()` 定义的变量。
 
 ```ts
-const whenCompact = stateCondition('&[data-density="compact"]')
+const isCompact = stateCondition('&[data-density="compact"]')
 const emphasisState: TokenStateInput = [
-  [whenHover, base => multiply(base, 2)],
-  [whenCompact, 4],
+  [isHovered, base => multiply(base, 2)],
+  [isCompact, 4],
 ]
 
 const emphasis = token(2, {
@@ -195,15 +195,15 @@ const buttonColorSource = buttonToken(brandColor, {
 
 argument parser 一次归一为 `Map<StateCondition, TokenStateRule>`，后续流程不再识别容器写法。已定义的 Token.state 也可以直接参与组合，不使用对象展开或 Object.entries 读取 Map。
 
-StateCondition 直接使用单个 Condition 的 { header } 对象。参数入口将静态预置快捷名换成 stateConditionRegistry 中的原对象；同 header 的规则归一为一项，后值覆盖前值并保留首次插入位置，最终 Map 保留条件对象。编译直接消费该 Map，不增加解析结果包装、额外身份元数据或状态排序。
+`StateCondition` 扩展 `Condition`。直接作为条目或 Map 的条件时保留状态对象。用 `[isHovered]` 作对象键时，`Symbol.toPrimitive` 返回 `header`，此时只传递选择器文本。快捷名由 `stateConditionRegistry` 解析，相同 `header` 保留首次位置并采用最后一项。
 
 组件级 state 优先使用稳定的静态预置快捷名，Style System 内部优先引用集中定义的 StateCondition 变量，便于复用和维护条件；这是写法约定，不限制另一种合法输入，见[主体状态条件](主体状态条件.md#token-提供状态反馈)。
 
-`stateCondition(input)` 从根入口创建一个局部主体条件，不登记名称。组件可直接将临时的 `whenComponentState = stateCondition(...)` 对象放入 state，无须也不应为它登记全局简写；hover、active 等常用稳定条件使用现成快捷名。快捷名映射只由 Style System 所属 Pieces 条件模块维护，由 stateConditionRegistry 汇总。共享和局部条件都可直接用于 state，不提供条件组合 API。映射保留原对象与 CSS，不包裹 :where()，也不决定排序；同一属性按原生特异度和定义顺序层叠。这是职责与编写约定，不增加冻结或运行时权限机制。
+普通 rules 字符串按 CSS 地址解释，不查快捷名表。
 
-未定义字符串在创建 Token 时立即报错，不回退为 CSS 条件。`'&[data-ready]'`、`'@media (...)'` 等原始 CSS 必须先交给 stateCondition，再以对象 entry 输入 state；没有原始字符串例外。普通 rules 的字符串仍表示 CSS 地址，不查状态快捷名表。
+常用条件直接写 `hover`、`disabled` 等快捷名。临时条件直接写 `&[data-ready]`、`@media print` 等 CSS 条件。需要复用时定义 `const isReady = stateCondition('&[data-ready]')`，用 `[isReady]` 作为键。未知快捷名在创建时报告错误。
 
-`hover`、`active` 字符串与对应对象只判断交互状态；`whenEnabled`、`whenDisabled` 等条件独立匹配，不默认互相排除。不同属性的状态效果共同生效，同一属性按 CSS 层叠决定结果。Map 状态可以直接参与嵌套组合；手动读取它仍使用 Map 迭代，不使用 Object.entries 或对象展开。
+`hover`、`active` 字符串与对应条件只判断交互状态；`isEnabled`、`isDisabled` 等条件独立匹配，不默认互相排除。不同属性的状态效果共同生效，同一属性按 CSS 层叠决定结果。Map 状态可以直接参与嵌套组合；手动读取它仍使用 Map 迭代，不使用 Object.entries 或对象展开。
 
 ## 产生 Token 的函数
 
