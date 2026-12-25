@@ -7,7 +7,7 @@ import { resolve } from 'node:path'
 import { sourceAlias } from './vite.shared'
 
 // 排除打包的第三方库
-const externalDependencies = ['solid-js', '@solidjs/web', '@edsolater/fnkit', 'dockview']
+const externalDependencies = ['solid-js', '@solidjs/web', '@edsolater/fnkit']
 
 /** 判断一个 import path 是否指向指定的第三方包。 */
 function isDependency(targetPackageName: string, importPath: string): boolean {

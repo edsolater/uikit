@@ -2,6 +2,8 @@
 
 Plugin 把交互、结构或样式能力交给已有宿主。调用者提供宿主和内容，Plugin 提供声明及控制入口。定义独立界面组件时使用 [Kit](Kit.md)。选择 Hook、组件或 Plugin 的依据见 [能力归属教程](../tutorial/什么时候应该使用hooks什么时候应该使用plugin.md)。
 
+在组件模板中创建单个插件时，可写 `const { plugin: letFlowArea, controller } = usePlugin(flowArea)`。把 `letFlowArea` 交给容器的 `use`，由模板读取 `controller.groups`。需要让用户拖动已有内容、并排对照或自定义分隔线时，跟着 [Flow 首次使用](../../src/components/plugins/kits/flow/README.md) 运行完整示例。
+
 ## 在 DOM 中识别插件
 
 通过 `use` 接入后，基础设施把定义中的 `name` 原样写入宿主的 `data-plugin`。多个名称由空格分隔，选择器使用 `[data-plugin~="absolute"]`。同一能力只登记一次名称，各实例保留自己的行为。暂时禁用交互时，身份仍在，移除插件才撤回对应名称。

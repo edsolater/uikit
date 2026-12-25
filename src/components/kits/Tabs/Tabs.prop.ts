@@ -1,5 +1,6 @@
 /** 标签组的数据、内容工厂和受控选择协议。 */
 import type { JSX, Source } from '@/foundation'
+import type { TabProps } from '../Tab/Tab.prop'
 import {
   type KitController,
   type KitProps,
@@ -9,6 +10,8 @@ export interface TabsItem<Value extends string = string> {
   value: Value
   label: string
   disabled?: boolean
+  /** 只给当前标签接入额外能力，沿用 Tab 自身的选择和键盘行为。 */
+  use?: TabProps['use']
 }
 
 /** 标签值定义选择和面板内容共用的值域。 */
@@ -21,6 +24,8 @@ export type TabsProps<Value extends string = string> = KitProps<{
     items: readonly TabsItem<Value>[]
     /** 必填。当前选中的标签值。 */
     value: Value
+    /** 同时挂载所有面板，切换时仅隐藏非选中项。默认只挂载当前项。 */
+    keepMounted?: boolean
     /**
      * 通知选择变化。
      * @param value - 新选中的值

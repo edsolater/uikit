@@ -12,10 +12,15 @@ import {
 } from '../../../tools/createInactivePlugin'
 import { registerInternalDropTarget } from '../../dragSession'
 import { createExternalDropListeners } from './external-drop-listeners'
-import { createInternalDropContext, type DropContext } from './dropContext'
+import { createInternalDropContext, type DropContext, type InternalDropContext } from './dropContext'
 
 export interface DroppableOptions {
   disabled?: boolean
+  /**
+   * 页面内拖动命中可接收位置时逐次通知，失去落点时清空预览。
+   * @param context - 当前可接收的位置，退出或取消时为 undefined
+   */
+  onPreview?: (context: InternalDropContext | undefined) => void
   /** 只作用于系统外部原生拖放。 */
   dropEffect?: DataTransfer['dropEffect']
   /**
@@ -61,10 +66,18 @@ export function droppablePluginCore({
   const [enabled, enabledControl] = createToggle(!(options.disabled ?? false))
   const hovering = createState(false)
   const acceptable = createState(false)
+  let previewing = false
+  /** 外部文件同样能被接收，只有页面内的预览需要撤回。 */
+  const clearPreview = () => {
+    if (!previewing) return
+    previewing = false
+    options.onPreview?.(undefined)
+  }
   /**
    * 清空当前目标的悬停与接收状态。
    */
   const resetHover = () => {
+    clearPreview()
     hovering.set(false)
     acceptable.set(false)
   }
@@ -96,7 +109,13 @@ export function droppablePluginCore({
         accepts(drag, event) {
           return acceptsDrop(createInternalDropContext(drag, event, target))
         },
-        hover: showHover,
+        // 在同一目标内移动时也更新落点预览。
+        hover(accepted, drag, event) {
+          showHover(accepted)
+          if (!accepted) return clearPreview()
+          previewing = true
+          options.onPreview?.(createInternalDropContext(drag, event, target))
+        },
         leave: resetHover,
         drop(drag, event) {
           onDrop(createInternalDropContext(drag, event, target))

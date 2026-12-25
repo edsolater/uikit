@@ -1,35 +1,36 @@
 # Flow 排版插件
 
-[项目架构](../../../../../Architecture.md) · [接入与行为](SPEC.md)
+[项目架构](../../../../../Architecture.md) · [设计意图与接入](README.md) · [拖放与尺寸调整](docs/拖放与尺寸调整.md)
 
-## 入口与职责
+## 公开入口与外层职责
 
-`src/index.ts` 经 `src/components/index.ts` 导出 `flowArea`、`flow` 和 `FlowOptions`。本目录负责将现有宿主组织为一个可拖动的排版区域。
+[组件出口](../../../index.ts)公开 `flow`、`flowArea` 和两者的配置、控制器、分组、成员与分隔线类型。布局节点、落点计算和内部绑定函数留在插件内。
 
-| 文件 | 职责 |
-| --- | --- |
-| [flowArea.ts](flowArea.ts) | 通过容器的 DOM 引用创建布局，用弱映射关联区域节点和布局实例。 |
-| [flow.ts](flow.ts) | 挂载后取得最近的区域，以给定标题登记原宿主。 |
-| [dockview.ts](dockview.ts) | 创建和销毁 Dockview，分配面板身份，接入原节点，限制标签关闭行为。 |
-| [flow.style.ts](flow.style.ts) | 导入原生控件样式，将 UIKit 主题材料和区域尺寸规则限定在排版区域。 |
-| [examples/](examples/) | 用 [basic.tsx](examples/basic.tsx) 展示统计说明和可编辑记录。 |
-| [flow.browser.test.tsx](flow.browser.test.tsx) | 验证公开入口、示例、浏览器拖动、节点连续性和卸载。 |
+外层模板用 `usePlugin(flowArea)` 取得区域插件和控制器，通过 `group.mount(view)` 提供每组的界面。标题、选中项、正文的显示方式和自定义分隔组件都由外层决定。Flow 无需依赖 Tabs 或 Panel。
 
-## 运行链
+## 按问题定位源码
 
-```text
-容器 use={flowArea()} → Piv 绑定 domRef → createLayout → Dockview 实例
-内容 use={flow({ title })} → Foundation onMount → findLayout → add
-  → Dockview 创建标签与内容容器 → 原位置留锚点，原宿主移入内容容器
-拖动或切换标签 → Dockview 改变分组和可见性 → 原宿主继续工作
-```
+| 要改什么 | 从哪里看 | 与其他文件的分工 |
+| --- | --- | --- |
+| 单份内容何时加入或离开区域 | [flow.ts](flow.ts) | 持有内容标识和原宿主的登记关系。最近的区域由 `flowArea.ts` 查找，加入哪一组由 `layout.ts` 决定。 |
+| 容器如何划定区域、公开列表、卸载布局 | [flowArea.ts](flowArea.ts) | 为每个容器关联独立布局，创建 `groups` 和 `dividers` 两个响应式列表。`layout.ts` 在结构变化时更新列表。 |
+| 外层能配置什么、手柄和插槽如何接入、阅读位置如何保留 | [bindings.ts](bindings.ts) | 定义外层使用的类型和节点绑定。插槽接收已有宿主，退出时归还宿主。分隔组件接收方向语义，整块热区的拖动由 `gesture.ts` 处理。 |
+| 怎样重排成员、拆分分区、移除空组 | [layout.ts](layout.ts) | 用 Piv 创建布局宿主，管理分组、分割关系和组件作用域。接收已确定的落点，移动已有子树，维护外层可见的列表。 |
+| 鼠标指向哪里算拆分、何时提交、拖动多少改变尺寸 | [gesture.ts](gesture.ts) | 复用拖放插件判断命中目标，再按指针相对位置决定排版操作。内容移动交给 `layout.ts`，调整尺寸直接更新两侧比例。 |
+| 网格怎样分配空间、鼠标能按到哪里、操作提示长什么样 | [flow.style.ts](flow.style.ts) | 把分区比例和交互状态显示出来。默认细线、鼠标热区和落点提示分别控制。外层提供的分隔组件自行决定外观。 |
 
-`createInactivePlugin` 在配置时收集声明，Piv 通过真实节点接入。内容插入父容器后再查找带 `flow-area` 身份的最近祖先。区域映射仅用于定位布局实例，布局、活动标签和分组顺序由 Dockview 维护。
+## 拖动一份内容时
 
-适配层将宿主通过面板参数交给内容渲染器。常驻渲染使隐藏的内容保持挂载，Solid 管理原业务子树。标签只有标题，删除键在标签上停止传递。用户在编辑控件中仍可删除文字。
+1. `flow.ts` 在内容挂载后查找最近的区域。`layout.ts` 向分组加入成员，外层将成员的 `handle` 和 `slot` 交给选定的控件。
+2. `gesture.ts` 为同一区域的 `draggable` 和 `droppable` 共享一个内部身份。手柄留在原位，拖到其他手柄时按中点预览插入侧，拖到正文时按边缘或中央预览拆分或合并。离开、取消和松开都会清除提示。
+3. 松开后，`layout.ts` 更新顺序或分区。拆分时保留目标组，在指定方向新建一组。无论拆分还是合并，只要来源组移空，就把另一侧子树移到上一级，并释放多余的分隔组件。跨组时，`bindings.ts` 等待新插槽可见，再恢复阅读位置。
 
-内容卸载触发挂载清理，移除对应面板。渲染器释放时将宿主移回锚点，交由原渲染链处理。区域卸载先撤销映射，再释放标签监听与 Dockview 实例，最后删除布局根。先销毁区域时，子项清理只处理仍在实例中的面板。
+## 调整分隔线时
 
-## 依赖边界
+`layout.ts` 在两侧分区之间创建热区，并在该分割的作用域内调用外层的 `renderDivider`。`gesture.ts` 把 `dragGesture` 绑定到热区，按指针位移更新比例，取消时还原。`flow.style.ts` 根据比例分配剩余空间。
 
-`dockview.ts` 接入原生布局入口，`flow.style.ts` 接入配套样式。构建将 `dockview` 及其子路径作为外部运行依赖，保持 UIKit 原有产物路径。业务通过插件配置标题和宿主。区域内部的适配器、实例和面板身份均为私有实现。
+默认线条只有 1px，鼠标热区至少 8px。`feedback: false` 关闭内置反馈并保留操作。`renderDivider: () => null` 让中间轨不占空间，同时移除调整入口。
+
+## 示例与验收
+
+[标签示例](examples/basic.tsx)和[示例样式](examples/basic.style.ts)展示外层如何管理选中项和正文滚动。[行为约定](test/Behavior.md)列出操作与通过条件。[领域行为测试](test/拖动排版与保留内容.browser.test.tsx)用标签和普通标题验证完整交互。

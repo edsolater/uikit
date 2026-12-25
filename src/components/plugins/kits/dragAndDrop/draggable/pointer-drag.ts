@@ -1,7 +1,7 @@
 /**
  * 页面内 Pointer 拖动事务。
  *
- * 持有从按下到放下或取消的一次指针交互，移动来源元素并取得 Droppable 命中。
+ * 持有从按下到放下或取消的一次指针交互，通过 Droppable 接收落点。默认移动来源元素，也可保留原位。
  *
  * 原生事件的捕获、默认行为与事务清理必须在当前指针调用中完成。
  */
@@ -22,6 +22,7 @@ export interface PointerDragOptions {
   target: HTMLElement
   id?: object
   payload: unknown
+  moveSource?: boolean
   activationDistance: number
   activationJump: boolean
   /**
@@ -72,7 +73,7 @@ interface PointerInteraction {
 
 interface ActiveDrag {
   drag: InternalDrag
-  topLayer: TopLayerController
+  topLayer?: TopLayerController
   compensation: DragPoint
   translation: DragPoint
 }
@@ -107,7 +108,7 @@ class PointerDragSession implements PointerDrag {
     if (!this.canStart(event)) return
 
     this.clear()
-    assertTargetTranslateAvailable(this.options.target)
+    if (this.options.moveSource !== false) assertTargetTranslateAvailable(this.options.target)
     event.stopPropagation()
     this.options.target.setPointerCapture(event.pointerId)
     const interaction: PointerInteraction = {
@@ -187,16 +188,16 @@ class PointerDragSession implements PointerDrag {
   }
 
   /**
-   * 提升原始来源并建立拖动材料，按阈值规则确定起始位移。
+   * 建立拖动材料，仅在来源跟随指针时提升原始元素，按阈值规则确定起始位移。
    * @param interaction - 本次指针会话
    * @param point - 越过阈值时的位置
    * @example
-   * this.activate(interaction, point) // 提升来源元素
+   * this.activate(interaction, point) // 开始投放命中检测
    */
   private activate(interaction: PointerInteraction, point: DragPoint): void {
-    const topLayer = createTopLayerController(this.options.target)
+    const topLayer = this.options.moveSource === false ? undefined : createTopLayerController(this.options.target)
     try {
-      topLayer.enter()
+      topLayer?.enter()
     } catch (error) {
       this.clear()
       throw error
@@ -221,7 +222,7 @@ class PointerDragSession implements PointerDrag {
     this.moveSource(interaction, point)
     // 交互标识须在状态通知和 onDrop 前同步更新；Solid 2 的响应式属性提交会延后，
     // 因此当前由 activate/clear 直接设置和移除，不通过 dragging State 驱动。
-    this.options.target.setAttribute('data-interacting', 'true')
+    if (topLayer) this.options.target.setAttribute('data-interacting', 'true')
     this.options.onDraggingChange(true)
   }
 
@@ -234,7 +235,7 @@ class PointerDragSession implements PointerDrag {
    */
   private moveSource(interaction: PointerInteraction, point: DragPoint): void {
     const active = interaction.active
-    if (!active) return
+    if (!active?.topLayer) return
 
     active.translation = {
       x: point.x - interaction.origin.x - active.compensation.x,
@@ -269,7 +270,7 @@ class PointerDragSession implements PointerDrag {
       interaction.dropMatch?.target.leave()
     }
     interaction.dropMatch = nextMatch
-    nextMatch?.target.hover(nextMatch.acceptable)
+    nextMatch?.target.hover(nextMatch.acceptable, drag, event)
   }
 
   /**
@@ -324,15 +325,17 @@ class PointerDragSession implements PointerDrag {
     interaction.events.abort()
 
     interaction.dropMatch?.target.leave()
-    interaction.active?.topLayer.leave()
-    this.options.target.style.removeProperty('--drag-x')
-    this.options.target.style.removeProperty('--drag-y')
+    if (interaction.active?.topLayer) {
+      interaction.active.topLayer.leave()
+      this.options.target.style.removeProperty('--drag-x')
+      this.options.target.style.removeProperty('--drag-y')
+      this.options.target.removeAttribute('data-interacting')
+    }
 
     if (this.options.target.hasPointerCapture(interaction.pointerId)) {
       this.options.target.releasePointerCapture(interaction.pointerId)
     }
     if (interaction.active) {
-      this.options.target.removeAttribute('data-interacting')
       this.options.onDraggingChange(false)
     }
   }

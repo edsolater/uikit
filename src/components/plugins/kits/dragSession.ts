@@ -36,8 +36,10 @@ export interface InternalDropTarget {
   /**
    * 显示悬停反馈。
    * @param acceptable - 当前是否可放入
+   * @param drag - 本次拖动的数据
+   * @param event - 当前指针位置
    */
-  hover(acceptable: boolean): void
+  hover(acceptable: boolean, drag: InternalDrag, event: PointerEvent): void
   /**
    * 清除离开目标后的悬停反馈。
    */

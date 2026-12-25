@@ -88,6 +88,7 @@ export const Tabs = kit(
           <For each={props.items}>
             {item => (
               <Tab
+                use={item.use}
                 id={formatTabsId(val(baseId), item.value, 'tab')}
                 panelId={formatTabsId(val(baseId), item.value, 'panel')}
                 selected={val(props.value) === item.value}
@@ -114,7 +115,9 @@ export const Tabs = kit(
                 'tabIndex': 0,
               }}
             >
-              <Show when={val(props.value) === item.value}>{val(props.children)(item.value)}</Show>
+              <Show when={val(props.keepMounted) || val(props.value) === item.value}>
+                {val(props.children)(item.value)}
+              </Show>
             </Piv>
           )}
         </For>

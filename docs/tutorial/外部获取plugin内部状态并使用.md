@@ -1,10 +1,10 @@
 # 怎样使用 Plugin 的控制入口
 
-每次在组件内调用插件创建函数，都会同步得到一份完整能力结果：`plugin` 交给 `use`，`controller` 直接使用。控制入口不需要额外的 `usePlugin`、组件 ref 注入或 Controller Receiver。
+在组件里用 `usePlugin(插件工厂, 配置)` 创建单个插件实例，`plugin` 交给 `use`，`controller` 直接使用。也可以直接调用工厂，两种写法都同步取得同一结构的结果。以下示例使用从 `@edsolater/uikit` 导入的 `usePlugin`。
 
 ```tsx
 function Example() {
-  const { plugin: letClickable, controller: { focused, focus } } = clickable({ tabIndex: 0 })
+  const { plugin: letClickable, controller: { focused, focus } } = usePlugin(clickable, { tabIndex: 0 })
 
   return (
     <>

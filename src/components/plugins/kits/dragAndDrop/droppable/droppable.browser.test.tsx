@@ -122,8 +122,39 @@ describe('droppable', () => {
     expect(target.getAttribute('data-drop-received')).toBe('true')
   })
 
+  test('取消原地拖动时只撤销一次预览，回调可以立即禁用目标', () => {
+    const host = document.body.appendChild(document.createElement('div'))
+    const positions: (number | undefined)[] = []
+    dispose = render(() => {
+      const { plugin: letDrop, controller } = droppable({
+        onPreview(context) {
+          positions.push(context?.event.clientX)
+          if (!context) controller.disable()
+        },
+      })
+      return (
+        <>
+          <Piv use={draggable({ payload: '记录', moveSource: false })} />
+          <Piv use={letDrop} />
+        </>
+      )
+    }, host)
+    const source = host.firstElementChild as HTMLElement
+    const target = host.lastElementChild as HTMLElement
+    stubPointerCapture(source)
+    vi.spyOn(document, 'elementsFromPoint').mockReturnValue([target])
+    source.dispatchEvent(pointerEvent('pointerdown', 8, 10, 10))
+    window.dispatchEvent(pointerEvent('pointermove', 8, 30, 30))
+    window.dispatchEvent(pointerEvent('pointermove', 8, 45, 30))
+    window.dispatchEvent(pointerEvent('pointercancel', 8, 45, 30))
+    flush()
+    expect(positions).toEqual([30, 45, undefined])
+    expect(target.getAttribute('data-drop-hovering')).not.toBe('true')
+  })
+
   test('接收内部 Pointer payload 与系统外部文件', () => {
     const payload = { widget: 'weather' }
+    const preview = vi.fn()
     let receivedPayload: unknown
     let receivedFiles: File[] = []
     let receivedItems: DataTransferItem[] = []
@@ -146,6 +177,7 @@ describe('droppable', () => {
           />
           <Piv
             use={droppable({
+              onPreview: preview,
               accepts: ({ kind, files }) =>
                 kind === 'external' && files.length > 0,
               onDrop: context => {
@@ -202,6 +234,7 @@ describe('droppable', () => {
       }),
     )
     flush()
+    expect(preview).not.toHaveBeenCalled()
     expect(receivedFiles.map(file => file.name)).toEqual(['hello.txt'])
     expect(receivedItems.map(item => item.kind)).toEqual(['file'])
   })
@@ -389,7 +422,7 @@ function stubPointerCapture(element: HTMLElement): void {
 }
 
 function pointerEvent(
-  type: 'pointerdown' | 'pointermove' | 'pointerup',
+  type: 'pointerdown' | 'pointermove' | 'pointerup' | 'pointercancel',
   pointerId: number,
   clientX: number,
   clientY: number,

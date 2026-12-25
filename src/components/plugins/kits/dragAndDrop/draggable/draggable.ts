@@ -17,6 +17,8 @@ export interface DraggableOptions {
   /** 当前拖动携带的数据包。 */
   payload: unknown
   disabled?: boolean
+  /** 默认提升并移动来源。设为 false 时来源留在原位，仍参与命中和投放。 */
+  moveSource?: boolean
   /** 指针移动多少 CSS px 后开始拖动，默认 0。 */
   activationDistance?: number
   /** 激活时是否立即承接阈值前累计的位移，默认 true。 */
@@ -64,6 +66,7 @@ export function draggablePluginCore({
         target,
         id,
         payload: options.payload,
+        moveSource: options.moveSource,
         activationDistance: Math.max(0, options.activationDistance ?? 0),
         activationJump: options.activationJump ?? true,
         enabled: enabled.accessor,
@@ -72,7 +75,8 @@ export function draggablePluginCore({
       pointerDrag = session
       return () => {
         session.cancel()
-        pointerDrag = undefined
+        // 跨组时新宿主可能先接入，旧宿主只清理自己的会话。
+        if (pointerDrag === session) pointerDrag = undefined
       }
     },
     htmlProps: { draggable: false },

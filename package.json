@@ -16,6 +16,7 @@
   "files": [
     "dist",
     "src",
+    "Architecture.md",
     "docs/README.md",
     "docs/reference",
     "docs/guide/Kit公约.md",
@@ -104,8 +105,5 @@
     "vite": "^8.0.4",
     "vite-plugin-lib-inject-css": "^2.2.2",
     "vitest": "^4.1.10"
-  },
-  "dependencies": {
-    "dockview": "8.11.1"
   }
 }
