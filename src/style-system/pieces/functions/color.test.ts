@@ -4,7 +4,7 @@ import type { JSSValue } from '../../content'
 import { compileCSS, compileRules } from '../../css-root'
 import { rules } from '../../rule'
 import { isToken, token, type Token } from '../../token'
-import { paint } from '../mixins/appearance'
+import { paint } from '../mixins/base/paint'
 import { multiply } from './calc'
 import { color } from './color'
 

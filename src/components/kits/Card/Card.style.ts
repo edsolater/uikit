@@ -6,9 +6,6 @@
  * 复用 Board 材质，以自身的外边距与相邻信息分隔。
  */
 import { componentName } from './Card.prop'
-import { margin, rules } from '@/style-system'
+import { rules, space, contentLayout } from '@/style-system'
 
-rules(`.${componentName}`, [
-  { display: 'flow-root' },
-  margin(),
-])
+rules(`.${componentName}`, [space({ margin: 1 }), contentLayout({ display: 'flow-root' })])

@@ -8,6 +8,12 @@
 import { componentName } from './Board.prop'
 import {
   rules,
+  elevation,
+  space,
+  contentLayout,
+  boundary,
+  paint,
+  atom,
   token,
   stateCondition,
   color,
@@ -28,13 +34,6 @@ const boardLineColor = color({
   base: boundaryColorTheme,
   alpha: alpha => multiply(alpha, 0.5),
 })
-const background = token(colorMix([surfaceColorTheme, 0.78], 'transparent'), {
-  name: 'board-background',
-  state: {
-    [isSoft]: colorMix([surfaceColorTheme, 0.58], 'transparent'),
-    [isSolid]: surfaceColorTheme,
-  },
-})
 /** 面板边框，供消息面板等组件调整颜色。 */
 export const boardBorder = token(
   joinTokens([
@@ -54,37 +53,27 @@ export const boardBorder = token(
     },
   },
 )
-const shadow = token(() => baseShadow, {
-  name: 'board-shadow',
-  state: { [isSoft]: baseShadowSmall },
-})
-const padding = token(multiply(baseSpace, 3), {
-  name: 'board-padding',
-  state: {
-    small: multiply(baseSpace, 1.5),
-    large: multiply(baseSpace, 4),
-    xlarge: multiply(baseSpace, 6),
-  },
-})
-const gap = token(multiply(baseSpace, 2), {
-  name: 'board-gap',
-  state: {
-    small: baseSpace,
-    large: multiply(baseSpace, 3),
-    xlarge: multiply(baseSpace, 4),
-  },
-})
-const radius = token(multiply(baseRadius, 3), {
-  name: 'board-radius',
-  state: { small: multiply(baseRadius, 2) },
-})
-rules(`.${componentName}`, {
-  'display': 'grid',
-  gap,
-  padding,
-  'border': boardBorder,
-  'border-radius': radius,
-  background,
-  'box-shadow': shadow,
-  'backdrop-filter': 'saturate(1.12) brightness(1.03)',
-})
+
+rules(`.${componentName}`, [
+  elevation({ shadow: atom(baseShadow, { [isSoft]: baseShadowSmall }) }),
+  space({ padding: atom(3, { small: 1.5, large: 4, xlarge: 6 }) }),
+  contentLayout({
+    display: 'grid',
+    gap: atom(multiply(baseSpace, 2), {
+      small: baseSpace,
+      large: multiply(baseSpace, 3),
+      xlarge: multiply(baseSpace, 4),
+    }),
+  }),
+  boundary({
+    border: boardBorder,
+    radius: atom(multiply(baseRadius, 3), { small: multiply(baseRadius, 2) }),
+  }),
+  paint({
+    bg: atom(colorMix([surfaceColorTheme, 0.78], 'transparent'), {
+      [isSoft]: colorMix([surfaceColorTheme, 0.58], 'transparent'),
+      [isSolid]: surfaceColorTheme,
+    }),
+  }),
+  { 'backdrop-filter': 'saturate(1.12) brightness(1.03)' },
+])

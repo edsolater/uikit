@@ -6,7 +6,18 @@
  * 让标题与说明保持为一个内容单元。
  */
 import { componentName } from './Heading.prop'
-import { stateCondition, atom, contextDisplay, margin, rules, token, shrinkableText, shrinkableTextMinWidth } from '@/style-system'
+import {
+  rules,
+  size,
+  space,
+  contentText,
+  shrinkableText,
+  stateCondition,
+  atom,
+  contextDisplay,
+  token,
+  shrinkableTextMinWidth,
+} from '@/style-system'
 
 const isLevel2 = stateCondition('&[data-level="2"]')
 const isLevel3 = stateCondition('&[data-level="3"]')
@@ -24,28 +35,21 @@ export const headingTextSize = token('2em', {
 })
 
 rules('.HeadingRegion', [
+  contentText({ fontSize: headingTextSize }),
+  size({ minWidth: shrinkableTextMinWidth }),
   // 上方分隔主题，下方靠近正文。
-  margin(atom('4.5rem 2.25rem', {
-    [isLevel2]: '3rem 1.5rem',
-    [isLevel3]: '2rem 1rem',
-    [isLevel4To6]: '1.5rem 0.75rem',
-  })),
-  {
-    'display': 'block',
-    'font-size': headingTextSize,
-    'margin-trim': 'block',
-    'min-width': shrinkableTextMinWidth,
-  },
+  space({
+    margin: atom('4.5rem 2.25rem', {
+      [isLevel2]: '3rem 1.5rem',
+      [isLevel3]: '2rem 1rem',
+      [isLevel4To6]: '1.5rem 0.75rem',
+    }),
+  }),
+  { 'display': 'block', 'margin-trim': 'block' },
 ])
 rules(`.${componentName}`, [
+  contentText({ fontSize: 'inherit', lineHeight: 'normal' }),
   shrinkableText,
   [contextDisplay, 'inline-block'],
-  {
-    'font-size': 'inherit',
-    'line-height': 'normal',
-    'visibility': token('inherit', {
-      name: 'heading-visibility',
-      state: { [isStructureViewOpen]: 'hidden' },
-    }),
-  },
+  { visibility: atom('inherit', { [isStructureViewOpen]: 'hidden' }) },
 ])

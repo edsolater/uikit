@@ -132,6 +132,8 @@ test('默认宿主的空格键只激活一次且不滚动，禁用后各激活�
   disabled.set(true)
   flush()
   expect(tab.getAttribute('aria-disabled')).toBe('true')
+  expect(getComputedStyle(tab).cursor).toBe('not-allowed')
+  expect(getComputedStyle(tab).opacity).toBe('0.4')
   expect(tab.tabIndex).toBe(-1)
   tab.click()
   await userEvent.keyboard('{Enter} ')
@@ -140,6 +142,8 @@ test('默认宿主的空格键只激活一次且不滚动，禁用后各激活�
   disabled.set(false)
   flush()
   expect(tab.hasAttribute('aria-disabled')).toBe(false)
+  expect(getComputedStyle(tab).cursor).toBe('pointer')
+  expect(getComputedStyle(tab).opacity).toBe('1')
   expect(tab.tabIndex).toBe(0)
 })
 

@@ -130,6 +130,6 @@ flowchart LR
   Local --> CSS
 ```
 
-主体定义与分类交集都在 [Button.style.ts](../../src/components/kits/Button/Button.style.ts) 的 Token state 中，rules 不再给这些 Token 重新赋值。混色参数不分别包装成控制点；尺寸、间距、阴影和存在感也在组件地址处理自身状态。常态透明度通过 clickable 消费。
+主体定义与分类交集都在 [Button.style.ts](../../src/components/kits/Button/Button.style.ts) 的 Token state 中，rules 不再给这些 Token 重新赋值。混色参数不分别包装成控制点；尺寸、间距、阴影和存在感也在组件地址处理自身状态。elevation 使用 buttonBoxShadow 和 buttonOpacity 设置阴影与整体不透明度，clickable 负责过渡动画。
 
 局部定制创建新 Token，使用对象属性或 [Key, token] 明确接入按钮属性。直接创建新 Token 不会替换组件已有引用。手动 declare 和 [existingToken, value] 仍可执行，但属于 dangerous 操作，不作运行时或类型拦截，不作为正常定制模板。定义与消费登记后由应用挂载 CSS，不自动插入样式。

@@ -25,10 +25,11 @@ test('焦点轮廓读取调用者选择的具体颜色，局部声明保持独�
   })
   const tone = token('gray', { name: 'focus-tone', address: '.ToneFocus' })
   const accentOutline = focusOutline(accent)
+  const toneOutline = focusOutline(tone)
   const css = compileRules([
     [[condition('.AccentFocus')], 'outline', accentOutline],
     [[condition('.AccentFocus')], accent, 'rgb(12, 34, 56)'],
-    [[condition('.ToneFocus')], 'outline', focusOutline(tone)],
+    [[condition('.ToneFocus')], 'outline', toneOutline],
     [[condition('.ToneFocus')], tone, 'rgb(56, 78, 90)'],
   ])
   expect(css).toContain(

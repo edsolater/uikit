@@ -7,66 +7,64 @@
  */
 import { componentName } from './Select.prop'
 import {
-  margin,
   rules,
-  baseSpace,
+  elevation,
+  size,
+  space,
+  boundary,
+  paint,
+  clickable,
   baseRadius,
   baseBorderWidth,
   contentColorTheme,
   surfaceColorTheme,
   boundaryColorTheme,
   multiply,
-  boundary,
+  atom,
   token,
   stateCondition,
   accentColorTheme,
   colorMix,
   baseOpacity,
 } from '@/style-system'
-import { focusOutline, focusOffset } from '@/style-system/pieces/tokens/focus'
 
-const isChecked = stateCondition('&:checked')
 const isPickerSupported = stateCondition('@supports (appearance: base-select)')
+const selectOpacity = token(baseOpacity, {
+  name: 'select-opacity',
+  address: `.${componentName}`,
+})
+
 rules(`.${componentName}`, [
-  margin(0.5),
-  {
-    'width': '100%',
-    'min-width': '0',
-    'padding': baseSpace,
-    'color': contentColorTheme,
-    'background': surfaceColorTheme,
-    'min-height': '2.25em',
-    'outline': focusOutline(accentColorTheme),
-    'outline-offset': focusOffset,
-    'cursor': token('pointer', { name: 'select-cursor', state: { disabled: 'not-allowed' } }),
-    'opacity': token(baseOpacity, { name: 'select-opacity', address: `.${componentName}` }),
-    'appearance': token('auto', { name: 'select-appearance', state: { [isPickerSupported]: 'base-select' } }),
-  },
+  elevation({ opacity: selectOpacity }),
+  size({ width: '100%', minWidth: '0', minHeight: '2.25em' }),
+  space({ margin: 0.5, padding: 1 }),
   boundary({
     border: [baseBorderWidth, 'solid', boundaryColorTheme],
     radius: multiply(baseRadius, 2),
   }),
+  paint({ fg: contentColorTheme, bg: surfaceColorTheme }),
+  clickable({ focusColor: accentColorTheme }),
+  { appearance: atom('auto', { [isPickerSupported]: 'base-select' }) },
 ])
 
 /** 选择面板属于 Select 的原生部分，不影响其他选择框。 */
 rules(
   [isPickerSupported, `.${componentName}::picker(select)`],
   [
-    {
-      appearance: 'base-select',
-      background: surfaceColorTheme,
-      color: contentColorTheme,
-    },
     boundary({
       border: [baseBorderWidth, 'solid', boundaryColorTheme],
       radius: multiply(baseRadius, 2),
     }),
+    paint({ fg: contentColorTheme, bg: surfaceColorTheme }),
+    { appearance: 'base-select' },
   ],
 )
-rules('.Select-option', {
-  padding: '0.5em 0.75em',
-  background: token('transparent', {
-    name: 'select-option-background',
-    state: { [isChecked]: colorMix([accentColorTheme, 0.16], 'transparent') },
+const isChecked = stateCondition('&:checked')
+rules('.Select-option', [
+  space({ padding: '0.5em 0.75em' }),
+  paint({
+    bg: atom('transparent', {
+      [isChecked]: colorMix([accentColorTheme, 0.16], 'transparent'),
+    }),
   }),
-})
+])

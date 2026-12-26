@@ -1,11 +1,8 @@
 /** 保留 JSON 缩进并允许长字段折行。 */
-import { rules, margin } from '@/style-system'
+import { rules, size, space, contentText } from '@/style-system'
 
 rules('.Json', [
-  margin(),
-  {
-    'white-space': 'pre-wrap',
-    'overflow-wrap': 'anywhere',
-    'min-inline-size': 0,
-  },
+  size({ minInlineSize: 0 }),
+  space({ margin: 1 }),
+  contentText({ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }),
 ])

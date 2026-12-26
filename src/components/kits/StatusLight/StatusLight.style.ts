@@ -1,19 +1,36 @@
 /** 绘制状态灯的实心圆点与可选光晕。 */
-import { colorMix, goodColorTheme, neutralColor, rules, surfaceColorTheme } from '@/style-system'
+import {
+  rules,
+  elevation,
+  size,
+  atom,
+  stateCondition,
+  boundary,
+  paint,
+  colorMix,
+  goodColorTheme,
+  neutralColor,
+  surfaceColorTheme,
+} from '@/style-system'
 import { componentName } from './StatusLight.prop'
 
-rules(`.${componentName}`, {
-  'display': 'inline-block',
-  'inline-size': '0.5em',
-  'block-size': '0.5em',
-  'flex-shrink': 0,
-  'vertical-align': '0.1em',
-  'border-radius': '50%',
-  'color': colorMix([neutralColor, 0.55], surfaceColorTheme),
-  'background-color': 'currentColor',
-})
+/** 点亮时改变灯色，光晕可以单独开启。 */
+const isOn = stateCondition('&[data-on]')
+const isGlowing = stateCondition('&[data-glow]')
 
-rules(`.${componentName}[data-on]`, { color: goodColorTheme })
-rules(`.${componentName}[data-glow]`, {
-  'box-shadow': '0 0 0.5em 0.14em color-mix(in oklab, currentColor 36%, transparent)',
-})
+rules(`.${componentName}`, [
+  elevation({
+    shadow: atom('omit', { [isGlowing]: '0 0 0.5em 0.14em color-mix(in oklab, currentColor 36%, transparent)' }),
+  }),
+  size({ inlineSize: '0.5em', blockSize: '0.5em' }),
+  boundary({ radius: '50%' }),
+  paint({
+    fg: atom(colorMix([neutralColor, 0.55], surfaceColorTheme), { [isOn]: goodColorTheme }),
+    bg: 'currentColor',
+  }),
+  {
+    'display': 'inline-block',
+    'flex-shrink': 0,
+    'vertical-align': '0.1em',
+  },
+])

@@ -1,8 +1,15 @@
 /** 示例主页的条目、类别和响应式布局。 */
 import {
-  isFocusVisible,
   rules,
-  token,
+  elevation,
+  size,
+  space,
+  contentLayout,
+  boundary,
+  paint,
+  contentText,
+  isFocusVisible,
+  atom,
   stateCondition,
   baseSpace,
   baseRadius,
@@ -14,135 +21,96 @@ import {
   textSize,
   fontWeight,
   multiply,
-  boundary,
 } from '@/style-system'
 import { joinTokens } from '@/style-system/pieces/token-factory/list'
 
 const isNarrow = stateCondition('@media (max-width: 640px)')
 const isMedium = stateCondition('@media (max-width: 1100px)')
-const columns = token('repeat(6, minmax(0, 1fr))', {
-  name: 'example-list-columns',
-  state: {
+
+rules('.example-home', [
+  size({ inlineSize: 'min(100%, 1600px)' }),
+  space({ marginInline: 'auto' }),
+  contentLayout({ display: 'grid', gap: multiply(baseSpace, 6) }),
+])
+rules('.example-home-head', contentLayout({ display: 'grid', gap: multiply(baseSpace, 0.5) }))
+rules('.example-home-kicker', [
+  paint({ fg: accentColorTheme }),
+  contentText({
+    fontSize: multiply(textSize, 0.75),
+    fontWeight: multiply(fontWeight, 1.25),
+    letterSpacing: '0.12em',
+    textTransform: 'uppercase',
+  }),
+])
+rules('.example-home-head h1', contentText({ fontSize: '40px', lineHeight: 1 }))
+
+rules('.example-list', contentLayout({
+  display: 'grid',
+  gridTemplateColumns: atom('repeat(6, minmax(0, 1fr))', {
     [isMedium]: 'repeat(4, minmax(0, 1fr))',
     [isNarrow]: 'repeat(2, minmax(0, 1fr))',
-  },
-})
-const listGap = token(multiply(baseSpace, 3), {
-  name: 'example-list-gap',
-  state: { [isNarrow]: baseSpace },
-})
-const ratio = token('16 / 10', {
-  name: 'example-link-ratio',
-  state: { [isNarrow]: 1.25 },
-})
-const ribbonTop = token(0, {
-  name: 'example-ribbon-top',
-  state: { [isNarrow]: multiply(baseSpace, 0.5) },
-})
-const ribbonPadding = token('5px 12px', {
-  name: 'example-ribbon-padding',
-  state: { [isNarrow]: '5px 10px' },
-})
-const ribbonSize = token('11px', {
-  name: 'example-ribbon-size',
-  state: { [isNarrow]: '10px' },
-})
-const copyPadding = token(
-  joinTokens(['48px', multiply(baseSpace, 1.5), multiply(baseSpace, 1.5)], 'in-sequence'),
-  {
-    name: 'example-copy-padding',
-    state: { [isNarrow]: joinTokens(['40px', baseSpace, baseSpace], 'in-sequence') },
-  },
-)
+  }),
+  gap: atom(multiply(baseSpace, 3), { [isNarrow]: baseSpace }),
+}))
 
-rules('.example-home', {
-  'inline-size': 'min(100%, 1600px)',
-  'margin-inline': 'auto',
-  'display': 'grid',
-  'gap': multiply(baseSpace, 6),
-})
-rules('.example-home-head', { display: 'grid', gap: multiply(baseSpace, 0.5) })
-rules('.example-home-kicker', {
-  'color': accentColorTheme,
-  'font-size': multiply(textSize, 0.75),
-  'font-weight': multiply(fontWeight, 1.25),
-  'letter-spacing': '0.12em',
-  'text-transform': 'uppercase',
-})
-rules('.example-home-head h1', {
-  'font-size': '40px',
-  'line-height': 1,
-})
-rules('.example-list', {
-  'display': 'grid',
-  'grid-template-columns': columns,
-  'gap': listGap,
-})
 rules('.example-link', [
-  {
-    'position': 'relative',
-    'min-inline-size': 0,
-    'aspect-ratio': ratio,
-    'overflow': 'hidden',
-    'display': 'grid',
-    'align-content': 'end',
-    'background': surfaceColorTheme,
-    'color': contentColorTheme,
-  },
+  size({ minInlineSize: 0, aspectRatio: atom('16 / 10', { [isNarrow]: 1.25 }) }),
+  contentLayout({ display: 'grid', alignContent: 'end' }),
   boundary({
     border: [baseBorderWidth, 'solid', boundaryColorTheme],
     radius: multiply(baseRadius, 3),
     outline: {
-      width: token(0, {
-        name: 'example-link-outline-width',
-        state: { [isFocusVisible]: '2px' },
-      }),
+      width: atom(0, { [isFocusVisible]: '2px' }),
       style: 'solid',
       color: accentColorTheme,
       offset: '3px',
     },
   }),
+  paint({ fg: contentColorTheme, bg: surfaceColorTheme }),
+  { position: 'relative', overflow: 'hidden' },
 ])
-rules('.example-link-thumbnail', {
-  'position': 'absolute',
-  'inset': 0,
-  'inline-size': '100%',
-  'block-size': '100%',
-  'object-fit': 'cover',
-  'opacity': 0.5,
-  'mask-image': 'linear-gradient(to bottom, black 0 42%, transparent 80% 100%)',
-})
-rules('.example-link-ribbon', {
-  'position': 'absolute',
-  'z-index': 2,
-  'border-top-right-radius': baseRadius,
-  'border-bottom-right-radius': baseRadius,
-  'inset-block-start': ribbonTop,
-  'inset-inline-start': 0,
-  'padding': ribbonPadding,
-  'background': 'var(--example-category-color)',
-  'color': 'white',
-  'font-size': ribbonSize,
-  'font-weight': multiply(fontWeight, 1.25),
-  'letter-spacing': '0.08em',
-  'text-transform': 'uppercase',
-})
-rules('.example-link-copy', {
-  'position': 'relative',
-  'z-index': 1,
-  'display': 'grid',
-  'gap': multiply(baseSpace, 0.25),
-  'padding': copyPadding,
-  'text-align': 'end',
-})
-rules('.example-link h2', {
-  'overflow-wrap': 'anywhere',
-  'font-size': '17px',
-  'line-height': 1.15,
-  'margin-block-end': '4px',
-})
-rules('.example-link p', {
-  'font-size': '11px',
-  'line-height': 1.35,
-  'opacity': 0.72,
-})
+rules('.example-link-thumbnail', [
+  elevation({ opacity: 0.5 }),
+  size({ inlineSize: '100%', blockSize: '100%' }),
+  {
+    'position': 'absolute',
+    'inset': 0,
+    'object-fit': 'cover',
+    'mask-image': 'linear-gradient(to bottom, black 0 42%, transparent 80% 100%)',
+  },
+])
+rules('.example-link-ribbon', [
+  space({ padding: atom('5px 12px', { [isNarrow]: '5px 10px' }) }),
+  boundary({ borderTopRightRadius: baseRadius, borderBottomRightRadius: baseRadius }),
+  paint({ fg: 'white', bg: 'var(--example-category-color)' }),
+  contentText({
+    fontSize: atom('11px', { [isNarrow]: '10px' }),
+    fontWeight: multiply(fontWeight, 1.25),
+    letterSpacing: '0.08em',
+    textTransform: 'uppercase',
+  }),
+  {
+    'position': 'absolute',
+    'z-index': 2,
+    'inset-block-start': atom(0, { [isNarrow]: multiply(baseSpace, 0.5) }),
+    'inset-inline-start': 0,
+  },
+])
+
+/** 文字上方留出缩略图区域，窄屏时缩小留白。 */
+const copyPadding = atom(
+  joinTokens(['48px', multiply(baseSpace, 1.5), multiply(baseSpace, 1.5)], 'in-sequence'),
+  { [isNarrow]: joinTokens(['40px', baseSpace, baseSpace], 'in-sequence') },
+)
+
+rules('.example-link-copy', [
+  space({ padding: copyPadding }),
+  contentLayout({ display: 'grid', gap: multiply(baseSpace, 0.25) }),
+  contentText({ textAlign: 'end' }),
+  { 'position': 'relative', 'z-index': 1 },
+])
+rules('.example-link h2', [
+  space({ marginBlockEnd: '4px' }),
+  contentText({ fontSize: '17px', lineHeight: 1.15, overflowWrap: 'anywhere' }),
+])
+rules('.example-link p', [elevation({ opacity: 0.72 }), contentText({ fontSize: '11px', lineHeight: 1.35 })])

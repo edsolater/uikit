@@ -1,6 +1,6 @@
 /** 在浏览器中逐项比较真实层叠、条件撤回以及组合前后的取值。 */
 import { expect, test } from 'vitest'
-import { atom, compileRules, margin, multiply, stateCondition, token, type JSSValuable } from '../index'
+import { atom, compileRules, space, multiply, stateCondition, token, type JSSValuable } from '../index'
 
 test('缺键、undefined、零与省略在悬停和禁用交集下分别保留或让出声明', () => {
   const style = document.head.appendChild(document.createElement('style'))
@@ -168,12 +168,12 @@ test('原值、换算和嵌套默认值共享同一个 Atom，交换操作数及
   const item = document.body.appendChild(document.createElement('div'))
   try {
     const factor = atom(0.5, { '&.big': 2 })
-    const space = margin(factor)['margin-block'] as JSSValuable
+    const marginValue = space({ margin: factor })['margin-block'] as JSSValuable
     const nested = atom(factor, { '&.wide': 5 })
     item.style.setProperty('--base-margin', '20px')
     style.textContent = compileRules([
-      [['.Shared'], 'width', multiply(factor, space)],
-      [['.Shared'], 'height', multiply(space, factor)],
+      [['.Shared'], 'width', multiply(factor, marginValue)],
+      [['.Shared'], 'height', multiply(marginValue, factor)],
       [['.Shared'], 'padding-left', multiply('1px', multiply(factor, nested))],
       [['.Shared'], 'padding-right', multiply('1px', multiply(nested, factor))],
     ])

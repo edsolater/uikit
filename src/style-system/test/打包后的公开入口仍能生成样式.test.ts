@@ -244,7 +244,7 @@ test('发布包根与样式子路径独立消费，区分点击插件与样式',
         rootDeclarations.includes('font-family: system-ui, sans-serif') &&
         rootDeclarations.includes('min-block-size: 100svb'),
       rootAvailable: typeof uikit.UIKitRoot === 'function' && !('BasicUikitTheme' in uikit),
-      is: globalStyles.includes('--is-scroll-area-overflow'),
+      is: ${/\.is\\:scroll-area\s*\{[^{}]*overflow:\s*auto;[^{}]*@supports\s*\(overflow:\s*overlay\)\s*\{[^{}]*overflow:\s*overlay;/}.test(globalStyles),
       separate: !('rules' in uikit) && !('cssRoot' in uikit),
       removed: !styles.compileCSS().includes('.PublishedProbe'),
       distinctClickable: typeof uikit.clickable === 'function' && typeof styles.clickable === 'function' && uikit.clickable !== styles.clickable,

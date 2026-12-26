@@ -7,20 +7,20 @@
  */
 import { componentName } from './Button.prop'
 import {
-  margin,
   rules,
+  elevation,
+  size,
+  space,
+  contentLayout,
+  boundary,
+  paint,
+  contentText,
+  clickable,
   atom,
   createNewTokenGenerator,
   multiply,
   colorMix,
-  contentText,
-  contentLayout,
-  size,
-  boundary,
   color,
-  paint,
-  elevation,
-  clickable,
   brandColor,
   badColor,
   contentColor,
@@ -120,33 +120,34 @@ export const buttonOpacity = buttonToken(buttonOpacitySource, {
 })
 
 rules(buttonAddress, [
-  margin(atom(0.5, { plain: 'omit' })),
-  paint({ background: buttonSurfaceColor, content: buttonContentColor }),
+  elevation({ shadow: buttonBoxShadow, opacity: buttonOpacity }),
+  size({ minHeight: buttonMinHeight }),
+  space({
+    margin: atom(0.5, { plain: 'omit' }),
+    padding: [buttonPaddingBlock, buttonPaddingInline],
+  }),
+  contentLayout({
+    mode: 'center',
+    gap: buttonGap,
+  }),
   boundary({
     border: [buttonBorderWidth, 'solid', buttonBorderColor],
     radius: buttonRadius,
     cornerShape: 'squircle',
   }),
-  size({ minHeight: buttonMinHeight }),
-
+  paint({ fg: buttonContentColor, bg: buttonSurfaceColor }),
   contentText({
     fontSize: buttonTextSize,
-    emphasis: buttonFontWeight,
+    fontWeight: buttonFontWeight,
   }),
-  contentLayout({
-    mode: 'center',
-    alignSelf: 'center',
-    gap: buttonGap,
-    padding: [buttonPaddingBlock, buttonPaddingInline],
-  }),
-  elevation(buttonBoxShadow),
   clickable({
-    cursor: buttonToken('pointer', {
-      state: { loading: 'progress', disabled: 'not-allowed' },
-    }),
-    opacity: buttonOpacity,
+    press: true,
+    transition: true,
+    cursor: atom('pointer', { loading: 'progress', disabled: 'not-allowed' }),
+    userSelect: 'none',
     focusColor: buttonBoundaryColor,
   }),
+  { 'align-self': 'center' },
 ])
 
 /** 按钮应用可配置的已有间距控制点。 */

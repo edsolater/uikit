@@ -5,7 +5,7 @@
  *
  * 分栏和子组件外观由各自主体负责。
  */
-import { baseSpace, contextDisplay, rules, token } from '@/style-system'
+import { rules, size, contentLayout, baseSpace, contextDisplay, token } from '@/style-system'
 import type { StyleConfig } from '../../tools/styleConfig'
 import { componentName } from './Flex.prop'
 
@@ -83,20 +83,20 @@ export const flexHeight = token('auto', { name: 'flex-height' })
 export const flexOverflowY = token('visible', { name: 'flex-overflow-y' })
 
 rules(`.${componentName}`, [
+  contentLayout({
+    display: 'flex',
+    flexDirection: direction,
+    alignItems: alignment,
+    flexWrap: wrap,
+    gap: flexGap,
+    columnRule: flexColumnRule,
+    rowRule: flexRowRule,
+  }),
+  size({ width: flexWidth, height: flexHeight, minWidth: '0' }),
   [contextDisplay, 'block'],
   {
     // 允许内容撑宽，并让后代继续查询外层分配的空间。
     'container-type': 'normal',
-    'display': 'flex',
-    'flex-direction': direction,
-    'flex-wrap': wrap,
-    'align-items': alignment,
-    'gap': flexGap,
-    'column-rule': flexColumnRule,
-    'row-rule': flexRowRule,
-    'min-width': '0',
-    'width': flexWidth,
-    'height': flexHeight,
     'overflow-y': flexOverflowY,
     flex,
   },

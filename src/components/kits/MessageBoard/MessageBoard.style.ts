@@ -6,7 +6,7 @@
  * 差异只作用当前根，不改动承载的内部布局或其他实例。
  */
 import { componentName } from './MessageBoard.prop'
-import { stateCondition, baseBorderWidth, rules, token, margin } from '@/style-system'
+import { rules, space, boundary, contentText, stateCondition, baseBorderWidth, token } from '@/style-system'
 import { joinTokens } from '@/style-system/pieces/token-factory/list'
 import { boardBorder } from '../Board/Board.style'
 
@@ -24,9 +24,7 @@ const border = token(boardBorder, {
 })
 
 rules(`.${componentName}`, [
-  margin(),
-  {
-    border,
-    'overflow-wrap': 'anywhere',
-  },
+  space({ margin: 1 }),
+  boundary({ border }),
+  contentText({ overflowWrap: 'anywhere' }),
 ])

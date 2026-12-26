@@ -1,4 +1,10 @@
-/** 磨砂亚克力材质。 */
+/**
+ * 磨砂亚克力配方。
+ *
+ * 为同一宿主生成透光底色、背景滤镜和两层装饰。
+ *
+ * 默认配方与实例调参共用一套纹理和边缘光。
+ */
 import { createJSSContent, type JSSValuable } from '../../../content'
 import type { DeclarationObject } from '../../../rule'
 import { token } from '../../../token'
@@ -19,24 +25,21 @@ const texture = token(`url("data:image/svg+xml,${encodeURIComponent(noise)}")`, 
   address: ':root',
 })
 
-/** frostedAcrylic() 默认使用的材质参数，可在组件样式配置中按实例调用 set。 */
-export const frostedAcrylicTokens = {
-  radius: token(frostedAcrylicDefaults.radius + 'px', 'frosted-acrylic-radius'),
-  blur: token(frostedAcrylicDefaults.blur + 'px', 'frosted-acrylic-blur'),
-  saturation: token(frostedAcrylicDefaults.saturation / 100, 'frosted-acrylic-saturation'),
-  contrast: token(frostedAcrylicDefaults.contrast / 100, 'frosted-acrylic-contrast'),
-  tint: token(`rgb(${frostedAcrylicDefaults.tintRGB} / ${frostedAcrylicDefaults.tint}%)`, 'frosted-acrylic-tint'),
-  grain: token(frostedAcrylicDefaults.grain / 100, 'frosted-acrylic-grain'),
-  edgeWidth: token(frostedAcrylicDefaults.edgeWidth + 'px', 'frosted-acrylic-edge-width'),
-  edgeOpacity: token(frostedAcrylicDefaults.edgeOpacity / 100, 'frosted-acrylic-edge-opacity'),
-}
+const blur = token(frostedAcrylicDefaults.blur + 'px', 'frosted-acrylic-blur')
+const saturation = token(frostedAcrylicDefaults.saturation / 100, 'frosted-acrylic-saturation')
+const contrast = token(frostedAcrylicDefaults.contrast / 100, 'frosted-acrylic-contrast')
+const tint = token(`rgb(${frostedAcrylicDefaults.tintRGB} / ${frostedAcrylicDefaults.tint}%)`, 'frosted-acrylic-tint')
+const grain = token(frostedAcrylicDefaults.grain / 100, 'frosted-acrylic-grain')
+const edgeWidth = token(frostedAcrylicDefaults.edgeWidth + 'px', 'frosted-acrylic-edge-width')
+const edgeOpacity = token(frostedAcrylicDefaults.edgeOpacity / 100, 'frosted-acrylic-edge-opacity')
+
+/** 磨砂亚克力配方。组件样式配置可按实例调用 set 调整参数。 */
+export const frostedAcrylicTokens = { blur, saturation, contrast, tint, grain, edgeWidth, edgeOpacity }
 
 /** 显式传入的参数替代对应的默认 Token。 */
 export interface FrostedAcrylicOptions {
-  /** 面板与两层装饰共用的圆角。 */
-  radius?: JSSValuable
   /** 背景模糊半径，使用 CSS 长度。 */
-  blur?: JSSValuable
+  blur?: Exclude<JSSValuable, number> | 0
   /** 背景饱和度倍率。 */
   saturation?: JSSValuable
   /** 背景对比度倍率。 */
@@ -46,20 +49,29 @@ export interface FrostedAcrylicOptions {
   /** 颗粒层的不透明度。 */
   grain?: JSSValuable
   /** 高光宽度，使用 CSS 长度。 */
-  edgeWidth?: JSSValuable
+  edgeWidth?: Exclude<JSSValuable, number> | 0
   /** 高光层的不透明度。 */
   edgeOpacity?: JSSValuable
 }
 
 /**
+ * 滤镜参数在某个状态让位时使用中性值，不继承外层材质的参数。
+ * @param input - 可随状态让位的滤镜参数
+ * @param initialValue - 无模糊或不改变色彩的初值
+ * @returns 在当前宿主生效的滤镜参数
+ */
+function filterParameter(input: JSSValuable, initialValue: string | number) {
+  return token(() => input, { registration: { syntax: '*', inherits: false, initialValue } })
+}
+
+/**
  * 为宿主添加磨砂底色、颗粒和边缘光。占用 ::before 和 ::after，两层装饰继承面板圆角。
- * @param options - 材质参数，状态条件在宿主上生效
+ * @param arg1 - 在宿主上生效的材质参数，未指定的参数使用默认 Token
  * @returns 宿主与两层装饰的声明
  * @example
- * rules('.Panel', [frostedAcrylic({ blur: atom('16px', { hover: '24px' }) })])
+ * rules('.Panel', frostedAcrylic({ blur: atom('16px', { hover: '24px' }) })) // 悬停时背景模糊半径增至 24px
  */
 export function frostedAcrylic({
-  radius = frostedAcrylicTokens.radius,
   blur = frostedAcrylicTokens.blur,
   saturation = frostedAcrylicTokens.saturation,
   contrast = frostedAcrylicTokens.contrast,
@@ -69,12 +81,21 @@ export function frostedAcrylic({
   edgeOpacity = frostedAcrylicTokens.edgeOpacity,
 }: FrostedAcrylicOptions = {}): DeclarationObject {
   const mask = 'linear-gradient(#fff 0 0)'
+  const blurRadius = filterParameter(blur, '0px')
+  const colorSaturation = filterParameter(saturation, 1)
+  const colorContrast = filterParameter(contrast, 1)
   return {
-    'border-radius': radius,
-    'background-color': tint,
+    'background-image': createJSSContent(
+      // 用同色渐变单独承载染色，保留 paint 选择的底色。
+      resolve => {
+        const color = resolve(tint)
+        return color === undefined ? undefined : `linear-gradient(${color}, ${color})`
+      },
+      [tint],
+    ),
     'backdrop-filter': createJSSContent(
-      resolve => `blur(${resolve(blur)}) saturate(${resolve(saturation)}) contrast(${resolve(contrast)})`,
-      [blur, saturation, contrast],
+      resolve => `blur(${resolve(blurRadius)}) saturate(${resolve(colorSaturation)}) contrast(${resolve(colorContrast)})`,
+      [blurRadius, colorSaturation, colorContrast],
     ),
     '--frosted-acrylic-layer-grain': grain,
     '--frosted-acrylic-layer-edge-width': edgeWidth,
@@ -92,7 +113,7 @@ export function frostedAcrylic({
       [['&::before'], 'opacity', 'var(--frosted-acrylic-layer-grain)'],
       [['&::after'], 'padding', 'var(--frosted-acrylic-layer-edge-width)'],
       [['&::after'], 'opacity', 'var(--frosted-acrylic-layer-edge-opacity)'],
-      [['&::after'], 'background', 'linear-gradient(135deg, #fff, #aaa 25%, #808080 45%, #555 65%, #eee)'],
+      [['&::after'], 'background-image', 'linear-gradient(135deg, #fff, #aaa 25%, #808080 45%, #555 65%, #eee)'],
       [['&::after'], 'mix-blend-mode', 'overlay'],
       [['&::after'], 'mask', `${mask} content-box, ${mask}`],
       [['&::after'], 'mask-composite', 'exclude'],

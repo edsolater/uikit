@@ -7,9 +7,15 @@
  */
 import { componentName } from './SelectInput.prop'
 import {
-  stateCondition,
-  margin,
   rules,
+  size,
+  space,
+  contentLayout,
+  boundary,
+  paint,
+  contentText,
+  clickable,
+  stateCondition,
   surfaceColorTheme,
   contentColorTheme,
   brandColorTheme,
@@ -19,57 +25,39 @@ import {
   multiply,
   colorMix,
   oklch,
-  createNewTokenGenerator,
-  token,
-  boundary,
+  atom,
 } from '@/style-system'
 
 // 输入框及焦点反馈
-const selectInputAddress = ['@layer uikit', `.${componentName}`]
-const selectInputToken = createNewTokenGenerator({
-  prefixName: 'select-input',
-  address: selectInputAddress,
-})
-const selectInputBorderColor = selectInputToken(
-  colorMix([contentColorTheme, 0.18], 'transparent'),
-  { state: { focusWithin: brandColorTheme } },
-)
-rules(selectInputAddress, [
-  margin(0.5),
-  {
-    'display': 'flex',
-    'align-items': 'center',
-    'gap': multiply(baseSpace, 0.35),
-    'width': '100%',
-    'min-width': 0,
-    'min-height': multiply(controlSize, 5 / 6),
-    'padding-inline': baseSpace,
-    'background-color': colorMix([contentColorTheme, 0.03], surfaceColorTheme),
-  },
+rules(['@layer uikit', `.${componentName}`], [
+  size({ width: '100%', minWidth: 0, minHeight: multiply(controlSize, 5 / 6) }),
+  space({ margin: 0.5, padding: { inline: baseSpace } }),
+  contentLayout({ display: 'flex', alignItems: 'center', gap: multiply(baseSpace, 0.35) }),
   boundary({
     border: '1px solid',
-    borderColor: selectInputBorderColor,
+    borderColor: atom(colorMix([contentColorTheme, 0.18], 'transparent'), { focusWithin: brandColorTheme }),
     radius: multiply(baseRadius, 2),
   }),
+  paint({ bg: colorMix([contentColorTheme, 0.03], surfaceColorTheme) }),
 ])
 // 输入文字与已选标签
-rules(['@layer uikit', '.SelectInput-input'], {
-  'field-sizing': 'content',
-  'flex': '1 1 0',
-  'min-width': 0,
-  'max-width': '100%',
-  'border': 'none',
-  'outline': 'none',
-  'background': 'transparent',
-  'color': contentColorTheme,
-  'padding': '0.5em 0.75em',
-})
-rules(['@layer uikit', '.SelectInput-tag'], {
-  'font-size': '0.75em',
-  'font-weight': 'normal',
-  'color': colorMix([contentColorTheme, 0.65], 'transparent'),
-  'white-space': 'nowrap',
-})
+rules(
+  ['@layer uikit', '.SelectInput-input'],
+  [
+    size({ minWidth: 0, maxWidth: '100%' }),
+    space({ padding: '0.5em 0.75em' }),
+    boundary({ border: 'none', outline: { value: 'none' } }),
+    paint({ fg: contentColorTheme, bg: 'transparent' }),
+    { 'field-sizing': 'content', 'flex': '1 1 0' },
+  ],
+)
+rules(
+  ['@layer uikit', '.SelectInput-tag'],
+  [
+    paint({ fg: colorMix([contentColorTheme, 0.65], 'transparent') }),
+    contentText({ fontSize: '0.75em', fontWeight: 'normal', whiteSpace: 'nowrap' }),
+  ],
+)
 const isPopoverOpen = stateCondition('&:popover-open')
 const isSelected = stateCondition('&[aria-selected="true"]')
 
@@ -77,47 +65,28 @@ const isSelected = stateCondition('&[aria-selected="true"]')
 rules(
   ['@layer uikit', '.SelectInput-options'],
   [
-    {
-      'display': token('none', {
-        name: 'select-input-popup-display',
-        state: { [isPopoverOpen]: 'flex' },
-      }),
-      'flex-direction': 'column',
-      'max-height': '50vh',
-      'width': 'anchor-size(width)',
-      'max-width': 'calc(100vw - 1rem)',
-      'overflow': 'hidden',
-      'overscroll-behavior': 'contain',
-      'background-color': oklch({ base: surfaceColorTheme, alpha: 1 }),
-      'color': contentColorTheme,
-    },
+    size({ width: 'anchor-size(width)', maxWidth: 'calc(100vw - 1rem)', maxHeight: '50vh' }),
+    contentLayout({ display: atom('none', { [isPopoverOpen]: 'flex' }), flexDirection: 'column' }),
     boundary({
       border: '1px solid',
       borderColor: colorMix([contentColorTheme, 0.18], 'transparent'),
       radius: baseRadius,
     }),
+    paint({ fg: contentColorTheme, bg: oklch({ base: surfaceColorTheme, alpha: 1 }) }),
+    { 'overflow': 'hidden', 'overscroll-behavior': 'contain' },
   ],
 )
-rules(['@layer uikit', '.SelectInput-list'], {
-  'min-height': 0,
-  'overflow': 'auto',
-})
-const selectInputOptionAddress = ['@layer uikit', '.SelectInput-option']
-const selectInputOptionToken = createNewTokenGenerator({
-  prefixName: 'select-input-option',
-  address: selectInputOptionAddress,
-})
-const selectInputOptionBackground = selectInputOptionToken('transparent', {
-  state: { [isSelected]: colorMix([brandColorTheme, 0.12], surfaceColorTheme) },
-})
-rules(selectInputOptionAddress, {
-  'display': 'block',
-  'width': '100%',
-  'padding': '0.4em 0.75em',
-  'border': 'none',
-  'background': selectInputOptionBackground,
-  'color': contentColorTheme,
-  'text-align': 'left',
-  'cursor': 'pointer',
-})
-rules(['@layer uikit', '.SelectInput-message'], { padding: '0.4em 0.75em' })
+rules(['@layer uikit', '.SelectInput-list'], [size({ minHeight: 0 }), { overflow: 'auto' }])
+rules(['@layer uikit', '.SelectInput-option'], [
+  size({ width: '100%' }),
+  space({ padding: '0.4em 0.75em' }),
+  boundary({ border: 'none' }),
+  paint({
+    fg: contentColorTheme,
+    bg: atom('transparent', { [isSelected]: colorMix([brandColorTheme, 0.12], surfaceColorTheme) }),
+  }),
+  contentText({ textAlign: 'left' }),
+  clickable({ cursor: 'pointer' }),
+  { display: 'block' },
+])
+rules(['@layer uikit', '.SelectInput-message'], space({ padding: '0.4em 0.75em' }))

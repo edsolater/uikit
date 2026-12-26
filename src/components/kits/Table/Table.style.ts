@@ -6,9 +6,16 @@
  * 布局和吸附状态留在 CSS，不随每次滚动更新样式。
  */
 import {
-  margin,
   rules,
+  elevation,
+  size,
+  space,
+  contentLayout,
+  boundary,
+  paint,
+  contentText,
   stateCondition,
+  atom,
   token,
   createJSSContent,
   contentColorTheme as contentColor,
@@ -18,7 +25,6 @@ import {
   surfaceColorTheme,
   colorMix,
 } from '@/style-system'
-import { joinTokens } from '@/style-system/pieces/token-factory/list'
 import type { Source } from '@/foundation'
 import type { StyleConfig } from '../../tools/styleConfig'
 import { componentName, type TableColumnKey } from './Table.prop'
@@ -333,62 +339,58 @@ const headerContainer = token('table-sticky-header', {
 })
 
 rules(address, [
-  margin(),
-  {
-    'overflow': 'auto',
-    'max-height': maxHeight,
-    'overflow-anchor': 'none',
-    'container-type': 'scroll-state',
-    'container-name': 'table-scroll',
-  },
+  size({ maxHeight }),
+  space({ margin: 1 }),
+  { 'overflow': 'auto', 'overflow-anchor': 'none', 'container-type': 'scroll-state', 'container-name': 'table-scroll' },
 ])
-rules(address + ' > .Table-grid', {
-  'display': 'grid',
-  'grid-template-columns': gridColumns,
-  'grid-template-rows': gridRows,
-  'min-width': '100%',
-  'width': 'max-content',
-  'justify-content': 'start',
-  'color': contentColor,
-})
+rules(address + ' > .Table-grid', [
+  size({ width: 'max-content', minWidth: '100%' }),
+  contentLayout({ display: 'grid', gridTemplateColumns: gridColumns, gridTemplateRows: gridRows, justifyContent: 'start' }),
+  paint({ fg: contentColor }),
+])
 rules(
   address + ' > .Table-grid > :is(.Table-header,.Table-body), ' + address + ' > .Table-grid > .Table-body > .Table-row',
   { display: 'contents' },
 )
-rules(headCell + ',' + bodyCell, {
-  'grid-column': cellColumn,
-  'grid-row': cellRow,
-  'padding': cellPadding,
-  'white-space': cellWhiteSpace,
-  'overflow-wrap': 'anywhere',
-  'font-size': cellFontSize,
-  'min-width': columnMinWidthToken,
-  'width': columnWidthToken,
-  'border-bottom': joinTokens(['1px', 'solid', lineColor(contentColor)], 'in-sequence'),
-  'text-align': 'left',
-  'align-self': 'stretch',
-  'overflow-clip-margin': '8px',
-})
-rules(headCell, {
-  'position': effectiveHeaderPosition,
-  'top': headerTop,
-  'left': headerLeft,
-  '--table-shadow-left': headerLeft,
-  'z-index': headerLayer,
-  'font-weight': 'bold',
-  'container-type': 'scroll-state',
-  'container-name': headerContainer,
-})
-rules(bodyCell, {
-  'position': bodyPosition,
-  'left': bodyLeft,
-  '--table-shadow-left': bodyLeft,
-  'z-index': bodyLayer,
-  'background-color': bodyColor,
-  'font-weight': weight,
-  'container-type': bodyContainer,
-  'container-name': 'table-sticky-first',
-})
+/** 单元格下边界沿用主题内容色的发布位置与公共线条强度。 */
+const cellLineColor = lineColor(contentColor)
+
+rules(headCell + ',' + bodyCell, [
+  size({ width: columnWidthToken, minWidth: columnMinWidthToken }),
+  space({ padding: cellPadding }),
+  boundary({ borderBottom: ['1px', 'solid', cellLineColor] }),
+  contentText({ fontSize: cellFontSize, textAlign: 'left', whiteSpace: cellWhiteSpace, overflowWrap: 'anywhere' }),
+  {
+    'grid-column': cellColumn,
+    'grid-row': cellRow,
+    'align-self': 'stretch',
+    'overflow-clip-margin': '8px',
+  },
+])
+rules(headCell, [
+  contentText({ fontWeight: 'bold' }),
+  {
+    'position': effectiveHeaderPosition,
+    'top': headerTop,
+    'left': headerLeft,
+    '--table-shadow-left': headerLeft,
+    'z-index': headerLayer,
+    'container-type': 'scroll-state',
+    'container-name': headerContainer,
+  },
+])
+rules(bodyCell, [
+  paint({ bg: bodyColor }),
+  contentText({ fontWeight: weight }),
+  {
+    'position': bodyPosition,
+    'left': bodyLeft,
+    '--table-shadow-left': bodyLeft,
+    'z-index': bodyLayer,
+    'container-type': bodyContainer,
+    'container-name': 'table-sticky-first',
+  },
+])
 /** 吸附阴影只查询对应具名容器，不引入 JS 滚动观察。 */
 const headerShadow = token('0 3px 5px rgb(0 0 0 / 0.2)', {
   name: 'table-header-shadow',
@@ -404,63 +406,71 @@ const intensityOverlay = createJSSContent(
   resolve => 'linear-gradient(' + resolve(background) + ',' + resolve(background) + ')',
   [background],
 )
-/** 表头向下的阴影。 */
-const verticalShadow = headCell + '::after'
-rules(verticalShadow, {
-  'content': '""',
-  'position': 'absolute',
-  'left': '0',
-  'right': '0',
-  'bottom': '0',
-  'height': '1px',
-  'pointer-events': 'none',
-  'box-shadow': headerShadow,
-  'opacity': '0',
-  'visibility': 'hidden',
-  'transition': 'opacity 180ms ease-out, visibility 0s 180ms',
-})
-rules([headCell + ',' + firstBodyCell, '&::before'], {
-  'content': '""',
-  'position': 'absolute',
-  'top': '0',
-  'bottom': '0',
-  'right': '0',
-  'left': '0',
-  'z-index': -1,
-  'background-image': intensityOverlay,
-  'background-color': colorMix([surfaceColor, 0.9], 'transparent'),
-  'backdrop-filter': 'blur(6px)',
-  'pointer-events': 'none',
-})
-/** 正文固定首列使用伪元素，只有同时需要两种方向阴影的表头首格使用独立节点。 */
-const horizontalShadow = firstBodyCell + '::after, .Table-corner-shadow'
-rules(horizontalShadow, {
-  'content': '""',
-  'position': 'absolute',
-  'inset': '0',
-  'z-index': -1,
-  'pointer-events': 'none',
-  'box-shadow': firstShadow,
-  'opacity': '0',
-  'visibility': 'hidden',
-  'transition': 'opacity 480ms ease-out, visibility 0s 480ms',
-})
-rules([verticalShadow, isStuck('table-sticky-header', 'top')], { 'opacity': '1', 'visibility': 'visible', 'transition-delay': '0s' })
-rules([horizontalShadow, isStuck('table-sticky-first', 'left')], { 'opacity': '1', 'visibility': 'visible', 'transition-delay': '0s' })
-
+/** 零偏移的新格先沿用同表的阴影透明度，等自身吸附快照就绪才显示。 */
 const isScrollableToTop = stateCondition('@container table-scroll scroll-state(scrollable: top)')
 const isHeaderAtZeroOffset = stateCondition('@container table-sticky-header style(--table-header-top: 0px)')
+const isHeaderStuck = isStuck('table-sticky-header', 'top')
+
+rules(headCell + '::after', [
+  elevation({
+    shadow: headerShadow,
+    opacity: atom(0, {
+      [isHeaderStuck]: 1,
+      [isScrollableToTop]: atom('omit', { [isHeaderAtZeroOffset]: 1 }),
+    }),
+  }),
+  size({ height: '1px' }),
+  {
+    'content': '""',
+    'position': 'absolute',
+    'left': '0',
+    'right': '0',
+    'bottom': '0',
+    'pointer-events': 'none',
+    'visibility': atom('hidden', { [isHeaderStuck]: 'visible' }),
+    'transition': 'opacity 180ms ease-out, visibility 0s 180ms',
+    'transition-delay': atom('omit', { [isHeaderStuck]: '0s' }),
+  },
+])
+rules(
+  [headCell + ',' + firstBodyCell, '&::before'],
+  [
+    paint({ bg: colorMix([surfaceColor, 0.9], 'transparent') }),
+    {
+      'content': '""',
+      'position': 'absolute',
+      'top': '0',
+      'bottom': '0',
+      'right': '0',
+      'left': '0',
+      'z-index': -1,
+      'background-image': intensityOverlay,
+      'backdrop-filter': 'blur(6px)',
+      'pointer-events': 'none',
+    },
+  ],
+)
 const isScrollableToLeft = stateCondition('@container table-scroll scroll-state(scrollable: left)')
 const isFirstColumnAtZeroOffset = stateCondition('@container table-sticky-first style(--table-shadow-left: 0px)')
+const isFirstColumnStuck = isStuck('table-sticky-first', 'left')
 
-/** 零偏移的新格可沿用同表的透明度，等待格子自己的吸附快照决定是否显示。 */
-rules([
-  verticalShadow,
-  isScrollableToTop,
-  isHeaderAtZeroOffset,
-], { 'opacity': '1' })
-rules([
-  horizontalShadow,
-  isScrollableToLeft,
-  isFirstColumnAtZeroOffset,
-], { 'opacity': '1' })
+/** 正文固定首列使用伪元素，只有同时需要两种方向阴影的表头首格使用独立节点。 */
+rules(firstBodyCell + '::after, .Table-corner-shadow', [
+  elevation({
+    shadow: firstShadow,
+    opacity: atom(0, {
+      [isFirstColumnStuck]: 1,
+      [isScrollableToLeft]: atom('omit', { [isFirstColumnAtZeroOffset]: 1 }),
+    }),
+  }),
+  {
+    'content': '""',
+    'position': 'absolute',
+    'inset': '0',
+    'z-index': -1,
+    'pointer-events': 'none',
+    'visibility': atom('hidden', { [isFirstColumnStuck]: 'visible' }),
+    'transition': 'opacity 480ms ease-out, visibility 0s 480ms',
+    'transition-delay': atom('omit', { [isFirstColumnStuck]: '0s' }),
+  },
+])

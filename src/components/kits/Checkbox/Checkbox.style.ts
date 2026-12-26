@@ -6,22 +6,29 @@
  * 使选项组合直接具备可读的默认形态，标题和控件仍保留各自语义。
  */
 import { componentName } from './Checkbox.prop'
-import { rules, token, accentColorTheme, baseOpacity, margin } from '@/style-system'
+import {
+  rules,
+  elevation,
+  size,
+  space,
+  contentLayout,
+  clickable,
+  token,
+  accentColorTheme,
+  baseOpacity,
+} from '@/style-system'
 rules(`.${componentName}`, [
-  margin(0.5),
-  {
-    'display': 'flex',
-    'gap': '.5rem',
-    'align-items': 'center',
-    'cursor': 'pointer',
-  },
+  space({ margin: 0.5 }),
+  contentLayout({ display: 'flex', alignItems: 'center', gap: '.5rem' }),
+  clickable({ cursor: 'pointer' }),
 ])
 
-/** 勾选控件是 Checkbox 的内部部分，尺寸与禁用反馈由本组件拥有。 */
-rules('.Checkbox-input', {
-  'width': '1em',
-  'height': '1em',
-  'accent-color': accentColorTheme,
-  'cursor': token('pointer', { name: 'checkbox-input-cursor', state: { disabled: 'not-allowed' } }),
-  'opacity': token(baseOpacity, { name: 'checkbox-input-opacity', address: '.Checkbox-input' }),
-})
+/** 禁用或弱化只改变当前勾选框。 */
+const inputOpacity = token(baseOpacity, { name: 'checkbox-input-opacity', address: '.Checkbox-input' })
+
+rules('.Checkbox-input', [
+  elevation({ opacity: inputOpacity }),
+  size({ width: '1em', height: '1em' }),
+  clickable(),
+  { 'accent-color': accentColorTheme },
+])

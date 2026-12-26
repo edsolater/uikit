@@ -8,9 +8,11 @@
 import { componentName } from './Text.prop'
 import { componentName as valueComponentName } from '../Value/Value.prop'
 import {
-  margin,
-  atom,
   rules,
+  space,
+  paint,
+  contentText,
+  atom,
   token,
   stateCondition,
   contentColorTheme,
@@ -52,27 +54,20 @@ export const textStyleConfig = {
 
 /** 纯文字和标量读数采用相同的排版、颜色继承和结构查看行为。 */
 rules(`:is(.${componentName}, .${valueComponentName})`, [
+  space({ margin: atom('omit', { [isBlockText]: 1 }) }),
+  paint({
+    fg: atom('inherit', {
+      [isHint]: colorMix([contentColorTheme, 0.7], [surfaceColorTheme, 0.3]),
+      [isWarning]: warnColorTheme,
+      [isResult]: contentColorTheme,
+    }),
+  }),
+  contentText({
+    fontSize: textFontSize,
+    whiteSpace: 'normal',
+    textWrap: atom('inherit', { [isParagraph]: 'pretty' }),
+    overflowWrap: 'anywhere',
+  }),
   [contextDisplay, 'inline-block'],
-  margin(atom('omit', { [isBlockText]: 1 })),
-  {
-    'visibility': token('inherit', {
-      name: 'text-visibility',
-      state: { [isStructureViewOpen]: 'hidden' },
-    }),
-    'color': token('inherit', {
-      name: 'text-color',
-      state: {
-        [isHint]: colorMix([contentColorTheme, 0.7], [surfaceColorTheme, 0.3]),
-        [isWarning]: warnColorTheme,
-        [isResult]: contentColorTheme,
-      },
-    }),
-    'font-size': textFontSize,
-    'white-space': 'normal',
-    'text-wrap': token('inherit', {
-      name: 'text-wrap',
-      state: { [isParagraph]: 'pretty' },
-    }),
-    'overflow-wrap': 'anywhere',
-  },
+  { visibility: atom('inherit', { [isStructureViewOpen]: 'hidden' }) },
 ])

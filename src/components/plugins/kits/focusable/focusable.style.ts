@@ -2,6 +2,7 @@
 import {
   baseBorderWidth,
   baseSpace,
+  boundary,
   brandColorTheme,
   multiply,
   rules,
@@ -33,7 +34,6 @@ export const focusableOutlineOffset = token('0px', {
   state: { [isFocusVisible]: multiply(baseSpace, 1 / 4) },
 })
 
-rules(['@layer is', '[data-focusable-appearance]'], {
-  'outline': focusableOutline,
-  'outline-offset': focusableOutlineOffset,
-})
+rules(['@layer is', '[data-focusable-appearance]'], boundary({
+  outline: { value: focusableOutline, offset: focusableOutlineOffset },
+}))

@@ -75,6 +75,7 @@ test.each([false, true])('范围来源贯穿验证与背景计算，启用 Contr
   expect(surface.hasAttribute('data-number-negative')).toBe(false)
   expect(surface.getAttribute('data-number-size')).toBe('standard')
   expect([input.disabled, input.required]).toEqual([false, false])
+  expect(getComputedStyle(input).cursor).toBe('text')
   maximum.set(8)
   flush()
   expect(input.max).toBe('8')
@@ -103,6 +104,7 @@ test.each([false, true])('范围来源贯穿验证与背景计算，启用 Contr
   expect(surface.getAttribute('data-number-disabled')).toBe('true')
   expect(surface.getAttribute('data-number-size')).toBe('compact')
   expect([input.disabled, input.required]).toEqual([true, true])
+  expect(getComputedStyle(input).cursor).toBe('not-allowed')
   expect(progress()).toBeCloseTo(100 * 4 / 39)
 })
 

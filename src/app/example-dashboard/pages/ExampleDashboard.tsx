@@ -313,7 +313,7 @@ export const exampleEntries: ExampleEntry[] = [
   },
   {
     id: 'frosted-acrylic',
-    title: '磨砂亚克力 · frostedAcrylic()',
+    title: '磨砂亚克力 · material()',
     category: exampleCategories.styleSystem,
     summary: '在同一幅风景上对比磨砂亚克力的模糊、颗粒和边缘光。',
     thumbnail: new URL('../thumbnails/frosted-acrylic.webp', import.meta.url).href,

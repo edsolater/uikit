@@ -17,9 +17,13 @@ JSSContentNode[] → content-nodes-to-css-string.ts → CSS string → 浏览器
 
 Pieces 提供组件共享的值、规则和效果。规则声明以 `JSSValuable` 接收字符串、数字、`JSSValue` 对象、延迟生产器或 `undefined`。计算工具接收同样的输入，返回记录依赖和输出方法的 `JSSValue`，可继续作为输入。`JSSValue` 也包括只参与资源激活等生命周期的对象。Atom 和 Token 都是 `JSSValue`。Atom 直接接收状态表，在使用位置展开整个声明。Token 在配置的 `state` 中接收状态表。Token 是具备独立 CSS 变量身份的 `JSSValue`，消费位置读取 `var()`，其基础内容在定义位置展开。
 
-[margin](pieces/mixins/margin.ts) 返回 `margin-block` 声明，外层 Atom 用 `atom('omit', { [isInFlowItem]: value })` 限定流内位置。内层 Atom 的回调先读取原始倍率，`mapAtom` 将换算留在当前用法上，原值和换算后的值共享状态选择。
+[样式入口](index.ts)公开[基础 Mixin 与具体效果](../../docs/style/Mixin设计.md#mixin-能力索引)。Mixin 按印象分类，可以使用相同的 CSS 属性，也可以相互复用。例如 `clickable` 调用 `boundary` 生成焦点轮廓。组件在同一次 `rules()` 调用中组合这些声明与原生属性。
 
-例如 [焦点轮廓](pieces/tokens/focus.ts)的基础是 `none`。焦点状态使用 `multiply(baseBorderWidth, 2)` 与当前颜色拼成轮廓。乘法和拼接在状态声明中输出，轮廓变量承担默认值与焦点状态。CSSRoot 提交 CSS 后，浏览器按焦点条件及有效变量值决定轮廓。
+组合时保留必要的顺序与作用范围。例如 `size` 先写逻辑尺寸，再写物理宽高，竖排时允许 `minWidth` 接管同轴的 `minBlockSize`。`paint.bg` 只设置背景色，保留 `material` 生成的图层。`elevation` 决定合成后的整体不透明度与阴影。
+
+[space](pieces/mixins/base/space.ts) 将 `margin` 换算成 `margin-block`。块向外距用外层 Atom 限定流内位置。内层 Atom 的回调先读取原值，`mapAtom` 将换算留在当前用法上，原值和换算后的值共享状态选择。显式的 `marginInline` 和内距在定位后继续生效。padding 的数字按 baseSpace 换算，长度直接使用。density 提供随字号变化的两轴内距。[material](pieces/mixins/base/material.ts) 选择材质后，[磨砂亚克力](pieces/mixins/surface-material/frostedAcrylic.ts) 生成宿主与装饰层声明。圆角由 boundary 单独提供。
+
+具体效果可以组合多个维度。[clickable](pieces/mixins/effects/clickable.ts) 的默认光标和可选按压位移在使用处展开 Atom。显式指定 `address` 时，具名 Token 在该宿主发布状态，后代可以引用宿主的反馈。传入自定义光标时直接使用该值。提供 `focusColor` 才生成[焦点轮廓](pieces/tokens/focus.ts)，把轮廓变量和偏移交给 `boundary`。CSSRoot 提交后，浏览器按 `:focus-visible` 与主题材料计算轮廓。
 
 `token(source)` 默认引用来源变量，继承来源地址、注册和扫描配置，合并追加状态。名称独立。`token(multiply(source, 2))` 的基础值是公式，公式中的变量引用沿依赖解析。
 
@@ -81,7 +85,9 @@ compileCSS 只返回字符串；cssRoot.mount 默认要求已有有效的 style#
 | pieces/tokens/custom-unit/index.ts                            | 汇总自定义单位                                                                    |
 | pieces/tokens/custom-unit/element-size/index.ts               | 定义自身与父元素的宽高单位，成对注册变量，按最终引用关联主体与实例字段            |
 | pieces/tokens/custom-unit/element-size/size-observer.ts       | 匹配消费元素，按测量目标共享观察，写入与释放内联变量                              |
-| pieces/mixins/margin.ts                                       | 返回流内 margin-block 声明，按分支换算倍率                                           |
+| pieces/mixins/base/ | 表达基础印象，例如 space 表达留白，material 表达材质 |
+| pieces/mixins/effects/ | clickable 和 shrinkableText 提供可直接组合的具体效果 |
+| pieces/mixins/surface-material/ | 磨砂亚克力的配方、默认参数与实例预览 |
 | pieces/functions                                              | 提供混色、算术和相对颜色等计算工具                                                   |
 | pieces/functions/calc.ts                                      | 保存操作数依赖，构造 CSS calc 算术表达式                                           |
 | pieces/functions/oklch.ts                                     | OKLCH 公开入口，解释完整通道、来源描述或来源加通道调整                            |
@@ -207,11 +213,13 @@ onCompile(context, ast) {
 
 Token 的注册配方使用 `resourceAddress` 查找同址资源、`productTag` 区分对象身份，并组合 `search`、`depend`、`remove`、`insert`。同一对象的活跃消费者复用现存产物；不同对象首次消费替换同址注册。旧对象在本次激活期内再次消费不会反过来覆盖新注册；其全部消费者撤销后可重新激活。该激活期由 Token 自己保存，不由 Controller 管理。
 
+## 实例覆盖
+
+静态规则由 `cssRoot.mount` 提交。实例覆盖由 `bindStyleConfig` 在组件的同步样式解释作用域收集。`Token.set` 以目标变量记录覆盖，字符串和数字直接传给 Piv，样式材料先由 `StyleValueScope` 编译其依赖，再将结果作为内联 CSS 标量。配置清空时撤销内联覆盖，材料退出或卸载时释放局部样式和资源。其他实例继续使用各自的值。
+
 ## 元素尺寸自定义单位
 
 `sw`、`sh`、`pw`、`ph` 是可用于尺寸、间距等长度值的自定义单位。`element-size/index.ts` 为每对单位指定测量目标，按需注册成对的 `@property` 规则。`visitContent` 通过 `onScan` 交付当前声明位置和通用 AST。单位按快照登记一次提交动作，按声明顺序读取内容并把所得字符串交回 CSS 输出器。只保留实际读取且出现在结果中的单位，避免同址组合放弃 Token 后仅凭同名文本启动观察。`compileRules` 与 `compileCSS` 只返回 CSS 字符串，编译失败时丢弃本次应用。
-
-静态规则由 `cssRoot.mount` 提交。实例覆盖由 `bindStyleConfig` 在组件的同步样式解释作用域收集。`Token.set` 以目标变量记录覆盖，字符串和数字直接传给 Piv，样式材料先由 `StyleValueScope` 编译其依赖，再将结果作为内联 CSS 标量。配置清空时撤销内联覆盖，材料退出或卸载时释放局部样式和资源。
 
 尺寸能力从声明的 Path 还原并校验主体选择器。提交成功后先接入新来源，再释放旧来源，CSS 文本相同也会交接。尺寸能力沿现有 CSS 定义的消费者关系确认每个字段的来源，分开处理不同地址的同名变量。
 

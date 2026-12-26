@@ -6,25 +6,21 @@
  * 让可见标题在字段组合中紧凑呈现，提示浮层独立定位。
  */
 import { componentName } from './Label.prop'
-import { rules } from '@/style-system'
+import { rules, size, contentLayout, paint, contentText, clickable, atom, stateCondition } from '@/style-system'
 import { helpSize } from '../Help/Help.style'
 
-rules(`.${componentName}`, {
-  'display': 'inline-flex',
-  'align-items': 'center',
-  // 文字盒收缩时，增减帮助入口仍保持标题等高。
-  'min-block-size': helpSize,
-  'gap': '4px',
-  'font-size': '13px',
-  'color': '#64748b',
-  'min-width': 0,
-})
-rules([`.${componentName}`, '> label'], {
-  cursor: 'pointer',
-})
-rules(
-  `body:has(.StructureViewOverlay:popover-open) .${componentName} > label`,
-  {
-    visibility: 'hidden',
-  },
-)
+rules(`.${componentName}`, [
+  // 横排时预留帮助入口的高度，竖排时仍允许宽度收缩。
+  size({ minBlockSize: helpSize, minWidth: 0 }),
+  contentLayout({ display: 'inline-flex', alignItems: 'center', gap: '4px' }),
+  paint({ fg: '#64748b' }),
+  contentText({ fontSize: '13px' }),
+])
+
+/** 结构查看时只隐藏标签文字，保留帮助入口。 */
+const isStructureViewOpen = stateCondition('body:has(.StructureViewOverlay:popover-open) &')
+
+rules([`.${componentName}`, '> label'], [
+  clickable({ cursor: 'pointer' }),
+  { visibility: atom('omit', { [isStructureViewOpen]: 'hidden' }) },
+])

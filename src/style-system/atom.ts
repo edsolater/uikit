@@ -10,7 +10,15 @@ export interface JSSAtom extends JSSContentProtocol {
   readonly kind: typeof atomKind
   readonly default: JSSValuable
   readonly state?: ValueState
-  readonly [mapping]?: { source: JSSAtom; mapValue: (value: JSSValuable) => JSSValuable }
+  readonly [mapping]?: {
+    source: JSSAtom
+    /**
+     * 换算当前声明使用的分支。
+     * @param value - 已选中的原值
+     * @returns 当前用法需要的值
+     */
+    mapValue: (value: JSSValuable) => JSSValuable
+  }
 }
 
 /**
@@ -29,17 +37,31 @@ export function atom(value: JSSValuable, state?: ValueStateInput): JSSAtom {
   }
 }
 
-/** 为当前用法附加换算，保留默认值和状态回调的原始输入。 */
+/**
+ * 为当前用法附加换算，保留默认值和状态回调的原始输入。
+ * @param source - 提供默认值与状态的 Atom
+ * @param mapValue - 当前用法的分支换算
+ * @returns 与原值共用状态选择的 Atom
+ */
 export function mapAtom(source: JSSAtom, mapValue: (value: JSSValuable) => JSSValuable): JSSAtom {
   return { ...source, [mapping]: { source, mapValue } }
 }
 
-/** 同一 Atom 在不同用法下只选一次状态。 */
+/**
+ * 同一 Atom 在不同用法下只选一次状态。
+ * @param atom - 当前声明使用的 Atom
+ * @returns 选择状态时共用的来源
+ */
 export function atomSource(atom: JSSAtom): JSSAtom {
   return atom[mapping]?.source ?? atom
 }
 
-/** 选值结束后才应用当前位置的换算。 */
+/**
+ * 选值结束后才应用当前位置的换算。
+ * @param atom - 当前用法
+ * @param value - 选中的原值
+ * @returns 换算结果，未配置时返回原值
+ */
 export function atomValue(atom: JSSAtom, value: JSSValuable): JSSValuable {
   return atom[mapping] ? atom[mapping].mapValue(value) : value
 }

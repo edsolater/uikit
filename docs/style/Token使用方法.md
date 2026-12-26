@@ -1,43 +1,45 @@
 # Token 使用方法
 
-固定值可直接用于声明或计算。`JSSValuable` 是这两类入口共用的输入类型，接受字符串、数字、`undefined`、延迟生产器和 `JSSValue` 对象。计算结果是 `JSSValue`，可以直接交给声明或下一步计算。需要独立引用、按状态设置或单独覆盖的 CSS 变量用 `token()` 创建。
+Token 让一份样式值拥有独立的 CSS 变量，可以在指定位置发布，供其他声明引用、组合或覆盖。写组件样式时，先按[值的选择与声明](样式文件写法.md#值的选择与声明)判断是否需要这个变量。
 
 ```mermaid
 flowchart LR
-  Property[CSS 属性] --> Declaration[rules 中的声明]
-  Input[JSSValuable] --> Declaration
-  Input --> Calculation[计算]
-  Calculation --> Value[JSSValue]
-  Value --> Input
-  Value -->|调用 token| Token[独立变量]
-  Token --> Value
+  Value[固定值或计算结果] -->|直接使用| Declaration[属性声明]
+  Atom[Atom] -->|在使用处展开条件| Declaration
+  Token[单独声明的 Token] -->|引用 CSS 变量| Declaration
   Declaration --> Compiler[Style System 编译器]
   Compiler --> CSS[浏览器消费的 CSS]
 ```
 
 ## 什么时候使用 Token
 
-先找有没有已经负责这份值的 Token。有就直接引用。需要单独定义时，判断这份值承担什么职责。
+**先看已有 Token 能否直接使用。** 如果还需要按条件取值，先考虑 `atom()`。例如只在支持原生选择面板时改变 `appearance`，可以直接写 `atom('auto', { [isPickerSupported]: 'base-select' })`。Atom 在使用处展开条件，不单独发布 CSS 变量。
 
-- **需要变化。** 例如控件边框颜色随焦点和校验状态变化，在同一份定义里写清各状态的取值。
+以下情况有理由创建独立的 Token。
+
+- **需要独立的作用域。** 例如 `baseOpacity` 在 `:root` 发布。Select 需要在控件自身响应禁用状态，可以从它派生 `selectOpacity`，将定义地址设在 Select 上。
 - **需要对外提供。** 例如组件的基础间距需要交给外部读取、组合或覆盖，由组件提供明确的值入口。
 - **需要复用。** 多处依赖同一份设计决定时，共用负责该值的 Token。例如控件边框和焦点轮廓都以 `baseBorderWidth` 为线宽基准，基准改变时两处一起跟随。两处碰巧都是 `8px`，如果含义和维护归属各自独立，就各自定义。
 
-固定值可以直接写在声明里。纯系数和没有独立语义的中间算式可以留在表达式里。具有独立职责的 Source 阶段分别命名，便于在消费处看清每个值的来源。
+固定值和计算结果可以直接交给声明或下一步计算。这两类入口都接受 `JSSValuable`，包括字符串、数字、`undefined`、延迟生产器和 `JSSValue` 对象。复杂表达式可以先命名，再按用途决定是否需要独立的 CSS 变量。
 
 ## 给值命名并交给声明消费
 
-每次调用 `token()` 都创建独立变量。`name` 给它一个便于调试的 CSS 名称。省略 `name` 也可以使用，系统会按需分配稳定名称。变量被消费时才发布。
+**用 `const` 单独声明 Token，禁止在使用处内联调用 `token()` 或 Token 生成器。** 通过这个变量可以引用 Token 对象，或调用它的 `set` 方法。`name` 只指定 CSS 变量名，无法代替 TypeScript 声明。省略 `name` 时系统按需分配稳定名称。CSS 变量被消费时才发布。
 
 ```ts
-import { add, multiply, rules, token } from '@edsolater/uikit/style-system'
+import { add, contentLayout, multiply, rules, space, token } from '@edsolater/uikit/style-system'
 
 const gap = token('8px', 'gap')
 const paddedGap = add(gap, '4px')
 const doubled = multiply(paddedGap, 2)
 const adjustableGap = token(doubled, 'adjustable-gap')
 
-rules('.Card', { margin: '8px', padding: doubled, gap: adjustableGap })
+rules('.Card', [
+  space({ padding: doubled }),
+  contentLayout({ gap: adjustableGap }),
+  { margin: '8px' },
+])
 ```
 
 `margin` 直接输出 `8px`。`padding` 在 `.Card` 读取 `--gap`，加上 `4px` 再乘以 `2`。`gap` 通过 `var(--adjustable-gap)` 取得同一个计算结果，可单独覆盖。
@@ -54,7 +56,7 @@ export const buttonContentColor = token(contentColor, {
   name: 'button-content-color',
   address: button,
 })
-rules(button, [paint({ content: buttonContentColor })])
+rules(button, [paint({ fg: buttonContentColor })])
 ```
 
 `token()` 第一个参数是基础内容，第二个参数提供名称、状态和定义位置等配置。显式 `address` 固定定义位置，省略时，编译器按实际消费位置发布需要的变量声明。全局共享材料显式指定 `:root`。表达式显式定义在祖先时，后代继承祖先计算出的值。具体输出见 [Token 的定义与消费](../../src/style-system/docs/Token定义与消费.md)。
@@ -106,7 +108,7 @@ export const contextDisplay = token('block', {
 
 ## 状态与定义组合
 
-一份值随状态变化时，在它的 `state` 中写清差异。回调的 `base` 是该 Token 的基础值。
+已经确定需要独立 Token 时，把它在各个状态下的取值写进 `state`。回调的 `base` 是该 Token 的基础值。
 
 ```ts
 const feedback: TokenStateInput = {
@@ -118,7 +120,14 @@ const strength = token(2, { address: button, state: feedback })
 
 `state` 可以直接写入定义，也可以把同一组条件抽出复用。输入支持对象、Map、条件条目与嵌套集合，辅助函数优先返回对象或条件条目，由入口归一。同一条件后写的值覆盖前值，保留该条件第一次出现的位置。值为 `undefined` 的条目视为缺键，保留同条件的已有值。归一后的 `Token.state` 是 Map，可直接参与新的组合。
 
-例如 `token(1, { state: { hover: 0.8, disabled: 'omit' } })` 在禁用时让同一主体的直接消费声明让位，其他主体仍可使用这个变量。只需在使用处展开值时，可直接写 `atom(1, { hover: 0.8, disabled: 'omit' })`。
+例如，按钮的整体不透明度需要独立调整时，可以保留一个可供其他声明引用的 Token。按钮禁用时，`'omit'` 让按钮上直接使用它的声明让位，其他主体仍可引用该变量。
+
+```ts
+const buttonOpacity = token(1, { state: { hover: 0.8, disabled: 'omit' } })
+rules('.Button', elevation({ opacity: buttonOpacity }))
+```
+
+如果只需要当前按钮随状态变化，直接写 `elevation({ opacity: atom(1, { hover: 0.8, disabled: 'omit' }) })` 即可。
 
 常用条件直接写 `hover`、`disabled` 等快捷名。临时条件直接写 `&[data-ready]`、`@media print` 等 CSS 条件。需要复用时定义 `const isReady = stateCondition('&[data-ready]')`，用 `[isReady]` 作为键。未知快捷名在创建时报告错误。 [主体状态条件](../../src/style-system/docs/主体状态条件.md)
 

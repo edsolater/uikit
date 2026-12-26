@@ -8,21 +8,27 @@
 import { componentName } from './InputRange.prop'
 import {
   rules,
+  elevation,
+  size,
+  space,
+  clickable,
   token,
   brandColorTheme,
   controlSize,
   multiply,
   baseOpacity,
-  margin,
 } from '@/style-system'
 
-rules(['@layer uikit', `.${componentName}`], [
-  margin(0.5),
-  {
-    'width': '100%',
-    'min-height': multiply(controlSize, 5 / 6),
-    'accent-color': brandColorTheme,
-    'cursor': token('pointer', { name: 'input-range-cursor', state: { disabled: 'not-allowed' } }),
-    'opacity': token(baseOpacity, { name: 'input-range-opacity', address: ['@layer uikit', `.${componentName}`] }),
-  },
+/** 滑块及其状态变量都归入组件样式层。 */
+const address = ['@layer uikit', `.${componentName}`]
+
+/** 每个滑块独立响应禁用和弱化状态。 */
+const inputRangeOpacity = token(baseOpacity, { name: 'input-range-opacity', address })
+
+rules(address, [
+  elevation({ opacity: inputRangeOpacity }),
+  size({ width: '100%', minHeight: multiply(controlSize, 5 / 6) }),
+  space({ margin: 0.5 }),
+  clickable(),
+  { 'accent-color': brandColorTheme },
 ])

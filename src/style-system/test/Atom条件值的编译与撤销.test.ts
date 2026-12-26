@@ -1,7 +1,7 @@
 /** 验证条件值在多轮编译中的求值、状态归一和声明归属。 */
 import { expect, test, vi } from 'vitest'
 import {
-  atom, compileCSS, compileRules, margin, multiply, rule, stateCondition, token,
+  atom, compileCSS, compileRules, space, multiply, rule, stateCondition, token,
   type JSSValuable, type JSSValue, type Rules,
 } from '../index'
 
@@ -137,10 +137,10 @@ test('换算与原值在每条声明中共享一次求值，状态回调收到�
   const read = vi.fn(() => 0.5)
   const large = vi.fn((base: JSSValuable) => Number(base) * 4)
   const factor = atom(read, { '&.large': large })
-  const space = margin(factor)['margin-block'] as JSSValuable
+  const marginValue = space({ margin: factor })['margin-block'] as JSSValuable
   compileRules([
-    [['.Box'], 'width', multiply(factor, space)],
-    [['.Box'], 'height', multiply(space, factor)],
+    [['.Box'], 'width', multiply(factor, marginValue)],
+    [['.Box'], 'height', multiply(marginValue, factor)],
   ])
   expect(read).toHaveBeenCalledTimes(2)
   expect(large.mock.calls).toEqual([[0.5], [0.5]])

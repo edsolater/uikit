@@ -21,6 +21,7 @@
 | --- | --- | --- |
 | 设计 Plugin 的样式与身份 | [Style System 中的 Plugin 设计](style/Plugin设计.md) | 定位能力、角色名称、DOM 身份和选择器 |
 | 设计组件默认间距 | [组件的 Margin 与 Gap](style/组件的Margin与Gap.md) | 组件的默认 margin-block、Content 收边和 Flex、Grid 的间距归属 |
+| 让组件作者直接表达视觉意图 | [Mixin 设计](style/Mixin设计.md) | [能力索引](style/Mixin设计.md#mixin-能力索引)、基础维度、具体效果与组合方式 |
 | 使用组件样式、切换应用主题 | [应用样式与主题](style/CSS使用.md) | 挂载规则、使用 `$` 样式配置、设置明暗主题 |
 | 定义或复用样式值 | [Token 使用方法](style/Token使用方法.md) | 何时管理 CSS 值，怎样命名、组合状态和覆盖实例 |
 | 定义项目自己的 UIKit 组件 | [Kit 使用参考](reference/Kit.md) | 字段声明、组件身份、核心渲染、Controller 和根样式 |

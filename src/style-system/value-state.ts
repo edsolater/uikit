@@ -31,7 +31,14 @@ export type ValueStateInput =
   | readonly [StateConditionInput, ValueStateRule]
   | Iterable<ValueStateInput>
 
-/** 统一解析条件，重复的条件保留首次位置并采用最后一个值。 */
+/**
+ * 跳过值为 undefined 的条目后解析条件。重复条件保留首次出现的位置，采用最后一个值。
+ * @param source - 对象、条件条目或可迭代的状态集合
+ * @param owner - 发生输入错误时标明定义来源
+ * @returns 按上述顺序保存条件和对应值的状态表
+ * @example
+ * parseValueState({ hover: '8px' }, 'Atom') // 将悬停快捷名解析为主体选择器
+ */
 export function parseValueState(source: ValueStateInput, owner: 'Token' | 'Atom'): ValueState {
   const states = new Map<string, [StateCondition, ValueStateRule]>()
   for (const [inputCondition, rule] of stateEntries(source)) {

@@ -24,7 +24,7 @@ import {
   isDisabled,
   $borderRadius,
   $backgroundColor,
-  contentLayout,
+  space,
   baseRadius,
   baseSpace,
   baseMargin,
@@ -1528,7 +1528,7 @@ describe('Button styles', () => {
     handles.push(
       rules('.shared-input', [
         [$borderRadius, baseRadius],
-        contentLayout({ padding: ['8px', multiply(baseSpace, 1 / 2)] }),
+        space({ padding: ['8px', multiply(baseSpace, 1 / 2)] }),
       ]),
     )
     cssRoot.mount()

@@ -4,7 +4,7 @@ import { userEvent } from 'vitest/browser'
 import { compileCSS } from '../../css-root'
 import { rules } from '../../rule'
 import { token } from '../../token'
-import { paint } from '../mixins/appearance'
+import { paint } from '../mixins/base/paint'
 import { multiply } from './calc'
 import { color } from './color'
 
@@ -24,7 +24,7 @@ test('独立边界颜色与声明内颜色分别支持回调和设值，并响�
   swatch.textContent = '颜色配置验证'
   const handle = rules('.independent-color', [
     { 'border-color': boundary },
-    paint({ content: { base: source, alpha: 0.14 } }),
+    paint({ fg: { base: source, alpha: 0.14 } }),
   ])
   try {
     style.textContent = compileCSS()

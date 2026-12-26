@@ -55,7 +55,7 @@ Atom 的第二项直接传状态表，Token 在配置的 `state` 中传入同样
 
 `multiply(atom('omit', { hover: size }), 2)` 只在悬停时输出整个乘积。把 Atom 作为 Token 的基础值时，条件作用在变量声明上。
 
-`margin(atom(0.5, { hover: '2rem', plain: 'omit' }))` 在流内默认使用半倍 `baseMargin`，悬停时用 `2rem`，轻量外观下让位。直接将属性值设为 `'omit'` 时跳过该声明，在可拆分的间距序列中只跳过对应方向。CSS 文本和格式化数据保留原值，例如 `content: '"omit"'` 显示文字。
+`space({ margin: atom(0.5, { hover: '2rem', plain: 'omit' }) })` 在流内默认使用半倍 `baseMargin`，悬停时用 `2rem`，轻量外观下让位。直接将属性值设为 `'omit'` 时跳过该声明，在可拆分的间距序列中只跳过对应方向。CSS 文本和格式化数据保留原值，例如 `content: '"omit"'` 显示文字。
 
 ## 创建 Token
 
@@ -151,6 +151,20 @@ rules(
 
 `modify` 使用目标 Token 自己的 CSS 名称。`ExpressionModification` 的配方收到当前 `JSSValue`，可以返回任何 `JSSValuable`。
 
+## 基础 Mixin 和具体效果
+
+[能力索引](../../../docs/style/Mixin设计.md#mixin-能力索引)列出各入口表达的印象与常用组合。`space` 的 `margin` 只设置流内块方向外距，数字表示 `baseMargin` 的倍率。`padding` 的单个数字或单边数字表示 `baseSpace` 的倍率，数组各项按原值使用。具体长度直接使用。用 `boundary` 设置圆角。材质可以只写名称，或在同一对象中给出 name 和配方参数。
+
+```ts
+rules('.Panel', [
+  space({ margin: 1, density: 'comfortable' }),
+  boundary({ radius: '12px' }),
+  material({ name: 'frostedAcrylic', blur: atom('16px', { hover: '24px' }) }),
+])
+```
+
+`clickable()` 默认只设置普通光标 `pointer` 和禁用光标 `not-allowed`。可用 `opacity` 表达操作状态的整体淡化，`userSelect` 控制文字选择，`focusColor`、`press`、`transition` 分别启用焦点轮廓、按压位移和过渡。指定 `address` 时，默认光标及启用的按压、焦点反馈由指定宿主通过 Token 发布。自定义 `cursor`、`opacity`、`userSelect` 直接使用传入的值。见[菜单项与按钮的组合示例](../../../docs/style/Mixin设计.md#效果与交互分开使用)。
+
 ## 独立颜色与着色声明
 
 `color(input)` 保留直接输入的类型和值，例如 `color('red')` 保留字面量，传入已有 Token 则返回同一对象。输入为 `ColorDescription` 时，`oklch` 解释描述并返回 `JSSValue`。`ColorInput` 包含 `JSSValuable` 与 `ColorDescription`。
@@ -164,17 +178,17 @@ const boundaryColor = color({
 })
 
 rules('.Panel', [
+  boundary({ borderColor: boundaryColor }),
   paint({
-    background: { base: surfaceColor, alpha: 0.8 },
-    content: contentColor,
+    bg: { base: surfaceColor, alpha: 0.8 },
+    fg: contentColor,
   }),
-  { 'border-color': boundaryColor },
 ])
 ```
 
-`paint({ content?, background? })` 生成文字与背景颜色声明，两项都接受 `ColorInput`，
-内部复用 `color`。未指定的项不产生属性声明；旧的颜色声明 Mixin `color` 已改名为 `paint`，
-颜色值与着色声明分别使用独立入口。
+`paint({ fg?, bg? })` 分别设置前景色与背景色。两项都接受 `ColorInput`，内部复用 `color`。省略的项不产生声明。示例中的 `alpha` 只改变底色。
+
+`elevation({ shadow?, opacity? })` 设置阴影与整体不透明度。`elevation({ opacity: 0.8 })` 让元素、内容和阴影一起淡化，保留原来的阴影设置。`elevation('raised')` 是 `elevation({ shadow: 'raised' })` 的简写。
 
 ## 混色与颜色调整
 
@@ -214,8 +228,6 @@ registration 提供 syntax、inherits 及可选 initialValue，分别对应 CSS 
 `rules(path, declarations)` 登记属性和效果。输入支持普通对象、单个 `[属性或 Key, 内容]` 及嵌套数组或标准 Iterable，按顺序自动完成声明。声明的 `RuleValue` 接收 `JSSValuable` 或嵌套 `Rules`。对象键使用 CSS 原名，Key 通过二元组保留身份。用作内容的 Token 按自身 `default`、`state` 和 `address` 自动建立定义。
 
 Token 的条件变化在自身 state 中表达；独立配置用新 Token，并在具体属性中明确消费，不自动替换旧引用。`[token, value]` 与 `[token, undefined]` 和手动 declare 等价（entry 隐式经过 declare），写法本身是正常入口；风险在于取值归属：取值完全由自身 default、state、address 确定的 Token 被外部重新赋值会遮蔽状态与其它消费，环境值的提供方声明则属于正常用法。modify 的表达式加工及 Mixin 结果仍可作为输入，集合空项和普通属性 undefined 不输出。
-
-clickable({ cursor, opacity, focusColor, address }) 接受组件提供的光标、透明度和焦点颜色内容；address 可选，内部未固定位置的 Token 随实际消费地址发布。cursor 可传入带 state 的 Token；省略时沿用 pointer 与禁用状态的 not-allowed 默认值，不额外叠加一份光标声明。
 
 compileCSS() 读取全局登记并返回 CSS 文本；compileRules(rules) 编译显式材料；cssRoot.mount() 提交到宿主提供的 style#css-root。规则句柄只更新或撤销自己的登记；需要页面更新时重新提交。失败构建不应提交半份结果。
 

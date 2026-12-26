@@ -27,7 +27,7 @@ Style System 的样式名称、语义主体与 CSS 实现位置见 [Style System
 - `src/foundation`：基础状态、Effect、Context 契约及 Solid 运行时接入。它拥有 UIKit 对框架的唯一导入边界，向其余领域提供项目自己的能力契约。状态工具 `state` 的实现位于 [createState/tools/](src/foundation/createState/tools/)，行为契约见 [State 规范](src/foundation/createState/SPEC.md)。允许直接引用 Solid 的实现边界见 [Foundation SPEC](src/foundation/SPEC.md)。
 - `src/capabilities`：按领域组织可供组件直接使用的能力，包括值匹配、快照和浏览器协作。领域入口和内部阅读路线见 [Capabilities SPEC](src/capabilities/SPEC.md)。
 - `src/color-system`：颜色信息与 JS 数值计算。材料先经过层级变换，再应用环境得到最终颜色；不依赖 JSS 或生成 CSS。
-- `src/style-system` 提供规则、值组合、Atom 与 Token。`rules()` 将声明及 Mixin 组合转换为有序 Declaration。编译器沿 `JSSValue` 的依赖读取 `JSSValuable` 输入。Atom 直接接收状态表，在消费位置展开整条声明。Token 从配置的 `state` 读取状态表，负责变量定义和修改。两者共用状态解析，编译器按值所在位置处理 `'omit'`。`margin()` 提供流内条件并换算倍率，状态组合由 `src/style-system/compiler` 在实际的属性或变量声明上展开。CSSRoot 持有源账本并提交生成的 CSS。[Style System 架构](src/style-system/architecture.md)
+- `src/style-system` 提供规则、值组合、Atom 与 Token。`rules()` 将声明及 Mixin 组合转换为有序 Declaration。编译器沿 `JSSValue` 的依赖读取 `JSSValuable` 输入。Atom 直接接收状态表，在消费位置展开整条声明。Token 从配置的 `state` 读取状态表，负责变量定义和修改。两者共用状态解析，编译器按值所在位置处理 `'omit'`。[基础 Mixin 和具体效果](docs/style/Mixin设计.md#mixin-能力索引)从样式入口提供，`space` 与 `material` 分别负责间距和材质，状态组合由 `src/style-system/compiler` 在实际的属性或变量声明上展开。CSSRoot 持有源账本并提交生成的 CSS。[Style System 架构](src/style-system/architecture.md)
 - `src/css`：浏览器默认行为重置及 CSS 入口；主题组件、各组件与功能类由各自样式通过 Style System 登记，当前结构见 [CSS 架构](docs/style/CSS架构.md)。
 - `src/app/example-dashboard`：本地 Example 浏览与浏览器验收入口，不是正式业务应用。
 - `src/types`：没有单一源码主体可归属的浏览器与 JSX 全局类型补丁。
@@ -124,7 +124,7 @@ kit 的透明 ComponentIdentityMarker 建立身份与用途边界，`Piv/element
 
 Kit 根据用途选择语义根，或通过已有承载组件取得真实根。Piv/Dode 创建元素，Kit 提供组件的透明 Marker。Panel 直接用 Piv 渲染原生 `aside`，只登记 Panel 身份，保留区域名称，不参与标题层级计算。Content 通过 `flow-root` 与 `margin-trim: block` 裁掉内容块首尾外边距，行内间距与换行沿用自然文档流。Panel 用 `flow-root` 保留子项自身的外边距。Card 经 `renderBoard` 复用 Board 材质，自身的块排版保留内容外边距。Heading 的标题单元按自动推导或显式指定的层级设置块方向外边距。[Panel 实现](src/components/kits/Panel/Panel.tsx) · [Panel 样式](src/components/kits/Panel/Panel.style.ts) · [Content 样式](src/components/kits/Content/Content.style.ts) · [Card 样式](src/components/kits/Card/Card.style.ts) · [Heading 样式](src/components/kits/Heading/Heading.style.ts)
 
-各组件在自己的 `.style.ts` 中用 [margin](src/style-system/pieces/mixins/margin.ts) 声明块方向外边距。组件将状态写在唯一参数中。Button 用 `margin(atom(0.5, { plain: 'omit' }))`，Heading 按标题层级传入双值间距，Text 只给块级宿主提供边距。margin 用 `isInFlowItem` 约束所有分支，数字按 `baseMargin` 的倍率换算，具体样式值直接使用。
+各组件在自己的 `.style.ts` 中用 [space](src/style-system/pieces/mixins/base/space.ts) 的 `margin` 选择与上下文的距离。Button 用 `space({ margin: atom(0.5, { plain: 'omit' }) })`，Heading 按标题层级传入双值间距，Text 只给块级宿主提供边距。space 按 `baseMargin` 换算外距，用 `isInFlowItem` 约束块方向外距的所有分支。Page 用 `marginInline: 'auto'` 使限宽内容居中，定位后仍保留这项显式行向外距。
 
 Flex 和 Grid 都通过 Container 渲染根节点。`Container.style.ts` 用 `inFlowItem` 把外边距重置限定在正常参与当前布局的直系子项，定位、全屏、对话框和浮层保留自己的边距。Flex 和 Grid 各自在样式文件定义默认及实例 `gap`。[Container 样式](src/components/kits/Container/Container.style.ts) · [Flex 样式](src/components/kits/Flex/Flex.style.ts) · [Grid 样式](src/components/kits/Grid/Grid.style.ts)
 
@@ -168,7 +168,9 @@ FNKit 的 [createPathCollector](../fnkit/src/structure-path-collector.ts) 单独
 
 Button 静态导入自身样式模块，模块执行时只登记配置。CSSRoot 拥有内部账本、登记句柄和文档级编译投影，UIKitRoot 在读取子内容前自动提交并按需创建宿主。Button 自身渲染不触发编译。字符串未变化时不改写节点，编译失败保留之前的成功结果，句柄修改后可以显式再次 mount。多个 Root 共用宿主，卸载 Root 保留共享样式。
 
-Button 的 selector、variant、tone、size 和 status 选择规则留在 `Button.style.ts`。组件用 Token 发布需要独立控制的颜色和布局值。固定内容可直接声明或传给计算工具，乘法、混色的 `JSSValue` 结果可以直接交给声明，并在消费位置读取依赖。`modify` 在使用端修改同一变量，扫描产生的修改和源规则中的修改按声明顺序处理。Mixin 翻译完整效果。[Token 设计](src/style-system/docs/Token设计.md) · [Style System 架构](src/style-system/architecture.md)
+组件从[样式入口](src/style-system/index.ts)取得 Mixin，把同一部分的效果和原生 CSS 放进一次 `rules()` 登记。例如 [Select](src/components/kits/Select/Select.style.ts) 用 `paint` 给选项着色，局部 Atom 将选中条件展开在选项上。控件本身用 `elevation` 引用具名的 `selectOpacity`，在控件上发布禁用和弱化状态。详见[状态展开与变量发布](src/style-system/architecture.md#从定义到浏览器)和[实例覆盖](src/style-system/architecture.md#实例覆盖)。
+
+Button 的 selector、variant、tone、size 和 status 选择规则留在 `Button.style.ts`。组件用 Token 发布需要独立控制的颜色和布局值。固定内容可直接声明或传给计算工具，乘法、混色的 `JSSValue` 结果可以直接交给声明，并在消费位置读取依赖。`modify` 在使用端修改同一变量，扫描产生的修改和源规则中的修改按声明顺序处理。[Token 设计](src/style-system/docs/Token设计.md)
 
 Example 入口静态导入全部 Example，由 UIKitRoot 接入样式；缩略图 runner 也使用 UIKitRoot 承载独立场景。懒加载组件的样式必须由应用样式清单提前导入。package.json 保留 `.style.ts` 与产物 `.style.js` 的副作用，防止静态登记被打包器删除。
 

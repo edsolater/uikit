@@ -4,16 +4,26 @@
 
 ## 组件默认只设 margin-block
 
-组件在自己的 `.style.ts` 中用 `margin()` 设置流内的 `margin-block`。数字表示 `baseMargin` 的倍率。Panel、Card 和 Divider 用 `margin()`，Input 和 Description 用 `margin(0.5)`，Group 用 `margin(3)`。需要不同的块首、块尾距离时可以直接传入 CSS 双值。
+组件在自己的 `.style.ts` 中用 [space](Mixin设计.md#空间与材质可以独立选择) 选择与上下文的距离。`margin` 中的数字是 `baseMargin` 的倍率。space 只为匹配 UIKit 流内条件的对象设置 `margin-block`。没有选择 `margin` 时，已有的外距保持原样。
 
-需要按状态调整间距时，把 Atom 作为 `margin` 的唯一参数。Button 用 `margin(atom(0.5, { plain: 'omit' }))`，在 `plain` 状态下把边距交给外部排版。Heading 用当前元素的层级选择器调整标题上方和下方的距离。
+| 与上下文的关系 | 组件样式 | 当前尺度 | 使用处 |
+| --- | --- | --- | --- |
+| 靠近相关内容 | `space({ margin: 0.5 })` | 半个 `baseMargin` | Input、Description |
+| 保持常规间隔 | `space({ margin: 1 })` | 一个 `baseMargin` | Panel、Card、Divider |
+| 明显分开 | `space({ margin: 3 })` | 三个 `baseMargin` | Group |
+
+状态决定距离时，可以给 `margin` 传入 Atom。Button 在 `plain` 状态下把边距交给外部排版。Heading 需要上方分隔主题、下方靠近正文，因此按标题层级给出不对称的距离。
 
 ```ts
-margin(atom('4.5rem 2.25rem', {
-  '&[data-level="2"]': '3rem 1.5rem',
-  '&[data-level="3"]': '2rem 1rem',
-  '&:is([data-level="4"], [data-level="5"], [data-level="6"])': '1.5rem 0.75rem',
-}))
+space({ margin: atom(0.5, { plain: 'omit' }) })
+
+space({
+  margin: atom('4.5rem 2.25rem', {
+    '&[data-level="2"]': '3rem 1.5rem',
+    '&[data-level="3"]': '2rem 1rem',
+    '&:is([data-level="4"], [data-level="5"], [data-level="6"])': '1.5rem 0.75rem',
+  }),
+})
 ```
 
 基础值和状态值都受流内条件约束。命中 `'omit'` 状态时，整条边距声明让位。Text 用 `'omit'` 作为基础值，只给段落和块级文字设置边距。

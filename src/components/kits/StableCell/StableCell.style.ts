@@ -5,7 +5,7 @@
  *
  * 外部布局可以分配空间，独立实例则随内容自然收放。
  */
-import { rules, token } from '@/style-system'
+import { rules, size, contentLayout, token } from '@/style-system'
 import type { StyleConfig } from '../../tools/styleConfig'
 
 /** 当前实例可直接覆盖的尺寸 Token。 */
@@ -43,12 +43,12 @@ export const stableCellSizeStyleConfig = {
   $height: value => stableCellHeight.set(String(value) + 'px'),
 } satisfies StyleConfig<StableCellSizeStyleConfig>
 
-rules('.StableCell', {
-  'min-width': '0',
-  'width': stableCellWidth,
-  'height': stableCellHeight,
-  'overflow': 'clip',
-  'interpolate-size': 'allow-keywords',
-  'transition': 'width 160ms ease-out, height 160ms ease-out',
-})
-rules('.StableCell > .StableCell-content', { 'display': 'flow-root', 'min-width': '0' })
+rules('.StableCell', [
+  size({ width: stableCellWidth, height: stableCellHeight, minWidth: '0' }),
+  {
+    'overflow': 'clip',
+    'interpolate-size': 'allow-keywords',
+    'transition': 'width 160ms ease-out, height 160ms ease-out',
+  },
+])
+rules('.StableCell > .StableCell-content', [size({ minWidth: '0' }), contentLayout({ display: 'flow-root' })])

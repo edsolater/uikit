@@ -1,4 +1,4 @@
-import { margin, rules } from '@/style-system'
+import { space, rules } from '@/style-system'
 import { componentName } from './Group.prop'
 
-rules(`.${componentName}`, [margin(3)])
+rules(`.${componentName}`, [space({ margin: 3 })])

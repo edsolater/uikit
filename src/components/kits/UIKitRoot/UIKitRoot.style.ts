@@ -1,5 +1,14 @@
 /** 应用根自身的尺寸与默认主题，不通过后代选择器重写子组件。 */
-import { stateCondition, rules, token, accentColorTheme, canvasColorTheme, contentColorTheme } from '@/style-system'
+import {
+  rules,
+  size,
+  paint,
+  stateCondition,
+  token,
+  accentColorTheme,
+  canvasColorTheme,
+  contentColorTheme,
+} from '@/style-system'
 
 const isRootDarkTheme = stateCondition(':root[data-theme="dark"] &')
 
@@ -9,16 +18,20 @@ export const uikitRootColorScheme = token('light', {
   state: { [isRootDarkTheme]: 'dark' },
 })
 
-rules(['@layer uikit', '.UIKitRoot'], {
-  'min-block-size': '100svb',
-  'color-scheme': uikitRootColorScheme,
-  'accent-color': accentColorTheme,
-  'color': contentColorTheme,
-  'background-color': canvasColorTheme,
-  'font-family': 'system-ui, sans-serif',
-  'font-synthesis': 'none',
-  'text-rendering': 'optimizeLegibility',
-  '-webkit-font-smoothing': 'antialiased',
-  'text-autospace': 'ideograph-alpha ideograph-numeric',
-  'text-spacing-trim': 'trim-start',
-})
+rules(
+  ['@layer uikit', '.UIKitRoot'],
+  [
+    size({ minBlockSize: '100svb' }),
+    paint({ fg: contentColorTheme, bg: canvasColorTheme }),
+    {
+      'color-scheme': uikitRootColorScheme,
+      'accent-color': accentColorTheme,
+      'font-family': 'system-ui, sans-serif',
+      'font-synthesis': 'none',
+      'text-rendering': 'optimizeLegibility',
+      '-webkit-font-smoothing': 'antialiased',
+      'text-autospace': 'ideograph-alpha ideograph-numeric',
+      'text-spacing-trim': 'trim-start',
+    },
+  ],
+)

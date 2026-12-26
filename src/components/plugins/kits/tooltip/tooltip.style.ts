@@ -6,10 +6,16 @@
  * 提示拥有自己的外观，不改写其他浮层的材料。
  */
 import {
+  rules,
+  elevation,
+  size,
+  space,
+  boundary,
+  paint,
+  contentText,
   baseRadius,
   createNewTokenGenerator,
   multiply,
-  rules,
 } from '@/style-system'
 
 const tooltipToken = createNewTokenGenerator({
@@ -27,16 +33,11 @@ export const tooltipShadow = tooltipToken('0 6px 20px #0f172a26')
 export const tooltipFontSize = tooltipToken('13px')
 export const tooltipLineHeight = tooltipToken('1.6')
 
-rules('.Tooltip', {
-  'background': tooltipBackground,
-  'color': tooltipContentColor,
-  'border': tooltipBorder,
-  'border-radius': tooltipRadius,
-  'padding': tooltipPadding,
-  'width': 'max-content',
-  'max-width': tooltipMaxWidth,
-  'box-shadow': tooltipShadow,
-  'font-size': tooltipFontSize,
-  'line-height': tooltipLineHeight,
-  'white-space': 'normal',
-})
+rules('.Tooltip', [
+  elevation({ shadow: tooltipShadow }),
+  size({ width: 'max-content', maxWidth: tooltipMaxWidth }),
+  space({ padding: tooltipPadding }),
+  boundary({ border: tooltipBorder, radius: tooltipRadius }),
+  paint({ fg: tooltipContentColor, bg: tooltipBackground }),
+  contentText({ fontSize: tooltipFontSize, lineHeight: tooltipLineHeight, whiteSpace: 'normal' }),
+])

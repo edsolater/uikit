@@ -7,41 +7,44 @@
  */
 import { componentName } from './TextArea.prop'
 import {
-  margin,
   rules,
-  baseSpace,
+  elevation,
+  size,
+  space,
+  boundary,
+  paint,
+  atom,
   baseRadius,
   baseBorderWidth,
   contentColorTheme,
   surfaceColorTheme,
   boundaryColorTheme,
   multiply,
-  boundary,
   token,
   accentColorTheme,
   baseOpacity,
 } from '@/style-system'
-import { focusOutline, focusOffset } from '@/style-system/pieces/tokens/focus'
+import { focusOffset, focusOutline } from '@/style-system/pieces/tokens/focus'
+
+/** 多行编辑框在自己的宿主上响应禁用和弱化状态。 */
+const textAreaOpacity = token(baseOpacity, { name: 'text-area-opacity', address: `.${componentName}` })
+const textAreaFocusOutline = focusOutline(accentColorTheme)
+
 rules(`.${componentName}`, [
-  margin(0.5),
+  elevation({ opacity: textAreaOpacity }),
+  size({ width: '100%', minWidth: '0', minHeight: '5rem' }),
+  space({ margin: 0.5, padding: 1 }),
+  boundary({
+    border: [baseBorderWidth, 'solid', boundaryColorTheme],
+    radius: multiply(baseRadius, 2),
+    outline: { value: textAreaFocusOutline, offset: focusOffset },
+  }),
+  paint({ fg: contentColorTheme, bg: surfaceColorTheme }),
   {
-    'width': '100%',
-    'min-width': '0',
-    'padding': baseSpace,
-    'color': contentColorTheme,
-    'background': surfaceColorTheme,
-    'min-height': '5rem',
+    'cursor': atom('text', { disabled: 'not-allowed' }),
     'resize': 'vertical',
     'field-sizing': 'content',
     'overscroll-behavior': 'contain',
     'caret-color': accentColorTheme,
-    'outline': focusOutline(accentColorTheme),
-    'outline-offset': focusOffset,
-    'cursor': token('text', { name: 'text-area-cursor', state: { disabled: 'not-allowed' } }),
-    'opacity': token(baseOpacity, { name: 'text-area-opacity', address: `.${componentName}` }),
   },
-  boundary({
-    border: [baseBorderWidth, 'solid', boundaryColorTheme],
-    radius: multiply(baseRadius, 2),
-  }),
 ])

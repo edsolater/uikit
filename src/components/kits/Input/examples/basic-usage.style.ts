@@ -1,4 +1,4 @@
 /** 当前示例的校验错误文字，布局由 Flex 负责。 */
-import { badColorTheme, rules } from '@/style-system'
+import { rules, paint, badColorTheme } from '@/style-system'
 
-rules('.input-example-error', { color: badColorTheme })
+rules('.input-example-error', paint({ fg: badColorTheme }))

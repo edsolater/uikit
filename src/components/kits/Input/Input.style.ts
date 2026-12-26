@@ -7,9 +7,12 @@
  */
 import { componentName } from './Input.prop'
 import {
-  margin,
-  token,
   rules,
+  elevation,
+  size,
+  space,
+  boundary,
+  paint,
   createNewTokenGenerator,
   stateCondition,
   colorMix,
@@ -24,7 +27,6 @@ import {
   controlSize,
   motionDuration,
   motionEasing,
-  boundary,
   baseOpacity,
 } from '@/style-system'
 import { shadowValue } from '@/style-system/pieces/token-factory/shadow'
@@ -101,18 +103,17 @@ export const inputCursor = inputToken('inherit', {
 export const inputOpacity = inputToken(baseOpacity)
 
 rules(inputAddress, [
-  margin(0.5),
+  elevation({ shadow: inputFocusShadow, opacity: inputOpacity }),
+  size({ width: '100%', minHeight: inputMinHeight }),
+  space({ margin: 0.5, padding: { inline: inputPaddingInline, block: inputPaddingBlock } }),
+  boundary({
+    border: [inputBorderWidth, 'solid', inputBorderColor],
+    radius: inputRadius,
+    outline: { value: 'none' },
+  }),
+  paint({ fg: inputContentColor, bg: inputBackgroundColor }),
   {
-    'width': '100%',
-    'min-height': inputMinHeight,
-    'padding-inline': inputPaddingInline,
-    'padding-block': inputPaddingBlock,
-    'color': inputContentColor,
-    'background-color': inputBackgroundColor,
-    'box-shadow': inputFocusShadow,
-    'outline': 'none',
     'cursor': inputCursor,
-    'opacity': inputOpacity,
     'caret-color': brandColorTheme,
     'transition': transitionValue(
       ['border-color', multiply(motionDuration, 2 / 3), motionEasing],
@@ -121,11 +122,5 @@ rules(inputAddress, [
       ['color', multiply(motionDuration, 2 / 3), motionEasing],
     ),
   },
-  boundary({
-    border: [inputBorderWidth, 'solid', inputBorderColor],
-    radius: inputRadius,
-  }),
 ])
-rules(['@layer uikit', `.${componentName}`, '&::placeholder'], {
-  color: inputPlaceholderColor,
-})
+rules(['@layer uikit', `.${componentName}`, '&::placeholder'], paint({ fg: inputPlaceholderColor }))

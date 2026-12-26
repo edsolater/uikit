@@ -1,7 +1,13 @@
 /** 示例浏览与详情页面的布局和内容样式。 */
 import {
   rules,
-  token,
+  size,
+  space,
+  contentLayout,
+  boundary,
+  paint,
+  contentText,
+  atom,
   createJSSContent,
   stateCondition,
   baseSpace,
@@ -15,7 +21,6 @@ import {
   canvasColorTheme,
   multiply,
   colorMix,
-  boundary,
 } from '@/style-system'
 import { joinTokens } from '@/style-system/pieces/token-factory/list'
 
@@ -23,23 +28,12 @@ const isNarrow = stateCondition('@media (max-width: 640px)')
 const muted = colorMix([contentColorTheme, 0.7], [surfaceColorTheme, 0.3])
 const smallText = multiply(textSize, 0.75)
 const semibold = multiply(fontWeight, 1.25)
-const shellPadding = token(
-  joinTokens(['24px', 'clamp(16px, 5vw, 80px)', '96px'], 'in-sequence'),
-  {
-    name: 'example-shell-padding',
-    state: {
-      [isNarrow]: joinTokens([
-          multiply(baseSpace, 3),
-          multiply(baseSpace, 1.5),
-          multiply(baseSpace, 4),
-        ], 'in-sequence'),
-    },
-  },
-)
-const buttonGap = token(() => baseSpace, {
-  name: 'example-button-gap',
-  state: { [isNarrow]: multiply(baseSpace, 0.5) },
+
+/** 窄屏时按主题间距收紧页面四周的留白。 */
+const shellPadding = atom('24px clamp(16px, 5vw, 80px) 96px', {
+  [isNarrow]: joinTokens([multiply(baseSpace, 3), multiply(baseSpace, 1.5), multiply(baseSpace, 4)], 'in-sequence'),
 })
+
 const shellAccent = colorMix([accentColorTheme, 0.2], 'transparent')
 const shellBrand = colorMix([brandColorTheme, 0.14], 'transparent')
 const shellCanvas = colorMix([canvasColorTheme, 0.9], [accentColorTheme, 0.1])
@@ -49,144 +43,103 @@ const shellBackground = createJSSContent(
   [shellAccent, shellBrand, shellCanvas, canvasColorTheme],
 )
 
-rules('.example-shell', {
-  'min-block-size': '100svb',
-  'display': 'grid',
-  'align-content': 'start',
-  'gap': multiply(baseSpace, 4),
-  'padding': shellPadding,
-  'background': shellBackground,
-  'background-attachment': 'fixed',
-})
-rules('.example-card-head', { display: 'grid', gap: multiply(baseSpace, 0.25) })
-rules('.example-card-head > span', {
-  'font-size': smallText,
-  'font-weight': semibold,
-  'letter-spacing': '0.12em',
-  'text-transform': 'uppercase',
-  'color': accentColorTheme,
-})
-rules('.example-card-head :is(h1, h2)', {
-  'margin': 0,
-  'font-size': '28px',
-  'font-weight': semibold,
-  'letter-spacing': 0,
-})
-rules('.example-card > p', {
-  'max-inline-size': '68ch',
-  'color': muted,
-  'font-size': '15px',
-  'line-height': 1.6,
-})
-rules('.button-row', {
-  'display': 'flex',
-  'flex-wrap': 'wrap',
-  'align-items': 'center',
-  'gap': buttonGap,
-})
-rules('.button-example-grid', {
-  'display': 'grid',
-  'grid-template-columns': 'max-content repeat(4, minmax(0, 1fr))',
-  'gap': joinTokens([baseSpace, multiply(baseSpace, 1.5)], 'in-sequence'),
-  'align-items': 'center',
-})
-rules('.button-example-grid > div', { 'min-inline-size': 0 })
-rules('.button-example-head, .button-example-label', {
-  'color': muted,
-  'font-size': smallText,
-  'font-weight': semibold,
-})
-rules('.button-size-stack, .input-row', { display: 'grid', gap: baseSpace })
-rules('.example-stack', { display: 'grid', gap: multiply(baseSpace, 1.5) })
-rules('.example-detail, .example-missing', {
-  'inline-size': 'min(100%, 1120px)',
-  'margin-inline': 'auto',
-  'display': 'grid',
-})
-rules('.example-detail', { gap: multiply(baseSpace, 2) })
-rules('.example-back', {
-  'inline-size': 'fit-content',
-  'color': accentColorTheme,
-})
-rules('.popover-row', {
-  'display': 'flex',
-  'flex-wrap': 'wrap',
-  'gap': baseSpace,
-  'align-items': 'center',
-})
-rules('.title-card', {
-  'display': 'flex',
-  'justify-content': 'space-between',
-  'align-items': 'center',
-  'gap': multiply(baseSpace, 1.5),
-  'padding': joinTokens([multiply(baseSpace, 2), multiply(baseSpace, 3)], 'in-sequence'),
-  'border-radius': multiply(baseRadius, 3),
-  'background': surfaceColorTheme,
-})
-rules('.title-card strong', {
-  'font-size': textSize,
-  'color': contentColorTheme,
-})
-rules('.structure-case', {
-  'position': 'relative',
-  'padding': joinTokens([multiply(baseSpace, 1.5), multiply(baseSpace, 2)], 'in-sequence'),
-  'border': '1px solid #d0d7de',
-  'border-radius': multiply(baseRadius, 2),
-  'background': '#ffffff',
-})
-rules('.structure-tag', {
-  'width': 'fit-content',
-  'padding': joinTokens([multiply(baseSpace, 0.25), baseSpace], 'in-sequence'),
-  'border-radius': baseRadius,
-  'background': 'red',
-  'color': 'white',
-  'font-size': smallText,
-  'font-weight': semibold,
-})
-rules('.structure-button', {
-  'position': 'relative',
-  'width': 'fit-content',
-  'min-height': '36px',
-  'padding': joinTokens([0, multiply(baseSpace, 2)], 'in-sequence'),
-  'border': '1px solid #d0d7de',
-  'border-radius': multiply(baseRadius, 2),
-  'background': '#ffffff',
-  'color': '#111111',
-})
-rules('.structure-red-dot', {
-  'position': 'absolute',
-  'top': '6px',
-  'right': '6px',
-  'width': '8px',
-  'height': '8px',
-  'border-radius': '50%',
-  'background': 'red',
-})
-rules('.structure-manager', {
-  'display': 'grid',
-  'gap': baseSpace,
-  'padding': baseSpace,
-  'border': '2px solid red',
-  'border-radius': multiply(baseRadius, 3),
-  'background': '#fff5f5',
-})
-rules(['.structure-manager', '&::before'], {
-  'content': '"wrapper from plugin"',
-  'color': 'red',
-  'font-size': smallText,
-  'font-weight': semibold,
-})
-rules('.structure-editor', {
-  'display': 'grid',
-  'gap': multiply(baseSpace, 0.5),
-  'padding': multiply(baseSpace, 1.5),
-  'border': '1px solid #d0d7de',
-  'border-radius': multiply(baseRadius, 2),
-  'background': '#ffffff',
-})
-rules('.structure-editor-title', {
-  'font-weight': semibold,
-  'color': '#111111',
-})
-rules('.structure-editor-body', { color: '#555555' })
-rules('.structure-note', { 'color': '#555555', 'font-size': smallText })
+rules('.example-shell', [
+  size({ minBlockSize: '100svb' }),
+  space({ padding: shellPadding }),
+  contentLayout({ display: 'grid', alignContent: 'start', gap: multiply(baseSpace, 4) }),
+  { 'background-image': shellBackground, 'background-attachment': 'fixed' },
+])
+rules('.example-card-head', contentLayout({ display: 'grid', gap: multiply(baseSpace, 0.25) }))
+rules('.example-card-head > span', [
+  paint({ fg: accentColorTheme }),
+  contentText({ fontSize: smallText, fontWeight: semibold, letterSpacing: '0.12em', textTransform: 'uppercase' }),
+])
+rules('.example-card-head :is(h1, h2)', contentText({ fontSize: '28px', fontWeight: semibold, letterSpacing: 0 }))
+rules('.example-card > p', [
+  size({ maxInlineSize: '68ch' }),
+  paint({ fg: muted }),
+  contentText({ fontSize: '15px', lineHeight: 1.6 }),
+])
+rules('.button-row', contentLayout({
+  display: 'flex',
+  alignItems: 'center',
+  flexWrap: 'wrap',
+  gap: atom(baseSpace, { [isNarrow]: multiply(baseSpace, 0.5) }),
+}))
+rules('.button-example-grid', contentLayout({
+  display: 'grid',
+  gridTemplateColumns: 'max-content repeat(4, minmax(0, 1fr))',
+  alignItems: 'center',
+  gap: joinTokens([baseSpace, multiply(baseSpace, 1.5)], 'in-sequence'),
+}))
+rules('.button-example-grid > div', size({ minInlineSize: 0 }))
+rules('.button-example-head, .button-example-label', [
+  paint({ fg: muted }),
+  contentText({ fontSize: smallText, fontWeight: semibold }),
+])
+rules('.button-size-stack, .input-row', contentLayout({ display: 'grid', gap: baseSpace }))
+rules('.example-stack', contentLayout({ display: 'grid', gap: multiply(baseSpace, 1.5) }))
+
+/** 详情与缺失提示使用同一阅读宽度。 */
+const detailWidth = [size({ inlineSize: 'min(100%, 1120px)' }), space({ marginInline: 'auto' })]
+
+rules('.example-detail', [detailWidth, contentLayout({ display: 'grid', gap: multiply(baseSpace, 2) })])
+rules('.example-missing', [detailWidth, contentLayout({ display: 'grid' })])
+rules('.example-back', [size({ inlineSize: 'fit-content' }), paint({ fg: accentColorTheme })])
+rules('.popover-row', contentLayout({ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: baseSpace }))
+rules('.title-card', [
+  space({ padding: joinTokens([multiply(baseSpace, 2), multiply(baseSpace, 3)], 'in-sequence') }),
+  contentLayout({ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: multiply(baseSpace, 1.5) }),
+  boundary({ radius: multiply(baseRadius, 3) }),
+  paint({ bg: surfaceColorTheme }),
+])
+rules('.title-card strong', [paint({ fg: contentColorTheme }), contentText({ fontSize: textSize })])
+rules('.structure-case', [
+  space({ padding: joinTokens([multiply(baseSpace, 1.5), multiply(baseSpace, 2)], 'in-sequence') }),
+  boundary({ border: '1px solid #d0d7de', radius: multiply(baseRadius, 2) }),
+  paint({ bg: '#ffffff' }),
+  { position: 'relative' },
+])
+rules('.structure-tag', [
+  size({ width: 'fit-content' }),
+  space({ padding: joinTokens([multiply(baseSpace, 0.25), baseSpace], 'in-sequence') }),
+  boundary({ radius: baseRadius }),
+  paint({ fg: 'white', bg: 'red' }),
+  contentText({ fontSize: smallText, fontWeight: semibold }),
+])
+rules('.structure-button', [
+  size({ width: 'fit-content', minHeight: '36px' }),
+  space({ padding: joinTokens([0, multiply(baseSpace, 2)], 'in-sequence') }),
+  boundary({ border: '1px solid #d0d7de', radius: multiply(baseRadius, 2) }),
+  paint({ fg: '#111111', bg: '#ffffff' }),
+  { position: 'relative' },
+])
+rules('.structure-red-dot', [
+  size({ width: '8px', height: '8px' }),
+  boundary({ radius: '50%' }),
+  paint({ bg: 'red' }),
+  { position: 'absolute', top: '6px', right: '6px' },
+])
+rules('.structure-manager', [
+  space({ padding: 1 }),
+  contentLayout({ display: 'grid', gap: baseSpace }),
+  boundary({ border: '2px solid red', radius: multiply(baseRadius, 3) }),
+  paint({ bg: '#fff5f5' }),
+])
+rules(
+  ['.structure-manager', '&::before'],
+  [
+    paint({ fg: 'red' }),
+    contentText({ fontSize: smallText, fontWeight: semibold }),
+    { content: '"wrapper from plugin"' },
+  ],
+)
+rules('.structure-editor', [
+  space({ padding: 1.5 }),
+  contentLayout({ display: 'grid', gap: multiply(baseSpace, 0.5) }),
+  boundary({ border: '1px solid #d0d7de', radius: multiply(baseRadius, 2) }),
+  paint({ bg: '#ffffff' }),
+])
+rules('.structure-editor-title', [paint({ fg: '#111111' }), contentText({ fontWeight: semibold })])
+rules('.structure-editor-body', paint({ fg: '#555555' }))
+rules('.structure-note', [paint({ fg: '#555555' }), contentText({ fontSize: smallText })])

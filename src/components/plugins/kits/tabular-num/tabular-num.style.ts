@@ -1,6 +1,4 @@
 /** 数字等宽排版能力。 */
-import { rules } from '@/style-system'
+import { rules, contentText } from '@/style-system'
 
-rules(['@layer is', '.is:tabular-num'], {
-  'font-variant-numeric': 'tabular-nums',
-})
+rules(['@layer is', '.is:tabular-num'], contentText({ fontVariantNumeric: 'tabular-nums' }))

@@ -6,9 +6,24 @@
  * 按 UIKit 主题变化，并把运行时拖动比例限制在本实例。
  */
 import {
-  margin,
-  baseBorderWidth, baseRadius, baseSpace, boundary, brandColorTheme, colorMix,
-  contentColorTheme, controlSize, createJSSContent, multiply, rules, stateCondition, surfaceColorTheme,
+  rules,
+  size,
+  space,
+  contentLayout,
+  boundary,
+  paint,
+  atom,
+  baseBorderWidth,
+  baseRadius,
+  baseSpace,
+  brandColorTheme,
+  colorMix,
+  contentColorTheme,
+  controlSize,
+  createJSSContent,
+  multiply,
+  stateCondition,
+  surfaceColorTheme,
   token,
 } from '@/style-system'
 
@@ -67,7 +82,7 @@ export const numberInputFillColor = token(colorMix([contentColorTheme, 0.1], 'tr
   state: { [isFocused]: colorMix([brandColorTheme, 0.2], 'transparent') },
 })
 
-/** 负数范围从右端开始。 */
+/** 负数范围从右端开始。独立切换方向，避免在负数条件下重新发布填色。 */
 const fillDirection = token('to right', {
   name: 'number-input-fill-direction',
   state: { [isNegative]: 'to left' },
@@ -77,21 +92,17 @@ const fillGradient = createJSSContent(
   resolve => `linear-gradient(${resolve(fillDirection)}, ${resolve(numberInputFillColor)} var(--number-input-progress, 0%), transparent 0)`,
   [fillDirection, numberInputFillColor],
 )
-/** 仅在可拖动模式展示填充。 */
-const backgroundImage = token('none', { name: 'number-input-background-image', state: { [isSliderEnabled]: fillGradient } })
 
 rules(rootAddress, [
-  margin(0.5),
-  {
-    display: 'grid',
-    'min-width': '0',
-    'max-width': '100%',
-    width: numberInputWidth,
-    'background-color': numberInputBackground,
-    'background-image': backgroundImage,
-    'touch-action': token('auto', { name: 'number-input-touch-action', state: { [isSliderEnabled]: 'none' } }),
-  },
+  size({ width: numberInputWidth, minWidth: '0', maxWidth: '100%' }),
+  space({ margin: 0.5 }),
+  contentLayout({ display: 'grid' }),
   boundary({ border: [baseBorderWidth, 'solid', numberInputBorderColor], radius: numberInputRadius }),
+  paint({ bg: numberInputBackground }),
+  {
+    'background-image': atom('none', { [isSliderEnabled]: fillGradient }),
+    'touch-action': atom('auto', { [isSliderEnabled]: 'none' }),
+  },
 ])
 
 /** 原生文本在禁用和结构查看时分别弱化与隐藏。 */
@@ -108,17 +119,15 @@ export const numberInputCaretColor = token(colorMix([contentColorTheme, 0.5], 't
   state: { [isStructureViewOpen]: 'transparent' },
 })
 
-rules(editorAddress, {
-  'min-width': '0',
-  'min-height': numberInputMinHeight,
-  width: '100%',
-  'field-sizing': 'fixed',
-  appearance: 'auto',
-  color: numberInputContentColor,
-  'caret-color': numberInputCaretColor,
-  background: 'transparent',
-  'padding-inline': numberInputPaddingInline,
-  'padding-block': '0.5em',
-  border: '0',
-  cursor: token('text', { name: 'number-input-editor-cursor', state: { disabled: 'not-allowed' } }),
-})
+rules(editorAddress, [
+  size({ width: '100%', minWidth: '0', minHeight: numberInputMinHeight }),
+  space({ padding: { inline: numberInputPaddingInline, block: '0.5em' } }),
+  boundary({ border: '0' }),
+  paint({ fg: numberInputContentColor, bg: 'transparent' }),
+  {
+    'cursor': atom('text', { disabled: 'not-allowed' }),
+    'field-sizing': 'fixed',
+    'appearance': 'auto',
+    'caret-color': numberInputCaretColor,
+  },
+])

@@ -43,8 +43,10 @@ import {
 } from '../pieces/token-factory/animation'
 import { fontValue } from '../pieces/token-factory/font'
 
-import { contentLayout, contentText } from '../pieces/mixins/content'
-import { boundary } from '../pieces/mixins/structure'
+import { contentText } from '../pieces/mixins/base/contentText'
+import { space } from '../pieces/mixins/base/space'
+import { contentLayout } from '../pieces/mixins/base/contentLayout'
+import { boundary } from '../pieces/mixins/base/boundary'
 
 import { motionDuration } from '../pieces/tokens/motion'
 import { lineColor } from '../pieces/tokens/color/colors'
@@ -654,8 +656,9 @@ test('留白缩写与长属性依原声明顺序分别输出', () => {
 })
 
 test('Mixin 处理方向配置，Key 不解释对象', () => {
-  handles.push(rules('.Layout', [contentLayout({ padding: { left: '4px' } })]))
+  handles.push(rules('.Layout', [space({ padding: { left: '4px', right: 2 } })]))
   expect(compileCSS()).toContain('padding-left: 4px;')
+  expect(compileCSS()).toContain('padding-right: calc(var(--base-space) * 2);')
   expect(compileCSS()).not.toContain('display:')
 })
 
@@ -673,7 +676,7 @@ test('内容 Mixin 先识别完整内容，再识别方向和字体配置', () =
   )
   keep(
     rules('.ResourcePadding', [
-      contentLayout({ padding: { onFirstScan: activate } }),
+      space({ padding: { onFirstScan: activate } }),
     ]),
   )
   keep(
@@ -683,7 +686,7 @@ test('内容 Mixin 先识别完整内容，再识别方向和字体配置', () =
   )
   keep(
     rules('.PlainConfig', [
-      contentLayout({ padding: { top: '2px', left: '4px' } }),
+      space({ padding: { top: '2px', left: '4px' } }),
       contentText({ font: { size: '16px', family: 'serif' } }),
     ]),
   )
@@ -779,7 +782,7 @@ test('边界形状按需输出，省略时保留边框和焦点配置', () => {
 
 test('独立空间配置不引入未选择的布局模式', () => {
   keep(
-    rules('.Space', [contentLayout({ gap: '8px', padding: ['4px', '12px'] })]),
+    rules('.Space', [contentLayout({ gap: '8px' }), space({ padding: ['4px', '12px'] })]),
   )
   const css = compileCSS()
   expect(css).toContain('gap: 8px;')

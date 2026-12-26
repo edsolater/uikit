@@ -5,8 +5,6 @@
  *
  * 窄屏上的子卡片仍可放在父菜单侧面。
  */
-import { rules } from '@/style-system'
+import { rules, size } from '@/style-system'
 
-rules('.Menu-card', {
-  'min-inline-size': 'min(11rem, 40dvw)',
-})
+rules('.Menu-card', size({ minInlineSize: 'min(11rem, 40dvw)' }))

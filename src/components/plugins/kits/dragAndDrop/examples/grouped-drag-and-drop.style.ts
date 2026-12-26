@@ -1,7 +1,14 @@
 /** 拖拽示例共享的布局、拖动源与接收状态。 */
 import {
   rules,
-  createNewTokenGenerator,
+  size,
+  space,
+  contentLayout,
+  boundary,
+  paint,
+  contentText,
+  atom,
+  token,
   stateCondition,
   multiply,
   colorMix,
@@ -21,126 +28,107 @@ import {
 } from '@/style-system'
 import { transitionValue } from '@/style-system/pieces/token-factory/transition'
 
-const cardAddress = '.drag-drop-example-card'
-const targetAddress = '.drag-drop-example-target'
-const targetToken = createNewTokenGenerator({
-  prefixName: 'drag-example-target',
-  address: targetAddress,
-})
-const isInteracting = stateCondition('&[data-interacting="true"]')
-const isTargetReceived = stateCondition('.drag-drop-example-target[data-drop-received="true"] &')
-const isHovering = stateCondition('&[data-drop-hovering="true"]')
-const isAcceptable = stateCondition('&[data-drop-acceptable="true"]')
-const isReceived = stateCondition('&[data-drop-received="true"]')
-const targetBorderColor = targetToken(() => boundaryColorTheme, {
-  state: {
-    [isHovering]: badColorTheme,
-    [isAcceptable]: goodColorTheme,
-    [isReceived]: goodColorTheme,
-  },
-})
-const targetBackground = targetToken(
-  colorMix([surfaceColorTheme, 0.8], 'transparent'),
-  {
-    state: {
-      [isHovering]: colorMix([badColorTheme, 0.08], surfaceColorTheme),
-      [isAcceptable]: colorMix([goodColorTheme, 0.1], surfaceColorTheme),
-      [isReceived]: colorMix([goodColorTheme, 0.12], surfaceColorTheme),
-    },
-  },
-)
-const targetContentColor = targetToken(() => contentColorTheme)
-const targetBorderStyle = targetToken('dashed', {
-  state: { [isReceived]: 'solid' },
-})
-const cardCursor = createNewTokenGenerator({ prefixName: 'drag-example-card' })(
-  'grab',
-  {
-    state: { active: 'grabbing' },
-  },
-)
-const cardOpacity = createNewTokenGenerator({
-  prefixName: 'drag-example-card-opacity',
-})(1, {
-  state: { [isInteracting]: 1 },
-})
-const resultColor = createNewTokenGenerator({
-  prefixName: 'drag-example-result',
-})(contentColorTheme, {
-  state: { [isTargetReceived]: goodColorTheme },
-})
-const resultWeight = createNewTokenGenerator({
-  prefixName: 'drag-example-result-weight',
-})(fontWeight, {
-  state: { [isTargetReceived]: multiply(fontWeight, 1.25) },
-})
 /** 卡片和接收区共享的过渡时长。 */
 const duration = multiply(motionDuration, 2 / 3)
-/** 过渡跟随各使用位置的动效设置。 */
+
+/** 拖放状态改变时，边框和底色平滑切换。 */
 const transition = transitionValue(
   ['border-color', duration, motionEasing],
   ['background-color', duration, motionEasing],
-  ['opacity', duration, motionEasing],
   ['transform', duration, motionEasing],
 )
 
-rules('.drag-drop-example-grid', {
-  'display': 'grid',
-  'grid-template-columns': 'repeat(auto-fit, minmax(220px, 1fr))',
-  'gap': multiply(baseSpace, 1.5),
+rules('.drag-drop-example-grid', contentLayout({
+  display: 'grid',
+  gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+  gap: multiply(baseSpace, 1.5),
+}))
+rules('.drag-drop-example-stack', contentLayout({ display: 'grid', gap: baseSpace }))
+
+/** 拖动源和接收区的最小高度。 */
+const sharedSize = size({ minBlockSize: '108px' })
+
+/** 分组和两种拖放区域的内距。 */
+const padding = space({ padding: 1.5 })
+
+/** 分组和两种拖放区域的圆角。 */
+const radius = multiply(baseRadius, 3)
+
+rules('.drag-drop-example-card', [
+  sharedSize,
+  padding,
+  contentLayout({ display: 'grid', placeItems: 'center' }),
+  boundary({
+    borderWidth: baseBorderWidth,
+    borderStyle: 'solid',
+    borderColor: colorMix([brandColorTheme, 0.45], boundaryColorTheme),
+    radius,
+  }),
+  paint({ fg: contentColorTheme, bg: colorMix([brandColorTheme, 0.12], surfaceColorTheme) }),
+  contentText({ fontWeight: multiply(fontWeight, 1.25), textAlign: 'center' }),
+  { 'cursor': atom('grab', { active: 'grabbing' }), 'user-select': 'none', transition },
+])
+
+const isHovering = stateCondition('&[data-drop-hovering="true"]')
+const isAcceptable = stateCondition('&[data-drop-acceptable="true"]')
+const isReceived = stateCondition('&[data-drop-received="true"]')
+
+rules('.drag-drop-example-target', [
+  sharedSize,
+  padding,
+  contentLayout({ display: 'grid', placeItems: 'center', alignContent: 'center', gap: multiply(baseSpace, 0.5) }),
+  boundary({
+    borderWidth: '2px',
+    borderStyle: atom('dashed', { [isReceived]: 'solid' }),
+    borderColor: atom(boundaryColorTheme, {
+      [isHovering]: badColorTheme,
+      [isAcceptable]: goodColorTheme,
+      [isReceived]: goodColorTheme,
+    }),
+    radius,
+  }),
+  paint({
+    fg: contentColorTheme,
+    bg: atom(colorMix([surfaceColorTheme, 0.8], 'transparent'), {
+      [isHovering]: colorMix([badColorTheme, 0.08], surfaceColorTheme),
+      [isAcceptable]: colorMix([goodColorTheme, 0.1], surfaceColorTheme),
+      [isReceived]: colorMix([goodColorTheme, 0.12], surfaceColorTheme),
+    }),
+  }),
+  contentText({ textAlign: 'center' }),
+  { transition },
+])
+
+const isTargetReceived = stateCondition('.drag-drop-example-target[data-drop-received="true"] &')
+
+/** 接收区内播报拖放结果的文字。 */
+const result = '.drag-drop-example-target-result'
+
+/** 结果文字在自身响应主题，接收完成时改用成功色。 */
+const resultColor = token(contentColorTheme, {
+  name: 'drag-example-result-color',
+  address: result,
+  state: { [isTargetReceived]: goodColorTheme },
 })
-rules('.drag-drop-example-stack', { display: 'grid', gap: baseSpace })
-const shared = {
-  'min-block-size': '108px',
-  'display': 'grid',
-  'place-items': 'center',
-  'padding': multiply(baseSpace, 1.5),
-  'border-radius': multiply(baseRadius, 3),
-  'text-align': 'center',
-  transition,
-} as const
-rules(cardAddress, {
-  ...shared,
-  'cursor': cardCursor,
-  'opacity': cardOpacity,
-  'border-width': baseBorderWidth,
-  'border-style': 'solid',
-  'border-color': colorMix([brandColorTheme, 0.45], boundaryColorTheme),
-  'background': colorMix([brandColorTheme, 0.12], surfaceColorTheme),
-  'color': contentColorTheme,
-  'font-weight': multiply(fontWeight, 1.25),
-  'user-select': 'none',
-})
-rules(targetAddress, {
-  ...shared,
-  'align-content': 'center',
-  'gap': multiply(baseSpace, 0.5),
-  'border-width': '2px',
-  'border-style': targetBorderStyle,
-  'border-color': targetBorderColor,
-  'background': targetBackground,
-  'color': targetContentColor,
-})
-rules('.drag-drop-example-target-result', {
-  'max-inline-size': '100%',
-  'color': resultColor,
-  'font-size': multiply(textSize, 0.75),
-  'font-weight': resultWeight,
-  'overflow-wrap': 'anywhere',
-})
-rules('.drag-drop-example-result', {
-  'min-block-size': '24px',
-  'color': contentColorTheme,
-  'font-size': multiply(textSize, 0.75),
-})
-rules('.drag-drop-example-group', {
-  'display': 'grid',
-  'gap': baseSpace,
-  'padding': multiply(baseSpace, 1.5),
-  'border-width': baseBorderWidth,
-  'border-style': 'solid',
-  'border-color': boundaryColorTheme,
-  'border-radius': multiply(baseRadius, 3),
-  'background': colorMix([surfaceColorTheme, 0.72], 'transparent'),
-})
-rules('.drag-drop-example-group > strong', { color: contentColorTheme })
+
+rules(result, [
+  size({ maxInlineSize: '100%' }),
+  paint({ fg: resultColor }),
+  contentText({
+    fontSize: multiply(textSize, 0.75),
+    fontWeight: atom(fontWeight, { [isTargetReceived]: multiply(fontWeight, 1.25) }),
+    overflowWrap: 'anywhere',
+  }),
+])
+rules('.drag-drop-example-result', [
+  size({ minBlockSize: '24px' }),
+  paint({ fg: contentColorTheme }),
+  contentText({ fontSize: multiply(textSize, 0.75) }),
+])
+rules('.drag-drop-example-group', [
+  padding,
+  contentLayout({ display: 'grid', gap: baseSpace }),
+  boundary({ borderWidth: baseBorderWidth, borderStyle: 'solid', borderColor: boundaryColorTheme, radius }),
+  paint({ bg: colorMix([surfaceColorTheme, 0.72], 'transparent') }),
+])
+rules('.drag-drop-example-group > strong', paint({ fg: contentColorTheme }))

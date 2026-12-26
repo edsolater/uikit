@@ -6,7 +6,7 @@
  * 每个实例只覆盖自己的 Token，嵌套网格保持独立默认值。
  */
 import { componentName } from './Grid.prop'
-import { contextDisplay, rules, token, stateCondition } from '@/style-system'
+import { rules, size, contentLayout, contextDisplay, atom, token, stateCondition } from '@/style-system'
 import type { StyleConfig } from '../../tools/styleConfig'
 
 /** 网格的排列配置；省略字段沿用 Token 默认值。 */
@@ -51,6 +51,7 @@ export const gridStyleConfig = {
   $grow: value => {
     if (value) flex.set('1')
   },
+  // 宽屏时让网格占满剩余高度，各行均分高度并拉伸内容
   $fill: value => {
     if (value) {
       fillFlex.set('1')
@@ -78,30 +79,29 @@ export const gridGap = token('1rem', { name: 'grid-gap' })
 export const gridColumnRule = token('none', { name: 'grid-column-rule' })
 export const gridRowRule = token('none', { name: 'grid-row-rule' })
 const fillFlex = token('initial', { name: 'grid-fill-flex' })
-const responsiveFlex = token(fillFlex, { name: 'grid-responsive-flex', state: { [isNarrow]: 'initial' } })
-const flex = token(responsiveFlex, { name: 'grid-flex' })
+/** 窄屏取消填满剩余高度，显式的伸展配置仍优先。 */
+const flex = token(fillFlex, { name: 'grid-flex', state: { [isNarrow]: 'initial' } })
 const alignment = token('start', { name: 'grid-alignment' })
-const responsiveAlignment = token(alignment, { name: 'grid-responsive-alignment', state: { [isNarrow]: 'start' } })
 const minBlockSize = token('auto', { name: 'grid-min-block-size' })
-const responsiveMinBlockSize = token(minBlockSize, { name: 'grid-responsive-min-block-size', state: { [isNarrow]: 'auto' } })
 const autoRows = token('auto', { name: 'grid-auto-rows' })
-const responsiveAutoRows = token(autoRows, { name: 'grid-responsive-auto-rows', state: { [isNarrow]: 'auto' } })
 
 rules(`.${componentName}`, [
+  contentLayout({
+    display: 'grid',
+    gridTemplateColumns: columns,
+    gridAutoRows: atom(autoRows, { [isNarrow]: 'auto' }),
+    alignItems: atom(alignment, { [isNarrow]: 'start' }),
+    gap: gridGap,
+    columnRule: gridColumnRule,
+    rowRule: gridRowRule,
+  }),
+  // 竖排时两项都约束宽度，最后保留横向收缩能力。
+  size({ minBlockSize: atom(minBlockSize, { [isNarrow]: 'auto' }), minWidth: '0' }),
   [contextDisplay, 'block'],
   {
     // 允许内容撑宽，并让后代继续查询外层分配的空间。
     'container-type': 'normal',
-    'display': 'grid',
-    'grid-template-columns': columns,
-    'grid-auto-rows': responsiveAutoRows,
     'grid-column': gridColumnSpan,
-    'gap': gridGap,
-    'column-rule': gridColumnRule,
-    'row-rule': gridRowRule,
-    'align-items': responsiveAlignment,
-    'min-block-size': responsiveMinBlockSize,
-    'min-width': '0',
     flex,
   },
 ])
