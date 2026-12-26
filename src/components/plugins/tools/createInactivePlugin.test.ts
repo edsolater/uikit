@@ -19,25 +19,25 @@ test('定义不运行 pluginCore；每次配置构建运行一次 pluginCore 并
         value: pluginOptions.value,
       }),
     )
-    const createPlugin = createInactivePlugin({ name: 'sample', pluginCore })
+    const sample = createInactivePlugin({ name: 'sample', pluginCore })
     expect(pluginCore).not.toHaveBeenCalled()
 
-    const first = createPlugin({ value: 3 })
+    const first_ = sample({ value: 3 })
     expect(pluginCore).toHaveBeenCalledOnce()
-    expect(first.controller.value).toBe(3)
-    expect(isPlugin(first.plugin)).toBe(true)
-    expect(first.plugin[pluginMarker]).toBe('sample')
+    expect(first_.controller.value).toBe(3)
+    expect(isPlugin(first_.plugin)).toBe(true)
+    expect(first_.plugin[pluginMarker]).toBe('sample')
 
     const host = document.createElement('div')
-    const unmount = render(() => createComponent(Piv, { use: first }), host)
+    const unmount = render(() => createComponent(Piv, { use: first_ }), host)
     expect(pluginCore).toHaveBeenCalledOnce()
     expect(host.firstElementChild).not.toBeNull()
     unmount()
 
-    const second = createPlugin({ value: 4 })
+    const second_ = sample({ value: 4 })
     expect(pluginCore).toHaveBeenCalledTimes(2)
-    expect(second.controller.value).toBe(4)
-    expect(second.plugin).not.toBe(first.plugin)
+    expect(second_.controller.value).toBe(4)
+    expect(second_.plugin).not.toBe(first_.plugin)
     dispose()
   })
 })
@@ -48,7 +48,7 @@ test('addProps 提交的 domRef 在节点接入前不调用', () => {
     const callback = (el: HTMLElement) => {
       received.push(el)
     }
-    const createPlugin = createInactivePlugin({
+    const dom = createInactivePlugin({
       name: 'dom',
       pluginCore({ addProps }) {
         addProps({ domRef: callback })
@@ -56,12 +56,12 @@ test('addProps 提交的 domRef 在节点接入前不调用', () => {
         return { ready: true }
       },
     })
-    const { plugin: letDom, controller } = createPlugin()
+    const { plugin: dom_, controller } = dom()
     expect(controller.ready).toBe(true)
 
     expect(received).toEqual([])
     const host = document.createElement('div')
-    const unmount = render(() => createComponent(Piv, { use: letDom }), host)
+    const unmount = render(() => createComponent(Piv, { use: dom_ }), host)
     const element = host.firstElementChild as HTMLElement
     expect(element.classList.contains('sample')).toBe(true)
     expect(received).toEqual([element])
@@ -71,17 +71,17 @@ test('addProps 提交的 domRef 在节点接入前不调用', () => {
 })
 
 test('PluginInput 识别 Plugin 与能力结果；普通回调和无效对象被拒绝', () => {
-  const capability = createInactivePlugin({
+  const capability_ = createInactivePlugin({
     name: 'plain',
     pluginCore() {
       return {}
     },
   })()
 
-  expect(isPlugin(capability.plugin)).toBe(true)
-  expect(isPlugin(capability)).toBe(false)
-  expect(readPlugin(capability)).toBe(capability.plugin)
-  expect(readPlugin(capability.plugin)).toBe(capability.plugin)
+  expect(isPlugin(capability_.plugin)).toBe(true)
+  expect(isPlugin(capability_)).toBe(false)
+  expect(readPlugin(capability_)).toBe(capability_.plugin)
+  expect(readPlugin(capability_.plugin)).toBe(capability_.plugin)
 
   const plainCallback = () => undefined
   expect(() => readPlugin(plainCallback as never)).toThrow(TypeError)

@@ -8,6 +8,7 @@
 import { Card } from '../Card'
 import { Content } from '../../Content/Content'
 import { Flex } from '../../Flex/Flex'
+import { configPlugin } from '../../../plugins/tools/configPlugin'
 import { clickable } from '../../../plugins/kits/clickable/clickable'
 import './appearance-and-size.style'
 
@@ -18,7 +19,7 @@ import './appearance-and-size.style'
  * <AppearanceAndSizeExample /> // 对照卡片尺寸与外观
  */
 export function AppearanceAndSizeExample() {
-  const { plugin: letCardClickable } = clickable()
+  const { plugin: cardClickable_ } = configPlugin(clickable)
   return (
     <Card class="example-card">
       <Content>
@@ -33,7 +34,7 @@ export function AppearanceAndSizeExample() {
           </p>
 
           <div class="card-example-grid">
-            <Card class="card-example-item" small use={letCardClickable}>
+            <Card class="card-example-item" small use={cardClickable_}>
               <Flex $col>
                 <strong>紧凑</strong>
                 <span>紧凑信息单元</span>

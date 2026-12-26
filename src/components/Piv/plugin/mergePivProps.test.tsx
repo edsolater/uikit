@@ -5,6 +5,7 @@ import { describe, expect, test } from 'vitest'
 import { createState, Errored } from '@/foundation'
 import { Piv } from '../Piv'
 import { mergePivProps } from './mergePivProps'
+import { configPlugin } from '../../plugins/tools/configPlugin'
 import { createInactivePlugin } from '@/components/plugins/tools/createInactivePlugin'
 
 describe('配置插件消费', () => {
@@ -91,7 +92,7 @@ describe('配置插件消费', () => {
     let nestedCleaned = 0
     let clicks = 0
     const dispose = render(() => {
-      const nested = createInactivePlugin({
+      const nested_ = configPlugin(createInactivePlugin({
         name: 'nested',
         pluginCore({ addProps }) {
           nestedBuilds += 1
@@ -110,8 +111,8 @@ describe('配置插件消费', () => {
           })
           return {}
         },
-      })()
-      const injected = createInactivePlugin({
+      }))
+      const injected_ = configPlugin(createInactivePlugin({
         name: 'injected',
         pluginCore({ addProps }) {
           builds += 1
@@ -125,7 +126,7 @@ describe('配置插件消费', () => {
                 clicks += 1
               },
             },
-            use: nested,
+            use: nested_,
           })
           addProps({
             domRef: () => {
@@ -137,8 +138,8 @@ describe('配置插件消费', () => {
           })
           return {}
         },
-      })()
-      return <Piv use={injected} />
+      }))
+      return <Piv use={injected_} />
     }, host)
     const element = host.firstElementChild as HTMLElement
     expect([builds, nestedBuilds]).toEqual([1, 1])
@@ -162,7 +163,7 @@ describe('配置插件消费', () => {
     const attached: HTMLElement[] = []
     const released: HTMLElement[] = []
     const dispose = render(() => {
-      const capability = createInactivePlugin({
+      const capability_ = configPlugin(createInactivePlugin({
         name: 'structural',
         pluginCore({ addProps }) {
           addProps({ as: 'button', if: visible })
@@ -174,8 +175,8 @@ describe('配置插件消费', () => {
           })
           return {}
         },
-      })()
-      return <Piv use={capability}>内容</Piv>
+      }))
+      return <Piv use={capability_}>内容</Piv>
     }, host)
     expect(host.firstElementChild).toBeNull()
     expect(attached).toEqual([])
@@ -234,13 +235,13 @@ describe('配置插件消费', () => {
 
   test('普通回调与缺少有效 plugin 的对象被拒绝，能力结果与 plugin 均可使用', () => {
     createRoot(dispose => {
-      const capability = createInactivePlugin({
+      const capability_ = configPlugin(createInactivePlugin({
         name: 'valid',
         pluginCore({ addProps }) {
           addProps({ htmlProps: { title: 'valid' } })
           return {}
         },
-      })()
+      }))
       const plainCallback = () => undefined
       /**
        * 在错误边界内挂载声明，使非法 Plugin 的拒绝不终止整个响应式调度器。
@@ -270,9 +271,9 @@ describe('配置插件消费', () => {
         rejected.release()
       }
 
-      mount(capability).release()
-      mount(capability.plugin).release()
-      mount([capability, capability.plugin]).release()
+      mount(capability_).release()
+      mount(capability_.plugin).release()
+      mount([capability_, capability_.plugin]).release()
       dispose()
     })
   })
@@ -282,17 +283,17 @@ describe('配置插件消费', () => {
     const dispose = render(() => {
       const first = { shadowProps: { as: 'button' as const } }
       const second = { shadowProps: { as: 'a' as const } }
-      const capability = createInactivePlugin({
+      const capability_ = configPlugin(createInactivePlugin({
         name: 'nestedPriority',
         pluginCore({ addProps }) {
           addProps(first)
           addProps(second)
           return {}
         },
-      })()
+      }))
       return (
         <>
-          <Piv use={capability} />
+          <Piv use={capability_} />
           <Piv shadowProps={[first, second]} />
         </>
       )

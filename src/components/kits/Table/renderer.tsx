@@ -9,6 +9,7 @@ import { For, omitProps, state, untrack, val, type Source } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
 import type { HTMLPropsRecord } from '../../Piv/html-props'
 import type { EventCallback } from '../../Piv/on/event-listeners'
+import { configPlugin } from '../../plugins/tools/configPlugin'
 import { clickFromKeyboard } from '../../plugins/kits/clickable/clickable'
 import { createInactivePlugin } from '../../plugins/tools/createInactivePlugin'
 import { kit, type KitProps, type KitController } from '../../tools/kit'
@@ -108,14 +109,14 @@ const Cell = kit<TableCellProps>(
   },
   // 为数据格绑定选择行为
   (props, { name }) => {
-    const selection = selectableCell({ selectable: props.selectable, onSelect: props.onSelect })
+    const selection_ = configPlugin(selectableCell, { selectable: props.selectable, onSelect: props.onSelect })
     return (
       <StableCell
         identity={props.identity}
         scope={props.scope}
         shadowProps={omitProps(props, '$styleConfig', 'identity', 'scope')}
         class={name}
-        use={selection}
+        use={selection_}
         htmlProps={{ role: 'cell' }}
       >
         {props.children}

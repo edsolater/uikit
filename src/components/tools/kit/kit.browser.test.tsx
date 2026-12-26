@@ -34,6 +34,7 @@ import { useController } from './controller'
 import { KitContext, useKitContext } from './kitContext'
 import { Grid } from '../../kits/Grid/Grid'
 import type { GridController } from '../../kits/Grid/Grid.prop'
+import { configPlugin } from '../../plugins/tools/configPlugin'
 import {
   createInactivePlugin,
   type PluginResult,
@@ -527,9 +528,9 @@ test('受控实例持续消费补充声明、能力和DOM引用换接，根元�
   const click = vi.fn()
   const listeners = createState({ click })
   const nodeReceiver = createState(() => firstRef)
-  let capability!: PluginResult<{}>
+  let capability_!: PluginResult<{}>
   dispose = render(() => {
-    capability = createInactivePlugin({
+    const probe = createInactivePlugin({
       name: 'dynamic-kit-probe',
       pluginCore({ addProps }) {
         addProps({
@@ -538,8 +539,9 @@ test('受控实例持续消费补充声明、能力和DOM引用换接，根元�
         })
         return {}
       },
-    })()
-    const plugin = createState<PluginResult<{}> | undefined>(capability)
+    })
+    capability_ = configPlugin(probe)
+    const plugin = createState<PluginResult<{}> | undefined>(capability_)
     return (
       <Flex
         use={plugin}
@@ -571,7 +573,7 @@ test('受控实例持续消费补充声明、能力和DOM引用换接，根元�
   element.click()
   expect(click).toHaveBeenCalledOnce()
   expect(nextClick).toHaveBeenCalledOnce()
-  controller.props('use').set(capability)
+  controller.props('use').set(capability_)
   flush()
   expect(host.firstElementChild).toBe(element)
   expect(element.dataset.probe).toBe('attached')

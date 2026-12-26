@@ -31,7 +31,7 @@ Plugin 给已有节点增加一项能力。设计时先想清楚使用者要完�
 组合插件的每个角色都遵循同一个约定。以下摘自 [Popover 的角色定义](../../src/components/plugins/kits/Popover/popover.ts)，省略了组合 Controller 的快捷方法。
 
 ```ts
-const createPopoverPlugins = createInactivePlugins({
+const popover = createInactivePlugins({
   trigger: { name: 'popover-trigger', pluginCore: popoverTriggerCore },
   body: { name: 'popover-body', pluginCore: popoverBodyCore },
 })

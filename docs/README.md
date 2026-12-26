@@ -10,7 +10,8 @@
 | 绑定真实节点 | [Piv 与通用 Props](reference/Piv.md) | `as`、`if`、`label`、`class`、`htmlProps`、`on`、`domRef` 和补充声明 |
 | 向组件提供持续变化的值 | [JSX 中使用 State 与 Source](guide/JSX与State的简洁写法.md) | 何时直接传来源、何时读取值、怎样计算或保留一次快照 |
 | 读取浏览器状态或组织值状态 | [状态与浏览器辅助能力](reference/Components.md#状态与浏览器辅助能力) | 标题、可见性、焦点、计数、布尔开关、集合和引用入口 |
-| 给已有节点加交互 | [Plugin 使用参考](reference/Plugin.md) | 点击、焦点、拖放、辅助提示与浮层，以及 `use` 的用法 |
+| 查找可复用的 Plugin | [Plugin 能力索引](reference/PluginIndex.md) | 按用途查入口、适用对象、配置和控制能力 |
+| 给已有节点加交互 | [Plugin 使用参考](reference/Plugin.md) · [命名习惯](guide/Plugin命名习惯.md) | 配置插件、取得 Controller 和通过 `use` 接入宿主 |
 | 让已有内容可拖动、拆分和合并 | [Flow 使用说明](../src/components/plugins/kits/flow/README.md) · [设计意图](../src/components/plugins/kits/flow/README.md#设计意图) | 如何接入和替换控件，调整布局时应保留哪些体验，如何检查拖放结果 |
 | 改变已挂载组件的输入或发起操作 | [Props 与 Controller](guide/组件Props与Controller状态.md#正常使用与特殊干预) | 如何通过 `ref`、函数式子内容或 `useController` 取得实例并使用字段和业务方法 |
 

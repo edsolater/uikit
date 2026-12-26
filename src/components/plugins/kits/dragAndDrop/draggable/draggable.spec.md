@@ -6,12 +6,12 @@
 
 ```tsx
 function Example() {
-  const { plugin: letDraggable, controller: { disable } } = draggable({ payload: weather })
+  const { plugin: draggable_, controller: { disable } } = configPlugin(draggable, { payload: weather })
   return (
     <>
       <Piv use={draggable({ payload: weather })}>Weather</Piv>
       <Piv
-        use={letDraggable}
+        use={draggable_}
         on={{ click: () => disable() }}
       >
         由 Controller 控制

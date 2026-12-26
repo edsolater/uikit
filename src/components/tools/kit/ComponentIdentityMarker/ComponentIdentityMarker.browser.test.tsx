@@ -21,7 +21,8 @@ import {
   Table,
 } from '@/components'
 import { ComponentIdentityMarker } from './ComponentIdentityMarker'
-import { createPopoverPlugins } from '@/components/plugins/kits/Popover/popover'
+import { configPlugin } from '../../../plugins/tools/configPlugin'
+import { popover } from '@/components/plugins/kits/Popover/popover'
 import '@/css/uikit-root.css'
 
 let dispose: (() => void) | undefined
@@ -78,8 +79,8 @@ describe('组件结构查看', () => {
     const host = createHost()
     dispose = render(() => {
       const {
-        plugins: { trigger: popoverTrigger, body: popoverBody },
-      } = createPopoverPlugins({})
+        plugins: { trigger: popoverTrigger_, body: popoverBody_ },
+      } = configPlugin(popover, {})
       return (
         <>
           <ComponentIdentityMarker
@@ -88,8 +89,8 @@ describe('组件结构查看', () => {
           >
             <Piv style={{ opacity }}>
               <Button descriptionDisplay>子动作</Button>
-              <Button use={popoverTrigger}>原生浮层</Button>
-              <Card use={popoverBody}>浮层内容</Card>
+              <Button use={popoverTrigger_}>原生浮层</Button>
+              <Card use={popoverBody_}>浮层内容</Card>
             </Piv>
             <ComponentIdentityMarker
               componentName="裸子"
@@ -127,7 +128,7 @@ describe('组件结构查看', () => {
     const root = host.firstElementChild as HTMLElement
     const originalNodes = [...host.childNodes]
     const originalBounds = root.getBoundingClientRect().toJSON()
-    const popover = root.querySelector<HTMLElement>('[popover]')!
+    const popoverElement = root.querySelector<HTMLElement>('[popover]')!
     expect(getComputedStyle(root).opacity).toBe('0.8')
     toggleView()
     await expect.poll(() => getComputedStyle(root).opacity).toBe('0')
@@ -148,12 +149,12 @@ describe('组件结构查看', () => {
     expect(
       getComputedStyle(host, '::highlight(uikit-structure-view-hidden)').color,
     ).toBe('rgba(0, 0, 0, 0)')
-    expect(popover.matches(':popover-open')).toBe(false)
+    expect(popoverElement.matches(':popover-open')).toBe(false)
     ;[...root.querySelectorAll<HTMLButtonElement>('button')]
       .find(button => button.textContent === '原生浮层')!
       .click()
-    await expect.poll(() => popover.matches(':popover-open')).toBe(true)
-    await expect.poll(() => getComputedStyle(popover).opacity).toBe('0')
+    await expect.poll(() => popoverElement.matches(':popover-open')).toBe(true)
+    await expect.poll(() => getComputedStyle(popoverElement).opacity).toBe('0')
     opacity.set(0.35)
     content.set('FALSE')
     flush()
@@ -165,7 +166,7 @@ describe('组件结构查看', () => {
     flush()
     await expect.poll(() => getComputedStyle(root).opacity).toBe('0.35')
     await expect.poll(readLabels).toContain('承载裸文字')
-    await expect.poll(() => getComputedStyle(popover).opacity).toBe('1')
+    await expect.poll(() => getComputedStyle(popoverElement).opacity).toBe('1')
     display.set(false)
     flush()
     await expect.poll(() => getComputedStyle(root).opacity).toBe('0')
@@ -236,8 +237,8 @@ describe('组件结构查看', () => {
     const host = createHost()
     dispose = render(() => {
       const {
-        plugins: { trigger: popoverTrigger, body: popoverBody },
-      } = createPopoverPlugins({})
+        plugins: { trigger: popoverTrigger_, body: popoverBody_ },
+      } = configPlugin(popover, {})
       return (
         <>
           <Card>
@@ -246,8 +247,8 @@ describe('组件结构查看', () => {
               <Button disabled>禁止</Button>
               <Input htmlProps={{ value: '保留草稿' }} />
               <Table rowCount={1} columnCount={1} renderHeader={() => '名称'} renderCell={() => '记录'} />
-              <Button use={popoverTrigger}>补充</Button>
-              <Card use={popoverBody}>浮层正文</Card>
+              <Button use={popoverTrigger_}>补充</Button>
+              <Card use={popoverBody_}>浮层正文</Card>
               <Loop each={['一项']}>{item => <p>{item}</p>}</Loop>
             </Article>
           </Card>
@@ -357,12 +358,12 @@ describe('组件结构查看', () => {
     const host = createHost()
     dispose = render(() => {
       const {
-        plugins: { trigger: popoverTrigger, body: popoverBody },
-      } = createPopoverPlugins({})
+        plugins: { trigger: popoverTrigger_, body: popoverBody_ },
+      } = configPlugin(popover, {})
       return (
         <>
-          <Button use={popoverTrigger}>打开补充</Button>
-          <Card use={popoverBody} label="原生浮层">
+          <Button use={popoverTrigger_}>打开补充</Button>
+          <Card use={popoverBody_} label="原生浮层">
             真实浮层内容
           </Card>
           <ComponentIdentityMarkerStructureViewTrigger />
@@ -373,10 +374,10 @@ describe('组件结构查看', () => {
     const trigger = host.querySelector<HTMLButtonElement>(
       'button[data-plugin~=\"popover-trigger\"]',
     )!
-    const popover = host.querySelector<HTMLElement>('[popover]')!
-    await expect.poll(() => trigger.popoverTargetElement).toBe(popover)
+    const popoverElement = host.querySelector<HTMLElement>('[popover]')!
+    await expect.poll(() => trigger.popoverTargetElement).toBe(popoverElement)
     trigger.click()
-    await expect.poll(() => popover.matches(':popover-open')).toBe(true)
+    await expect.poll(() => popoverElement.matches(':popover-open')).toBe(true)
     await expect.poll(readLabels).toContain('原生浮层')
     const overlay = document.querySelector<HTMLElement>(
       '.StructureViewOverlay',
@@ -384,7 +385,7 @@ describe('组件结构查看', () => {
     await expect
       .poll(() => {
         overlay.style.pointerEvents = 'auto'
-        const bounds = popover.getBoundingClientRect()
+        const bounds = popoverElement.getBoundingClientRect()
         const topElement = document.elementFromPoint(
           bounds.x + bounds.width / 2,
           bounds.y + bounds.height / 2,
@@ -397,7 +398,7 @@ describe('组件结构查看', () => {
       })
       .toBe(true)
     trigger.click()
-    await expect.poll(() => popover.matches(':popover-open')).toBe(false)
+    await expect.poll(() => popoverElement.matches(':popover-open')).toBe(false)
     expect(overlay.matches(':popover-open')).toBe(true)
     toggleView()
     expect(document.querySelector('.StructureViewOverlay')).toBeNull()

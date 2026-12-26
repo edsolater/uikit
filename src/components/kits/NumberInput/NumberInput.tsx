@@ -9,6 +9,7 @@ import { check, createEffect, createState, src, val, withDefault, type Val } fro
 import { isFinite } from '@edsolater/fnkit'
 import { Piv } from '../../Piv/Piv'
 import { kit } from '../../tools/kit'
+import { configPlugin } from '../../plugins/tools/configPlugin'
 import { dragGesture, type DragGestureSample } from '../../plugins/kits/dragGesture/dragGesture'
 import { typeable } from '../../plugins/kits/typeable/typeable'
 import { createFieldId } from '../Field/id'
@@ -99,7 +100,7 @@ export const NumberInput = kit<NumberInputProps>(
     /** Piv 的名称声明保留在真实输入上。 */
     const label = props.label
     /** 输入能力持有原生节点与焦点，数字草稿和提交策略仍由本组件决定。 */
-    const { plugin: letTypeable, controller: { element: input, focused } } = typeable({
+    const { plugin: typeable_, controller: { element: input, focused } } = configPlugin(typeable, {
       onFocus: ({ element }) => {
         if (val(props.formatValue)) element.value = val(displayText)
       },
@@ -297,7 +298,7 @@ export const NumberInput = kit<NumberInputProps>(
     }
 
     /** 将原生输入上的拖动手势交给数字预览与提交。 */
-    const { plugin: letDragGesture, controller: { cancel: cancelScrub } } = dragGesture({
+    const { plugin: dragGesture_, controller: { cancel: cancelScrub } } = configPlugin(dragGesture, {
       activationDistance: 4,
       canStart(event, target) {
         const element = target as HTMLInputElement
@@ -401,7 +402,7 @@ export const NumberInput = kit<NumberInputProps>(
           class="NumberInput-editor"
           label={label}
           id={id}
-          use={[letTypeable, letDragGesture]}
+          use={[typeable_, dragGesture_]}
           htmlProps={{
             'type': 'number',
             'attr:min': bounds.minimum,

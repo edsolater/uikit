@@ -16,7 +16,8 @@ import { Piv } from '../../Piv/Piv'
 import { Button } from '../Button/Button'
 import { Flex } from '../Flex/Flex'
 import { Text } from '../Text/Text'
-import { createPopoverPlugins } from '../../plugins/kits/Popover/popover'
+import { configPlugin } from '../../plugins/tools/configPlugin'
+import { popover } from '../../plugins/kits/Popover/popover'
 import { tooltip } from '../../plugins/kits/tooltip/tooltip'
 import { focusable } from '../../plugins/kits/focusable/focusable'
 import { createFieldElementId, createFieldId } from '../Field/id'
@@ -42,7 +43,7 @@ export const SelectInput = kit<SelectInputProps>(
     // 查询结果变化后，所有交互与无障碍声明共用当前仍存在的活动项。
     const currentOptionIndex = srcResolveOptionIndex(props.options, activeOptionIndex)
     let inputElement: HTMLInputElement
-    const { plugins: popoverPlugins, controller: popoverController } = createPopoverPlugins({
+    const { plugins: popover_, controller: popoverController } = configPlugin(popover, {
       trigger: { triggerAction: false },
       body: {
         $anchorPosition: 'bottom',
@@ -76,13 +77,13 @@ export const SelectInput = kit<SelectInputProps>(
       val(props.onSelect).call(props, option)
       popoverController.hidePopover()
     }
-    const { plugin: letFocusable } = focusable({ includeChildren: true })
+    const { plugin: focusable_ } = configPlugin(focusable, { includeChildren: true })
     return (
       <>
         <Piv
           class={name}
           shadowProps={props}
-          use={[popoverPlugins.trigger, letFocusable]}
+          use={[popover_.trigger, focusable_]}
           on={{
             // 聚焦输入框并展开选项
             click: () => {
@@ -162,7 +163,7 @@ export const SelectInput = kit<SelectInputProps>(
             ▾
           </Piv>
         </Piv>
-        <Piv class="SelectInput-options" use={popoverPlugins.body}>
+        <Piv class="SelectInput-options" use={popover_.body}>
           <Piv if={Boolean(val(props.message))} class="SelectInput-message">
             {props.message}
           </Piv>

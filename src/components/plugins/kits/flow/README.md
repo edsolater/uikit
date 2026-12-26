@@ -15,27 +15,27 @@
 先按 [UIKit 首次接入](../../../../../README.md#首次接入) 启动页面。在已使用 `UIKitRoot` 的项目里，把下面的组件放进页面，渲染 `<Results />`。这段示例让两份内容同时可见。
 
 ```tsx
-import { Container, Content, For, Piv, flow, flowArea, usePlugin } from '@edsolater/uikit'
+import { Container, Content, For, Piv, flow, flowArea, configPlugin } from '@edsolater/uikit'
 
 export function Results() {
-  const { plugin: letFlowArea, controller: { groups } } = usePlugin(flowArea)
-  const { plugin: letSummaryFlow } = usePlugin(flow, { id: 'summary' })
-  const { plugin: letNotesFlow } = usePlugin(flow, { id: 'notes' })
+  const { plugin: flowArea_, controller: { groups } } = configPlugin(flowArea)
+  const { plugin: summaryFlow_ } = configPlugin(flow, { id: 'summary' })
+  const { plugin: notesFlow_ } = configPlugin(flow, { id: 'notes' })
 
   return (
-    <Container use={letFlowArea} style={{ height: '360px' }}>
+    <Container use={flowArea_} style={{ height: '360px' }}>
       <For each={groups}>{group => group.mount(
         <Piv>
-          <For each={group.members}>{({ id, handle: letDrag, slot: letSlot }) =>
+          <For each={group.members}>{({ id, handle: drag_, slot: slot_ }) =>
             <Piv>
-              <Piv use={letDrag}>{id === 'notes' ? '记录' : '统计说明'}</Piv>
-              <Piv use={letSlot} style={{ height: '100px' }} />
+              <Piv use={drag_}>{id === 'notes' ? '记录' : '统计说明'}</Piv>
+              <Piv use={slot_} style={{ height: '100px' }} />
             </Piv>
           }</For>
         </Piv>,
       )}</For>
-      <Content use={letSummaryFlow}>完整率按完整问卷数除以收到的问卷总数计算。</Content>
-      <Content use={letNotesFlow}>收到 120 份，完整 96 份。</Content>
+      <Content use={summaryFlow_}>完整率按完整问卷数除以收到的问卷总数计算。</Content>
+      <Content use={notesFlow_}>收到 120 份，完整 96 份。</Content>
     </Container>
   )
 }
@@ -49,15 +49,15 @@ export function Results() {
 
 | 示例中的名字 | 交给谁 | 作用 |
 | --- | --- | --- |
-| `letFlowArea` | 最外层容器的 `use` | 确定可移动的范围。不同区域之间不能互拖。 |
-| `letSummaryFlow`、`letNotesFlow` | 原有内容组件的 `use` | 用稳定的 `id` 在最近的区域登记。每个区域内的标识必须唯一，标题可以重名。 |
+| `flowArea_` | 最外层容器的 `use` | 确定可移动的范围。不同区域之间不能互拖。 |
+| `summaryFlow_`、`notesFlow_` | 原有内容组件的 `use` | 用稳定的 `id` 在最近的区域登记。每个区域内的标识必须唯一，标题可以重名。 |
 | `groups` | 外层的 `For` | 每组占据一块空间。拆分时增加一组，移空时撤掉该组。 |
 | `group.mount(view)` | 每组创建一次 | 把外层提供的界面放到该组的位置。 |
 | `group.members` | 组内的 `For` | 按当前顺序提供各项的标识、拖动手柄和内容插槽。 |
-| `letDrag` | 用户按住拖动的节点 | 限定拖动起点，让正文里的输入和选字可以独立操作。 |
-| `letSlot` | 留给原内容的空节点 | 接收已登记的组件。不要在这里重新创建正文。 |
+| `drag_` | 用户按住拖动的节点 | 限定拖动起点，让正文里的输入和选字可以独立操作。 |
+| `slot_` | 留给原内容的空节点 | 接收已登记的组件。不要在这里重新创建正文。 |
 
-`usePlugin` 在模板里调用一次就能取得插件和控制器。变量名中的 `let` 标明插件已经配置好，传给组件的 `use` 即可。控制器的 `groups` 和 `dividers` 是随布局变化的列表，后者可用来读取现有分隔线及其方向。
+在模板里调用 `configPlugin` 取得插件和控制器。`flowArea_` 末尾的 `_` 表示插件已配置，可以交给容器的 `use`。控制器的 `groups` 和 `dividers` 是随布局变化的列表，后者可用来读取现有分隔线及其方向。
 
 ## 选择分隔线
 
@@ -66,10 +66,10 @@ export function Results() {
 要自行绘制分隔线，在创建区域时提供 `renderDivider`。下面的写法可以替换上例中创建区域的部分，沿用已导入的 `Piv`。
 
 ```tsx
-const { plugin: letFlowArea, controller: { groups } } = usePlugin(flowArea, {
-  renderDivider: ({ orientation, plugin: letResize }) => (
+const { plugin: flowArea_, controller: { groups } } = configPlugin(flowArea, {
+  renderDivider: ({ orientation, plugin: resize_ }) => (
     <Piv
-      use={letResize}
+      use={resize_}
       style={orientation === 'vertical'
         ? { width: '12px', cursor: 'col-resize' }
         : { height: '12px', cursor: 'row-resize' }}
@@ -80,7 +80,7 @@ const { plugin: letFlowArea, controller: { groups } } = usePlugin(flowArea, {
 })
 ```
 
-左右分区产生竖线（`vertical`），上下分区产生横线（`horizontal`）。每次拆分只创建对应的一条分隔线。请返回单个根元素，把图标和装饰放在这个元素内。可以换成自己的组件，把 `letResize` 传给分隔组件，接入分隔语义和方向属性。组件决定线条、图标和颜色，默认细线会退出。Flow 负责整块区域的鼠标拖动。即使自定义线条只有 1px，仍然可以在 8px 范围内按下拖动。更宽的组件可以用整个宽度拖动。使用 `renderDivider: () => null` 可以连同拖动区域一起去掉。
+左右分区产生竖线（`vertical`），上下分区产生横线（`horizontal`）。每次拆分只创建对应的一条分隔线。请返回单个根元素，把图标和装饰放在这个元素内。可以换成自己的组件，把 `resize_` 传给分隔组件，接入分隔语义和方向属性。组件决定线条、图标和颜色，默认细线会退出。Flow 负责整块区域的鼠标拖动。即使自定义线条只有 1px，仍然可以在 8px 范围内按下拖动。更宽的组件可以用整个宽度拖动。使用 `renderDivider: () => null` 可以连同拖动区域一起去掉。
 
 ## 换成标签页
 
@@ -92,6 +92,6 @@ const { plugin: letFlowArea, controller: { groups } } = usePlugin(flowArea, {
 
 - **能看到内容却拖不动**　确认标题接入了该成员的 `handle`，正文有对应的 `slot`。先试着拖到另一项正文的边缘，只有一项的组无法向自己拆分。
 - **上下拆分后空间不足**　给外层容器明确的高度。分区内是否滚动由外层组件决定。
-- **从 Dockview 版迁移**　把 `flow({ title })` 改为 `flow({ id })`，再由模板根据标识提供标题和组内界面。旧 SPEC 记录了早期接法，当前接口以本文为准。
+- **从 Dockview 版迁移**　把 `flow({ title })` 改为 `configPlugin(flow, { id })`，再由模板根据标识提供标题和组内界面。旧 SPEC 记录了早期接法，当前接口以本文为准。
 
 详细操作和验证步骤见[拖放与尺寸调整](docs/拖放与尺寸调整.md)。核对改动是否保留原有体验，请看[行为约定与测试](test/Behavior.md)。想了解登记、分区与卸载的实现，请看 [Flow 架构](Architecture.md)。

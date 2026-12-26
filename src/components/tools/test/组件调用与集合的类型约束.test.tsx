@@ -8,7 +8,8 @@
 import { expectTypeOf, test } from 'vitest'
 import type { State, Val } from '@/foundation'
 import type { RefReceiver } from '@/capabilities/createRef'
-import { createPopoverPlugins } from '../../plugins/kits/Popover/popover'
+import { configPlugin } from '../../plugins/tools/configPlugin'
+import { popover } from '../../plugins/kits/Popover/popover'
 import { createInactivePlugin } from '../../plugins/tools/createInactivePlugin'
 import {
   getControllers,
@@ -49,20 +50,20 @@ function verifyGenericCalls() {
   const unspecified = useController()
   expectTypeOf(useController(Value)).toEqualTypeOf<typeof unspecified>()
   expectTypeOf(useKitContext(Loop)?.controller).toEqualTypeOf<typeof unspecified>()
-  const capability = createInactivePlugin({
+  const capability_ = configPlugin(createInactivePlugin({
     name: 'capability',
     pluginCore({ addProps }) {
       addProps({ class: 'capability' })
       return {}
     },
-  })()
-  Piv({ use: capability })
-  Piv({ use: [capability, capability] })
+  }))
+  Piv({ use: capability_ })
+  Piv({ use: [capability_, capability_] })
   Piv({ htmlProps: { is: 'native-element' } })
   // @ts-expect-error Plugin 只通过 use 接入，不保留原 is 入口。
-  Piv({ is: capability })
+  Piv({ is: capability_ })
   // @ts-expect-error Kit 同样不保留原 is 入口。
-  Card({ is: capability })
+  Card({ is: capability_ })
   // @ts-expect-error id 使用专用入口，不能被 htmlProps 静默忽略。
   Piv({ htmlProps: { id: '错误入口' } })
   // @ts-expect-error style 使用专用入口，不能混入普通原生字段。
@@ -73,13 +74,13 @@ function verifyGenericCalls() {
   // @ts-expect-error 未调用的定义不能作为 Plugin。
   Piv({ use: createInactivePlugin })
   // @ts-expect-error 原 trait 入口已经退出。
-  Piv({ trait: capability })
+  Piv({ trait: capability_ })
   // @ts-expect-error plugin 不再作为 Props。
-  Piv({ plugin: capability })
+  Piv({ plugin: capability_ })
   // @ts-expect-error plugins 不再作为 Props。
-  Piv({ plugins: capability })
+  Piv({ plugins: capability_ })
   // @ts-expect-error 没有 pluginIs Props。
-  Piv({ pluginIs: capability })
+  Piv({ pluginIs: capability_ })
   const board = (
     <Board
       as="button"
@@ -299,13 +300,13 @@ function verifyGenericCalls() {
   // @ts-expect-error Database 的 ref 仍绑定其具体记录类型。
   getControllers(Database).forEach(controller => controller.props('ref'))
   const {
-    plugins: { trigger: popoverTrigger, body: popoverBody },
+    plugins: { trigger: popoverTrigger_, body: popoverBody_ },
     controller: popoverController,
-  } = createPopoverPlugins({ body: { defaultOpen: true } })
+  } = configPlugin(popover, { body: { defaultOpen: true } })
   const floating = (
     <>
-      <Button use={popoverTrigger}>打开</Button>
-      <Card use={popoverBody}>正文</Card>
+      <Button use={popoverTrigger_}>打开</Button>
+      <Card use={popoverBody_}>正文</Card>
     </>
   )
   popoverController.body.togglePopover({ force: true })

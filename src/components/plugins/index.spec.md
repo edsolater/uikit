@@ -1,5 +1,7 @@
 # Plugins
 
+按用途查找公开入口，见 [Plugin 能力索引](../../../docs/reference/PluginIndex.md)。入口和配置结果的命名见 [Plugin 命名习惯](../../../docs/guide/Plugin命名习惯.md)。
+
 Plugin 为已有节点声明交互、结构或样式能力。定义入口、公开类型、配置示例、`use` 接入与节点生命周期见 [Plugin 使用参考](../../../docs/reference/Plugin.md)。
 
 `dragAndDrop` 的拖动与接收角色按同次构建的身份协作。页面内拖放使用 Pointer Events，浏览器外部材料由 droppable 接收。拖放实现和示例归 `kits/dragAndDrop`。
@@ -12,11 +14,11 @@ Plugin 为已有节点声明交互、结构或样式能力。定义入口、公�
 
 ### Popover
 
-`createPopoverPlugins(...)` 返回 `{ plugins, controller }`。`plugins.trigger` 和 `plugins.body` 分别交给实际 Button、Card 等节点。`controller` 提供两端完整 Controller 与常用显隐操作的直接引用。Popover 负责显隐、关联、原生状态和事件以及功能定位。宿主继续拥有内容、布局、绘制和组件 Marker。
+`configPlugin(popover, options)` 返回 `{ plugins, controller }`。`plugins.trigger` 和 `plugins.body` 分别交给实际 Button、Card 等节点。`controller` 提供两端完整 Controller 与常用显隐操作的直接引用。Popover 负责显隐、关联、原生状态和事件以及功能定位。宿主继续拥有内容、布局、绘制和组件 Marker。
 
 ### Tooltip
 
-`tooltip({ content, $anchorPosition, $anchorGap })` 提供单个宿主能力。内部一次构建 Popover 两端及单一 Piv 正文，复用显隐、定位与打开状态。触发端关闭按钮关联语义，正文关闭自动聚焦。Tooltip 自己负责 `aria-describedby`、阅读事件、150ms 离开计时和提示材料。
+`configPlugin(tooltip, { content, $anchorPosition, $anchorGap })` 提供单个宿主能力。内部一次构建 Popover 两端及单一 Piv 正文，复用显隐、定位与打开状态。触发端关闭按钮关联语义，正文关闭自动聚焦。Tooltip 自己负责 `aria-describedby`、阅读事件、150ms 离开计时和提示材料。
 
 位置和间距由 `$anchorPosition` 与 `$anchorGap` 指定，默认分别为 `top` 和 `md`。通过 `withDefault(source, fallback)` 直接取静态值、等异步值完成或跟随动态来源。只有 `null` 和 `undefined` 采用默认值。
 

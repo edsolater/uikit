@@ -1,5 +1,6 @@
 /** 原生输入与多行输入的文字输入接入：持有节点、组合焦点并统一交付文本与按键事件。 */
 import { createState, val, type State } from '@/foundation'
+import { configPlugin } from '../../tools/configPlugin'
 import { createInactivePlugin } from '../../tools/createInactivePlugin'
 import { focusable, type FocusableController } from '../focusable/focusable'
 
@@ -50,8 +51,8 @@ export interface TypeableController<Element extends TypeableElement> extends Foc
  * 详细用法见 [文字输入能力](./typeable.spec.md)。
  * 命名与结果解构见 [Plugin 命名习惯](../../../../../docs/guide/Plugin命名习惯.md)。
  * @example
- * const { plugin: letTypeable } = typeable({ onInput: text => save(text) })
- * const view = <Piv as="input" use={letTypeable} />
+ * const { plugin: typeable_ } = configPlugin(typeable, { onInput: text => save(text) })
+ * const view = <Piv as="input" use={typeable_} />
  * @param options - 输入回调与焦点配置
  * @returns 输入插件和控制器
  */
@@ -62,7 +63,7 @@ export function typeable<Element extends TypeableElement = HTMLInputElement>(opt
     pluginCore({ pluginOptions, addProps }) {
       /** 当前挂载的输入节点，类型与交付给事件回调的节点一致。 */
       const element = createState<Element | undefined>(undefined, { ownedWrite: true }) as State<Element | undefined>
-      const { plugin: letFocusable, controller } = focusable({
+      const { plugin: focusable_, controller } = configPlugin(focusable, {
         $headless: true,
         onFocus: ({ element, event }) => pluginOptions.onFocus?.({ element: element as Element, event }),
         onBlur: ({ element, event }) => pluginOptions.onBlur?.({ element: element as Element, event }),
@@ -72,7 +73,7 @@ export function typeable<Element extends TypeableElement = HTMLInputElement>(opt
         addProps({ htmlProps: { 'data-focusable-appearance': 'self' } })
       }
       addProps({
-        use: letFocusable,
+        use: focusable_,
         // 记录输入节点，退出时解除关联
         domRef: node => {
           element.set(node as Element)

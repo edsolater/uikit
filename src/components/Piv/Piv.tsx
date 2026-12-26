@@ -29,7 +29,7 @@ export interface PivProps<
   /** 上层组件转交的低优先级声明，接受一份或一维数组。 */
   shadowProps?: Source<MayArray<ShadowProps<Tag>> | undefined>
   /**
-   * 对应插件是交互能力的唯一声明入口。点击用 `clickable()`，独立焦点用 `focusable()`，拖动用 `draggable()`。
+   * 对应插件是交互能力的唯一声明入口。JSX 中可写 `use={clickable()}`。组件逻辑中用 `configPlugin` 配置 `clickable`、`focusable` 或 `draggable`。
    * `as` 只选择宿主。`as="button"` 也须接入 Clickable，由它复用原生激活。这是组件实现约定。
    */
   use?: Source<MayArray<PluginInput> | undefined>

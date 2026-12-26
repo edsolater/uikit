@@ -156,8 +156,8 @@ export function droppablePluginCore({
  * 在组件内配置材料接收能力，构建独立的状态与控制入口。
  * 命名与结果解构见 [Plugin 命名习惯](../../../../../../docs/guide/Plugin命名习惯.md)。
  * @example
- * const { plugin: letDroppable } = droppable({ onDrop: receive })
- * const view = <Card use={letDroppable}>接收材料</Card>
+ * const { plugin: droppable_ } = configPlugin(droppable, { onDrop: receive })
+ * const view = <Card use={droppable_}>接收材料</Card>
  */
 export const droppable = createInactivePlugin({
   name: 'droppable',

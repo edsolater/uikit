@@ -111,8 +111,8 @@ export function draggablePluginCore({
  * 在组件内配置页面内拖动能力，构建独立的状态与控制入口。
  * 命名与结果解构见 [Plugin 命名习惯](../../../../../../docs/guide/Plugin命名习惯.md)。
  * @example
- * const { plugin: letDraggable } = draggable({ payload: item })
- * const view = <Card use={letDraggable}>拖动材料</Card>
+ * const { plugin: draggable_ } = configPlugin(draggable, { payload: item })
+ * const view = <Card use={draggable_}>拖动材料</Card>
  */
 export const draggable = createInactivePlugin({
   name: 'draggable',

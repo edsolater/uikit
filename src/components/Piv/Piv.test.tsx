@@ -22,6 +22,7 @@ import { bindStyleConfig } from '../tools/styleConfig'
 import { createPropsController } from '../tools/createPropsController'
 import { Piv } from './Piv'
 import { ElementDeclarationsContext } from './elementDeclarations'
+import { configPlugin } from '../plugins/tools/configPlugin'
 import { createInactivePlugin } from '@/components/plugins/tools/createInactivePlugin'
 import type { ShadowProps } from './plugin/mergePivProps'
 import type { PivTag } from './domMap'
@@ -324,7 +325,7 @@ describe('Piv 生命周期', () => {
     const observations: string[] = []
     let builds = 0
     const dispose = render(() => {
-      const plugin = createInactivePlugin({
+      const plugin_ = configPlugin(createInactivePlugin({
         name: 'observation',
         pluginCore({ addProps }) {
           builds += 1
@@ -341,12 +342,12 @@ describe('Piv 生命周期', () => {
           })
           return {}
         },
-      })()
+      }))
       return (
         <Context value="provided">
           <Piv
             if={visible}
-            use={plugin}
+            use={plugin_}
             domRef={element => {
               val(incidental)
               observations.push(`domRef:${element.childElementCount}`)
@@ -499,7 +500,7 @@ describe('Piv 生命周期', () => {
     const initialized: Element[] = []
     const cleaned: Element[] = []
     let clicks = 0
-    const plugin = testPlugin({
+    const plugin_ = testPlugin({
       onElement: ({ element }) => {
         initialized.push(element)
         return () => cleaned.push(element)
@@ -510,7 +511,7 @@ describe('Piv 生命周期', () => {
         <Piv
           shadowProps={{ if: visible }}
           class={className}
-          use={plugin}
+          use={plugin_}
           on={{
             click: () => {
               clicks += 1
@@ -732,16 +733,16 @@ describe('Piv Source 属性', () => {
 
   test('id 可由 shadowProps 或 plugin 提供，多个来源沿用普通数组合并', () => {
     const host = document.createElement('div')
-    const plugin = testPlugin({ declarations: [{ id: 'from-plugin' }] })
+    const plugin_ = testPlugin({ declarations: [{ id: 'from-plugin' }] })
     const dispose = render(
       () => (
         <>
-          <Piv use={plugin} />
+          <Piv use={plugin_} />
           <Piv shadowProps={{ id: 'from-shadow-props' }} />
           <Piv
             id="from-direct"
             shadowProps={{ id: 'from-shadow-props' }}
-            use={plugin}
+            use={plugin_}
           />
           <Piv id={['first', 'second']} />
         </>
@@ -843,11 +844,11 @@ describe('Piv Source 属性', () => {
   test('嵌套 plugin、shadowProps 与直接动态 class 统一进入 class 消费层', () => {
     const host = document.createElement('div')
     let setValue!: (value: number) => void
-    const nestedPlugin = testPlugin({
+    const nestedPlugin_ = testPlugin({
       declarations: [{ class: 'from-nested-plugin' }],
     })
-    const plugin = testPlugin({
-      declarations: [{ class: 'from-plugin', use: nestedPlugin }],
+    const plugin_ = testPlugin({
+      declarations: [{ class: 'from-plugin', use: nestedPlugin_ }],
     })
 
     function LayeredClass() {
@@ -855,7 +856,7 @@ describe('Piv Source 属性', () => {
       setValue = updateValue
       return (
         <Piv
-          use={plugin}
+          use={plugin_}
           shadowProps={{ class: 'from-shadow-props' }}
           class={`direct-${value()}`}
         />
@@ -923,8 +924,8 @@ describe('Piv style 属性', () => {
     const directStyles = createState<
       Array<{ 'color'?: string; 'border-color'?: string }>
     >([{ color: 'red' }])
-    const plugin = testPlugin({ declarations: [{ style: pluginStyles }] })
-    const dispose = render(() => <Piv use={plugin} style={directStyles} />, host)
+    const plugin_ = testPlugin({ declarations: [{ style: pluginStyles }] })
+    const dispose = render(() => <Piv use={plugin_} style={directStyles} />, host)
     const element = host.firstElementChild as HTMLElement
 
     expect(element.style.color).toBe('red')
@@ -1093,7 +1094,7 @@ describe('Piv htmlProps 属性', () => {
     const pluginValue = createState('plugin-before')
     const directValue = createState('direct-before')
     let pluginValueReadCount = 0
-    const plugin = testPlugin({
+    const plugin_ = testPlugin({
       declarations: [
         {
           htmlProps: {
@@ -1106,7 +1107,7 @@ describe('Piv htmlProps 属性', () => {
       ],
     })
     const dispose = render(
-      () => <Piv use={plugin} htmlProps={{ 'data-value': directValue }} />,
+      () => <Piv use={plugin_} htmlProps={{ 'data-value': directValue }} />,
       host,
     )
     const element = host.firstElementChild!
@@ -1181,7 +1182,7 @@ function testPlugin(
     onElement?: (payload: { element: HTMLElement }) => void | (() => void)
   } = {},
 ) {
-  return createInactivePlugin({
+  return configPlugin(createInactivePlugin({
     name: 'test',
     pluginCore({ addProps }) {
       for (const declaration of options.declarations ?? [])
@@ -1190,7 +1191,7 @@ function testPlugin(
         addProps({ domRef: el => options.onElement?.({ element: el }) })
       return {}
     },
-  })()
+  }))
 }
 
 test('实例label沿来源合并并转换根ARIA，显式原生名称优先且子节点不继承', () => {

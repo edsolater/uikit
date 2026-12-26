@@ -40,19 +40,19 @@
 
 ```tsx
 function PopoverExample() {
-  const { plugins: popoverPlugins, controller: popoverController } =
-    createPopoverPlugins({
+  const { plugins: popover_, controller: popoverController } =
+    popover({
       body: {
         $anchorPosition: 'top',
         $anchorGap: 'md',
       },
     })
-  const { trigger: popoverTrigger, body: popoverBody } = popoverPlugins
+  const { trigger: popoverTrigger_, body: popoverBody_ } = popover_
 
   return (
     <>
-      <Button is={popoverTrigger}>打开说明</Button>
-      <Card is={popoverBody}>
+      <Button is={popoverTrigger_}>打开说明</Button>
+      <Card is={popoverBody_}>
         <Text>调用者提供正文，复杂内容仍写在这里。</Text>
         <Button
           on={{
@@ -72,7 +72,7 @@ function PopoverExample() {
 ;<Text is={tooltip({ content: <Text>补充说明</Text> })}>正文</Text>
 ```
 
-Popover 是成对能力，不是负责生成 Button、标题或正文的内容组件。Button／Card／Piv 等实际节点保持界面层次；Card 或调用者的 `.style.ts` 负责内容布局和外观。Plugin 只让这个实际 body 成为可定位、可显隐的原生浮层，不生成背板或新的外观组件。`createInactivePlugins` 统一汇集角色结果与 Controller，`createPopoverPlugins` 直接由工具定义 trigger／body core，并在第二参数的 controller 回调中声明本领域快捷引用，一次调用内部配对两端；用户不传共享 id。返回对象的 `plugins` 保留两端原始能力结果，`controller` 只引用角色 Controller 和常用操作，不新建状态或生命周期。
+Popover 是成对能力，不是负责生成 Button、标题或正文的内容组件。Button／Card／Piv 等实际节点保持界面层次；Card 或调用者的 `.style.ts` 负责内容布局和外观。Plugin 只让这个实际 body 成为可定位、可显隐的原生浮层，不生成背板或新的外观组件。`createInactivePlugins` 统一汇集角色结果与 Controller，`popover` 直接由工具定义 trigger／body core，并在第二参数的 controller 回调中声明本领域快捷引用，一次调用内部配对两端；用户不传共享 id。返回对象的 `plugins` 保留两端原始能力结果，`controller` 只引用角色 Controller 和常用操作，不新建状态或生命周期。
 
 以下代码块记录 A/B 阶段实施时的 API 快照；`triggerAction: false` 与 `autoFocus: false` 是 B 为 Tooltip 在 Popover 责任层补充的最小选项，其余沿阶段 A 的现有协议。现有 `onOpen`／`onClose` 是原生 toggle 后的状态通知，不是 CSS 过程开始或结束；目标生命周期在下一小节单独定义。`Source`、`State` 和 `PivProps` 使用现有 UIKit 类型，不另造同义类型。
 
@@ -137,7 +137,7 @@ type PopoverPlugins = {
 
 | API                           | 固定含义                                                                                                                                                                                         |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `createPopoverPlugins(...)`   | 返回 `{ plugins, controller }`；`plugins` 保留两端原始能力结果，`controller` 为两端控制入口及快捷引用；每次调用的两端独立于其他组。输入配置使用 trigger／body                                    |
+| `popover(...)`   | 返回 `{ plugins, controller }`；`plugins` 保留两端原始能力结果，`controller` 为两端控制入口及快捷引用；每次调用的两端独立于其他组。输入配置使用 trigger／body                                    |
 | `trigger` 配置                | 只表达触发节点特性；默认点击切换，保留 show／hide／toggle 动作选择；false 仍建立锚定，但不注入按钮的原生 target 关联及 dialog／expanded 语义。键盘使用实际按钮语义，不能再加一套导致双触发的处理 |
 | `body.$anchorPosition`        | `'top' \| 'right' \| 'bottom' \| 'left'`，默认 top，空间不足时由浏览器原生翻向；这是 body 定位特性，不放到 trigger 或工具层                                                                      |
 | `body.$anchorGap`             | `'sm' \| 'md' \| 'lg'`，默认 md；指定锚点到实际 body 的间距档位，实际距离由 `popover.style.ts` 映射，不包含箭头绘制语义                                                                          |
@@ -173,7 +173,7 @@ Tooltip 内部 body 使用原生 hint 模式及 `role="tooltip"`，宿主保持�
 本轮在全局图 L 至 N 的 Popover 正文事件接线处接收原生显隐请求和宿主实际过渡，向 UIKit 消费者交付状态通知与该次过程的通知。业务样式决定是否以及怎样过渡，Popover 负责观测实际宿主。现有 Controller 操作继续返回 FNKit TaskResult，生命周期回调只接收一个 context 对象并返回 void，继承 [On 系列约定](../../../ai-rules/rules/Code-回调写法.md)。
 
 ```ts
-createPopoverPlugins({
+popover({
   body: {
     onOpenStart({ transaction }) {
       transaction.onEnd(({ transaction }) => 确认打开完成(transaction))
@@ -196,8 +196,8 @@ createPopoverPlugins({
 用户要求 Popover 的零配置用法自带完整的开关过程，外部只可通过 `$animation` 调整 `$duration` 与 `$easing`。Popover 内部定义淡入、淡出和原生关闭后的留层。调用者省略配置即可使用默认动画，也可只覆盖一项。
 
 ```ts
-createPopoverPlugins()
-createPopoverPlugins({
+popover()
+popover({
   body: {
     $animation: { $duration: 200 },
     onOpenStart({ transaction }) {
@@ -286,7 +286,7 @@ src/components/plugins/
 阶段 A 既有 core 的责任是：
 
 ```text
-createPopoverPlugins = createInactivePlugins(
+popover = createInactivePlugins(
   { trigger: 触发端core, body: 正文端core },
   { controller({ trigger, body }) { return 本领域快捷引用 } },
 )
@@ -303,14 +303,14 @@ createPopoverPlugins = createInactivePlugins(
 
 | 文件与关键声明                                                                                                                                       | 阶段 A：已完成的修改与删除                                                                                                            | 接管与阶段 B 边界                                                                                                                                     |
 | ---------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `components/plugins/kits/Popover/popover.ts`                                                                                                         | 新增 `createPopoverPlugins`、`popoverTriggerCore`、`popoverBodyCore` 及前述 Options／Controller／事件类型；构建两端声明和同组打开事实 | 只用既有单元／组合工具，不修改组件 Props 或 Controller 类型推导                                                                                       |
+| `components/plugins/kits/Popover/popover.ts`                                                                                                         | 新增 `popover`、`popoverTriggerCore`、`popoverBodyCore` 及前述 Options／Controller／事件类型；构建两端声明和同组打开事实 | 只用既有单元／组合工具，不修改组件 Props 或 Controller 类型推导                                                                                       |
 | `components/plugins/kits/Popover/popover.style.ts`                                                                                                   | 新增实际 body 的定位、间距、原生翻向和锚点可见性规则；不生成独立背板                                                                  | 不导入旧材质 Token，不设置背景、箭头、阴影、padding、尺寸或普通 overflow；旧材料只随真实旧 Tooltip 依赖保留                                           |
 | `components/plugins/kits/Popover/popover.example.tsx`、`popover.browser.test.tsx`                                                                    | 用实际 Button／Card 展示和验证前述 API、默认打开、取消打开、焦点、滚动和功能定位                                                      | 外观沿实际组件或业务 `.style.ts`，不新增外观组件，不把旧私有 Paint 断言原样搬入                                                                       |
 | `components/kits/Popover/Popover.tsx`                                                                                                                | 迁移后删除 `Popover` kit、`PopoverProps`、`PopoverController`、`parsePopoverVariantProps` 与自动 Button／header／body 内容编排        | 内容、禁用／加载等节点配置由调用者直接交给实际组件；显隐和关联由新 core 接管                                                                          |
 | `components/kits/Popover/Popover.prop.ts`、`Popover.style.ts`                                                                                        | 删除组件专属 `popoverPropsDefinition`、`popoverVariantGroups`、`getPopoverPropsDirectorOptions` 与外壳样式                            | 不将旧 Props Director／变体壳复制到 Plugin，不保组件别名                                                                                              |
 | `components/kits/Popover/Popover.example.tsx`、`Popover.test.tsx`、`Popover.browser.test.tsx`                                                        | 迁移有效 Popover 功能用途和断言后退出旧文件                                                                                           | 改验实际交互、关联和定位，不要求新 API 维持旧内容编排或外观结构                                                                                       |
 | `app/example-dashboard/pages/ExampleDashboard.tsx`                                                                                                   | `popover` 项改载新能力示例，移除旧 `PopoverExample` 导入                                                                              | `popover-surface` 项暂保其真实旧 Surface 示例，B 再退出，不顺带改 Tooltip 示例                                                                        |
-| `components/index.ts`（由根 `index.ts` 汇出）                                                                                                        | 删除旧 `Popover` 导出，公开新 `createPopoverPlugins` 及必要类型                                                                       | Surface、旧显隐 Controller 和材质在 A 仍有真实依赖而暂保，B 按下表退出；无现有 plugins/index.ts，不为此另造聚合层                                     |
+| `components/index.ts`（由根 `index.ts` 汇出）                                                                                                        | 删除旧 `Popover` 导出，公开新 `popover` 及必要类型                                                                       | Surface、旧显隐 Controller 和材质在 A 仍有真实依赖而暂保，B 按下表退出；无现有 plugins/index.ts，不为此另造聚合层                                     |
 | `Architecture.md`、`docs/guide/组件Props与Controller状态.md`、`docs/guide/组件结构查看.md`、`components/plugins/index.spec.md`                       | 跟随说明 Popover 的 Plugin 归属、各端 Controller、实际宿主 Marker 和功能样式边界，退出旧组件 ref／`.props` 描述                       | 只更新 Popover 相关现役事实，不重写其他组件契约，不把旧 Tooltip 暂留写成迁移完成                                                                      |
 | `components/tools/test/组件调用与集合的类型约束.test.tsx`                                                                                            | 旧 Popover 调用改为实际组件配合 plugins 两端能力结果与 controller 的调用                                                              | 不扩张 Card／Button 泛型，不加入自动 Controller 注入                                                                                                  |
 | `components/tools/ComponentIdentityMarker/ComponentIdentityMarker.browser.test.tsx`                                                                  | 迁移旧 Popover 专属场景，核对实际 Button／Card 的 ComponentIdentityMarker 与能力行为                                                  | 旧 Tooltip／Surface 场景保留；Plugin 不新增业务组件身份                                                                                               |
@@ -323,11 +323,11 @@ createPopoverPlugins = createInactivePlugins(
 
 #### 阶段 B：本轮施工、删除与责任接管
 
-Tooltip 是描述宿主自身的一元能力：调用者仍写 `is={tooltip({ content })}`，不接触组 id、trigger／body 或额外内容组件。`TooltipOptions` 的位置／间距采用 `$anchorPosition`、`$anchorGap`（sm／md／lg），默认 top／md；本轮用户新裁决以 md 覆盖此前保留旧 8px 的 lg 方案。Source 完成值为 null／undefined 时回落默认，使用 createState/tools 的 state(source, { defaultValue }) 保留响应更新。内部按 `trigger`／`body` 配置复用 `createPopoverPlugins`，不自行复制定位、原生显隐或打开状态。
+Tooltip 是描述宿主自身的一元能力：调用者仍写 `is={tooltip({ content })}`，不接触组 id、trigger／body 或额外内容组件。`TooltipOptions` 的位置／间距采用 `$anchorPosition`、`$anchorGap`（sm／md／lg），默认 top／md；本轮用户新裁决以 md 覆盖此前保留旧 8px 的 lg 方案。Source 完成值为 null／undefined 时回落默认，使用 createState/tools 的 state(source, { defaultValue }) 保留响应更新。内部按 `trigger`／`body` 配置复用 `popover`，不自行复制定位、原生显隐或打开状态。
 
 ```tsx
 pluginCore({ pluginOptions, addProps, domProxy }) {
-  const { plugins, controller } = createPopoverPlugins({
+  const { plugins: popover_, controller } = popover({
     trigger: { triggerAction: false },
     body: {
       popover: 'hint', autoFocus: false,
@@ -336,13 +336,13 @@ pluginCore({ pluginOptions, addProps, domProxy }) {
     },
   })
   const body = createComponent(Piv, {
-    is: plugins.body, class: 'Tooltip', htmlProps: { role: 'tooltip' },
+    is: popover_.body, class: 'Tooltip', htmlProps: { role: 'tooltip' },
     children: pluginOptions.content,
   }) // 构建一次；不经临时 JSX memo／children 快照，正文持续读取原 Source。
   createEffect(内容是否存在的来源, (present) => {
     if (!present) { cancelClose(); controller.hidePopover() }
   }) // 常规内容响应；不是 Show／owner 退出清理。
-  addProps({ is: plugins.trigger, htmlProps: 描述此body的aria关系, on: 阅读事件 })
+  addProps({ is: popover_.trigger, htmlProps: 描述此body的aria关系, on: 阅读事件 })
   createPivStructure(domProxy).insertAfter(
     <Show when={hasTooltipContent(pluginOptions.content)}>{body}</Show>,
   ) // 只接入／移除同一节点；不在分支里重新构建body或能力。
@@ -358,7 +358,7 @@ pluginCore({ pluginOptions, addProps, domProxy }) {
 | `src/components/plugins/kits/tooltip/tooltip.tsx`：`TooltipOptions`、`TooltipController`、`pluginCore`、`hasTooltipContent`、`open`／`enter`／`leave`／`dismiss`                  | 用现有组合构建一次两端和实际 Piv body；保留阅读与内容更新，删除旧 VisibilityController／Surface 导入                                                                                                                          | Popover 接管定位显隐与状态，Tooltip 只负责附属内容、阅读事件、描述关系及计时清理；调用方接口保持一元能力                   |
 | `src/components/plugins/kits/tooltip/tooltip.style.ts`                                                                                                                            | 退出旧 Surface Token 依赖，把提示所需暗色材料直接声明在同一 `.Tooltip` body 上                                                                                                                                                | Tooltip 自有背景、文字、边框、圆角、padding、尺寸与阴影；定位间距由 Popover 管，不新建 Geometry／Paint／Outline 或箭头系统 |
 | `src/components/plugins/kits/tooltip/tooltip.browser.test.tsx`                                                                                                                    | 旧 helper／Surface 组装改实际能力；退出私有双绘制层与箭头字符串断言                                                                                                                                                           | 验真实 hover／focus／跨提示阅读／Escape／150ms取消、动态内容0及空值、同body复用、焦点不被提示夺走和滚动整体                |
-| `src/components/index.ts`                                                                                                                                                         | 删除旧 Surface、旧材料与 VisibilityController 出口                                                                                                                                                                            | 现有 `createPopoverPlugins`、tooltip 及必要类型保留，不增兼容别名                                                          |
+| `src/components/index.ts`                                                                                                                                                         | 删除旧 Surface、旧材料与 VisibilityController 出口                                                                                                                                                                            | 现有 `popover`、tooltip 及必要类型保留，不增兼容别名                                                          |
 | `src/app/example-dashboard/pages/ExampleDashboard.tsx`、`thumbnail/ExampleThumbnailCapture.thumbnail.tsx`                                                                         | 删除旧 surface 示例入口、导入与专用截图分支                                                                                                                                                                                   | 现有 Popover／Tooltip 示例承担真实展示，不保只能指向已删除设施的入口                                                       |
 | `src/components/kits/Page/Page.browser.test.tsx`、`Button/Button.browser.test.tsx`                                                                                                | Page 旧 Surface Marker 样本改真实 Help；Button 删除旧材料导入                                                                                                                                                                 | 检查实际组件身份与现有按钮效果，不把 Tooltip 伪造成新 Kit                                                                  |
 | `src/components/kits/Popover/` 的 `PopoverSurface.tsx`、`PopoverSurface.prop.ts`、`PopoverSurface.style.ts`、`PopoverSurface.example.tsx`、`createPopoverVisibilityController.ts` | 全部删除，旧目录退出                                                                                                                                                                                                          | 原生功能由新 Popover、提示材料／阅读由 Tooltip、内容由实际 Piv 接管；没有转发壳或兼容出口                                  |
@@ -392,7 +392,7 @@ Task 的慢 DOM／晚执行缺口仍是已接受的未实现项；这不能免�
 本节保存 A/B 阶段的施工范围，当前 Popover 过程施工以 [Popover 开关过程](#popover-开关过程) 为准。
 
 1. 依据本轮 Tooltip 授权核对阶段 B 清单与既有基础 API；保护已有 Git 修改，不自动暂存或回退。约束检查者先交付适用约束，执行者必须遵从 [Plan 撰写](../how-to-write-plan.md) 与 [Plan 落地](../how-to-apply-plan.md) 的实际要求，不能只记录已读。
-2. 阶段 A 已交付 `createPopoverPlugins`、双端能力与实际宿主迁移；本轮只补阶段 B 必需的两个 false 选项，确认普通点击／键盘、原生状态、取消打开、焦点与 defaultOpen 不回归。
+2. 阶段 A 已交付 `popover`、双端能力与实际宿主迁移；本轮只补阶段 B 必需的两个 false 选项，确认普通点击／键盘、原生状态、取消打开、焦点与 defaultOpen 不回归。
 3. 复用已有功能定位样式，在 Tooltip 实际单body上验证滚动、翻向、`$anchorGap` 与锚点可见性。`$` 表示明确指定系统选择，间距只接受 sm／md／lg 关键字，不要求调用者提供像素。背景、内容布局、阴影和箭头绘制不进入 Popover 功能 Plugin；Tooltip 的提示材料由自身 .style.ts 承担，不因此新增箭头系统或绘制实验。
 4. 完成 Tooltip 单元内部配对、同body复用、阅读交互和材料接管，按 B 清单迁移剩余旧消费者。界面节点和样式归属须按现有 ComponentIdentityMarker、真实依赖与样式责任检查，不能只凭类型通过。
 5. 按本轮已获许可实施阶段 B：迁移 Tooltip 的 body／显隐／定位，保留 hover、focus、150ms 关闭、跨区域阅读和动态内容；接管全部旧共享消费后删除旧 Surface、Controller、Geometry／Paint、旧出口和余下目录。

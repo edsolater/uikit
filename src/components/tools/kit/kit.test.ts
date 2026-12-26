@@ -28,6 +28,7 @@ import { Grid } from '../../kits/Grid/Grid'
 import { Loop } from '../../kits/Loop/Loop'
 import { Tabs } from '../../kits/Tabs/Tabs'
 import { Board } from '../../kits/Board/Board'
+import { configPlugin } from '../../plugins/tools/configPlugin'
 import { createInactivePlugin } from '../../plugins/tools/createInactivePlugin'
 import { Button } from '../../kits/Button/Button'
 import type { ButtonProps, ButtonController } from '../../kits/Button/Button.prop'
@@ -423,7 +424,7 @@ function verifyProvidedInputs() {
       },
     },
   })
-  const capability = createInactivePlugin<
+  const capability_ = configPlugin(createInactivePlugin<
     {},
     {},
     DatabaseProps<{ amount: number }>
@@ -433,8 +434,8 @@ function verifyProvidedInputs() {
       addProps({ data: [{ amount: 5 }] })
       return {}
     },
-  })()
-  Database<{ amount: number }>({ use: capability })
+  }))
+  Database<{ amount: number }>({ use: capability_ })
   Loop({
     shadowProps: { each: [1, 2] },
     children(item) {

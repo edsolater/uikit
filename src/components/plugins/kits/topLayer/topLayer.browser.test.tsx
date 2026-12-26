@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import { cssRoot } from '@/style-system'
 import { val } from '@/foundation'
 import { Piv } from '../../../Piv/Piv'
+import { configPlugin } from '../../tools/configPlugin'
 import {
   createTopLayerController,
   topLayer,
@@ -86,10 +87,10 @@ describe('topLayer', () => {
     let controller!: TopLayerController
     const host = document.body.appendChild(document.createElement('div'))
     dispose = render(() => {
-      const { plugin: letTopLayer, controller: topLayerController } = topLayer()
+      const { plugin: topLayer_, controller: topLayerController } = configPlugin(topLayer)
       controller = topLayerController
       expect(controller.enter).toBeDefined()
-      return <Piv use={letTopLayer} htmlProps={{ 'data-testid': 'source' }} />
+      return <Piv use={topLayer_} htmlProps={{ 'data-testid': 'source' }} />
     }, host)
     const source = host.querySelector<HTMLElement>('[data-testid="source"]')!
     expect(source.matches(':popover-open')).toBe(true)
@@ -133,9 +134,9 @@ describe('topLayer', () => {
     const host = document.body.appendChild(document.createElement('div'))
 
     dispose = render(() => {
-      const { plugin: letTopLayer, controller: topLayerController } = topLayer()
+      const { plugin: topLayer_, controller: topLayerController } = configPlugin(topLayer)
       controller = topLayerController
-      return <Piv use={letTopLayer} htmlProps={{ 'data-testid': 'source' }} />
+      return <Piv use={topLayer_} htmlProps={{ 'data-testid': 'source' }} />
     }, host)
 
     const source = document.querySelector<HTMLElement>(

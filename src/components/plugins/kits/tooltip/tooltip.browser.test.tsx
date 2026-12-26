@@ -5,7 +5,8 @@ import { createState, render, Show, source, val, type JSXElement } from '@/found
 import { cssRoot } from '@/style-system'
 import { Piv } from '../../../Piv/Piv'
 import { tooltip, type TooltipController } from './tooltip'
-import { createPopoverPlugins } from '@/components/plugins/kits/Popover/popover'
+import { configPlugin } from '../../tools/configPlugin'
+import { popover } from '@/components/plugins/kits/Popover/popover'
 import type {
   AnchorGap,
   AnchorPosition,
@@ -38,9 +39,9 @@ test('空Show不创建正文，初空显隐任务完成，恢复时同一正文�
   const elements = vi.spyOn(document, 'createElement')
   try {
     dispose = render(() => {
-      const result = tooltip({ content: <Show when={val(visible)}><Content /></Show> })
-      controller = result.controller
-      return <Piv as="button" use={result.plugin}>宿主</Piv>
+      const result_ = configPlugin(tooltip, { content: <Show when={val(visible)}><Content /></Show> })
+      controller = result_.controller
+      return <Piv as="button" use={result_.plugin}>宿主</Piv>
     }, host)
     const trigger = host.querySelector('button')!
     expect(host.querySelector('[role=tooltip]')).toBeNull()
@@ -89,10 +90,10 @@ test('非Label宿主保留id与自有描述，模板动态更新且实例互不�
   let first!: TooltipController
   let second!: TooltipController
   dispose = render(() => {
-    const { plugin: letFirstTooltip, controller: firstTooltipController } = tooltip({
+    const { plugin: firstTooltip_, controller: firstTooltipController } = configPlugin(tooltip, {
       content: <Piv as="strong">当前{val(value)}</Piv>,
     })
-    const { plugin: letSecondTooltip, controller: secondTooltipController } = tooltip({
+    const { plugin: secondTooltip_, controller: secondTooltipController } = configPlugin(tooltip, {
       content: '第二个宿主',
     })
     first = firstTooltipController
@@ -102,7 +103,7 @@ test('非Label宿主保留id与自有描述，模板动态更新且实例互不�
         <Piv
           as="span"
           id="own-id"
-          use={letFirstTooltip}
+          use={firstTooltip_}
           htmlProps={{
             'tabIndex': 0,
             'aria-describedby': 'existing-description',
@@ -110,7 +111,7 @@ test('非Label宿主保留id与自有描述，模板动态更新且实例互不�
         >
           任意宿主
         </Piv>
-        <Piv as="span" id="another" use={letSecondTooltip} htmlProps={{ tabIndex: 0 }}>
+        <Piv as="span" id="another" use={secondTooltip_} htmlProps={{ tabIndex: 0 }}>
           另一个
         </Piv>
       </>
@@ -139,10 +140,10 @@ test('内容清空移除浮层并关闭状态，卸载释放附属结构和延�
   const content = createState<JSXElement>('初始说明')
   let controller!: TooltipController
   dispose = render(() => {
-    const { plugin: letTooltip, controller: tooltipController } = tooltip({ content })
+    const { plugin: tooltip_, controller: tooltipController } = configPlugin(tooltip, { content })
     controller = tooltipController
     return (
-      <Piv as="button" use={letTooltip}>
+      <Piv as="button" use={tooltip_}>
         宿主
       </Piv>
     )
@@ -174,9 +175,9 @@ test('调用方用同一个内容 Source 切换说明，浮层显隐继续跟随
   let controller!: TooltipController
   dispose = render(() => {
     const content = source(useSecond, selected => selected ? second : first)
-    const { plugin: letTooltip, controller: tooltipController } = tooltip({ content })
+    const { plugin: tooltip_, controller: tooltipController } = configPlugin(tooltip, { content })
     controller = tooltipController
-    return <Piv as="button" use={letTooltip}>宿主</Piv>
+    return <Piv as="button" use={tooltip_}>宿主</Piv>
   }, host)
   await userEvent.hover(host.querySelector('button')!)
   await expect.poll(controller.isOpen.accessor).toBe(true)
@@ -194,12 +195,12 @@ test('调用方用同一个内容 Source 切换说明，浮层显隐继续跟随
 test('零内容在边缘翻面，程序关闭保留焦点且新显示取消旧关闭计时', async () => {
   let controller!: TooltipController
   dispose = render(() => {
-    const { plugin: letTooltip, controller: tooltipController } = tooltip({ content: 0 })
+    const { plugin: tooltip_, controller: tooltipController } = configPlugin(tooltip, { content: 0 })
     controller = tooltipController
     return (
       <Piv
         as="button"
-        use={letTooltip}
+        use={tooltip_}
         style={{ position: 'fixed', top: '8px', left: '200px' }}
       >
         零值说明
@@ -234,14 +235,14 @@ test('零内容在边缘翻面，程序关闭保留焦点且新显示取消旧�
 test('提示局部材料不改变按钮Popover，原触发与关闭仍可操作', async () => {
   dispose = render(() => {
     const {
-      plugins: { trigger: popoverTrigger, body: popoverBody },
-    } = createPopoverPlugins({})
+      plugins: { trigger: popoverTrigger_, body: popoverBody_ },
+    } = configPlugin(popover, {})
     return (
       <>
-        <Button use={popoverTrigger} htmlProps={{ 'data-purpose': '补充' }}>
+        <Button use={popoverTrigger_} htmlProps={{ 'data-purpose': '补充' }}>
           打开补充内容
         </Button>
-        <Card use={popoverBody}>
+        <Card use={popoverBody_}>
           <h2>标题</h2>原浮层正文
         </Card>
         <Piv as="button" use={tooltip({ content: '简短提示' })}>
@@ -278,17 +279,17 @@ test('提示局部材料不改变按钮Popover，原触发与关闭仍可操作'
 test('横向浮层在右边缘翻到左侧', async () => {
   dispose = render(() => {
     const {
-      plugins: { trigger: popoverTrigger, body: popoverBody },
-    } = createPopoverPlugins({ body: { $anchorPosition: 'right' } })
+      plugins: { trigger: popoverTrigger_, body: popoverBody_ },
+    } = configPlugin(popover, { body: { $anchorPosition: 'right' } })
     return (
       <>
         <Button
-          use={popoverTrigger}
+          use={popoverTrigger_}
           style={{ position: 'fixed', right: '8px', top: '180px' }}
         >
           边缘目标
         </Button>
-        <Card use={popoverBody}>横向补充说明</Card>
+        <Card use={popoverBody_}>横向补充说明</Card>
       </>
     )
   }, host)
@@ -368,12 +369,12 @@ test('提示跟随定位状态更新，当前值为空时回到 top 与 md 默�
   const position = createState<AnchorPosition | undefined>(undefined)
   const gap = createState<AnchorGap | undefined>(undefined)
   dispose = render(() => {
-    const { plugin: letTooltip } = tooltip({
+    const { plugin: tooltip_ } = configPlugin(tooltip, {
       content: '说明',
       $anchorPosition: position,
       $anchorGap: gap,
     })
-    return <Button use={letTooltip}>目标</Button>
+    return <Button use={tooltip_}>目标</Button>
   }, host)
   await userEvent.hover(host.querySelector('button')!)
   const body = host.querySelector<HTMLElement>('[role="tooltip"]')!
@@ -400,10 +401,10 @@ for (const stop of ['清空内容', '取消请求'] as const) {
     const content = createState('原提示')
     let controller!: TooltipController
     dispose = render(() => {
-      const { plugin: letTooltip, controller: tooltipController } = tooltip({ content })
+      const { plugin: tooltip_, controller: tooltipController } = configPlugin(tooltip, { content })
       controller = tooltipController
       return (
-        <Piv as="button" use={letTooltip}>
+        <Piv as="button" use={tooltip_}>
           宿主
         </Piv>
       )
@@ -443,10 +444,10 @@ test('提示的显示关闭保留 Task 等待与取消，空内容不显示', as
   const content = createState<JSXElement>('说明')
   let controller!: TooltipController
   dispose = render(() => {
-    const { plugin: letTooltip, controller: tooltipController } = tooltip({ content })
+    const { plugin: tooltip_, controller: tooltipController } = configPlugin(tooltip, { content })
     controller = tooltipController
     return (
-      <Piv as="button" use={letTooltip}>
+      <Piv as="button" use={tooltip_}>
         宿主
       </Piv>
     )

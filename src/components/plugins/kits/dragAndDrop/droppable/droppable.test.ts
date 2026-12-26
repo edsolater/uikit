@@ -2,6 +2,7 @@
 import { createRoot } from 'solid-js'
 import { afterEach, describe, expect, test } from 'vitest'
 import { val } from '@/foundation'
+import { configPlugin } from '../../../tools/configPlugin'
 import { droppable } from './droppable'
 
 const disposers: (() => void)[] = []
@@ -17,7 +18,7 @@ function build<T>(factory: () => T): T {
 
 describe('droppable controller', () => {
   test('提供启用、悬停和接受状态面板', async () => {
-    const { controller } = build(() => droppable())
+    const { controller } = build(() => configPlugin(droppable))
 
     expect(val(controller.enabled)).toBe(true)
     expect(val(controller.hovering)).toBe(false)

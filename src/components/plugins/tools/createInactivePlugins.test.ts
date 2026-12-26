@@ -1,6 +1,7 @@
 /** 组合能力的构建、内部共享身份与角色配置类型。 */
 import { createRoot } from 'solid-js'
 import { expect, expectTypeOf, test } from 'vitest'
+import { configPlugin } from './configPlugin'
 import { createInactivePlugins } from './createInactivePlugins'
 import { pluginMarker, type PluginCoreContext } from './createInactivePlugin'
 
@@ -23,21 +24,21 @@ test('组合返回可调用函数；同次调用共享内部身份，不同调�
       },
     })
 
-    const firstCall = group({ first: { payload: '材料' }, second: {} })
-    expect(firstCall.plugins.first.plugin[pluginMarker]).toBe('sample-first')
-    expect(firstCall.controller.first.payload).toBe('材料')
-    expect(firstCall.controller.first).toBe(firstCall.plugins.first.controller)
-    expect(firstCall.controller.second).toBe(
-      firstCall.plugins.second.controller,
+    const firstCall_ = group({ first: { payload: '材料' }, second: {} })
+    expect(firstCall_.plugins.first.plugin[pluginMarker]).toBe('sample-first')
+    expect(firstCall_.controller.first.payload).toBe('材料')
+    expect(firstCall_.controller.first).toBe(firstCall_.plugins.first.controller)
+    expect(firstCall_.controller.second).toBe(
+      firstCall_.plugins.second.controller,
     )
-    expect(firstCall.controller.first.id).toBe(firstCall.controller.second.id)
-    expect(firstCall.plugins.first.plugin).not.toBe(
-      firstCall.plugins.second.plugin,
+    expect(firstCall_.controller.first.id).toBe(firstCall_.controller.second.id)
+    expect(firstCall_.plugins.first.plugin).not.toBe(
+      firstCall_.plugins.second.plugin,
     )
 
-    const secondCall = group({ first: { payload: '材料' }, second: {} })
-    expect(secondCall.controller.first.id).not.toBe(
-      firstCall.controller.first.id,
+    const secondCall_ = group({ first: { payload: '材料' }, second: {} })
+    expect(secondCall_.controller.first.id).not.toBe(
+      firstCall_.controller.first.id,
     )
     dispose()
   })
@@ -100,7 +101,7 @@ test('全部角色可缺省时允许无参数调用；必填角色配置仍必�
   })
 })
 
-test('组合快捷入口取得完整角色类型并保留原方法引用', () => {
+test('configPlugin 配置组合时保留角色类型、必填参数和快捷方法引用', () => {
   createRoot(dispose => {
     let calls = 0
     const group = createInactivePlugins(
@@ -128,15 +129,17 @@ test('组合快捷入口取得完整角色类型并保留原方法引用', () =>
         },
       },
     )
-    const result = group({ first: { value: 7 } })
+    const result_ = configPlugin(group, { first: { value: 7 } })
     expect(calls).toBe(1)
-    expect(result.controller.run).toBe(result.controller.first.run)
-    expect(result.controller.first).toBe(result.plugins.first.controller)
-    expect(result.controller.run()).toBe(7)
-    expectTypeOf(result.controller.run).returns.toEqualTypeOf<number>()
+    expect(result_.controller.run).toBe(result_.controller.first.run)
+    expect(result_.controller.first).toBe(result_.plugins.first.controller)
+    expect(result_.controller.run()).toBe(7)
+    expectTypeOf(result_.controller.run).returns.toEqualTypeOf<number>()
     if (false) {
       // @ts-expect-error 扩展 Controller 不改变角色配置的必填要求。
-      group({})
+      configPlugin(group, {})
+      // @ts-expect-error 组合中的每个角色都必须提供插件和控制器。
+      configPlugin(() => ({ plugins: { first: 1 }, controller: {} }))
     }
     dispose()
   })

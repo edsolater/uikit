@@ -22,6 +22,7 @@ import {
   type State,
   withDefault,
 } from '@/foundation'
+import { configPlugin } from '../../tools/configPlugin'
 import { createInactivePlugins } from '../../tools/createInactivePlugins'
 import type { DomProxy } from '../../tools/domProxy'
 import { taskDOMReady } from '../../tools/taskDOMReady'
@@ -205,7 +206,7 @@ export interface PopoverOptions {
 }
 
 /** 两端的能力结果集合；各端可直接交给实际节点的 use。 */
-export interface PopoverPlugins {
+export type PopoverPlugins = {
   /**
    * 安装到触发节点的能力声明。
    */
@@ -395,7 +396,7 @@ function popoverBodyCore({
         group.bodyElement = undefined
       }
     },
-    use: fixed(),
+    use: configPlugin(fixed),
     style: {
       '--uikit-popover-duration': duration === undefined ? undefined : `${duration}ms`,
       '--uikit-popover-easing': options.$animation?.$easing,
@@ -550,11 +551,11 @@ function findFirstFocusableElement(body: HTMLElement): HTMLElement | undefined {
  * 详细行为见 [Popover](./SPEC.md)。
  * 命名与结果解构见 [Plugin 命名习惯](../../../../../docs/guide/Plugin命名习惯.md)。
  * @example
- * const { plugins } = createPopoverPlugins()
- * const { trigger: { plugin: letPopoverTrigger }, body: { plugin: letPopoverBody } } = plugins
- * const view = <><Button use={letPopoverTrigger}>打开</Button><Card use={letPopoverBody}>说明</Card></> // 点击按钮显示说明
+ * const { plugins: popover_ } = configPlugin(popover)
+ * const { trigger: { plugin: popoverTrigger_ }, body: { plugin: popoverBody_ } } = popover_
+ * const view = <><Button use={popoverTrigger_}>打开</Button><Card use={popoverBody_}>说明</Card></> // 点击按钮显示说明
  */
-export const createPopoverPlugins: (options?: PopoverOptions) => PopoverResult =
+export const popover: (options?: PopoverOptions) => PopoverResult =
   createInactivePlugins(
     {
       trigger: { name: 'popover-trigger', pluginCore: popoverTriggerCore },

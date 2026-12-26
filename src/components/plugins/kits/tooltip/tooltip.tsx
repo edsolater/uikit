@@ -25,13 +25,14 @@ import {
   state,
   val,
 } from '@/foundation'
+import { configPlugin } from '../../tools/configPlugin'
 import { createInactivePlugin } from '../../tools/createInactivePlugin'
 import { createPivStructure } from '../../../Piv/plugin/structure'
 import { Piv } from '../../../Piv/Piv'
 import type { PivProps } from '../../../Piv/Piv'
 import { toJSX } from '../../../tools/toJSX'
 import {
-  createPopoverPlugins,
+  popover,
   type PopoverBodyOptions,
   type PopoverController,
 } from '../Popover/popover'
@@ -123,8 +124,8 @@ async function forwardPopoverAction(
  * 附属结构与离开关闭计时归构建作用域，浮层内容仍由原 Source 持续更新。
  * 命名与结果解构见 [Plugin 命名习惯](../../../../../docs/guide/Plugin命名习惯.md)。
  * @example
- * const { plugin: letTooltip } = tooltip({ content: '补充说明' })
- * const view = <Text use={letTooltip}>正文</Text>
+ * const { plugin: tooltip_ } = configPlugin(tooltip, { content: '补充说明' })
+ * const view = <Text use={tooltip_}>正文</Text>
  */
 export const tooltip = createInactivePlugin<TooltipOptions, TooltipController>({
   name: 'tooltip',
@@ -136,7 +137,7 @@ export const tooltip = createInactivePlugin<TooltipOptions, TooltipController>({
   }): TooltipController {
     const tooltipId = `uikit-tooltip-${tooltipIdGenerator.genID()}`
     const { content, hasContent } = resolveTooltipContent(options.content)
-    const { plugins, controller } = createPopoverPlugins({
+    const { plugins: popover_, controller } = configPlugin(popover, {
       trigger: { triggerAction: false },
       body: {
         popover: 'hint',
@@ -201,7 +202,7 @@ export const tooltip = createInactivePlugin<TooltipOptions, TooltipController>({
     )
     // 首次非空才创建正文 DOM；清空只移出 document，恢复时仍使用原配对。
     const body = createComponent<PivProps>(Piv, {
-      use: plugins.body,
+      use: popover_.body,
       if: hasContent,
       id: tooltipId,
       class: 'Tooltip',
@@ -212,7 +213,7 @@ export const tooltip = createInactivePlugin<TooltipOptions, TooltipController>({
     const { insertAfter } = createPivStructure(domProxy)
     insertAfter(body)
     addProps({
-      use: plugins.trigger,
+      use: popover_.trigger,
       htmlProps: { 'aria-describedby': state(hasContent, present => present ? tooltipId : undefined) },
       on: {
         pointerenter: enter,

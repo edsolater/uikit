@@ -4,6 +4,7 @@ import { render } from '@solidjs/web'
 import { afterEach, describe, expect, test } from 'vitest'
 import { val } from '@/foundation'
 import { Piv } from '../../../Piv/Piv'
+import { configPlugin } from '../../tools/configPlugin'
 import { hoverable, type HoverableController } from './hoverable'
 
 let dispose: (() => void) | undefined
@@ -21,15 +22,15 @@ describe('hoverable', () => {
     const host = document.body.appendChild(document.createElement('div'))
 
     dispose = render(() => {
-      const firstResult = hoverable()
-      const secondResult = hoverable()
-      firstController = firstResult.controller
-      secondController = secondResult.controller
+      const firstHoverable_ = configPlugin(hoverable)
+      const secondHoverable_ = configPlugin(hoverable)
+      firstController = firstHoverable_.controller
+      secondController = secondHoverable_.controller
 
       return (
         <>
-          <Piv use={firstResult} htmlProps={{ 'data-testid': 'first' }} />
-          <Piv use={secondResult} htmlProps={{ 'data-testid': 'second' }} />
+          <Piv use={firstHoverable_} htmlProps={{ 'data-testid': 'first' }} />
+          <Piv use={secondHoverable_} htmlProps={{ 'data-testid': 'second' }} />
           <Piv use={hoverable()} htmlProps={{ 'data-testid': 'direct' }} />
           <Piv
             use={hoverable({ initialHovered: true })}

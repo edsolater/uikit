@@ -12,18 +12,18 @@
 
 ```tsx
 function Example() {
-  const { plugin: letClickable, controller: { focus } } = clickable({ tabIndex: 0 })
+  const { plugin: clickable_, controller: { focus } } = configPlugin(clickable, { tabIndex: 0 })
   return (
     <>
       <Piv use={clickable()} />
-      <Card use={letClickable}>信息</Card>
+      <Card use={clickable_}>信息</Card>
       <Button on={{ click: () => focus() }}>聚焦</Button>
     </>
   )
 }
 ```
 
-在组件内调用 `clickable()` 构建状态与 Controller。能力对象可交给 `use`，通过 `controller` 调用操作。
+在组件内调用 `configPlugin(clickable)` 构建状态与 Controller。能力对象可交给 `use`，通过 `controller` 调用操作。
 
 ## Controller
 

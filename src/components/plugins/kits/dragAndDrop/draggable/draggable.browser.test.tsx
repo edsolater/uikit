@@ -5,6 +5,7 @@ import { cssRoot } from '@/style-system'
 import { val } from '@/foundation'
 import { Piv } from '@/components/Piv/Piv'
 import { createPointerDrag } from './pointer-drag'
+import { configPlugin } from '../../../tools/configPlugin'
 import { draggable, type DraggableController } from './draggable'
 
 let dispose: (() => void) | undefined
@@ -63,11 +64,11 @@ describe('draggable', () => {
     const host = document.body.appendChild(document.createElement('div'))
 
     dispose = render(() => {
-      const { plugin: letDraggable, controller: draggableController } = draggable({ payload: 'weather' })
+      const { plugin: draggable_, controller: draggableController } = configPlugin(draggable, { payload: 'weather' })
       controller = draggableController
       return (
         <Piv
-          use={letDraggable}
+          use={draggable_}
           style={{
             width: '160px',
             height: '80px',

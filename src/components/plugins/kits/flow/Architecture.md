@@ -6,7 +6,7 @@
 
 [组件出口](../../../index.ts)公开 `flow`、`flowArea` 和两者的配置、控制器、分组、成员与分隔线类型。布局节点、落点计算和内部绑定函数留在插件内。
 
-外层模板用 `usePlugin(flowArea)` 取得区域插件和控制器，通过 `group.mount(view)` 提供每组的界面。标题、选中项、正文的显示方式和自定义分隔组件都由外层决定。Flow 无需依赖 Tabs 或 Panel。
+外层模板用 `configPlugin(flowArea)` 取得区域插件和控制器，通过 `group.mount(view)` 提供每组的界面。标题、选中项、正文的显示方式和自定义分隔组件都由外层决定。Flow 无需依赖 Tabs 或 Panel。
 
 ## 按问题定位源码
 

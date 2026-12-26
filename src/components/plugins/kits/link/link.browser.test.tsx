@@ -3,6 +3,7 @@ import { expect, test, vi } from 'vitest'
 import { cssRoot } from '@/style-system'
 import { userEvent } from 'vitest/browser'
 import { Card, Content, Heading, Link, Piv, clickable, link } from '@/components'
+import { configPlugin } from '../../tools/configPlugin'
 import { createState, render, val } from '@/foundation'
 
 test('Heading 链接使用外层原生锚点，保留自动标题和一次原生键盘激活', async () => {
@@ -50,10 +51,10 @@ test('插件和 Link 随来源设置和清除原生目标及安全关系', async
   const openInNewTab = createState<boolean | undefined>(undefined)
   const dispose = render(() => {
     /** 由同一实例接管目标与安全关系，不靠重新配置插件。 */
-    const { plugin: letLink } = link({ href: '#project', openInNewTab })
+    const { plugin: link_ } = configPlugin(link, { href: '#project', openInNewTab })
     return (
       <>
-        <Heading use={letLink}>
+        <Heading use={link_}>
           项目名称
         </Heading>
         <Link href="#project" openInNewTab={openInNewTab}>项目</Link>

@@ -3,6 +3,7 @@ import { describe, expect, expectTypeOf, test } from 'vitest'
 import { createRoot, flush } from 'solid-js'
 import { createState, val } from '@/foundation'
 import { createPropsDeclaration, hasPropDeclaration } from './shadowProps'
+import { configPlugin } from '../../plugins/tools/configPlugin'
 import { createInactivePlugin } from '../../plugins/tools/createInactivePlugin'
 import { createPropsController } from '../createPropsController'
 import { pivPropAccumulation } from '../../Piv/plugin/mergePivProps'
@@ -79,16 +80,16 @@ describe('逐层声明消费', () => {
   test('独立工具的显式 Props 泛型自动获得 shadowProps 与 use 入口', () =>
     createRoot(dispose => {
       type Props = { disabled?: boolean }
-      const capability = createInactivePlugin<{}, {}, Props>({
+      const capability_ = configPlugin(createInactivePlugin<{}, {}, Props>({
         name: '类型化业务能力',
         pluginCore({ addProps }) {
           addProps({ disabled: true })
           return {}
         },
-      })()
+      }))
       const props = createPropsDeclaration<Props>({
         shadowProps: { disabled: false },
-        use: capability,
+        use: capability_,
       }).markUsedOnRead()
       expectTypeOf(props.disabled).toEqualTypeOf<boolean | undefined>()
       expect(props.disabled).toBe(true)
@@ -274,23 +275,23 @@ describe('逐层声明消费', () => {
   test('当前层逐项接入全部Plugin，字段交接不再次展开上层Plugin', () =>
     createRoot(dispose => {
       let builds = 0
-      const capability = createInactivePlugin({
+      const capability_ = configPlugin(createInactivePlugin({
         name: '声明测试',
         pluginCore({ addProps }) {
           builds++
           addProps({ class: '能力声明' })
           return {}
         },
-      })()
-      const other = createInactivePlugin({
+      }))
+      const other_ = configPlugin(createInactivePlugin({
         name: '剩余能力',
         pluginCore({ addProps }) {
           addProps({ id: '剩余' })
           return {}
         },
-      })()
+      }))
       const parent = createPropsDeclaration({
-        use: [capability, other],
+        use: [capability_, other_],
       }).markUsedOnRead()
       const child = createPropsDeclaration({
         shadowProps: parent,

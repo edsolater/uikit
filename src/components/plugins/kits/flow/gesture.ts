@@ -7,6 +7,7 @@
  */
 import { clamp, removeItem } from '@edsolater/fnkit'
 import { val } from '@/foundation'
+import { configPlugin } from '../../tools/configPlugin'
 import { createInactivePlugin, type PluginCoreContext } from '../../tools/createInactivePlugin'
 import { draggablePluginCore, type DraggableOptions } from '../dragAndDrop/draggable/draggable'
 import { droppablePluginCore, type DroppableOptions } from '../dragAndDrop/droppable/droppable'
@@ -102,11 +103,11 @@ export function areaDrag(
    * @param handle - 是否在手柄上接收
    * @returns 对应节点的接收插件
    * @example
-   * const letSlotDrop = receive(false) // 在内容上预览分区
+   * const slotDrop_ = receive(false) // 在内容上预览分区
    */
   function receive(handle: boolean) {
     let marker: HTMLElement | undefined
-    return droppable({
+    return configPlugin(droppable, {
       accepts: context => context.kind === 'internal' && !!destination(context, handle),
       /**
        * 在当前可接收位置绘制提示，失去落点时撤销。
@@ -159,11 +160,11 @@ function resize(divider: HTMLElement, start: PointerEvent) {
  * 将手势直接绑定到分隔热区。
  * @returns 调整尺寸的插件
  * @example
- * const letResize = resizeGesture() // 只跟踪这一处分隔线
+ * const resize_ = resizeGesture() // 只跟踪这一处分隔线
  */
 export function resizeGesture() {
   let action: ReturnType<typeof resize>
-  return dragGesture({
+  return configPlugin(dragGesture, {
     canStart(event, divider) {
       action = resize(divider, event)
       return true

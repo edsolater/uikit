@@ -8,17 +8,17 @@
 function Example() {
   const {
     plugins: {
-      draggable: { plugin: letDraggable },
-      droppable: { plugin: letDroppable },
+      draggable: { plugin: draggable_ },
+      droppable: { plugin: droppable_ },
     },
-  } = dragAndDrop({
+  } = configPlugin(dragAndDrop, {
     draggable: { payload: item },
     droppable: { onDrop: receive },
   })
   return (
     <>
-      <Piv use={letDraggable}>拖动材料</Piv>
-      <Piv use={letDroppable}>接收材料</Piv>
+      <Piv use={draggable_}>拖动材料</Piv>
+      <Piv use={droppable_}>接收材料</Piv>
       <Piv use={droppable({ onDrop: receive })}>独立接收</Piv>
     </>
   )

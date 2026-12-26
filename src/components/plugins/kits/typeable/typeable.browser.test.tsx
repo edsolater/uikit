@@ -3,6 +3,7 @@ import { afterEach, expect, test } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { createState, flush, render, Show, val } from '@/foundation'
 import { Piv } from '../../../Piv/Piv'
+import { configPlugin } from '../../tools/configPlugin'
 import { typeable, type TypeableController } from './typeable'
 
 let dispose: (() => void) | undefined
@@ -18,20 +19,20 @@ test.each([false, true])('输入与多行输入、键盘取消及实例隔离保
   let second!: TypeableController<HTMLTextAreaElement>
   const host = document.body.appendChild(document.createElement('div'))
   dispose = render(() => {
-    const { plugin: letTypeable, controller: inputController } = typeable({
+    const { plugin: typeable_, controller: inputController } = configPlugin(typeable, {
       $headless,
       onInput: (text, { element }) => values.push(`${element.tagName}:${text}`),
       onKeyDown: ({ event }) => {
         if (event.key === 'Enter') event.preventDefault()
       },
     })
-    const { plugin: letMultilineTypeable, controller: multilineController } = typeable<HTMLTextAreaElement>({
+    const { plugin: multilineTypeable_, controller: multilineController } = configPlugin(typeable<HTMLTextAreaElement>, {
       $headless,
       onInput: (text, { element }) => values.push(`${element.tagName}:${text}`),
     })
     first = inputController
     second = multilineController
-    return <><Piv as="input" use={letTypeable} /><Piv as="textarea" use={letMultilineTypeable} /></>
+    return <><Piv as="input" use={typeable_} /><Piv as="textarea" use={multilineTypeable_} /></>
   }, host)
   const input = host.querySelector('input')!
   const textarea = host.querySelector('textarea')!
@@ -65,9 +66,9 @@ test('节点分支退出时清空节点，能力本身仍由外层作用域持�
   const host = document.body.appendChild(document.createElement('div'))
   let controller!: TypeableController<HTMLInputElement>
   dispose = render(() => {
-    const { plugin: letTypeable, controller: inputController } = typeable()
+    const { plugin: typeable_, controller: inputController } = configPlugin(typeable)
     controller = inputController
-    return <Show when={visible}><Piv as="input" use={letTypeable} /></Show>
+    return <Show when={visible}><Piv as="input" use={typeable_} /></Show>
   }, host)
   expect(val(controller.element)).toBe(host.querySelector('input'))
   visible.set(false)

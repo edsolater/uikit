@@ -1,84 +1,63 @@
 # Plugin 命名习惯
 
-Plugin 的名称区分能力入口和已经配置好的插件，让扫读时能看出当前对象处于哪一层。
+入口用能力本身的名字。把配置后的能力存为变量时，在名称末尾加一个 `_`。这条后缀约定适用于整个 UIKit，表示**已配置**。即使没有重名也保留它。普通变量遇到重名时，用职责或作用范围区分。
 
-| 对象 | 命名习惯 | 示例 |
+## 从用途选择入口名
+
+- 赋予宿主某种能力，优先用形容词，如 `clickable`、`focusable`、`draggable`。
+- 表达独立功能或实体，优先用名词或名词短语，如 `popover`、`dragGesture`。
+- 单个插件和多角色组合都按用途命名，无需添加 `let`、`use` 或 `create…Plugins` 来标记身份。`createInactivePlugin` 和 `createInactivePlugins` 用来定义插件。
+
+先查 [Plugin 能力索引](../reference/PluginIndex.md)，再决定是否需要新能力。
+
+## 配置前后怎样命名
+
+| 对象 | 示例 | 如何识别 |
 | --- | --- | --- |
-| 能力配置入口 | 优先使用表达能力的 `…able`，已有自然名称可以保留。 | `focusable`、`clickable`、`typeable`、`tooltip`、`dragGesture` |
-| 配置后保存的 Plugin | 使用 `let` 前缀，保留原能力名作为抓手并采用驼峰命名。 | `letFocusable`、`letClickable`、`letTypeable`、`letTooltip`、`letDragGesture` |
-| Controller 或其成员 | 按实际用途命名，需要哪些成员就解构哪些。 | `focused`、`input`、`focus`、`cancelDrag` |
+| 可调用的入口 | `focusable` | 还可以传入配置，创建独立实例 |
+| 完整配置结果 | `focusable_` | 可以读取 `.plugin` 和 `.controller` |
+| 取出的插件 | `clickable_` | 可以直接交给宿主的 `use` |
+| 配置后的角色集合 | `popover_` | 选取 `.trigger` 或 `.body` 交给相应宿主 |
+| Controller 及成员 | `focusController`、`focused`、`focus` | 按控制对象、状态或动作命名，保持原有含义 |
 
-`let` 是变量名的一部分，表示能力已配置；变量仍可使用 `const` 声明。
-入口采用 `…able` 是建议，配置后插件使用 `let` 前缀是统一约定，已有非 `…able` 入口也遵守。
-同一作用域有多个同类插件时，可加入角色限定，例如 `letWithinFocusable`、`letOwnFocusable`。
-不因这项约定修改公开配置字段、组合角色字段或 Plugin 内部标识。
+`_` 说明配置已经完成。配置采用默认值时也一样。变量用 `const` 还是 `let` 由是否重新赋值决定。配置参数、普通返回值、状态和控制方法不因参与配置而加后缀。
 
-```mermaid
-flowchart LR
-  Factory[能力配置入口 typeable] -->|传入配置| Result[配置结果]
-  Result --> Plugin[Plugin letTypeable]
-  Result --> Controller[Controller]
-  Plugin -->|交给 use| Host[宿主节点]
-  Controller -->|提供状态与操作| Consumer[当前组件或下游消费者]
-```
+## 在模板内使用
 
-## 直接解构已配置插件
+**按配置位置选择写法。** 组件逻辑和插件内部统一用 `configPlugin` 配置单个插件或多角色组合。采用默认配置也一样，例如 `const clickable_ = configPlugin(clickable)`。保存结果时，可以保留完整结果，也可以解构出插件和控制器。
 
-取得配置结果时，直接解构 `plugin` 并按能力名命名，避免 `typing`、`capability` 等名称丢失与入口的稳定对应。
-本地只消费 Controller 的某几个成员时，一并嵌套解构。
+只有在 JSX 的 `use` 属性里内联配置时，才直接调用插件，例如 `<Card use={clickable()} />`。普通对象里的 `use` 字段仍写 `addProps({ use: configPlugin(fixed) })`。
 
 ```tsx
-const {
-  plugin: letTypeable,
-  controller: { element: input, focused },
-} = typeable({ onInput: text => save(text) })
+const { plugin: clickable_, controller } = configPlugin(clickable)
 
-<Piv as="input" use={letTypeable} />
-```
-
-非 `…able` 的入口同样使用 `let` 前缀：
-
-```tsx
-const { plugin: letTooltip } = tooltip({ content: '补充说明' })
-<Button use={letTooltip}>查看</Button>
-```
-
-需要将完整 Controller 上抛或传给下层时，保留完整对象，让接收方决定使用哪些控制能力。
-
-```tsx
-const { plugin: letClickable, controller } = clickable()
 exposeController(controller)
-<Card use={letClickable}>信息</Card>
+return <Card use={clickable_}>信息</Card>
 ```
 
-直接临时调用无需为了命名新增变量，`use={clickable()}` 仍然合法。
-完整配置结果是包含 `plugin` 与 `controller` 的容器，`use` 也支持直接消费这种结果；这个接口保持不变。
-`let` 前缀标记的是其中的已配置 Plugin，不用于把完整结果、Controller 或角色集合伪装成单个 Plugin。
+同一作用域里有多个同类实例时，用角色区分，如 `summaryFlow_` 和 `notesFlow_`。后缀只写一次。
 
-## 组合能力保留公开角色
+## 保留协议字段
 
-组合结果中的角色字段沿用原协议；将某个角色的插件保存为局部变量时，为该变量加 `let` 前缀。
+解构时给局部变量起名，保留 `plugin`、`plugins`、`controller` 和各角色的字段名。组合中的每个角色已经配置好，直接交给 `use`。
 
 ```tsx
-const {
-  plugins: {
-    draggable: { plugin: letDraggable },
-    droppable: { plugin: letDroppable },
-  },
-} = dragAndDrop({
-  draggable: { payload: item },
-  droppable: { onDrop: receive },
-})
+const { plugins: popover_, controller } = configPlugin(popover)
 
-<><Card use={letDraggable}>材料</Card><Card use={letDroppable}>接收</Card></>
+return (
+  <>
+    <Button use={popover_.trigger}>打开说明</Button>
+    <Card use={popover_.body}>
+      <Button onClick={() => controller.hidePopover()}>关闭</Button>
+    </Card>
+  </>
+)
 ```
 
-`plugins.draggable`、`plugins.droppable` 等字段没有改名；需要整体传递角色集合时，也无需为了局部命名把所有角色拆开。
-
-Plugin 的构建与接入契约见 [Plugins](../../src/components/plugins/index.spec.md)。
+State 插件也遵循同一约定。例如 `const history_ = stateHistoryStack.withConfig()`。State 的安装入口见 [State 插件](../../src/foundation/createState/plugins/README.md)。
 
 ## DOM 身份
 
-作者直接填写 `name`，无需统一命名风格。框架把名称原样登记到 `data-plugin`，用空格分隔多个身份，因此单个名称必须非空且不含空白字符。多角色组合中，每个角色都提供自己的 `{ name, pluginCore }`，访问字段可以独立命名。
+插件定义中的 `name` 决定宿主的 `data-plugin`，局部变量的后缀不进入 DOM。组合中的每个角色分别声明身份。名称非空且不含空白字符，选择器按实际拼写匹配，如 `[data-plugin~="popover-trigger"]`。
 
-关于命名理由、角色组合和 CSS 选择器，见 [Style System 中的 Plugin 设计](../style/Plugin设计.md)。
+参见 [Plugin 使用参考](../reference/Plugin.md) 和 [Plugin 样式与身份](../style/Plugin设计.md)。

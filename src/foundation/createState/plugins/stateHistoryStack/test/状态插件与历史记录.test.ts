@@ -28,7 +28,7 @@ function installChanges({ trackChanges }: StatePluginContext<number>) {
   }
 }
 
-const changesPlugin = defineStatePlugin({
+const changes = defineStatePlugin({
   defaults: {},
   controller: () => ({}),
   exec: installChanges,
@@ -44,33 +44,33 @@ test('配置只产生插件，默认与派生配置经 State 各执行一次', (
       return { label: config.label, describe: () => config.label + config.suffix }
     },
   })
-  const first = labelled.withConfig({ label: '甲' })
-  const second = labelled.withConfig({ label: '乙' })
-  const { plugin: marked, controller } = first.withConfig({ suffix: '！' })
+  const first_ = labelled.withConfig({ label: '甲' })
+  const second_ = labelled.withConfig({ label: '乙' })
+  const { plugin: marked_, controller } = first_.withConfig({ suffix: '！' })
 
   expectTypeOf<typeof installChanges>().not.toExtend<StatePlugin<number>>()
   expectTypeOf<{ changes: () => [] }>().not.toExtend<StatePlugin<number>>()
-  expectTypeOf(changesPlugin).not.toExtend<StatePlugin<string>>()
-  expectTypeOf(first.plugin).toEqualTypeOf<typeof first>()
+  expectTypeOf(changes).not.toExtend<StatePlugin<string>>()
+  expectTypeOf(first_.plugin).toEqualTypeOf<typeof first_>()
   expect(executions).not.toHaveBeenCalled()
-  expect(first).not.toBe(labelled)
-  expect(second).not.toBe(first)
-  expect(marked).not.toBe(first)
-  expect(first.controller).not.toBe(second.controller)
-  expect(first.controller).not.toBe(controller)
-  expect(controller).toBe(marked.controller)
+  expect(first_).not.toBe(labelled)
+  expect(second_).not.toBe(first_)
+  expect(marked_).not.toBe(first_)
+  expect(first_.controller).not.toBe(second_.controller)
+  expect(first_.controller).not.toBe(controller)
+  expect(controller).toBe(marked_.controller)
   expect(controller.label).toBe('甲')
-  expect([labelled.controller.label, first.controller.label, second.controller.label]).toEqual(['默认', '甲', '乙'])
-  for (const plugin of [labelled, first, second, marked]) {
+  expect([labelled.controller.label, first_.controller.label, second_.controller.label]).toEqual(['默认', '甲', '乙'])
+  for (const plugin of [labelled, first_, second_, marked_]) {
     expect(plugin.plugin).toBe(plugin)
     expect(isCallable(plugin)).toBe(false)
   }
   expect(stateHistoryStack.plugin).toBe(stateHistoryStack)
 
   const baseline = createState(2, { plugin: [labelled] })
-  const stateA = createState(2, { plugin: [first] })
-  const stateB = createState(2, { plugin: [second] })
-  const stateMarked = createState(2, { plugin: [marked] })
+  const stateA = createState(2, { plugin: [first_] })
+  const stateB = createState(2, { plugin: [second_] })
+  const stateMarked = createState(2, { plugin: [marked_] })
   expectTypeOf(stateA.label).toEqualTypeOf<string>()
   expectTypeOf(stateA.describe).returns.toEqualTypeOf<string>()
   expect([baseline.label, stateA.label, stateB.label]).toEqual(['默认', '甲', '乙'])
@@ -84,11 +84,11 @@ test('配置只产生插件，默认与派生配置经 State 各执行一次', (
 
 test('历史在原 State 上同步读取，各实例独立，两次提交之间无需读取历史', () => {
   const scope = createRoot(dispose => {
-    const history = stateHistoryStack.withConfig()
+    const history_ = stateHistoryStack.withConfig()
     const first = createState(2, {
-      plugin: [history, changesPlugin],
+      plugin: [history_, changes],
     })
-    return { first, second: createState('a', { plugin: [history.plugin] }), dispose }
+    return { first, second: createState('a', { plugin: [history_.plugin] }), dispose }
   })
   const { first, second, dispose } = scope
   try {

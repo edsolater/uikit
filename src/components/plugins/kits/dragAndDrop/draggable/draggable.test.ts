@@ -2,6 +2,7 @@
 import { createRoot } from 'solid-js'
 import { afterEach, describe, expect, test } from 'vitest'
 import { val } from '@/foundation'
+import { configPlugin } from '../../../tools/configPlugin'
 import { draggable } from './draggable'
 
 const disposers: (() => void)[] = []
@@ -17,15 +18,15 @@ function build<T>(factory: () => T): T {
 
 describe('draggable controller', () => {
   test('提供启用状态且每次构建相互隔离', async () => {
-    const firstResult = build(() => draggable({ payload: 'first' }))
-    const secondResult = build(() => draggable({ payload: 'second', disabled: true }))
+    const firstDraggable_ = build(() => configPlugin(draggable, { payload: 'first' }))
+    const secondDraggable_ = build(() => configPlugin(draggable, { payload: 'second', disabled: true }))
 
-    expect(val(firstResult.controller.enabled)).toBe(true)
-    expect(val(secondResult.controller.enabled)).toBe(false)
-    firstResult.controller.disable()
-    await expect.poll(firstResult.controller.enabled.accessor).toBe(false)
-    expect(val(secondResult.controller.enabled)).toBe(false)
-    secondResult.controller.enable()
-    await expect.poll(secondResult.controller.enabled.accessor).toBe(true)
+    expect(val(firstDraggable_.controller.enabled)).toBe(true)
+    expect(val(secondDraggable_.controller.enabled)).toBe(false)
+    firstDraggable_.controller.disable()
+    await expect.poll(firstDraggable_.controller.enabled.accessor).toBe(false)
+    expect(val(secondDraggable_.controller.enabled)).toBe(false)
+    secondDraggable_.controller.enable()
+    await expect.poll(secondDraggable_.controller.enabled.accessor).toBe(true)
   })
 })

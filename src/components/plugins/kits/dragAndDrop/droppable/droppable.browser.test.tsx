@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { cssRoot } from '@/style-system'
 import { val } from '@/foundation'
 import { Card } from '@/components/kits/Card/Card'
+import { configPlugin } from '../../../tools/configPlugin'
 import type { DraggableController } from '@/components/plugins/kits/dragAndDrop/draggable/draggable'
 import type { DroppableController } from './droppable'
 import { Piv } from '@/components/Piv/Piv'
@@ -126,7 +127,7 @@ describe('droppable', () => {
     const host = document.body.appendChild(document.createElement('div'))
     const positions: (number | undefined)[] = []
     dispose = render(() => {
-      const { plugin: letDrop, controller } = droppable({
+      const { plugin: drop_, controller } = configPlugin(droppable, {
         onPreview(context) {
           positions.push(context?.event.clientX)
           if (!context) controller.disable()
@@ -135,7 +136,7 @@ describe('droppable', () => {
       return (
         <>
           <Piv use={draggable({ payload: '记录', moveSource: false })} />
-          <Piv use={letDrop} />
+          <Piv use={drop_} />
         </>
       )
     }, host)
@@ -245,7 +246,7 @@ describe('droppable', () => {
     let receivedUngrouped = 0
     const host = document.body.appendChild(document.createElement('div'))
     dispose = render(() => {
-      const groupA = dragAndDrop({
+      const groupA_ = configPlugin(dragAndDrop, {
         draggable: { payload: '材料' },
         droppable: {
           onDrop: () => {
@@ -253,7 +254,7 @@ describe('droppable', () => {
           },
         },
       })
-      const groupB = dragAndDrop({
+      const groupB_ = configPlugin(dragAndDrop, {
         draggable: { payload: '材料' },
         droppable: {
           onDrop: () => {
@@ -261,7 +262,7 @@ describe('droppable', () => {
           },
         },
       })
-      const { plugin: letUngroupedDroppable } = droppable({
+      const { plugin: ungroupedDroppable_ } = configPlugin(droppable, {
         onDrop: () => {
           receivedUngrouped++
         },
@@ -270,21 +271,21 @@ describe('droppable', () => {
         <>
           <div data-testid="container-a">
             <Piv
-              use={groupA.plugins.draggable}
+              use={groupA_.plugins.draggable}
               htmlProps={{ 'data-testid': 'group-source' }}
             />
             <Piv
-              use={groupB.plugins.droppable}
+              use={groupB_.plugins.droppable}
               htmlProps={{ 'data-testid': 'group-b' }}
             />
             <Piv
-              use={letUngroupedDroppable}
+              use={ungroupedDroppable_}
               htmlProps={{ 'data-testid': 'ungrouped' }}
             />
           </div>
           <div data-testid="container-b">
             <Piv
-              use={groupA.plugins.droppable}
+              use={groupA_.plugins.droppable}
               htmlProps={{ 'data-testid': 'group-a' }}
             />
           </div>
@@ -451,14 +452,14 @@ test('相同角色分别构建后，两个宿主的成员和启停状态独立',
   let first!: DroppableController
   let second!: DroppableController
   dispose = render(() => {
-    const { plugin: letFirstDroppable, controller: firstDroppableController } = droppable()
-    const { plugin: letSecondDroppable, controller: secondDroppableController } = droppable()
+    const { plugin: firstDroppable_, controller: firstDroppableController } = configPlugin(droppable)
+    const { plugin: secondDroppable_, controller: secondDroppableController } = configPlugin(droppable)
     first = firstDroppableController
     second = secondDroppableController
     return (
       <>
-        <Card use={letFirstDroppable} />
-        <Card use={letSecondDroppable} />
+        <Card use={firstDroppable_} />
+        <Card use={secondDroppable_} />
       </>
     )
   }, host)
@@ -473,9 +474,9 @@ test('拖动控制影响真实拖动并能取消正在进行的拖动', () => {
   const host = document.body.appendChild(document.createElement('div'))
   let members!: DraggableController
   dispose = render(() => {
-    const { plugin: letDraggable, controller: draggableController } = draggable({ payload: '材料' })
+    const { plugin: draggable_, controller: draggableController } = configPlugin(draggable, { payload: '材料' })
     members = draggableController
-    return <Card use={letDraggable} />
+    return <Card use={draggable_} />
   }, host)
   const source = host.firstElementChild as HTMLElement
   expect(getComputedStyle(source).touchAction).toBe('none')

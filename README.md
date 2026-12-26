@@ -2,6 +2,8 @@
 
 `@edsolater/uikit` 为 SolidJS 浏览器应用提供界面组件、响应式状态和样式能力。可以直接用 Button、Flex、Table 等组件搭建页面，也可以在需要原生节点时用 Piv 声明标签、属性和交互。
 
+给已有节点添加交互或布局能力时，先查 [Plugin 能力索引](docs/reference/PluginIndex.md)。配置和接入示例见 [Plugin 使用参考](docs/reference/Plugin.md)。
+
 ## 首次接入
 
 在已有 Solid 2 浏览器项目中安装 UIKit。本版本要求 `solid-js` 与 `@solidjs/web` 都为 `2.0.0-rc.15`，以及 `@edsolater/fnkit` `^0.2.14`。完整版本约束见 [package.json](package.json) 的 `peerDependencies`。

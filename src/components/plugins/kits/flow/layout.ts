@@ -9,10 +9,11 @@ import { find, insertAt, removeItem } from '@edsolater/fnkit'
 import { Piv, type PivProps } from '../../../Piv/Piv'
 import { areaDrag, resizeGesture } from './gesture'
 import { createComponent, createRoot, createState, getOwner, insert, runWithOwner, val, type State } from '@/foundation'
+import { configPlugin } from '../../tools/configPlugin'
 import {
-  bindDivider,
-  bindHandle,
-  bindSlot,
+  flowDivider,
+  flowHandle,
+  flowSlot,
   type FlowAreaOptions,
   type FlowDivider,
   type FlowGroup,
@@ -75,11 +76,11 @@ function split(target: HTMLElement, edge: Edge, added: HTMLElement, options: Flo
   const horizontal = edge === 'left' || edge === 'right'
   const orientation = horizontal ? 'vertical' : 'horizontal'
   const branch = layoutHost({ class: 'flow-split', htmlProps: { 'data-axis': horizontal ? 'x' : 'y' } })
-  const controller: FlowDivider = { orientation, plugin: bindDivider({ orientation }).plugin }
-  const letResize = resizeGesture()
+  const controller: FlowDivider = { orientation, plugin: configPlugin(flowDivider, { orientation }).plugin }
+  const resize_ = resizeGesture()
   const divider = layoutHost({
     class: 'flow-divider',
-    use: options.renderDivider ? letResize : [letResize, controller.plugin],
+    use: options.renderDivider ? resize_ : [resize_, controller.plugin],
     htmlProps: { 'data-flow-feedback': !options.renderDivider && options.feedback ? 'on' : undefined },
     children: options.renderDivider?.(controller),
   })
@@ -221,13 +222,13 @@ export function createLayout(
         // 在内容插件的作用域创建拖放状态，跨组后继续使用。
         () => {
           const {
-            plugin: letDrag,
+            plugin: drag_,
             controller: { dragging },
-          } = draggable({ payload: id, moveSource: false, activationDistance: 4 })
+          } = configPlugin(draggable, { payload: id, moveSource: false, activationDistance: 4 })
           return {
             id,
-            handle: bindHandle({ id, feedback, drag: letDrag, dragging, drop: receive(true) }).plugin,
-            slot: bindSlot({ host, drop: receive(false) }).plugin,
+            handle: configPlugin(flowHandle, { id, feedback, drag: drag_, dragging, drop: receive(true) }).plugin,
+            slot: configPlugin(flowSlot, { host, drop: receive(false) }).plugin,
           }
         },
       )

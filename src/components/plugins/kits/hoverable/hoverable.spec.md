@@ -8,11 +8,11 @@
 
 ```tsx
 function Example() {
-  const { plugin: letHoverable, controller: { hover } } = hoverable()
+  const { plugin: hoverable_, controller: { hover } } = configPlugin(hoverable)
   return (
     <>
       <Piv use={hoverable({ initialHovered: true })} />
-      <Piv use={letHoverable}>受控 hover</Piv>
+      <Piv use={hoverable_}>受控 hover</Piv>
       <Button on={{ click: () => hover() }}>
         进入 hover
       </Button>

@@ -27,6 +27,7 @@ import {
   type KitController,
   createPropsDeclaration,
 } from '@/components'
+import { configPlugin } from '../../plugins/tools/configPlugin'
 import { createInactivePlugin } from '../../plugins/tools/createInactivePlugin'
 
 let dispose: (() => void) | undefined
@@ -69,7 +70,7 @@ test('字段控件直接交接消费视图，Plugin事件和domRef仅接入一�
   const attach = vi.fn()
   const cleanup = vi.fn()
   let builds = 0
-  const capability = createInactivePlugin<{}, {}, InputProps>({
+  const capability_ = configPlugin(createInactivePlugin<{}, {}, InputProps>({
     name: '字段声明',
     pluginCore({ addProps }) {
       builds++
@@ -84,11 +85,11 @@ test('字段控件直接交接消费视图，Plugin事件和domRef仅接入一�
       })
       return {}
     },
-  })()
+  }))
   const active = createState(true)
   const host = document.body.appendChild(document.createElement('main'))
   dispose = render(
-    () => <Input use={val(active) ? capability : undefined} />,
+    () => <Input use={val(active) ? capability_ : undefined} />,
     host,
   )
   const input = host.querySelector('input')!
@@ -505,7 +506,7 @@ test('下层Marker借读上层名称后，业务取得Source仍认领最初来�
 })
 
 test('泛型表格的必填记录可全部来自当前层Plugin', () => {
-  const capability = createInactivePlugin<
+  const capability_ = configPlugin(createInactivePlugin<
     {},
     {},
     import('../../kits/Database/Database.prop').DatabaseProps<{ amount: number }>
@@ -515,8 +516,8 @@ test('泛型表格的必填记录可全部来自当前层Plugin', () => {
       addProps({ data: [{ amount: 7 }] })
       return {}
     },
-  })()
+  }))
   const host = document.body.appendChild(document.createElement('main'))
-  dispose = render(() => <Database<{ amount: number }> use={capability} />, host)
+  dispose = render(() => <Database<{ amount: number }> use={capability_} />, host)
   expect(host.querySelector('[role="table"] [role="cell"]')?.textContent).toBe('7')
 })

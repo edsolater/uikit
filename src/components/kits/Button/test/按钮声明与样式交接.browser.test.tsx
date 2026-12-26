@@ -17,6 +17,7 @@ import {
   type ButtonController,
   type ButtonSize,
 } from '../Button.prop'
+import { configPlugin } from '../../../plugins/tools/configPlugin'
 import { createInactivePlugin } from '../../../plugins/tools/createInactivePlugin'
 import {
   kit,
@@ -184,7 +185,7 @@ test('use 注入 Button 字段与节点能力，构建、事件、节点接入�
   let builds = 0
   const boundaries = componentBoundaries.size
   dispose = render(() => {
-    const capability = createInactivePlugin<{}, {}, ButtonProps>({
+    const capability_ = configPlugin(createInactivePlugin<{}, {}, ButtonProps>({
       name: 'Button声明能力',
       pluginCore({ addProps }) {
         builds++
@@ -199,8 +200,8 @@ test('use 注入 Button 字段与节点能力，构建、事件、节点接入�
         })
         return {}
       },
-    })()
-    return <Button use={capability}>能力声明</Button>
+    }))
+    return <Button use={capability_}>能力声明</Button>
   }, host)
   const button = host.querySelector('button')!
   expect(button.dataset.size).toBe('large')

@@ -47,7 +47,7 @@ export interface FlowDivider {
 }
 
 /** 外部控件承接分隔语义和方向属性，视觉尺寸不限制鼠标热区。 */
-export const bindDivider = createInactivePlugin<{ orientation: FlowDivider['orientation'] }, object>({
+export const flowDivider = createInactivePlugin<{ orientation: FlowDivider['orientation'] }, object>({
   name: 'flow-resize',
   // 与默认热区采用相同的方向语义。
   pluginCore({ addProps, pluginOptions }) {
@@ -57,7 +57,7 @@ export const bindDivider = createInactivePlugin<{ orientation: FlowDivider['orie
 })
 
 /** 外部把它挂在哪个控件上，哪个控件就成为拖动起点。 */
-export const bindHandle = createInactivePlugin<
+export const flowHandle = createInactivePlugin<
   { id: string; feedback: boolean; drag: PluginInput; drop: PluginInput; dragging: Source<boolean> },
   object
 >({
@@ -77,14 +77,14 @@ export const bindHandle = createInactivePlugin<
 })
 
 /** 插槽随外部界面挂载，承接已有内容和跨组前的阅读位置。 */
-export const bindSlot = createInactivePlugin<{ host: HTMLElement; drop: PluginInput }, object>({
+export const flowSlot = createInactivePlugin<{ host: HTMLElement; drop: PluginInput }, object>({
   name: 'flow-slot',
   // 单独保留内容与滚动容器的位置，隐藏时不能从布局框重新读取。
-  pluginCore({ addProps, pluginOptions: { host, drop } }) {
+  pluginCore({ addProps, pluginOptions: { host, drop: drop_ } }) {
     const slotScroll = { left: 0, top: 0 }
     const hostScroll = { left: 0, top: 0 }
     addProps({
-      use: drop,
+      use: drop_,
       // 等外层插槽接入文档后再交接宿主。
       domRef: slot =>
         onMount(

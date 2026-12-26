@@ -2,6 +2,7 @@
 import { createRoot } from 'solid-js'
 import { afterEach, describe, expect, test } from 'vitest'
 import { val } from '@/foundation'
+import { configPlugin } from '../../tools/configPlugin'
 import { clickable } from './clickable'
 
 const disposers: (() => void)[] = []
@@ -17,7 +18,7 @@ function build<T>(factory: () => T): T {
 
 describe('clickable controller', () => {
   test('无 DOM 时可执行悬停和按压任务', async () => {
-    const { controller } = build(() => clickable())
+    const { controller } = build(() => configPlugin(clickable))
 
     await controller.hover().result
     await controller.press().result
@@ -36,21 +37,21 @@ describe('clickable controller', () => {
   })
 
   test('options 初始化状态，多个 Controller 保持独立', () => {
-    const firstResult = build(() =>
-      clickable({
+    const firstClickable_ = build(() =>
+      configPlugin(clickable, {
         initialHovered: true,
         initialFocused: true,
         initialPressed: true,
       }),
     )
-    const secondResult = build(() => clickable())
+    const secondClickable_ = build(() => configPlugin(clickable))
 
-    expect(firstResult.controller).not.toBe(secondResult.controller)
-    expect(val(firstResult.controller.hovered)).toBe(true)
-    expect(val(firstResult.controller.focused)).toBe(true)
-    expect(val(firstResult.controller.pressed)).toBe(true)
-    expect(val(secondResult.controller.hovered)).toBe(false)
-    expect(val(secondResult.controller.focused)).toBe(false)
-    expect(val(secondResult.controller.pressed)).toBe(false)
+    expect(firstClickable_.controller).not.toBe(secondClickable_.controller)
+    expect(val(firstClickable_.controller.hovered)).toBe(true)
+    expect(val(firstClickable_.controller.focused)).toBe(true)
+    expect(val(firstClickable_.controller.pressed)).toBe(true)
+    expect(val(secondClickable_.controller.hovered)).toBe(false)
+    expect(val(secondClickable_.controller.focused)).toBe(false)
+    expect(val(secondClickable_.controller.pressed)).toBe(false)
   })
 })

@@ -5,16 +5,16 @@
 `$headless?: boolean` 只控制 typeable 自己的外观选择，缺省 false，构建时固定，不接受 Source 或 State。内部 focusable 固定 `$headless: true`，只负责行为；typeable 自己决定是否复用原生编辑节点的共享焦点外观，不透传用户选项。外层 true 时既不贡献外观，也不清除用户或浏览器已有样式。
 
 ```tsx
-const { plugin: letTypeable } = typeable({
+const { plugin: typeable_ } = configPlugin(typeable, {
   onInput: text => save(text),
   onKeyDown: ({ event }) => {
     if (event.key === 'Enter') event.preventDefault()
   },
 })
-<Piv as="input" use={letTypeable} />
+<Piv as="input" use={typeable_} />
 ```
 
-默认节点类型为 `HTMLInputElement`；多行输入使用 `typeable<HTMLTextAreaElement>(...)`，回调中的 `element` 随之确定。调用者将能力交给相应原生节点，不在业务回调中重复转换元素类型或提取 `.value`。
+默认节点类型为 `HTMLInputElement`；多行输入使用 `configPlugin(typeable<HTMLTextAreaElement>, options)`，回调中的 `element` 随之确定。调用者将能力交给相应原生节点，不在业务回调中重复转换元素类型或提取 `.value`。
 
 共享轮廓使用浏览器 `:focus-visible`。文本输入的鼠标聚焦也可能需要编辑提示，因此不按鼠标输入统一隐藏；焦点 State 继续记录真实焦点，不等同于是否显示导航轮廓。
 

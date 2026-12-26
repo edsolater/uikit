@@ -1,16 +1,16 @@
 # 职责
 
-`createPopoverPlugins` 为实际节点提供成对浮层能力：关联触发端与正文端，处理原生显隐、状态、事件和锚点定位。正文、内容布局与外观仍由 Button／Card 等宿主或业务样式负责；Plugin 不创建内容外壳，也不绘制背景、箭头或阴影。
+`popover` 为实际节点提供成对浮层能力：关联触发端与正文端，处理原生显隐、状态、事件和锚点定位。正文、内容布局与外观仍由 Button／Card 等宿主或业务样式负责；Plugin 不创建内容外壳，也不绘制背景、箭头或阴影。
 
 # 构建与使用
 
-组合工具统一汇集两端的能力结果和 Controller；Popover 直接声明两端 core，并通过组合工具的 controller 配置补充快捷操作。在组件内调用一次 `createPopoverPlugins`，得到 `{ plugins, controller }`。`plugins` 的 `trigger`、`body` 是保留自身 `plugin` 和 `controller` 的原始能力结果，可直接交给 `use`；`controller` 集中提供两端控制入口。集合 `plugins` 本身不交给 `use`。无需外传共享 id、Scope 或组件 ref：
+组合工具统一汇集两端的能力结果和 Controller；Popover 直接声明两端 core，并通过组合工具的 controller 配置补充快捷操作。在组件内调用一次 `configPlugin(popover, options)`，得到 `{ plugins, controller }`。`plugins` 的 `trigger`、`body` 是保留自身 `plugin` 和 `controller` 的原始能力结果，可直接交给 `use`；`controller` 集中提供两端控制入口。集合 `plugins` 本身不交给 `use`。无需外传共享 id、Scope 或组件 ref：
 
 ```tsx
 function Example() {
   const [initialFocus, receiveInitialFocus] = createDomRef<HTMLButtonElement>()
-  const { plugins: popoverPlugins, controller: popoverController } =
-    createPopoverPlugins({
+  const { plugins: popover_, controller: popoverController } =
+    configPlugin(popover, {
       body: {
         $anchorPosition: 'top',
         $anchorGap: 'md',
@@ -20,8 +20,8 @@ function Example() {
 
   return (
     <>
-      <Button use={popoverPlugins.trigger}>打开说明</Button>
-      <Card use={popoverPlugins.body}>
+      <Button use={popover_.trigger}>打开说明</Button>
+      <Card use={popover_.body}>
         <Text>正文由调用者提供。</Text>
         <Button
           domRef={receiveInitialFocus}
@@ -98,7 +98,7 @@ onOpenStart({ transaction }) {
 Popover 默认淡入和淡出，无需配置。默认时长为 160 毫秒，缓动为 `ease`。需要调整时，在 `body.$animation` 中选填 `$duration` 或 `$easing`，其余沿用默认。
 
 ```ts
-createPopoverPlugins({ body: { $animation: { $duration: 200 } } })
+configPlugin(popover, { body: { $animation: { $duration: 200 } } })
 ```
 
 同一配置用于打开和关闭。`$duration: 0` 或启用系统减少动态效果时，确认显隐后依次发 Start 和 End。默认关闭会在淡出期间继续显示正文，由浏览器在过渡结束后释放顶层位置。宿主仍负责背景与布局。
@@ -176,6 +176,6 @@ await popoverController.hidePopover().result
 
 它的配置为 `Pick<PopoverBodyOptions, '$anchorPosition' | '$anchorGap'> & { content: PivProps['children'] }`。位置默认 top、间距默认 md，Source 完成值为 null／undefined 时也回落这些默认值；Popover 与 Tooltip 的默认位置／间距均为 top／md。
 
-Tooltip 内部一次构建 `createPopoverPlugins`，使用 `triggerAction:false`、`popover:'hint'` 和 `autoFocus:false`；通过同一 Piv body 复用原生定位、显隐及打开状态，自身拥有阅读事件、aria 描述与提示材料，不再使用 Surface 或旧 VisibilityController。内容清空会关闭、清计时并移除正文，再次有内容时复用同一节点；数字 0 有效。Tooltip Controller 仍只提供 `isOpen`、`showPopover()`、`hidePopover()`，不扩大调用方接口。
+Tooltip 内部一次构建 `popover`，使用 `triggerAction:false`、`popover:'hint'` 和 `autoFocus:false`；通过同一 Piv body 复用原生定位、显隐及打开状态，自身拥有阅读事件、aria 描述与提示材料，不再使用 Surface 或旧 VisibilityController。内容清空会关闭、清计时并移除正文，再次有内容时复用同一节点；数字 0 有效。Tooltip Controller 仍只提供 `isOpen`、`showPopover()`、`hidePopover()`，不扩大调用方接口。
 
 Tooltip 的 `showPopover`、`hidePopover` 同样声明为 `Task<void>`，沿用同一次内部 Popover 操作的显隐结果。显式取消会传给这次内部执行。没有提示内容时，显示请求正常结束，`isSuccess` 为 `false`。清空内容、主动关闭或离开阅读区域达到 150ms 关闭延时，都会撤销尚在等待的显示请求，并让它正常结束、报告 `false`。

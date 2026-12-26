@@ -3,6 +3,7 @@ import { render } from '@solidjs/web'
 import { afterEach, expect, test, vi } from 'vitest'
 import { createState, val } from '@/foundation'
 import { Piv } from '../Piv'
+import { configPlugin } from '../../plugins/tools/configPlugin'
 import { draggable } from '../../plugins/kits/dragAndDrop/draggable/draggable'
 import { droppable } from '../../plugins/kits/dragAndDrop/droppable/droppable'
 import {
@@ -22,8 +23,8 @@ test('use 的能力未变时不重建插件或中断拖动', () => {
   const options = { payload: 'stable' }
   const host = document.body.appendChild(document.createElement('div'))
   dispose = render(() => {
-    const { plugin: letDraggable } = draggable(options)
-    return <Piv use={(val(incidental), letDraggable)} />
+    const { plugin: draggable_ } = configPlugin(draggable, options)
+    return <Piv use={(val(incidental), draggable_)} />
   }, host)
   const element = host.firstElementChild as HTMLElement
   Object.assign(element, {
@@ -50,10 +51,10 @@ test('配置 disabled 沿原插件契约创建，普通 domRef 读取已提交�
   const host = document.body.appendChild(document.createElement('div'))
   let initialDraggable: boolean | undefined
   dispose = render(() => {
-    const { plugin: letDraggable } = draggable({ payload: 'item', disabled: true })
+    const { plugin: draggable_ } = configPlugin(draggable, { payload: 'item', disabled: true })
     return (
       <Piv
-        use={letDraggable}
+        use={draggable_}
         domRef={element => {
           initialDraggable = element.draggable
         }}
@@ -72,10 +73,10 @@ test('动态 use 不重置未变化的 once 事件与注册级清理', () => {
   const cleanup = vi.fn()
   const host = document.body.appendChild(document.createElement('div'))
   dispose = render(() => {
-    const { plugin: letDraggable } = draggable({ payload: undefined })
+    const { plugin: draggable_ } = configPlugin(draggable, { payload: undefined })
     return (
       <Piv
-        use={val(enabled) ? letDraggable : []}
+        use={val(enabled) ? draggable_ : []}
         on={{
           click: { once: true, callback },
           mouseenter: { callback() {}, cleanup },
@@ -102,9 +103,9 @@ test('两种能力同元素共存，drop 关闭注销并可重新接收外部文
   const onDrop = vi.fn()
   const host = document.body.appendChild(document.createElement('div'))
   dispose = render(() => {
-    const { plugin: letDraggable } = draggable({ payload: undefined })
-    const { plugin: letDroppable } = droppable({ onDrop })
-    return <Piv use={val(enabled) ? [letDraggable, letDroppable] : [letDraggable]} />
+    const { plugin: draggable_ } = configPlugin(draggable, { payload: undefined })
+    const { plugin: droppable_ } = configPlugin(droppable, { onDrop })
+    return <Piv use={val(enabled) ? [draggable_, droppable_] : [draggable_]} />
   }, host)
   const element = host.firstElementChild as HTMLElement
   const source = document.body.appendChild(document.createElement('div'))
@@ -166,8 +167,8 @@ test('if 显隐复用元素与已安装能力，作用域销毁才释放拖动',
   const visible = createState(true)
   const host = document.body.appendChild(document.createElement('div'))
   dispose = render(() => {
-    const { plugin: letDraggable } = draggable({ payload: undefined })
-    return <Piv if={visible} use={letDraggable} />
+    const { plugin: draggable_ } = configPlugin(draggable, { payload: undefined })
+    return <Piv if={visible} use={draggable_} />
   }, host)
   const oldElement = host.firstElementChild as HTMLElement
   Object.assign(oldElement, {
@@ -207,9 +208,9 @@ test('初次接入的 draggable 开启后可拖动，关闭时取消原元素的
   let controller!: ReturnType<typeof draggable>['controller']
   const host = document.body.appendChild(document.createElement('div'))
   dispose = render(() => {
-    const capability = draggable({ payload: 'item', activationDistance: 0, disabled: true })
-    controller = capability.controller
-    return <Piv use={capability} />
+    const capability_ = configPlugin(draggable, { payload: 'item', activationDistance: 0, disabled: true })
+    controller = capability_.controller
+    return <Piv use={capability_} />
   }, host)
   const element = host.firstElementChild as HTMLElement
   Object.assign(element, {

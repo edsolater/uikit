@@ -8,9 +8,10 @@ import { Piv } from '../Piv'
 import { Card } from '../../kits/Card/Card'
 import { Content } from '../../kits/Content/Content'
 import { createPivStructure } from '../plugin/structure'
+import { configPlugin } from '../../plugins/tools/configPlugin'
 import { createInactivePlugin } from '@/components/plugins/tools/createInactivePlugin'
 
-const beforeLabelPlugin = createInactivePlugin({
+const beforeLabel = createInactivePlugin({
   name: 'beforeLabel',
   // 在目标前插入标签
   pluginCore({ domProxy }) {
@@ -20,7 +21,7 @@ const beforeLabelPlugin = createInactivePlugin({
   },
 })
 
-const appendRedDotPlugin = createInactivePlugin({
+const redDot = createInactivePlugin({
   name: 'appendRedDot',
   // 在目标内追加一个红点
   pluginCore({ domProxy }) {
@@ -36,7 +37,7 @@ const appendRedDotPlugin = createInactivePlugin({
   },
 })
 
-const wrapManagerPlugin = createInactivePlugin({
+const outerWrapper = createInactivePlugin({
   name: 'wrapManager',
   // 给目标套一层外壳
   pluginCore({ domProxy }) {
@@ -46,7 +47,7 @@ const wrapManagerPlugin = createInactivePlugin({
   },
 })
 
-const selfMeasurePlugin = createInactivePlugin({
+const tagNameLabel = createInactivePlugin({
   name: 'selfMeasure',
   // 在目标后显示它的标签名
   pluginCore({ domProxy }) {
@@ -68,10 +69,10 @@ const selfMeasurePlugin = createInactivePlugin({
  * <StructurePluginsExample /> // 对照四种插入位置
  */
 export function StructurePluginsExample() {
-  const beforeLabel = beforeLabelPlugin()
-  const appendRedDot = appendRedDotPlugin()
-  const wrapManager = wrapManagerPlugin()
-  const selfMeasure = selfMeasurePlugin()
+  const beforeLabel_ = configPlugin(beforeLabel)
+  const redDot_ = configPlugin(redDot)
+  const outerWrapper_ = configPlugin(outerWrapper)
+  const tagNameLabel_ = configPlugin(tagNameLabel)
   return (
     <Card class="example-card">
       <Content>
@@ -81,22 +82,22 @@ export function StructurePluginsExample() {
         </div>
 
         <div class="example-stack">
-          <Piv class="structure-case" use={beforeLabel}>
+          <Piv class="structure-case" use={beforeLabel_}>
             before 用于在主体前方挂辅助标记。
           </Piv>
 
-          <Piv as="button" class="structure-button" use={appendRedDot}>
+          <Piv as="button" class="structure-button" use={redDot_}>
             appendChild 红点
           </Piv>
 
-          <Piv class="structure-editor" use={wrapManager}>
+          <Piv class="structure-editor" use={outerWrapper_}>
             <Piv class="structure-editor-title">wrap 管理器</Piv>
             <Piv class="structure-editor-body">
               主体仍然是这个 Piv，外层由插件接管布局边界。
             </Piv>
           </Piv>
 
-          <Piv class="structure-case" use={selfMeasure}>
+          <Piv class="structure-case" use={tagNameLabel_}>
             element 参数用在插件需要读取当前 DOM 或继续组合端点 API 时。
           </Piv>
         </div>

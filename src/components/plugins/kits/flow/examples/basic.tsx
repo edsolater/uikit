@@ -5,7 +5,7 @@ import type { FlowGroup } from '../bindings'
 import { Container } from '@/components/kits/Container/Container'
 import { Content } from '@/components/kits/Content/Content'
 import { TextArea } from '@/components/kits/TextArea/TextArea'
-import { usePlugin } from '../../../tools/usePlugin'
+import { configPlugin } from '../../../tools/configPlugin'
 import { flow } from '../flow'
 import { flowArea } from '../flowArea'
 import './basic.style'
@@ -27,7 +27,7 @@ export function reportTabs(group: FlowGroup, labels: Record<string, string>) {
       value: item.id,
       label: labels[item.id],
       use: item.handle,
-      letSlot: item.slot,
+      slot_: item.slot,
     }),
   )
   const current = state(() => items().find(item => item.value === val(selected)) ?? items().at(-1))
@@ -42,7 +42,7 @@ export function reportTabs(group: FlowGroup, labels: Record<string, string>) {
     >
       {id => {
         const item = items().find(candidate => candidate.value === id)!
-        return <Piv class="report-slot" use={item.letSlot} />
+        return <Piv class="report-slot" use={item.slot_} />
       }}
     </Tabs>,
   )
@@ -57,19 +57,19 @@ export function reportTabs(group: FlowGroup, labels: Record<string, string>) {
 export function FlowBasicExample() {
   const notes = createState('')
   const {
-    plugin: letFlowArea,
+    plugin: flowArea_,
     controller: { groups },
-  } = usePlugin(flowArea)
-  const { plugin: letSummaryFlow } = usePlugin(flow, { id: 'summary' })
-  const { plugin: letNotesFlow } = usePlugin(flow, { id: 'notes' })
+  } = configPlugin(flowArea)
+  const { plugin: summaryFlow_ } = configPlugin(flow, { id: 'summary' })
+  const { plugin: notesFlow_ } = configPlugin(flow, { id: 'notes' })
   return (
-    <Container use={letFlowArea} style={{ height: '22rem' }}>
+    <Container use={flowArea_} style={{ height: '22rem' }}>
       <For each={groups}>{group => reportTabs(group, { summary: '统计说明', notes: '记录' })}</For>
-      <Content use={letSummaryFlow}>
+      <Content use={summaryFlow_}>
         <p>本周收集了 120 份问卷，其中 96 份填写完整。</p>
         <p>完整率按完整问卷数除以收到的问卷总数计算。</p>
       </Content>
-      <Content use={letNotesFlow}>
+      <Content use={notesFlow_}>
         <p>周一收到 50 份，完整 42 份。</p>
         <p>周二收到 70 份，完整 54 份。</p>
         <TextArea label="观察记录" placeholder="写下核对结果" value={notes} onInput={notes.set} />

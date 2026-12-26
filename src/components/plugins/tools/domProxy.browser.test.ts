@@ -4,6 +4,7 @@ import { expect, test, vi } from 'vitest'
 import { createComponent } from '@/foundation'
 import { Piv } from '@/components/Piv/Piv'
 import { isPromiseResultProxy, task } from '@edsolater/fnkit'
+import { configPlugin } from './configPlugin'
 import {
   createInactivePlugin,
   type PluginCoreContext,
@@ -17,9 +18,9 @@ test('同步读取时准备一次代理，节点接入后执行此前的命令',
   let unmount = () => {}
   let release = () => {}
   try {
-    const capability = createRoot(dispose => {
+    const capability_ = createRoot(dispose => {
       release = dispose
-      return createInactivePlugin({
+      return configPlugin(createInactivePlugin({
         name: 'domProxy',
         pluginCore(context) {
           const first = context.domProxy
@@ -27,13 +28,13 @@ test('同步读取时准备一次代理，节点接入后执行此前的命令',
           context.addProps({ htmlProps: { tabIndex: 0 } })
           return { first, second, focus: () => first.focus() }
         },
-      })()
+      }))
     })
-    expect(capability.controller.first).toBe(capability.controller.second)
-    expect(isPromiseResultProxy(capability.controller.first)).toBe(true)
-    const pending = capability.controller.focus()
+    expect(capability_.controller.first).toBe(capability_.controller.second)
+    expect(isPromiseResultProxy(capability_.controller.first)).toBe(true)
+    const pending = capability_.controller.focus()
     expect(focus).not.toHaveBeenCalled()
-    unmount = render(() => createComponent(Piv, { use: capability }), host)
+    unmount = render(() => createComponent(Piv, { use: capability_ }), host)
     await pending
     await pending
     expect(focus).toHaveBeenCalledOnce()
@@ -58,7 +59,7 @@ test('插件作用域退出后才首次读取代理，就绪查询返回 false',
     pluginCore: context => ({ getDom: () => context.domProxy }),
   })
   const { controller, release } = createRoot(release => ({
-    controller: deferred().controller,
+    controller: configPlugin(deferred).controller,
     release,
   }))
   release()
@@ -71,19 +72,19 @@ test('计算重跑后首次查询旧代理也应失效，即使原节点仍在�
     const [generation, setGeneration] = createSignal(0)
     const current = createMemo(() => {
       generation()
-      return exposeDom()
+      return configPlugin(exposeDom)
     })
     return { current, next: () => setGeneration(1), release }
   })
-  const original = current()
-  const dom = original.controller.dom
-  const unmount = render(() => createComponent(Piv, { use: original }), host)
+  const original_ = current()
+  const dom = original_.controller.dom
+  const unmount = render(() => createComponent(Piv, { use: original_ }), host)
   try {
     const element = await dom
     expect(dom.isAttached(element)).toBe(true)
     next()
     flush()
-    expect(Object.is(current(), original)).toBe(false)
+    expect(Object.is(current(), original_)).toBe(false)
     expect(element.isConnected).toBe(true)
     expect(dom.isAttached(element)).toBe(false)
     expect(await dom.isReady()).toBe(false)
@@ -96,9 +97,9 @@ test('计算重跑后首次查询旧代理也应失效，即使原节点仍在�
 
 test('DOM 任务已就绪但尚未启动，作用域退出后不操作仍连接的节点', async () => {
   const host = document.body.appendChild(document.createElement('main'))
-  const { capability, release } = createRoot(release => ({ capability: exposeDom(), release }))
-  const dom = capability.controller.dom
-  const unmount = render(() => createComponent(Piv, { use: capability }), host)
+  const { capability: capability_, release } = createRoot(release => ({ capability: configPlugin(exposeDom), release }))
+  const dom = capability_.controller.dom
+  const unmount = render(() => createComponent(Piv, { use: capability_ }), host)
   const gate = Promise.withResolvers<void>()
   const next = vi.fn(() => gate.promise)
   const core = vi.fn(() => true)
@@ -129,18 +130,18 @@ test('代理先交付未连接的原节点，isReady 等到节点进入指定影
   const host = document.body.appendChild(document.createElement('div'))
   const shadow = host.attachShadow({ mode: 'closed' })
   const staging = document.createElement('div')
-  const { capability, release } = createRoot(release => ({
-    capability: exposeDom(),
+  const { capability: capability_, release } = createRoot(release => ({
+    capability: configPlugin(exposeDom),
     release,
   }))
-  const dom = capability.controller.dom
+  const dom = capability_.controller.dom
   const ready = dom.isReady(shadow)
   let settled = false
   void ready.then(() => {
     settled = true
   })
   const unmount = render(
-    () => createComponent(Piv, { use: capability }),
+    () => createComponent(Piv, { use: capability_ }),
     staging,
   )
   try {
@@ -164,14 +165,14 @@ test('代理先交付未连接的原节点，isReady 等到节点进入指定影
 for (const delivered of [false, true]) {
   test(`节点${delivered ? '已交付未连接' : '尚未交付'}时退出作用域，待就绪请求返回 false`, async () => {
     const host = document.createElement('div')
-    const { capability, release } = createRoot(release => ({
-      capability: exposeDom(),
+    const { capability: capability_, release } = createRoot(release => ({
+      capability: configPlugin(exposeDom),
       release,
     }))
-    const dom = capability.controller.dom
+    const dom = capability_.controller.dom
     const ready = dom.isReady()
     const unmount = delivered
-      ? render(() => createComponent(Piv, { use: capability }), host)
+      ? render(() => createComponent(Piv, { use: capability_ }), host)
       : undefined
     try {
       if (delivered) expect(await dom).toBe(host.firstElementChild)
@@ -205,12 +206,12 @@ test('组合角色未读取 domProxy 时不准备；读取后保持角色间独�
         }),
       },
     })
-    const result = group()
-    expect(result.plugins.unused.plugin.shadowProps).toEqual([])
-    expect(result.plugins.first.plugin.shadowProps).toHaveLength(1)
-    expect(result.plugins.second.plugin.shadowProps).toHaveLength(1)
-    expect(result.controller.first.proxy).not.toBe(
-      result.controller.second.proxy,
+    const result_ = configPlugin(group)
+    expect(result_.plugins.unused.plugin.shadowProps).toEqual([])
+    expect(result_.plugins.first.plugin.shadowProps).toHaveLength(1)
+    expect(result_.plugins.second.plugin.shadowProps).toHaveLength(1)
+    expect(result_.controller.first.proxy).not.toBe(
+      result_.controller.second.proxy,
     )
     dispose()
   })

@@ -31,8 +31,8 @@ export interface HoverableController {
  * 配置节点的独立悬停状态与控制方法。
  * 命名与结果解构见 [Plugin 命名习惯](../../../../../docs/guide/Plugin命名习惯.md)。
  * @example
- * const { plugin: letHoverable } = hoverable()
- * const view = <Piv use={letHoverable}>感知悬停</Piv>
+ * const { plugin: hoverable_ } = configPlugin(hoverable)
+ * const view = <Piv use={hoverable_}>感知悬停</Piv>
  */
 export const hoverable = createInactivePlugin<
   HoverableOptions,

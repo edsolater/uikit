@@ -3,8 +3,8 @@
 `focusable` 为节点持有独立的焦点状态和真实 DOM 焦点操作，并在浏览器判定需要可见焦点时提供导航轮廓。它不添加 `tabIndex` 或点击语义。配置在组件内执行，结果交给节点的 `use`。
 
 ```tsx
-const { plugin: letFocusable, controller: { focus } } = focusable({ onBlur: () => saveDraft() })
-<Piv as="input" use={letFocusable} />
+const { plugin: focusable_, controller: { focus } } = configPlugin(focusable, { onBlur: () => saveDraft() })
+<Piv as="input" use={focusable_} />
 await focus().result
 ```
 
@@ -27,8 +27,8 @@ await focus().result
 样式不读取 `data-focused`。初始状态为 true 或失败的 focus 任务不能让没有真实焦点的节点画出聚焦轮廓；业务状态与任务的既有通知时序保持不变。
 
 ```tsx
-const { plugin: letHeadlessFocusable } = focusable({ $headless: true })
-<Piv as="input" use={letHeadlessFocusable} />
+const { plugin: headlessFocusable_ } = configPlugin(focusable, { $headless: true })
+<Piv as="input" use={headlessFocusable_} />
 ```
 
 `$headless?: boolean` 是本 Plugin 自己的外观配置，缺省 false，在构建时固定，不接受 Source 或 State。true 时不提交自身外观标记，保留同一份状态、事件与 Task；既不设置轮廓，也不清除用户或浏览器已有的轮廓，不改变导航顺序。模块静态登记的规则不匹配该节点。旧 `headless` 字段不再支持。

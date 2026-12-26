@@ -11,7 +11,8 @@ import { Button } from '@/components/kits/Button/Button'
 import { Card } from '@/components/kits/Card/Card'
 import { cssRoot, rules, isPopoverFlipped } from '@/style-system'
 import { createDomRef } from '@/capabilities/createDomRef'
-import { createPopoverPlugins } from './index'
+import { popover } from './index'
+import { configPlugin } from '../../tools/configPlugin'
 import type {
   AnchorGap,
   AnchorPosition,
@@ -35,24 +36,24 @@ afterEach(() => {
 test('触发与正文使用实际节点，正文自定义 id 仍可关联', async () => {
   const host = document.body.appendChild(document.createElement('main'))
   host.style.padding = '180px 40px'
-  let capability!: ReturnType<typeof createPopoverPlugins>
+  let capability_!: ReturnType<typeof popover>
   dispose = render(() => {
-    capability = createPopoverPlugins()
+    capability_ = configPlugin(popover)
     return (
       <>
-        <Button use={capability.plugins.trigger}>打开</Button>
-        <Card id="自定义浮层" use={capability.plugins.body}>
+        <Button use={capability_.plugins.trigger}>打开</Button>
+        <Card id="自定义浮层" use={capability_.plugins.body}>
           说明
         </Card>
       </>
     )
   }, host)
   const {
-    plugins: { trigger: triggerPlugin, body: bodyPlugin },
+    plugins: { trigger: popoverTrigger_, body: popoverBody_ },
     controller,
-  } = capability
-  expect(controller.trigger).toBe(triggerPlugin.controller)
-  expect(controller.body).toBe(bodyPlugin.controller)
+  } = capability_
+  expect(controller.trigger).toBe(popoverTrigger_.controller)
+  expect(controller.body).toBe(popoverBody_.controller)
   expect(controller.trigger.isOpen).toBe(controller.body.isOpen)
   expect(controller.isOpen).toBe(controller.trigger.isOpen)
   expect(controller.showPopover).toBe(controller.trigger.showPopover)
@@ -70,10 +71,10 @@ test('触发与正文使用实际节点，正文自定义 id 仍可关联', asyn
   expect(body.getBoundingClientRect().bottom).toBeLessThanOrEqual(
     trigger.getBoundingClientRect().top,
   )
-  await expect.poll(capability.controller.trigger.isOpen.accessor).toBe(true)
+  await expect.poll(capability_.controller.trigger.isOpen.accessor).toBe(true)
   await expect.poll(() => trigger.getAttribute('aria-expanded')).toBe('true')
-  expect(val(capability.controller.body.isOpen)).toBe(true)
-  capability.controller.body.hidePopover()
+  expect(val(capability_.controller.body.isOpen)).toBe(true)
+  capability_.controller.body.hidePopover()
   await expect.poll(() => body.matches(':popover-open')).toBe(false)
   await expect.poll(() => getComputedStyle(body).display).toBe('none')
   await expect.poll(() => trigger.getAttribute('aria-expanded')).toBe('false')
@@ -87,11 +88,11 @@ test('触发与正文使用实际节点，正文自定义 id 仍可关联', asyn
 test('同一任务内卸载后不再写入原生触发目标', async () => {
   const host = document.body.appendChild(document.createElement('main'))
   dispose = render(() => {
-    const { plugins } = createPopoverPlugins()
+    const { plugins: popoverRoles_ } = configPlugin(popover)
     return (
       <>
-        <Button use={plugins.trigger}>打开</Button>
-        <Card use={plugins.body}>正文</Card>
+        <Button use={popoverRoles_.trigger}>打开</Button>
+        <Card use={popoverRoles_.body}>正文</Card>
       </>
     )
   }, host)
@@ -112,15 +113,15 @@ test('正文先挂载时建立原生目标，撤回任一角色后只保留当�
   const host = document.body.appendChild(document.createElement('main'))
   const hasBody = createState(true)
   const hasTrigger = createState(true)
-  let controller!: ReturnType<typeof createPopoverPlugins>['controller']
+  let controller!: ReturnType<typeof popover>['controller']
   dispose = render(() => {
-    const popover = createPopoverPlugins()
-    controller = popover.controller
-    const { plugins } = popover
+    const popover_ = configPlugin(popover)
+    controller = popover_.controller
+    const { plugins: popoverRoles_ } = popover_
     return (
       <>
-        <Card use={source(hasBody, enabled => enabled ? plugins.body : undefined)}>正文</Card>
-        <Button use={source(hasTrigger, enabled => enabled ? plugins.trigger : undefined)}>打开</Button>
+        <Card use={source(hasBody, enabled => enabled ? popoverRoles_.body : undefined)}>正文</Card>
+        <Button use={source(hasTrigger, enabled => enabled ? popoverRoles_.trigger : undefined)}>打开</Button>
       </>
     )
   }, host)
@@ -153,11 +154,11 @@ test('正文隐藏期间撤回角色，再显示时不恢复旧关联', () => {
   const hasBody = createState(true)
   const shown = createState(true)
   dispose = render(() => {
-    const { plugins } = createPopoverPlugins()
+    const { plugins: popoverRoles_ } = configPlugin(popover)
     return (
       <>
-        <Button use={plugins.trigger}>打开</Button>
-        <Card if={shown} use={source(hasBody, enabled => enabled ? plugins.body : undefined)}>正文</Card>
+        <Button use={popoverRoles_.trigger}>打开</Button>
+        <Card if={shown} use={source(hasBody, enabled => enabled ? popoverRoles_.body : undefined)}>正文</Card>
       </>
     )
   }, host)
@@ -180,15 +181,15 @@ test('正文隐藏期间撤回角色，再显示时不恢复旧关联', () => {
 test.each([false, true])('组合创建作用域退出后宿主不可建立关联，先挂载=%s', mountFirst => {
   const host = document.body.appendChild(document.createElement('main'))
   const showBody = createState(mountFirst)
-  const { plugins, disposeGroup } = createRoot(disposeGroup => ({
-    plugins: createPopoverPlugins().plugins,
+  const { plugins: popoverRoles_, disposeGroup } = createRoot(disposeGroup => ({
+    plugins: configPlugin(popover).plugins,
     disposeGroup,
   }))
   try {
     dispose = render(() => (
       <>
-        <Button use={plugins.trigger}>打开</Button>
-        <Card if={showBody} use={plugins.body}>正文</Card>
+        <Button use={popoverRoles_.trigger}>打开</Button>
+        <Card if={showBody} use={popoverRoles_.body}>正文</Card>
       </>
     ), host)
     const trigger = host.querySelector('button')!
@@ -207,11 +208,11 @@ test.each([false, true])('组合创建作用域退出后宿主不可建立关联
 test('关闭触发动作时保留锚定，不接管原生目标', () => {
   const host = document.body.appendChild(document.createElement('main'))
   dispose = render(() => {
-    const { plugins } = createPopoverPlugins({ trigger: { triggerAction: false } })
+    const { plugins: popoverRoles_ } = configPlugin(popover, { trigger: { triggerAction: false } })
     return (
       <>
-        <Button use={plugins.trigger}>按钮</Button>
-        <Card use={plugins.body}>正文</Card>
+        <Button use={popoverRoles_.trigger}>按钮</Button>
+        <Card use={popoverRoles_.body}>正文</Card>
       </>
     )
   }, host)
@@ -229,29 +230,29 @@ test('不同组合不串联，取消打开保持关闭', async () => {
   const cancel = vi.fn(({ open, event }: { open: boolean; event: Event }) => {
     if (open) event.preventDefault()
   })
-  let first!: ReturnType<typeof createPopoverPlugins>
-  let second!: ReturnType<typeof createPopoverPlugins>
+  let first_!: ReturnType<typeof popover>
+  let second_!: ReturnType<typeof popover>
   dispose = render(() => {
-    first = createPopoverPlugins({ body: { popover: 'manual' } })
-    second = createPopoverPlugins({
+    first_ = configPlugin(popover, { body: { popover: 'manual' } })
+    second_ = configPlugin(popover, {
       body: { popover: 'manual', onBeforeToggle: cancel },
     })
     return (
       <>
-        <Button use={first.plugins.trigger}>第一项</Button>
-        <Card use={first.plugins.body}>第一正文</Card>
-        <Button use={second.plugins.trigger}>第二项</Button>
-        <Card use={second.plugins.body}>第二正文</Card>
+        <Button use={first_.plugins.trigger}>第一项</Button>
+        <Card use={first_.plugins.body}>第一正文</Card>
+        <Button use={second_.plugins.trigger}>第二项</Button>
+        <Card use={second_.plugins.body}>第二正文</Card>
       </>
     )
   }, host)
   const bodies = host.querySelectorAll<HTMLElement>('[popover]')
-  first.controller.trigger.showPopover()
+  first_.controller.trigger.showPopover()
   await expect.poll(() => bodies[0].matches(':popover-open')).toBe(true)
-  second.controller.body.showPopover()
+  second_.controller.body.showPopover()
   await expect.poll(() => cancel).toHaveBeenCalled()
   expect(bodies[1].matches(':popover-open')).toBe(false)
-  expect(val(second.controller.body.isOpen)).toBe(false)
+  expect(val(second_.controller.body.isOpen)).toBe(false)
   expect(bodies[0].matches(':popover-open')).toBe(true)
 })
 
@@ -261,14 +262,14 @@ test('动态方向和间距跟随状态更新并在空值时回退', async () =>
   const gap = createState<AnchorGap | undefined>(undefined)
   dispose = render(() => {
     const {
-      plugins: { trigger: popoverTrigger, body: popoverBody },
-    } = createPopoverPlugins({
+      plugins: { trigger: popoverTrigger_, body: popoverBody_ },
+    } = configPlugin(popover, {
       body: { $anchorPosition: position, $anchorGap: gap },
     })
     return (
       <>
-        <Button use={popoverTrigger}>打开</Button>
-        <Card use={popoverBody}>说明</Card>
+        <Button use={popoverTrigger_}>打开</Button>
+        <Card use={popoverBody_}>说明</Card>
       </>
     )
   }, host)
@@ -298,12 +299,12 @@ test('触发节点移动时，浮层跟随锚点', async () => {
   const left = createState(200)
   dispose = render(() => {
     const {
-      plugins: { trigger: popoverTrigger, body: popoverBody },
-    } = createPopoverPlugins()
+      plugins: { trigger: popoverTrigger_, body: popoverBody_ },
+    } = configPlugin(popover)
     return (
       <>
         <Button
-          use={popoverTrigger}
+          use={popoverTrigger_}
           style={{
             position: 'fixed',
             get left() {
@@ -314,7 +315,7 @@ test('触发节点移动时，浮层跟随锚点', async () => {
         >
           目标
         </Button>
-        <Card use={popoverBody}>内容</Card>
+        <Card use={popoverBody_}>内容</Card>
       </>
     )
   }, host)
@@ -335,8 +336,8 @@ test('滚动时浮层跟随锚点，锚点离开滚动区域后隐藏', async ()
   const host = document.body.appendChild(document.createElement('main'))
   dispose = render(() => {
     const {
-      plugins: { trigger: popoverTrigger, body: popoverBody },
-    } = createPopoverPlugins()
+      plugins: { trigger: popoverTrigger_, body: popoverBody_ },
+    } = configPlugin(popover)
     return (
       <>
         <div
@@ -349,10 +350,10 @@ test('滚动时浮层跟随锚点，锚点离开滚动区域后隐藏', async ()
           }}
         >
           <div style={{ height: '600px', padding: '100px 20px' }}>
-            <Button use={popoverTrigger}>目标</Button>
+            <Button use={popoverTrigger_}>目标</Button>
           </div>
         </div>
-        <Card use={popoverBody} style={{ width: '120px' }}>
+        <Card use={popoverBody_} style={{ width: '120px' }}>
           正文
         </Card>
       </>
@@ -420,12 +421,12 @@ test('翻向条件作用于正文后代和伪元素，不作用于容器自身',
   try {
     dispose = render(() => {
       const {
-        plugins: { trigger: popoverTrigger, body: popoverBody },
-      } = createPopoverPlugins({ body: { $anchorPosition: position } })
+        plugins: { trigger: popoverTrigger_, body: popoverBody_ },
+      } = configPlugin(popover, { body: { $anchorPosition: position } })
       return (
         <>
           <Button
-            use={popoverTrigger}
+            use={popoverTrigger_}
             style={{
               position: 'fixed',
               get top() {
@@ -438,7 +439,7 @@ test('翻向条件作用于正文后代和伪元素，不作用于容器自身',
           >
             目标
           </Button>
-          <Card use={popoverBody} class="FlipBody" style={{ width: '120px' }}>
+          <Card use={popoverBody_} class="FlipBody" style={{ width: '120px' }}>
             <span class="FlipChild">正文</span>
           </Card>
         </>
@@ -480,8 +481,8 @@ test('Popover 不改变调用者的内容与材料样式', () => {
   const host = document.body.appendChild(document.createElement('main'))
   dispose = render(() => {
     const {
-      plugins: { trigger: popoverTrigger, body: popoverBody },
-    } = createPopoverPlugins()
+      plugins: { trigger: popoverTrigger_, body: popoverBody_ },
+    } = configPlugin(popover)
     const style = {
       width: '180px',
       padding: '7px',
@@ -490,8 +491,8 @@ test('Popover 不改变调用者的内容与材料样式', () => {
     }
     return (
       <>
-        <Button use={popoverTrigger}>目标</Button>
-        <Card use={popoverBody} style={style}>
+        <Button use={popoverTrigger_}>目标</Button>
+        <Card use={popoverBody_} style={style}>
           正文
         </Card>
         <Card style={style}>对照</Card>
@@ -515,27 +516,27 @@ test('Popover 不改变调用者的内容与材料样式', () => {
 test('默认打开与原生 toggle 事件共享打开状态', async () => {
   const host = document.body.appendChild(document.createElement('main'))
   const onToggle = vi.fn()
-  let capability!: ReturnType<typeof createPopoverPlugins>
+  let capability_!: ReturnType<typeof popover>
   dispose = render(() => {
-    capability = createPopoverPlugins({ body: { defaultOpen: true, onToggle } })
+    capability_ = configPlugin(popover, { body: { defaultOpen: true, onToggle } })
     return (
       <>
-        <Button use={capability.plugins.trigger}>目标</Button>
-        <Card use={capability.plugins.body}>正文</Card>
+        <Button use={capability_.plugins.trigger}>目标</Button>
+        <Card use={capability_.plugins.body}>正文</Card>
       </>
     )
   }, host)
   const body = host.querySelector<HTMLElement>('[popover]')!
   await expect.poll(() => body.matches(':popover-open')).toBe(true)
-  await expect.poll(capability.controller.body.isOpen.accessor).toBe(true)
-  expect(val(capability.controller.trigger.isOpen)).toBe(true)
+  await expect.poll(capability_.controller.body.isOpen.accessor).toBe(true)
+  expect(val(capability_.controller.trigger.isOpen)).toBe(true)
   expect(onToggle).toHaveBeenCalledWith({
     open: true,
     event: expect.any(Event),
   })
-  capability.controller.trigger.togglePopover({ force: false })
+  capability_.controller.trigger.togglePopover({ force: false })
   await expect.poll(() => body.matches(':popover-open')).toBe(false)
-  await expect.poll(capability.controller.body.isOpen.accessor).toBe(false)
+  await expect.poll(capability_.controller.body.isOpen.accessor).toBe(false)
 })
 
 test('默认打开只读取首次完成值，后续状态改变不再打开', async () => {
@@ -543,12 +544,12 @@ test('默认打开只读取首次完成值，后续状态改变不再打开', as
   const initial = createState(false)
   dispose = render(() => {
     const {
-      plugins: { trigger: popoverTrigger, body: popoverBody },
-    } = createPopoverPlugins({ body: { defaultOpen: initial } })
+      plugins: { trigger: popoverTrigger_, body: popoverBody_ },
+    } = configPlugin(popover, { body: { defaultOpen: initial } })
     return (
       <>
-        <Button use={popoverTrigger}>目标</Button>
-        <Card use={popoverBody}>正文</Card>
+        <Button use={popoverTrigger_}>目标</Button>
+        <Card use={popoverBody_}>正文</Card>
       </>
     )
   }, host)
@@ -566,12 +567,12 @@ test('默认打开等待异步来源的首次值', async () => {
   const initial = Promise.withResolvers<boolean>()
   dispose = render(() => {
     const {
-      plugins: { trigger: popoverTrigger, body: popoverBody },
-    } = createPopoverPlugins({ body: { defaultOpen: initial.promise } })
+      plugins: { trigger: popoverTrigger_, body: popoverBody_ },
+    } = configPlugin(popover, { body: { defaultOpen: initial.promise } })
     return (
       <>
-        <Button use={popoverTrigger}>目标</Button>
-        <Card use={popoverBody}>正文</Card>
+        <Button use={popoverTrigger_}>目标</Button>
+        <Card use={popoverBody_}>正文</Card>
       </>
     )
   }, host)
@@ -675,13 +676,13 @@ function renderTransitionBody(options: PopoverBodyOptions, css = '') {
   const host = document.body.appendChild(document.createElement('main'))
   host.appendChild(document.createElement('style')).textContent = css
   dispose = render(() => {
-    const { plugins } = createPopoverPlugins({
+    const { plugins: popoverRoles_ } = configPlugin(popover, {
       body: { popover: 'manual', ...options },
     })
     return (
       <>
-        <Button use={plugins.trigger}>触发</Button>
-        <Card class="TransitionSubject" use={plugins.body}>
+        <Button use={popoverRoles_.trigger}>触发</Button>
+        <Card class="TransitionSubject" use={popoverRoles_.body}>
           <span>内容</span>
         </Card>
       </>
@@ -958,12 +959,12 @@ test('默认聚焦正文内第一个可聚焦节点，卸载时恢复原有 auto
   const host = document.body.appendChild(document.createElement('main'))
   dispose = render(() => {
     const {
-      plugins: { trigger: popoverTrigger, body: popoverBody },
-    } = createPopoverPlugins()
+      plugins: { trigger: popoverTrigger_, body: popoverBody_ },
+    } = configPlugin(popover)
     return (
       <>
-        <Button use={popoverTrigger}>目标</Button>
-        <Card use={popoverBody}>
+        <Button use={popoverTrigger_}>目标</Button>
+        <Card use={popoverBody_}>
           <button disabled>禁用</button>
           <div hidden>
             <button>隐藏</button>
@@ -1001,14 +1002,14 @@ test('默认聚焦正文内第一个可聚焦节点，卸载时恢复原有 auto
 
 test('createDomRef 指定正文中的焦点目标，关闭由浏览器恢复焦点', async () => {
   const host = document.body.appendChild(document.createElement('main'))
-  let capability!: ReturnType<typeof createPopoverPlugins>
+  let capability_!: ReturnType<typeof popover>
   dispose = render(() => {
     const [focusTarget, receiveTarget] = createDomRef<HTMLButtonElement>()
-    capability = createPopoverPlugins({ body: { autoFocus: focusTarget } })
+    capability_ = configPlugin(popover, { body: { autoFocus: focusTarget } })
     return (
       <>
-        <Button use={capability.plugins.trigger}>打开</Button>
-        <Card use={capability.plugins.body}>
+        <Button use={capability_.plugins.trigger}>打开</Button>
+        <Card use={capability_.plugins.body}>
           <button autofocus>第一项</button>
           <Button domRef={receiveTarget}>指定目标</Button>
         </Card>
@@ -1026,7 +1027,7 @@ test('createDomRef 指定正文中的焦点目标，关闭由浏览器恢复焦�
     node => node.textContent === '第一项',
   )!
   expect(existing.hasAttribute('autofocus')).toBe(false)
-  capability.controller.body.hidePopover()
+  capability_.controller.body.hidePopover()
   await expect.poll(() => body.matches(':popover-open')).toBe(false)
   expect(document.activeElement).toBe(trigger)
   expect(focus).not.toHaveBeenCalled()
@@ -1040,12 +1041,12 @@ test('可以直接指定正文内的 HTMLElement 作为焦点目标', async () =
   const target = document.createElement('input')
   dispose = render(() => {
     const {
-      plugins: { trigger: popoverTrigger, body: popoverBody },
-    } = createPopoverPlugins({ body: { autoFocus: target } })
+      plugins: { trigger: popoverTrigger_, body: popoverBody_ },
+    } = configPlugin(popover, { body: { autoFocus: target } })
     return (
       <>
-        <Button use={popoverTrigger}>打开</Button>
-        <Card use={popoverBody}>
+        <Button use={popoverTrigger_}>打开</Button>
+        <Card use={popoverBody_}>
           <button>首项</button>
           {target}
         </Card>
@@ -1063,12 +1064,12 @@ test('默认焦点跳过关闭 details 的内容，并允许子节点恢复可�
   const host = document.body.appendChild(document.createElement('main'))
   dispose = render(() => {
     const {
-      plugins: { trigger: popoverTrigger, body: popoverBody },
-    } = createPopoverPlugins()
+      plugins: { trigger: popoverTrigger_, body: popoverBody_ },
+    } = configPlugin(popover)
     return (
       <>
-        <Button use={popoverTrigger}>打开</Button>
-        <Card use={popoverBody}>
+        <Button use={popoverTrigger_}>打开</Button>
+        <Card use={popoverBody_}>
           <details>
             <summary hidden>折叠标题</summary>
             <input data-closed />
@@ -1095,12 +1096,12 @@ test('默认打开同样聚焦正文首项', async () => {
   const host = document.body.appendChild(document.createElement('main'))
   dispose = render(() => {
     const {
-      plugins: { trigger: popoverTrigger, body: popoverBody },
-    } = createPopoverPlugins({ body: { defaultOpen: true } })
+      plugins: { trigger: popoverTrigger_, body: popoverBody_ },
+    } = configPlugin(popover, { body: { defaultOpen: true } })
     return (
       <>
-        <Button use={popoverTrigger}>打开</Button>
-        <Card use={popoverBody}>
+        <Button use={popoverTrigger_}>打开</Button>
+        <Card use={popoverBody_}>
           <button>首项</button>
           <button>后项</button>
         </Card>
@@ -1116,12 +1117,12 @@ test('后续监听取消打开不移动焦点，卸载时恢复原有 autofocus'
   const host = document.body.appendChild(document.createElement('main'))
   dispose = render(() => {
     const {
-      plugins: { trigger: popoverTrigger, body: popoverBody },
-    } = createPopoverPlugins()
+      plugins: { trigger: popoverTrigger_, body: popoverBody_ },
+    } = configPlugin(popover)
     return (
       <>
-        <Button use={popoverTrigger}>打开</Button>
-        <Card use={popoverBody}>
+        <Button use={popoverTrigger_}>打开</Button>
+        <Card use={popoverBody_}>
           <button>首项</button>
           <button autofocus>原目标</button>
         </Card>
@@ -1152,12 +1153,12 @@ for (const step of ['挂载', '取消', '退出作用域'] as const) {
     const host = document.createElement('main')
     let request!: TaskResult<boolean>
     dispose = render(() => {
-      const { controller, plugins } = createPopoverPlugins()
+      const { controller, plugins: popoverRoles_ } = configPlugin(popover)
       request = controller.showPopover()
       return (
         <>
-          <Button use={plugins.trigger}>打开</Button>
-          <Card use={plugins.body}>正文</Card>
+          <Button use={popoverRoles_.trigger}>打开</Button>
+          <Card use={popoverRoles_.body}>正文</Card>
         </>
       )
     }, host)
@@ -1203,9 +1204,9 @@ test('正文交付前发出的切换请求在首次交付后执行', async () =>
   const host = document.body.appendChild(document.createElement('main'))
   let pending!: TaskResult<boolean>
   dispose = render(() => {
-    const { controller, plugins } = createPopoverPlugins()
+    const { controller, plugins: popoverRoles_ } = configPlugin(popover)
     pending = controller.togglePopover({ force: true })
-    return <Card use={plugins.body}>正文</Card>
+    return <Card use={popoverRoles_.body}>正文</Card>
   }, host)
   expect(await pending.result).toBe(true)
   expect(host.querySelector('[popover]')!.matches(':popover-open')).toBe(true)
@@ -1213,7 +1214,7 @@ test('正文交付前发出的切换请求在首次交付后执行', async () =>
 
 test('正文从未交付时，组合退出也会结束等待中的显隐指令', async () => {
   const { controller, release } = createRoot(release => ({
-    controller: createPopoverPlugins().controller,
+    controller: configPlugin(popover).controller,
     release,
   }))
   const pending = [controller.showPopover(), controller.hidePopover(), controller.togglePopover()]
@@ -1226,11 +1227,11 @@ test('正文从未交付时，组合退出也会结束等待中的显隐指令',
 
 test('正文就绪后显隐不等浏览器空闲，取消仍阻止原生操作', async () => {
   const host = document.body.appendChild(document.createElement('main'))
-  let controller!: ReturnType<typeof createPopoverPlugins>['controller']
+  let controller!: ReturnType<typeof popover>['controller']
   dispose = render(() => {
-    const popover = createPopoverPlugins()
-    controller = popover.controller
-    return <Card use={popover.plugins.body}>说明</Card>
+    const popover_ = configPlugin(popover)
+    controller = popover_.controller
+    return <Card use={popover_.plugins.body}>说明</Card>
   }, host)
   const body = host.querySelector<HTMLElement>('[popover]')!
   const idle = vi.spyOn(window, 'requestIdleCallback').mockImplementation(() => {
@@ -1257,18 +1258,18 @@ test('正文就绪后显隐不等浏览器空闲，取消仍阻止原生操作',
 
 test('显隐指令同步返回 TaskResult，支持等待和取消未执行的操作', async () => {
   const host = document.body.appendChild(document.createElement('main'))
-  let capability!: ReturnType<typeof createPopoverPlugins>
+  let capability_!: ReturnType<typeof popover>
   dispose = render(() => {
-    capability = createPopoverPlugins()
+    capability_ = configPlugin(popover)
     return (
       <>
-        <Button use={capability.plugins.trigger}>打开</Button>
-        <Card use={capability.plugins.body}>说明</Card>
+        <Button use={capability_.plugins.trigger}>打开</Button>
+        <Card use={capability_.plugins.body}>说明</Card>
       </>
     )
   }, host)
   const body = host.querySelector<HTMLElement>('[popover]')!
-  const controller = capability.controller
+  const controller = capability_.controller
   const canceled = controller.showPopover.lazyExec()
   expect(typeof canceled.cancel).toBe('function')
   canceled.cancel()

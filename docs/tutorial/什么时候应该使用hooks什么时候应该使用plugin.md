@@ -42,8 +42,8 @@ const highlight = createInactivePlugin({
 
 function Example() {
   // 组件内调用：立即运行一次 pluginCore，得到完整能力结果。
-  const { plugin: letHighlight } = highlight({ color: 'red' })
-  return <Card use={letHighlight}>需要高亮的信息</Card>
+  const { plugin: highlight_ } = configPlugin(highlight, { color: 'red' })
+  return <Card use={highlight_}>需要高亮的信息</Card>
 }
 ```
 
@@ -52,27 +52,27 @@ function Example() {
 ```text
 createInactivePlugin({ name, pluginCore })
   → 插件创建函数
-  → 组件内调用 highlight(options)，执行一次 pluginCore
+  → 组件内调用 configPlugin(highlight, options)，执行一次 pluginCore
   → 同步得到 { plugin, controller }
   → use 展开 plugin 中已构建的声明，不重跑 pluginCore
 ```
 
-定义可以放在模块顶层；配置调用必须在组件作用域中完成，JSX 内联调用也可以。`addProps` 直接提交统一的 ShadowProps；样式、事件和子能力优先用声明表达。需要 DOM 操作时使用缓存的 `domProxy`，不必在每个能力中另存元素引用。
+定义可以放在模块顶层。在组件作用域中用 `configPlugin` 配置插件，仅在 JSX 的 `use` 属性里可以直接调用插件。`addProps` 提交统一的 ShadowProps，样式、事件和子能力优先用声明表达。需要 DOM 操作时使用缓存的 `domProxy`，不必在每个能力中另存元素引用。
 
 ## use 接受什么
 
 `use` 接受 Plugin 本身，或者 `plugin` 字段为有效 Plugin 的对象。能力结果 `{ plugin, controller }` 正好属于后一种形式：
 
 ```tsx
-<Card use={letHighlight}>信息</Card>
+<Card use={highlight_}>信息</Card>
 
-// highlight 是 插件创建函数，必须先调用。
+// 在 JSX 的 use 属性里可以直接配置。
 <Card use={highlight({ color: 'red' })}>信息</Card>
 // use={highlight} 不是有效 Plugin 输入。
 ```
 
-以上展示等效输入形式，不表示同一份能力需要安装到多处。需要各节点拥有独立状态和控制入口时，分别调用插件创建函数。
-保存已配置的 Plugin 时使用 `let` 前缀；入口命名与结果解构见 [Plugin 命名习惯](../guide/Plugin命名习惯.md)。
+需要各节点拥有独立状态和控制入口时，分别调用 `configPlugin`。
+保存已配置的 Plugin 时使用 `_` 后缀；入口命名与结果解构见 [Plugin 命名习惯](../guide/Plugin命名习惯.md)。
 
 同一个节点需要多个能力时，使用数组：
 
@@ -93,18 +93,18 @@ const dragAndDrop = createInactivePlugins({
 function Transfer() {
   const {
     plugins: {
-      draggable: { plugin: letDraggable },
-      droppable: { plugin: letDroppable },
+      draggable: { plugin: draggable_ },
+      droppable: { plugin: droppable_ },
     },
-  } = dragAndDrop({
+  } = configPlugin(dragAndDrop, {
     draggable: { payload: '一份材料' },
     droppable: { onDrop: context => 接收材料(context) },
   })
 
   return (
     <>
-      <Card use={letDraggable}>拖动材料</Card>
-      <Card use={letDroppable}>接收材料</Card>
+      <Card use={draggable_}>拖动材料</Card>
+      <Card use={droppable_}>接收材料</Card>
     </>
   )
 }
@@ -112,15 +112,15 @@ function Transfer() {
 
 组合定义可以放模块顶层；组合调用在组件内完成。组合返回 `{ plugins, controller }`；`plugins.draggable`、`plugins.droppable` 保留各自完整的能力结果，交给 `use` 时不再调用。`controller.draggable`、`controller.droppable` 直接引用对应能力结果的 Controller。角色集合 `plugins` 本身不交给 `use`。
 
-同次组合调用在内部共享一份身份，不同调用各自隔离。调用者不需要传 `id`、使用 Scope 或再经 `usePlugin` 连接。
+同一次 `configPlugin` 配置的角色共享一份内部身份，不同调用各自隔离。无需传 `id` 或使用 Scope。
 
 ## 能力可以继续组合能力
 
 父 pluginCore 可以构建子能力，将子能力的声明交回同一条 `use` 解析链，并直接使用它的 Controller：
 
 ```ts
-const { plugin: letHoverable, controller: { hovered } } = hoverable({})
-addProps({ use: letHoverable })
+const { plugin: hoverable_, controller: { hovered } } = configPlugin(hoverable)
+addProps({ use: hoverable_ })
 ```
 
 `domProxy` 支持首次节点的异步取得，但不自动保证节点已接入文档或操作成功。Controller、资源清理及当前边界见[怎样使用 Plugin 的控制入口](外部获取plugin内部状态并使用.md)；后续能力仍按对应 TODO 推进，不作为当前已成立的保证。

@@ -1,6 +1,7 @@
 /** 用原生链接包裹宿主，由 Clickable 交付激活与防重入。 */
 import { Piv } from '../../../Piv/Piv'
 import { createComponent, onCleanup, val, type Source } from '@/foundation'
+import { configPlugin } from '../../tools/configPlugin'
 import { createInactivePlugin } from '../../tools/createInactivePlugin'
 import { clickable, type ClickableController } from '../clickable/clickable'
 import './link.style'
@@ -24,7 +25,7 @@ export const linkAnchor = createInactivePlugin<LinkOptions, ClickableController>
     let active = true
     if (resolveHref) onCleanup(() => { active = false })
 
-    const activation = clickable({
+    const clickable_ = configPlugin(clickable, {
       preventReentry: true,
       onClick: resolveHref && (event => {
         if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
@@ -43,9 +44,9 @@ export const linkAnchor = createInactivePlugin<LinkOptions, ClickableController>
         get target() { return val(options.openInNewTab) ? '_blank' : undefined },
         get rel() { return val(options.openInNewTab) ? 'noopener noreferrer' : undefined },
       },
-      use: activation,
+      use: clickable_,
     })
-    return activation.controller
+    return clickable_.controller
   },
 })
 
@@ -54,10 +55,10 @@ export const link = createInactivePlugin<LinkOptions, ClickableController>({
   name: 'link',
   // 接入锚点链接的节点声明
   pluginCore({ pluginOptions, addProps }) {
-    const anchor = linkAnchor(pluginOptions)
+    const linkAnchor_ = configPlugin(linkAnchor, pluginOptions)
     addProps({
-      wrapOutside: element => createComponent(Piv<'a'>, { use: anchor, children: element }),
+      wrapOutside: element => createComponent(Piv<'a'>, { use: linkAnchor_, children: element }),
     })
-    return anchor.controller
+    return linkAnchor_.controller
   },
 })

@@ -4,7 +4,7 @@
  * 按访问字段组织具名插件定义；返回可调用组合。每次组合调用创建一份内部共享身份，
  * 逐项委托单元构造，统一返回角色能力结果与对应 Controller 的集合。
  *
- * 组合定义可放模块顶层；组合调用会构建全部角色，因此必须在组件内完成。
+ * 组合定义可放模块顶层，在组件作用域内用 configPlugin 一次配置全部角色。
  */
 import {
   createInactivePlugin,
@@ -77,17 +77,17 @@ export type InactivePlugins<
  * 共享身份不返回给调用者，也不加入公开 Options；角色按单元流程构建。
  * plugins.role 可交给 use，controller.role 引用该角色原 Controller。
  * 第二参数的 controller 回调在角色汇集后追加组合快捷入口，不改变角色构建。
- * 角色字段保持原名，具名保存各角色 Plugin 时使用 let 前缀。
+ * 角色字段保持原名，具名保存各角色 Plugin 时使用下划线后缀。
  * 命名与结果解构见 [Plugin 命名习惯](../../../../docs/guide/Plugin命名习惯.md)。
  * @example
  * const dragAndDrop = createInactivePlugins({
  *   draggable: { name: 'draggable', pluginCore: draggablePluginCore },
  *   droppable: { name: 'droppable', pluginCore: droppablePluginCore },
  * })
- * const { plugins: { draggable: { plugin: letDraggable } } } = dragAndDrop({
+ * const { plugins: { draggable: { plugin: draggable_ } } } = configPlugin(dragAndDrop, {
  *   draggable: { payload: item }, droppable: { onDrop: receive },
  * })
- * const view = <Card use={letDraggable}>拖动材料</Card>
+ * const view = <Card use={draggable_}>拖动材料</Card>
  * @param buildTimeDefinitions - 各角色的插件定义
  * @param options - 分组配置和控制器组合规则
  * @returns 按角色构建整组插件的函数
@@ -113,7 +113,7 @@ export function createInactivePlugins<
   return ((pluginOptions: Record<string, object | undefined> = {}) => {
     // 只属于这一次组合调用，不返回给调用者。
     const id = {}
-    const plugins = map(buildTimeDefinitions,
+    const plugins_ = map(buildTimeDefinitions,
     // 为每个角色创建插件并传入该角色的配置
     ({ name, pluginCore }, role) => {
       const inactivePlugin = createInactivePlugin({
@@ -127,11 +127,11 @@ export function createInactivePlugins<
       return inactivePlugin(pluginOptions[role])
     })
     const controller = map(
-      plugins,
+      plugins_,
       role => role.controller,
     ) as ControllersOf<Definitions>
     return {
-      plugins,
+      plugins: plugins_,
       controller: { ...controller, ...options?.controller?.(controller) },
     }
   }) as unknown as InactivePlugins<Definitions, Extra>

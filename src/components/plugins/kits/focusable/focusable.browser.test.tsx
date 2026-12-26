@@ -10,6 +10,7 @@ import { focusable, type FocusableController, type FocusableOptions } from './fo
 import { clickable, type ClickableOptions } from '../clickable/clickable'
 import { typeable, type TypeableOptions } from '../typeable/typeable'
 import { Button } from '../../../kits/Button/Button'
+import { configPlugin } from '../../tools/configPlugin'
 import { Card } from '../../../kits/Card/Card'
 
 let dispose: (() => void) | undefined
@@ -36,12 +37,12 @@ test.each([undefined, false, true])('三入口独立选择外观，默认与 fal
   const userStyle = { outline: '3px dotted rgb(80, 20, 120)', 'box-shadow': 'rgb(10, 30, 60) 1px 2px 4px' }
   dispose = render(() => {
     const options = $headless === undefined ? undefined : { $headless }
-    const results = [focusable(options), clickable(options), typeable(options)]
-    controllers.push(...results.map(result => result.controller))
+    const results_ = [configPlugin(focusable, options), configPlugin(clickable, options), configPlugin(typeable, options)]
+    controllers.push(...results_.map(result => result.controller))
     return <>
-      <Piv as="input" use={results[0].plugin} style={$headless ? userStyle : undefined} />
-      <Piv use={results[1].plugin} style={$headless ? userStyle : undefined}>点击目标</Piv>
-      <Piv as="input" use={results[2].plugin} style={$headless ? userStyle : undefined} />
+      <Piv as="input" use={results_[0].plugin} style={$headless ? userStyle : undefined} />
+      <Piv use={results_[1].plugin} style={$headless ? userStyle : undefined}>点击目标</Piv>
+      <Piv as="input" use={results_[2].plugin} style={$headless ? userStyle : undefined} />
     </>
   }, host)
   const elements = [...host.children] as HTMLElement[]
@@ -119,11 +120,11 @@ test('三个外层的 $headless 在构建时固定，不因后来改写配置而
   const host = document.body.appendChild(document.createElement('div'))
   dispose = render(() => {
     const options = { $headless: true }
-    const first = focusable(options)
-    const second = clickable(options)
-    const third = typeable(options)
+    const first_ = configPlugin(focusable, options)
+    const second_ = configPlugin(clickable, options)
+    const third_ = configPlugin(typeable, options)
     options.$headless = false
-    return <><Piv as="input" use={first.plugin} /><Piv use={second.plugin} /><Piv as="input" use={third.plugin} /></>
+    return <><Piv as="input" use={first_.plugin} /><Piv use={second_.plugin} /><Piv as="input" use={third_.plugin} /></>
   }, host)
   expect(host.querySelector('[data-focusable-appearance]')).toBeNull()
 })
@@ -134,14 +135,14 @@ test.each([false, true])('等待挂载的焦点任务与原生失焦保留通知
   const notifications: string[] = []
   let pending!: ReturnType<FocusableController['focus']>
   dispose = render(() => {
-    const { plugin: letFocusable, controller: focusController } = focusable({
+    const { plugin: focusable_, controller: focusController } = configPlugin(focusable, {
       $headless: headless,
       onFocus: () => notifications.push(`聚焦:${val(controller.focused)}`),
       onBlur: () => notifications.push(`失焦:${val(controller.focused)}`),
     })
     controller = focusController
     pending = controller.focus()
-    return <Piv as="input" use={letFocusable} />
+    return <Piv as="input" use={focusable_} />
   }, host)
   const input = host.querySelector('input')!
   expect(await pending.result).toBe(true)
@@ -198,9 +199,9 @@ test('初始状态与失败焦点任务不会制造聚焦外观', async () => {
   const host = document.body.appendChild(document.createElement('div'))
   let controller!: FocusableController
   dispose = render(() => {
-    const result = focusable({ initialFocused: true })
-    controller = result.controller
-    return <Piv use={result.plugin}>非原生焦点节点</Piv>
+    const result_ = configPlugin(focusable, { initialFocused: true })
+    controller = result_.controller
+    return <Piv use={result_.plugin}>非原生焦点节点</Piv>
   }, host)
   const element = host.firstElementChild as HTMLElement
   expect(val(controller.focused)).toBe(true)
@@ -284,11 +285,11 @@ test('后代焦点只进入显式选择容器语义的实例', () => {
   let self!: FocusableController
   const host = document.body.appendChild(document.createElement('div'))
   dispose = render(() => {
-    const { plugin: letWithinFocusable, controller: withinController } = focusable({ includeChildren: true })
-    const { plugin: letOwnFocusable, controller: ownController } = focusable()
+    const { plugin: withinFocusable_, controller: withinController } = configPlugin(focusable, { includeChildren: true })
+    const { plugin: ownFocusable_, controller: ownController } = configPlugin(focusable)
     container = withinController
     self = ownController
-    return <><Piv use={letWithinFocusable}><Piv as="input" /></Piv><Piv use={letOwnFocusable}><Piv as="input" /></Piv></>
+    return <><Piv use={withinFocusable_}><Piv as="input" /></Piv><Piv use={ownFocusable_}><Piv as="input" /></Piv></>
   }, host)
   const [first, second] = host.querySelectorAll('input')
   first.focus()

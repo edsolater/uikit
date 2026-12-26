@@ -6,9 +6,10 @@ import { createState, val } from '@/foundation'
 import { Piv } from '@/components/Piv/Piv'
 import { Card } from '@/components/kits/Card/Card'
 import { Content } from '@/components/kits/Content/Content'
+import { configPlugin } from '../../../../tools/configPlugin'
 import '@/components/plugins/kits/dragAndDrop/examples/grouped-drag-and-drop.style'
 import { dragAndDrop } from '@/components/plugins/kits/dragAndDrop/dragAndDrop'
-import { droppable as createDroppable } from '@/components/plugins/kits/dragAndDrop/droppable/droppable'
+import { droppable } from '@/components/plugins/kits/dragAndDrop/droppable/droppable'
 
 /**
  * 显示刚收到的内容。
@@ -31,15 +32,15 @@ export function InternalAndFileDropExample() {
   const fileResult = createState<string>()
 
   const {
-    plugins: { draggable, droppable },
-  } = dragAndDrop({
+    plugins: { draggable: draggable_, droppable: droppable_ },
+  } = configPlugin(dragAndDrop, {
     draggable: { payload: { widget: 'weather' } },
     droppable: {
       accepts: ({ kind }) => kind === 'internal',
       onDrop: ({ payload }) => payloadResult.set(JSON.stringify(payload)),
     },
   })
-  const fileDroppable = createDroppable({
+  const fileDroppable_ = configPlugin(droppable, {
     accepts: ({ kind, files }) => kind === 'external' && files.length > 0,
     dropEffect: 'copy',
     // 显示收到的文件信息
@@ -63,11 +64,11 @@ export function InternalAndFileDropExample() {
 
         <div class="drag-drop-example-grid">
           <div class="drag-drop-example-stack">
-            <Piv use={draggable} class="drag-drop-example-card">
+            <Piv use={draggable_} class="drag-drop-example-card">
               拖动 Widget payload
             </Piv>
             <Piv
-              use={droppable}
+              use={droppable_}
               class="drag-drop-example-target"
               htmlProps={{ 'data-drop-received': val(payloadResult) ? 'true' : false }}
             >
@@ -82,7 +83,7 @@ export function InternalAndFileDropExample() {
 
           <div class="drag-drop-example-stack">
             <Piv
-              use={fileDroppable}
+              use={fileDroppable_}
               class="drag-drop-example-target"
               htmlProps={{ 'data-drop-received': val(fileResult) ? 'true' : false }}
             >

@@ -2,6 +2,7 @@
 import { createRoot } from 'solid-js'
 import { afterEach, describe, expect, test } from 'vitest'
 import { val } from '@/foundation'
+import { configPlugin } from '../../tools/configPlugin'
 import { hoverable, type HoverableController } from './hoverable'
 
 const disposers: (() => void)[] = []
@@ -17,7 +18,7 @@ function build<T>(factory: () => T): T {
 
 describe('hoverable controller', () => {
   test('Controller 立即提供状态面板和 hover 操作', async () => {
-    const { controller } = build(() => hoverable())
+    const { controller } = build(() => configPlugin(hoverable))
 
     expect(val(controller.hovered)).toBe(false)
     controller.hover()
@@ -27,10 +28,10 @@ describe('hoverable controller', () => {
   })
 
   test('options 生效且两次构建的状态互不关联', async () => {
-    const firstResult = build(() => hoverable({ initialHovered: true }))
-    const secondResult = build(() => hoverable())
-    const firstController: HoverableController = firstResult.controller
-    const secondController: HoverableController = secondResult.controller
+    const firstHoverable_ = build(() => configPlugin(hoverable, { initialHovered: true }))
+    const secondHoverable_ = build(() => configPlugin(hoverable))
+    const firstController: HoverableController = firstHoverable_.controller
+    const secondController: HoverableController = secondHoverable_.controller
 
     expect(firstController).not.toBe(secondController)
     expect(firstController.hovered).not.toBe(secondController.hovered)

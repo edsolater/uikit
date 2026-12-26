@@ -157,7 +157,7 @@ export type {
   TitleController,
 } from './kits/Heading/Heading.prop'
 export {
-  createPopoverPlugins,
+  popover,
   type AnchorPosition,
   type PopoverTriggerOptions,
   type PopoverBodyOptions,
@@ -266,7 +266,7 @@ export { flowArea } from './plugins/kits/flow/flowArea'
 export type { FlowAreaOptions, FlowAreaController, FlowGroup, FlowMember, FlowDivider } from './plugins/kits/flow/bindings'
 export { absolute, fixed, type PositionOptions } from './plugins/kits/position/position'
 export * from './plugins/tools/createInactivePlugin'
-export { usePlugin } from './plugins/tools/usePlugin'
+export { configPlugin } from './plugins/tools/configPlugin'
 export * from './plugins/tools/createInactivePlugins'
 export { taskDOMReady } from './plugins/tools/taskDOMReady'
 export * from './plugins/kits/clickable/clickable'

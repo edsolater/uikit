@@ -44,8 +44,8 @@ export interface FocusableController {
  * 详细行为见 [焦点能力](./focusable.spec.md)。
  * 命名与结果解构见 [Plugin 命名习惯](../../../../../docs/guide/Plugin命名习惯.md)。
  * @example
- * const { plugin: letFocusable, controller: { focus } } = focusable()
- * render(() => <Piv as="input" use={letFocusable} />, host) // host 已在页面上
+ * const { plugin: focusable_, controller: { focus } } = configPlugin(focusable)
+ * render(() => <Piv as="input" use={focusable_} />, host) // host 已在页面上
  * await focus().result // 聚焦成功时为 true
  */
 export const focusable = createInactivePlugin<FocusableOptions, FocusableController>({
@@ -53,7 +53,7 @@ export const focusable = createInactivePlugin<FocusableOptions, FocusableControl
   // 跟踪焦点并接入节点的聚焦操作
   pluginCore({ pluginOptions: options, addProps, domProxy }) {
     const [focused, control] = createToggle(options.initialFocused ?? false)
-    const afterDomMount = taskDOMReady(domProxy)
+    const taskDOMReady_ = taskDOMReady(domProxy)
     const onFocus = (sample: FocusableSample) => {
       control.turnOn()
       options.onFocus?.(sample)
@@ -83,14 +83,14 @@ export const focusable = createInactivePlugin<FocusableOptions, FocusableControl
         control.turnOn()
         el.focus()
         return el.matches(':focus')
-      }, { plugin: [afterDomMount] }),
+      }, { plugin: [taskDOMReady_] }),
       blur: task(
       // 清除聚焦状态并确认节点失焦
       ({ el }) => {
         control.turnOff()
         el.blur()
         return !el.matches(':focus')
-      }, { plugin: [afterDomMount] }),
+      }, { plugin: [taskDOMReady_] }),
     }
   },
 })

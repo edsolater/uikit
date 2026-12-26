@@ -5,6 +5,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { createState, val } from '@/foundation'
 import { Card } from '@/components/kits/Card/Card'
+import { configPlugin } from '../../tools/configPlugin'
 import { createInactivePlugin } from '@/components/plugins/tools/createInactivePlugin'
 import { Piv } from '../../../Piv/Piv'
 import { clickable, type ClickableController } from './clickable'
@@ -35,19 +36,19 @@ describe('clickable', () => {
     const host = document.body.appendChild(document.createElement('div'))
 
     dispose = render(() => {
-      const firstResult = clickable({ $headless })
-      const secondResult = clickable({ $headless })
-      firstController = firstResult.controller
-      secondController = secondResult.controller
+      const firstClickable_ = configPlugin(clickable, { $headless })
+      const secondClickable_ = configPlugin(clickable, { $headless })
+      firstController = firstClickable_.controller
+      secondController = secondClickable_.controller
 
       return (
         <>
           <Piv
-            use={firstResult}
+            use={firstClickable_}
             htmlProps={{ 'data-testid': 'first', 'role': 'button' }}
           />
           <Piv
-            use={secondResult}
+            use={secondClickable_}
             htmlProps={{ 'data-testid': 'second', 'role': 'button' }}
           />
           <Piv use={clickable({ $headless })} htmlProps={{ 'data-testid': 'direct' }} />
@@ -110,7 +111,7 @@ const child = createInactivePlugin({
 const parent = createInactivePlugin({
   name: 'parent',
   pluginCore({ addProps }) {
-    addProps({ use: child() })
+    addProps({ use: configPlugin(child) })
     addProps({ htmlProps: { title: '父声明' } })
     return {}
   },
@@ -138,17 +139,17 @@ test('能力结果直接使用，控制独立节点，卸载后清理声明事�
   let second!: ClickableController
   const onClick = vi.fn()
   dispose = render(() => {
-    const firstCapabilityResult = clickable({ tabIndex: 2, onClick })
-    const secondCapabilityResult = clickable()
-    first = firstCapabilityResult.controller
-    second = secondCapabilityResult.controller
+    const firstClickable_ = configPlugin(clickable, { tabIndex: 2, onClick })
+    const secondClickable_ = configPlugin(clickable)
+    first = firstClickable_.controller
+    second = secondClickable_.controller
     return (
       <>
         <Card
-          use={firstCapabilityResult}
+          use={firstClickable_}
           htmlProps={{ 'data-testid': 'first', 'tabIndex': 7 }}
         />
-        <Card use={secondCapabilityResult} htmlProps={{ 'data-testid': 'second' }} />
+        <Card use={secondClickable_} htmlProps={{ 'data-testid': 'second' }} />
         <Card use={clickable()} htmlProps={{ 'data-testid': 'raw' }} />
       </>
     )
@@ -182,9 +183,9 @@ test('条件隐藏时元素方法等待首次接入', async () => {
   const onClick = vi.fn()
   let controller!: ClickableController
   dispose = render(() => {
-    const { plugin: letClickable, controller: clickableController } = clickable({ onClick })
+    const { plugin: clickable_, controller: clickableController } = configPlugin(clickable, { onClick })
     controller = clickableController
-    return <Card if={visible} use={letClickable} />
+    return <Card if={visible} use={clickable_} />
   }, host)
   expect(controller.focus).toBeDefined()
   const pending = controller.focus()
@@ -204,11 +205,11 @@ test('条件隐藏时元素方法等待首次接入', async () => {
 test('点击任务发出后释放 Clickable，节点仍挂载也不会点击', async () => {
   const host = document.body.appendChild(document.createElement('div'))
   const onClick = vi.fn()
-  const { capability: { plugin: letClickable, controller }, release } = createRoot(release => ({
-    capability: clickable({ onClick }),
+  const { capability: { plugin: clickable_, controller }, release } = createRoot(release => ({
+    capability: configPlugin(clickable, { onClick }),
     release,
   }))
-  dispose = render(() => <Piv as="button" use={letClickable} />, host)
+  dispose = render(() => <Piv as="button" use={clickable_} />, host)
   const button = host.querySelector('button')!
   const nativeClick = vi.fn()
   button.addEventListener('click', nativeClick)

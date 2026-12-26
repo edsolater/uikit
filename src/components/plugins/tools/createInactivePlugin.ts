@@ -5,7 +5,7 @@
  * 返回完整 Controller 与保存声明的 Plugin。
  *
  * 定义可以放模块顶层；配置调用会立即执行 pluginCore 并创建状态，因此必须在组件内完成，
- * 组件内的 JSX 内联调用合法。
+ * 组件逻辑和插件内部使用 configPlugin，仅 JSX 的 use 属性可以直接调用插件。
  */
 import {
   hasProperty,
@@ -133,8 +133,8 @@ export function readPlugin(input: PluginInput): Plugin {
  *   },
  * })
  * // 在组件内配置并取得插件。
- * const { plugin: letHighlight } = highlight({ color: 'red' })
- * const view = <Card use={letHighlight}>高亮信息</Card>
+ * const { plugin: highlight_ } = configPlugin(highlight, { color: 'red' })
+ * const view = <Card use={highlight_}>高亮信息</Card>
  * @param buildTimeDefinitions - 能力名称和安装逻辑
  * @returns 用配置构建插件和控制器的函数
  */
@@ -179,8 +179,8 @@ export function createInactivePlugin<
       },
     })
 
-    const plugin = { [pluginMarker]: name, shadowProps } as Plugin<Props>
-    Object.assign(plugin, { htmlProps })
-    return { plugin, controller }
+    const plugin_ = { [pluginMarker]: name, shadowProps } as Plugin<Props>
+    Object.assign(plugin_, { htmlProps })
+    return { plugin: plugin_, controller }
   }) as InactivePlugin<Options, Members, Props>
 }

@@ -1,6 +1,7 @@
 /** 在可拖动和缩放的画布中排列节点，并沿定向连接呈现活动。 */
 import { createMemo, createState, For, Show, untrack, val } from '@/foundation'
 import { Piv } from '../../Piv/Piv'
+import { configPlugin } from '../../plugins/tools/configPlugin'
 import { dragGesture } from '../../plugins/kits/dragGesture/dragGesture'
 import { kit, type KitComponentContext } from '../../tools/kit'
 import { Board } from '../Board/Board'
@@ -84,7 +85,7 @@ export const GraphCanvas = kit(
 
     /** 按下时记录世界坐标，激活后的每一帧都相对于同一原点计算。 */
     let gesture: { id?: string; start: GraphCanvasPoint; center: GraphCanvasPoint; zoom: number }
-    const { plugin: letDrag } = dragGesture({
+    const { plugin: dragGesture_ } = configPlugin(dragGesture, {
       canStart(event) {
         const target = event.target as Element
         const id = target.closest<HTMLElement>('[data-graph-node]')?.dataset.graphNode
@@ -158,7 +159,7 @@ export const GraphCanvas = kit(
         <Piv
           class="GraphCanvasViewport"
           domRef={observeViewport}
-          use={letDrag}
+          use={dragGesture_}
           htmlProps={{ 'data-dragging': val(dragging) ? '' : undefined }}
         >
           <Piv

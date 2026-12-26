@@ -20,7 +20,7 @@ import {
   droppable,
   flush,
   render,
-  usePlugin,
+  configPlugin,
   val,
 } from '@/index'
 
@@ -38,13 +38,13 @@ test('切换、跨组移动和卸载保留同一内容宿主', async () => {
   const visible = createState(true)
   const host = document.body.appendChild(document.createElement('div'))
   const {
-    plugin: letFlowArea,
+    plugin: flowArea_,
     controller: { groups },
-  } = usePlugin(flowArea)
+  } = configPlugin(flowArea)
   dispose = render(
     () => (
       <UIKitRoot>
-        <Container use={letFlowArea} style={{ width: '640px', height: '360px' }}>
+        <Container use={flowArea_} style={{ width: '640px', height: '360px' }}>
           <For each={groups}>{group => reportTabs(group, { record: '记录', info: '说明' })}</For>
           <Show when={visible}>
             <Piv style={{ height: '140px', overflow: 'auto' }} use={flow({ id: 'record' })}>
@@ -103,13 +103,13 @@ test('切换、跨组移动和卸载保留同一内容宿主', async () => {
 test('普通内容不附加面板外观，跨组后保留外层阅读位置', async () => {
   const host = document.body.appendChild(document.createElement('div'))
   const {
-    plugin: letFlowArea,
+    plugin: flowArea_,
     controller: { groups },
-  } = usePlugin(flowArea)
+  } = configPlugin(flowArea)
   dispose = render(
     () => (
       <UIKitRoot>
-        <Container class="reading" use={letFlowArea} style={{ height: '180px' }}>
+        <Container class="reading" use={flowArea_} style={{ height: '180px' }}>
           <For each={groups}>{group => reportTabs(group, { record: '记录', info: '说明' })}</For>
           <Piv use={flow({ id: 'info' })}>简述</Piv>
           <Piv class="article" use={flow({ id: 'record' })}>
@@ -142,9 +142,9 @@ test('普通内容不附加面板外观，跨组后保留外层阅读位置', as
 test.each([true, false])('普通控件在关闭反馈时可拆分，保留默认热区为 %s', async keepDivider => {
   const host = document.body.appendChild(document.createElement('div'))
   const {
-    plugin: letFlowArea,
+    plugin: flowArea_,
     controller: { groups },
-  } = usePlugin(flowArea, {
+  } = configPlugin(flowArea, {
     feedback: false,
     renderDivider: keepDivider ? undefined : () => null,
   })
@@ -152,7 +152,7 @@ test.each([true, false])('普通控件在关闭反馈时可拆分，保留默认
   dispose = render(
     () => (
       <UIKitRoot>
-        <Container use={letFlowArea}>
+        <Container use={flowArea_}>
           <For each={groups}>
             {group =>
               group.mount(
@@ -449,16 +449,16 @@ test.each([
   const host = document.body.appendChild(document.createElement('div'))
   let disposed = 0
   const {
-    plugin: letFlowArea,
+    plugin: flowArea_,
     controller: { groups, dividers },
-  } = usePlugin(flowArea, {
-    renderDivider({ orientation, plugin: letResize }) {
+  } = configPlugin(flowArea, {
+    renderDivider({ orientation, plugin: resize_ }) {
       onCleanup(() => {
         disposed++
       })
       return (
         <Piv
-          use={letResize}
+          use={resize_}
           style={orientation === 'vertical' ? { width: `${thickness}px` } : { height: `${thickness}px` }}
         >
           {thickness > 1 && (
@@ -474,7 +474,7 @@ test.each([
   dispose = render(
     () => (
       <UIKitRoot>
-        <Container use={letFlowArea} style={{ width: '640px', height: '360px' }}>
+        <Container use={flowArea_} style={{ width: '640px', height: '360px' }}>
           <For each={groups}>{group => reportTabs(group, { a: '甲', b: '乙' })}</For>
           <Piv use={flow({ id: 'a' })}>甲内容</Piv>
           <Piv use={flow({ id: 'b' })}>乙内容</Piv>

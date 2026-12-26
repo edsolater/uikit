@@ -8,6 +8,7 @@ import { createToggle } from '@/capabilities'
 import type { State } from '@/foundation'
 import { isPromiseLike } from '@/foundation/createState/promise-like'
 import { task, type Task } from '@edsolater/fnkit'
+import { configPlugin } from '../../tools/configPlugin'
 import { createInactivePlugin } from '../../tools/createInactivePlugin'
 import { taskDOMReady } from '../../tools/taskDOMReady'
 import { hoverable } from '../hoverable/hoverable'
@@ -64,8 +65,8 @@ export interface ClickableController {
  * DOM 任务等待节点首次挂载，每次调用返回独立 TaskResult。
  * 命名与结果解构见 [Plugin 命名习惯](../../../../../docs/guide/Plugin命名习惯.md)。
  * @example
- * const { plugin: letClickable, controller: { focus } } = clickable()
- * render(() => <Card use={letClickable}>信息</Card>, host) // host 已在页面上
+ * const { plugin: clickable_, controller: { focus } } = configPlugin(clickable)
+ * render(() => <Card use={clickable_}>信息</Card>, host) // host 已在页面上
  * const didFocus = await focus().result // 聚焦成功时为 true
  */
 export const clickable = createInactivePlugin<
@@ -79,10 +80,10 @@ export const clickable = createInactivePlugin<
     addProps,
     domProxy,
   }): ClickableController {
-    const { plugin: letHoverable, controller: hoverControl } = hoverable({
+    const { plugin: hoverable_, controller: hoverControl } = configPlugin(hoverable, {
       initialHovered: options.initialHovered,
     })
-    const { plugin: letFocusable, controller: focusControl } = focusable({
+    const { plugin: focusable_, controller: focusControl } = configPlugin(focusable, {
       $headless: true,
       initialFocused: options.initialFocused,
       includeChildren: true,
@@ -95,7 +96,7 @@ export const clickable = createInactivePlugin<
       options.initialPressed ?? false,
     )
     /** Task 插件，等节点挂载后再进入业务操作。 */
-    const afterDomMount = taskDOMReady(domProxy)
+    const taskDOMReady_ = taskDOMReady(domProxy)
     const members: ClickableController = {
       hovered: hoverControl.hovered,
       focused: focusControl.focused,
@@ -114,7 +115,7 @@ export const clickable = createInactivePlugin<
         if (el.matches(':disabled')) return false
         el.click()
         return true
-      }, { plugin: [afterDomMount] }),
+      }, { plugin: [taskDOMReady_] }),
     }
     /** 开启防重入时，从调用 onClick 前一直锁到动作结束。 */
     let activationLocked = false
@@ -153,7 +154,7 @@ export const clickable = createInactivePlugin<
       }
     }
 
-    addProps({ use: [letHoverable, letFocusable] })
+    addProps({ use: [hoverable_, focusable_] })
     addProps({
       htmlProps: {
         // 缺省焦点顺序只在宿主没有提供值时生效。

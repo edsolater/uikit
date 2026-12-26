@@ -70,8 +70,8 @@ interface PointerGesture {
  * 主指针移动达到阈值时开始报告拖动，短按和原生指针动作继续由节点处理。
  * 命名与结果解构见 [Plugin 命名习惯](../../../../../docs/guide/Plugin命名习惯.md)。
  * @example
- * const { plugin: letDragGesture } = dragGesture({ onMove: ({ deltaX }) => preview(deltaX) })
- * const view = <Piv use={letDragGesture}>感知拖动</Piv>
+ * const { plugin: dragGesture_ } = configPlugin(dragGesture, { onMove: ({ deltaX }) => preview(deltaX) })
+ * const view = <Piv use={dragGesture_}>感知拖动</Piv>
  */
 export const dragGesture = createInactivePlugin<DragGestureOptions, DragGestureController>({
   name: 'drag-gesture',

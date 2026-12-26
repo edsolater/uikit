@@ -10,6 +10,7 @@ import { render } from '@solidjs/web'
 import { afterEach, expect, test, vi } from 'vitest'
 import { createState, For, Show, val } from '@/foundation'
 import { Piv } from '../Piv'
+import { configPlugin } from '../../plugins/tools/configPlugin'
 import { createInactivePlugin } from '@/components/plugins/tools/createInactivePlugin'
 
 let dispose: (() => void) | undefined
@@ -133,15 +134,15 @@ test('条件显隐保留同一节点、响应更新和资源，卸载时清理�
     return <span>{val(text)}</span>
   }
   dispose = render(() => {
-    const instance = capability()
-    proxy = instance.controller.domProxy
+    const instance_ = configPlugin(capability)
+    proxy = instance_.controller.domProxy
     return (
       <>
         <div style={{ width: '20px', height: '20px' }}>前</div>
         <Piv
           as="div"
           if={visible}
-          use={instance}
+          use={instance_}
           htmlProps={{ 'data-state': val(text) }}
           domRef={element => {
             attached(element)

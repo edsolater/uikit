@@ -16,7 +16,7 @@ import './Card.style'
 
 /**
  * 独立信息单元默认使用普通容器。整卡触发主操作时使用 `as="button"`，
- * 整卡导航时使用 `link({ href })` 包裹卡片。附属于附近内容的状态说明使用 Text 或标题的 `description`。
+ * 整卡导航时使用 `use={link({ href })}` 包裹卡片。附属于附近内容的状态说明使用 Text 或标题的 `description`。
  */
 export const Card = kit<CardProps>(
   {

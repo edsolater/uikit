@@ -56,15 +56,15 @@ flowchart TD
 
 本文的“构建”专指每次调用 `inactivePlugin(pluginOptions)` 创建一份能力结果，不是 TypeScript 编译，也不是调用 `createInactivePlugin` 注册定义。每份结果只在这次构建运行一次业务 `pluginCore`，准备完整 Controller 并注册 addProps／withDom 声明。is 解析、DOM 挂载或重挂、状态更新都不得重新运行这份结果的 core；再次显式调用 inactivePlugin 才是另一次构建。
 
-**激活位置是 API 调用契约：createInactivePlugin／createInactivePlugins 的定义可以放模块顶层；调用它们返回的 inactivePlugin／inactivePlugins 激活能力，必须在组件之中，组件内的 JSX 内联调用合法。** 禁止在模块顶层执行 `const capability = clickable()` 或组合调用。不增加 getOwner 检查、运行时守卫、自动 root 或 owner 兼容层。
+**激活位置是 API 调用契约：createInactivePlugin／createInactivePlugins 的定义可以放模块顶层；调用它们返回的 inactivePlugin／inactivePlugins 激活能力，必须在组件之中，组件内的 JSX 内联调用合法。** 禁止在模块顶层执行 `const capability_ = clickable()` 或组合调用。不增加 getOwner 检查、运行时守卫、自动 root 或 owner 兼容层。
 
 ```tsx
 // 合法：模块顶层只定义能力，不激活。
 const clickable = createInactivePlugin({ name: 'clickable', pluginCore })
 
 function Example() {
-  const capability = clickable()
-  return <Card is={capability}>信息</Card>
+  const capability_ = clickable()
+  return <Card is={capability_}>信息</Card>
 }
 
 function InlineExample() {
@@ -72,7 +72,7 @@ function InlineExample() {
 }
 
 // 非法：模块顶层激活能力。
-const capability = clickable()
+const capability_ = clickable()
 ```
 
 ```text
@@ -219,18 +219,18 @@ function createInactivePlugin({ name, pluginCore }) {
 
 ```tsx
 function Example() {
-  const cardClickable = clickable({ onClick: save })
-  const capability = clickable({ onClick: save })
+  const cardClickable_ = clickable({ onClick: save })
+  const capability_ = clickable({ onClick: save })
 
   return (
     <>
-      <Card is={cardClickable}>信息</Card>
-      <Button on={{ click: () => cardClickable.controller.focus() }}>
+      <Card is={cardClickable_}>信息</Card>
+      <Button on={{ click: () => cardClickable_.controller.focus() }}>
         聚焦卡片
       </Button>
       {/* 组件内可以内联激活，也可以只传已激活结果的 Plugin。 */}
       <Card is={clickable({ onClick: save })}>内联能力</Card>
-      <Card is={capability.plugin}>直接传 Plugin</Card>
+      <Card is={capability_.plugin}>直接传 Plugin</Card>
     </>
   )
 }
@@ -255,11 +255,11 @@ function createRef<T extends object>(): [
 function RefExample() {
   const [button, receiveButton] = createRef<ButtonController>()
   // Plugin 的控制入口直接来自组件内激活的结果，不经过这个 Partial 引用。
-  const capability = clickable({ onClick: save })
+  const capability_ = clickable({ onClick: save })
   return <>
     <Button ref={receiveButton}>按钮</Button>
-    <Card is={capability}>信息</Card>
-    <Button on={{ click: () => capability.controller.focus() }}>聚焦</Button>
+    <Card is={capability_}>信息</Card>
+    <Button on={{ click: () => capability_.controller.focus() }}>聚焦</Button>
   </>
 }
 ```
@@ -282,7 +282,7 @@ const dragAndDrop = createInactivePlugins({
 ```tsx
 function TransferExample() {
   const {
-    plugins: { draggable, droppable },
+    plugins: { draggable: draggable_, droppable: droppable_ },
   } = dragAndDrop({
     draggable: { payload: item },
     droppable: { onDrop: receive },
@@ -290,8 +290,8 @@ function TransferExample() {
 
   return (
     <>
-      <Card is={draggable}>拖动材料</Card>
-      <Card is={droppable}>接收材料</Card>
+      <Card is={draggable_}>拖动材料</Card>
+      <Card is={droppable_}>接收材料</Card>
     </>
   )
 }
@@ -308,7 +308,7 @@ function createInactivePlugins(buildTimeDefinitions, options) {
   return function inactivePlugins(pluginOptions = {}) {
     const id = {} // 只属于这一次组合调用，不返回给调用者。
 
-    const plugins = map(buildTimeDefinitions, (pluginCore, name) => {
+    const plugins_ = map(buildTimeDefinitions, (pluginCore, name) => {
       const inactivePlugin = createInactivePlugin({
         name,
         pluginCore(context) {
@@ -317,9 +317,9 @@ function createInactivePlugins(buildTimeDefinitions, options) {
       })
       return inactivePlugin(pluginOptions[name])
     })
-    const controller = map(plugins, role => role.controller)
+    const controller = map(plugins_, role => role.controller)
     return {
-      plugins,
+      plugins: plugins_,
       controller: { ...controller, ...options?.controller?.(controller) },
     }
   }
@@ -374,7 +374,7 @@ function CombinedExample() {
 | `src/components/plugins/tools/usePlugin.test.ts`                                                      | 有效行为测试转到定义工具的相邻测试，再删除旧主体测试文件                                                                                                    | 可重命名为 `createInactivePlugin.test.ts`；组合与输入验证放对应既有测试位置，不复制同样断言                                                |
 | `src/components/Piv/Piv.tsx`、`plugin/mergePivProps.ts`                                               | 将 Plugin 展开前移到结构选择前；统一 ShadowProps 并删除 PivShadowProps；同步所有公开 is 类型、相关类型出口和说明；删除不再需要的重复类型                    | Piv 收集／组织声明，Dode 创建／绑定节点；保既有来源优先级，不重建 runPlugin，不扩组件泛型                                                  |
 | `src/components/Piv/Dode.tsx`、`domRef.ts`                                                            | Dode 接收创建前已准备的结构与声明，不再通过拿到 element 的 setup 才求出 Plugin 产物；domRef 消费 withDom 的等效声明并沿用现有清理                           | 消除结构选择与晚到补充声明的割裂；不复制 DOM 绑定器，不新增节点重建系统                                                                    |
-| `clickable` 及父子能力组合、其余 Plugin core                                                          | 将 element 使用和节点资源迁入 domRef／等效 withDom；状态和 Controller 在构建时一次准备；子能力声明通过 is 提交                                              | `const child = hoverable(options)`，`addProps({ is: child })`，通过 child.controller 使用成员；不再直接执行 child.plugin(context) 获取成员 |
+| `clickable` 及父子能力组合、其余 Plugin core                                                          | 将 element 使用和节点资源迁入 domRef／等效 withDom；状态和 Controller 在构建时一次准备；子能力声明通过 is 提交                                              | `const child_ = hoverable(options)`，`addProps({ is: child_ })`，通过 child_.controller 使用成员；不再直接执行 child_.plugin(context) 获取成员 |
 | `plugins/kits/dragAndDrop/`                                                                           | 组合调用、内部 id、示例和类型／浏览器断言同步                                                                                                               | 公开配置不再要求 id；保留真实命中、Pointer、TopLayer、取消及外部文件处理                                                                   |
 | Card Example、Button 内置 clickable、Help／Label 的 tooltip、topLayer、tabularNum、Piv 结构示例和测试 | 全部现役消费迁移；原 usePlugin tuple 改为能力结果的 `.controller`                                                                                           | 信息、功能及组件 Marker 保持；父子调用、动态 is、条件节点也必须实际可用                                                                    |
 | 当前 Tooltip 与旧 Popover 目录                                                                        | 本 Plan 只做新产物协议所必需的调用适配，复用已有验证检查实际回归                                                                                            | 保持 Tooltip 的 hover／focus、150ms 离开关闭、数字 0 与动态内容；不改 Surface／Geometry／Paint 或提前创建新角色，视觉重构留后续 Plan       |

@@ -7,7 +7,8 @@ import { Content } from '@/components/kits/Content/Content'
 import { Button } from '@/components/kits/Button/Button'
 import { Card } from '@/components/kits/Card/Card'
 import { Text } from '@/components/kits/Text/Text'
-import { createPopoverPlugins } from '../popover'
+import { configPlugin } from '../../../tools/configPlugin'
+import { popover } from '../popover'
 
 /**
  * 展示触发、内容与关闭操作。
@@ -16,8 +17,8 @@ import { createPopoverPlugins } from '../popover'
  * <PairedRolesExample /> // 用触发按钮打开浮层
  */
 export function PairedRolesExample() {
-  const { plugins: popoverPlugins, controller: popoverController } =
-    createPopoverPlugins({
+  const { plugins: popover_, controller: popoverController } =
+    configPlugin(popover, {
       body: { $anchorPosition: 'top', $anchorGap: 'md' },
     })
   return (
@@ -28,8 +29,8 @@ export function PairedRolesExample() {
           <h2>Popover</h2>
         </div>
         <Text>按钮触发卡片，内容仍由使用方提供。</Text>
-        <Button use={popoverPlugins.trigger}>打开说明</Button>
-        <Card use={popoverPlugins.body}>
+        <Button use={popover_.trigger}>打开说明</Button>
+        <Card use={popover_.body}>
           <Text>这是锚定到按钮的补充内容。</Text>
           <Button
             on={{

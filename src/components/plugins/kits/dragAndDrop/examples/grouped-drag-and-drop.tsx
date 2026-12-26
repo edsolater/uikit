@@ -4,6 +4,7 @@ import { Piv } from '@/components/Piv/Piv'
 import { Card } from '@/components/kits/Card/Card'
 import { Content } from '@/components/kits/Content/Content'
 import './grouped-drag-and-drop.style'
+import { configPlugin } from '../../../tools/configPlugin'
 import { dragAndDrop } from '@/components/plugins/kits/dragAndDrop/dragAndDrop'
 
 type ExampleGroup = ReturnType<typeof dragAndDrop>
@@ -17,14 +18,14 @@ type ExampleGroup = ReturnType<typeof dragAndDrop>
 export function GroupedDragAndDropExample() {
   const results = createState<Partial<Record<'A' | 'B', string>>>({})
 
-  const groupA = dragAndDrop({
+  const groupA_ = configPlugin(dragAndDrop, {
     draggable: { payload: 'A payload' },
     droppable: {
       onDrop: ({ payload }) =>
         results.A.set(`A 接收到 ${String(payload)}`),
     },
   })
-  const groupB = dragAndDrop({
+  const groupB_ = configPlugin(dragAndDrop, {
     draggable: { payload: 'B payload' },
     droppable: {
       onDrop: ({ payload }) =>
@@ -35,19 +36,19 @@ export function GroupedDragAndDropExample() {
   /**
    * 呈现一组拖动源、接收区及其结果。
    * @param name - 组名
-   * @param group - 限定拖放范围的分组信息
+   * @param group_ - 限定拖放范围的分组信息
    * @returns 本组的拖放界面
    * @example
-   * renderGroup(name, group) // 只响应组内拖放
+   * renderGroup(name, group_) // 只响应组内拖放
    */
-  const renderGroup = (name: 'A' | 'B', group: ExampleGroup) => (
+  const renderGroup = (name: 'A' | 'B', group_: ExampleGroup) => (
     <Piv class="drag-drop-example-group">
       <strong>组 {name}</strong>
-      <Piv use={group.plugins.draggable} class="drag-drop-example-card">
+      <Piv use={group_.plugins.draggable} class="drag-drop-example-card">
         拖动 {name}
       </Piv>
       <Piv
-        use={group.plugins.droppable}
+        use={group_.plugins.droppable}
         class="drag-drop-example-target"
         htmlProps={{ 'data-drop-received': val(results[name]) ? 'true' : false }}
       >
@@ -71,8 +72,8 @@ export function GroupedDragAndDropExample() {
         </p>
 
         <div class="drag-drop-example-grid">
-          {renderGroup('A', groupA)}
-          {renderGroup('B', groupB)}
+          {renderGroup('A', groupA_)}
+          {renderGroup('B', groupB_)}
         </div>
       </Content>
     </Card>
