@@ -63,7 +63,7 @@ flowchart LR
 
 [Group 的样式](../../src/components/kits/Group/Group.style.ts)用 `space({ margin: 3 })` 选择三倍外距。[space](../../src/style-system/pieces/mixins/base/space.ts) 负责组织间距声明。其中的 `margin-block` 用 `baseMargin` 换算长度，用 Atom 和 `isInFlowItem` 限定生效范围。Group 只需决定留多少外距，无需再拼一遍环境判断。编译器沿通用协议处理声明，无需认识 Group。
 
-**判断一项技术用在哪里，就看哪条具体样式借助它产生了什么效果。** 例如 Text 为后代提供 [Context Token](Token使用方法.md#context-token) `contextDisplay`，Icon 的 `display` 声明直接引用它。把这样的声明组织进 Mixin，也不改变环境值的提供方和使用处。需要环境信息时，先复用已有条件和 Token，缺少的能力沿现有机制扩充。
+**Mixin 组织同一种印象所需的声明，每条声明按自己的职责响应环境。** 例如，假设某个区域通过 [Context Token](Token使用方法.md#context-token) 表达禁用环境，`clickable` 组织的光标样式可以据此改变光标。至于文字是否变淡，由负责文字外观的样式决定。需要环境信息时，先复用已有条件和 Token，缺少的能力沿现有机制扩充。
 
 ## 通用 Mixin 能知道什么
 
@@ -141,7 +141,7 @@ clickable({
 
 当子元素需要跟随宿主的状态时，用 `clickable({ address: '.Action', press: true, focusColor: 'currentColor' })` 指定内建光标、按压和焦点反馈的状态来源。自定义的 `cursor`、`opacity` 和 `userSelect` 直接在使用处生效。传入 `cursor` 时也要自己指定禁用光标。
 
-[Heading](../../src/components/kits/Heading/Heading.style.ts) 把 `shrinkableText` 交给文字自身。父布局先分配可用宽度，文字保留最小可见宽度，溢出时显示省略号。原始文字保持完整。
+[Heading](../../src/components/kits/Heading/Heading.style.ts) 的承载区用 `size` 预留宽度，文字用 `shrinkableText` 在溢出时显示省略号。两处的 `min-width` 共用普通 Token `shrinkableTextMinWidth`。外层可以[为整个区域选择保留宽度](Token使用方法.md#普通-token-也可以按区域取值)，无需分别配置两处，也不会给承载区加上文字截断效果。
 
 ## 同一片空白由谁决定
 

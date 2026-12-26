@@ -1,6 +1,6 @@
 # Token 使用方法
 
-Token 让一份样式值拥有独立的 CSS 变量，可以在指定位置发布，供其他声明引用、组合或覆盖。写组件样式时，先按[值的选择与声明](样式文件写法.md#值的选择与声明)判断是否需要这个变量。
+Token 用独立的 CSS 变量承载样式值或环境信息，可以在指定位置发布，供其他声明引用、组合或覆盖。写组件样式时，先按[值的选择与声明](样式文件写法.md#值的选择与声明)判断是否需要这个变量。
 
 ```mermaid
 flowchart LR
@@ -18,6 +18,7 @@ flowchart LR
 以下情况有理由创建独立的 Token。
 
 - **需要独立的作用域。** 例如 `baseOpacity` 在 `:root` 发布。Select 需要在控件自身响应禁用状态，可以从它派生 `selectOpacity`，将定义地址设在 Select 上。
+- **需要让后代感知所处的环境。** 例如 Text 用 `contextDisplay` 告诉后代这里是行内排版环境。见 [Context Token](#context-token)。
 - **需要对外提供。** 例如组件的基础间距需要交给外部读取、组合或覆盖，由组件提供明确的值入口。
 - **需要复用。** 多处依赖同一份设计决定时，共用负责该值的 Token。例如控件边框和焦点轮廓都以 `baseBorderWidth` 为线宽基准，基准改变时两处一起跟随。两处碰巧都是 `8px`，如果含义和维护归属各自独立，就各自定义。
 
@@ -84,18 +85,31 @@ rules('.Button', { 'margin-left': multiply(3, sw) })
 
 ## Context Token
 
-Context Token 不是新机制，是把具名 Token 当作环境值使用：提供方在祖先声明它，后代按 CSS 继承取得，也可以直接忽略。`contextDisplay` 就是这样一个普通 Token。
+**先问要告诉后代什么。** 要让后代知道自己处在什么环境里，用 Context Token。要给样式提供一个具体的值，用普通 Token。两者都用 `token()`，区别见 [Token 设计](../../src/style-system/docs/Token设计.md#context-token-的环境作用)。
+
+### 什么时候使用
+
+| 需求 | 写法 |
+| --- | --- |
+| 后代需要知道自己是否处于禁用环境 | 用 Context Token 表达这片区域的禁用状态 |
+| 多处样式共用禁用时的不透明度 | 用普通 Token 表达这份不透明度 |
+| 只根据当前元素自身是否禁用来选取光标 | 用已有条件和 Atom。需要独立变量时用 Token 的 `state` |
+| 正文字体等属性按 CSS 自然继承就符合预期 | 直接继承 |
+
+以禁用环境为例，假设一个区域告知后代“这里已禁用”。按钮的光标可以变为禁止操作，图标可以降低不透明度，说明文字可以保持原样。提供方只描述一次环境，各条样式分别决定自己的表现。这个例子说明职责分工，样式本身不负责阻止操作。
+
+### 谁提供，谁采用
+
+现有的 [contextDisplay](../../src/style-system/pieces/tokens/context.ts) 用显示方式表达所在区域的排版建议。Text 希望图标能跟文字排在一起。Icon 选择采纳这份建议。
 
 ```ts
 rules('.Text', [contextDisplay, 'inline-block'])
 rules('.Icon', { display: contextDisplay })
 ```
 
-第二行把 Token 直接交给 `display`，编译成 `display: var(--context-display);`；第一行只在提供方元素上声明 `--context-display: inline-block`，不设置它自身的 `display`。Text 和 Heading 提供行内块，Flex 和 Grid 为后代重设块级，内层提供者可以再次改变它。
+第一行在 Text 上声明 `--context-display: inline-block`，不改变 Text 自身的 `display`。第二行在 Icon 上生成 `display: var(--context-display)`。如果中间嵌入 Grid，Grid 提供的 `block` 就会在它的子树内生效。其他分支继续沿用 Text 的选择。
 
-提供方在自身规则用 Token 目标声明发布环境值，这是 Token 声明能力的正常用法；它成立的理由是这份取值本来就归属于各提供位置，不是外部对已有取值的重复覆盖。
-
-默认值由 Token 自身声明，编译器在消费时按 root 地址发布：
+### 默认值为什么放在根上
 
 ```ts
 export const contextDisplay = token('block', {
@@ -104,7 +118,21 @@ export const contextDisplay = token('block', {
 })
 ```
 
-没有提供方时，后代从 root 取得 `block`。如果省略 `address`，定义会落在消费处并遮住祖先提供的值，因此环境 Token 需要显式发布在 root。
+编译器按需在 `:root` 发布默认值。没有局部提供方时，Icon 取得 `block`。省略 `address` 会让每个消费位置重新声明默认值，遮住继承来的选择。`inline-block` 恰好可以直接用于 `display`，其他后代仍可忽略这份建议。
+
+## 普通 Token 也可以按区域取值
+
+`baseSpace` 表达间距，`shrinkableTextMinWidth` 表达最小宽度。即使由祖先赋值、后代继承，它们仍是普通 Token。例如，一个阅读区希望标题收缩时至少保留 `3em`。
+
+```ts
+import { rules, shrinkableText, shrinkableTextMinWidth, size } from '@edsolater/uikit/style-system'
+
+rules('.ReadingPane', [shrinkableTextMinWidth, '3em'])
+rules('.TitleRegion', size({ minWidth: shrinkableTextMinWidth }))
+rules('.Title', shrinkableText)
+```
+
+当 `.TitleRegion` 和 `.Title` 都位于 `.ReadingPane` 内，两条 `min-width` 声明都取得 `3em`，分别按自身字号计算。区域外默认保留 `1.5em`。内层区域可以另给一个值，移除后自动恢复外层选择。没有引用该 Token 的文字不受这条宽度约定影响。
 
 ## 状态与定义组合
 

@@ -165,6 +165,8 @@ rules('.Panel', [
 
 `clickable()` 默认只设置普通光标 `pointer` 和禁用光标 `not-allowed`。可用 `opacity` 表达操作状态的整体淡化，`userSelect` 控制文字选择，`focusColor`、`press`、`transition` 分别启用焦点轮廓、按压位移和过渡。指定 `address` 时，默认光标及启用的按压、焦点反馈由指定宿主通过 Token 发布。自定义 `cursor`、`opacity`、`userSelect` 直接使用传入的值。见[菜单项与按钮的组合示例](../../../docs/style/Mixin设计.md#效果与交互分开使用)。
 
+`shrinkableText` 让单行文字在宽度不足时显示省略号。最小宽度取自普通 Token `shrinkableTextMinWidth`，默认 `1.5em`。祖先可用 `[shrinkableTextMinWidth, '3em']` 指定本区域的保留宽度。承载区只需预留空间时用 `size({ minWidth: shrinkableTextMinWidth })`。见[普通 Token 也可以按区域取值](../../../docs/style/Token使用方法.md#普通-token-也可以按区域取值)。
+
 ## 独立颜色与着色声明
 
 `color(input)` 保留直接输入的类型和值，例如 `color('red')` 保留字面量，传入已有 Token 则返回同一对象。输入为 `ColorDescription` 时，`oklch` 解释描述并返回 `JSSValue`。`ColorInput` 包含 `JSSValuable` 与 `ColorDescription`。
