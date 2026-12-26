@@ -38,7 +38,8 @@
 | [`absolute`](../../src/components/plugins/kits/position/position.ts) | 让宿主脱离普通布局，使用绝对定位 | `inset`、`top`、`right`、`zIndex` |
 | [`fixed`](../../src/components/plugins/kits/position/position.ts) | 让宿主使用固定定位 | 支持与 `absolute` 相同的偏移和层级配置 |
 | [`topLayer`](../../src/components/plugins/kits/topLayer/topLayer.ts) | 将已有节点提升到浏览器顶层，退出时恢复原位置 | `active`、`enter()`、`leave()` |
-| [`popover`](../../src/components/plugins/kits/Popover/popover.ts) | 将浮层正文锚定到触发端，控制显隐 | `plugins.trigger`、`plugins.body`、`isOpen`、`showPopover()`、`hidePopover()`、`togglePopover()` |
+| [`menu`](../../src/components/plugins/kits/menu/menu.ts) | 多个按钮共用动作菜单，支持键盘、指针和子菜单 | `items`、`onSelect`、`isDisabled`、`plugins.trigger`、`plugins.body`、`controller.item(id)`、`controller.submenu`，见[多入口菜单](Plugin.md#多入口菜单)和[可交互示例](../../src/components/plugins/kits/menu/examples/shared-actions.tsx) |
+| [`popover`](../../src/components/plugins/kits/Popover/popover.ts) | 按本次触发来源定位浮层，管理显隐和焦点 | `plugins.trigger`、`plugins.body`、`isOpen`、`showPopover()`、`hidePopover()`、`togglePopover()` |
 | [`tooltip`](../../src/components/plugins/kits/tooltip/tooltip.tsx) | 悬停或聚焦时展示简短说明，自动关联描述 | `content`、`$anchorPosition`、`$anchorGap`、`isOpen` |
 | [`tabularNum`](../../src/components/plugins/kits/tabular-num/tabular-num.ts) | 让计数、价格等动态数字使用等宽数字字形 | `use={tabularNum()}` |
 

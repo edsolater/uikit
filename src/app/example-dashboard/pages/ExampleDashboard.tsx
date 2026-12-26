@@ -47,9 +47,11 @@ import { RootBoundaryExample } from '@/components/kits/UIKitRoot/examples/root-b
 import { FocusFeedbackExample } from '@/components/plugins/kits/focusable/examples/focus-feedback'
 import { ShortcutCounterExample } from '@/components/plugins/kits/keyboard/examples/shortcut-counter'
 import { TravelDestinationsExample } from '@/components/plugins/kits/navigation/examples/travel-destinations'
+import { SharedActionsExample } from '@/components/plugins/kits/menu/examples/shared-actions'
 import { SceneTransitionExample } from '@/components/kits/Divider/examples/scene-transition'
 import { MarkdownExamples } from '@/components/kits/Markdown/examples/showcase'
 import { BasicUsageExample } from '@/components/kits/Input/examples/basic-usage'
+import { ListActionsExample } from '@/components/kits/Menu/examples/actions'
 import { EditingAndScrubbingExample } from '@/components/kits/NumberInput/examples/editing-and-scrubbing'
 import { PairedRolesExample } from '@/components/plugins/kits/Popover/examples/paired-roles'
 import { StructurePluginsExample } from '@/components/Piv/examples/structure-plugins'
@@ -123,6 +125,14 @@ export const exampleEntries: ExampleEntry[] = [
     summary: '用方向键或按钮切换地点，按 Enter 进入下一级，按 Esc 返回原来的位置。',
     thumbnail: new URL('../thumbnails/navigation.webp', import.meta.url).href,
     content: TravelDestinationsExample,
+  },
+  {
+    id: 'menu',
+    title: 'Menu',
+    category: exampleCategories.plugin,
+    summary: '从工具栏或页尾打开同一份菜单，展开「分享」，按 Esc 逐级返回。',
+    thumbnail: new URL('../thumbnails/menu.webp', import.meta.url).href,
+    content: SharedActionsExample,
   },
   {
     id: 'uikit-root',
@@ -221,6 +231,15 @@ export const exampleEntries: ExampleEntry[] = [
     summary: '动作声量、性质、状态与尺寸。',
     thumbnail: new URL('../thumbnails/button.webp', import.meta.url).href,
     content: AppearanceAndStateExample,
+  },
+  {
+    id: 'menu-component',
+    level: 0.5,
+    title: 'Menu 组件',
+    category: exampleCategories.component,
+    summary: '试用默认菜单，再对比省略号入口、权限提示和子菜单标题。',
+    thumbnail: new URL('../thumbnails/menu-component.webp', import.meta.url).href,
+    content: ListActionsExample,
   },
   {
     id: 'input',

@@ -64,6 +64,8 @@ test('触发与正文使用实际节点，正文自定义 id 仍可关联', asyn
   await expect.poll(() => trigger.popoverTargetElement).toBe(body)
   expect(getComputedStyle(body).display).toBe('none')
   expect(body.id).toBe('自定义浮层')
+  expect(trigger.getAttribute('aria-controls')).toBe(body.id)
+  expect(trigger.getAttribute('aria-haspopup')).toBe('dialog')
   await expect.poll(() => trigger.getAttribute('aria-expanded')).toBe('false')
   await userEvent.click(trigger)
   await expect.poll(() => body.matches(':popover-open')).toBe(true)
@@ -83,6 +85,167 @@ test('触发与正文使用实际节点，正文自定义 id 仍可关联', asyn
   await expect.poll(() => body.matches(':popover-open')).toBe(true)
   await userEvent.keyboard('{Enter}')
   await expect.poll(() => body.matches(':popover-open')).toBe(false)
+})
+
+test('直接切换入口时定位和展开状态跟随新按钮，旧按钮退出后焦点仍回到新按钮', async () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  host.style.padding = '120px 20px'
+  const firstEnabled = createState(true)
+  let controller!: ReturnType<typeof popover>['controller']
+  dispose = render(() => {
+    const group_ = configPlugin(popover, { trigger: { hasPopup: 'menu' } })
+    controller = group_.controller
+    const { plugins: popover_ } = group_
+    return (
+      <>
+        <Button use={source(firstEnabled, enabled => enabled ? popover_.trigger : undefined)}>甲</Button>
+        <Button use={popover_.trigger} style={{ 'margin-left': '120px' }}>乙</Button>
+        <Card use={popover_.body}><Button>操作</Button></Card>
+      </>
+    )
+  }, host)
+  const [first, second] = host.querySelectorAll('button')
+  const body = host.querySelector<HTMLElement>('[popover]')!
+  expect(body.id).not.toBe('')
+  for (const trigger of [first, second]) {
+    expect(trigger.getAttribute('aria-controls')).toBe(body.id)
+    expect(trigger.getAttribute('aria-haspopup')).toBe('menu')
+  }
+  await userEvent.click(first)
+  await expect.poll(() => first.ariaExpanded).toBe('true')
+  expect(second.popoverTargetElement).toBeNull()
+  const left = body.getBoundingClientRect().left
+  await userEvent.click(second)
+  await expect.poll(() => second.ariaExpanded).toBe('true')
+  expect(first.ariaExpanded).toBe('false')
+  expect(first.popoverTargetElement).toBeNull()
+  expect(body.getBoundingClientRect().left).toBeGreaterThan(left + 100)
+  firstEnabled.set(false)
+  flush()
+  expect(first.popoverTargetElement).toBeNull()
+  expect(first.hasAttribute('aria-controls')).toBe(false)
+  expect(second.popoverTargetElement).toBe(body)
+  expect(document.activeElement).toBe(body.querySelector('button'))
+  await controller.hidePopover()
+  expect(document.activeElement).toBe(second)
+})
+
+test('旧关闭请求与后续监听取消的打开都不能影响本次入口', async () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  let controller!: ReturnType<typeof popover>['controller']
+  dispose = render(() => {
+    const group_ = configPlugin(popover)
+    controller = group_.controller
+    const { plugins: popover_ } = group_
+    return (
+      <>
+        <Card use={popover_.body}><Button>操作</Button></Card>
+        <Button use={popover_.trigger}>甲</Button>
+        <Button use={popover_.trigger}>乙</Button>
+        <input />
+      </>
+    )
+  }, host)
+  const [, first, second] = host.querySelectorAll('button')
+  const body = host.querySelector<HTMLElement>('[popover]')!
+  body.addEventListener('beforetoggle', event => event.preventDefault(), { once: true })
+  first.focus()
+  expect(await controller.showPopover({ source: second })).toBe(false)
+  expect(document.activeElement).toBe(first)
+  expect(second.ariaExpanded).toBe('false')
+  first.click()
+  await expect.poll(() => first.ariaExpanded).toBe('true')
+  const closing = controller.hidePopover({ restoreFocus: false })
+  // 没有指针释放引发的外部关闭时，另一按钮的激活也应切换入口。
+  second.click()
+  expect(await closing).toBe(false)
+  await expect.poll(() => second.ariaExpanded).toBe('true')
+  expect(first.ariaExpanded).toBe('false')
+  await controller.hidePopover()
+  expect(document.activeElement).toBe(second)
+  first.focus()
+  await controller.showPopover({ source: first })
+  await controller.showPopover({ source: second })
+  await controller.hidePopover()
+  expect(document.activeElement).toBe(second)
+  const input = host.querySelector('input')!
+  input.focus()
+  await controller.showPopover({ source: second })
+  input.focus()
+  await controller.hidePopover()
+  expect(document.activeElement).toBe(input)
+})
+
+test('手动浮层从不同来源打开后，任一关闭按钮都能将它收起', async () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  host.style.padding = '150px 20px'
+  let controller!: ReturnType<typeof popover>['controller']
+  dispose = render(() => {
+    const group_ = configPlugin(popover, {
+      trigger: { triggerAction: 'hide' },
+      body: { popover: 'manual' },
+    })
+    controller = group_.controller
+    const { plugins: popover_ } = group_
+    return (
+      <>
+        <Button use={popover_.trigger}>关闭甲</Button>
+        <Button use={popover_.trigger}>关闭乙</Button>
+        <Card use={popover_.body}>说明</Card>
+      </>
+    )
+  }, host)
+  const [first, second] = host.querySelectorAll('button')
+  const body = host.querySelector<HTMLElement>('[popover]')!
+  await controller.showPopover({ source: first })
+  await expect.poll(() => first.ariaExpanded).toBe('true')
+  await userEvent.click(second)
+  expect(body.matches(':popover-open')).toBe(false)
+  await expect.poll(controller.isOpen.accessor).toBe(false)
+  body.showPopover()
+  await expect.poll(controller.isOpen.accessor).toBe(true)
+  await userEvent.click(first)
+  expect(body.matches(':popover-open')).toBe(false)
+})
+
+test('卸载打开的正文时按需恢复焦点，新正文接管全部显隐操作', async () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  const onBeforeClose = vi.fn()
+  let group_!: ReturnType<typeof popover>
+  dispose = render(() => {
+    group_ = configPlugin(popover, { body: { onBeforeClose } })
+    return <><Button use={group_.plugins.trigger}>打开</Button><input /></>
+  }, host)
+  const { controller, plugins: popover_ } = group_
+  const container = document.body.appendChild(document.createElement('section'))
+  const removeFirst = render(() => <Card use={popover_.body}><Button>原操作</Button></Card>, container)
+  const trigger = host.querySelector('button')!
+  const input = host.querySelector('input')!
+  const oldBody = trigger.popoverTargetElement!
+  await controller.showPopover()
+  expect(document.activeElement).toBe(oldBody.querySelector('button'))
+  removeFirst()
+  expect(document.activeElement).toBe(trigger)
+  // 卸载时浏览器会发出一次关闭事件，恢复焦点不额外关闭。
+  expect(onBeforeClose).toHaveBeenCalledTimes(1)
+  expect(trigger.popoverTargetElement).toBeNull()
+  const removeSecond = render(() => <Card use={popover_.body}>新正文</Card>, container)
+  try {
+    const body = trigger.popoverTargetElement!
+    expect(body).not.toBe(oldBody)
+    expect(body.textContent).toBe('新正文')
+    expect(oldBody.hasAttribute('id')).toBe(false)
+    expect(await controller.showPopover()).toBe(true)
+    expect(body.matches(':popover-open')).toBe(true)
+    expect(await controller.hidePopover()).toBe(true)
+    expect(await controller.togglePopover()).toBe(true)
+    expect(body.matches(':popover-open')).toBe(true)
+    input.focus()
+  } finally {
+    removeSecond()
+  }
+  expect(document.activeElement).toBe(input)
+  expect(onBeforeClose).toHaveBeenCalledTimes(3)
 })
 
 test('同一任务内卸载后不再写入原生触发目标', async () => {

@@ -19,7 +19,9 @@ Style System 的样式名称、语义主体与 CSS 实现位置见 [Style System
 - `src/components/Piv`：基础 DOM 原子。对外 Piv 管理元素身份、显示、声明来源及公共拖放能力；内部 Dode 定义和处理 id、class、style、HTML props、事件、domRef 与 children。两者共用一个真实宿主。Piv 的 `wrapOutside` 在首次创建时包裹宿主，外层随宿主一起显隐。`link` 据此在组件外提供锚点，保留原组件的宿主与引用；职责与生命周期见 [SPEC.md](src/components/Piv/SPEC.md)。
 - `src/components/kits`：可供组合的界面构件，包括基础承载与完整用途组件。Popover 与 Tooltip 的浮层能力归 plugins，旧 `kits/Popover` 的 Surface／显隐生产设施已退出；物理残留清理状态见[本轮实施详情](agents/运行方案/261106_Popover与Tooltip能力重构_实施详情.md#旧设施退出与清理受阻)。组件在各自目录内维护主体、样式、测试与 Example；语义层级区分组织承载能力、独立信息体与常用信息聚合模式，具体契约见 [组件职责与样式归属](docs/guide/组件职责与样式归属.md#零级零点五级一级与二级组件)。Card 与 Board 共享承载实现，以不同名称表达独立信息体和底层承载角色；MessageBoard 使用 Board，公共库不提供 Form。
 - [Table 领域架构](src/components/kits/Table/Architecture.md) 说明二维表格的坐标、布局、虚拟滚动与交互。[Database](src/components/kits/Database/SPEC.md) 组织记录、标题和视图，将表格内容按坐标交给 Table，将原始记录交给 [Json](src/components/kits/Json/SPEC.md)。[StableCell](src/components/kits/StableCell/SPEC.md) 提供单元格测量与尺寸记忆。
-- `src/components/plugins`：可挂接到 `Piv` 的交互和结构能力。组件逻辑和插件内部统一通过 `configPlugin` 配置，只有在 JSX 的 `use` 属性中才直接调用插件。每次配置只构建一次。单个插件返回 `{ plugin, controller }`，组合插件返回 `{ plugins, controller }`，各角色通过 `plugins.role` 交给节点。拖放组合能力、draggable、droppable 及其示例归 `plugins/kits/dragAndDrop`；成对浮层能力 `popover` 归 `plugins/kits/Popover`，只处理显隐、关联、状态和功能定位。
+- `src/components/plugins` 提供可挂接到 `Piv` 的交互和结构能力。组件逻辑和插件内部统一通过 `configPlugin` 配置，只有在 JSX 的 `use` 属性中才直接调用插件。每次配置只构建一次。单个插件返回 `{ plugin, controller }`，组合插件返回 `{ plugins, controller }`，各角色通过 `plugins.role` 交给节点。拖放组合能力、draggable、droppable 及其示例归 `plugins/kits/dragAndDrop`。浮层的显隐、定位、触发关联和焦点交接归 `plugins/kits/Popover`。
+- [Menu 组件](src/components/kits/Menu/Architecture.md) 把一个入口名称和一棵动作树呈现为 Button 和逐层展开的 Card。组件将按钮、每层正文和操作行接入 `menu`，按插件返回的标识执行当前动作。业务可分别定制按钮、卡片和行内容。
+- [menu 插件](src/components/plugins/kits/menu/Architecture.md) 也可直接接入页面已有节点，让多个按钮共用一份动作菜单。每层用 `navigation` 的控制器管理当前位置，单独用 `keyboard` 绑定该层的键位。点击和键盘共用动作判断。子菜单以父项为锚点，由 `popover` 打开，返回时父层仍保留原位置。
 - [Flow 排版插件](src/components/plugins/kits/flow/Architecture.md) 组织单一区域中的原有内容宿主，提供拖动分组、拆分和尺寸调整。
 - `src/components/tools`：服务构件定义、控制与检查的工具。`tools/kit` 收纳 [Kit 定义与设计](src/components/tools/kit/docs/reference--Kit设计.md)、上下文及实例能力，领域外从 `tools/kit/index.ts` 取得能力。`tools/propsDeclaration` 由 Kit 和 Piv 共用，组织 shadowProps、use 与逐层消费；各构件直接交接消费视图，字段身份与业务值由当前层显式路由。`tools/kit/ComponentIdentityMarker` 为 Kit 构件及使用方组合提供透明边界、用途说明和手动结构查看，不改变原主体或自动挂载开关。
 - `src/foundation`：基础状态、Effect、Context 契约及 Solid 运行时接入。它拥有 UIKit 对框架的唯一导入边界，向其余领域提供项目自己的能力契约。状态工具 `state` 的实现位于 [createState/tools/](src/foundation/createState/tools/)，行为契约见 [State 规范](src/foundation/createState/SPEC.md)。允许直接引用 Solid 的实现边界见 [Foundation SPEC](src/foundation/SPEC.md)。
@@ -42,6 +44,7 @@ IndexedDB 的存储能力归 [IndexedDB](src/capabilities/browser/indexedDB/stor
 - `@edsolater/uikit` 从 `src/index.ts` 公开 components、foundation 和 capabilities；`@edsolater/uikit/style-system` 独立公开完整样式 API 与类型。Mixin 直接使用效果名称，样式入口的 `clickable` 与包根组件插件分别导入。包根通过 UIKitRoot 的静态依赖接入基础 CSS，低层仍可显式导入公开的 `css/uikit-root.css`。
 - `src/components/index.ts`、`src/foundation/index.ts`、`src/capabilities/index.ts` 与 `src/style-system/index.ts` 聚合所属领域的本地模块；具体实现负责公开能力与内部机制的边界。
 - `src/components/index.ts` 公开 `configPlugin`、`flowArea`、`flow` 及区域、分组、成员和分隔线的类型。
+- `src/components/index.ts` 导出 `Menu`、`MenuProps` 和 `MenuItem`，在 `/examples/menu-component` 对照[默认和定制菜单](src/components/kits/Menu/examples/actions.tsx)。同一出口保留 `menu`、`MenuOptions` 和 `MenuController`，在 `/examples/menu` 查看[多入口插件示例](src/components/plugins/kits/menu/examples/shared-actions.tsx)。
 - Example、测试和 spec 是相邻主体的验证或说明文件，不进入包发布入口。
 
 # 运行链
@@ -80,6 +83,8 @@ Text 与 Heading 的 .style.ts 感知既有 Overlay 的原生开启状态，只�
 ## Popover 控制与接入
 
 `src/components/plugins/kits/Popover` 提供组合能力 `popover`。组合工具统一汇集 `{ plugins, controller }`；Popover 直接声明 trigger／body core，并通过工具第二参数的 controller 回调补充本领域快捷引用。`plugins` 的 trigger／body 是原始能力结果，分别交给实际 Button／Card 等宿主，`controller` 提供两端完整 Controller 与常用显隐方法的直接引用。内部身份关联本组两端，打开状态以原生 toggle 为事实来源；默认打开、原生事件和焦点操作属于这项功能，不通过旧 Popover 组件 ref 或 `Controller.props` 接入。
+
+同一正文可以关联多个入口。[Popover](src/components/plugins/kits/Popover/popover.ts) 按本次打开来源定位，只把实际触发端标为展开。初始焦点由正文配置决定，关闭时由 Popover 调用[焦点恢复模块](src/components/plugins/kits/Popover/focusRestoration.ts)判断是否补回目标。打开子菜单时，触发端是父项，恢复目标是父菜单正文。焦点已移到其他控件时保留新去向。
 
 `popover.style.ts` 只提供锚定、定位、翻向、间距和锚点可见性等功能规则；实际 Card 或业务 `.style.ts` 负责内容布局和绘制。Plugin 不生成背板、箭头或内容容器，也没有额外 ComponentIdentityMarker；组件结构查看展示实际 Button／Card 的身份与边界。
 

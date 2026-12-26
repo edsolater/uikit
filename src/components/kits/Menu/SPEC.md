@@ -1,0 +1,67 @@
+# Menu 命令菜单
+
+一个按钮打开一组操作。只需给出入口名称、操作顺序和每项动作，Menu 就能显示按钮、各层卡片、分支箭头和当前项反馈。选择操作会执行命令，关闭后不保留选中值。
+
+```tsx
+import { Menu, type MenuItem } from '@edsolater/uikit'
+
+const actions: MenuItem[] = [
+  { label: '创建副本', onSelect: duplicate },
+  {
+    label: '分享',
+    items: [
+      { label: '复制链接', onSelect: copyLink },
+      { label: '发送邮件', onSelect: sendEmail },
+    ],
+  },
+  { label: '删除', disabled: true, onSelect: remove },
+]
+
+const view = <Menu label="更多操作" items={actions} />
+```
+
+这里的四个函数由业务提供。可以直接在 [组件示例](examples/actions.tsx) 对照默认与定制用法。若工具栏和页尾需要共用同一份菜单，两个入口的位置由页面决定，参见 [直接使用 menu 插件](../../../../docs/reference/Plugin.md#多入口菜单)。
+
+## 名称、动作和身份
+
+- `label` 给入口命名。默认按钮显示这个名字，换成纯图标按钮时仍要让用户能读到它。
+- `items` 的排列决定显示和导航顺序。每个 [MenuItem](Menu.prop.ts) 用 `label` 命名，只能在 `onSelect` 和 `items` 中选一个。前者执行无参数回调，后者展开下一层。
+- 同一层内，`id ?? label` 必须唯一。同名操作和名称会变化的操作要提供稳定的 `id`。不同层可以使用相同标识。标识用于追踪动作，和页面节点的 ID 无关。
+- 入口列表为空时按钮禁用。分支没有子项时也显示为禁用。设置 `disabled` 后，菜单项仍可被方向键定位，不能执行或展开。
+
+列表会变化时，给 `items` 传入 [Source](../../../foundation/SPEC.md)，一次提交新树。打开菜单后调换顺序或修改名称，当前位置跟随稳定标识。下次激活按最新权限和回调执行。移除当前项时回到本层首项，移除分支时关闭它的子菜单，清空整层时关闭该层。
+
+## 局部定制
+
+三个渲染函数可以单独使用。只想给一行加提示时，用 `renderItem` 即可。下面的例子还把按钮换成省略号，给子卡片加上所属分支的标题。
+
+```tsx
+<Menu
+  label="清单操作"
+  items={actions}
+  renderItem={item => <Text>{item.label}{item.disabled && '（仅创建者可用）'}</Text>}
+  renderTrigger={({ triggerProps }) => <Button plain shadowProps={triggerProps}>···</Button>}
+  renderCard={({ cardProps, children, parent }) => (
+    <Card small solid shadowProps={cardProps}>
+      {parent && <Text tone="hint">{parent.label}</Text>}
+      {children}
+    </Card>
+  )}
+/>
+```
+
+| 调用时机 | 业务能改什么 | 保留的交互 |
+| --- | --- | --- |
+| `renderItem(item)` 渲染每层的每一项 | 提供图标、名称、说明等内容。避免放入第二个可操作控件 | 整行仍是一个菜单项，箭头、禁用和活动反馈由菜单提供 |
+| `renderTrigger({ triggerProps, label })` 渲染根入口 | 修改 Button 外观和内容，可用 `label` 显示名称 | 把 `triggerProps` 交给一个 Button 的 `shadowProps`，保留名称、禁用状态和触发关系 |
+| `renderCard({ cardProps, children, parent })` 渲染每层正文 | 修改 Card 外观或补充非交互内容。根层的 `parent` 为 `undefined`，子层收到所属分支 | 一张卡片接收 `cardProps`，其中直接放一次 `children`。标题不参与导航 |
+
+## 键盘和指针
+
+点击按钮、按 Enter、空格或 ↓ 从首项开始，↑ 从末项开始。正文持有焦点，↑ 和 ↓ 循环移动，Home 和 End 前往首尾。移动指针和按键改变同一处高亮。
+
+- 点击、Enter 或空格激活当前项。分支展开子菜单，叶项只执行一次并收起整条菜单。→ 只展开分支。
+- 在子层按 ← 或 Esc 回到父层原来的分支。在根层按 Esc 回到入口。取消不执行命令。
+- 用 Tab、Shift+Tab 或点击外部控件离开菜单时，焦点可以继续移动。动作打开对话框时，焦点留给新界面。
+
+默认和定制菜单遵守相同的交互约定。实现分工见 [Menu 架构](Architecture.md)，可操作的断言见 [浏览器测试](Menu.browser.test.tsx)。

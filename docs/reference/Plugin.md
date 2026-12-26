@@ -227,6 +227,45 @@ return (
 
 只需同层移动时，传 `stack: false`。这时不会调用 `getChildren`，`enter` 和 `back` 也不会改变位置。关闭导航栈时的 Enter 和 Esc、没有下一层时的 Enter、根层的 Esc 都保留浏览器的默认行为。首尾默认停在边界，传 `loop: true` 可循环移动。
 
+## 多入口菜单
+
+两个按钮可以共用一份菜单。只配置一次 [`menu`](../../src/components/plugins/kits/menu/menu.ts)，把同一个 `trigger` 交给两个按钮，把 `body` 交给一张卡片。下面的例子会显示刚执行的动作。
+
+```tsx
+const actions = ['复制', '重命名']
+const lastAction = createState('尚未操作')
+const { plugins: menu_, controller } = configPlugin(menu<string>, {
+  items: actions,
+  onSelect: lastAction.set,
+})
+
+return (
+  <Flex>
+    <Button use={menu_.trigger}>工具栏操作</Button>
+    <Button use={menu_.trigger}>页面操作</Button>
+    <Card use={menu_.body}>
+      <For each={actions}>
+        {id => <Text use={controller.item(id)}>{id}</Text>}
+      </For>
+    </Card>
+    <Text>{lastAction}</Text>
+  </Flex>
+)
+```
+
+`items` 给出本层顺序，`controller.item(id)` 把实际节点和标识配对。标识在同层内唯一，可以和显示文字不同。通过 `controller.current` 读取当前项，通过 `controller.isOpen` 读取展开状态。需要保留暂时不可用的命令时，传入 `isDisabled(id)`。用户可以移到它并读到禁用状态，激活时不会执行。
+
+在[多入口操作示例](../../src/components/plugins/kits/menu/examples/shared-actions.tsx)中，「分享」会展开子菜单。用 `configPlugin(controller.submenu<string>, { id, items, onSelect })` 配置子层。把子层的 `trigger` 直接交给父层的「分享」，它已包含这个父项的登记。子层使用自己的 `body` 和 `controller.item(id)`。选择具体动作时，只有该层收到一次回调，整组菜单随即关闭。
+
+| 操作 | 结果 |
+| --- | --- |
+| 在按钮上点击或按 Enter、空格、↓ | 在本次按钮旁打开，定位到首项。按 ↑ 打开时定位到末项 |
+| ↑、↓、Home、End 或移动指针 | 上下循环、跳到首尾或指向对应项。焦点留在本层正文 |
+| 点击、Enter 或空格 | 执行动作或展开子菜单。→ 只展开子菜单 |
+| 子层按 ← 或 Esc | 回到父层，仍停在打开子菜单的那一项 |
+| 根层按 Esc | 关闭菜单，焦点回到本次打开它的按钮 |
+| Tab、Shift+Tab 或点击外部输入框 | 退出菜单，继续移动焦点或直接输入 |
+
 ## 内置能力
 
 focusable、clickable 和 typeable 各自提供 `$headless?: boolean`：缺省 false，构建时固定，不接受 Source 或 State。只要能力、由宿主自行绘制时，在最外层传 `$headless: true`，不会清除用户或浏览器原有轮廓。外层自己决定复用哪些内部外观，不向内层机械透传配置；clickable 和 typeable 都固定以无外观方式复用内部焦点行为，再自行选择共享焦点样式。

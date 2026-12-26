@@ -87,6 +87,13 @@ for (const entry of exampleEntries) {
           document.querySelector<HTMLButtonElement>('.popover-row button')!,
         )
       }
+      if (entry.id === 'menu') {
+        await page.getByRole('button', { name: '工具栏操作' }).click()
+      }
+      if (entry.id === 'menu-component') {
+        await page.getByRole('button', { name: '更多操作' }).click()
+        await page.getByRole('menuitem', { name: '分享' }).click()
+      }
       if (entry.id === 'label') {
         await userEvent.hover(
           document.querySelector<HTMLButtonElement>('.Label button')!,

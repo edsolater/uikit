@@ -8,6 +8,7 @@ import { fixed } from '../position/position'
 import {
   getOrInsert,
   IdGenerator,
+  sleep,
   task,
   type Task,
   type TaskPlugin,
@@ -15,22 +16,22 @@ import {
 import {
   createEffect,
   createState,
+  getOwner,
   onCleanup,
-  toStateString,
-  val,
   type Source,
   type State,
   withDefault,
 } from '@/foundation'
 import { configPlugin } from '../../tools/configPlugin'
 import { createInactivePlugins } from '../../tools/createInactivePlugins'
-import type { DomProxy } from '../../tools/domProxy'
+import { createDomProxy, type DomProxy } from '../../tools/domProxy'
 import { taskDOMReady } from '../../tools/taskDOMReady'
 import type {
   PluginCoreContext,
   PluginResult,
 } from '../../tools/createInactivePlugin'
 import './popover.style'
+import { restoreFocus } from './focusRestoration'
 import {
   createPopoverTransitions,
   type PopoverTransitionListener,
@@ -39,6 +40,7 @@ import {
 export type AnchorPosition = 'top' | 'right' | 'bottom' | 'left'
 export type AnchorGap = 'sm' | 'md' | 'lg'
 export type PopoverToggleEvent = Event & {
+  readonly source: Element | null
   oldState: 'open' | 'closed'
   newState: 'open' | 'closed'
 }
@@ -58,8 +60,10 @@ export interface PopoverAnimation {
 }
 
 export interface PopoverTriggerOptions {
-  /** 原生按钮动作，默认 toggle；false 仅建立锚点，不接入按钮触发与展开语义。 */
+  /** 原生按钮动作，默认 toggle。false 关闭原生按钮关联。 */
   triggerAction?: 'toggle' | 'show' | 'hide' | false
+  /** 触发端声明的弹出内容类型。按钮默认 dialog，关闭原生动作时默认不声明。 */
+  hasPopup?: 'dialog' | 'menu'
 }
 
 export interface PopoverBodyOptions {
@@ -118,23 +122,31 @@ export interface PopoverBodyOptions {
   onPopoverFlip?: (event: PopoverToggleEvent) => void
 }
 
-/**
- * 触发端的显隐操作与本组打开状态。
- */
+/** 主动打开时，从已登记的节点中指定本次入口。 */
+interface PopoverShowOptions {
+  /** 本次定位与原生浮层归属的依据。节点未登记到本组或已断开时，打开结果为 false。 */
+  source: HTMLElement
+  /** 主动关闭时的恢复目标。默认取来源，autoFocus 为 false 时无默认目标。子浮层可指定持有焦点的父正文。 */
+  restoreFocus?: HTMLElement
+}
+
+/** 触发端的显隐操作与本组打开状态。 */
 export interface PopoverTriggerController {
   /**
    * 与正文端共享的原生打开状态。
    */
   isOpen: State<boolean>
   /**
-   * 显示本组浮层；操作配置尚待确定。
+   * 显示本组浮层。不传选项时，新打开默认取首个登记入口，已打开则保留原入口。
+   * 显式指定的 source 未登记到本组或已断开时，操作结果为 false。
+   * 新打开时可用 restoreFocus 指定恢复目标。autoFocus 为 false 时不默认补回来源。
    * 同步返回本次 TaskResult；await execution.result 等待原生操作执行，execution.cancel() 可取消尚未执行的操作。
    */
-  showPopover: Task<boolean>
+  showPopover: Task<boolean, [options?: PopoverShowOptions]>
   /**
-   * 关闭本组浮层；焦点恢复遵循浏览器原生行为。
+   * 关闭本组浮层。Tab 离开时传 restoreFocus: false，让浏览器先完成焦点移动。
    */
-  hidePopover: Task<boolean>
+  hidePopover: Task<boolean, [options?: { restoreFocus?: false }]>
   /**
    * 切换浮层；force 可指定打开或关闭。
    */
@@ -150,13 +162,13 @@ export interface PopoverBodyController {
    */
   isOpen: State<boolean>
   /**
-   * 请求显示本组正文，打开配置由正文端决定。
+   * 与触发端共用打开操作。不传选项时，新打开默认取首个登记入口，已打开则保留原入口。
    */
-  showPopover: Task<boolean>
+  showPopover: PopoverTriggerController['showPopover']
   /**
-   * 请求关闭本组正文，焦点恢复遵循浏览器原生行为。
+   * 请求关闭本组正文。焦点没有新去向且恢复目标仍可用时，默认尝试聚焦该目标。
    */
-  hidePopover: Task<boolean>
+  hidePopover: PopoverTriggerController['hidePopover']
   /**
    * 切换正文；force 可指定打开或关闭。
    */
@@ -235,96 +247,196 @@ const popoverGroups = new WeakMap<
   ReturnType<typeof createPopoverGroup>
 >()
 
+/** 一次实际打开对应一份来源记录。切换入口后，旧关闭请求不能再操作新浮层。 */
+interface PopoverOpening {
+  source: HTMLElement | undefined
+  restoreTarget: HTMLElement | undefined
+  /** 程序切换入口时，浏览器记住的可能是上一枚按钮。 */
+  previousFocus: Element | null
+}
+
 /**
- * 为一次组合准备锚点名称和共享的打开状态。
- * @returns 同组角色共用的锚点和打开状态
+ * 两端共享同一套关联，正文替换、单个入口撤回和整个作用域退出都在这里解绑。
+ * @returns 本次配置的节点登记、打开状态和控制目标
  * @example
- * const group = createPopoverGroup() // 触发器和浮层共用同一组状态
+ * const group = createPopoverGroup()
+ * group.triggers.size // 0，尚未挂载任何入口
  */
 function createPopoverGroup() {
-  const name = `uikit-popover-${popoverIdGenerator.genID()}`
+  const triggers = new Set<HTMLElement>()
   const group = {
-    anchor: `--${name}`,
+    id: `uikit-popover-${popoverIdGenerator.genID()}`,
     isOpen: createState(false),
     active: true,
-    triggerElement: undefined as HTMLButtonElement | undefined,
+    triggers,
+    triggerAction: 'toggle' as NonNullable<PopoverTriggerOptions['triggerAction']>,
+    hasPopup: undefined as PopoverTriggerOptions['hasPopup'],
+    opening: undefined as PopoverOpening | undefined,
     bodyElement: undefined as HTMLElement | undefined,
-    // 关闭和切换只等首次引用。正文未曾交付时，组合退出也必须结束等待。
-    firstBody: Promise.withResolvers<HTMLElement | undefined>(),
+    firstBody: Promise.withResolvers<void>(),
     bodyTarget: undefined as DomProxy<HTMLElement> | undefined,
+    syncTrigger,
+    setBody,
   }
-  // 组合可能先于宿主退出。旧的异步关联曾在退出后把正文重新写回按钮。
+
+  /**
+   * 只给本次打开的入口标记展开。撤回时同时解除原生目标与无障碍引用。
+   * @param trigger - 正在关联或撤回的触发节点
+   * @param body - 当前正文，撤回时为空
+   * @param open - 默认读取正文的原生开关状态。原生关闭即将生效时传 false，提前恢复所有按钮的关联
+   * @example
+   * syncTrigger(trigger, body) // 按钮和本次正文配对
+   */
+  function syncTrigger(trigger: HTMLElement, body?: HTMLElement, open = body?.matches(':popover-open')) {
+    const expanded = open && group.opening?.source === trigger
+    // 浏览器会把所有原生关联按钮都读成已展开。打开期间只保留实际按钮的原生关联。
+    if (group.triggerAction && trigger instanceof HTMLButtonElement)
+      trigger.popoverTargetElement = body && (!open || expanded) ? body : null
+    if (body) trigger.setAttribute('aria-controls', body.id)
+    else trigger.removeAttribute('aria-controls')
+    trigger.ariaExpanded = triggers.has(trigger) ? String(Boolean(expanded)) : null
+  }
+
+  /**
+   * 撤回仍打开的正文时尝试恢复焦点，再让所有入口同时改用新正文或解除关联。
+   * @param body - 接入的新正文，省略时撤回当前正文
+   * @example
+   * setBody(body) // 所有已挂载按钮改为指向当前正文
+   */
+  function setBody(body?: HTMLElement) {
+    const previous = group.bodyElement
+    // 撤回只交接旧正文仍持有的焦点，关闭事件由浏览器负责。
+    if (previous?.matches(':popover-open') && previous.contains(previous.ownerDocument.activeElement))
+      restoreFocus(previous, group.opening?.restoreTarget)
+    if (previous?.id === group.id) previous.removeAttribute('id')
+    if (body && !body.id && group.hasPopup) body.id = group.id
+    group.bodyElement = body
+    group.opening = undefined
+    if (!body) group.bodyTarget = undefined
+    group.firstBody.resolve()
+    for (const trigger of triggers) syncTrigger(trigger, body)
+    group.isOpen.set(false)
+  }
+
+  // 组合可先于宿主退出，等待首次交付的命令也必须结束。
   onCleanup(() => {
     group.active = false
-    group.firstBody.resolve(undefined)
-    if (group.triggerElement && group.bodyElement) group.triggerElement.popoverTargetElement = null
-    group.triggerElement = undefined
-    group.bodyElement = undefined
+    setBody()
+    triggers.clear()
   })
   return group
 }
 
+type PopoverGroup = ReturnType<typeof createPopoverGroup>
+
 /**
- * 打开等正文挂载，关闭与切换只等正文引用。Task 在执行原生操作前检查取消。
- * 组合退出后，尚未恢复的任务不再操作已释放的节点声明。
- * 原生 toggle 更新状态，关闭操作另读实际结果以覆盖节点移除不派事件的情况。
+ * 以本次实际触发节点作为原生来源，让浏览器接管 CSS 锚定与父子浮层的归属。
+ * @param group - 本组触发端和打开记录
+ * @param body - 已挂载的正文
+ * @param options - 本次来源及可选的恢复目标。省略时新打开默认取首个登记入口，已打开则保留原入口
+ * @returns 正文是否已打开。显式来源未登记到本组或已断开时返回 false
+ * @example
+ * showPopover(group, body, { source: item, restoreFocus: parent }) // 子层定位到菜单项，退出时返回父正文
+ */
+function showPopover(group: PopoverGroup, body: HTMLElement, options?: PopoverShowOptions) {
+  const source = options?.source ?? group.triggers.values().next().value
+  if (options && (!group.triggers.has(options.source) || !options.source.isConnected)) return false
+  if (body.matches(':popover-open')) {
+    if (!options || group.opening?.source === source) return true
+    body.hidePopover()
+  }
+  body.showPopover({ source })
+  const open = body.matches(':popover-open')
+  if (!open) group.opening = undefined
+  else if (options?.restoreFocus && group.opening)
+    group.opening.restoreTarget = options.restoreFocus
+  return open
+}
+
+/**
+ * 关闭本组后只补回这次打开的焦点。原生关闭会一并收起后代，子层不逐级恢复。
+ * @param group - 本组仍可用的触发端和恢复目标
+ * @param body - 本次要关闭的正文
+ * @param shouldRestore - 是否补充原生焦点恢复
+ * @returns 正文是否已关闭
+ * @example
+ * hidePopover(group, body) // 关闭根层，若没有新焦点去向则回到本次按钮
+ */
+function hidePopover(group: PopoverGroup, body: HTMLElement, shouldRestore = true) {
+  const opening = group.opening
+  const focusBeforeClose = body.ownerDocument.activeElement
+  const wasOpen = body.matches(':popover-open')
+  if (wasOpen) body.hidePopover()
+  const open = body.matches(':popover-open')
+  group.isOpen.set(open)
+  if (wasOpen && !open && shouldRestore && opening === group.opening) {
+    // 关闭前已主动转移的焦点，即使恰好是打开前的节点也要保留。
+    const nativeReturn = focusBeforeClose === opening?.previousFocus ? null : opening?.previousFocus
+    restoreFocus(body, opening?.restoreTarget, nativeReturn)
+  }
+  return !open
+}
+
+/**
+ * 打开等待正文挂载。关闭与切换只等首次交付，每次都使用请求时的正文与打开记录。
  * @param group - 触发器和正文共享的状态
  * @returns 控制浮层显隐的操作
  * @example
  * createPopoverActions(group) // 可请求打开或关闭本组浮层
  */
-function createPopoverActions(group: ReturnType<typeof createPopoverGroup>) {
+function createPopoverActions(group: PopoverGroup) {
   const withBody: TaskPlugin<{ body: HTMLElement }, false> = {
-    // 在准备阶段取得引用。曾在此等待浏览器空闲，导致选项已提交但浮层迟迟不关闭。
+    // 任务准备期间发生重新打开或替换时，旧命令不再有效。
     async exec() {
-      const body = await group.firstBody.promise
-      return () => body && body === group.bodyElement ? { members: { body } } : { skip: false }
+      const opening = group.opening
+      if (!group.bodyElement) await group.firstBody.promise
+      const body = group.bodyElement
+      return () => body && body === group.bodyElement && opening === group.opening
+        ? { members: { body } }
+        : { skip: false }
     },
   }
 
   return {
     isOpen: group.isOpen,
-    /**
-     * 请求显示本组浮层。
-     */
+    /** 从指定入口打开。省略选项时保留原入口，尚未打开则默认取首个登记入口。 */
     showPopover: task(
-    // 作用域仍有效时显示浮层，检查是否已打开
-    ({ el }) => {
-      if (el !== group.bodyElement) return false
-      el.showPopover()
-      return el.matches(':popover-open')
-    }, { plugin: [taskDOMReady(() => group.bodyTarget)] }),
-    /**
-     * 请求关闭本组浮层并读取实际关闭结果。
-     */
+      ({ el }, options?: PopoverShowOptions) =>
+        el === group.bodyElement && showPopover(group, el, options),
+      { plugin: [taskDOMReady(() => group.bodyTarget)] },
+    ),
+    /** 关闭本组浮层，Tab 离开时让浏览器先完成默认导航。 */
     hidePopover: task(
-    // 等节点就绪后关闭浮层，按实际显隐更新状态
-    ({ body }) => {
-      if (body.matches(':popover-open')) body.hidePopover()
-      const open = body.matches(':popover-open')
-      group.isOpen.set(open)
-      return !open
-    }, { plugin: [withBody] }),
-    /**
-     * 切换或指定打开状态。
-     */
+      // Tab 的默认行为发生在本轮按键回调及微任务之后。
+      async ({ body, onCancel }, options?: { restoreFocus?: false }) => {
+        if (options?.restoreFocus !== false) return hidePopover(group, body)
+        const opening = group.opening
+        let canceled = false
+        onCancel(() => { canceled = true })
+        await sleep()
+        if (canceled || body !== group.bodyElement || opening !== group.opening) return false
+        return hidePopover(group, body, false)
+      },
+      { plugin: [withBody] },
+    ),
+    /** 按 force 指定的状态开关浮层，省略时切换。 */
     togglePopover: task(
-    // 按 force 指定的状态开关浮层，省略时切换
-    ({ body }, options?: { force?: boolean }) => {
-      const expectedOpen = options?.force ?? !body.matches(':popover-open')
-      body.togglePopover(options?.force)
-      return body.matches(':popover-open') === expectedOpen
-    }, { plugin: [withBody] }),
+      // 切换和显式命令共用同一套来源选择与关闭恢复。
+      ({ body }, options?: { force?: boolean }) =>
+        (options?.force ?? !body.matches(':popover-open'))
+          ? showPopover(group, body)
+          : hidePopover(group, body),
+      { plugin: [withBody] },
+    ),
   }
 }
 
 /**
- * 触发节点声明本组锚点，按配置接入原生按钮行为。
- * 内容及按钮身份由使用方提供。
+ * 有弹出语义的入口登记到本组并同步展开状态。关闭原生动作且未指定 hasPopup 时，只设置定位锚点。
  * @param arg1 - 触发选项、组合身份和声明入口
  * @returns 触发器控制接口
  * @example
- * popoverTriggerCore(context) // 将触发器关联到本组锚点
+ * popoverTriggerCore(context) // 允许多个按钮接入本组正文
  */
 function popoverTriggerCore({
   pluginOptions: options,
@@ -332,27 +444,43 @@ function popoverTriggerCore({
   id,
 }: PluginCoreContext<PopoverTriggerOptions>): PopoverTriggerController {
   const group = getOrInsert(popoverGroups, id!, createPopoverGroup)
-  addProps({ style: { 'anchor-name': group.anchor } })
-  if (options.triggerAction !== false)
-    addProps({
-      // 触发端仅在原生关联声明存活期间拥有按钮。
-      domRef: element => {
-        if (!group.active) return
-        const button = element as HTMLButtonElement
-        group.triggerElement = button
-        if (group.bodyElement) button.popoverTargetElement = group.bodyElement
-        return () => {
-          if (group.triggerElement !== button) return
-          if (group.bodyElement) button.popoverTargetElement = null
-          group.triggerElement = undefined
-        }
+  group.triggerAction = options.triggerAction ?? 'toggle'
+  group.hasPopup = options.hasPopup ?? (group.triggerAction ? 'dialog' : undefined)
+  if (!group.hasPopup) {
+    // Tooltip 和输入候选只需要一个具名锚点，保留宿主自己的语义和焦点。
+    addProps({ style: { 'anchor-name': `--${group.id}` } })
+    return createPopoverActions(group)
+  }
+  addProps({
+    // 声明撤回只释放当前入口，不影响其余入口。
+    domRef: trigger => {
+      if (!group.active) return
+      group.triggers.add(trigger)
+      group.syncTrigger(trigger, group.bodyElement)
+      return () => {
+        group.triggers.delete(trigger)
+        // 撤回恢复目标不改写本次打开者。父项移除时子层仍应回到父正文。
+        if (group.opening?.restoreTarget === trigger) group.opening.restoreTarget = undefined
+        group.syncTrigger(trigger)
+      }
+    },
+    htmlProps: {
+      'popovertargetaction': group.triggerAction || undefined,
+      'aria-haspopup': group.hasPopup,
+    },
+  })
+  if (group.triggerAction) addProps({
+    on: {
+      // 手动模式和键盘激活不会先触发外部关闭，须在默认动作前恢复按钮的原生目标。
+      click: ({ event, element }) => {
+        const body = group.bodyElement
+        const source = group.opening?.source
+        if (event.defaultPrevented || source === element || !body?.matches(':popover-open')) return
+        if (group.triggerAction === 'hide' || !source) group.syncTrigger(element, body, false)
+        else body.hidePopover()
       },
-      htmlProps: {
-        'popovertargetaction': options.triggerAction ?? 'toggle',
-        'aria-expanded': toStateString(group.isOpen),
-        'aria-haspopup': 'dialog',
-      },
-    })
+    },
+  })
   return createPopoverActions(group)
 }
 
@@ -386,21 +514,17 @@ function popoverBodyCore({
     // 正文引用交付后可立即关联已接入的按钮，两端允许以任意顺序挂载。
     domRef: body => {
       if (!group.active) return
-      group.bodyElement = body
-      group.firstBody.resolve(body)
-      if (group.triggerElement) group.triggerElement.popoverTargetElement = body
+      group.bodyTarget ??= createDomProxy<HTMLElement>(Promise.resolve(body), getOwner())
+      group.setBody(body)
       return () => {
-        if (group.bodyElement !== body) return
-        const button = group.triggerElement
-        if (button) button.popoverTargetElement = null
-        group.bodyElement = undefined
+        if (group.bodyElement === body) group.setBody()
       }
     },
     use: configPlugin(fixed),
     style: {
       '--uikit-popover-duration': duration === undefined ? undefined : `${duration}ms`,
       '--uikit-popover-easing': options.$animation?.$easing,
-      'position-anchor': group.anchor,
+      'position-anchor': group.hasPopup ? undefined : `--${group.id}`,
       'position-area': position,
     },
     htmlProps: {
@@ -419,9 +543,19 @@ function popoverBodyCore({
           transition.confirmToggle(element)
           options.onBeforeToggle?.({ open, event: toggle })
           if (open) options.onBeforeOpen?.({ event: toggle })
-          else options.onBeforeClose?.({ event: toggle })
+          else {
+            // 外部指针释放会在 click 之前关闭浮层，下一枚按钮要在原生激活前重新关联。
+            for (const trigger of group.triggers) group.syncTrigger(trigger, element, false)
+            options.onBeforeClose?.({ event: toggle })
+          }
           if (!toggle.defaultPrevented) transition.requestToggle(open)
           if (open && !toggle.defaultPrevented) {
+            const source = toggle.source instanceof HTMLElement ? toggle.source : undefined
+            group.opening = {
+              source,
+              restoreTarget: options.autoFocus === false ? undefined : source,
+              previousFocus: element.ownerDocument.activeElement,
+            }
             restoreAutoFocus?.()
             restoreAutoFocus =
               options.autoFocus === false
@@ -432,9 +566,12 @@ function popoverBodyCore({
       },
       // 按浏览器实际状态同步浮层开关
       toggle: ({ event, element }) => {
+        if (element !== group.bodyElement) return
         const open = element.matches(':popover-open')
-        group.isOpen.set(open)
         const toggle = event as PopoverToggleEvent
+        if (!open) group.opening = undefined
+        if (open) for (const trigger of group.triggers) group.syncTrigger(trigger, element)
+        group.isOpen.set(open)
         transition.confirmToggle(element)
         options.onToggle?.({ open, event: toggle })
       },

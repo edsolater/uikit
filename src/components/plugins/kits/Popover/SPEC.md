@@ -1,6 +1,6 @@
 # 职责
 
-`popover` 为实际节点提供成对浮层能力：关联触发端与正文端，处理原生显隐、状态、事件和锚点定位。正文、内容布局与外观仍由 Button／Card 等宿主或业务样式负责；Plugin 不创建内容外壳，也不绘制背景、箭头或阴影。
+`popover` 让一个或多个入口共用同一份浮层正文，负责原生显隐、事件、定位与焦点交接。Button、Card 等宿主提供内容与外观。菜单项顺序、子层选择和命令执行由 [Menu](../menu/Architecture.md) 决定。
 
 # 构建与使用
 
@@ -47,7 +47,8 @@ function Example() {
 
 | 配置位置  | 字段              | 行为与默认值                                                                                                                                         |
 | --------- | ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `trigger` | `triggerAction`   | `'toggle'`／`'show'`／`'hide'`／false，默认 `'toggle'`；键盘使用实际按钮的原生行为。false 只保留锚定，不注入按钮 target 关联和 dialog／expanded 语义 |
+| `trigger` | `triggerAction`   | `'toggle'`／`'show'`／`'hide'`／false，默认 `'toggle'`。false 不关联原生按钮动作，单独使用时只保留具名锚点 |
+| `trigger` | `hasPopup` | `'dialog'` 或 `'menu'`。按钮默认声明 dialog。关闭原生动作时可显式指定 menu，让父项保留子层的展开语义 |
 | `body`    | `$anchorPosition` | `Source<'top' \| 'right' \| 'bottom' \| 'left' \| undefined>`，默认 `'top'`；按来源更新定位，空间不足时由浏览器原生翻向                              |
 | `body`    | `$anchorGap`      | `Source<'sm' \| 'md' \| 'lg' \| undefined>`，默认 `'md'`；指定锚点与主体的间距档位，实际距离由 `popover.style.ts` 映射                               |
 | `body`    | `popover`         | `'auto'`／`'hint'`／`'manual'`，默认 `'auto'`；外部点击、Escape 等关闭行为沿对应原生模式                                                             |
@@ -56,19 +57,29 @@ function Example() {
 
 `defaultOpen` 读取的是 Source 的完成值，不能把 State／Promise 对象本身的真值当成 true。位置与间距是持续来源，默认打开是一次初始化，两者用途不同。
 
-原生触发目标由开启触发动作的组管理。按钮与正文都取得真实节点时建立关联，挂载顺序不限。任一角色撤回声明或卸载时解除关联，角色重新接入后以当前节点重建。创建组合的作用域退出时解除关联，后续挂载也不会重新关联。
+# 入口与定位
 
-Controller 沿用插件首次交付的正文节点。显隐指令就绪后不等浏览器空闲。正文声明撤回后不再操作旧节点，组合先于首次交付退出时，等待中的指令以 `false` 结束。`if` 暂时隐藏保留同一节点，关闭仍可核对原生状态。
+把同一个 `popover_.trigger` 交给多个按钮即可共用正文。两端挂载顺序不限。正文已有 ID 时沿用，缺省时由 Popover 补齐。各入口的 `aria-controls` 指向这份正文，只有实际打开者的 `aria-expanded` 为 true。
+
+关闭时所有按钮都能原生激活。浏览器会将关联到已打开正文的所有按钮读作展开，因此打开后只保留实际按钮的原生目标。切换到另一按钮时，默认模式下指针释放会先触发外部关闭。键盘激活另一按钮时由 Popover 先收起前一次浮层。两种情况下都在关闭前重新关联，随后由按钮默认动作打开。对于只负责关闭的按钮，或直接调用原生方法打开且无来源的正文，Popover 在激活时重新关联该按钮，由原生动作完成切换。
+
+入口或正文撤回时解除相应关联。重新挂载后，Controller 操作当前正文。组合退出会解除全部关联，首次交付前发出的等待命令也以 `false` 结束。`if` 暂时隐藏保留同一节点，关闭仍可核对原生状态。
+
+仍打开的正文被直接撤回时，只有焦点还在这份正文内才尝试恢复到本次目标。例如，移除已展开的菜单分支后，键盘可以继续操作父菜单。若焦点已移到外部输入框，就保留当前焦点。恢复过程不额外发起关闭操作。
 
 `$` 前缀表示调用者明确指定系统选择，不表示 CSS 变量。间距只使用 `sm`／`md`／`lg` 关键字，调用者无需指定像素，也不使用 `var()`。
 
-# 初始焦点与原生恢复
+# 初始焦点与关闭后的去向
 
 打开时，指定的 `autoFocus` 目标须在本组 body 范围内且可聚焦；body 自身已可聚焦时也可作为指定目标。未指定目标时，查找 body 内第一个可聚焦元素，跳过 disabled、hidden、inert 等不可用项。没有候选时，不临时给 body 增加可聚焦属性，也不强行聚焦它。
 
-`autofocus` 声明由能力作用域持有：每次打开前先恢复上一选择的原属性，再按当前目标和内容建立本次标记并排除冲突；正常开关或取消不撤销声明，能力退出时恢复原属性。聚焦仍由浏览器在实际打开时执行，保留声明不会主动调用 focus，取消也不移动焦点；关闭后的焦点恢复完全原生，Plugin 不额外聚焦 trigger。
+`autofocus` 声明由能力作用域持有。打开前先恢复上次的原属性，再为当前目标建立标记并排除冲突。正常开关或取消不撤销声明，能力退出时恢复原属性。浏览器只在实际打开后聚焦，取消不会移动焦点或标记入口已展开。
 
-传入 false 时，不选择或声明默认聚焦目标，适用于只提供额外信息的 Tooltip。当前指定目标只支持 DOM 引用；`Partial<HTMLElement>` 用于兼容既有元素引用，不是 Partial Controller。以组件 Controller 或 Component 类型指定目标仍为 TODO，尚无统一 DOM 入口，不在本轮新增。
+本次来源决定定位和原生浮层归属。点击按钮时浏览器提供来源，使用 Controller 打开时可传 `source`。例如子菜单的 `source` 是父层的「分享」项，即使两层正文互为兄弟，浏览器仍能让父层保持打开。子层退出要回到持有真实焦点的父正文，此时另传 `restoreFocus`。
+
+主动关闭时，Popover 先让浏览器完成恢复，再由[焦点恢复模块](./focusRestoration.ts)判断是否需要补回目标。焦点仍在退场的浮层、已落空，或程序切换入口后浏览器又把焦点送回旧按钮时才补回。浏览器已恢复到本次目标、输入框或对话框已接手、目标已卸载时都不再移动焦点。关闭根层会同时收起原生子层，仅根层处理恢复。外部点击沿用浏览器的焦点去向。Tab 离开时传 `restoreFocus: false`，让原生顺序导航先完成。
+
+`autoFocus: false` 时，打开不选择或声明默认聚焦目标，主动关闭也不默认补回来源，适用于只提供额外信息的 Tooltip。当前指定目标只支持 DOM 引用；`Partial<HTMLElement>` 用于兼容既有元素引用，不是 Partial Controller。以组件 Controller 或 Component 类型指定目标仍为 TODO，尚无统一 DOM 入口，不在本轮新增。
 
 # 原生事件与回调
 
@@ -120,7 +131,10 @@ controller.hidePopover === bodyController.hidePopover // true
 controller.togglePopover === triggerController.togglePopover // true
 
 controller.showPopover()
+controller.showPopover({ source: button })
+childController.showPopover({ source: shareItem, restoreFocus: parentBody })
 controller.hidePopover()
+controller.hidePopover({ restoreFocus: false })
 controller.togglePopover()
 controller.togglePopover({ force: true })
 controller.togglePopover({ force: false })
@@ -128,9 +142,9 @@ controller.togglePopover({ force: false })
 
 | 方法                      | 行为                                                                                  |
 | ------------------------- | ------------------------------------------------------------------------------------- |
-| `showPopover()`           | 请求原生打开，初始焦点由 body 的 `autoFocus` 配置决定                                 |
-| `hidePopover()`           | 请求原生关闭；Plugin 不再额外恢复触发端焦点                                           |
-| `togglePopover(options?)` | `force` 省略时切换，true 请求打开，false 请求关闭；焦点遵守上述打开配置和原生关闭行为 |
+| `showPopover(options?)`   | 显式指定的 `source` 未登记到本组或已断开时，操作结果为 `false`。新打开时可用 `restoreFocus` 指定另一恢复目标。不传选项时保留原入口，尚未打开则默认取首个登记入口 |
+| `hidePopover(options?)`   | 关闭当前浮层。传 `restoreFocus: false` 时让浏览器先完成焦点导航，旧请求不会关闭重新打开的浮层 |
+| `togglePopover(options?)` | `force` 省略时切换，true 请求打开，false 请求关闭。使用上述默认来源与焦点行为 |
 
 `showPopover()`、`hidePopover()` 和 `togglePopover()` 每次调用都同步返回独立的 `TaskResult<boolean>`。`result` 表示原生操作是否达到目标状态，`isSuccess` 跟随这个布尔值。打开会等正文挂载。未取得正文、作用域已退出或动作被 Before 拒绝时，结果为 `false`。原生操作抛错或任务取消时，`isSuccess` 为 `false`，`result` 按原原因拒绝。三种结算都可以用 `isDone` 等待，无需等原生 `toggle` 事件或 CSS 过渡结束。
 
