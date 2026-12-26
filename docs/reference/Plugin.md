@@ -1,12 +1,27 @@
 # Plugin 使用参考
 
-Plugin 把交互、结构或样式能力交给已有宿主。调用者提供宿主和内容，Plugin 提供声明及控制入口。定义独立界面组件时使用 [Kit](Kit.md)。选择 Hook、组件或 Plugin 的依据见 [能力归属教程](../tutorial/什么时候应该使用hooks什么时候应该使用plugin.md)。
+**Plugin 是能力的轻包装器。** 它把一项或多项交互、结构或样式能力组合成一个可直接使用的功能。调用者提供宿主和内容，通过 `use` 把功能接到宿主上，通过 Controller 读取状态或执行操作。
+
+**「轻」指能力模块可以脱离 Plugin 独立使用。** 模块有自己的调用方式，即使被 Plugin 包装起来，其他代码仍能直接调用它，无需先创建 Plugin。组件和其他 Plugin 也可以直接复用整个 Plugin，无需了解它用了哪些模块、怎样把它们组合起来。一个 Plugin 即使集成了很多能力，也可以是轻包装器。
+
+## 什么时候直接复用 Plugin
+
+**UI 组件需要的交互已有 Plugin 提供时，优先直接接入这个 Plugin。** 组件本身就要组织内容、安排布局、呈现状态。再逐个接入底层模块，组件还得协调事件、状态变化和清理时机。例如 [`Button`](../../src/components/kits/Button/Button.tsx) 用 `use={clickable()}` 接入点击行为，悬停、聚焦和按下状态由 [`clickable`](../../src/components/plugins/kits/clickable/clickable.ts) 统一管理。
+
+编写 Plugin 时也可以直接复用另一个 Plugin，或按需调用能力模块。[`navigation`](../../src/components/plugins/kits/navigation/navigation.ts) 同时用了这两种方式。
+
+- **需要完整的宿主行为，复用 Plugin。** `navigation` 指定各按键对应的导航动作，通过 `addProps({ use: keyboard_ })` 接入配置好的 [`keyboard`](../../src/components/plugins/kits/keyboard/keyboard.ts)。监听按键、匹配快捷键、跳过输入法组合事件都由 `keyboard` 负责。
+- **只需要模块本身的功能，直接调用模块。** `navigation` 用 FNKit 的 `createStack()` 保存父层位置。`keyboard` 开启临时按键方案时也用它保存各层方案。栈只负责存取值，脱离这两个 Plugin 也能照常使用。
+
+## 在组件中使用 Plugin
+
+定义独立界面组件时使用 [Kit](Kit.md)。选择 Hook、组件或 Plugin 的依据见 [能力归属教程](../tutorial/什么时候应该使用hooks什么时候应该使用plugin.md)。
 
 在组件模板中配置单个插件时，可写 `const { plugin: flowArea_, controller } = configPlugin(flowArea)`。把 `flowArea_` 交给容器的 `use`，由模板读取 `controller.groups`。需要让用户拖动已有内容、并排对照或自定义分隔线时，跟着 [Flow 首次使用](../../src/components/plugins/kits/flow/README.md) 运行完整示例。
 
 ## 在 DOM 中识别插件
 
-通过 `use` 接入后，基础设施把定义中的 `name` 原样写入宿主的 `data-plugin`。多个名称由空格分隔，选择器使用 `[data-plugin~="absolute"]`。同一能力只登记一次名称，各实例保留自己的行为。暂时禁用交互时，身份仍在，移除插件才撤回对应名称。
+通过 `use` 接入后，基础设施把定义中的 `name` 原样写入宿主的 `data-plugin`。多个名称由空格分隔，选择器使用 `[data-plugin~="absolute"]`。同一插件名只登记一次，各实例保留自己的行为。暂时禁用交互时，身份仍在，移除插件才撤回对应名称。
 
 例如 `<Button use={absolute({ top: 8, right: 8 })}>关闭</Button>` 同时带有 `absolute`、`clickable`、`hoverable` 和 `focusable`。定位声明见[样式文件写法](../style/样式文件写法.md#让父布局识别自行定位的元素)。
 
@@ -18,7 +33,7 @@ Plugin 把交互、结构或样式能力交给已有宿主。调用者提供宿�
 
 定义可放在模块顶层。组件逻辑和插件内部用 `configPlugin` 配置单个插件或多角色组合。只有在 JSX 的 `use` 属性里内联配置时，才直接调用插件。每次配置执行各自的 core，立即交付声明和完整 Controller。
 
-| 查询项 | 单个能力 | 多角色组合 |
+| 查询项 | 单个插件 | 多角色组合 |
 | --- | --- | --- |
 | 定义入口 | `createInactivePlugin({ name, pluginCore })` | `createInactivePlugins({ role: { name, pluginCore }, ... }, options?)` |
 | 定义的返回类型 | `InactivePlugin<Options, Members, Props>` | `InactivePlugins<Definitions, Extra>` |
@@ -38,7 +53,7 @@ Plugin 把交互、结构或样式能力交给已有宿主。调用者提供宿�
 | `domProxy` | 首次实际 DOM 的异步引用，同一次构建中重复读取取得同一个代理 | 构建时读取以登记首次节点引用，之后按需等待或检查节点 |
 | `id` | 同次组合构建共享的内部身份。单独构建时为 `undefined` | 仅由需要角色协作的 core 读取，调用者按角色提供配置即可 |
 
-### 单个能力的示例
+### 单个插件的示例
 
 将固定状态和点击行为附到订单按钮，调用方也能通过 Controller 清除固定状态。
 
@@ -135,7 +150,7 @@ UIKit 的 `dragAndDrop` 已提供同一角色组合。Popover 提供 `trigger`�
 
 `isPlugin(value)` 识别带 `pluginMarker` 的 Plugin 对象。`readPlugin(input)` 从有效 PluginInput 取得 Plugin。框架内部的声明展开沿同一协议完成。保存已经配置的 Plugin 时使用 `_` 后缀，详见 [Plugin 命名习惯](../guide/Plugin命名习惯.md)。
 
-Plugin 可以通过 `addProps({ use: child_ })` 接入子能力。同一次构建结果可以交给多个节点，各节点消费其声明，但共享这次构建的状态和 Controller。需要独立状态或指向各自节点的控制入口时，应分别配置。
+Plugin 可以通过 `addProps({ use: child_ })` 接入另一个 Plugin。同一次构建结果可以交给多个节点，各节点消费其声明，但共享这次构建的状态和 Controller。需要独立状态或指向各自节点的控制入口时，应分别配置。
 
 `use` 接入声明，不重跑 core，也不把业务成员加入宿主的 Controller。上层 Kit 接入过的 Plugin 条目不会在 Piv 重复展开，未消费的字段仍可转交。直接 Props 有更高优先级，声明的节点字段及其累加以宿主契约为准。首次渲染登记字段，之后更新声明值。`children` 和 Kit 的组件 `ref` 由调用方直接提供。详见 [Piv 的补充声明](Piv.md#补充声明与-plugin)。
 
@@ -220,4 +235,4 @@ focusable、clickable 和 typeable 各自提供 `$headless?: boolean`：缺省 f
 
 按用途查找全部内置插件、配置入口和控制能力，见 [Plugin 能力索引](PluginIndex.md)。
 
-源码入口见 [单个能力](../../src/components/plugins/tools/createInactivePlugin.ts) 和 [角色组合](../../src/components/plugins/tools/createInactivePlugins.ts)。
+源码入口见 [单个插件](../../src/components/plugins/tools/createInactivePlugin.ts) 和 [角色组合](../../src/components/plugins/tools/createInactivePlugins.ts)。
