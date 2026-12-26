@@ -265,6 +265,34 @@ describe('ExampleDashboard', () => {
     ).toEqual(['Article', 'Section 与 Panel', 'Divider'])
   })
 
+  test('Keyboard 示例按提示计数，长按 Enter 不会越过清零确认', () => {
+    window.history.replaceState(null, '', '/examples/keyboard')
+    const host = document.body.appendChild(document.createElement('div'))
+    dispose = render(() => <ExampleDashboard />, host)
+    const card = host.querySelector<HTMLElement>('[aria-label="快捷键计数器"]')!
+    card.focus()
+    const press = (key: string, options?: KeyboardEventInit) => {
+      card.dispatchEvent(new KeyboardEvent('keydown', { key, ...options }))
+      flush()
+    }
+    press('ArrowUp')
+    press('ArrowUp', { shiftKey: true })
+    expect(card.textContent).toContain('11')
+    press('Enter')
+    press('Enter', { repeat: true })
+    press('ArrowRight')
+    expect(card.textContent).toContain('确认清零')
+    expect(card.textContent).toContain('11')
+    press('Escape')
+    press('ArrowRight')
+    expect(card.textContent).toContain('12')
+    press('Enter')
+    press('Enter')
+    press('Enter', { repeat: true })
+    expect(card.textContent).toContain('请求清零')
+    expect(card.querySelector('strong')?.textContent).toBe('0')
+  })
+
   test('Markdown 详情按场景展示代码原文与本地文件，切换原文不改变文件内容', () => {
     window.history.replaceState(null, '', '/examples/markdown')
     const host = document.body.appendChild(document.createElement('div'))

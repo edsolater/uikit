@@ -23,7 +23,8 @@ export function configPlugin<
   Result extends PluginResult<object> | { plugins: Record<string, PluginResult<object>>; controller: object },
 >(
   factory: (...args: Args) => Result,
-  ...options: Args
+  // 逐项提供配置对象的嵌套补全，同时保留泛型插件从实参推导成员类型的能力。
+  ...options: { [Index in keyof Args]: Args[Index] }
 ): Result {
   return factory(...options)
 }

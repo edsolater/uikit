@@ -153,6 +153,65 @@ Controller 在配置返回时已完整。纯状态操作按其自身契约执行
 
 Plugin 的控制对象、宿主节点资源和创建作用域各有自己的生命周期。真实节点的 `if` 暂时隐藏沿用 Piv 的显隐契约，同一元素可重新接入。归节点声明的资源用 `domRef` 清理，归创建作用域的资源用该作用域的清理能力。Controller 留在外部变量中并不延长资源有效期。见 [Plugin 控制入口教程](../tutorial/外部获取plugin内部状态并使用.md)。
 
+## 键盘与导航
+
+在 [Keyboard 示例](../../src/components/plugins/kits/keyboard/examples/shortcut-counter.tsx) 中，用 Tab 聚焦卡片，按 ↑ 和 Shift+↑ 把计数从 0 加到 11。按 Enter 请求清零后，方向键暂停计数。按 Esc 保留 11，或再按 Enter 清零。两种操作都会恢复计数快捷键。
+
+[`keyboard`](../../src/components/plugins/kits/keyboard/keyboard.ts) 可以单独使用。`+` 连接同时按下的键，逗号让多个快捷键共用一个动作。按键名不区分大小写，修饰键顺序不限，必须全部匹配。例如按 Ctrl+J 只触发 `ctrl+j`，不会触发 `j`。
+
+```tsx
+const { plugin: keyboard_ } = configPlugin(keyboard, {
+  keys: {
+    escape: closePanel,
+    'up, left': previous,
+    'down, right': next,
+    'ctrl+alt+j, ctrl+alt+left': focusLeftGroup,
+    'ctrl+,': openSettings,
+  },
+})
+return <Card use={keyboard_}>按 Esc 关闭面板</Card>
+```
+
+键名支持 `esc`、`escape`，方向键可写 `left` 或 `ArrowLeft`，空格写 `space`。`cmd`、`win` 与 `meta` 表示同一个修饰键。逗号本身可以作主键，例如 `'ctrl+,, ctrl+p'`。编辑器通过 FNKit 的 `MayEnum` 提示常用写法，其他字符串也允许输入，拼写错误不会产生类型错误。
+
+宿主默认可用 Tab 聚焦，已有的 `tabIndex` 会保留。只处理宿主自身收到的 `keydown`，跳过输入法组合、已取消的事件和子控件的按键。按住 Shift 时先匹配实际字符，未命中再按主键区数字或标点的键位查找。例如 Shift+1 输出 `!` 时也可以匹配 `shift+1`。
+
+回调接收 `{ element, event }`，命中后默认阻止浏览器的同键动作。条件不满足时可以在回调里返回 `false`，保留默认行为。
+
+`keyboard` 默认不开栈，`push` 和 `pop` 不改变按键。需要临时切换方案时显式开启。
+
+```ts
+const { plugin: keyboard_, controller } = configPlugin(keyboard, {
+  stack: true,
+  keys: { escape: closePanel },
+})
+controller.push({ escape: cancelEdit }) // 编辑时只取消编辑，未绑定的键不会触发上一层动作。
+controller.pop() // 结束编辑后恢复 Esc 关闭面板。
+```
+
+### 列表导航
+
+在[旅行目的地示例](../../src/components/plugins/kits/navigation/examples/travel-destinations.tsx)中聚焦卡片，依次按 →、Enter、→、Enter，路径变成「江苏 / 苏州 / 拙政园」。连按两次 Esc，先回到苏州，再回到江苏。
+
+[`navigation`](../../src/components/plugins/kits/navigation/navigation.ts) 已经配置了 `keyboard`。卡片自身聚焦时，方向键在同层移动，Home 和 End 跳到首尾。下面的「下一项」按钮和方向键共用同一个 `controller.current`，卡片会显示最新位置。
+
+```tsx
+const { plugin: navigation_, controller } = configPlugin(navigation, {
+  items: ['浙江', '江苏'],
+  getChildren: place => place === '江苏' ? ['南京', '苏州'] : undefined,
+})
+return (
+  <Flex>
+    <Card use={navigation_}>{controller.current}</Card>
+    <Button onClick={controller.next}>下一项</Button>
+  </Flex>
+)
+```
+
+导航默认开栈，保存每层离开时的成员标识。按 Enter 或调用 `controller.enter()` 时，`getChildren` 根据当前标识返回下一层。返回 `undefined` 表示没有下一层，返回 `[]` 会进入空层。已有下一层列表时，可直接调用 `controller.enter(items)`。按 Esc 或调用 `controller.back()` 会回到上一层，即使列表重排也能找回原成员。
+
+只需同层移动时，传 `stack: false`。这时不会调用 `getChildren`，`enter` 和 `back` 也不会改变位置。关闭导航栈时的 Enter 和 Esc、没有下一层时的 Enter、根层的 Esc 都保留浏览器的默认行为。首尾默认停在边界，传 `loop: true` 可循环移动。
+
 ## 内置能力
 
 focusable、clickable 和 typeable 各自提供 `$headless?: boolean`：缺省 false，构建时固定，不接受 Source 或 State。只要能力、由宿主自行绘制时，在最外层传 `$headless: true`，不会清除用户或浏览器原有轮廓。外层自己决定复用哪些内部外观，不向内层机械透传配置；clickable 和 typeable 都固定以无外观方式复用内部焦点行为，再自行选择共享焦点样式。

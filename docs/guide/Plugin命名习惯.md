@@ -5,7 +5,7 @@
 ## 从用途选择入口名
 
 - 赋予宿主某种能力，优先用形容词，如 `clickable`、`focusable`、`draggable`。
-- 表达独立功能或实体，优先用名词或名词短语，如 `popover`、`dragGesture`。
+- 表达独立功能或实体，优先用名词或名词短语，如 `navigation`、`popover`、`dragGesture`。
 - 单个插件和多角色组合都按用途命名，无需添加 `let`、`use` 或 `create…Plugins` 来标记身份。`createInactivePlugin` 和 `createInactivePlugins` 用来定义插件。
 
 先查 [Plugin 能力索引](../reference/PluginIndex.md)，再决定是否需要新能力。
@@ -14,11 +14,11 @@
 
 | 对象 | 示例 | 如何识别 |
 | --- | --- | --- |
-| 可调用的入口 | `focusable` | 还可以传入配置，创建独立实例 |
-| 完整配置结果 | `focusable_` | 可以读取 `.plugin` 和 `.controller` |
+| 可调用的入口 | `navigation` | 还可以传入配置，创建独立实例 |
+| 完整配置结果 | `navigation_` | 可以读取 `.plugin` 和 `.controller` |
 | 取出的插件 | `clickable_` | 可以直接交给宿主的 `use` |
 | 配置后的角色集合 | `popover_` | 选取 `.trigger` 或 `.body` 交给相应宿主 |
-| Controller 及成员 | `focusController`、`focused`、`focus` | 按控制对象、状态或动作命名，保持原有含义 |
+| Controller 及成员 | `navigationController`、`current`、`next` | 按控制对象、状态或动作命名，保持原有含义 |
 
 `_` 说明配置已经完成。配置采用默认值时也一样。变量用 `const` 还是 `let` 由是否重新赋值决定。配置参数、普通返回值、状态和控制方法不因参与配置而加后缀。
 
@@ -29,10 +29,17 @@
 只有在 JSX 的 `use` 属性里内联配置时，才直接调用插件，例如 `<Card use={clickable()} />`。普通对象里的 `use` 字段仍写 `addProps({ use: configPlugin(fixed) })`。
 
 ```tsx
-const { plugin: clickable_, controller } = configPlugin(clickable)
+const { plugin: navigation_, controller } = configPlugin(navigation, {
+  items: ['首页', '文档'],
+})
+const clickable_ = configPlugin(clickable, { onClick: controller.next })
 
-exposeController(controller)
-return <Card use={clickable_}>信息</Card>
+return (
+  <Flex use={navigation_}>
+    <Card use={clickable_}>下一项</Card>
+    <Text>{controller.current}</Text>
+  </Flex>
+)
 ```
 
 同一作用域里有多个同类实例时，用角色区分，如 `summaryFlow_` 和 `notesFlow_`。后缀只写一次。

@@ -45,6 +45,8 @@ import { ArticleReadingExample } from '@/components/kits/Article/examples/articl
 import { ResearchResultExample } from '@/components/kits/Section/examples/research-result'
 import { RootBoundaryExample } from '@/components/kits/UIKitRoot/examples/root-boundary'
 import { FocusFeedbackExample } from '@/components/plugins/kits/focusable/examples/focus-feedback'
+import { ShortcutCounterExample } from '@/components/plugins/kits/keyboard/examples/shortcut-counter'
+import { TravelDestinationsExample } from '@/components/plugins/kits/navigation/examples/travel-destinations'
 import { SceneTransitionExample } from '@/components/kits/Divider/examples/scene-transition'
 import { MarkdownExamples } from '@/components/kits/Markdown/examples/showcase'
 import { BasicUsageExample } from '@/components/kits/Input/examples/basic-usage'
@@ -105,6 +107,22 @@ export const exampleEntries: ExampleEntry[] = [
     summary: '导航焦点轮廓、$headless 与后代焦点范围。',
     thumbnail: new URL('../thumbnails/focusable.webp', import.meta.url).href,
     content: FocusFeedbackExample,
+  },
+  {
+    id: 'keyboard',
+    title: 'Keyboard',
+    category: exampleCategories.plugin,
+    summary: '用方向键计数，Shift 配合上下键每次调整 10，按 Enter 请求清零。',
+    thumbnail: new URL('../thumbnails/keyboard.webp', import.meta.url).href,
+    content: ShortcutCounterExample,
+  },
+  {
+    id: 'navigation',
+    title: 'Navigation',
+    category: exampleCategories.plugin,
+    summary: '用方向键或按钮切换地点，按 Enter 进入下一级，按 Esc 返回原来的位置。',
+    thumbnail: new URL('../thumbnails/navigation.webp', import.meta.url).href,
+    content: TravelDestinationsExample,
   },
   {
     id: 'uikit-root',
