@@ -7,7 +7,7 @@
  */
 import { capitalize, createStack, isFunction, type MayEnum } from '@edsolater/fnkit'
 import { createEffect, isPending, isState, val, type Source } from '@/foundation'
-import type { EventCallback } from '../../../Piv/on/event-listeners'
+import type { EventCallback, ListenerDiscriptor } from '../../../Piv/on/event-listeners'
 import { configPlugin } from '../../tools/configPlugin'
 import { createInactivePlugin } from '../../tools/createInactivePlugin'
 
@@ -17,7 +17,7 @@ export type KeyboardSample = Pick<Parameters<EventCallback<'keydown'>>[0], 'elem
 /**
  * 处理一个按键，默认阻止浏览器执行同一按键的动作。
  * @param sample - 接收按键的宿主和事件
- * @returns 返回 false 表示本次未处理，保留默认行为。
+ * @returns 同步返回 false 时，本插件不取消事件。只有尚未取消的事件才会交给后续绑定。
  */
 export type KeyboardAction = (sample: KeyboardSample) => void | false
 
@@ -44,7 +44,8 @@ export interface KeyboardOptions {
   /**
    * 按键名映射到回调或动作来源。用 + 组合按键，用逗号让多个快捷键共用一个动作。
    * 来源就绪后注册当前函数，等待下一项或清空时暂停绑定。
-   * 忽略大小写和修饰键顺序。回调返回 false 时保留浏览器的默认行为。
+   * 忽略大小写和修饰键顺序。同表中归一为同一个键时，最后写入的绑定生效。
+   * 直接传 undefined 会跳过该项。动态来源清空后不会恢复同表中被覆盖的动作。
    * @example
    * const view = <Card use={keyboard({
    *   shortcuts: { 'ctrl+alt+j, ctrl+alt+left': focusLeftGroup },
@@ -141,21 +142,26 @@ export function formatShortcut(expression: ShortcutKey) {
   return name?.split('+').map(capitalize).join('+') ?? ''
 }
 
-/** 共用同一来源的键名只需更新一处，不改变重名键的声明顺序。 */
+/** 同一条表达式中的多个键名共用当前动作。 */
 interface ActionBinding {
+  /** 来源等待、清空或释放时没有可调用的动作。 */
   current?: KeyboardAction
 }
 
 /**
  * 动作就绪后才注册，同步按键处理只接触已经取得的函数。
  * @param source - 由基础方案交付的异步或响应式动作
- * @returns 随来源更新的绑定
+ * @returns 随来源更新的绑定，等待期间 current 为 undefined
+ * @example
+ * const binding = followAction(Promise.resolve(save))
+ * // Promise 兑现且响应式更新完成后，binding.current === save。
  */
 function followAction(source: Source<KeyboardAction | undefined>): ActionBinding {
   const binding: ActionBinding = {}
   createEffect(
     // State 等待新请求时仍有上次完成值，此时不能继续触发旧动作。
     () => isPending(() => val(source)) ? undefined : val(source),
+    // 只登记已就绪的函数。来源变化或作用域销毁时，先撤销上一次登记。
     action => {
       if (!isFunction(action)) return
       binding.current = action
@@ -168,7 +174,7 @@ function followAction(source: Source<KeyboardAction | undefined>): ActionBinding
 /**
  * 配置时展开同一动作的多个快捷键，按键时直接查表。
  * @param shortcuts - 基础或临时按键方案
- * @returns 按规范键名索引的回调
+ * @returns 按规范键名索引的普通函数或动态绑定
  * @example
  * const actions = bindKeys({ 'up, left': previous, 'Alt+Ctrl+J': next })
  * actions.get('left') === previous // true
@@ -191,7 +197,7 @@ function bindKeys(shortcuts: KeyboardOptions['shortcuts']) {
  * @returns 当前快捷键的动作，未绑定时为 undefined。
  */
 function findAction(actions: Map<string, KeyboardAction | ActionBinding>, event: KeyboardEvent) {
-  // 多个键名可以共用同一动态绑定。
+  // 普通函数直接返回，动态绑定只取已就绪的动作。
   const lookup = (key: string) => {
     const binding = actions.get(normalizeShortcut(key, event))
     return typeof binding === 'function' ? binding : binding?.current
@@ -201,6 +207,43 @@ function findAction(actions: Map<string, KeyboardAction | ActionBinding>, event:
   const key = event.code.startsWith('Digit') ? event.code.slice(5) : punctuation.get(event.code)
   return key ? lookup(key) : undefined
 }
+
+/**
+ * 两个入口都在同一层接入键盘能力，交换位置后宿主仍能找到按键声明。
+ * @param pluginOptions - 本实例的基础按键方案和栈开关
+ * @returns 带有 keyboard 身份的插件及本实例的临时方案控制器
+ * @example
+ * const bindings_ = configPlugin(keyboardBindings, { shortcuts: { enter: confirm } })
+ * addProps({ use: bindings_ }) // 宿主聚焦时按 Enter 执行确认。
+ */
+const keyboardBindings = createInactivePlugin<KeyboardOptions, KeyboardController>({
+  name: 'keyboard',
+  // 每次配置只解析一次基础方案，按需保存临时方案。
+  pluginCore({ pluginOptions, addProps }) {
+    const base = bindKeys(pluginOptions.shortcuts)
+    const layers = pluginOptions.stack ? createStack<typeof base>() : undefined
+    const keydown: ListenerDiscriptor<'keydown'> = {
+      passive: false,
+      // 前项已处理的按键不再分派，子控件保留原有行为。
+      callback: ({ element, event }) => {
+        if (event.target !== element || event.defaultPrevented || event.isComposing) return
+        const action = findAction(layers?.current ?? base, event)
+        if (action && action({ element, event }) !== false) event.preventDefault()
+      },
+    }
+    addProps({
+      htmlProps: { tabIndex: (previous?: number) => previous ?? 0 },
+      // Dode 按声明身份保留监听。重新合并时交付新的外层声明，按当前 use 顺序挂接各键盘实例。
+      get on() { return { keydown } },
+    })
+    return {
+      push: shortcuts => layers?.push(bindKeys(shortcuts)),
+      pop() {
+        layers?.pop()
+      },
+    }
+  },
+})
 
 /**
  * 在宿主上处理单键和组合键，跳过输入法组合和已取消的事件。
@@ -220,30 +263,11 @@ function findAction(actions: Map<string, KeyboardAction | ActionBinding>, event:
  */
 export const keyboard = createInactivePlugin<KeyboardOptions, KeyboardController>({
   name: 'keyboard',
-  // 每次配置只解析一次基础方案，按需保存临时方案。
+  // 键盘方案的使用方可以通过控制器切换同一实例的按键表。
   pluginCore({ pluginOptions, addProps }) {
-    const base = bindKeys(pluginOptions.shortcuts)
-    const layers = pluginOptions.stack ? createStack<typeof base>() : undefined
-    addProps({
-      htmlProps: { tabIndex: (previous?: number) => previous ?? 0 },
-      on: {
-        keydown: {
-          passive: false,
-          // 只按当前方案处理宿主自身的按键，子控件保留原有行为。
-          callback: ({ element, event }) => {
-            if (event.target !== element || event.defaultPrevented || event.isComposing) return
-            const action = findAction(layers?.current ?? base, event)
-            if (action && action({ element, event }) !== false) event.preventDefault()
-          },
-        },
-      },
-    })
-    return {
-      push: shortcuts => layers?.push(bindKeys(shortcuts)),
-      pop() {
-        layers?.pop()
-      },
-    }
+    const bindings_ = configPlugin(keyboardBindings, pluginOptions)
+    addProps({ use: bindings_ })
+    return bindings_.controller
   },
 })
 
@@ -252,7 +276,7 @@ export interface ShortcutOptions {
   /** 与 keyboard 的 shortcuts 使用相同的键名。 */
   key: ShortcutKey
   /**
-   * 宿主自身聚焦且按键匹配时调用当前函数。返回 false 保留浏览器默认行为。
+   * 宿主自身聚焦且按键匹配时调用当前函数。同步返回 false 且未取消事件时，后续绑定可以继续尝试。
    * use 函数收到的 props 是最终属性的 Promise 代理，配置时不能同步取值。
    * 可直接传 props.onClick 的来源，待普通动作就绪后注册。监听描述对象和数组不参与按键处理。
    */
@@ -261,6 +285,8 @@ export interface ShortcutOptions {
 
 /**
  * 为宿主上的一个操作增加键盘触发方式。按键匹配、焦点范围和取消规则沿用 keyboard。
+ * 同键的独立插件按 use 声明顺序尝试。动作未就绪、已清空或同步返回 false 时轮到下一项。
+ * 首个处理成功的动作阻止默认行为。已取消的事件不再触发后续快捷键。
  * @param pluginOptions - 快捷键和要执行的动作
  * @returns 可交给宿主 use 的插件配置结果
  * @example
@@ -269,12 +295,13 @@ export interface ShortcutOptions {
  * @example
  * // props 是 Promise 代理，配置时只传递字段，不能同步取值。
  * const view = <Button onClick={save} use={props => shortcut({ key: 'ctrl+s', action: props.onClick })}>保存</Button>
+ * // 按钮自身聚焦时按 Ctrl+S，执行当前的保存动作。动作尚未就绪时该绑定放行。
  */
 export const shortcut = createInactivePlugin<ShortcutOptions, object>({
   name: 'shortcut',
   // 单个操作交给同一套按键方案处理。
   pluginCore({ pluginOptions: { key, action }, addProps }) {
-    addProps({ use: configPlugin(keyboard, { shortcuts: { [key]: action } }) })
+    addProps({ use: configPlugin(keyboardBindings, { shortcuts: { [key]: action } }) })
     return {}
   },
 })

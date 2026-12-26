@@ -20,7 +20,7 @@ Style System 的样式名称、语义主体与 CSS 实现位置见 [Style System
 - `src/components/kits`：可供组合的界面构件，包括基础承载与完整用途组件。Popover 与 Tooltip 的浮层能力归 plugins，旧 `kits/Popover` 的 Surface／显隐生产设施已退出；物理残留清理状态见[本轮实施详情](agents/运行方案/261106_Popover与Tooltip能力重构_实施详情.md#旧设施退出与清理受阻)。组件在各自目录内维护主体、样式、测试与 Example；语义层级区分组织承载能力、独立信息体与常用信息聚合模式，具体契约见 [组件职责与样式归属](docs/guide/组件职责与样式归属.md#零级零点五级一级与二级组件)。Card 与 Board 共享承载实现，以不同名称表达独立信息体和底层承载角色；MessageBoard 使用 Board，公共库不提供 Form。
 - [Table 领域架构](src/components/kits/Table/Architecture.md) 说明二维表格的坐标、布局、虚拟滚动与交互。[Database](src/components/kits/Database/SPEC.md) 组织记录、标题和视图，将表格内容按坐标交给 Table，将原始记录交给 [Json](src/components/kits/Json/SPEC.md)。[StableCell](src/components/kits/StableCell/SPEC.md) 提供单元格测量与尺寸记忆。
 - `src/components/plugins` 提供可挂接到 `Piv` 的交互和结构能力。组件逻辑和插件内部统一通过 `configPlugin` 配置，只有在 JSX 的 `use` 属性中才直接调用插件。每次配置只构建一次。单个插件返回 `{ plugin, controller }`，组合插件返回 `{ plugins, controller }`，各角色通过 `plugins.role` 交给节点。拖放组合能力、draggable、droppable 及其示例归 `plugins/kits/dragAndDrop`。浮层的显隐、定位、触发关联和焦点交接归 `plugins/kits/Popover`。
-- [键盘插件](src/components/plugins/kits/keyboard/keyboard.ts) 提供两种入口。`shortcut({ key, action })` 将单个操作交给 `keyboard({ shortcuts })`，两者共用宿主自身聚焦时的按键匹配和事件处理。`formatShortcut` 与绑定共用键名解析。
+- [键盘插件](src/components/plugins/kits/keyboard/keyboard.ts) 提供两种入口。`shortcut({ key, action })` 绑定单个操作，`keyboard({ shortcuts })` 配置一组按键。两者共用宿主自身聚焦时的按键匹配和事件处理。`formatShortcut` 与绑定共用键名解析。
 - [Menu 组件](src/components/kits/Menu/Architecture.md) 是 Button、Card、布局组件和 `menu` 插件的典型组合。每层按动作树推导连续分组和图标列，用 [formatShortcut](src/components/plugins/kits/keyboard/keyboard.ts) 显示叶项按键，绑定由业务宿主负责。组件将按钮、每层正文和操作行接入 `menu`，按插件返回的标识执行当前动作。业务可分别定制按钮、卡片和行内容。
 - [menu 插件](src/components/plugins/kits/menu/Architecture.md) 也可直接接入页面已有节点，让多个按钮共用一份动作菜单。每层用 `navigation` 的控制器管理当前位置，单独用 `keyboard` 绑定该层的键位。点击和键盘共用动作判断。子菜单以父项为锚点，由 `popover` 打开，返回时父层仍保留原位置。
 - [Flow 排版插件](src/components/plugins/kits/flow/Architecture.md) 组织单一区域中的原有内容宿主，提供拖动分组、拆分和尺寸调整。
@@ -54,7 +54,11 @@ IndexedDB 的存储能力归 [IndexedDB](src/capabilities/browser/indexedDB/stor
 
 函数形式的 `use` 由 `tools/propsDeclaration/plugins.ts` 按位置展开。数组与函数可递归组合。首次遇到配置函数才创建共享的 FNKit Promise 代理。Kit 重连补充来源时复用本实例的配置，代理在同步收集结束后取得 `createKitProps` 交给 `markUsedOnRead` 的非消费视图。直接 Piv 由 `readTerminalProps` 在借读期间关闭上游认领。Foundation 的 State 持续跟踪字段，替换配置或卸载宿主时释放相应作用域。
 
-`shortcut` 把键名与动作来源传给 `keyboard`。普通函数直接绑定，动态来源就绪后才登记当前函数，等待或清空时撤销。按键处理同步读取有效绑定并判断是否阻止默认行为。详见[用最终 Props 配置插件](docs/reference/Plugin.md#用最终-props-配置插件)。
+`shortcut` 和 `keyboard` 都通过同一层 `use` 接入内部键盘插件。Props 声明在首次收集时固定每个位置的字段，两个入口保持相同的声明结构，交换位置后仍能读到各自的监听。插件名称按既有规则去重。每个实例保存自己的按键表和可选的临时方案栈。普通函数直接绑定，动态来源就绪后才登记当前函数，等待或清空时撤销。只更新动作值时沿用原监听。
+
+同一 `use` 数组中的键盘插件按展开顺序处理宿主自身的按键。[Piv 合并事件声明](src/components/Piv/plugin/mergePivProps.ts)时，键盘插件的 `on` 访问器返回新声明，复用原来的 `keydown` 回调。[Dode](src/components/Piv/Dode.tsx) 按声明身份清理和挂接监听。这样替换首项时，保留的后项也按当前顺序重新挂接。普通监听继续按自身声明身份保留，与键盘插件的相对顺序可能随重新挂接而变化。
+
+没有可用动作或同步返回 `false` 时，后续插件可以继续尝试尚未取消的事件。首个处理成功的动作取消默认行为，后续键盘插件跳过已取消事件。卸载时 Dode 解除监听，配置作用域释放动作订阅。详见[同一个键有多个动作时](docs/reference/Plugin.md#同一个键有多个动作时)。
 
 ```txt
 调用方

@@ -1,26 +1,190 @@
 /**
  * 独立键盘插件的浏览器行为。
  *
- * 聚焦不同宿主并切换临时按键方案，核对实际收到的动作。
+ * 逐次核对同键插件的调用次序、临时方案和按键取消结果。
  *
  * 检查未处理的按键和子控件的原生操作是否仍然可用。
  */
 import { expect, test, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
-import { createState, flush, render, slice } from '@/foundation'
+import { createState, flush, render, slice, val } from '@/foundation'
 import { Button } from '@/components/kits/Button/Button'
 import { Piv } from '../../../Piv/Piv'
 import { configPlugin } from '../../tools/configPlugin'
 import { shortcut, type EventListenerInput } from '@/index'
-import { keyboard, type KeyboardController } from './keyboard'
+import { keyboard, type KeyboardAction, type KeyboardController } from './keyboard'
 import { ShortcutCounterExample } from './examples/shortcut-counter'
 
-/** 浏览器是否因宿主处理 Ctrl+S 而取消默认行为。 */
+/**
+ * 向宿主发送一次可取消的 Ctrl+S。
+ * @param element - 接收按键的宿主
+ * @returns 默认行为是否已被同步取消
+ */
 function pressSave(element: Element) {
   const event = new KeyboardEvent('keydown', { key: 's', ctrlKey: true, cancelable: true })
   element.dispatchEvent(event)
   return event.defaultPrevented
 }
+
+test('同位置替换首个快捷键后仍先执行新动作，旧的一次性监听不会恢复', ({ onTestFinished }) => {
+  const host = document.body.appendChild(document.createElement('div'))
+  const order = createState<'原保存优先' | '新保存优先' | '草稿优先'>('原保存优先')
+  const calls: string[] = []
+  const notify = vi.fn()
+  const dispose = render(() => {
+    const original_ = configPlugin(shortcut, { key: 'ctrl+s', action: () => { calls.push('原保存') } })
+    const replacement_ = configPlugin(shortcut, { key: 'ctrl+s', action: () => { calls.push('新保存') } })
+    const draft_ = configPlugin(keyboard, { shortcuts: { 'Ctrl+S': () => { calls.push('草稿') } } })
+    return (
+      <Button
+        use={val(order) === '草稿优先'
+          ? [draft_, replacement_]
+          : [val(order) === '原保存优先' ? original_ : replacement_, draft_]}
+        on={{ keydown: { once: true, callback: notify } }}
+      >
+        保存
+      </Button>
+    )
+  }, host)
+  onTestFinished(() => { dispose(); host.remove() })
+  const button = host.querySelector('button')!
+  button.focus()
+  expect(pressSave(button)).toBe(true)
+  expect(calls).toEqual(['原保存'])
+  order.set('新保存优先')
+  flush()
+  expect(pressSave(button)).toBe(true)
+  expect(calls).toEqual(['原保存', '新保存'])
+  order.set('草稿优先')
+  flush()
+  expect(pressSave(button)).toBe(true)
+  expect(calls).toEqual(['原保存', '新保存', '草稿'])
+  const names = button.dataset.plugin!.split(' ')
+  expect(names.filter(name => name === 'keyboard')).toHaveLength(1)
+  expect(names.filter(name => name === 'shortcut')).toHaveLength(1)
+  expect(notify).toHaveBeenCalledOnce()
+})
+
+test('按钮按声明顺序尝试同键插件，更新点击动作不重建配置或重挂键盘监听', async ({ onTestFinished }) => {
+  const host = document.body.appendChild(document.createElement('div'))
+  const calls: string[] = []
+  const save = createState<EventListenerInput<'click'>>(() => () => { calls.push('保存') })
+  let builds = 0
+  const dispose = render(() => (
+    <Button
+      onClick={save}
+      use={props => {
+        builds++
+        return [
+          shortcut({ key: 'ctrl+s', action: props.onClick }),
+          [keyboard({ shortcuts: { 'Ctrl+S': () => { calls.push('草稿') } } })],
+        ]
+      }}
+    >
+      保存
+    </Button>
+  ), host)
+  onTestFinished(() => { dispose(); host.remove() })
+  const button = host.querySelector('button')!
+  button.focus()
+  await new Promise(requestAnimationFrame)
+  const register = vi.spyOn(button, 'addEventListener')
+  onTestFinished(() => { register.mockRestore() })
+  expect(pressSave(button)).toBe(true)
+  expect(calls.splice(0)).toEqual(['保存'])
+  save.set(() => () => { calls.push('另存') })
+  flush()
+  button.click()
+  expect(calls.splice(0)).toEqual(['另存'])
+  expect(pressSave(button)).toBe(true)
+  expect(calls.splice(0)).toEqual(['另存'])
+  save.set(undefined)
+  flush()
+  button.click()
+  expect(calls).toEqual([])
+  expect(pressSave(button)).toBe(true)
+  expect(calls).toEqual(['草稿'])
+  expect(builds).toBe(1)
+  expect(register.mock.calls.filter(([type]) => type === 'keydown')).toHaveLength(0)
+})
+
+test('同键动作按声明先后尝试，后项先就绪也不会抢占首项', async ({ onTestFinished }) => {
+  const host = document.body.appendChild(document.createElement('div'))
+  const calls: string[] = []
+  const first = Promise.withResolvers<KeyboardAction>()
+  const second = Promise.withResolvers<KeyboardAction>()
+  const primary = createState(first.promise)
+  const fallback = createState(second.promise)
+  const dispose = render(() => (
+    <Piv use={[
+      shortcut({ key: 'ctrl+s', action: primary }),
+      shortcut({ key: 'Ctrl+S', action: fallback }),
+    ]} />
+  ), host)
+  onTestFinished(() => { dispose(); host.remove() })
+  const panel = host.firstElementChild as HTMLElement
+  panel.focus()
+  expect(pressSave(panel)).toBe(false)
+  second.resolve(() => { calls.push('草稿') })
+  await new Promise(requestAnimationFrame)
+  expect(pressSave(panel)).toBe(true)
+  expect(calls.splice(0)).toEqual(['草稿'])
+  first.resolve(() => { calls.push('保存') })
+  await new Promise(requestAnimationFrame)
+  expect(pressSave(panel)).toBe(true)
+  expect(calls.splice(0)).toEqual(['保存'])
+
+  primary.set((): KeyboardAction => () => { calls.push('放行'); return false })
+  flush()
+  expect(pressSave(panel)).toBe(true)
+  expect(calls.splice(0)).toEqual(['放行', '草稿'])
+  fallback.set((): KeyboardAction => () => { calls.push('草稿放行'); return false })
+  flush()
+  expect(pressSave(panel)).toBe(false)
+  expect(calls.splice(0)).toEqual(['放行', '草稿放行'])
+  primary.set((): KeyboardAction => ({ event }) => {
+    calls.push('自行取消')
+    event.preventDefault()
+    return false
+  })
+  flush()
+  expect(pressSave(panel)).toBe(true)
+  expect(calls).toEqual(['自行取消'])
+})
+
+test('同一方案中等价键名以后写入的来源为准，清空后不恢复被覆盖的动作', ({ onTestFinished }) => {
+  const host = document.createElement('div')
+  const save = vi.fn()
+  const draft = vi.fn()
+  const current = createState<KeyboardAction | undefined>(() => draft)
+  const dispose = render(() => (
+    <Piv use={keyboard({ shortcuts: {
+      'alt+ctrl+s': save,
+      'Ctrl+Alt+S': current,
+      'CTRL+ALT+S': undefined,
+    } })} />
+  ), host)
+  onTestFinished(dispose)
+  const panel = host.firstElementChild!
+  /**
+   * 向当前面板发送 Ctrl+Alt+S。
+   * @param shiftKey - 是否额外按下 Shift，用于验证修饰键精确匹配
+   * @returns 默认行为是否已被同步取消
+   */
+  function press(shiftKey = false) {
+    const event = new KeyboardEvent('keydown', { key: 's', ctrlKey: true, altKey: true, shiftKey, cancelable: true })
+    panel.dispatchEvent(event)
+    return event.defaultPrevented
+  }
+  expect(press(true)).toBe(false)
+  expect(press()).toBe(true)
+  expect(draft).toHaveBeenCalledOnce()
+  current.set(undefined)
+  flush()
+  expect(press()).toBe(false)
+  expect(save).not.toHaveBeenCalled()
+  expect(draft).toHaveBeenCalledOnce()
+})
 
 test('计数器示例仅在保存按钮聚焦时用 Ctrl+S 保存最新计数', async ({ onTestFinished }) => {
   const host = document.body.appendChild(document.createElement('div'))
@@ -167,6 +331,7 @@ test('显式配置的单动作快捷键沿用修饰键匹配和默认行为约�
   }, host)
   onTestFinished(dispose)
   const element = host.firstElementChild!
+  expect(element.getAttribute('data-plugin')!.split(' ').sort()).toEqual(['keyboard', 'shortcut'])
   element.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', ctrlKey: true }))
   const event = new KeyboardEvent('keydown', { key: 'j', ctrlKey: true, altKey: true, cancelable: true })
   element.dispatchEvent(event)
@@ -182,13 +347,14 @@ test('临时方案只在当前实例栈顶生效，逐层弹出后恢复基础�
   const primary = createState(() => close)
   const cancel = vi.fn()
   const confirm = vi.fn()
+  const dismiss = vi.fn()
   const other = vi.fn()
   let controller!: KeyboardController
   const dispose = render(() => {
     const keyboard_ = configPlugin(keyboard, { stack: true, shortcuts: { Escape: primary } })
     controller = keyboard_.controller
     return <>
-      <Piv use={keyboard_} />
+      <Piv use={[keyboard_, shortcut({ key: 'esc', action: dismiss })]} />
       <Piv use={keyboard({ shortcuts: { Escape: other } })} htmlProps={{ tabIndex: -1 }} />
     </>
   }, host)
@@ -203,6 +369,7 @@ test('临时方案只在当前实例栈顶生效，逐层弹出后恢复基础�
   flush()
   await userEvent.keyboard('{Escape}{Enter}')
   expect(confirm).toHaveBeenCalledOnce()
+  expect(dismiss).toHaveBeenCalledOnce()
   expect(cancel).not.toHaveBeenCalled()
   expect(close).not.toHaveBeenCalled()
   expect(replacement).not.toHaveBeenCalled()
@@ -218,6 +385,7 @@ test('临时方案只在当前实例栈顶生效，逐层弹出后恢复基础�
   await userEvent.keyboard('{Escape}')
   expect(close).not.toHaveBeenCalled()
   expect(replacement).toHaveBeenCalledOnce()
+  expect(dismiss).toHaveBeenCalledOnce()
 })
 
 test('默认不切换方案，按修饰键精确匹配，多个快捷键可以共用动作', async ({ onTestFinished }) => {
