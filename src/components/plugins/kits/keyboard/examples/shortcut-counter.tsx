@@ -32,7 +32,7 @@ export const ShortcutCounterExample = kit<KitProps>(
     const confirming = createState(false)
     const { plugin: keyboard_, controller } = configPlugin(keyboard, {
       stack: true,
-      keys: {
+      shortcuts: {
         'up, right': () => { count.set(n => n + 1) },
         'down, left': () => { count.set(n => n - 1) },
         'shift+up': () => { count.set(n => n + 10) },

@@ -11,7 +11,25 @@ import { render } from '@/foundation'
 import { Button } from '@/components/kits/Button/Button'
 import { Piv } from '../../../Piv/Piv'
 import { configPlugin } from '../../tools/configPlugin'
+import { shortcut } from '@/index'
 import { keyboard, type KeyboardController } from './keyboard'
+
+test('显式配置的单动作快捷键沿用修饰键匹配和默认行为约定', ({ onTestFinished }) => {
+  const host = document.createElement('div')
+  const action = vi.fn(() => false as const)
+  const dispose = render(() => {
+    const shortcut_ = configPlugin(shortcut, { key: 'Alt+CTRL+j', action })
+    return <Piv use={shortcut_} />
+  }, host)
+  onTestFinished(dispose)
+  const element = host.firstElementChild!
+  element.dispatchEvent(new KeyboardEvent('keydown', { key: 'j', ctrlKey: true }))
+  const event = new KeyboardEvent('keydown', { key: 'j', ctrlKey: true, altKey: true, cancelable: true })
+  element.dispatchEvent(event)
+  expect(action).toHaveBeenCalledOnce()
+  expect(action).toHaveBeenCalledWith({ element, event })
+  expect(event.defaultPrevented).toBe(false)
+})
 
 test('临时方案只在当前实例栈顶生效，逐层弹出后恢复基础按键', async ({ onTestFinished }) => {
   const host = document.body.appendChild(document.createElement('div'))
@@ -21,11 +39,11 @@ test('临时方案只在当前实例栈顶生效，逐层弹出后恢复基础�
   const other = vi.fn()
   let controller!: KeyboardController
   const dispose = render(() => {
-    const keyboard_ = configPlugin(keyboard, { stack: true, keys: { Escape: close } })
+    const keyboard_ = configPlugin(keyboard, { stack: true, shortcuts: { Escape: close } })
     controller = keyboard_.controller
     return <>
       <Piv use={keyboard_} />
-      <Piv use={keyboard({ keys: { Escape: other } })} htmlProps={{ tabIndex: -1 }} />
+      <Piv use={keyboard({ shortcuts: { Escape: other } })} htmlProps={{ tabIndex: -1 }} />
     </>
   }, host)
   onTestFinished(() => { dispose(); host.remove() })
@@ -59,7 +77,7 @@ test('默认不切换方案，按修饰键精确匹配，多个快捷键可以�
   const other = vi.fn()
   const dispose = render(() => {
     const keyboard_ = configPlugin(keyboard, {
-      keys: { j: plain, 'Alt+CTRL+J, ctrl+alt+Left': previous, 'Crtl+J': other },
+      shortcuts: { j: plain, 'Alt+CTRL+J, ctrl+alt+Left': previous, 'Crtl+J': other },
     })
     keyboard_.controller.push({ j: other })
     return <Piv use={keyboard_} />
@@ -78,7 +96,7 @@ test('区分逗号键与分隔符，识别标点、空格和系统修饰键别�
   const hits: string[] = []
   const dispose = render(() => {
     const keyboard_ = configPlugin(keyboard, {
-      keys: {
+      shortcuts: {
         'ctrl+,, ctrl+alt+[': () => { hits.push('标点') },
         ',': () => { hits.push('逗号') },
         space: () => { hits.push('空格') },
@@ -110,7 +128,7 @@ test('只消费宿主处理的按键，保留组合输入、未匹配的快捷�
   const activate = vi.fn()
   const click = vi.fn()
   const dispose = render(() => (
-    <Piv use={keyboard({ keys: { Enter: activate, Escape: () => false } })}>
+    <Piv use={keyboard({ shortcuts: { Enter: activate, Escape: () => false } })}>
       <Button onClick={click}>保存</Button>
     </Piv>
   ), host)

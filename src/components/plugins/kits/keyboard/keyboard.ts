@@ -5,8 +5,9 @@
  *
  * 每个实例独立切换和恢复方案，不接管子控件的键盘事件。
  */
-import { createStack, type MayEnum } from '@edsolater/fnkit'
+import { capitalize, createStack, type MayEnum } from '@edsolater/fnkit'
 import type { EventCallback } from '../../../Piv/on/event-listeners'
+import { configPlugin } from '../../tools/configPlugin'
 import { createInactivePlugin } from '../../tools/createInactivePlugin'
 
 /** 命中按键的宿主和原生事件。 */
@@ -28,10 +29,14 @@ type Key = Letter | `${0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9}`
   | '[' | ']' | ',' | '.' | '/' | ';' | "'" | '\\' | '`' | '-' | '='
 type Modifier = 'ctrl' | 'shift' | 'alt' | 'meta' | 'cmd' | 'win'
 type CommonModifiers = Modifier | 'ctrl+shift' | 'ctrl+alt' | 'shift+alt' | 'cmd+shift' | 'ctrl+shift+alt'
-type Shortcut = Key | `${CommonModifiers}+${Key}`
+/** 单键或组合键，允许不同的大小写和修饰键顺序，可用逗号分隔多个快捷键。 */
+export type KeyboardKey = MayEnum<Key | `${CommonModifiers}+${Key}`>
+
+/** 操作的快捷键与键盘方案使用相同的按键表达。 */
+export type ShortcutKey = KeyboardKey
 
 /** 提示常用按键，允许其他大小写、修饰键顺序和逗号分隔的多个快捷键。 */
-export type KeyboardBindings = Partial<Record<MayEnum<Shortcut>, KeyboardAction>>
+export type KeyboardBindings = Partial<Record<KeyboardKey, KeyboardAction>>
 
 /** 宿主获得焦点后使用的基础方案。 */
 export interface KeyboardOptions {
@@ -39,13 +44,12 @@ export interface KeyboardOptions {
    * 按键名映射到回调。用 + 组合按键，用逗号让多个快捷键共用一个动作。
    * 忽略大小写和修饰键顺序。回调返回 false 时保留浏览器的默认行为。
    * @example
-   * const keyboard_ = configPlugin(keyboard, {
-   *   keys: { 'ctrl+alt+j, ctrl+alt+left': focusLeftGroup },
-   * })
-   * const view = <Card use={keyboard_}>编辑器</Card>
+   * const view = <Card use={keyboard({
+   *   shortcuts: { 'ctrl+alt+j, ctrl+alt+left': focusLeftGroup },
+   * })}>编辑器</Card>
    * // 卡片挂载并聚焦后，Ctrl+Alt+J 和 Ctrl+Alt+← 都切换到左侧组。
    */
-  keys: KeyboardBindings
+  shortcuts: KeyboardBindings
   /** 是否允许临时切换整套按键，默认关闭。 */
   stack?: boolean
 }
@@ -54,17 +58,17 @@ export interface KeyboardOptions {
 export interface KeyboardController {
   /**
    * 开启 stack 时用整套临时按键替换当前方案。临时方案未绑定的键不会触发原动作。
-   * @param keys - 新的按键方案
+   * @param shortcuts - 新的按键方案
    * @example
    * const { plugin: keyboard_, controller } = configPlugin(keyboard, {
-   *   stack: true, keys: { escape: closePanel },
+   *   stack: true, shortcuts: { escape: closePanel },
    * })
    * const view = <Card use={keyboard_}>编辑面板</Card>
    * // 面板挂载并聚焦后，进入编辑时调用 startEdit，退出时调用 endEdit。
    * const startEdit = () => controller.push({ escape: cancelEdit }) // Esc 只取消编辑。
    * const endEdit = () => controller.pop() // Esc 恢复为关闭面板。
    */
-  push(keys: KeyboardBindings): void
+  push(shortcuts: KeyboardBindings): void
   /**
    * 恢复上一套按键，未开启 stack 或已在基础方案时保持不变。
    */
@@ -90,7 +94,7 @@ const punctuation = new Map([
  * @param modifiers - 同时按下的修饰键
  * @returns 方案和事件共用的查找键
  */
-function shortcut(key: string, modifiers: Pick<KeyboardEvent, 'ctrlKey' | 'shiftKey' | 'altKey' | 'metaKey'>) {
+function normalizeShortcut(key: string, modifiers: Pick<KeyboardEvent, 'ctrlKey' | 'shiftKey' | 'altKey' | 'metaKey'>) {
   const { ctrlKey, shiftKey, altKey, metaKey } = modifiers
   const name = key.toLowerCase()
   return (ctrlKey ? 'ctrl+' : '') + (shiftKey ? 'shift+' : '') + (altKey ? 'alt+' : '')
@@ -101,28 +105,54 @@ function shortcut(key: string, modifiers: Pick<KeyboardEvent, 'ctrlKey' | 'shift
 const bindingPattern = /\s*((?:(?:ctrl|shift|alt|meta|cmd|win)\+)*)(,|[^+,\s]+)\s*(?:,|$)/gy
 
 /**
+ * 将绑定声明中的组合键依次归一，供按键匹配和提示共用。
+ * @param expression - 一个组合键或逗号分隔的多个组合键
+ * @returns 按声明顺序排列的规范键名
+ * @example
+ * shortcutNames('Alt+Ctrl+J, Esc') // ['ctrl+alt+j', 'escape']
+ */
+function shortcutNames(expression: string) {
+  return Array.from(
+    expression.toLowerCase().matchAll(bindingPattern),
+    // 将修饰键别名转换为与浏览器事件一致的按键状态。
+    ([, modifiers, key]) => {
+      const parts = modifiers.split('+')
+      return normalizeShortcut(key, {
+        ctrlKey: parts.includes('ctrl'),
+        shiftKey: parts.includes('shift'),
+        altKey: parts.includes('alt'),
+        metaKey: parts.includes('meta') || parts.includes('cmd') || parts.includes('win'),
+      })
+    },
+  )
+}
+
+/**
+ * 显示一个组合键，沿用 keyboard 的修饰键顺序和别名规则，不注册按键。
+ * @param expression - keyboard 的按键声明，多个组合键时只展示首个
+ * @returns 供界面显示的提示，未解析到按键时返回空字符串
+ * @example
+ * formatShortcut('Alt+CTRL+j') // 'Ctrl+Alt+J'
+ */
+export function formatShortcut(expression: ShortcutKey) {
+  const [name] = shortcutNames(expression)
+  return name?.split('+').map(capitalize).join('+') ?? ''
+}
+
+/**
  * 配置时展开同一动作的多个快捷键，按键时直接查表。
- * @param keys - 基础或临时按键方案
+ * @param shortcuts - 基础或临时按键方案
  * @returns 按规范键名索引的回调
  * @example
  * const actions = bindKeys({ 'up, left': previous, 'Alt+Ctrl+J': next })
  * actions.get('left') === previous // true
  * actions.get('ctrl+alt+j') === next // true
  */
-function bindKeys(keys: KeyboardBindings) {
+function bindKeys(shortcuts: KeyboardBindings) {
   const actions = new Map<string, KeyboardAction>()
-  for (const [expression, action] of Object.entries(keys)) {
+  for (const [expression, action] of Object.entries(shortcuts)) {
     if (!action) continue
-    for (const [, modifiers, key] of expression.toLowerCase().matchAll(bindingPattern)) {
-      const parts = modifiers.split('+')
-      const name = shortcut(key, {
-        ctrlKey: parts.includes('ctrl'),
-        shiftKey: parts.includes('shift'),
-        altKey: parts.includes('alt'),
-        metaKey: parts.includes('meta') || parts.includes('cmd') || parts.includes('win'),
-      })
-      actions.set(name, action)
-    }
+    for (const name of shortcutNames(expression)) actions.set(name, action)
   }
   return actions
 }
@@ -134,10 +164,10 @@ function bindKeys(keys: KeyboardBindings) {
  * @returns 当前快捷键的动作，未绑定时为 undefined。
  */
 function findAction(actions: Map<string, KeyboardAction>, event: KeyboardEvent) {
-  const action = actions.get(shortcut(event.key, event))
+  const action = actions.get(normalizeShortcut(event.key, event))
   if (action || !event.shiftKey) return action
   const key = event.code.startsWith('Digit') ? event.code.slice(5) : punctuation.get(event.code)
-  return key ? actions.get(shortcut(key, event)) : undefined
+  return key ? actions.get(normalizeShortcut(key, event)) : undefined
 }
 
 /**
@@ -148,20 +178,19 @@ function findAction(actions: Map<string, KeyboardAction>, event: KeyboardEvent) 
  * @returns 宿主插件和用于切换方案的控制器
  * @example
  * const count = createState(0)
- * const { plugin: keyboard_ } = configPlugin(keyboard, {
- *   keys: {
+ * const view = <Card use={keyboard({
+ *   shortcuts: {
  *     'up, right': () => { count.set(n => n + 1) },
  *     'shift+up': () => { count.set(n => n + 10) },
  *   },
- * })
- * const view = <Card use={keyboard_}>计数：{count}</Card>
+ * })}>计数：{count}</Card>
  * // 挂载后用 Tab 聚焦卡片。按 ↑ 或 → 加 1，再按 Shift+↑，计数变为 11。
  */
 export const keyboard = createInactivePlugin<KeyboardOptions, KeyboardController>({
   name: 'keyboard',
   // 每次配置只解析一次基础方案，按需保存临时方案。
   pluginCore({ pluginOptions, addProps }) {
-    const base = bindKeys(pluginOptions.keys)
+    const base = bindKeys(pluginOptions.shortcuts)
     const layers = pluginOptions.stack ? createStack<typeof base>() : undefined
     addProps({
       htmlProps: { tabIndex: (previous?: number) => previous ?? 0 },
@@ -178,10 +207,35 @@ export const keyboard = createInactivePlugin<KeyboardOptions, KeyboardController
       },
     })
     return {
-      push: keys => layers?.push(bindKeys(keys)),
+      push: shortcuts => layers?.push(bindKeys(shortcuts)),
       pop() {
         layers?.pop()
       },
     }
+  },
+})
+
+/** 为一个明确指定的操作绑定快捷键。 */
+export interface ShortcutOptions {
+  /** 与 keyboard 的 shortcuts 使用相同的键名。 */
+  key: ShortcutKey
+  /** 宿主自身聚焦且按键匹配时调用。返回 false 保留浏览器默认行为。 */
+  action: KeyboardAction
+}
+
+/**
+ * 为宿主上的一个操作增加键盘触发方式。按键匹配、焦点范围和取消规则沿用 keyboard。
+ * @param pluginOptions - 快捷键和要执行的动作
+ * @returns 可交给宿主 use 的插件配置结果
+ * @example
+ * const view = <Card use={shortcut({ key: 'ctrl+alt+j', action: duplicate })}>旅行清单</Card>
+ * // 卡片自身聚焦时按 Ctrl+Alt+J，执行一次 duplicate。
+ */
+export const shortcut = createInactivePlugin<ShortcutOptions, object>({
+  name: 'shortcut',
+  // 单个操作交给同一套按键方案处理。
+  pluginCore({ pluginOptions: { key, action }, addProps }) {
+    addProps({ use: configPlugin(keyboard, { shortcuts: { [key]: action } }) })
+    return {}
   },
 })

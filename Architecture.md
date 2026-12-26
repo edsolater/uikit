@@ -20,7 +20,8 @@ Style System 的样式名称、语义主体与 CSS 实现位置见 [Style System
 - `src/components/kits`：可供组合的界面构件，包括基础承载与完整用途组件。Popover 与 Tooltip 的浮层能力归 plugins，旧 `kits/Popover` 的 Surface／显隐生产设施已退出；物理残留清理状态见[本轮实施详情](agents/运行方案/261106_Popover与Tooltip能力重构_实施详情.md#旧设施退出与清理受阻)。组件在各自目录内维护主体、样式、测试与 Example；语义层级区分组织承载能力、独立信息体与常用信息聚合模式，具体契约见 [组件职责与样式归属](docs/guide/组件职责与样式归属.md#零级零点五级一级与二级组件)。Card 与 Board 共享承载实现，以不同名称表达独立信息体和底层承载角色；MessageBoard 使用 Board，公共库不提供 Form。
 - [Table 领域架构](src/components/kits/Table/Architecture.md) 说明二维表格的坐标、布局、虚拟滚动与交互。[Database](src/components/kits/Database/SPEC.md) 组织记录、标题和视图，将表格内容按坐标交给 Table，将原始记录交给 [Json](src/components/kits/Json/SPEC.md)。[StableCell](src/components/kits/StableCell/SPEC.md) 提供单元格测量与尺寸记忆。
 - `src/components/plugins` 提供可挂接到 `Piv` 的交互和结构能力。组件逻辑和插件内部统一通过 `configPlugin` 配置，只有在 JSX 的 `use` 属性中才直接调用插件。每次配置只构建一次。单个插件返回 `{ plugin, controller }`，组合插件返回 `{ plugins, controller }`，各角色通过 `plugins.role` 交给节点。拖放组合能力、draggable、droppable 及其示例归 `plugins/kits/dragAndDrop`。浮层的显隐、定位、触发关联和焦点交接归 `plugins/kits/Popover`。
-- [Menu 组件](src/components/kits/Menu/Architecture.md) 把一个入口名称和一棵动作树呈现为 Button 和逐层展开的 Card。组件将按钮、每层正文和操作行接入 `menu`，按插件返回的标识执行当前动作。业务可分别定制按钮、卡片和行内容。
+- [键盘插件](src/components/plugins/kits/keyboard/keyboard.ts) 提供两种入口。`shortcut({ key, action })` 将单个操作交给 `keyboard({ shortcuts })`，两者共用宿主自身聚焦时的按键匹配和事件处理。`formatShortcut` 与绑定共用键名解析。
+- [Menu 组件](src/components/kits/Menu/Architecture.md) 是 Button、Card、布局组件和 `menu` 插件的典型组合。每层按动作树推导连续分组和图标列，用 [formatShortcut](src/components/plugins/kits/keyboard/keyboard.ts) 显示叶项按键，绑定由业务宿主负责。组件将按钮、每层正文和操作行接入 `menu`，按插件返回的标识执行当前动作。业务可分别定制按钮、卡片和行内容。
 - [menu 插件](src/components/plugins/kits/menu/Architecture.md) 也可直接接入页面已有节点，让多个按钮共用一份动作菜单。每层用 `navigation` 的控制器管理当前位置，单独用 `keyboard` 绑定该层的键位。点击和键盘共用动作判断。子菜单以父项为锚点，由 `popover` 打开，返回时父层仍保留原位置。
 - [Flow 排版插件](src/components/plugins/kits/flow/Architecture.md) 组织单一区域中的原有内容宿主，提供拖动分组、拆分和尺寸调整。
 - `src/components/tools`：服务构件定义、控制与检查的工具。`tools/kit` 收纳 [Kit 定义与设计](src/components/tools/kit/docs/reference--Kit设计.md)、上下文及实例能力，领域外从 `tools/kit/index.ts` 取得能力。`tools/propsDeclaration` 由 Kit 和 Piv 共用，组织 shadowProps、use 与逐层消费；各构件直接交接消费视图，字段身份与业务值由当前层显式路由。`tools/kit/ComponentIdentityMarker` 为 Kit 构件及使用方组合提供透明边界、用途说明和手动结构查看，不改变原主体或自动挂载开关。
@@ -44,7 +45,7 @@ IndexedDB 的存储能力归 [IndexedDB](src/capabilities/browser/indexedDB/stor
 - `@edsolater/uikit` 从 `src/index.ts` 公开 components、foundation 和 capabilities；`@edsolater/uikit/style-system` 独立公开完整样式 API 与类型。Mixin 直接使用效果名称，样式入口的 `clickable` 与包根组件插件分别导入。包根通过 UIKitRoot 的静态依赖接入基础 CSS，低层仍可显式导入公开的 `css/uikit-root.css`。
 - `src/components/index.ts`、`src/foundation/index.ts`、`src/capabilities/index.ts` 与 `src/style-system/index.ts` 聚合所属领域的本地模块；具体实现负责公开能力与内部机制的边界。
 - `src/components/index.ts` 公开 `configPlugin`、`flowArea`、`flow` 及区域、分组、成员和分隔线的类型。
-- `src/components/index.ts` 导出 `Menu`、`MenuProps` 和 `MenuItem`，在 `/examples/menu-component` 对照[默认和定制菜单](src/components/kits/Menu/examples/actions.tsx)。同一出口保留 `menu`、`MenuOptions` 和 `MenuController`，在 `/examples/menu` 查看[多入口插件示例](src/components/plugins/kits/menu/examples/shared-actions.tsx)。
+- `src/components/index.ts` 导出 `Menu`、`MenuProps` 和 `MenuItem`，在 `/examples/menu-component` 对照[默认和定制菜单](src/components/kits/Menu/examples/actions.tsx)。同一出口提供 `formatShortcut`、`menu`、`MenuOptions` 和 `MenuController`，在 `/examples/menu` 查看[多入口插件示例](src/components/plugins/kits/menu/examples/shared-actions.tsx)。
 - Example、测试和 spec 是相邻主体的验证或说明文件，不进入包发布入口。
 
 # 运行链

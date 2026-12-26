@@ -11,18 +11,25 @@ import {
   Field,
   Flex,
   For,
+  Grid,
   Heading,
+  Icon,
   Input,
+  Piv,
   Text,
   configPlugin,
   createState,
+  formatShortcut,
   kit,
   type KitProps,
   menu,
+  navigationLink,
+  settings,
+  shortcut,
 } from '@/index'
 
 /** 清单操作，按菜单中的顺序排列。 */
-const actions = ['创建副本', '分享', '删除']
+const groups = [['创建副本', '分享'], ['清单设置', '删除']]
 
 /** 「分享」子菜单中的操作。 */
 const shareActions = ['复制链接', '发送邮件']
@@ -42,10 +49,13 @@ export const SharedActionsExample = kit<KitProps>(
   () => {
     /** 最近选中的操作，取消菜单时保留。 */
     const lastAction = createState('尚未选择')
+    const duplicateKey = 'ctrl+alt+j'
+    const hint = formatShortcut(duplicateKey)
+    const duplicate = () => { lastAction.set('创建副本') }
 
     /** 两个入口共用的清单菜单。 */
     const { plugins: menu_, controller } = configPlugin(menu<string>, {
-      items: actions,
+      items: groups.flat(),
       isDisabled: id => id === '删除',
       onSelect: lastAction.set,
     })
@@ -58,9 +68,9 @@ export const SharedActionsExample = kit<KitProps>(
     })
 
     return (
-      <Card class="example-card">
+      <Card class="example-card" use={shortcut({ key: duplicateKey, action: duplicate })}>
         <Flex $col>
-          <Heading>Menu</Heading>
+          <Heading>多入口菜单</Heading>
           <Text>任选一个按钮打开菜单。按 ↓ 选中「分享」，按 → 展开，按 Esc 逐级返回。</Text>
           <Flex>
             <Flex $grow $col $gap="compact">
@@ -80,22 +90,43 @@ export const SharedActionsExample = kit<KitProps>(
           </Flex>
         </Flex>
         <Card small solid use={menu_.body}>
-          <For each={actions}>
-            {
-              // 分支直接接入子菜单入口，其余项交给本层。
-              id => id === '分享' ? (
-                <Text use={share_.trigger}>
-                  {id} <Text inline htmlProps={{ 'aria-hidden': 'true' }}>›</Text>
-                </Text>
-              ) : (
-                <Text use={controller.item(id)}>{id}</Text>
-              )
-            }
-          </For>
+          <Flex $col $gap="0.75em" $rowRule="1px solid color-mix(in oklab, currentColor 18%, transparent)">
+            <For each={groups}>
+              {group => (
+                <Flex $col $gap="0">
+                  <For each={group}>
+                    {id => (
+                      <Piv
+                        use={id === '分享' ? share_.trigger : controller.item(id)}
+                        label={id}
+                        htmlProps={{ 'aria-description': id === '创建副本' ? hint : undefined }}
+                      >
+                        <Grid $columns="1.25em 1fr" $gap="0.5em" $responsive={false}>
+                          <Piv>{id === '清单设置' && <Icon shape={settings} />}</Piv>
+                          <Flex $justify="space-between" $gap="0 0.75em">
+                            <Text inline>{id}</Text>
+                            {id === '创建副本' && <Text inline tone="hint">{hint}</Text>}
+                            {id === '分享' && <Text inline htmlProps={{ 'aria-hidden': 'true' }}>›</Text>}
+                          </Flex>
+                        </Grid>
+                      </Piv>
+                    )}
+                  </For>
+                </Flex>
+              )}
+            </For>
+          </Flex>
         </Card>
         <Card small solid use={share_.body}>
           <For each={shareActions}>
-            {id => <Text use={shareController.item(id)}>{id}</Text>}
+            {id => (
+              <Piv use={shareController.item(id)}>
+                <Grid $columns="1.25em 1fr" $gap="0.5em" $responsive={false}>
+                  <Piv>{id === '复制链接' && <Icon shape={navigationLink} />}</Piv>
+                  <Text inline>{id}</Text>
+                </Grid>
+              </Piv>
+            )}
           </For>
         </Card>
       </Card>

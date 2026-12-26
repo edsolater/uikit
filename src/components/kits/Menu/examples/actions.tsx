@@ -15,6 +15,9 @@ import {
   Text,
   createState,
   kit,
+  navigationLink,
+  settings,
+  shortcut,
   type KitProps,
   type MenuItem,
 } from '@/index'
@@ -34,25 +37,30 @@ export const ListActionsExample = kit<KitProps>(
   () => {
     /** 最近一次选择，取消菜单时保留。 */
     const lastAction = createState('尚未选择')
+    const duplicateKey = 'ctrl+alt+j'
+    /** 点选和清单自身的快捷键执行同一个动作。 */
+    const duplicate = () => { lastAction.set('创建副本') }
 
     /** 两个菜单共用清单操作，当前用户没有删除权限。 */
     const actions: MenuItem[] = [
-      { label: '创建副本', onSelect: () => lastAction.set('创建副本') },
+      { label: '创建副本', shortcut: duplicateKey, onSelect: duplicate },
       {
         label: '分享',
         items: [
-          { label: '复制链接', onSelect: () => lastAction.set('复制链接') },
+          { label: '复制链接', icon: navigationLink, onSelect: () => lastAction.set('复制链接') },
           { label: '发送邮件', onSelect: () => lastAction.set('发送邮件') },
         ],
       },
-      { label: '删除', disabled: true, onSelect: () => lastAction.set('删除') },
+      { label: '清单设置', group: 'manage', icon: settings, onSelect: () => lastAction.set('清单设置') },
+      { label: '删除', group: 'manage', disabled: true, onSelect: () => lastAction.set('删除') },
     ]
 
     return (
-      <Card class="example-card">
+      <Card class="example-card" use={shortcut({ key: duplicateKey, action: duplicate })}>
         <Flex $col>
           <Heading>海岛旅行清单</Heading>
           <Text>打开任一菜单，按 ↓ 选中「分享」，按 → 展开，按 Esc 逐级返回。</Text>
+          <Text>点击清单空白处聚焦卡片，按 Ctrl+Alt+J 创建副本。</Text>
           <Grid $columns={2} $fill>
             <Card small>
               <Flex>

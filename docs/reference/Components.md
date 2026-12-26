@@ -25,7 +25,7 @@
 | 要表达什么 | 组件及用法 | 示例 |
 | --- | --- | --- |
 | 执行动作或跳转 | `Button` 用 `onClick` 交付操作，`Link` 用 `href` 表达导航位置 | [按钮样式与状态](../../src/components/kits/Button/examples/appearance-and-state.tsx)、[导航目标](../../src/components/kits/Link/examples/navigation-targets.tsx) |
-| 从一组命令中执行操作 | `Menu` 用 `label` 命名入口，用 `items` 声明动作和子菜单。多个分散入口共用正文时可[直接使用 menu 插件](Plugin.md#多入口菜单) | [菜单用法](../../src/components/kits/Menu/SPEC.md)、[默认与定制菜单](../../src/components/kits/Menu/examples/actions.tsx) |
+| 从一组命令中执行操作 | `Menu` 用 `label` 命名入口，用 `items` 声明动作和子菜单。可加 `group` 分组、`icon` 对齐图标、`shortcut` 提示叶项快捷键。多个分散入口共用正文时可[直接使用 menu 插件](Plugin.md#多入口菜单) | [菜单用法](../../src/components/kits/Menu/SPEC.md)、[默认与定制菜单](../../src/components/kits/Menu/examples/actions.tsx) |
 | 切换页内内容 | `Tabs` 根据当前值组织多个 `Tab` 与对应面板 | [标签切换](../../src/components/kits/Tabs/examples/panel-switching.tsx) |
 | 为文字或操作添加辅助图形 | `Icon` 用 `shape` 接收图形，用 `filled` 选用填充路径 | [图标规格](../../src/components/kits/Icon/SPEC.md)、[图标用法](../../src/components/kits/Icon/examples/icon-variants.tsx) |
 | 关联标题、提示和一个控件 | `Field` 提供共同身份和紧密排列，适配控件默认关联。需要显式接线时可在函数式子内容中解构 Controller 的 `id` | [字段关联](../../src/components/kits/Field/examples/field-association.tsx) |

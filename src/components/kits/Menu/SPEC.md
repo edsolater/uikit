@@ -1,23 +1,28 @@
 # Menu 命令菜单
 
-一个按钮打开一组操作。只需给出入口名称、操作顺序和每项动作，Menu 就能显示按钮、各层卡片、分支箭头和当前项反馈。选择操作会执行命令，关闭后不保留选中值。
+`Menu` 是按钮、卡片、布局组件和 `menu` 插件的典型组合。只需给出入口名称、操作顺序和每项动作，Menu 就能显示按钮、各层卡片、分支箭头和当前项反馈。选择操作会执行命令，关闭后不保留选中值。
 
 ```tsx
-import { Menu, type MenuItem } from '@edsolater/uikit'
+import { Card, Menu, navigationLink, shortcut, type MenuItem } from '@edsolater/uikit'
 
+const duplicateKey = 'ctrl+alt+j'
 const actions: MenuItem[] = [
-  { label: '创建副本', onSelect: duplicate },
+  { label: '创建副本', shortcut: duplicateKey, onSelect: duplicate },
   {
     label: '分享',
     items: [
-      { label: '复制链接', onSelect: copyLink },
+      { label: '复制链接', icon: navigationLink, onSelect: copyLink },
       { label: '发送邮件', onSelect: sendEmail },
     ],
   },
-  { label: '删除', disabled: true, onSelect: remove },
+  { label: '删除', group: 'manage', disabled: true, onSelect: remove },
 ]
 
-const view = <Menu label="更多操作" items={actions} />
+const view = (
+  <Card use={shortcut({ key: duplicateKey, action: duplicate })}>
+    <Menu label="更多操作" items={actions} />
+  </Card>
+)
 ```
 
 这里的四个函数由业务提供。可以直接在 [组件示例](examples/actions.tsx) 对照默认与定制用法。若工具栏和页尾需要共用同一份菜单，两个入口的位置由页面决定，参见 [直接使用 menu 插件](../../../../docs/reference/Plugin.md#多入口菜单)。
@@ -30,6 +35,15 @@ const view = <Menu label="更多操作" items={actions} />
 - 入口列表为空时按钮禁用。分支没有子项时也显示为禁用。设置 `disabled` 后，菜单项仍可被方向键定位，不能执行或展开。
 
 列表会变化时，给 `items` 传入 [Source](../../../foundation/SPEC.md)，一次提交新树。打开菜单后调换顺序或修改名称，当前位置跟随稳定标识。下次激活按最新权限和回调执行。移除当前项时回到本层首项，移除分支时关闭它的子菜单，清空整层时关闭该层。
+
+## 分组与行内提示
+
+- `group` 标明同层中连续的一组操作。相邻组名变化时显示间隙和分隔线。省略组名的相邻项归在一起，隔开的同名组保持原位。组名不显示，分隔不参与导航。
+- `icon` 接收 Icon 的图形。只要本层有图标，所有组的名称就从同一列开始。撤去最后一个图标后收回这一列。子菜单独立判断。
+- 叶项的 `shortcut` 提示一个组合键。上例显示 Ctrl+Alt+J，`shortcut` 插件让卡片自身聚焦时可以执行 `duplicate`。提示和绑定共用 `duplicateKey`。多个操作可用 `keyboard({ shortcuts })` 统一绑定。菜单本身不会注册这个快捷键。分支在行尾显示箭头。
+- 点击图标、提示或行内留白都会激活所属行。组间留白及面板内距不触发命令。进入子菜单时，父项保持高亮。
+
+业务也可以自行组织布局，将 `menu_.trigger` 和 `menu_.body` 分别交给已有入口与正文宿主。正文已经接入浮层。可使用公开的 `formatShortcut` 显示按键，行和分支沿用同一套插件交互。见[多入口示例](../../plugins/kits/menu/examples/shared-actions.tsx)。
 
 ## 局部定制
 
@@ -52,7 +66,7 @@ const view = <Menu label="更多操作" items={actions} />
 
 | 调用时机 | 业务能改什么 | 保留的交互 |
 | --- | --- | --- |
-| `renderItem(item)` 渲染每层的每一项 | 提供图标、名称、说明等内容。避免放入第二个可操作控件 | 整行仍是一个菜单项，箭头、禁用和活动反馈由菜单提供 |
+| `renderItem(item)` 渲染每层的每一项 | 替换名称区域，可补充非交互说明 | 整行仍是一个菜单项，图标列、快捷键提示、箭头、禁用和活动反馈由菜单提供 |
 | `renderTrigger({ triggerProps, label })` 渲染根入口 | 修改 Button 外观和内容，可用 `label` 显示名称 | 把 `triggerProps` 交给一个 Button 的 `shadowProps`，保留名称、禁用状态和触发关系 |
 | `renderCard({ cardProps, children, parent })` 渲染每层正文 | 修改 Card 外观或补充非交互内容。根层的 `parent` 为 `undefined`，子层收到所属分支 | 一张卡片接收 `cardProps`，其中直接放一次 `children`。标题不参与导航 |
 

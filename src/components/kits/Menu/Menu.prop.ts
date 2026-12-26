@@ -7,10 +7,12 @@
  */
 import type { ID } from '@edsolater/fnkit'
 import type { JSX } from '@/foundation'
+import type { ShortcutKey } from '../../plugins/kits/keyboard/keyboard'
 import type { KitController, KitProps } from '../../tools/kit'
 import type { JSXable } from '../../tools/toJSX'
 import type { ButtonProps } from '../Button/Button.prop'
 import type { CardProps } from '../Card/Card.prop'
+import type { IconShape } from '../Icon/Icon.prop'
 
 /** 同层标识唯一。叶项执行命令，分支只展开子菜单。 */
 export type MenuItem = {
@@ -18,6 +20,10 @@ export type MenuItem = {
   id?: ID
   /** 菜单项的可访问名称，也是默认显示的内容。 */
   label: string
+  /** 相邻同组项连续排列，组名省略时属于无名组。 */
+  group?: string
+  /** 装饰图标。同层只要有一项提供图标，所有名称就为图标留出相同空间。 */
+  icon?: IconShape
   /** 禁用项可定位，但不能执行或展开。 */
   disabled?: boolean
 } & (
@@ -26,11 +32,14 @@ export type MenuItem = {
        * 激活可用叶项时执行一次，随后收起整条菜单。
        */
       onSelect: () => void
+      /** 按 keyboard 的写法展示一个快捷键。绑定由业务在相应宿主上提供。 */
+      shortcut?: ShortcutKey
       items?: never
     }
   | {
       /** 下一层的操作。空分支显示为禁用项。 */
       items: MenuItem[]
+      shortcut?: never
       onSelect?: never
     }
 )
@@ -53,7 +62,7 @@ interface MenuCardContext {
   parent: MenuItem | undefined
 }
 
-/** 一个入口和一棵动作树，默认使用按钮、卡片和操作名称。 */
+/** 一个入口和一棵动作树的典型组合。自选入口和正文宿主时可直接使用 menu 插件。 */
 export type MenuProps = KitProps<{
   domTag: 'button'
   controller: MenuComponentController
@@ -63,7 +72,7 @@ export type MenuProps = KitProps<{
     /** 根菜单的操作顺序。列表为空时按钮禁用。 */
     items: MenuItem[]
     /**
-     * 自定义每行的内容，箭头和整行交互由菜单保留。
+     * 自定义名称区域，图标、提示、箭头和整行交互由菜单保留。
      * @param item - 当前叶项或分支
      * @returns 行内的非交互内容
      */

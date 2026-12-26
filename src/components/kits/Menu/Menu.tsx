@@ -1,20 +1,23 @@
 /**
- * 一个按钮打开的多层命令菜单。
+ * Menu 是 Button、Card、布局组件和 menu 插件的典型组合。
  *
  * 根据操作树生成每层卡片，将按钮、分支和叶项接入 menu 插件。
  *
- * 业务提供操作与权限，定制局部内容时仍可用同一套鼠标和键盘操作。
+ * 自行组织结构时，可直接将 menu 的 trigger 和 body 交给独立宿主，沿用浮层与菜单交互。
  */
 import type { ID } from '@edsolater/fnkit'
-import { For, mergeProps, Show, state, val, type JSX, type Source } from '@/foundation'
+import { createMemo, For, mapArray, mergeProps, Show, state, val, type JSX, type Source } from '@/foundation'
 import { kit } from '../../tools/kit'
 import { Piv } from '../../Piv/Piv'
+import { formatShortcut } from '../../plugins/kits/keyboard/keyboard'
 import { menu, type MenuController, type MenuOptions } from '../../plugins/kits/menu/menu'
 import type { PluginResult } from '../../plugins/tools/createInactivePlugin'
 import { configPlugin } from '../../plugins/tools/configPlugin'
 import { Button } from '../Button/Button'
 import { Card } from '../Card/Card'
+import { Flex } from '../Flex/Flex'
 import { Grid } from '../Grid/Grid'
+import { Icon } from '../Icon/Icon'
 import { Text } from '../Text/Text'
 import type { MenuItem, MenuProps } from './Menu.prop'
 import './Menu.style'
@@ -30,7 +33,8 @@ interface MenuBranch {
 }
 
 /**
- * 打开操作列表，选中叶项后执行对应动作并收起菜单。
+ * 用动作树组合典型命令菜单，自动安排每层的分组、图标、名称和提示。
+ * 需要自选入口和浮层正文时，可直接使用 menu 插件和这些基础组件。
  * @example
  * const selected = createState('尚未选择')
  * const view = <Menu label="更多操作" items={[
@@ -72,19 +76,34 @@ export const Menu = kit<MenuProps>(
     }
 
     /**
-     * 保留整行的交互和分支提示，只将行内内容交给定制函数。
+     * 同层名称对齐，定制内容、图标与提示共用一个交互宿主。
      * @param item - 当前操作
      * @param member_ - 叶项或子层入口的声明
+     * @param hasIcons - 本层是否需要为图标留出一列
      * @returns 可由本层菜单定位的一行
      * @example
-     * renderRow(branch.parent, menu_.trigger) // “分享”分支没有子项时仍显示箭头。
+     * renderRow({ label: '分享', items: [] }, menu_.trigger, false) // 空分支仍显示箭头。
      */
-    function renderRow(item: MenuItem, member_: PluginResult<object>) {
+    function renderRow(item: MenuItem, member_: PluginResult<object>, hasIcons: Source<boolean>) {
+      const hint = state(() => item.shortcut ? formatShortcut(item.shortcut) : undefined)
+      const content = <Piv>{val(renderItem)?.(item) ?? <Text inline>{item.label}</Text>}</Piv>
       return (
-        <Piv use={member_} label={item.label}>
-          <Grid $columns="1fr auto" $responsive={false}>
-            <Piv>{val(renderItem)?.(item) ?? <Text inline>{item.label}</Text>}</Piv>
-            {item.items && <Text inline htmlProps={{ 'aria-hidden': 'true' }}>›</Text>}
+        <Piv use={member_} label={item.label} htmlProps={{ 'aria-description': hint }}>
+          <Grid $columns={val(hasIcons) ? '1.25em 1fr' : '1fr'} $gap="0.5em" $responsive={false}>
+            <Show when={hasIcons}>
+              <Piv><Show when={item.icon}>{shape => <Icon shape={shape()} />}</Show></Piv>
+            </Show>
+            {item.items ? (
+              <Grid $columns="1fr auto" $gap="0.75em" $responsive={false}>
+                {content}
+                <Text inline htmlProps={{ 'aria-hidden': 'true' }}>›</Text>
+              </Grid>
+            ) : (
+              <Flex $justify="space-between" $gap="0 0.75em">
+                {content}
+                <Show when={hint}><Text inline tone="hint">{hint}</Text></Show>
+              </Flex>
+            )}
           </Grid>
         </Piv>
       )
@@ -94,12 +113,16 @@ export const Menu = kit<MenuProps>(
      * 将本层操作接入菜单。子层入口同时是上层的分支行。
      * @param actions - 本层的有序操作，撤回上层权限时清空
      * @param branch - 子层所属的分支，省略时创建根菜单
-     * @returns 配对的入口和卡片
+     * @returns 配对的入口声明和卡片。卡片与操作组分开挂载，改组时不移动已展开的浮层。
      * @example
-     * const view = renderLevel(items)
+     * const { trigger, card } = renderLevel(items)
+     * const view = <>{renderButton(trigger)}{card}</>
      * // items 只有可用的“归档”时，挂载后点击按钮再按 Enter 执行归档。
      */
-    function renderLevel(actions: Source<MenuItem[]>, branch?: MenuBranch): JSX.Element {
+    function renderLevel(actions: Source<MenuItem[]>, branch?: MenuBranch): {
+      trigger: PluginResult<object>
+      card: JSX.Element
+    } {
       /** 展示、导航和命令查找都按本层的稳定标识。 */
       const byId = state(() => new Map(val(actions).map(item => [item.id ?? item.label, item])))
       const options: MenuOptions<ID> = {
@@ -115,32 +138,57 @@ export const Menu = kit<MenuProps>(
         ? configPlugin(branch.owner.submenu<ID>, { ...options, id: branch.id })
         : configPlugin(menu<ID>, options)
 
-      const cardProps = { class: 'Menu-card', use: menu_.body }
-      const children = (
-        <For each={options.items}>
-          {
-            // 同一标识重排或改名时，保留行与卡片，字段读取最新的操作。
-            id => {
-              const item = mergeProps(() => val(byId).get(id)!)
-              return (
-                <Show when={item.items} fallback={renderRow(item, controller.item(id))}>
-                  {renderLevel(state(() => item.disabled ? [] : item.items!), { id, parent: item, owner: controller })}
-                </Show>
-              )
-            }
-          }
-        </For>
+      const hasIcons = state(() => val(actions).some(item => item.icon))
+      const rows = mapArray(
+        () => val(options.items),
+        // 按标识保留行和子层，分组只决定它们的显示位置。
+        id => {
+          const item = mergeProps(() => val(byId).get(id)!)
+          const isBranch = createMemo(() => !!item.items)
+          const child = createMemo(
+            // 只在叶项与分支互换时重建子层，撤销权限时清空该层。
+            () => isBranch()
+              ? renderLevel(state(() => item.disabled ? [] : item.items!), { id, parent: item, owner: controller })
+              : undefined,
+          )
+          const row = <>{renderRow(item, child()?.trigger ?? controller.item(id), hasIcons)}</>
+          return { row, child }
+        },
       )
-      return (
+      const groups = state(
+        // 只比较相邻项，隔开后同名的组仍按原顺序分别显示。
+        () => {
+          const list: JSX.Element[][] = []
+          const items = val(actions)
+          for (const [index, entry] of rows().entries()) {
+            if (!index || items[index].group !== items[index - 1].group) list.push([])
+            list.at(-1)!.push(entry.row)
+          }
+          return list
+        },
+      )
+      const children = (
         <>
-          {branch ? renderRow(branch.parent, menu_.trigger) : renderButton(menu_.trigger)}
+          <Flex $col $gap="0.75em" $rowRule="1px solid color-mix(in oklab, currentColor 18%, transparent)">
+            <For each={groups} keyed={false}>
+              {group => <Flex $col $gap="0">{group()}</Flex>}
+            </For>
+          </Flex>
+          {rows().map(entry => entry.child()?.card)}
+        </>
+      )
+      const cardProps = { class: 'Menu-card', use: menu_.body }
+      const card = (
+        <>
           {val(renderCard)?.({ cardProps, children, parent: branch?.parent }) ?? (
             <Card small solid shadowProps={cardProps}>{children}</Card>
           )}
         </>
       )
+      return { trigger: menu_.trigger, card }
     }
 
-    return renderLevel(items)
+    const root = renderLevel(items)
+    return <>{renderButton(root.trigger)}{root.card}</>
   },
 )

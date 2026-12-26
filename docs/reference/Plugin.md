@@ -170,21 +170,33 @@ Plugin 的控制对象、宿主节点资源和创建作用域各有自己的生�
 
 ## 键盘与导航
 
+单个操作用 `shortcut`，一组按键用 `keyboard`。两者共用相同的按键处理。下例把绑定放在清单卡片上，菜单关闭时卡片仍可聚焦。菜单项的 `shortcut` 字段只显示提示。
+
+```tsx
+const key = 'ctrl+alt+j'
+const view = (
+  <Card use={shortcut({ key, action: duplicate })}>
+    <Menu label="更多操作" items={[{ label: '创建副本', shortcut: key, onSelect: duplicate }]} />
+  </Card>
+)
+```
+
+`ShortcutKey` 是 `KeyboardKey` 的别名。`formatShortcut(key)` 用同一套规则生成提示，多个组合键时显示第一个。见[清单示例](../../src/components/kits/Menu/examples/actions.tsx)。
+
 在 [Keyboard 示例](../../src/components/plugins/kits/keyboard/examples/shortcut-counter.tsx) 中，用 Tab 聚焦卡片，按 ↑ 和 Shift+↑ 把计数从 0 加到 11。按 Enter 请求清零后，方向键暂停计数。按 Esc 保留 11，或再按 Enter 清零。两种操作都会恢复计数快捷键。
 
 [`keyboard`](../../src/components/plugins/kits/keyboard/keyboard.ts) 可以单独使用。`+` 连接同时按下的键，逗号让多个快捷键共用一个动作。按键名不区分大小写，修饰键顺序不限，必须全部匹配。例如按 Ctrl+J 只触发 `ctrl+j`，不会触发 `j`。
 
 ```tsx
-const { plugin: keyboard_ } = configPlugin(keyboard, {
-  keys: {
+return <Card use={keyboard({
+  shortcuts: {
     escape: closePanel,
     'up, left': previous,
     'down, right': next,
     'ctrl+alt+j, ctrl+alt+left': focusLeftGroup,
     'ctrl+,': openSettings,
   },
-})
-return <Card use={keyboard_}>按 Esc 关闭面板</Card>
+})}>按 Esc 关闭面板</Card>
 ```
 
 键名支持 `esc`、`escape`，方向键可写 `left` 或 `ArrowLeft`，空格写 `space`。`cmd`、`win` 与 `meta` 表示同一个修饰键。逗号本身可以作主键，例如 `'ctrl+,, ctrl+p'`。编辑器通过 FNKit 的 `MayEnum` 提示常用写法，其他字符串也允许输入，拼写错误不会产生类型错误。
@@ -198,7 +210,7 @@ return <Card use={keyboard_}>按 Esc 关闭面板</Card>
 ```ts
 const { plugin: keyboard_, controller } = configPlugin(keyboard, {
   stack: true,
-  keys: { escape: closePanel },
+  shortcuts: { escape: closePanel },
 })
 controller.push({ escape: cancelEdit }) // 编辑时只取消编辑，未绑定的键不会触发上一层动作。
 controller.pop() // 结束编辑后恢复 Esc 关闭面板。

@@ -30,6 +30,8 @@ export interface FlexStyleConfig {
   $col?: boolean
   /** 设置子项在交叉轴上的对齐方向。 */
   $align?: 'start' | 'center' | 'end' | 'stretch'
+  /** 主轴两端对齐，放不下时按行重新分配剩余空间。 */
+  $justify?: 'space-between'
   /** 在父级弹性布局中占用剩余空间。 */
   $grow?: boolean
 }
@@ -59,6 +61,7 @@ export const flexStyleConfig = {
   $row: { $direction: 'row' },
   $col: { $direction: 'column' },
   $align: value => alignment.set(value),
+  $justify: value => justification.set(value),
   // 让当前项占满父容器的剩余空间
   $grow: value => {
     if (value) flex.set('1')
@@ -69,6 +72,7 @@ const direction = token('row', { name: 'flex-direction' })
 const wrap = token('wrap', { name: 'flex-wrap' })
 const defaultAlignment = token('center', { name: 'flex-default-alignment' })
 const alignment = token(defaultAlignment, { name: 'flex-alignment' })
+const justification = token('normal', { name: 'flex-justification' })
 const flex = token('initial', { name: 'flex-flex' })
 /** 子项的默认间距，实例配置只覆盖当前根的取值。 */
 export const flexGap = token('1rem', { name: 'flex-gap' })
@@ -87,6 +91,7 @@ rules(`.${componentName}`, [
     display: 'flex',
     flexDirection: direction,
     alignItems: alignment,
+    justifyContent: justification,
     flexWrap: wrap,
     gap: flexGap,
     columnRule: flexColumnRule,

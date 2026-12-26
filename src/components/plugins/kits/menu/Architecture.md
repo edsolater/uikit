@@ -9,6 +9,10 @@ menu/      让现有按钮和内容节点组成命令菜单，向调用方交付
 
 [menu.ts](menu.ts) 组合触发端、正文与菜单项。[menu.style.ts](menu.style.ts) 负责正文滚动范围和活动、禁用反馈。[浏览器测试](menu.browser.test.tsx) 从包入口验证节点关系、焦点和命令。[清单示例](examples/shared-actions.tsx) 提供内容与回调。
 
+## 独立组装
+
+[Menu 组件](../../../kits/Menu/Architecture.md) 是一种典型用法。独立使用时，把 `plugins.body` 交给自选的正文宿主即可，它已组合 `popover` 的正文能力。用布局组件组织分组、图标和提示，把 `controller.item(id)` 或子层的 `trigger` 交给整行。行内留白、活动底色和禁用反馈作用在同一宿主上，组间间隙留在行外。插件只接收有序标识，无需理解组名或快捷键提示。
+
 ## 每层怎样找到成员
 
 `configPlugin(menu, options)` 建立根层。`configPlugin(controller.submenu, options)` 用相同机制建立子层。每层配置一次 [Popover](../Popover/popover.ts)，多个根按钮共用同一个 `trigger`。子层的 `trigger` 同时包含父层的菜单项插件，父项只接入一次。

@@ -268,7 +268,7 @@ function createMenuLevel<T extends ID>(options: MenuOptions<T>, parent?: ParentM
   // 根按钮沿用原生激活。分支由父层处理点击和按键。
   const triggerCore: PluginCore<object, object> = ({ addProps }) => {
     const opener_ = parentItem_ ?? configPlugin(keyboard, {
-      keys: {
+      shortcuts: {
         // 按 ↑ 打开后停在末项，其余入口沿用首项。
         'down, up': ({ element, event }) => {
           if (!body.isConnected) return
@@ -285,7 +285,7 @@ function createMenuLevel<T extends ID>(options: MenuOptions<T>, parent?: ParentM
   // 所有项共用正文上的键盘和指针入口。
   const bodyCore: PluginCore<object, object> = ({ addProps }) => {
     const commands_ = configPlugin(keyboard, {
-      keys: {
+      shortcuts: {
         'up': position.previous,
         'down': position.next,
         'home': position.first,

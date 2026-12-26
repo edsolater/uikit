@@ -184,7 +184,7 @@ export function navigation<T extends ID>(options: NavigationOptions<T>) {
       } satisfies NavigationController<T>
 
       const { plugin: keyboard_ } = configPlugin(keyboard, {
-        keys: {
+        shortcuts: {
           'up, left': controller.previous,
           'down, right': controller.next,
           home: controller.first,

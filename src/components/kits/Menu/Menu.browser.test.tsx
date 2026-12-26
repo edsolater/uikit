@@ -8,7 +8,7 @@
 import { expect, expectTypeOf, onTestFinished, test, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import {
-  Button, Card, Input, Menu, Text, UIKitRoot, createState, flush, menu, render,
+  Button, Card, Input, Menu, Text, UIKitRoot, createState, flush, formatShortcut, menu, render, settings, shortcut,
   type JSXElement, type MenuItem, type MenuProps,
 } from '@/index'
 
@@ -68,6 +68,126 @@ test('包根保留 menu，Menu 的项只能是叶项或分支', () => {
   expectTypeOf<{ label: string; onSelect: () => void; items: MenuItem[] }>().not.toExtend<MenuItem>()
   expectTypeOf<{ label: string }>().not.toExtend<MenuItem>()
   expectTypeOf<{ label: string; onSelect: string }>().not.toExtend<MenuItem>()
+  expectTypeOf<{ label: string; items: MenuItem[]; shortcut: string }>().not.toExtend<MenuItem>()
+})
+
+test('宿主快捷键和菜单提示共用同一动作，焦点进入按钮后按键不再触发', async () => {
+  const duplicate = vi.fn()
+  const key = 'ctrl+alt+j'
+  const { trigger } = mountMenu(() => (
+    <Card use={shortcut({ key, action: duplicate })}>
+      <Menu label="操作" items={[{ label: '创建副本', shortcut: key, onSelect: duplicate }]} />
+    </Card>
+  ))
+  const card = trigger.closest<HTMLElement>('[data-plugin~="shortcut"]')!
+  card.focus()
+  await expect.element(card).toHaveFocus()
+  const press = '{Control>}{Alt>}j{/Alt}{/Control}'
+  await userEvent.keyboard(press)
+  expect(duplicate).toHaveBeenCalledOnce()
+  trigger.focus()
+  await userEvent.keyboard(press)
+  expect(duplicate).toHaveBeenCalledOnce()
+  await userEvent.click(trigger)
+  await page.getByText('Ctrl+Alt+J').click()
+  expect(duplicate).toHaveBeenCalledTimes(2)
+  await expect.element(trigger).toHaveFocus()
+})
+
+test('按键提示沿用绑定的修饰键顺序、逗号键与别名', () => {
+  expect(formatShortcut('Alt+CTRL+j')).toBe('Ctrl+Alt+J')
+  expect(formatShortcut('ctrl+,')).toBe('Ctrl+,')
+  expect(formatShortcut('cmd+esc')).toBe(formatShortcut('win+escape'))
+})
+
+test('图标跨组对齐，改组保留展开路径，撤掉唯一图标后收回整列', async () => {
+  const copy = { label: '创建副本', onSelect: vi.fn() }
+  const share = { label: '分享', items: [{ label: '复制链接', onSelect: vi.fn() }] }
+  const remove = { label: '删除', disabled: true, onSelect: vi.fn() }
+  const items = createState<MenuItem[]>([copy, { ...share, group: '发出' }, { ...remove, icon: settings }])
+  const { trigger } = mountMenu(() => <Menu label="操作" items={items} />)
+  await userEvent.click(trigger)
+  const root = await focusedMenu(trigger)
+  const [first, branch, last] = rows(root)
+  const firstRect = first.getBoundingClientRect()
+  const start = page.getByText('创建副本', { exact: true }).element().getBoundingClientRect().left
+  expect(page.getByText('分享', { exact: true }).element().getBoundingClientRect().left).toBe(start)
+  expect(page.getByText('删除', { exact: true }).element().getBoundingClientRect().left).toBe(start)
+  expect(branch.getBoundingClientRect().top).toBeGreaterThan(firstRect.bottom)
+  expect(last.getBoundingClientRect().top).toBeGreaterThan(branch.getBoundingClientRect().bottom)
+  await userEvent.keyboard('{ArrowDown}{ArrowRight}')
+  const child = await focusedMenu(branch)
+  const link = activeItem(child)
+  const inset = page.getByText('复制链接', { exact: true }).element().getBoundingClientRect().left - link.getBoundingClientRect().left
+  expect(inset).toBeLessThan(start - firstRect.left)
+  items.set([copy, share, { ...remove, group: '管理', icon: settings }])
+  flush()
+  expect(rows(root)).toEqual([first, branch, last])
+  expect(activeItem(root)).toBe(branch)
+  await expect.element(child).toHaveFocus()
+  items.set([copy, { ...share, group: '管理' }, { ...remove, group: '管理', icon: settings }])
+  flush()
+  expect(rows(root)).toEqual([first, branch, last])
+  expect(activeItem(root)).toBe(branch)
+  await expect.element(child).toHaveFocus()
+  items.set([copy, share])
+  flush()
+  await expect.element(child).toHaveFocus()
+  expect(activeItem(child)).toBe(link)
+  expect(activeItem(root)).toBe(branch)
+  expect(rows(root)).toEqual([first, branch])
+  expect(branch.getBoundingClientRect().top).toBe(first.getBoundingClientRect().bottom)
+  expect(page.getByText('分享', { exact: true }).element().getBoundingClientRect().left - branch.getBoundingClientRect().left).toBe(inset)
+})
+
+test('提示和行内留白只激活一次，卡片边缘、组间空白和未绑定的按键不执行', async () => {
+  const selected = vi.fn()
+  const { trigger } = mountMenu(() => <Menu label="操作" items={[
+    { label: '副本', shortcut: 'ctrl+alt+j', onSelect: selected },
+    { label: '设置', icon: settings, group: '管理', onSelect: selected },
+  ]} />)
+  await userEvent.click(trigger)
+  const root = await focusedMenu(trigger)
+  const [first, second] = rows(root)
+  await expect.element(first).toHaveAccessibleName('副本')
+  await expect.element(first).toHaveAccessibleDescription('Ctrl+Alt+J')
+  const hint = page.getByText('Ctrl+Alt+J')
+  const label = page.getByText('副本', { exact: true }).element().getBoundingClientRect()
+  expect(hint.element().getBoundingClientRect().top).toBeLessThan(label.bottom)
+  expect(hint.element().getBoundingClientRect().left).toBeGreaterThan(label.right)
+  await userEvent.keyboard('{Control>}{Alt>}j{/Alt}{/Control}')
+  await userEvent.click(root, { position: { x: 2, y: 2 } })
+  const gap = (first.getBoundingClientRect().bottom + second.getBoundingClientRect().top) / 2
+  await userEvent.click(root, { position: { x: root.clientWidth / 2, y: gap - root.getBoundingClientRect().top } })
+  expect(selected).not.toHaveBeenCalled()
+  await hint.click()
+  await expect.element(trigger).toHaveFocus()
+  expect(selected).toHaveBeenCalledOnce()
+  await userEvent.click(trigger)
+  await userEvent.click(first, { position: { x: 2, y: first.clientHeight / 2 } })
+  expect(selected).toHaveBeenCalledTimes(2)
+  await userEvent.click(trigger)
+  await userEvent.click(second.querySelector('svg')!)
+  expect(selected).toHaveBeenCalledTimes(3)
+})
+
+test('窄屏长名称下方显示完整提示，滚动到末项时活动行仍可见', async () => {
+  await page.viewport(360, 640)
+  onTestFinished(() => page.viewport(1024, 768))
+  const label = '将当前旅行清单中尚未完成的事项全部保存到下一次旅行的计划中'
+  const items = Array.from({ length: 24 }, (_, index) => ({ label: String(index), onSelect: vi.fn() }))
+  const { trigger } = mountMenu(() => <Menu label="操作" items={[
+    { label, shortcut: 'ctrl+shift+alt+j', icon: settings, onSelect: vi.fn() },
+    ...items,
+  ]} />)
+  await userEvent.click(trigger)
+  const root = await focusedMenu(trigger)
+  const hint = page.getByText('Ctrl+Shift+Alt+J').element().getBoundingClientRect()
+  expect(hint.top).toBeGreaterThanOrEqual(page.getByText(label).element().getBoundingClientRect().bottom)
+  expect(root.scrollWidth).toBe(root.clientWidth)
+  await userEvent.keyboard('{End}')
+  expect(activeItem(root).textContent).toBe('23')
+  expect(activeItem(root).getBoundingClientRect().bottom).toBeLessThanOrEqual(root.getBoundingClientRect().bottom)
 })
 
 /** 三处定制可以分别提供，也能在同一棵树上组合。 */

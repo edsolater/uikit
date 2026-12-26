@@ -16,7 +16,8 @@
 | [`focusable`](../../src/components/plugins/kits/focusable/focusable.ts) | 感知自身或后代焦点，主动聚焦或失焦 | `includeChildren`、`focused`、`focus()`、`blur()` |
 | [`clickable`](../../src/components/plugins/kits/clickable/clickable.ts) | 让宿主响应点击和键盘激活，感知按下、悬停与焦点 | `onClick`、`preventReentry`、`pressed`、`click()` |
 | [`typeable`](../../src/components/plugins/kits/typeable/typeable.ts) | 从原生输入框或多行文本框接收文本、按键和焦点变化 | `onInput`、`onKeyDown`、`element`、`focused` |
-| [`keyboard`](../../src/components/plugins/kits/keyboard/keyboard.ts) | 绑定单键、组合键和共用动作的多个快捷键，默认不开栈 | `keys`、`stack`、`push()`、`pop()`，见[快捷键计数器](../../src/components/plugins/kits/keyboard/examples/shortcut-counter.tsx)和[键盘与导航](Plugin.md#键盘与导航) |
+| [`shortcut`](../../src/components/plugins/kits/keyboard/keyboard.ts) | 为一个动作绑定快捷键，宿主自身聚焦时生效 | `key`、`action`，见[清单菜单](../../src/components/kits/Menu/examples/actions.tsx) |
+| [`keyboard`](../../src/components/plugins/kits/keyboard/keyboard.ts) | 绑定单键、组合键和共用动作的多个快捷键，默认不开栈 | `shortcuts`、`stack`、`push()`、`pop()`，见[快捷键计数器](../../src/components/plugins/kits/keyboard/examples/shortcut-counter.tsx)和[键盘与导航](Plugin.md#键盘与导航) |
 | [`navigation`](../../src/components/plugins/kits/navigation/navigation.ts) | 通过控制器或键盘移动，默认开栈保存父层位置 | `items`、`loop`、`stack`、`getChildren`、`current`、`currentIndex`、`next()`、`previous()`、`first()`、`last()`、`goTo()`、`enter()`、`back()`，见[旅行目的地示例](../../src/components/plugins/kits/navigation/examples/travel-destinations.tsx)和[列表导航](Plugin.md#列表导航) |
 | [`link`](../../src/components/plugins/kits/link/link.ts) | 用原生链接包裹宿主，保留宿主标签和引用 | 已知地址传 `href`，需要在点击时取地址则传 `resolveHref` |
 
