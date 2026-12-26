@@ -5,7 +5,8 @@
  *
  * 每个实例独立切换和恢复方案，不接管子控件的键盘事件。
  */
-import { capitalize, createStack, type MayEnum } from '@edsolater/fnkit'
+import { capitalize, createStack, isFunction, type MayEnum } from '@edsolater/fnkit'
+import { createEffect, isPending, isState, val, type Source } from '@/foundation'
 import type { EventCallback } from '../../../Piv/on/event-listeners'
 import { configPlugin } from '../../tools/configPlugin'
 import { createInactivePlugin } from '../../tools/createInactivePlugin'
@@ -36,12 +37,13 @@ export type KeyboardKey = MayEnum<Key | `${CommonModifiers}+${Key}`>
 export type ShortcutKey = KeyboardKey
 
 /** 提示常用按键，允许其他大小写、修饰键顺序和逗号分隔的多个快捷键。 */
-export type KeyboardBindings = Partial<Record<KeyboardKey, KeyboardAction>>
+export type KeyboardBindings<Action = KeyboardAction> = Partial<Record<KeyboardKey, Action>>
 
 /** 宿主获得焦点后使用的基础方案。 */
 export interface KeyboardOptions {
   /**
-   * 按键名映射到回调。用 + 组合按键，用逗号让多个快捷键共用一个动作。
+   * 按键名映射到回调或动作来源。用 + 组合按键，用逗号让多个快捷键共用一个动作。
+   * 来源就绪后注册当前函数，等待下一项或清空时暂停绑定。
    * 忽略大小写和修饰键顺序。回调返回 false 时保留浏览器的默认行为。
    * @example
    * const view = <Card use={keyboard({
@@ -49,7 +51,7 @@ export interface KeyboardOptions {
    * })}>编辑器</Card>
    * // 卡片挂载并聚焦后，Ctrl+Alt+J 和 Ctrl+Alt+← 都切换到左侧组。
    */
-  shortcuts: KeyboardBindings
+  shortcuts: KeyboardBindings<Source<KeyboardAction | undefined>>
   /** 是否允许临时切换整套按键，默认关闭。 */
   stack?: boolean
 }
@@ -139,6 +141,30 @@ export function formatShortcut(expression: ShortcutKey) {
   return name?.split('+').map(capitalize).join('+') ?? ''
 }
 
+/** 共用同一来源的键名只需更新一处，不改变重名键的声明顺序。 */
+interface ActionBinding {
+  current?: KeyboardAction
+}
+
+/**
+ * 动作就绪后才注册，同步按键处理只接触已经取得的函数。
+ * @param source - 由基础方案交付的异步或响应式动作
+ * @returns 随来源更新的绑定
+ */
+function followAction(source: Source<KeyboardAction | undefined>): ActionBinding {
+  const binding: ActionBinding = {}
+  createEffect(
+    // State 等待新请求时仍有上次完成值，此时不能继续触发旧动作。
+    () => isPending(() => val(source)) ? undefined : val(source),
+    action => {
+      if (!isFunction(action)) return
+      binding.current = action
+      return () => { binding.current = undefined }
+    },
+  )
+  return binding
+}
+
 /**
  * 配置时展开同一动作的多个快捷键，按键时直接查表。
  * @param shortcuts - 基础或临时按键方案
@@ -148,11 +174,12 @@ export function formatShortcut(expression: ShortcutKey) {
  * actions.get('left') === previous // true
  * actions.get('ctrl+alt+j') === next // true
  */
-function bindKeys(shortcuts: KeyboardBindings) {
-  const actions = new Map<string, KeyboardAction>()
-  for (const [expression, action] of Object.entries(shortcuts)) {
-    if (!action) continue
-    for (const name of shortcutNames(expression)) actions.set(name, action)
+function bindKeys(shortcuts: KeyboardOptions['shortcuts']) {
+  const actions = new Map<string, KeyboardAction | ActionBinding>()
+  for (const [expression, source] of Object.entries(shortcuts)) {
+    if (!source) continue
+    const binding = !isState(source) && isFunction(source) ? source : followAction(source)
+    for (const name of shortcutNames(expression)) actions.set(name, binding)
   }
   return actions
 }
@@ -163,11 +190,16 @@ function bindKeys(shortcuts: KeyboardBindings) {
  * @param event - 宿主收到的事件
  * @returns 当前快捷键的动作，未绑定时为 undefined。
  */
-function findAction(actions: Map<string, KeyboardAction>, event: KeyboardEvent) {
-  const action = actions.get(normalizeShortcut(event.key, event))
+function findAction(actions: Map<string, KeyboardAction | ActionBinding>, event: KeyboardEvent) {
+  // 多个键名可以共用同一动态绑定。
+  const lookup = (key: string) => {
+    const binding = actions.get(normalizeShortcut(key, event))
+    return typeof binding === 'function' ? binding : binding?.current
+  }
+  const action = lookup(event.key)
   if (action || !event.shiftKey) return action
   const key = event.code.startsWith('Digit') ? event.code.slice(5) : punctuation.get(event.code)
-  return key ? actions.get(normalizeShortcut(key, event)) : undefined
+  return key ? lookup(key) : undefined
 }
 
 /**
@@ -219,8 +251,12 @@ export const keyboard = createInactivePlugin<KeyboardOptions, KeyboardController
 export interface ShortcutOptions {
   /** 与 keyboard 的 shortcuts 使用相同的键名。 */
   key: ShortcutKey
-  /** 宿主自身聚焦且按键匹配时调用。返回 false 保留浏览器默认行为。 */
-  action: KeyboardAction
+  /**
+   * 宿主自身聚焦且按键匹配时调用当前函数。返回 false 保留浏览器默认行为。
+   * use 函数收到的 props 是最终属性的 Promise 代理，配置时不能同步取值。
+   * 可直接传 props.onClick 的来源，待普通动作就绪后注册。监听描述对象和数组不参与按键处理。
+   */
+  action: Source<KeyboardAction | undefined>
 }
 
 /**
@@ -230,6 +266,9 @@ export interface ShortcutOptions {
  * @example
  * const view = <Card use={shortcut({ key: 'ctrl+alt+j', action: duplicate })}>旅行清单</Card>
  * // 卡片自身聚焦时按 Ctrl+Alt+J，执行一次 duplicate。
+ * @example
+ * // props 是 Promise 代理，配置时只传递字段，不能同步取值。
+ * const view = <Button onClick={save} use={props => shortcut({ key: 'ctrl+s', action: props.onClick })}>保存</Button>
  */
 export const shortcut = createInactivePlugin<ShortcutOptions, object>({
   name: 'shortcut',

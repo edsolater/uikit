@@ -233,7 +233,7 @@ describe('配置插件消费', () => {
     dispose()
   })
 
-  test('普通回调与缺少有效 plugin 的对象被拒绝，能力结果与 plugin 均可使用', () => {
+  test('返回无效结果的配置函数与缺少有效 plugin 的对象被拒绝，能力结果与 plugin 均可使用', () => {
     createRoot(dispose => {
       const capability_ = configPlugin(createInactivePlugin({
         name: 'valid',

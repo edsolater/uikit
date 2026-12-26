@@ -91,7 +91,7 @@ type KitChildren<Content, Controller> = {
 
 /** 业务字段与公共字段同名时，采用组件声明的值域和消费方式。 */
 type KitCommonProps<Config extends KitPropsConfig, Controller = KitRole<Config, 'controller', { props: object }>> =
-  Omit<PivProps<KitRole<Config, 'domTag', 'div'>>, 'children' | 'shadowProps'> &
+  Omit<PivProps<KitRole<Config, 'domTag', 'div'>>, 'children' | 'shadowProps' | 'use'> &
   ComponentIdentityMarkerDisplayProps &
   KitStyleConfigProps<KitRole<Config, '$styleConfig', {}>> &
   KitControllerProps<Controller> &
@@ -100,6 +100,8 @@ type KitCommonProps<Config extends KitPropsConfig, Controller = KitRole<Config, 
 /** 延迟展开补充字段，让所有层级沿用同一份公开契约。 */
 interface KitSupplementalProps<Config extends KitPropsConfig> {
   shadowProps?: PropsDeclarationInput<KitProps<Config>>['shadowProps']
+  /** props 是本实例共享的 Promise 代理，可在属性解析完成前把字段交给插件。 */
+  use?: PropsDeclarationInput<KitProps<Config>>['use']
 }
 
 /** 核心按业务定义消费输入，调用处可通过直接声明或补充声明提供。 */

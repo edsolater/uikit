@@ -14,7 +14,7 @@ import { readTerminalProps } from '../tools/propsDeclaration/shadowProps'
 import { Dode, type ChildTransformProps, type DodeDOMProps } from './Dode'
 import type { PivSupportedElementTag, PivTag } from './domMap'
 import { pivPropAccumulation, type ShadowProps } from './plugin/mergePivProps'
-import type { PluginInput } from '../plugins/tools/createInactivePlugin'
+import type { UseInput } from '../tools/propsDeclaration/plugins'
 
 /** 组合底层原生输入与本层实例名称、声明来源和附加能力。 */
 export interface PivProps<
@@ -30,9 +30,10 @@ export interface PivProps<
   shadowProps?: Source<MayArray<ShadowProps<Tag>> | undefined>
   /**
    * 对应插件是交互能力的唯一声明入口。JSX 中可写 `use={clickable()}`。组件逻辑中用 `configPlugin` 配置 `clickable`、`focusable` 或 `draggable`。
+   * 函数和数组可以嵌套。函数收到共享的 Props Promise 代理，解析前只传递字段引用。
    * `as` 只选择宿主。`as="button"` 也须接入 Clickable，由它复用原生激活。这是组件实现约定。
    */
-  use?: Source<MayArray<PluginInput> | undefined>
+  use?: Source<UseInput<PivProps<Tag>> | undefined>
 }
 
 /** 内部转换只接收直接子内容，不加入 Kit 的通用 Props。 */

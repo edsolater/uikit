@@ -52,6 +52,10 @@ IndexedDB 的存储能力归 [IndexedDB](src/capabilities/browser/indexedDB/stor
 
 ## 组件渲染
 
+函数形式的 `use` 由 `tools/propsDeclaration/plugins.ts` 按位置展开。数组与函数可递归组合。首次遇到配置函数才创建共享的 FNKit Promise 代理。Kit 重连补充来源时复用本实例的配置，代理在同步收集结束后取得 `createKitProps` 交给 `markUsedOnRead` 的非消费视图。直接 Piv 由 `readTerminalProps` 在借读期间关闭上游认领。Foundation 的 State 持续跟踪字段，替换配置或卸载宿主时释放相应作用域。
+
+`shortcut` 把键名与动作来源传给 `keyboard`。普通函数直接绑定，动态来源就绪后才登记当前函数，等待或清空时撤销。按键处理同步读取有效绑定并判断是否阻止默认行为。详见[用最终 Props 配置插件](docs/reference/Plugin.md#用最终-props-配置插件)。
+
 ```txt
 调用方
   -> kit 组件

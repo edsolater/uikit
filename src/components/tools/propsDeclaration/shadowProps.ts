@@ -12,8 +12,7 @@ import {
   runWithOwner,
   untrack,
 } from '@/foundation'
-import { collectPluginDeclarations } from './plugins'
-import type { PluginInput } from '../../plugins/tools/createInactivePlugin'
+import { collectPluginDeclarations, createUseScope, type UseInput } from './plugins'
 
 /** 分别提取联合的每个分支，避免合并后丢失判别字段与值的对应关系。 */
 type SupplementalFields<Props> = Props extends unknown
@@ -23,7 +22,8 @@ type SupplementalFields<Props> = Props extends unknown
 /** 组件共同拥有的补充声明入口，具体字段来自接收层的 Props。 */
 export interface PropsDeclarationInput<Props extends object = object> {
   shadowProps?: Source<MayArray<SupplementalFields<Props> & PropsDeclarationInput<Props>> | undefined>
-  use?: Source<MayArray<PluginInput> | undefined>
+  /** 函数收到本层共享的 Props Promise 代理，字段可先作为 Source 交给插件。 */
+  use?: Source<UseInput<Props> | undefined>
 }
 
 /** 单字段的来源保留惰性，普通字段不执行 Source。 */
@@ -325,7 +325,11 @@ export function createPropsDeclaration<Props extends object>(
    */
   const fieldReader = (key: PropertyKey) => claims.get(key) ?? reader
   /** 初始化先收齐原始来源；启用输入控制的实例会在核心渲染前换接补充声明。 */
-  let sources = createDeclarationSources(directProps, directProps, fieldReader, () => consuming)
+  let useScope: ReturnType<typeof createUseScope> | undefined
+  const ownerScope = getOwner()
+  // 两次收集共享配置，Promise 在同步接线结束后取得处理过的非消费视图。
+  const getUseScope = () => useScope ??= createUseScope(() => output ?? declaration.resolvedProps, ownerScope)
+  let sources: DeclarationSource[]
   /**
    * 探测实际来源的字段声明，不认领也不读取字段值。
    * @param key - 要查找的字段
@@ -421,7 +425,7 @@ export function createPropsDeclaration<Props extends object>(
    */
   function connectSupplementalProps(props: object): void {
     if (Object.is(props, resolvedProps) || !('shadowProps' in directProps || 'use' in directProps)) return
-    sources = createDeclarationSources(directProps, props, fieldReader, () => consuming)
+    sources = createDeclarationSources(directProps, props, fieldReader, () => consuming, getUseScope, !!useScope)
     inputKeys = undefined
   }
   /**
@@ -518,7 +522,7 @@ export function createPropsDeclaration<Props extends object>(
     sourceStopsLower.set(source, () => participating().stopsLower)
     return source
   }
-  return {
+  const declaration: PropsDeclaration<Props> = {
     directProps,
     accumulates,
     connectSupplementalProps,
@@ -549,6 +553,8 @@ export function createPropsDeclaration<Props extends object>(
     read,
     claim: (key: PropertyKey) => scope.claim(key, owner),
   }
+  sources = createDeclarationSources(directProps, directProps, fieldReader, () => consuming, getUseScope)
+  return declaration
 }
 
 /**
@@ -566,11 +572,27 @@ export function readTerminalProps<Props extends object>(
   if (!scopes.has(props) && !('shadowProps' in props) && !('use' in props)) return props
   /** 让同一元素可重复消费上游，其他元素不能取回已经认领的贡献。 */
   const elementReader = {}
+  const terminalProps = {}
   /** 各层按声明优先顺序排列，同一字段的值保持惰性。 */
-  const sources = createDeclarationSources(props, props, () => elementReader, () => true)
+  let consuming = true
+  let useScope: ReturnType<typeof createUseScope> | undefined
+  const owner = getOwner()
+  // 直接 Piv 借读同一组终端字段，但不替元素认领上游声明。
+  const getUseScope = () => useScope ??= createUseScope(() => new Proxy(terminalProps, {
+    get(target, key) {
+      const previous = consuming
+      consuming = false
+      try {
+        return Reflect.get(target, key)
+      } finally {
+        consuming = previous
+      }
+    },
+    set: () => false,
+  }), owner)
+  const sources = createDeclarationSources(props, props, () => elementReader, () => consuming, getUseScope)
   const sourcesByKey = indexTerminalSources(sources)
   /** DOM 终端只消费固定字段，不创建可向下交接的认领账本。 */
-  const terminalProps = {}
   for (const [key, fieldSources] of sourcesByKey) {
     if (!untrack(() => fieldSources.some(source => source.has(key)))) continue
     Object.defineProperty(terminalProps, key, {
@@ -593,16 +615,19 @@ export function readTerminalProps<Props extends object>(
  * @param supplementalProps - 补充的属性声明
  * @param getReader - 取得当前读取者
  * @param isConsuming - 判断读取是否认领字段
+ * @param getUseScope - 展开配置函数时取得当前实例的共享引用和位置记录
+ * @param reconnect - 受控输入重连时沿用首次收集中的配置
  * @returns 按声明层排列的字段来源
- * @example
- * createDeclarationSources(directProps, supplementalProps, getReader, isConsuming) // 每层只登记首次声明的字段
  */
 function createDeclarationSources(
   directProps: object,
   supplementalProps: object,
   getReader: (key: PropertyKey) => object,
   isConsuming: () => boolean,
+  getUseScope: () => ReturnType<typeof createUseScope>,
+  reconnect = false,
 ): DeclarationSource[] {
+  let nextLayer = 0
   /** 高优先级在前，后续单字段读取按此顺序选出贡献者。 */
   const sources: DeclarationSource[] = []
   /**
@@ -674,12 +699,21 @@ function createDeclarationSources(
   function registerLayers(initialContainer: object, readContainer: () => object | undefined) {
     for (const kind of ['use', 'shadowProps'] as const) {
       if (!(kind in initialContainer)) continue
+      const layer = kind === 'use' ? nextLayer++ : -1
+      let expand: ReturnType<typeof createUseScope> | undefined
       /** 每个已登记位置共享同一容器的当前结果，避免重复调用容器 getter。 */
       const readLayers = createMemo(
         // 取得插件贡献或直接补充的声明列表
         () => {
           const value = readContainer() as PropsDeclarationInput | undefined
-          if (kind === 'use') return collectPluginDeclarations(val(value?.use))
+          if (kind === 'use') {
+            const input = val(value?.use)
+            if (expand) return expand(layer, input, false)
+            const ready = collectPluginDeclarations(input)
+            if (ready) return ready
+            expand = getUseScope()
+            return expand(layer, input, reconnect)
+          }
           const shadow = val(value?.shadowProps)
           return Array.isArray(shadow) ? shadow : shadow ? [shadow] : []
         },

@@ -19,6 +19,7 @@ export {
   createMemo,
   getOwner,
   isDisposed,
+  isPending,
   runWithOwner,
   untrack,
 } from 'solid-js'

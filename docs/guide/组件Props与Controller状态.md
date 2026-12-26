@@ -106,7 +106,7 @@ label.set(undefined)
 ## 公共声明与逐层消费
 
 - Kit 统一处理 `shadowProps` 和 `use`，组件核心直接使用处理后的 Props。业务组件通过公共调用契约获得这两个入口，不在自身 Props 重复声明，也不从 context 取解析工具。
-- `shadowProps` 补充当前组件字段；`use` 接入已构建 Plugin 的声明，不重跑 core。公共工具位于 `src/components/tools/propsDeclaration`，Piv 也使用它们，节点字段语义仍由 Piv/Dode 负责。
+- `shadowProps` 补充当前组件字段。`use` 可直接接入已构建的 Plugin，也可用函数和数组[借用最终 Props 配置插件](../reference/Plugin.md#用最终-props-配置插件)。函数拿到同一实例共享的 Promise 代理。提前传递字段不会认领它，字段值更新不重跑配置。首次声明的字段仍固定，节点字段语义仍由 Piv/Dode 负责。
 - 当前层读取字段即认领。自动下传只交接尚未消费的声明；需要下层继续使用已消费值时，当前组件显式提供该值或转换结果。同层重复读取保留动态来源，独立实例不共享消费状态。
 - Plugin 条目的认领与注入字段的消费分开：上层已经接入的条目不在下层再次展开，其尚未消费的字段仍可继续交接。
 - 显式 `undefined` 是已声明的值，高优先级声明覆盖低优先级；具体配置同名字段优于快捷方式，包括 `undefined`。

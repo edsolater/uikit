@@ -1,12 +1,132 @@
 /** 验证共享声明在正常层间交接中的消费权，不验证任意原对象访问隔离。 */
 import { describe, expect, expectTypeOf, test } from 'vitest'
 import { createRoot, flush } from 'solid-js'
-import { createState, val } from '@/foundation'
-import { createPropsDeclaration, hasPropDeclaration } from './shadowProps'
+import { isPromiseResultProxy } from '@edsolater/fnkit'
+import { createState, onCleanup, val, type State } from '@/foundation'
+import { createKitProps } from '../kit/createKitProps'
+import { createPropsDeclaration, hasPropDeclaration, readTerminalProps } from './shadowProps'
+import type { UseInput } from './plugins'
 import { configPlugin } from '../../plugins/tools/configPlugin'
 import { createInactivePlugin } from '../../plugins/tools/createInactivePlugin'
 import { createPropsController } from '../createPropsController'
 import { pivPropAccumulation } from '../../Piv/plugin/mergePivProps'
+
+describe('use 共享最终 Props', () => {
+  const supply = createInactivePlugin<{ value: string }, {}, { value: string }>({
+    name: '补充值',
+    pluginCore({ pluginOptions, addProps }) {
+      addProps({ value: pluginOptions.value })
+      return {}
+    },
+  })
+
+  test('Kit 重连不重建，嵌套函数按位置共享 Promise 代理并借读后项的值', async () => {
+    const seen: PromiseLike<object>[] = []
+    let value!: State<string>
+    const borrow: UseInput = props => {
+      seen.push(props)
+      value = props.value
+      return configPlugin(supply, { value: '前项' })
+    }
+    const nested = createInactivePlugin({
+      name: '嵌套能力',
+      pluginCore({ addProps }) {
+        addProps({ use: borrow })
+        return {}
+      },
+    })
+    const { dispose, props } = createRoot(dispose => ({
+      dispose,
+      ...createKitProps({
+        label: '示例',
+        use: [borrow, [configPlugin(nested), borrow], () => () => [configPlugin(supply, { value: '后项' })]],
+        shadowProps: { use: borrow },
+      }, {}),
+    }))
+    try {
+      expect(seen).toHaveLength(4)
+      expect(new Set(seen).size).toBe(1)
+      expect(isPromiseResultProxy(seen[0])).toBe(true)
+      const view = await seen[0]
+      expect(val(Reflect.get(view, 'value'))).toBe('后项')
+      expect(await value).toBe('后项')
+      const child = createPropsDeclaration({ shadowProps: props }).markUsedOnRead()
+      expect(val(Reflect.get(child, 'value'))).toBe('后项')
+      expect(seen).toHaveLength(4)
+    } finally { dispose() }
+  })
+
+  test('直接 Piv 的同名字段和数组跟随来源替换，两实例独立且借读不认领', async () => {
+    const seen: PromiseLike<object>[] = []
+    const values: State<number>[] = []
+    const borrow: UseInput = props => {
+      seen.push(props)
+      values.push(props.set.items[0])
+      return configPlugin(supply, { value: '默认' })
+    }
+    const { dispose, upstream, source, other } = createRoot(dispose => {
+      const source = createState({ items: [1] })
+      const other = createState({ items: [2] })
+      const upstream = createPropsDeclaration({ set: source }).markUsedOnRead()
+      readTerminalProps({ shadowProps: upstream, use: borrow }, pivPropAccumulation)
+      readTerminalProps({ set: other, use: borrow }, pivPropAccumulation)
+      return { dispose, upstream, source, other }
+    })
+    try {
+      expect(seen[0]).not.toBe(seen[1])
+      expect(await values[0]).toBe(1)
+      expect(await values[1]).toBe(2)
+      source.set({ items: [3] })
+      other.set({ items: [4] })
+      flush()
+      expect(val(values[0])).toBe(3)
+      expect(val(values[1])).toBe(4)
+      expect(upstream.set).toBe(source)
+    } finally { dispose() }
+  })
+
+  test('混排数组替换第一项时，第二个相同函数保留自己的配置', () => {
+    const cleaned: number[] = []
+    let builds = 0
+    const factory = () => {
+      const id = ++builds
+      onCleanup(() => { cleaned.push(id) })
+      return configPlugin(supply, { value: String(id) })
+    }
+    const { dispose, input, props } = createRoot(dispose => {
+      const input = createState<UseInput[]>([factory, factory])
+      const props = createPropsDeclaration({ use: input }).markUsedOnRead()
+      return { dispose, input, props }
+    })
+    expect(Reflect.get(props, 'value')).toBe('2')
+    input.set([configPlugin(supply, { value: '普通项' }), factory])
+    flush()
+    expect(Reflect.get(props, 'value')).toBe('2')
+    expect(cleaned).toEqual([1])
+    dispose()
+    expect(cleaned).toEqual([1, 2])
+  })
+
+  test('同位置替换配置后释放旧作用域，卸载只清理仍生效的配置', () => {
+    const cleaned: string[] = []
+    const make = (value: string): UseInput => () => {
+      onCleanup(() => { cleaned.push(value) })
+      return configPlugin(supply, { value })
+    }
+    const { dispose, input, props } = createRoot(dispose => {
+      const input = createState(() => make('甲'))
+      const props = createPropsDeclaration({ use: input }).markUsedOnRead()
+      return { dispose, input, props }
+    })
+    expect(Reflect.get(props, 'value')).toBe('甲')
+    input.set(() => make('乙'))
+    flush()
+    expect(Reflect.get(props, 'value')).toBe('乙')
+    expect(cleaned).toEqual(['甲'])
+    dispose()
+    expect(cleaned).toEqual(['甲', '乙'])
+  })
+})
 
 describe('逐层声明消费', () => {
   test('已声明来源保持身份与惰性，允许替换记录和清空值', () => {

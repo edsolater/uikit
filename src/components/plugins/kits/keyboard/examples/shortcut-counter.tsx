@@ -3,9 +3,10 @@
  *
  * 方向键调整计数，Shift 配合上下键每次调整 10。请求清零后只接收确认和取消。
  *
- * 退出确认时恢复原方案，焦点始终留在卡片上。
+ * 退出确认时恢复原方案。保存按钮通过点击或 Ctrl+S 记录当前值。
  */
 import { createState, val } from '@/foundation'
+import { Button } from '@/components/kits/Button/Button'
 import { Card } from '@/components/kits/Card/Card'
 import { Flex } from '@/components/kits/Flex/Flex'
 import { Heading } from '@/components/kits/Heading/Heading'
@@ -13,7 +14,7 @@ import { Text } from '@/components/kits/Text/Text'
 import { kit, type KitProps } from '@/components/tools/kit'
 import { configPlugin } from '../../../tools/configPlugin'
 import { focusable } from '../../focusable/focusable'
-import { keyboard } from '../keyboard'
+import { keyboard, shortcut } from '../keyboard'
 
 /**
  * 用可见的计数变化演示单键、组合键和临时按键方案。
@@ -29,6 +30,9 @@ export const ShortcutCounterExample = kit<KitProps>(
   // 只在请求清零时压入临时方案，确认和取消都返回计数模式。
   () => {
     const count = createState(0)
+    const saved = createState<number>()
+    // 点击和按键使用同一个普通动作，保存时才取得当前计数。
+    const save = () => { saved.set(val(count)) }
     const confirming = createState(false)
     const { plugin: keyboard_, controller } = configPlugin(keyboard, {
       stack: true,
@@ -97,6 +101,15 @@ export const ShortcutCounterExample = kit<KitProps>(
               </>
             )}
           </Flex>
+          {/* use 中的 props 是 Promise 代理，未就绪时不能同步取值。传递字段后由 shortcut 跟随当前动作。 */}
+          <Text tone="hint">点击保存计数，或先用 Tab 聚焦保存按钮，再按 Ctrl+S。</Text>
+          <Button
+            onClick={save}
+            use={(props) => shortcut({ key: 'ctrl+s', action: props.onClick })}
+          >
+            保存计数（Ctrl+S）
+          </Button>
+          <Text htmlProps={{ 'aria-live': 'polite' }}>上次保存　{val(saved, '尚未保存')}</Text>
         </Flex>
       </Card>
     )

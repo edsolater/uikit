@@ -145,14 +145,47 @@ UIKit 的 `dragAndDrop` 已提供同一角色组合。Popover 提供 `trigger`�
 | --- | --- |
 | 带标识的 `Plugin` | 展开其中已经提交的声明 |
 | 含有效 `plugin` 的对象，如完整的单元或角色结果 | 只展开其中的 Plugin，忽略 Controller 等附加成员 |
-| 上述条目的数组 | 将多个能力接到一个宿主，沿该宿主的字段合并规则处理 |
-| 创建函数、组合结果、整个 `plugins` 角色集合 | 这些对象不属于 `PluginInput`。先配置创建函数，或从组合中选择一个具体角色 |
+| `props => 配置结果` | 同步取得配置结果。参数是本实例最终 Props 的 Promise 代理 |
+| 上述条目的数组 | 从左到右递归展开。数组可包含函数，函数也可返回数组或另一个配置函数 |
+| 组合结果、整个 `plugins` 角色集合 | 从组合中选择一个具体角色。插件工厂需要选项时要显式调用，直接传函数会把 Props 代理作为参数 |
 
 `isPlugin(value)` 识别带 `pluginMarker` 的 Plugin 对象。`readPlugin(input)` 从有效 PluginInput 取得 Plugin。框架内部的声明展开沿同一协议完成。保存已经配置的 Plugin 时使用 `_` 后缀，详见 [Plugin 命名习惯](../guide/Plugin命名习惯.md)。
 
 Plugin 可以通过 `addProps({ use: child_ })` 接入另一个 Plugin。同一次构建结果可以交给多个节点，各节点消费其声明，但共享这次构建的状态和 Controller。需要独立状态或指向各自节点的控制入口时，应分别配置。
 
 `use` 接入声明，不重跑 core，也不把业务成员加入宿主的 Controller。上层 Kit 接入过的 Plugin 条目不会在 Piv 重复展开，未消费的字段仍可转交。直接 Props 有更高优先级，声明的节点字段及其累加以宿主契约为准。首次渲染登记字段，之后更新声明值。`children` 和 Kit 的组件 `ref` 由调用方直接提供。详见 [Piv 的补充声明](Piv.md#补充声明与-plugin)。
+
+### 用最终 Props 配置插件
+
+保存按钮只声明一次业务动作。点击按钮或在按钮自身聚焦时按 Ctrl+S 都会执行它。
+
+```tsx
+<Button onClick={save} use={props => shortcut({ key: 'ctrl+s', action: props.onClick })}>
+  保存
+</Button>
+```
+
+**这里的 `props` 是 Promise 代理。** 同一宿主内，直接声明、`shadowProps` 和 Plugin 补充声明中的配置函数共享它。配置时可以先传递字段来源，等最终 Props 合并完成后，插件会读取当前值。保存动作更新后，快捷键跟随新函数。等待、清空或收到监听描述对象及数组时，快捷键不拦截按键。需要鼠标事件的处理器应单独指定键盘动作。
+
+同一个按钮可按需要选下面任一种形式。`plugin_` 表示已经配置的另一个插件。
+
+```tsx
+use={props => [
+  shortcut({ key: 'ctrl+s', action: props.onClick }),
+  shortcut({ key: 'ctrl+shift+s', action: saveAs }),
+]}
+
+use={[plugin_, props => shortcut({ key: 'ctrl+s', action: props.onClick })]}
+
+use={[plugin_, props => [
+  shortcut({ key: 'ctrl+s', action: props.onClick }),
+  shortcut({ key: 'ctrl+shift+s', action: saveAs }),
+]]}
+```
+
+配置函数必须同步交付声明。把字段交给支持 Source 的选项，例如 `action`。需要实际布尔值、数组或函数时，在消费位置读取，不能在配置中用 `if (props.disabled)` 判断，也不能等待本次配置自己提供的值。`await props` 可在配置结束后取得本层非消费视图。`then`、`catch`、`finally` 由 Promise 协议使用。
+
+在[快捷键计数器](../../src/components/plugins/kits/keyboard/examples/shortcut-counter.tsx)里先用方向键改变数字，再聚焦保存按钮并按 Ctrl+S，查看上次保存的计数。
 
 ## Controller、节点与清理
 
