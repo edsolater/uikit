@@ -14,10 +14,9 @@ import {
 } from '../content'
 import { keyPriority } from '../key'
 import { cssRegistrationDeclarations } from './registration'
-import type { CSSCustomProperty } from './css'
+import { cssCustomProperty, type CSSCustomProperty } from './css'
 import type { Token, TokenInput } from './core'
 import { allocateVariableName } from '../custom-property-names'
-import { resolveTokenName } from './css'
 import {
   automaticCSSDeclaration,
   consumeDeclaration,
@@ -25,7 +24,7 @@ import {
   cssProductRoles,
   type CSSDefinition,
 } from './declare'
-import type { ASTController, JSSStyleNode } from '../compiler/contracts'
+import { cssOperation, type ASTController, type JSSStyleNode } from '../compiler'
 
 /**
  * 按根据地的有效声明及书写顺序应用修改，维护消费链和撤销关系。
@@ -37,7 +36,7 @@ import type { ASTController, JSSStyleNode } from '../compiler/contracts'
  * @example
  * compileCSSModification(context, controller, variable, apply, id) // 按声明顺序接入一次修改
  */
-export function compileCSSModification(
+function compileCSSModification(
   context: JSSCompileContext,
   controller: ASTController,
   variable: CSSCustomProperty,
@@ -91,8 +90,6 @@ function initializeModification(controller: ASTController, instance: CSSModifica
   instance.definition.getBaseName = () =>
     internalVariableName(instance, 'base')
   instance.definition.baseNode!.compileRevision++
-  for (const state of instance.definition.stateProducts.values())
-    state.compileRevision++
   publishResult(controller, instance, instance.definition.node)
   const alias = instance.results.get(
     conditionAddressKey(instance.definition.node.conditionPath),
@@ -221,7 +218,7 @@ function internalVariableName(
   const name =
     names.get(key) ??
     allocateVariableName({
-      prefixName: `${resolveTokenName(token)}-${role.replaceAll('/', '-')}`,
+      prefixName: `${token.name}-${role.replaceAll('/', '-')}`,
     })
   names.set(key, name)
   return name
@@ -625,7 +622,6 @@ function registerInternalVariable(
         },
       },
     ],
-    stateConditionPath: [],
   }
   const provenance = { owner }
   const position = { before: instance.definition.node, conditionPath: path }
@@ -636,4 +632,17 @@ function registerInternalVariable(
       identity: `${name()}/${key === 'initial-value' ? 'initial' : key}`,
     }),
   )
+}
+
+/**
+ * 将修改配方绑定到目标 Token，等编译器访问声明时再接入修改链。
+ * @param target - 变量目标
+ * @param apply - 根据前一步的结果计算新值
+ * @param id - 同一修改步骤的可选标识
+ * @returns 可直接登记的修改声明
+ */
+export function modifyToken(target: Token, apply: (current: JSSValue) => TokenInput, id?: string | symbol): [Token, JSSValue] {
+  const content = cssOperation((context, controller) =>
+    compileCSSModification(context, controller, cssCustomProperty(target), apply, id))
+  return [target, Object.assign(content, { kind: 'css-modification' })]
 }

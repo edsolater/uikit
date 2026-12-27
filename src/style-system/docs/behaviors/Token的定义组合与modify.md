@@ -4,18 +4,14 @@
 
 ## 函数组合新定义
 
-函数可以读取来源 Token 的 default、state 及其他规范化信息，决定加工哪些值、继承哪些配置、覆盖哪些项，再返回一个 Token。需要沿用或改变状态的函数应直接表达该组合，不依赖内置 Variant 或结果来源记录。
-
-条件键可以是快捷名、直接写的 CSS 条件或用 `stateCondition()` 定义的变量。加工已有 Token 时按 Map 迭代。
+复用输入时，先保存一份状态配置。要继续读取来源的最终结果，直接引用原 Token。
 
 ```ts
-const compact = token(source.default, {
-  address: '.Compact',
-  state: [...(source.state ?? []), [isHovered, '6px']],
-})
+const feedback = { hover: '6px' }
+const compact = token(source, { address: '.Compact', state: feedback })
 ```
 
-stateCondition(input) 创建独立的局部主体条件。字符串 hover/active 与对应条件均只判断交互状态，enabled、disabled 等条件独立匹配；不同属性的效果共同生效，同一属性按 CSS 层叠决定结果。
+这里悬停时直接取 6px，其余情况读取 source 对应的变量。要在另一份基础值上重用变化，传入相同的 feedback。构造完成后 Token 不保留可供遍历的状态表。
 
 只改变基础值和加工每个状态结果，是不同的函数行为。基础 10、hover 为基础加 3、active 固定 12 时：
 

@@ -13,7 +13,7 @@ import { joinTokens } from '../pieces/token-factory/list'
 import { $boxShadow } from '../key-registry'
 import { rule, rules, type Rules } from '../rule'
 import type { JSSCompileContext } from '../content'
-import type { ASTController } from '../compiler/contracts'
+import type { ASTController } from '../compiler'
 
 test('低等级连接规则的临时冲突被高等级贡献覆盖后不报错', () => {
   /** 两个低等级贡献采用不同连接规则，但都不是最终胜者。 */

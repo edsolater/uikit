@@ -6,7 +6,7 @@ import { describe, expect, test } from 'vitest'
 import { whenSettled } from './helpers/when-settled'
 import { parse, type AnyNode } from 'postcss'
 import { compileRules } from '../css-root'
-import { condition, appendStateCondition } from '../condition'
+import { condition } from '../condition'
 import type { JSSValue } from '../content'
 import { declare } from '../operations/declare'
 import { key } from '../key-definition'
@@ -37,30 +37,20 @@ describe('具体定义消费与CSS同名层叠', () => {
     expect(css).not.toContain('dormant-')
   })
 
-  test.each(
-    [false, true].flatMap(reverseRegistration =>
-      [false, true].map(reverseWriting => ({
-        reverseRegistration,
-        reverseWriting,
-      })),
-    ),
-  )(
-    '同级同名按书写顺序，显式声明保留CSS层叠：反向注册=$reverseRegistration，反向书写=$reverseWriting',
-    ({ reverseRegistration, reverseWriting }) => {
-      const name = 'name-tied'
-      const first = reverseRegistration ? undefined : token('red', { name })
-      const second = token('blue', { name: 'name-tied' })
-      const red = first ?? token('red', { name })
-      const candidates = reverseWriting ? [second, red] : [red, second]
-      const rules: Rules = candidates.map(item => [
+  const color = token('red', 'name-tied')
+  test.each([false, true])(
+    '同一变量按书写顺序层叠，反向书写=%s',
+    reverseWriting => {
+      const candidates = reverseWriting ? ['blue', 'red'] : ['red', 'blue']
+      const rules: Rules = candidates.map(value => [
         ['.Scope'],
-        ...declare(item),
+        ...declare(color, value),
       ])
       const named = compileRules([
         ...rules,
         [['.Scope'], 'color', 'var(--name-tied)'],
       ])
-      const concrete = compileRules([...rules, [['.Scope'], 'color', red]])
+      const concrete = compileRules([...rules, [['.Scope'], 'color', color]])
       expect(declarationsAt(named, ['.Scope'])).toEqual(
         declarationsAt(concrete, ['.Scope']),
       )
@@ -114,10 +104,9 @@ function inPhase(target: Token, content: string): JSSValue {
       controller.insert(
         {
           before: context.node,
-          conditionPath: appendStateCondition(
-            context.conditionPath,
-            stateCondition('&[data-phase]'),
-          ),
+          conditionPath: {
+            targetConditionPath: [...context.conditionPath.targetConditionPath, stateCondition('&[data-phase]')],
+          },
         },
         declare(target, content),
         { owner: context.node },
@@ -128,11 +117,12 @@ function inPhase(target: Token, content: string): JSSValue {
 }
 
 describe('实际引用与消费退出', () => {
-  test('声明内容更新后，自身状态采用根据地的新基础', () => {
+  test('声明内容更新后，显式值覆盖原有选择表达式', () => {
+    const phase = token(0, { address: ':root' })
     const source = token(10, {
       name: 'declaration-revision',
       address: '.Revision',
-      state: [[stateCondition('&[data-phase]'), base => multiply(base, 2)]],
+      state: { [phase]: base => multiply(base, 2) },
     })
     const initial = declare(source, 7)
     const css = compileRules([
@@ -152,25 +142,26 @@ describe('实际引用与消费退出', () => {
       ],
     ])
     expect(css).toContain('--declaration-revision: 8;')
-    expect(css).toContain('--declaration-revision: calc(8 * 2);')
+    expect(css).not.toContain('calc(8 * 2)')
     expect(css).not.toContain('--declaration-revision: 7;')
+  })
+
+  const first = token(5, {
+    name: 'replaced-consumer-first',
+    address: '.Replacement',
+    state: { hover: 6 },
+    onFirstScan: () => [[['.OldConsumerResource'], 'opacity', 0.5]],
+    registration: { syntax: '<number>', inherits: true, initialValue: 1 },
+  })
+  const second = token(9, {
+    name: 'replaced-consumer-second',
+    address: '.Replacement',
+    registration: { syntax: '<number>', inherits: true, initialValue: 2 },
   })
 
   test.each([false, true])(
     '消费内容换成另一Token后清理旧需求，仍共享旧来源=%s',
     shared => {
-      const first = token(5, {
-        name: 'replaced-consumer-first',
-        address: '.Replacement',
-        state: { hover: 6 },
-        onFirstScan: () => [[['.OldConsumerResource'], 'opacity', 0.5]],
-        registration: { syntax: '<number>', inherits: true, initialValue: 1 },
-      })
-      const second = token(9, {
-        name: 'replaced-consumer-second',
-        address: '.Replacement',
-        registration: { syntax: '<number>', inherits: true, initialValue: 2 },
-      })
       const css = compileRules([
         [['.Replacement'], 'width', first],
         ...(shared
@@ -196,14 +187,16 @@ describe('实际引用与消费退出', () => {
     },
   )
 
+  const phase = token(0, 'moved-phase')
+  const size = token(5, {
+    name: 'home-moved-before',
+    address: '.MovedHome',
+    state: { [phase]: '11px' },
+  })
+
   test.each(['改名', '移出根据地'])(
     '原声明%s后，缺失的根据地恢复创建内容并保留新位置的值',
     change => {
-      const size = token(5, {
-        name: 'home-moved-before',
-        address: '.MovedHome',
-        state: [[stateCondition('&[data-phase]'), '11px']],
-      })
       const css = compileRules([
         [['.MovedHome'], '--home-moved-before', 9],
         [['.MovedHome'], 'width', size],
@@ -218,14 +211,13 @@ describe('实际引用与消费退出', () => {
             else
               node.conditionPath = {
                 targetConditionPath: [condition('.MovedElsewhere')],
-                stateConditionPath: [],
               }
             return true
           }),
         ],
       ])
       expect(declarationsAt(css, ['.MovedHome'])).toContain(
-        '--home-moved-before: 5;',
+        '--home-moved-before: if(style(--moved-phase: 1): 11px; else: 5);',
       )
       expect(
         declarationsAt(
@@ -235,17 +227,13 @@ describe('实际引用与消费退出', () => {
       ).toContain(
         `${change === '改名' ? '--home-moved-after' : '--home-moved-before'}: 9;`,
       )
-      expect(declarationsAt(css, ['.MovedHome', '&[data-phase]'])).toEqual([
-        '--home-moved-before: 11px;',
-      ])
-      expect(declarationsAt(css, ['.MovedElsewhere', '&[data-phase]'])).toEqual(
-        [],
-      )
+      expect(declarationsAt(css, ['.MovedHome'])).toContain('--moved-phase: 0;')
+      expect(declarationsAt(css, ['.MovedElsewhere'])).not.toContain('--moved-phase: 0;')
     },
   )
   test('动画帧原生属性消费激活依赖，资源描述符不激活', () => {
-    const source = token('5px', { name: 'dependency-frame-source' })
-    const line = token(source, { name: 'dependency-frame-line' })
+  const source = token('5px', { name: 'dependency-frame-source' })
+  const line = token(source, { name: 'dependency-frame-line' })
     const resource = compileRules([
       [['@property --descriptor'], 'initial-value', line],
       [['.Child'], ...declare(source, '7px')],
@@ -262,11 +250,12 @@ describe('实际引用与消费退出', () => {
     ).toContain('--dependency-frame-line: var(--dependency-frame-source);')
   })
 
+  const source = token('red', { name: 'dependency-lifetime-source' })
+  const line = token(source, { name: 'dependency-lifetime-line' })
+
   test.each([false, true])(
     '消费者撤销后共享需求=%s，下一会话不保留观察者',
     shared => {
-      const source = token('red', { name: 'dependency-lifetime-source' })
-      const line = token(source, { name: 'dependency-lifetime-line' })
       const rules: Rules = [
         [['.Parent'], 'border-color', line],
         [['.Child'], ...declare(source, 'green')],

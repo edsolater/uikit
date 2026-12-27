@@ -125,7 +125,7 @@ test('打包后的公共入口直接使用 Key 与 Token 声明', () => {
   )
   expect(output).toContain('--bundle-line: var(--bundle-surface);')
   expect(output).toContain('border-color: var(--bundle-line);')
-  expect(output).toContain('--bundle-opacity: 0.5;')
+  expect(output).toContain('--bundle-opacity: if(style(--hover: 1): 0.5; else: 1);')
   expect(output).toContain('--bundle-surface: blue;')
   expect(output).toMatch(/calc\(var\(--[^)]+\) \+ 3\)/)
 })
@@ -159,6 +159,28 @@ test('直接打包消费现成 Key，名称和别名保留同一定义及默认�
   expect(output).toContain('bundle-combined-spacing: 2px 3px 4px;')
   expect(output).toContain('.Direct {\nbundle-combined-spacing: 2px 3px;')
   expect(output.match(/bundle-combined-spacing:/g)).toHaveLength(2)
+})
+
+test('仅具名导入 Token 和编译函数时仍登记原生条件', async () => {
+  const directory = mkdtempSync(resolve('agents/run/named-token-'))
+  const entry = resolve(directory, 'consumer.ts')
+  writeFileSync(entry, `
+    import { token, compileRules } from '@/style-system'
+    export const css = compileRules([[['.Named'], 'opacity', token(1, { state: { hover: 0.5 } })]])
+  `)
+  await build({
+    configFile: false,
+    logLevel: 'silent',
+    resolve: { alias: sourceAlias },
+    build: {
+      outDir: directory,
+      emptyOutDir: false,
+      lib: { entry, formats: ['es'], fileName: () => 'consumer.js' },
+    },
+  })
+  const { css } = await import(pathToFileURL(resolve(directory, 'consumer.js')).href)
+  expect(css).toContain('if(style(--hover: 1): 0.5; else: 1)')
+  expect(css).toContain('&:hover {\n--hover: 1;')
 })
 
 test('发布包根与样式子路径独立消费，区分点击插件与样式', async () => {

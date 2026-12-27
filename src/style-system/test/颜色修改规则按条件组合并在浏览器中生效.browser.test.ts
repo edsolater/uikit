@@ -93,8 +93,7 @@ test('单一规则变量复用于两个颜色，hover与active同时应用并在
     ]),
   )
   const otherSurface = token('oklch(.4 .1 120)', {
-    name: surface.name,
-    state: surface.state,
+    name: 'second-state-color',
     address: '.Second',
     registration: surface.registration,
   })

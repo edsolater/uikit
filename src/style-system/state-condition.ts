@@ -7,7 +7,7 @@ export interface StateCondition extends Condition {
   [Symbol.toPrimitive](): string
 }
 
-/** 可直接写快捷名、显式 CSS 或复用状态对象。 */
+/** 可直接写显式 CSS 或复用状态对象。 */
 export type StateConditionInput = string | StateCondition
 
 /** 区分状态条目和嵌套的状态配置对象。 */
@@ -28,7 +28,7 @@ export function stateCondition(input: string | Condition) {
       header = header.includes(',') ? `&:is(${header})` : '&' + header
     assert(
       header.includes('&') || header.startsWith('@'),
-      `快捷名未登记：${header}。显式条件请使用带 & 的选择器、伪类或 @ 规则。`,
+      `无效的 CSS 条件：${header}。显式条件请使用带 & 的选择器、伪类或 @ 规则。`,
     )
     state = {
       ...condition(header),
@@ -38,24 +38,4 @@ export function stateCondition(input: string | Condition) {
     }
   }
   return state as StateCondition & string
-}
-
-/**
- * 判断状态能否用选择器排除。
- * @param state - 已解析的状态条件
- * @returns 可放入 :not() 的主体选择器为 true，媒体查询和伪元素为 false
- */
-export function isOmittableState(state: StateCondition): boolean {
-  // 属性引号中的文本不是伪元素，排除时保留原选择器。
-  const selector = state.header.replace(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/g, '')
-  return !selector.startsWith('@') && !/::|:(?:before|after|first-line|first-letter)\b/i.test(selector)
-}
-
-/**
- * 构造排除给定状态的零权重选择器后缀。
- * @param selectors - 已校验的状态选择器
- * @returns 可附在主体后的选择器片段，无状态时为空字符串
- */
-export function stateOmissionSuffix(selectors: readonly string[]): string {
-  return selectors.length ? `:where(:not(${[...selectors].sort().join(', ')}))` : ''
 }

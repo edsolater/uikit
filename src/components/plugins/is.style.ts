@@ -8,10 +8,11 @@ rules(['@layer is', '.is:backdrop-root'], {
 const isOverlaySupported = stateCondition('@supports (overflow: overlay)')
 
 rules(['@layer is', '.is:scroll-area'], {
-  'overflow': atom('auto', { [isOverlaySupported]: 'overlay' }),
+  'overflow': 'auto',
   'scrollbar-gutter': 'stable',
   'overscroll-behavior': 'contain',
 })
+rules(['@layer is', '.is:scroll-area', isOverlaySupported], { overflow: 'overlay' })
 rules(['@layer is', '.is:scroll-area', '&::-webkit-scrollbar'], size({ width: '10px', height: '10px' }))
 rules(['@layer is', '.is:scroll-area', '&::-webkit-scrollbar-track'], paint({ bg: 'transparent' }))
 rules(

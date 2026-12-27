@@ -10,8 +10,9 @@ test('生成器以前缀和独立编号命名，不继承来源名称且状态�
     address: '.NamedButton',
   })
   const source = token('red', { name: 'brand-color', address: ':root' })
-  const first = buttonToken(source, { state: { hover: 'blue' } })
-  const second = buttonToken(source, { state: { hover: 'green' } })
+  const hovered = token(0, 'generator-hover')
+  const first = buttonToken(source, { state: { [hovered]: 'blue' } })
+  const second = buttonToken(source, { state: { [hovered]: 'green' } })
   expect(first.name).toMatch(/^button-.+/)
   expect(first.name).not.toContain('brand-color')
   expect(second.name).toMatch(/^button-.+/)
@@ -21,38 +22,36 @@ test('生成器以前缀和独立编号命名，不继承来源名称且状态�
     [['.NamedButton'], 'color', first],
     [['.NamedButton'], 'background-color', second],
   ])
-  expect(css).toContain(`--${first.name}: var(--brand-color);`)
-  expect(css).toContain(`--${second.name}: var(--brand-color);`)
+  expect(css).toContain(`--${first.name}: if(style(--generator-hover: 1): blue; else: var(--brand-color));`)
+  expect(css).toContain(`--${second.name}: if(style(--generator-hover: 1): green; else: var(--brand-color));`)
   expect(css).toContain(`color: var(--${first.name});`)
   expect(css).toContain(`background-color: var(--${second.name});`)
-  expect(css).toContain(`--${first.name}: blue;`)
-  expect(css).toContain(`--${second.name}: green;`)
-  expect(css).not.toContain(`--${first.name}: green;`)
-  expect(css).not.toContain(`--${second.name}: blue;`)
+  expect(css.match(/style\(--generator-hover: 1\)/g)).toHaveLength(2)
 })
 
-test('统一地址保留来源引用并合并状态，来源不被改写', () => {
+test('统一地址保留来源引用，来源与局部条件分别在各自地址选值', () => {
+  const hovered = token(0, 'generator-source-hover')
+  const active = token(0, 'generator-active')
   const source = token('8px', {
     name: 'generator-source',
     address: ':root',
-    state: { hover: '12px' },
+    state: { [hovered]: '12px' },
   })
   const panelToken = createNewTokenGenerator({
     prefixName: 'panel',
     address: '.Panel',
   })
-  const local = panelToken(source, { state: { active: '16px' } })
+  const local = panelToken(source, { state: { [active]: '16px' } })
   const css = compileRules([[['.Consumer'], 'width', local]])
   expect(local.address).toBe('.Panel')
   expect(source.address).toBe(':root')
   expect(css).toMatch(
     new RegExp(
-      `\\.Panel\\s*\\{[^}]*--${local.name}: var\\(--generator-source\\);`,
+      `\\.Panel\\s*\\{[^}]*--${local.name}: if\\(style\\(--generator-active: 1\\): 16px; else: var\\(--generator-source\\)\\);`,
     ),
   )
-  expect(css).toContain(`--${local.name}: 12px;`)
-  expect(css).toContain(`--${local.name}: 16px;`)
-  expect(css).not.toContain('--generator-source: 16px;')
+  expect(css).toMatch(/:root\s*\{[^}]*--generator-source: if\(style\(--generator-source-hover: 1\): 12px; else: 8px\);/)
+  expect(css.match(/style\(--generator-source-hover: 1\)/g)).toHaveLength(1)
 })
 
 test('保留泛型、特殊格式与 default 覆盖，调用配置不接受名称和地址', () => {

@@ -1,5 +1,4 @@
 /** 浏览器确认匿名 Token 的变量需求、状态、注册与局部修改。 */
-import { stateCondition } from '../state-condition'
 import { afterEach, expect, test } from 'vitest'
 import { compileRules } from '../css-root'
 import { token } from '../token'
@@ -15,6 +14,7 @@ afterEach(() => {
   delete document.documentElement.dataset.latePhase
 })
 
+const lateSize = token('2px', { name: 'late-browser-size', address: ':where(:root)' })
 test.each(
   ['before', 'after'].flatMap(position =>
     ['9px', undefined].map(value => ({ position, value })),
@@ -22,13 +22,6 @@ test.each(
 )(
   '晚到根声明位置=$position、值=$value，默认保障不与显式基础竞争',
   ({ position, value }) => {
-    const size = token('2px', {
-      name: 'late-browser-size',
-      address: ':where(:root)',
-      state: [
-        [stateCondition('&[data-late-phase]'), base => multiply(base, 2)],
-      ],
-    })
     const trigger = token(1, {
       compileWaveIndex: 2,
       onCompile(context, ast) {
@@ -42,17 +35,16 @@ test.each(
             ...anchor,
             conditionPath: {
               targetConditionPath: [condition(':where(:root)')],
-              stateConditionPath: [],
             },
           },
-          declare(size, value),
+          declare(lateSize, value),
           { owner: context.node },
         )
       },
     })
     document.body.appendChild(document.createElement('style')).textContent =
       compileRules([
-        [['.LateRoot'], 'width', size],
+        [['.LateRoot'], 'width', lateSize],
         [['.LateRoot'], 'min-width', 'var(--late-browser-size, 5px)'],
         [['.LateTrigger'], 'order', trigger],
       ])
@@ -64,17 +56,14 @@ test.each(
     document.documentElement.dataset.latePhase = ''
     if (value === undefined)
       expect(getComputedStyle(target).minWidth).toBe('5px')
-    else expect(getComputedStyle(target).width).toBe('18px')
+    else expect(getComputedStyle(target).width).toBe('9px')
   },
 )
 
+const orderedSize = token('2px', { name: 'late-explicit-order', address: ':where(:root)' })
 test.each([false, true])(
   '多个晚到显式声明仍按实际书写顺序取最后值，反序=%s',
   reverse => {
-    const size = token('2px', {
-      name: 'late-explicit-order',
-      address: ':where(:root)',
-    })
     const trigger = token(1, {
       compileWaveIndex: 2,
       onCompile(context, ast) {
@@ -85,10 +74,9 @@ test.each([false, true])(
               before: anchor,
               conditionPath: {
                 targetConditionPath: [condition(':where(:root)')],
-                stateConditionPath: [],
               },
             },
-            declare(size, value),
+            declare(orderedSize, value),
             { owner: context.node },
           )
         }
@@ -96,7 +84,7 @@ test.each([false, true])(
     })
     document.body.appendChild(document.createElement('style')).textContent =
       compileRules([
-        [['.ExplicitOrder'], 'width', size],
+        [['.ExplicitOrder'], 'width', orderedSize],
         [['.ExplicitTrigger'], 'order', trigger],
       ])
     const target = document.body.appendChild(document.createElement('div'))
@@ -105,17 +93,17 @@ test.each([false, true])(
   },
 )
 
+const size = token('2px', {
+  name: 'collision-size',
+  registration: { syntax: '<length>', inherits: false, initialValue: '2px' },
+})
 test.each([
-  'size-modify-1-base',
-  'size-modify-1-step-1',
-  'size-modify-1-step-1-identity',
-  'size-modify-1-step-1-candidate-1',
-  'size-modify-1-step-1-present',
+  'collision-size-modify-1-base',
+  'collision-size-modify-1-step-1',
+  'collision-size-modify-1-step-1-identity',
+  'collision-size-modify-1-step-1-candidate-1',
+  'collision-size-modify-1-step-1-present',
 ])('合法公开名称 %s 不与修改产物串值，重复编译输出稳定', name => {
-  const size = token('2px', {
-    name: 'size',
-    registration: { syntax: '<length>', inherits: false, initialValue: '2px' },
-  })
   const sentinel = token('99px', name)
   const rules: import('../rule').Rules = [
     [['.Collision'], 'height', sentinel],
@@ -130,7 +118,7 @@ test.each([
   ]
   const css = compileRules(rules)
   compileRules([
-    [['.Unrelated'], 'width', token('1px', { state: { hover: '2px' } })],
+    [['.Unrelated'], 'width', token('1px', { state: { [token(0)]: '2px' } })],
   ])
   expect(compileRules(rules)).toBe(css)
   document.body.appendChild(document.createElement('style')).textContent = css
@@ -172,12 +160,13 @@ test('直接表达式读取子元素覆盖，包装为变量后还可单独修�
 test.each(['name', 'state', 'address', 'registration', 'modify'] as const)(
   'Token 带 %s 配置或修改时仍从同一个变量取值',
   kind => {
+    const large = token(0, { address: ':root' })
     const size = token(
       '4px',
       kind === 'name'
         ? { name: 'explicit-size' }
         : kind === 'state'
-          ? { state: [[stateCondition('&[data-large]'), '8px']] }
+          ? { state: { [large]: '8px' } }
           : kind === 'address'
             ? { address: '.Target' }
             : kind === 'registration'
@@ -191,6 +180,7 @@ test.each(['name', 'state', 'address', 'registration', 'modify'] as const)(
               : {},
     )
     const rules: import('../rule').Rules = [[['.Target'], 'width', size]]
+    if (kind === 'state') rules.push([['.Target[data-large]'], large, 1])
     if (kind === 'modify')
       rules.push([
         ['.Target'],
@@ -226,7 +216,6 @@ test('晚到编译回调插入的条件修改得到 7px，条件外仍为 4px', 
           after: context.node,
           conditionPath: {
             targetConditionPath: [condition('.Late[data-change]')],
-            stateConditionPath: [],
           },
         },
         modify(size, {

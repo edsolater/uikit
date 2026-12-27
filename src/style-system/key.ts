@@ -8,8 +8,7 @@
 import { assert, hasProperty, isFunction, isString } from '@edsolater/fnkit'
 import { keyRegistry } from '@/style-system/key-registry'
 import type { JSSKeyDefinition, JSSKeyObject } from './key-definition'
-import { isToken, type Token } from './token/core'
-import { cssTokenName } from './token/css'
+import { isToken, type Token, cssTokenName } from './token'
 
 
 /** 属性或变量声明目标。 */

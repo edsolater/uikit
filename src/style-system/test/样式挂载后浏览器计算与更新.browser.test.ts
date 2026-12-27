@@ -1,5 +1,5 @@
 /** 在真实浏览器验证全局源规则、按需依赖、重新挂载与失败边界。 */
-import { token } from '../token'
+import { conditionToken, token } from '../token'
 import { key } from '../key-definition'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 
@@ -26,10 +26,10 @@ import { lineColor } from '../pieces/tokens/color/colors'
 import { stateCondition } from '../state-condition'
 import { joinTokens } from '../pieces/token-factory/list'
 
-const isLarge = stateCondition('&[data-large]')
+const isLarge = conditionToken(stateCondition('&[data-large]'), 'mountLarge')
 const isViewportWideEnough = stateCondition('@media (width > 1px)')
-const isA = stateCondition('&:where([data-a])')
-const isB = stateCondition('&:where([data-b])')
+const isA = conditionToken(stateCondition('&:where([data-a])'), 'mountA')
+const isB = conditionToken(stateCondition('&:where([data-b])'), 'mountB')
 
 let style: HTMLStyleElement
 let element: HTMLDivElement
@@ -55,13 +55,15 @@ afterEach(() => {
 })
 
 test('直接与延迟 Token 在 plain 时只让出直接引用的属性和方向，退出后恢复', () => {
-  const size = token('8px', { name: 'lazy-space', state: { plain: 'omit' } })
+  const size = token('8px', 'lazy-space')
+  const plain = conditionToken(stateCondition('&[data-appearance=plain]'), 'mountPlain')
   const read = vi.fn(() => () => size)
   const css = getComputedStyle(element)
   for (const value of [size, read]) {
     style.textContent = ':where(.example) { width: 41px; padding: 13px; height: 31px }' + compileRules([
-      [['.example'], 'width', value],
-      [['.example'], $padding, joinTokens([value, '24px'], 'in-sequence')],
+      [['.example'], 'width', plain('revert-rule', value)],
+      [['.example'], 'padding-block', plain('revert-rule', value)],
+      [['.example'], 'padding-inline', '24px'],
       [['.example'], 'height', createJSSContent(() => '7px', [value])],
     ])
     for (const plain of [false, true, false]) {
@@ -134,7 +136,7 @@ test('不同 Token 分支分别匹配，并由浏览器执行嵌套交集', asyn
   const factor = token(2, {
     name: 'browser-distance-ratio',
     address: '.example',
-    state: [[isLarge, 3]],
+    state: { [isLarge]: 3 },
   })
   handles.push(rule('.example', 'margin-left', multiply(distance, factor)))
   handles.push(rule('.example', 'transform', translateY(distance)))
@@ -196,7 +198,7 @@ test('同权 hover 与 active 同时匹配时，按定义顺序决定最终值',
       expect(getComputedStyle(button).marginLeft).toBe('3px')
       handle.replace(
         token('1px', {
-          name: 'browser-ordered-size',
+          name: 'browser-reversed-size',
           address: '.subject-order',
           state: Object.fromEntries([
             ['active', '3px'],
@@ -271,9 +273,9 @@ test('完整函数定义作为依赖挂载，浏览器执行带媒体条件的�
       'result',
       token('16px', {
         name: 'browser-function-size',
-        state: [[isViewportWideEnough, '20px']],
       }),
     ],
+    [[isViewportWideEnough], 'result', '20px'],
   ]
   const size = cssFunction('--example-size() returns <length>', body)
   handles.push(rule('.example', 'font-size', size()))
@@ -355,20 +357,17 @@ test('局部 StateCondition 实际叠加、读取来源当前值并退出恢复'
   handles.push(rule('.example', 'margin-left', '12px'))
   root.mount()
   const before = style.textContent
-  const isDanger = stateCondition('&[data-tone="danger"]')
-  const isEmphasisSet = stateCondition('&[data-emphasis]')
+  const isDanger = conditionToken(stateCondition('&[data-tone="danger"]'), 'mountDanger')
+  const isEmphasisSet = conditionToken(stateCondition('&[data-emphasis]'), 'mountEmphasisSet')
   const source = token('green', {
     name: 'browser-raw-source',
     address: '.example',
-    state: [[isDanger, 'blue']],
+    state: { [isDanger]: 'blue' },
   })
   const color = token('red', {
     name: 'browser-raw-color',
     address: '.example',
-    state: [
-      [isDanger, source],
-      [isEmphasisSet, source],
-    ],
+    state: { [isDanger]: source, [isEmphasisSet]: source },
   })
   handles.push(rule('.example', 'color', color))
   root.mount()
@@ -419,18 +418,12 @@ test('多个 Token 按各自状态顺序取值，交换计算参数不改变结�
   const first = token(1, {
     name: 'browser-first-ratio',
     address: '.example',
-    state: [
-      [isA, 2],
-      [isB, 5],
-    ],
+    state: { [isA]: 2, [isB]: 5 },
   })
   const second = token(1, {
     name: 'browser-second-ratio',
     address: '.example',
-    state: [
-      [isB, 11],
-      [isA, 7],
-    ],
+    state: { [isB]: 11, [isA]: 7 },
   })
   const width = rule(
     '.example',
@@ -454,11 +447,10 @@ test('不同主体显式局部声明同名变量而互不污染', () => {
     name: 'scoped-shared-size',
     address: '.example',
   })
-  const second = token('23px', { name: 'scoped-shared-size' })
   const neighbor = document.body.appendChild(document.createElement('div'))
   neighbor.className = 'neighbor'
   handles.push(rule('.example', 'width', first))
-  handles.push(rule('.neighbor', 'width', second))
+  handles.push(rules('.neighbor', [[first, '23px'], ['width', first]]))
   try {
     root.mount()
     expect(getComputedStyle(element).width).toBe('11px')

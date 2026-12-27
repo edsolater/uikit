@@ -111,7 +111,7 @@ Status 的初始声明来自 Props。已声明 loading 或 disabled 的实例可
 
 ## 样式定义与局部消费
 
-Button.style.ts 消费 data-appearance、data-emphasis、data-tone 和 data-size。filled 使用填充背景，outlined 保留浅底及可见轮廓，plain 常态透明且无边界。soft、普通、strong 依次提高整颗按钮的存在感，文字和图形内容一起变化；强调不改变外观形式、语气或尺寸。当前视觉配方使用整体透明度 0.7、0.9、1，这些数值由组件样式定义，不属于 Props 固定契约。各档禁用时仍使用通用 disabledFade。
+Button 在根 Piv 的 `style` 中将 Variant 和 Status 的选中来源交给对应 Token。当前按钮及采用这些环境的后代可以读取它们。加载时提供 1，空闲时提供 0。禁用时提供 1，解除时撤销覆盖，浏览器继续判断 `:disabled`，包括禁用的 fieldset。DOM 描述沿用同一批来源，独立改写属性不改变呈现。filled 使用填充背景，outlined 保留浅底及可见轮廓，plain 常态透明且无边界。soft、普通、strong 依次提高整颗按钮的存在感，文字和图形内容一起变化；强调不改变外观形式、语气或尺寸。当前视觉配方使用整体透明度 0.7、0.9、1，这些数值由组件样式定义，不属于 Props 固定契约。禁用时各档透明度继续按同一比例降低。`plain` 用 `revert-rule` 让同层的页面间距与最小高度重新生效。
 
 以下列出公开颜色 Token 的复用示例，供内容引用或作为新定义的输入；完整公开清单见 [Button 设计规格](../../src/components/kits/Button/Button.spec.md)。这些 Token 由 Button 自身消费并在 address 自动定义：
 
@@ -123,7 +123,9 @@ Button.style.ts 消费 data-appearance、data-emphasis、data-tone 和 data-size
 
 ```mermaid
 flowchart LR
-  V[Button 自身 Token 定义] --> R[属性消费与自动状态发布]
+  V[Button 自身 Token 定义] --> R[属性消费与原生条件供值]
+  Inputs[Variant 和 Status 来源] --> Env[根 Piv 的实例环境]
+  Env --> Inline[当前按钮的内联变量]
   Caller[调用方独立 Token] --> Local[明确选择属性消费]
   Tools[Style System 通用工具] --> R
   R --> CSS[编译与挂载 CSS]

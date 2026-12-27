@@ -1,4 +1,5 @@
 /** 共享主题颜色来源与线条转换；具体组件引用来源并保留自己的颜色加工。 */
+import { allocateVariableName } from '../../../custom-property-names'
 import { token, type Token } from '../../../token'
 import type { JSSValuable } from '../../../content'
 import { colorMix } from '../../functions/color-mix'
@@ -24,7 +25,7 @@ export const lineStrength = token(0.18, {
  */
 export const lineColor = (base: Token<JSSValuable>): Token =>
   token(colorMix([base, lineStrength], 'transparent'), {
-    name: base.name ? `${base.name}-line` : undefined,
+    name: allocateVariableName({ prefixName: `${base.name}-line` }),
     address: base.address,
     registration: base.registration,
   })

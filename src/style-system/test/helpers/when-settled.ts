@@ -7,7 +7,7 @@
  */
 
 import type { JSSValue } from '../../content'
-import type { ASTController } from '../../compiler/contracts'
+import type { ASTController } from '../../compiler'
 
 /**
  * 每次稳定核验尝试改写；change 返回 true 才完成一次，

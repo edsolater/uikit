@@ -16,12 +16,15 @@ import {
   modify,
   token,
   cssRoot,
+  cssTokenName,
   rule,
   rules,
   type RulesHandle,
-  isHovered,
-  isActive,
-  isDisabled,
+  contextEmphasis,
+  contextSize,
+  contextDisabled,
+  atom,
+  textSizeScale,
   $borderRadius,
   $backgroundColor,
   space,
@@ -37,24 +40,22 @@ import {
   textSize,
   baseOpacity,
 } from '@/style-system'
-import { cssTokenName } from '@/style-system/token/css'
 import '../../../css/uikit-root.css'
 import { render } from '@solidjs/web'
 import { afterEach, describe, expect, test } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { createState } from '@/foundation'
 import { Button } from './Button'
-import type { ButtonProps, ButtonAppearance } from './Button.prop'
+import type { ButtonProps, ButtonAppearance, ButtonController } from './Button.prop'
 import { Piv } from '../../Piv/Piv'
 import { buttonMapping } from './Button.mapping'
 
-import './Button.style'
-import * as globalColors from '@/style-system/pieces/tokens/color/colors'
-import { brandColor } from '@/style-system/pieces/tokens/color/brand-color'
+import * as globalColors from '@/style-system'
+import { brandColor } from '@/style-system'
 import {
   inkColor,
   paperColor,
-} from '@/style-system/pieces/tokens/color/palette'
+} from '@/style-system'
 import '../../../components/kits/Input/Input.style'
 import '../../plugins/kits/Popover/popover.style'
 
@@ -160,10 +161,190 @@ afterEach(() => {
     .querySelectorAll(buttonStyleSelector)
     .forEach(element => element.remove())
   document.documentElement.removeAttribute('data-theme')
-  document.documentElement.style.removeProperty('--base-brand')
+  document.documentElement.style.removeProperty(cssTokenName(brandColor))
 })
 
 describe('Button styles', () => {
+  test('改写全部描述属性不影响样式，切换输入后实例环境和呈现同时更新', () => {
+    mountButtonStyles()
+    const host = document.body.appendChild(document.createElement('div'))
+    const appearance = createState<ButtonAppearance | undefined>('filled')
+    const emphasis = createState<'strong' | undefined>('strong')
+    const tone = createState<'danger' | undefined>('danger')
+    const size = createState<'large' | undefined>('large')
+    const loading = createState(true)
+    const gap = createState<string | undefined>('18px')
+    dispose = render(() => (
+      <>
+        <Button appearance={appearance} emphasis={emphasis} tone={tone} size={size} loading={loading} $gap={gap}>
+          保存
+        </Button>
+        <Button>默认</Button>
+      </>
+    ), host)
+    const [button, sibling] = host.querySelectorAll('button')
+    button.style.transition = sibling.style.transition = 'none'
+    const read = (element: HTMLElement) => {
+      const css = getComputedStyle(element)
+      return [
+        ...['appearance', contextEmphasis, 'tone', contextSize, 'loading', contextDisabled]
+          .map(token => css.getPropertyValue(cssTokenName(token)).trim()),
+        css.backgroundColor, css.color, css.borderTopWidth, css.borderRadius,
+        css.opacity, css.boxShadow, css.cursor, css.fontSize, css.padding, css.minHeight, css.gap,
+      ]
+    }
+    const initial = read(button)
+    expect(initial.slice(0, 6)).toEqual(['filled', 'strong', 'danger', 'large', '1', '0'])
+    Object.assign(button.dataset, {
+      appearance: 'plain', tone: 'normal', size: 'small', emphasis: 'soft', status: 'disabled',
+    })
+    expect(read(button)).toEqual(initial)
+    for (const name of ['appearance', 'emphasis', 'tone', 'size', 'status'])
+      button.removeAttribute('data-' + name)
+    expect(read(button)).toEqual(initial)
+    expect(getComputedStyle(button).gap).toBe('18px')
+    expect(getComputedStyle(sibling).gap).toBe('8px')
+    gap.set('21px')
+    flush()
+    expect(read(button)).toEqual([...initial.slice(0, -1), '21px'])
+    gap.set(undefined)
+    flush()
+    expect(read(button)).toEqual([...initial.slice(0, -1), '12px'])
+    expect(getComputedStyle(sibling).gap).toBe('8px')
+    appearance.set(undefined)
+    emphasis.set(undefined)
+    tone.set(undefined)
+    size.set(undefined)
+    loading.set(false)
+    flush()
+    expect(read(button)).toEqual(read(sibling))
+    expect(button.dataset.appearance).toBe('outlined')
+    expect(button.hasAttribute('aria-busy')).toBe(false)
+  })
+
+  test('外部声明的空状态拒绝接管，内部状态与原生 fieldset 禁用各自生效', () => {
+    mountButtonStyles()
+    const host = document.body.appendChild(document.createElement('fieldset'))
+    const loading = createState<boolean | undefined>(undefined)
+    let controlled!: ButtonController
+    let internal!: ButtonController
+    let clicks = 0
+    dispose = render(() => (
+      <>
+        <Button loading={loading} ref={value => { controlled = value }} onClick={() => { clicks++ }}>
+          确认
+        </Button>
+        <Button ref={value => { internal = value }}>取消</Button>
+      </>
+    ), host)
+    const [first, second] = host.querySelectorAll('button')
+    first.style.transition = second.style.transition = 'none'
+    controlled.setStatus('loading', true)
+    internal.setStatus('loading', true)
+    flush()
+    expect(getComputedStyle(first).cursor).toBe('pointer')
+    expect(getComputedStyle(second).cursor).toBe('progress')
+    loading.set(true)
+    flush()
+    expect(getComputedStyle(first).cursor).toBe('progress')
+    expect(first.getAttribute('aria-busy')).toBe('true')
+    loading.set(undefined)
+    controlled.setStatus('loading', true)
+    flush()
+    expect(getComputedStyle(first).cursor).toBe('pointer')
+    host.disabled = true
+    expect(first.disabled).toBe(false)
+    expect(first.matches(':disabled')).toBe(true)
+    expect(getComputedStyle(first).cursor).toBe('not-allowed')
+    expect(getComputedStyle(second).cursor).toBe('not-allowed')
+    expect(getComputedStyle(second).boxShadow).toBe('none')
+    first.click()
+    expect(clicks).toBe(0)
+    host.disabled = false
+    expect(getComputedStyle(first).cursor).toBe('pointer')
+    expect(getComputedStyle(second).cursor).toBe('progress')
+    first.click()
+    expect(clicks).toBe(1)
+    internal.setStatus('disabled', true)
+    flush()
+    expect(second.disabled).toBe(true)
+    expect(getComputedStyle(second).cursor).toBe('not-allowed')
+    internal.setStatus('disabled', undefined)
+    flush()
+    expect(getComputedStyle(second).cursor).toBe('progress')
+  })
+
+  test('后代读取按钮提供的环境，局部零值可遮住加载并在撤销后恢复', () => {
+    handles.push(rules('.ButtonContent', {
+      opacity: atom(1, { loading: 0.5 }),
+      'border-radius': atom('8px', { plain: 0 }),
+    }))
+    const css = mountButtonStyles()
+    const host = document.body.appendChild(document.createElement('main'))
+    host.style.setProperty(cssTokenName('loading'), '1')
+    const loading = createState(true)
+    const appearance = createState<ButtonAppearance>('plain')
+    dispose = render(() => (
+      <>
+        <Button appearance={appearance} loading={loading}>
+          <span class="ButtonContent">提交</span>
+        </Button>
+        <Button>取消</Button>
+      </>
+    ), host)
+    const button = host.querySelector('button')!
+    const sibling = host.querySelectorAll('button')[1]
+    const child = button.querySelector('span')!
+    const read = () => [
+      getComputedStyle(button).cursor,
+      getComputedStyle(child).opacity,
+      getComputedStyle(child).borderRadius,
+    ]
+    const initialCSS = css.textContent
+    expect(read()).toEqual(['progress', '0.5', '0px'])
+    child.style.setProperty(cssTokenName('loading'), '0')
+    expect(read()).toEqual(['progress', '1', '0px'])
+    child.style.removeProperty(cssTokenName('loading'))
+    expect(read()).toEqual(['progress', '0.5', '0px'])
+    appearance.set('filled')
+    loading.set(false)
+    flush()
+    expect(read()).toEqual(['pointer', '1', '8px'])
+    expect(getComputedStyle(button).getPropertyValue(cssTokenName('loading')).trim()).toBe('0')
+    loading.set(true)
+    flush()
+    expect(read()).toEqual(['progress', '0.5', '8px'])
+    expect(getComputedStyle(sibling).cursor).toBe('pointer')
+    loading.set(false)
+    flush()
+    expect(read()).toEqual(['pointer', '1', '8px'])
+    expect(css.textContent).toBe(initialCSS)
+  })
+
+  test('两种按钮复用同一份流内间距，脱流时让出外距', () => {
+    const spacing = space({ margin: '13px' })
+    handles.push(
+      rules('.Button', { 'margin-block': '3px' }),
+      rules('.Button.First', spacing),
+      rules('.Button.Second', spacing),
+    )
+    mountButtonStyles()
+    const host = document.body.appendChild(document.createElement('main'))
+    dispose = render(() => (
+      <>
+        <Button class="First">甲</Button>
+        <Button class="Second">乙</Button>
+      </>
+    ), host)
+    const buttons = host.querySelectorAll('button')
+    expect(buttons).toHaveLength(2)
+    for (const button of buttons) {
+      expect(getComputedStyle(button).marginBlock).toBe('13px')
+      button.dataset.plugin = 'fixed'
+      expect(getComputedStyle(button).marginBlock).toBe('3px')
+    }
+  })
+
   test('点击动作随禁用状态停止与恢复，原生属性列表保持响应式覆盖', () => {
     mountButtonStyles()
     const host = document.body.appendChild(document.createElement('main'))
@@ -444,6 +625,9 @@ describe('Button styles', () => {
     for (const button of [outlined, filled, plain, danger, dynamic])
       button.style.transition = 'none'
     const read = (button: HTMLElement) => getComputedStyle(button)
+    expect(read(plain).borderRadius).toBe('0px')
+    expect(read(outlined).borderRadius).toBe('999px')
+    expect(read(filled).borderRadius).toBe('999px')
     expect(read(filled).backgroundColor).not.toBe(
       read(outlined).backgroundColor,
     )
@@ -482,7 +666,7 @@ describe('Button styles', () => {
     parent.className = 'Button'
     parent.dataset.tone = 'danger'
     parent.style.setProperty(
-      `--${globalColors.contentColor.name!}`,
+      cssTokenName(globalColors.contentColor),
       'rgb(78, 90, 123)',
     )
     dispose = render(() => <Button>普通按钮</Button>, parent)
@@ -493,7 +677,7 @@ describe('Button styles', () => {
     await userEvent.hover(button)
     expectSameColor(getComputedStyle(button).color, 'rgb(78, 90, 123)')
     button.style.setProperty(
-      `--${globalColors.contentColor.name!}`,
+      cssTokenName(globalColors.contentColor),
       'rgb(123, 90, 78)',
     )
     button.focus()
@@ -589,10 +773,10 @@ describe('Button styles', () => {
     const surface = token('rgb(210, 230, 250)', {
       name: 'button-review-surface',
       address: path,
-      state: [
-        [isHovered, 'rgb(190, 215, 240)'],
-        [isActive, 'rgb(170, 200, 230)'],
-      ],
+      state: {
+        hover: 'rgb(190, 215, 240)',
+        active: 'rgb(170, 200, 230)',
+      },
     })
     const consumer = rules(path, { 'background-color': surface })
     handles.push(consumer)
@@ -698,9 +882,6 @@ describe('Button styles', () => {
             [
               '@layer uikit',
               '.Button',
-              ...(selectedAppearance
-                ? [`&[data-appearance="${selectedAppearance}"]`]
-                : []),
               `&[data-local-tone="${index}"]`,
             ],
             [[buttonColorSource, palette.tone]],
@@ -736,7 +917,7 @@ describe('Button styles', () => {
           normal.color,
           selectedAppearance === 'filled'
             ? getComputedStyle(document.documentElement).getPropertyValue(
-                '--' + paperColor.name,
+                cssTokenName(paperColor),
               )
             : palettes[index].tone,
         )
@@ -793,6 +974,7 @@ describe('Button styles', () => {
     async selectedAppearance => {
       const surface = 'rgb(12, 34, 56)'
       const content = 'rgb(78, 90, 123)'
+      const disabled = createState(false)
       handles.push(
         rules('.Button[data-local-role]', [
           declare(buttonSurfaceColor, surface),
@@ -806,6 +988,7 @@ describe('Button styles', () => {
           <Button
             appearance={selectedAppearance}
             danger
+            disabled={disabled}
             htmlProps={{ 'data-local-role': '' }}
           >
             局部禁用
@@ -828,8 +1011,9 @@ describe('Button styles', () => {
       expect(Number(getComputedStyle(button).opacity).toPrecision(3)).toBe(
         (0.48).toPrecision(3),
       )
+      disabled.set(true)
+      flush()
       button.disabled = false
-      button.dataset.status = 'disabled'
       button.focus()
       await userEvent.keyboard('[Space>]')
       try {
@@ -840,7 +1024,8 @@ describe('Button styles', () => {
         await userEvent.keyboard('[/Space]')
       }
       await userEvent.unhover(button)
-      delete button.dataset.status
+      disabled.set(false)
+      flush()
       expectSameColors(read(), normal)
       expect(getComputedStyle(button).opacity).toBe(normalOpacity)
     },
@@ -848,7 +1033,7 @@ describe('Button styles', () => {
 
   test('filled 常态背景保留组件 buttonSurfaceColor 的局部覆盖', () => {
     handles.push(
-      rules('.Button[data-appearance="filled"][data-surface-probe]', [
+      rules('.Button[data-surface-probe]', [
         declare(buttonSurfaceColor, 'rgb(12, 34, 56)'),
       ]),
     )
@@ -905,9 +1090,11 @@ describe('Button styles', () => {
         expect(Number(normal.opacity)).toBeLessThanOrEqual(1)
         await userEvent.hover(button)
         const hover = appearance(button)
-        if (selectedAppearance === 'plain')
+        if (selectedAppearance === 'plain') {
+          expect(button.matches(':hover')).toBe(true)
+          expect(hover['box-shadow']).toBe('none')
           expectSameColor(hover['background-color'], 'transparent')
-        else if (danger)
+        } else if (danger)
           expectSameColor(hover['background-color'], normal['background-color'])
         else
           expect(hover['background-color']).not.toBe(normal['background-color'])
@@ -1130,24 +1317,23 @@ describe('Button styles', () => {
     neighbor.style.transition = 'none'
     const before = getComputedStyle(neighbor).backgroundColor
     const originalCSS = style.textContent
-    button.style.setProperty(`--${brandColor.name}`, 'oklch(60% 0.15 140)')
+    button.style.setProperty(cssTokenName(brandColor), 'oklch(60% 0.15 140)')
     expect(getComputedStyle(button).backgroundColor).not.toBe(before)
     expect(getComputedStyle(neighbor).backgroundColor).toBe(before)
     expect(style.textContent).toBe(originalCSS)
   })
-  test('公开控制点可在后代读取并复用状态，局部修改不影响相邻按钮和全局基准', () => {
+  test('公开控制点可在后代读取并复用尺寸倍率，局部修改不影响相邻按钮和全局基准', () => {
     const localAppearance = createState<ButtonAppearance>('outlined')
-    const copiedTextState = token('10px', {
+    const localText = token(multiply('10px', textSizeScale), {
       name: 'public-button-control-text-state',
       address: '.Button .PublicControlProbe',
-      state: buttonTextSize.state,
     })
     handles.push(
       rules(['@layer reset', ':where(button[data-control="local"])'], {
         'min-height': '24px',
       }),
       rules('.Button .PublicControlProbe', {
-        'font-size': copiedTextState,
+        'font-size': localText,
         'letter-spacing': buttonTextSize,
         'margin-left': buttonGap,
         'min-height': buttonMinHeight,
@@ -1293,7 +1479,7 @@ describe('Button styles', () => {
     ] as const
     try {
       bases.forEach(([base, value]) =>
-        document.documentElement.style.setProperty(`--${base.name!}`, value),
+        document.documentElement.style.setProperty(cssTokenName(base), value),
       )
       const expectedGaps = [8, 16, 20, 32]
       const expectedBlockPaddings = [8, 16, 20, 24]
@@ -1315,7 +1501,7 @@ describe('Button styles', () => {
       expect(style.textContent).toBe(css)
     } finally {
       bases.forEach(([base]) =>
-        document.documentElement.style.removeProperty(`--${base.name!}`),
+        document.documentElement.style.removeProperty(cssTokenName(base)),
       )
     }
   })
@@ -1413,7 +1599,7 @@ describe('Button styles', () => {
       await userEvent.keyboard('[/Space]')
     }
 
-    // 原生禁用与 UIKit 标记均匹配；移除原生属性后可以真实按下，以验证标记禁用交集。
+    // 只撤掉原生属性后可以真实按下，实例状态仍保留禁用反馈。
     const disabledAppearance = () => {
       const computed = getComputedStyle(disabledButton)
       return [
@@ -1442,11 +1628,11 @@ describe('Button styles', () => {
       await userEvent.keyboard('[/Space]')
     }
     disabledButton.dataset.status = 'loading'
-    expect(getComputedStyle(disabledButton).cursor).toBe('progress')
+    expect(getComputedStyle(disabledButton).cursor).toBe('not-allowed')
     disabledButton.dataset.status = ''
-    expect(getComputedStyle(disabledButton).cursor).toBe('pointer')
+    expect(getComputedStyle(disabledButton).cursor).toBe('not-allowed')
     enabled.dataset.status = ''
-    expect(getComputedStyle(enabled).cursor).toBe('pointer')
+    expect(getComputedStyle(enabled).cursor).toBe('progress')
   })
 
   test('focus-visible 建立完整边界，danger 只覆盖颜色', async () => {
@@ -1665,7 +1851,7 @@ describe('Button styles', () => {
         token('rgb(1, 2, 3)', {
           name: 'browser-button-color',
           address: '.Button[data-testid="default"]',
-          state: Object.fromEntries([['hover', 'rgb(4, 5, 6)']]),
+          state: { hover: 'rgb(4, 5, 6)' },
         }),
       ),
     )
@@ -1693,7 +1879,7 @@ describe('Button styles', () => {
       getButton('default'),
     ).backgroundColor
     getButton('default').style.setProperty(
-      `--${globalColors.surfaceColor.name!}`,
+      cssTokenName(globalColors.surfaceColor),
       'oklch(0.2 0.003 260)',
     )
     expect(getComputedStyle(getButton('default')).backgroundColor).not.toBe(
@@ -1734,7 +1920,7 @@ test('危险Button只改一个语气输入，内容与边线一起采用当地�
   expectSameColor(
     getComputedStyle(sibling).color,
     getComputedStyle(document.documentElement).getPropertyValue(
-      `--${badColor.name!}`,
+      cssTokenName(badColor),
     ),
   )
   expect(getComputedStyle(local).backgroundColor).not.toBe(
@@ -1791,7 +1977,7 @@ test('全局表面和内容来源联动真实Button，区域及组件覆盖保�
     button.style.transition = 'none'
   const background = (button: HTMLElement, canvas: string, strength = 0.18) => {
     const source = getComputedStyle(button).getPropertyValue(
-      `--${buttonColorSource.name!}`,
+      cssTokenName(buttonColorSource),
     )
     expectSameColor(
       getComputedStyle(button).backgroundColor,
@@ -1814,8 +2000,8 @@ test('全局表面和内容来源联动真实Button，区域及组件覆盖保�
   expectSameColor(getComputedStyle(own).color, 'rgb(90, 80, 70)')
   const dangerBefore = appearance(danger)
   const cssBefore = style.textContent
-  root.style.setProperty(`--${surfaceColor.name!}`, 'rgb(200, 180, 230)')
-  root.style.setProperty(`--${contentColor.name!}`, 'rgb(100, 40, 60)')
+  root.style.setProperty(cssTokenName(surfaceColor), 'rgb(200, 180, 230)')
+  root.style.setProperty(cssTokenName(contentColor), 'rgb(100, 40, 60)')
   background(normal, 'rgb(200, 180, 230)')
   background(local, 'rgb(180, 210, 190)')
   expectSameColor(getComputedStyle(own).backgroundColor, 'rgb(240, 200, 180)')

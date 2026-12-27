@@ -1,22 +1,37 @@
 /** 在浏览器中逐项比较真实层叠、条件撤回以及组合前后的取值。 */
 import { expect, test } from 'vitest'
-import { atom, compileRules, space, multiply, stateCondition, token, type JSSValuable } from '../index'
+import { atom, baseMargin, compileRules, conditionToken, multiply, stateCondition, token, type JSSValuable } from '../index'
+import { cssTokenName } from '../token'
+
+const a = conditionToken(stateCondition('&.a'), 'atomA')
+const b = conditionToken(stateCondition('&.b'), 'atomB')
+const c = conditionToken(stateCondition('&.c'), 'atomC')
+const ab = conditionToken(stateCondition('&.a.b'), 'atomAB')
+const ac = conditionToken(stateCondition('&.a.c'), 'atomAC')
+const wide = conditionToken(stateCondition('&.wide'), 'atomWide')
+const big = conditionToken(stateCondition('&.big'), 'atomBig')
+const hovered = conditionToken(stateCondition('&.hover'), 'atomHover')
+const readyState = conditionToken(stateCondition('&.ready'), 'atomReady')
+const darkState = conditionToken(stateCondition('&[data-theme="dark"]'), 'atomDark')
+const plainState = conditionToken(stateCondition('&[data-appearance="plain"]'), 'atomPlain')
+const desktop = conditionToken(stateCondition('@media (min-width: 1px)'), 'atomDesktop')
 
 test('缺键、undefined、零与省略在悬停和禁用交集下分别保留或让出声明', () => {
   const style = document.head.appendChild(document.createElement('style'))
   const item = document.body.appendChild(document.createElement('button'))
   const states = [
-    { '&.hover': 0.8 },
-    { '&.hover': 0.8, plain: undefined },
-    { '&.hover': 0.8, plain: 0 },
-    { '&.hover': 0.8, plain: 'omit' },
+    { [hovered]: 0.8 },
+    { [hovered]: 0.8, [plainState]: undefined },
+    { [hovered]: 0.8, [plainState]: 0 },
+    { [hovered]: 0.8, [plainState]: 'revert-rule' },
   ]
   try {
+    // 让位发生在 opacity 上。自定义属性内部的 revert-rule 只会撤回变量本身。
     style.textContent = ':where(.Sample) { opacity: 0.4 }' + compileRules(
       states.flatMap((state, index) => [
         [[`.Atom${index}`], 'opacity', atom(1, state)],
-        [[`.Token${index}`], 'opacity', token(1, { state })],
-        [[`.Disabled${index}`], 'opacity', atom(1, { ...state, disabled: 'omit' })],
+        [[`.Token${index}`], 'opacity', index === 3 ? plainState('revert-rule', token(1, { state: states[0] })) : token(1, { state })],
+        [[`.Disabled${index}`], 'opacity', atom(1, { ...state, disabled: 'revert-rule' })],
       ]),
     )
     const css = getComputedStyle(item)
@@ -47,8 +62,8 @@ test('整体条件与省略状态覆盖明暗两种颜色，撤回后外部样�
   const style = document.head.appendChild(document.createElement('style'))
   const item = document.body.appendChild(document.createElement('div'))
   try {
-    const color = atom('omit', { '&.ready': atom('black', { darkTheme: 'white', plain: 'omit' }) })
-    const opacity = atom('omit', { [stateCondition('@media (min-width: 1px)')]: atom('omit', { darkTheme: 0 }) })
+    const color = readyState(atom('black', { [darkState]: 'white', [plainState]: 'revert-rule' }), 'revert-rule')
+    const opacity = desktop(darkState(0, 'revert-rule'), 'revert-rule')
     style.textContent = ':where(.AtomNotice) { color: red; opacity: 0.4 }' + compileRules([
       [['.AtomNotice'], 'color', color],
       [['.AtomNotice'], 'opacity', opacity],
@@ -77,8 +92,8 @@ test('交换操作数或移入变量后仍等于两组原生 CSS 分别层叠再
   const style = document.head.appendChild(document.createElement('style'))
   const item = document.body.appendChild(document.createElement('div'))
   try {
-    const size = atom('11px', { '&.a': '13px', '&.b': '17px', '&.c': undefined })
-    const factor = atom(2, { '&.b': 3, '&.a': 5, '&.c': 7 })
+    const size = atom('11px', { [a]: '13px', [b]: '17px', [c]: undefined })
+    const factor = atom(2, { [b]: 3, [a]: 5, [c]: 7 })
     const product = token(multiply(size, factor), { name: 'atom-product' })
     style.textContent = `
       .AtomProduct { --size: 11px; --factor: 2; }
@@ -106,12 +121,12 @@ test('交换操作数或移入变量后仍等于两组原生 CSS 分别层叠再
   }
 })
 
-test('共享的高优先级条件与后写的低优先级条件同时命中时，乘积保留各自的胜出值', () => {
+test('显式优先的组合条件与普通条件同时命中时，乘积保留各自的胜出值', () => {
   const style = document.head.appendChild(document.createElement('style'))
   const item = document.body.appendChild(document.createElement('div'))
   try {
-    const size = atom('11px', { '&.a.c': '19px', '&.b': '17px' })
-    const factor = atom(2, { '&.a.c': 5 })
+    const size = atom('11px', { [b]: '17px', [ac]: '19px' })
+    const factor = atom(2, { [ac]: 5 })
     style.textContent = `
       .AtomRank { --size: 11px; --factor: 2; }
       .AtomRank.a.c { --size: 19px; --factor: 5; }
@@ -137,7 +152,7 @@ test('延迟因子放在左右两侧或变量里，切换状态和重新编译�
   const style = document.head.appendChild(document.createElement('style'))
   const item = document.body.appendChild(document.createElement('div'))
   try {
-    const size = atom('2px', { '&.wide': '3px' })
+    const size = atom('2px', { [wide]: '3px' })
     let width = 0
     let height = 0
     let padding = 0
@@ -167,10 +182,10 @@ test('原值、换算和嵌套默认值共享同一个 Atom，交换操作数及
   const style = document.head.appendChild(document.createElement('style'))
   const item = document.body.appendChild(document.createElement('div'))
   try {
-    const factor = atom(0.5, { '&.big': 2 })
-    const marginValue = space({ margin: factor })['margin-block'] as JSSValuable
-    const nested = atom(factor, { '&.wide': 5 })
-    item.style.setProperty('--base-margin', '20px')
+    const factor = atom(0.5, { [big]: 2 })
+    const marginValue = multiply(baseMargin, factor)
+    const nested = atom(factor, { [wide]: 5 })
+    item.style.setProperty(cssTokenName(baseMargin), '20px')
     style.textContent = compileRules([
       [['.Shared'], 'width', multiply(factor, marginValue)],
       [['.Shared'], 'height', multiply(marginValue, factor)],
@@ -199,16 +214,16 @@ test('三个 Atom 的六种乘法顺序在全部状态交集下与独立层叠�
   const style = document.head.appendChild(document.createElement('style'))
   const item = document.body.appendChild(document.createElement('div'))
   try {
-    const x = atom(() => 2, { '&.a.b': 7, '&.c': 4 })
-    const y = atom(3, { '&.a': 5, '&.c': 6 })
-    const z = atom(1, { '&.c': 2, '&.b': 3 })
+    const x = atom(() => 2, { [c]: 4, [ab]: 7 })
+    const y = atom(3, { [a]: 5, [c]: 6 })
+    const z = atom(1, { [c]: 2, [b]: 3 })
     const orders = [[x, y, z], [x, z, y], [y, x, z], [y, z, x], [z, x, y], [z, y, x]]
     const css = getComputedStyle(item)
     for (const [index, order] of orders.entries()) {
       const product = order.reduce<JSSValuable>((value, factor) => multiply(value, factor), '1px')
       style.textContent = compileRules([
         [['.Triple'], 'width', product],
-        [['.Triple'], 'height', token(product, { name: 'triple-product' })],
+        [['.Triple'], 'height', token(product)],
       ])
       // x 的双类选择器优先，y 和 z 的同权重规则分别由 c 和 b 胜出。
       for (const [classes, first, second, third] of [

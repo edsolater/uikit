@@ -1,12 +1,12 @@
 /** 动效时长与缓动基准；快慢用相对倍率表达，减少动效由环境状态处理。 */
 import { token } from '../../token'
 import { multiply } from '../functions/calc'
-import { isReducedMotion } from '../conditions/environment'
+import './context'
 
 export const motionDuration = token('180ms', {
   name: 'motion-duration',
   address: ':root',
-  state: [[isReducedMotion, base => multiply(base, 0)]],
+  state: { 'reduced-motion': base => multiply(base, 0) },
 })
 
 export const motionEasing = token('cubic-bezier(0.2, 0, 0, 1)', {

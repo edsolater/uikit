@@ -6,12 +6,12 @@
  * 材料清空或实例卸载时撤销其局部样式。
  */
 import { createJSSContent, isJSSContent, type JSSValue } from '../content'
-import { resolveConditionPath } from '../condition'
+import { resolveTokenAddress } from './declare'
 import { prepareStyleApplication } from '../css-root'
 import type { Rules } from '../rule'
 import type { Token } from './core'
 import { cssTokenName } from './css'
-import type { TokenStyleValue } from './scope'
+import { collectTokenStyles, type TokenStyleValue } from './scope'
 
 /**
  * 将当前实例材料交给样式编译器，并在材料退出时释放其样式。
@@ -61,7 +61,7 @@ export function createStyleValueScope() {
             [source],
           )
           fields.set(material, field)
-          return [resolveConditionPath(target.address), undefined, material]
+          return [resolveTokenAddress(target.address), undefined, material]
         })
         /** 当前材料生成的局部样式。 */
         const { css, commit } = prepareStyleApplication(materialRules, { names: fields, values: resolvedValues })
@@ -105,3 +105,28 @@ export function createStyleValueScope() {
 
 /** 实例样式绑定持有的材料作用域。 */
 export type StyleValueScope = ReturnType<typeof createStyleValueScope>
+
+/**
+ * 为一个实例创建样式读取函数，首次使用样式材料时才创建局部作用域。
+ * @param interpret - 同步解释本次实例配置
+ * @param onDispose - 由宿主登记实例退出时的清理动作
+ * @returns 每次调用只收集当前配置产生的覆盖
+ * @example
+ * const read = createTokenStyleReader(() => gap.set('4px'), onCleanup)
+ * read() // 返回当前实例的间距覆盖
+ */
+export function createTokenStyleReader(interpret: () => void, onDispose: (clear: () => void) => void) {
+  let scope: StyleValueScope | undefined
+  /**
+   * 首次出现材料时登记清理，之后沿用该实例的编译结果。
+   * @returns 当前实例独享的材料作用域
+   */
+  function materialScope() {
+    if (!scope) {
+      scope = createStyleValueScope()
+      onDispose(scope.clear)
+    }
+    return scope
+  }
+  return () => collectTokenStyles(interpret, materialScope, scope)
+}

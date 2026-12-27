@@ -5,12 +5,10 @@
  *
  * 变量声明使用 Token 的 CSS 名称。
  */
-import { isArray, assert, hasProperty } from '@edsolater/fnkit'
+import { isArray, assert } from '@edsolater/fnkit'
 import { isJSSKey, resolveJSSKey, type JSSKey } from '../key'
-import { isToken, type Token } from '../token/core'
+import { declareToken, isToken, type Token } from '../token'
 import type { JSSValuable } from '../content'
-import { cssCustomProperty, cssPreparation } from '../token/css'
-import { declareCSSProperty, isCSSDeclaration } from '../token/declare'
 
 /** 一条目标与内容配对，未定义内容不输出 CSS。 */
 export type Declaration<C = JSSValuable> = [key: JSSKey, content: C]
@@ -52,17 +50,6 @@ export function declare(
   assert(isJSSKey(key), 'declare 需要有效属性或 Token。')
   key = resolveJSSKey(key)
   if (contents[0] === 'omit') return [key, 'omit']
-  if (isToken(key)) {
-    const target = cssCustomProperty(key)
-    const content = contents.length ? contents[0] : target.content
-    if (
-      (isCSSDeclaration(content) && content.variable === target) ||
-      (hasProperty(content, 'kind', kind => kind === 'css-modification') &&
-        cssPreparation(content))
-    )
-      return [key, content]
-    const declaration = declareCSSProperty(target, content as JSSValuable)
-    return [key, declaration[1]]
-  }
+  if (isToken(key)) return declareToken(key, contents)
   return [key, contents[0]]
 }

@@ -5,7 +5,7 @@ Token 用独立的 CSS 变量承载样式值或环境信息，可以在指定位
 ```mermaid
 flowchart LR
   Value[固定值或计算结果] -->|直接使用| Declaration[属性声明]
-  Atom[Atom] -->|在使用处展开条件| Declaration
+  Atom[atom 或 Token 调用] -->|构造普通值表达式| Value
   Token[单独声明的 Token] -->|引用 CSS 变量| Declaration
   Declaration --> Compiler[Style System 编译器]
   Compiler --> CSS[浏览器消费的 CSS]
@@ -13,7 +13,7 @@ flowchart LR
 
 ## 什么时候使用 Token
 
-**先看已有 Token 能否直接使用。** 如果还需要按条件取值，先考虑 `atom()`。例如只在支持原生选择面板时改变 `appearance`，可以直接写 `atom('auto', { [isPickerSupported]: 'base-select' })`。Atom 在使用处展开条件，不单独发布 CSS 变量。
+**先看已有 Token 能否直接使用。** 只在当前位置选值可直接调用 Token 或写 `atom()`。需要独立修改时再用 `token()` 建立控制点。
 
 以下情况有理由创建独立的 Token。
 
@@ -26,7 +26,9 @@ flowchart LR
 
 ## 给值命名并交给声明消费
 
-**用 `const` 单独声明 Token，禁止在使用处内联调用 `token()` 或 Token 生成器。** 通过这个变量可以引用 Token 对象，或调用它的 `set` 方法。`name` 只指定 CSS 变量名，无法代替 TypeScript 声明。省略 `name` 时系统按需分配稳定名称。CSS 变量被消费时才发布。
+**用 `const` 单独声明 Token，禁止在使用处内联调用 `token()` 或 Token 生成器。** 通过这个变量可以引用 Token 对象，或调用它的 `set` 方法。`name` 用于生成 CSS 变量名和登记 State 键。省略时系统在创建时分配名称。CSS 变量被消费时才发布。
+
+这里指定固定名称，便于对照下面的编译输出。
 
 ```ts
 import { add, contentLayout, multiply, rules, space, token } from '@edsolater/uikit/style-system'
@@ -47,9 +49,25 @@ rules('.Card', [
 
 组件独有、具有稳定视觉含义且可由外部独立控制的量，应先独立命名并导出，再在属性消费处统一引用。Button 的 gap、两向 padding、字重等即使只消费一次，也各有独立的控制意义。外部读取、引用和组合也属于使用这些控制点。[样式书写的一些权衡建议](../../src/style-system/docs/样式书写的一些权衡建议.md)
 
-Token 名称在同一逻辑链中保留共同的语义，例如 `buttonColorSource`、`buttonSurfaceColor`、`buttonContentColor`。公共基础材料以自身的作用命名，例如 `baseSpace` 和 `baseBorderWidth`。命名细节见 [样式系统命名](../../src/style-system/docs/样式系统命名.md)。
+源码中的变量名在同一逻辑链中保留共同的语义，例如 `buttonColorSource`、`buttonSurfaceColor`、`buttonContentColor`。公共基础材料以自身的作用命名，例如 `baseSpace` 和 `baseBorderWidth`。命名细节见 [样式系统命名](../../src/style-system/docs/样式系统命名.md)。
 
-公开控制点宜提供语义 `name`。生成器也可用语义 `prefixName` 统一命名。
+显式 `name` 是 Token 的语义名称，也是可以直接写在实例声明里的快捷键。省略时系统自动分配名称。生成器可用 `prefixName` 统一命名。通过对象引用同一个 Token 不影响它的名称。
+
+以共享材料 `surfaceStrength` 为例，以下摘录展示它的定义。使用时导入现有材料，不要再次注册同名 Token。
+
+```ts
+export const surfaceStrength = token(0.18, {
+  name: 'surface-strength',
+  state: {
+    hover: base => multiply(base, 0.28 / 0.18),
+    active: base => multiply(base, 0.38 / 0.18),
+  },
+})
+```
+
+计算时直接写 `multiply(surfaceStrength, 2)`。提供实例值时写 `declareTokenStyles({ 'surface-strength': 0.3 })`，与 `declareTokenStyles({ [surfaceStrength]: 0.3 })` 等价。
+
+组件也可以给自己的控制点命名。
 
 ```ts
 const button = ['@layer uikit', '.Button']
@@ -93,10 +111,10 @@ rules('.Button', { 'margin-left': multiply(3, sw) })
 | --- | --- |
 | 后代需要知道自己是否处于禁用环境 | 用 Context Token 表达这片区域的禁用状态 |
 | 多处样式共用禁用时的不透明度 | 用普通 Token 表达这份不透明度 |
-| 只根据当前元素自身是否禁用来选取光标 | 用已有条件和 Atom。需要独立变量时用 Token 的 `state` |
+| 根据禁用环境选择光标 | 调用 `contextDisabled('not-allowed', 'pointer')` |
 | 正文字体等属性按 CSS 自然继承就符合预期 | 直接继承 |
 
-以禁用环境为例，假设一个区域告知后代“这里已禁用”。按钮的光标可以变为禁止操作，图标可以降低不透明度，说明文字可以保持原样。提供方只描述一次环境，各条样式分别决定自己的表现。这个例子说明职责分工，样式本身不负责阻止操作。
+例如 Button 在禁用时显示禁止光标。动作是否可执行由原生 `disabled` 和组件交互决定。后代直接读取 `contextDisabled` 时，浏览器在后代自身判断 `:disabled`。需要沿用按钮已经算好的透明度时，读取按钮的透明度控制点。
 
 ### 谁提供，谁采用
 
@@ -134,34 +152,138 @@ rules('.Title', shrinkableText)
 
 当 `.TitleRegion` 和 `.Title` 都位于 `.ReadingPane` 内，两条 `min-width` 声明都取得 `3em`，分别按自身字号计算。区域外默认保留 `1.5em`。内层区域可以另给一个值，移除后自动恢复外层选择。没有引用该 Token 的文字不受这条宽度约定影响。
 
+## 引用与坍缩
+
+**引用 Token 取得变量值，调用 Token 描述怎样根据这个值选择结果。** 例如热度是 0.4，间距可以连续缩放到原来的 40%，颜色也可以按 0.5 这条界线分成两档。只有第二种用法发生了坍缩。
+
+[Button.style.ts](../../src/components/kits/Button/Button.style.ts) 定义自己的 `loading` 与 `appearance`。下面摘取两个定义，再举一个热度环境的例子。每个名称只定义一次。
+
+```ts
+// 当前动作是否正在等待结果。1 表示等待，0 表示空闲。
+const loading = token(0, { name: 'loading', address: buttonAddress })
+
+// 当前区域建议的外观。没有局部选择时采用轮廓。
+const appearance = token(buttonMapping.appearance.undefined, {
+  name: 'appearance',
+  address: buttonAddress,
+  cases: ['filled', 'outlined', 'plain'],
+})
+
+// 当前区域的热度。提供方用 0 到 1 表达从冷到热，默认取 0。
+const contextHotness = token(0, {
+  name: 'hotness',
+  address: ':root',
+  cases: { cold: '<0.3', hot: '>=0.7' },
+})
+```
+
+### 创建和调用的参数
+
+| 写法 | 参数与结果 |
+| --- | --- |
+| `token(base, options?)` | 创建独立变量。`base` 是基础材料，第二项可写名称字符串或配置对象。`name` 给变量命名，`address` 指定定义位置，`cases` 给分支命名，`state` 用例外改变基础值。 |
+| `multiply(contextHotness, baseSpace)` | 直接使用 `var(--hotness)` 参与计算，不调用 Token。 |
+| `loading('progress', 'pointer')` | 第一项是匹配 `1` 时的结果，等价于 `{ 1: 'progress' }`。第二项是未命中时的结果。`0.4` 不算真。 |
+| `appearance({ plain: 0 }, '999px')` | 第一项是条件到样式值的映射。普通键精确匹配，`plain` 时返回 `0`。 |
+| `contextHotness({ '<0.5': 'blue' }, 'red')` | 比较键按数值选分支。`0.4` 取蓝色，恰好 `0.5` 取红色。 |
+
+调用已有 Token 得到普通样式表达式，可直接用于属性、参与计算或交给另一个 `token()`。分支结果和可选的第二项 `fallback` 都接受样式值，包括 `0`、其他 Token 和计算结果。省略 `fallback` 时 CSS 没有 `else`。没有分支命中时，浏览器不会退回被层叠覆盖的上一条声明。要恢复同层中优先级较低的声明，可在属性值的分支中使用 `revert-rule`。Button 用它在 `plain` 时让出间距和最小高度。
+
+### 连续数值怎样分段
+
+```ts
+rules('.Heat', [contextHotness, 0.4])
+rules('.Heat', {
+  margin: multiply(contextHotness, baseSpace),
+  color: contextHotness({ '<0.3': 'blue', '<0.7': 'orange' }, 'red'),
+})
+```
+
+颜色声明输出如下。
+
+```css
+color: if(
+  style(--hotness < 0.3): blue;
+  style(--hotness < 0.7): orange;
+  else: red
+);
+```
+
+比较键支持 `<`、`<=`、`>`、`>=`。两侧要能计算为同类数值。浏览器按输出顺序取第一个命中的分支，因此 `0.2` 虽然也小于 `0.7`，仍取蓝色。`0.3` 和 `0.4` 取橙色，`0.7` 起取红色。这里的 `0.4` 若改用上表的两档规则，就会取蓝色。同一份热度可以有多种解释。
+
+### 用 Name 和 cases 简写 State
+
+`name` 已经给整个 Token 提供了快捷键。`loading` 直接调用 `loading`，无需再声明一个匹配 `1` 的 case。`cases` 只给常用条件起名。
+
+| 配置 | 用在 State 中 | 等义的完整写法 |
+| --- | --- | --- |
+| `name: 'loading'` | `{ loading: 'progress' }` | `{ [loading]: 'progress' }` |
+| `cases: ['plain']` | `{ plain: 0 }` | `{ [appearance]: { plain: 0 } }` |
+| `cases: { hot: '>=0.7' }` | `{ hot: 'red' }` | `{ [contextHotness]: { '>=0.7': 'red' } }` |
+
+数组让分支名与匹配值相同。对象从快捷键映射到条件，也可以写 `{ normalSize: 'normal' }`。只登记常用分支，未命名的值仍能直接匹配。`cases` 不限制取值，也不会自动改变任何样式。
+
+```ts
+export const buttonRadius = buttonToken('999px', { state: { plain: 0 } })
+const cursor = atom('pointer', { loading: 'progress', disabled: 'not-allowed' })
+const heatColor = atom('orange', { cold: 'blue', hot: 'red' })
+```
+
+Button 在样式文件内定义外观和加载环境，共享尺寸和强调定义来自样式入口。字符串键需要来源模块先执行。未登记的名称会在构造时给出警告并跳过，后续加载来源不会补上这条变化。`[loading]` 通过 `Symbol.toPrimitive` 得到 `loading`，与同名字面量共用一次查找。完整 Name 与分支名共用一个名称空间，重复注册立即抛错。不同区域给同一 Token 赋值不会重新注册。
+
+**区分两种顺序。** 一次调用的映射按 JavaScript 的键枚举顺序输出，先命中者优先。`state` 和 `atom` 的外层键依次把前一个结果作为兜底，后命中者优先。因此上例同时加载和禁用时，光标取 `not-allowed`。同一组有重叠的阈值宜放在一次调用里。整数索引键会先于普通字符串键枚举，混写时要留意顺序。
+
+## 浏览器提供的状态
+
+直接写 `hover`、`active`、`focused`、`focusWithin` 或 `focusVisible`。各自按当前目标匹配 `:hover`、`:active`、`:focus`、`:focus-within` 和 `:focus-visible`。旧快捷键 `focus` 继续表示可见焦点。默认值为 0，匹配时为 1。
+
+```ts
+const surface = token('white', { address: '.Panel', state: { hover: 'blue' } })
+rules('.Panel', { backgroundColor: surface })
+rules('.Panel > span', { color: hover('red', 'black') })
+```
+
+指针在面板空白处时，面板变蓝，文字仍为黑色。子元素直接调用 `hover` 会在自己位置判断。引用固定在面板上的 `surface` 则沿用面板的结果。自定义条件可用 `conditionToken(isHovered, 'over')` 创建普通 Token。详见[主体状态条件](../../src/style-system/docs/主体状态条件.md)。
+
 ## 状态与定义组合
 
-已经确定需要独立 Token 时，把它在各个状态下的取值写进 `state`。回调的 `base` 是该 Token 的基础值。
+下面三种写法得到相同的光标值。
 
 ```ts
-const feedback: TokenStateInput = {
-  hover: base => multiply(base, 2),
-  active: 4,
-}
-const strength = token(2, { address: button, state: feedback })
+const waiting = token(0, { name: 'waiting', address: ':root' })
+rules('.Pending', [waiting, 1])
+
+waiting('progress', 'pointer')
+atom('pointer', { [waiting]: 'progress' })
+atom('pointer', { waiting: 'progress' })
 ```
 
-`state` 可以直接写入定义，也可以把同一组条件抽出复用。输入支持对象、Map、条件条目与嵌套集合，辅助函数优先返回对象或条件条目，由入口归一。同一条件后写的值覆盖前值，保留该条件第一次出现的位置。值为 `undefined` 的条目视为缺键，保留同条件的已有值。归一后的 `Token.state` 是 Map，可直接参与新的组合。
-
-例如，按钮的整体不透明度需要独立调整时，可以保留一个可供其他声明引用的 Token。按钮禁用时，`'omit'` 让按钮上直接使用它的声明让位，其他主体仍可引用该变量。
+普通样式值也能用作键。外层键选 Token，内层键按精确值或数值范围匹配。
 
 ```ts
-const buttonOpacity = token(1, { state: { hover: 0.8, disabled: 'omit' } })
-rules('.Button', elevation({ opacity: buttonOpacity }))
+const lineStyle = token('solid', 'line-style')
+const lineWidth = token('1px', {
+  state: { [lineStyle]: { double: '3px' } },
+})
 ```
 
-如果只需要当前按钮随状态变化，直接写 `elevation({ opacity: atom(1, { hover: 0.8, disabled: 'omit' }) })` 即可。
-
-常用条件直接写 `hover`、`disabled` 等快捷名。临时条件直接写 `&[data-ready]`、`@media print` 等 CSS 条件。需要复用时定义 `const isReady = stateCondition('&[data-ready]')`，用 `[isReady]` 作为键。未知快捷名在创建时报告错误。 [主体状态条件](../../src/style-system/docs/主体状态条件.md)
-
-直接把已有 Token 交给 `token()` 时，新定义继承来源的配置并引用其内容，名称由自身决定。追加 `state` 按条件合并。颜色或数值只需计算时，使用 `colorMix`、`oklch`、`add`、`multiply` 等表达式。新的独立用途则通过普通函数组合定义，返回新 Token。生产函数用于延迟求值等实际需要。
+变化回调读取同一个基础值。构造完成后只保留表达式。需要复用配置时直接保存输入对象。已有 Token 作为 `token(source)` 的输入时，新定义通过变量引用取得来源结果。
 
 ## 覆盖当前实例或修改既有定义
+
+在根 Piv 的 `style` 中用 `declareTokenStyles` 直接交付各字段的来源。下面摘取 Button 的外观、加载和禁用三项。外观直接传 Source，布尔状态用 Foundation 的 `source` 转换。
+
+```tsx
+style={declareTokenStyles({
+  appearance: selectedVariants.appearance,
+  loading: source(statusSources.loading, value => value ? 1 : 0),
+  disabled: source(statusSources.disabled, value => value ? 1 : undefined),
+})}
+```
+
+`declareTokenStyles` 把已注册的完整 Name 转换为 CSS 变量名。Piv 逐项读取来源。State 中的分支简写只用于选择结果，实例赋值要指明整个 Token。
+
+未提供时按当地定义或继承取值。显式 0 会遮住外层的 1，例如空闲的 Button 在加载区域中仍提供 0。传 `undefined` 撤销此前的覆盖，恢复当地定义或继承。Button 解除禁用时用这一写法，让浏览器继续判断 `:disabled`，包括禁用的 fieldset。
 
 通过组件样式配置调用 `Token.set`，可以为当前实例写入字符串、数字或样式材料。传 `undefined` 清除覆盖。样式规则消费同一 Token 即可读取覆盖值。[实例配置中的 set](../../src/style-system/docs/Token定义与消费.md#实例配置中的-set)
 

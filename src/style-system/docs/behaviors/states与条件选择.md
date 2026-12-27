@@ -1,42 +1,16 @@
-本文说明 Token 的状态取值、发布位置及多条件层叠。Atom 直接接收状态表，在消费位置展开。两者组合时的选择和省略范围见[声明求值与状态组合](声明求值与状态组合.md)。
+# 状态与条件选择
 
-state 将一份定义的反馈保存起来，使业务换基础时无需重写每个 hover、active。state 属于明确主体，不因为 Token 被谁读取就自动改变归属。它放在 Token 的第二参数配置中，接受快捷名对象、Map、单个条件 entry 及其任意嵌套数组或 Iterable。入口按顺序展开容器，entry 的条件和值保持配对，同 header 后值覆盖前值并保留首次位置，结果统一为 Map。条件键可以是快捷名、直接写的 CSS 条件或用 `stateCondition()` 定义的变量。State 可以独立存在，也可内联书写。
+在定义时，`token(base, { state })` 与 `atom(base, state)` 共用选择表达式。浏览器在表达式所在位置选值。对照 [Button 的使用](../../../../src/components/kits/Button/Button.style.ts) 和 [值协议测试](../../atom.test.ts)。
 
-# 规则读取基础，固定值保持固定
+## 条件与分支
 
-```ts
-const size = token('4px', {
-  name: 'feedback-size',
-  address: '.Button',
-  state: [
-    [isHovered, base => add(base, '2px')],
-    [isActive, '12px'],
-    [isDisabled, '0px'],
-  ],
-})
-rules('.Button', [[key('width'), size]])
-```
+- 计算属性键和同名字符串都按完整 Name 查找定义。分支名直接调用指定条件。名称冲突在创建时抛错，局部覆盖请给同一个 Token 赋值。未登记的名称在构造时给出警告并跳过。
+- 单值匹配 1，内层映射支持精确匹配与范围比较，首个命中项生效。多个条件按对象键的枚举顺序构造，后者优先。Button 同时加载和禁用时，光标为 `not-allowed`。
+- 每个回调都读取初始基础材料。数值 0 是有效结果。`undefined` 跳过该项。要依次加工结果，使用 [modify](Token的定义组合与modify.md)。
+- 同一个键在一个对象中只能出现一次。常用例外直接使用分支名。整组档位共同决定数值时，使用一次枚举映射。
 
-Button 普通为 4px、hover 为 6px、active 为 12px、disabled 为 0px。规则接收根据地的基础内容，生成 CSS 表达式，不先读取浏览器算好的数值。合法 0 必须保留。
+## 求值位置与让位
 
-将基础改成 10px 时，hover 为 12px，固定 active 仍为 12px。普通函数组合新定义时，状态规则基于新 Token 的基础内容；Token 不内置用途变体，见 [Token的创建与复用.md](Token的创建与复用.md)。state 彼此不是累计修改：不能先应用 hover，再拿 hover 结果计算 active。
+有明确地址的变量在该地址求值，后代继承结果。局部属性直接使用的表达式可以读取后代重新提供的环境。未提供本地值时沿用继承，显式 0 会阻断外层的 1。
 
-# 状态只随根据地展开
-
-显式 address 固定 state 的发布位置；若明确指定 root，后代取得的是该位置的 CSS 继承结果。未指定 address 时，默认值与 state 在各 AST 消费地址建立，因此同一材料在 Button A、B 使用时，各自响应自身交互，不必额外注入组件地址。这个每位置发布不改变 Token.address，也不重复调用对象生命周期。
-
-危险重声明的反例：显式 root 定义普通 4px，标记对应的 state 为 8px；Box 在其他地址明确赋 10px。仅给 Box 加同名标记，Box 仍为 10px；给根加标记，无局部覆盖的消费者变为 8px，Box 仍为 10px。这条低层能力仍允许，但不作为正常定义方式；Box 需要独立反馈时，创建自己的 Token 并接入属性，表达式加工仍可使用 modify。
-
-计算表达式通过变量引用读取来源在公式位置适用的状态。直接调用 `token(source)` 时，新变量按创建契约继承来源配置。
-
-## 省略状态
-
-状态表中的 `undefined` 项等同于缺键，保留同条件的已有值。回调返回 `undefined` 时跳过该状态的额外赋值。状态明确设为 `'omit'` 时，编译器只在该变量定义位置的同一主体上排除直接消费它的属性或方向。例如 `.Panel` 的 `padding` 使用同时提供 `state: [[stateCondition('&[data-plain]'), 'omit']]` 的 Token 时，`.Panel[data-plain]` 的对应声明让出位置。后代仍可消费该变量。`'omit'` 状态条件使用主体选择器。
-
-# 多个条件同时成立
-
-同一主体同时 hover、active 时，各状态按定义条目的 Map 插入顺序生成 CSS，条件保留自身特异度，不另设中央排序。上例的 active 定义在 hover 后，两者条件同权重，所以 active 覆盖 hover；disabled 保留自身选择器权重，其 0px 覆盖二者。
-
-只有值的条件配置解析快捷名。普通 rules 地址中的 hover 仍是 CSS 标签选择器。
-
-isHovered/isActive 和同义字符串只判断交互状态，不过滤禁用。多个条件可以同时命中：不同属性共同生效，同一属性按 CSS 层叠决定结果。样式状态不替 DOM 承担事件禁用。预置快捷名在所属 Pieces 条件文件的静态映射中维护，临时条件直接写 CSS；输入边界及 focus 映射见 [当前接口约定](../当前接口与扩展协议.md#状态快捷名与交互约定)。
+省略调用的第二参数会省略 CSS 的 else 分支。未命中不能恢复层叠中已经被覆盖的声明。Button 在外距、内距和最小高度的属性声明中用 `plain: 'revert-rule'` 恢复同层页面样式。

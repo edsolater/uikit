@@ -1,7 +1,6 @@
 /**
  * 显式根地址的自动声明、同名覆盖和撤销，消费处保持简短引用。
  */
-import { stateCondition } from '../state-condition'
 import { token } from '../token'
 import { expect, test } from 'vitest'
 import { compileRules } from '../css-root'
@@ -26,14 +25,13 @@ test('root已有同CSS名声明时保留既有基础，不要求同Token对象',
 })
 
 test.each(['before', 'after'] as const)(
-  '晚到显式根声明插在自动保障的 %s，状态仍以显式 9px 为基础',
+  '晚到显式根声明插在自动保障的 %s，显式 9px 覆盖状态表达式',
   position => {
+    const late = token(0, { address: ':root' })
     const size = token('2px', {
       address: ':where(:root)',
       name: `late-root-${position}`,
-      state: [
-        [stateCondition('&[data-late-state]'), base => multiply(base, 2)],
-      ],
+      state: { [late]: base => multiply(base, 2) },
     })
     const trigger = token(1, {
       compileWaveIndex: 2,
@@ -48,7 +46,6 @@ test.each(['before', 'after'] as const)(
             ...anchor,
             conditionPath: {
               targetConditionPath: [condition(':where(:root)')],
-              stateConditionPath: [],
             },
           },
           declare(size, '9px'),
@@ -61,7 +58,7 @@ test.each(['before', 'after'] as const)(
       [['.LateTrigger'], 'order', trigger],
     ])
     expect(css).toContain(`--late-root-${position}: 9px;`)
-    expect(css).toContain(`--late-root-${position}: calc(9px * 2);`)
+    expect(css).not.toContain('calc(9px * 2)')
     expect(css).not.toContain(`--late-root-${position}: 2px;`)
     expect(css).not.toContain(`--late-root-${position}: calc(2px * 2);`)
   },
@@ -136,17 +133,13 @@ test.each([false, true])(
   },
 )
 
-test('同 CSS 名称的另一对象声明不替代被引用对象的根基础定义', () => {
-  const declared = token('white', {
-    name: 'root-shared-name',
-    address: ':where(:root)',
-  })
+test('其他地址对同一变量的声明不替代根基础定义', () => {
   const consumed = token('blue', {
     name: 'root-shared-name',
     address: ':where(:root)',
   })
   const css = compileRules([
-    [['.Other'], ...declare(declared, 'red')],
+    [['.Other'], ...declare(consumed, 'red')],
     [['.Consumer'], 'color', consumed],
   ])
   expect(css).toMatch(/:root\)?\s*\{[^}]*--root-shared-name:\s*blue;/)
@@ -222,17 +215,18 @@ test('最后显式声明撤销后消费保留根默认', () => {
   expect(css).not.toContain('red')
 })
 
+const paper = token('white', {
+  name: 'root-shared-paper',
+  address: ':where(:root)',
+})
+const canvas = token(paper, {
+  name: 'root-shared-canvas',
+  address: ':where(:root)',
+})
+
 test.each([false, true])(
   '消费者撤销后清理自动根声明，其他消费者仍存在=%s',
   shared => {
-    const paper = token('white', {
-      name: 'root-shared-paper',
-      address: ':where(:root)',
-    })
-    const canvas = token(paper, {
-      name: 'root-shared-canvas',
-      address: ':where(:root)',
-    })
     const rules: Parameters<typeof compileRules>[0] = [
       [['.Consumer'], 'color', canvas],
     ]

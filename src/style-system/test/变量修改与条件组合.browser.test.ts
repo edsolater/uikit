@@ -86,10 +86,11 @@ test('两个组件独立组合，并在退出状态时恢复基础值', () => {
 test.each([true, false])(
   '状态基础 10 再修改 3 得到 13，普通引用提前=%s',
   early => {
+    const phase = token(0, { address: ':root' })
     const n = token(1, {
-      name: 'state-count',
+      name: `state-count-${early}`,
       address: '.ModifyButton',
-      state: { [hover.header]: 10 },
+      state: { [phase]: 10 },
     })
     const declarations: Rules = [
       row(
@@ -100,6 +101,7 @@ test.each([true, false])(
         }),
       ),
     ]
+    declarations.push([[button, hover], phase, 1])
     if (early) declarations.unshift([[button], 'z-index', n])
     else declarations.push([[button], 'z-index', n])
     const { element } = mount(declarations)
@@ -278,8 +280,7 @@ test('先主动换值再修改时，在新绑定的基础上继续加工', () =>
 test('declare 可给两个局部定义不同基础内容', () => {
   const n = token(10, { name: 'explicit-base', address: '.ModifyButton' })
   const other = token(20, {
-    name: n.name,
-    state: n.state,
+    name: 'explicit-panel-base',
     address: '.ModifyPanel',
     registration: n.registration,
   })
@@ -311,7 +312,7 @@ test('晚编译的前置修改按源位置连接，编号和编译时机不决�
     compileWaveIndex: 1,
     onCompile(
       context: import('../content').JSSCompileContext,
-      controller: import('../compiler/contracts').ASTController,
+      controller: import('../compiler').ASTController,
     ) {
       controller.insert(
         { before: context.node, conditionPath: context.conditionPath },
@@ -384,6 +385,7 @@ test.each([false, true])(
   },
 )
 
+const descendantAmount = token(1, { name: 'descendant-ordered', address: '.ModifyButton' })
 test.each([
   '& .child',
   '&:hover .child',
@@ -394,28 +396,24 @@ test.each([
   '& [data-symbol="&"]',
   '& .\\31 child',
 ])('子元素修改前序后重新应用父位置后续规则，目标=%s', async selector => {
-  const amount = token(1, {
-    name: 'descendant-ordered',
-    address: '.ModifyButton',
-  })
   const childPath = condition(selector)
   const { element } = mount([
     row(
       [button, childPath],
-      modify(amount, {
+      modify(descendantAmount, {
         type: 'expression',
         detail: current => add(current, 3),
       }),
     ),
     row(
       [button, focus],
-      modify(amount, {
+      modify(descendantAmount, {
         type: 'expression',
         detail: current => multiply(current, 2),
       }),
     ),
-    [[button], 'z-index', amount],
-    [[button, childPath], 'z-index', amount],
+    [[button], 'z-index', descendantAmount],
+    [[button, childPath], 'z-index', descendantAmount],
   ])
   element.classList.add('selected')
   if (!selector.includes(',')) element.dataset.on = ''
@@ -431,6 +429,7 @@ test.each([
   delete element.dataset.focus
   expect(getComputedStyle(child).zIndex).toBe('4')
 })
+const length = token('4px', { name: 'dual-amount', address: '.ModifyButton' })
 test.each([false, true])('长度修改按声明顺序应用，退出后恢复基础值，反序=%s', reversed => {
   const first = {
     type: 'expression' as const,
@@ -440,14 +439,13 @@ test.each([false, true])('长度修改按声明顺序应用，退出后恢复基
     type: 'expression' as const,
     detail: currentExpression => multiply(currentExpression, 2),
   }
-  const amount = token('4px', { name: 'dual-amount', address: '.ModifyButton' })
   const changes = [
-    row([button, hover], modify(amount, first)),
-    row([button, focus], modify(amount, second)),
+    row([button, hover], modify(length, first)),
+    row([button, focus], modify(length, second)),
   ]
   const { element } = mount([
     ...(reversed ? changes.reverse() : changes),
-    [[button], 'width', amount],
+    [[button], 'width', length],
   ])
   element.dataset.hover = element.dataset.focus = ''
   expect(getComputedStyle(element).width).toBe(reversed ? '11px' : '14px')

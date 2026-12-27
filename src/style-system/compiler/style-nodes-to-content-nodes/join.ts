@@ -14,7 +14,7 @@ import type { ASTSession } from '../ast-controller'
 import { contentToCSSString } from '../content-nodes-to-css-string'
 import { keyRegistry } from '../../key-registry'
 import { joinTokens } from '../../pieces/token-factory/list'
-import { isCSSDefinitionControl } from '../../token/declare'
+import { isCSSDefinitionControl } from '../../token'
 import type {
   JSSStyleNode,
   JSSContentNode,

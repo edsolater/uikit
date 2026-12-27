@@ -5,7 +5,7 @@ import { condition } from '../condition'
 import { createJSSContent, type JSSValue } from '../content'
 import { key, type JSSKeyObject } from '../key-definition'
 import { compileRules } from '../css-root'
-import type { JSSStyleNode } from '../compiler/contracts'
+import type { JSSStyleNode } from '../compiler'
 
 it('当前操作立即改写，产物中的按需规则继续独立编译', () => {
   const path = condition('.rewriter-test')
@@ -95,56 +95,20 @@ it('删除首次消费位置不会撤销另一消费者共享的一次性注册�
   expect(css).not.toContain('z-index:')
 })
 
-it('同名不同对象首次消费替换注册，旧对象再次消费不反向覆盖', () => {
-  const first = token(1, {
+it('同一 Token 的多个消费者只发布一份注册，再次编译仍按需发布', () => {
+  const source = token(1, {
     name: 'registration-order',
-    registration: { syntax: '<number>', inherits: false },
-  })
-  const second = token('red', {
-    name: 'registration-order',
-    registration: { syntax: '<color>', inherits: true },
+    registration: { syntax: '<number>', inherits: false, initialValue: 0 },
   })
   const css = compileRules([
-    [[], 'width', first],
-    [[], 'color', second],
-    [[], 'height', first],
+    [[], 'opacity', source],
+    [[], 'order', source],
   ])
-  expect(css).toContain('syntax: "<color>"')
-  expect(css).toContain('inherits: true')
-  expect(css).not.toContain('syntax: "<number>"')
-})
-
-it('天然材料同名资源替换后旧对象所有消费者撤销，再消费可重新注册', () => {
-  const first = token(1, {
-    name: 'registration-natural-restart',
-    registration: { syntax: '<number>', inherits: false },
-  })
-  const second = token('red', {
-    name: 'registration-natural-restart',
-    registration: { syntax: '<color>', inherits: true },
-  })
-  const remove: JSSValue = {
-    onCompile(context, controller) {
-      controller.remove(controller.search({ key: 'width' })[0])
-      controller.remove(controller.search({ key: 'height' })[0])
-      controller.insert(
-        { before: context.node, conditionPath: context.conditionPath },
-        ['opacity', first],
-        {
-          owner: context.node,
-        },
-      )
-    },
-  }
-  const css = compileRules([
-    [[], 'width', first],
-    [[], 'color', second],
-    [[], 'height', first],
-    [[], 'display', remove],
-  ])
+  expect(css.match(/@property --registration-order/g)).toHaveLength(1)
   expect(css).toContain('syntax: "<number>"')
   expect(css).toContain('inherits: false')
-  expect(css).not.toContain('syntax: "<color>"')
+  expect(compileRules([])).not.toContain('@property')
+  expect(compileRules([[[], 'opacity', source]])).toContain('@property --registration-order')
 })
 
 it.each([false, true])(

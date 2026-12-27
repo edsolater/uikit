@@ -1,5 +1,5 @@
 /** Token 的基础内容、嵌套引用与特殊输出协议。 */
-import { stateCondition } from '../state-condition'
+import { tokenByName } from './names'
 import { expect, expectTypeOf, test, vi } from 'vitest'
 import { compileRules } from '../css-root'
 import { token, createTokenDefinition } from './core'
@@ -8,16 +8,17 @@ import { add, declare, modify, multiply, token as publicToken, type JSSValuable,
 import type { Expression } from '../index'
 // @ts-expect-error 旧内容类型已退出公开入口。
 import type { JSSContent } from '../index'
-import { cssTokenName, resolveTokenName } from './css'
+import { cssTokenName } from './css'
 import { createNewTokenGenerator } from './tools/createNewTokenGenerator'
 
 test('匿名变量使用稳定名称且无需缺名提示', () => {
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
   try {
+    const hovered = token(0)
     const direct = token('2px')
-    const missing = token('inherit', { state: { hover: 'hidden' } })
+    const missing = token('inherit', { state: { [hovered]: 'hidden' } })
     const generated = createNewTokenGenerator({ prefixName: 'button' })('red', {
-      state: { hover: 'blue' },
+      state: { [hovered]: 'blue' },
     })
     const css = compileRules([
       [['.Direct'], 'width', direct],
@@ -25,8 +26,10 @@ test('匿名变量使用稳定名称且无需缺名提示', () => {
       [['.Generated'], 'color', generated],
     ])
     expect(warn).not.toHaveBeenCalled()
+    expect(tokenByName(String(generated))).toBe(generated)
+    expect(css).toContain(`if(style(--${hovered.name}: 1): hidden; else: inherit)`)
     expect(css).toContain(`${cssTokenName(direct)}: 2px;`)
-    expect(css).toContain(`var(--${resolveTokenName(missing)})`)
+    expect(css).toContain(`var(--${missing.name})`)
   } finally {
     warn.mockRestore()
   }
@@ -92,11 +95,11 @@ test('公开样式入口接受宽输入，计算结果为可继续组合的样�
 })
 
 test('显式名称属于当前定义，多级引用不累计来源，前缀仅补充名称', () => {
-  const source = token('red', { name: 'brand-color' })
+  const source = token('red', { name: 'sample-brand-color' })
   const local = token(source, { name: 'local' })
   const nested = token(local, 'nested')
   const prefixed = createTokenDefinition(source, { name: 'local' }, 'button')
-  expect(source.name).toBe('brand-color')
+  expect(source.name).toBe('sample-brand-color')
   expect(local.name).toBe('local')
   expect(prefixed.name).toBe('button-local')
   expect(nested.name).toBe('nested')
@@ -105,9 +108,9 @@ test('显式名称属于当前定义，多级引用不累计来源，前缀仅�
     [['.Nested'], 'color', nested],
     [['.Prefixed'], 'color', prefixed],
   ])
-  expect(css).toContain('--local: var(--brand-color);')
+  expect(css).toContain('--local: var(--sample-brand-color);')
   expect(css).toContain('--nested: var(--local);')
-  expect(css).toContain('--button-local: var(--brand-color);')
+  expect(css).toContain('--button-local: var(--sample-brand-color);')
   expect(css).toContain('color: var(--local);')
   expect(css).toContain('color: var(--nested);')
   expect(css).toContain('color: var(--button-local);')
@@ -115,7 +118,7 @@ test('显式名称属于当前定义，多级引用不累计来源，前缀仅�
 
 test('引用匿名变量时新定义使用自己的名称并保留来源引用', () => {
   const source = token('2px')
-  const reference = resolveTokenName(source)
+  const reference = source.name
   const local = token(source, { name: 'mapped-spacing' })
   const css = compileRules([
     [['.Anonymous'], 'width', source],
@@ -125,7 +128,7 @@ test('引用匿名变量时新定义使用自己的名称并保留来源引用',
   expect(css).toContain(`width: var(--${reference});`)
   expect(css).toContain(`--mapped-spacing: var(--${reference});`)
   expect(css).toContain('width: var(--mapped-spacing);')
-  expect(resolveTokenName(source)).toBe(reference)
+  expect(source.name).toBe(reference)
   expect(css).not.toContain(`--mapped-spacing-${reference}`)
 })
 
@@ -151,6 +154,18 @@ test('内容生产函数延迟到消费位置执行', () => {
   expect(compileRules([[['.Producer'], 'width', direct]])).toContain(
     `${cssTokenName(direct)}: 6px;`,
   )
+})
+
+test('状态回调只在定义时执行，分支与回退在每次编译时读取当前默认值', () => {
+  const loading = token(0)
+  const scale = vi.fn((base: JSSValuable) => multiply(base, 2))
+  const gap = token('4px', { state: { [loading]: scale } })
+  const compile = () => compileRules([[['.Loading'], 'gap', gap]])
+  expect(scale).toHaveBeenCalledTimes(1)
+  expect(compile()).toContain(`if(style(--${loading.name}: 1): calc(4px * 2); else: 4px)`)
+  gap.default = '8px'
+  expect(compile()).toContain(`if(style(--${loading.name}: 1): calc(8px * 2); else: 8px)`)
+  expect(scale).toHaveBeenCalledTimes(1)
 })
 
 test('原始对象数据由显式格式器解释，替换当前基础后输出新数据', () => {
@@ -219,7 +234,7 @@ test('显式命名不影响注册继承，覆盖基础值不改写来源', () =>
     registration: { syntax: '<number>', inherits: false, initialValue: 1 },
   })
   const copy = token(source, {
-    name: 'local',
+    name: 'registered-local',
     address: '.Copy',
     default: 4,
   })
@@ -231,62 +246,49 @@ test('显式命名不影响注册继承，覆盖基础值不改写来源', () =>
   expect(css).toContain('syntax: "<number>";')
   expect(css).toContain('inherits: false;')
   expect(css).toMatch(/\.Source\s*\{[^}]*--from-registered: 2;/)
-  expect(copy.name).toBe('local')
-  expect(css).toMatch(/\.Copy\s*\{[^}]*--local: 4;/)
+  expect(copy.name).toBe('registered-local')
+  expect(css).toMatch(/\.Copy\s*\{[^}]*--registered-local: 4;/)
   expect(copy).not.toBe(source)
 })
 
-test('同条件覆盖保持原位置，新条件追加，来源状态不变', () => {
-  const isLocal = stateCondition('&[data-local]')
+test('派生 Token 引用来源结果，只解释自己的条件', () => {
+  const hovered = token(0, 'source-hover')
+  const selected = token(0, 'source-selection')
   const source = token(1, {
     name: 'from-state-source',
     address: '.SourceState',
-    state: [
-      ['hover', 2],
-      [isLocal, 3],
-    ],
+    state: { [hovered]: 2 },
   })
   const copy = token(source, {
-    default: 1,
     name: 'from-state-copy',
     address: '.CopyState',
-    state: [
-      [stateCondition(isLocal.header), 5],
-      ['active', 6],
-    ],
+    state: { [selected]: 5 },
   })
   const css = compileRules([
     [['.SourceState'], 'opacity', source],
     [['.CopyState'], 'opacity', copy],
   ])
-  expect(css).toContain('--from-state-source: 3;')
-  expect(css).not.toContain('--from-state-source: 5;')
-  for (const value of [1, 2, 5, 6])
-    expect(css).toContain(`--${copy.name}: ${value};`)
-  expect(css).not.toContain(`--${copy.name}: 3;`)
-  expect(css.indexOf(`--${copy.name}: 2;`)).toBeLessThan(
-    css.indexOf(`--${copy.name}: 5;`),
-  )
-  expect(css.indexOf(`--${copy.name}: 5;`)).toBeLessThan(
-    css.indexOf(`--${copy.name}: 6;`),
-  )
+  expect(css).toContain('--from-state-source: if(style(--source-hover: 1): 2; else: 1);')
+  expect(css).toContain('--from-state-copy: if(style(--source-selection: 1): 5; else: var(--from-state-source));')
+  expect(css.match(/style\(--source-hover:/g)).toHaveLength(1)
+  expect(copy.default).toBe(source)
+  expect('state' in copy).toBe(false)
 })
 
-test('空状态保留继承规则，清除状态不继承来源名称', () => {
-  const source = token(1, { name: 'from-clear-source', state: { hover: 2 } })
+test('空状态沿用来源引用，替换默认值解除来源依赖且自动另取名称', () => {
+  const flag = token(0)
+  const source = token(1, { name: 'from-clear-source', state: { [flag]: 2 } })
   const inherited = token(source, { name: 'from-empty-state', state: {} })
-  const cleared = token(source, {
-    default: 1,
-    name: undefined,
-    state: undefined,
-  })
+  const cleared = token(source, { default: 1, name: undefined, state: undefined })
   const css = compileRules([
     [['.Inherited'], 'opacity', inherited],
     [['.Cleared'], 'opacity', cleared],
   ])
   expect(inherited.name).toBe('from-empty-state')
-  expect(css).toContain(`--${inherited.name}: 2;`)
-  expect(cleared.name).toBeUndefined()
+  expect(css).toContain(`--${inherited.name}: var(--from-clear-source);`)
+  expect(css).toContain(`if(style(--${flag.name}: 1): 2; else: 1)`)
+  expect(cleared.name).not.toBe(source.name)
+  expect(tokenByName(cleared.name)).toBe(cleared)
   expect(css).toContain(`${cssTokenName(cleared)}: 1;`)
   expect(compileRules([[['.ClearedOnly'], 'opacity', cleared]])).not.toContain(
     'var(--from-clear-source)',

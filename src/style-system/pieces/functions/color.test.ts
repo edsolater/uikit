@@ -6,6 +6,7 @@ import { rules } from '../../rule'
 import { isToken, token, type Token } from '../../token'
 import { paint } from '../mixins/base/paint'
 import { multiply } from './calc'
+import '../tokens/context'
 import { color } from './color'
 
 test('普通颜色保留原值，已有 Token 复用身份，未提供颜色不产生声明', () => {
@@ -52,8 +53,7 @@ test('名称与 Token 配置在最终颜色定义中生效', () => {
   ])
   expect(css).toContain('@property --configured-color')
   expect(css).toContain('.Configured {')
-  expect(css).toContain('--configured-color: oklch(from red l c h / 0.3);')
-  expect(css).toMatch(/:hover[^}]+--configured-color: blue;/s)
+  expect(css).toContain('--configured-color: if(style(--hover: 1): blue; else: oklch(from red l c h / 0.3));')
   expect(css).toContain('--color-ready: ready;')
   expect(css).toContain('--direct-color: red;')
   expect(css).toContain('--named-color: oklch(from blue l c h / 0.2);')
@@ -71,12 +71,9 @@ test('已有颜色带配置时沿用 Token 继承及异型默认内容替换', (
     [['.Consumer'], 'color', inherited],
     [['.Consumer'], 'opacity', replaced],
   ])
-  expect(css).toContain(`--${inherited.name}: var(--${source.name});`)
   expect(css).toContain('.Inherited {')
-  expect(css).toMatch(new RegExp(`:hover[^}]+--${inherited.name}: blue;`, 's'))
-  expect(css).toMatch(
-    new RegExp(`:active[^}]+--${inherited.name}: green;`, 's'),
-  )
+  expect(css).toContain('--source-color: if(style(--hover: 1): blue; else: red);')
+  expect(css).toContain('--next: if(style(--active: 1): green; else: var(--source-color));')
   expect(css).toContain(`--${replaced.name}: 0.5;`)
 })
 

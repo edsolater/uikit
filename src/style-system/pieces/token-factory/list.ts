@@ -6,7 +6,7 @@ import {
   createJSSContent,
   type JSSValue,
 } from '../../content'
-import type { TokenData } from '../../token/core'
+import type { TokenData } from '../../token'
 
 /** 空格序列的原始项，供方向属性拆分。 */
 const sequences = new WeakMap<object, TokenData[]>()

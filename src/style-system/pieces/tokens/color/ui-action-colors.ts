@@ -1,5 +1,6 @@
 /** 表面混合强度与品牌高亮材料。 */
 import { token } from '../../../token'
+import '../context'
 import { add, multiply } from '../../functions/calc'
 import { oklch } from '../../functions/oklch'
 import { brandColor } from './brand-color'

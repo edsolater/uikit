@@ -6,6 +6,7 @@
  * 让变量身份和其基础值各自独立。
  */
 import {
+  createCallableObject,
   isBoolean,
   isString,
   isObject,
@@ -24,17 +25,17 @@ import {
   type JSSValuable as TokenInput,
 } from '../content'
 import type { ConditionInput } from '../condition'
-import type { ASTController } from '../compiler/contracts'
+import type { ASTController } from '../compiler'
 import type { Rules } from '../rule'
 import {
   parseTokenArgs,
   type TokenConfig,
   type TokenDefaultInput,
 } from './args-parser'
-import type { ValueState, ValueStateInput, ValueStateRule } from '../value-state'
+import { atom, selectToken, type TokenChoice, type ValueStateInput, type ValueStateRule } from './value-state'
 import { cssTokenName } from './css'
+import { registerToken } from './names'
 import { writeTokenValue, type TokenStyleValue } from './scope'
-import { allocateVariableName } from '../custom-property-names'
 
 /** Token 领域内部的声明与状态输入，公共入口使用 JSSValuable。 */
 export type { TokenInput }
@@ -44,7 +45,6 @@ export type TokenData = TokenInput | boolean | null | object
 
 /** Token 与 Atom 使用相同的状态值和条目。 */
 export type TokenStateRule = ValueStateRule
-export type TokenState = ValueState
 export type TokenStateInput = ValueStateInput
 
 /** 显式固定的声明地址；未指定时由各个使用位置提供。 */
@@ -57,9 +57,11 @@ export interface TokenOptions<T extends TokenData = TokenData> {
    * 引用已有 Token 不继承其名称，前缀仍补充在自身名称之前。
    */
   name?: string
+  /** 在同一名称空间登记精确值或范围条件。数组以匹配值本身为键。 */
+  cases?: readonly string[] | Record<string, string | number>
   state?: TokenStateInput
   /**
-   * 指定时在固定地址发布；否则在各消费地址发布默认值和状态。
+   * 固定地址在指定位置发布。'<scan-target-path>' 显式选择本次消费位置，覆盖派生时继承的地址。
    * 全局共享须显式指定 root。
    */
   address?: TokenAddress
@@ -99,11 +101,15 @@ export interface TokenOptions<T extends TokenData = TokenData> {
   toCSSString?: (content: T, resolve: JSSContentResolver) => string | undefined
 }
 
-/** 基础内容、可选状态及内容协议组成的同一份样式定义。 */
-export interface Token<T extends TokenData = TokenData>
+/** 计算属性按字符串键使用，实际转换由 Symbol.toPrimitive 完成。 */
+export type Token<T extends TokenData = TokenData> = TokenDefinition<T> & string
+
+export interface TokenDefinition<T extends TokenData>
   extends
     Omit<JSSContentProtocol, 'compileWaveIndex' | 'onFirstScan' | 'onScan'>,
     TokenConfig<T> {
+  (choice: TokenChoice, fallback?: TokenInput): JSSValue
+  [Symbol.toPrimitive](): string
   /**
    * 在 collectTokenStyles 的同步回调里，覆盖当前实例的 CSS 变量。
    * 接受 CSS 标量或样式材料，undefined 清除该覆盖；材料由实例作用域编译。
@@ -123,7 +129,7 @@ export interface Token<T extends TokenData = TokenData>
 const baseOutputs = new WeakMap<object, () => TokenInput>()
 
 /**
- * 创建样式 Token。传入已有 Token 时，默认沿用地址、合并状态，名称另取。
+ * 创建样式 Token。传入已有 Token 时，默认沿用地址并引用其值，名称另取。
  * @param input - 原始样式值或已有 Token
  * @param options - 指定名称或覆盖配置
  * @returns 新建的 Token
@@ -187,32 +193,31 @@ function createToken<T extends TokenData>(
   prefixName?: string,
 ): Token<T> {
   const protocol = isString(options) ? { name: options } : options
-  const entityName =
-    protocol?.name ??
-    (prefixName !== undefined ? allocateVariableName() : undefined)
-  const name =
-    entityName === undefined
-      ? undefined
-      : [prefixName, entityName].filter(part => part !== undefined).join('-')
-  const self: Token<T> = {
-    ...parseTokenArgs<T>(input, protocol),
-    name,
+  const config = parseTokenArgs<T>(input, protocol, prefixName)
+  const self = createCallableObject({
+    __callable__(choice: TokenChoice, fallback?: TokenInput) {
+      return selectToken(self, choice, fallback)
+    },
+    [Symbol.toPrimitive]() {
+      return config.name
+    },
+    ...config,
     onCompile: protocol?.onCompile,
     // 在 collectTokenStyles 的同步回调里记录当前实例的覆盖值，其他实例仍用各自的值
-    set(value) {
+    set(value: TokenStyleValue | JSSValue) {
       writeTokenValue(self, value)
     },
     toCSSString() {
       return `var(${cssTokenName(self)})`
     },
-  }
+  }) as unknown as Token<T>
 
   const { dependencies, toCSSString: format } = protocol ?? {}
   const custom = format !== undefined || dependencies !== undefined
   /** 结构化基础首次使用时创建的格式内容，后续始终读取当前 default。 */
   let formatted: JSSValue | undefined
   // 读取最新默认值。结构化数据或自定义格式由内容对象输出，例如把时长写成 200ms。
-  baseOutputs.set(self, () => {
+  const readBase = (): TokenInput => {
     const value = self.default
     if (
       custom ||
@@ -230,18 +235,23 @@ function createToken<T extends TokenData>(
       ))
     }
     return value as TokenInput
-  })
+  }
+  if (protocol?.state) {
+    const expression = atom(readBase, protocol.state)
+    baseOutputs.set(self, () => expression)
+  } else baseOutputs.set(self, readBase)
+  registerToken(self, protocol?.cases)
   return self
 }
 
 /**
- * 用已有 Token 创建新值。默认沿用地址，合并新旧状态，不继承名称。
+ * 用已有 Token 创建新值。默认沿用地址和来源引用，不继承名称。
  * @param source - 已有样式值
  * @param options - 要覆盖的配置和补充状态
  * @param prefixName - 加在指定名称或自动编号前的文字
- * @returns 合并状态后的新 Token
+ * @returns 具有独立名称的新 Token
  * @example
- * tokenFrom(source, options, prefixName) // 保留来源中未覆盖的状态
+ * tokenFrom(source, options, prefixName) // 通过引用保留对来源的依赖
  */
 function tokenFrom<T extends TokenData>(
   source: Token,
@@ -252,7 +262,6 @@ function tokenFrom<T extends TokenData>(
   const definition = {
     default: source,
     address: source.address,
-    state: source.state,
     registration: source.registration,
     onFirstScan: source.onFirstScan,
     onScan: source.onScan,
@@ -260,8 +269,6 @@ function tokenFrom<T extends TokenData>(
     onCompile: source.onCompile,
     ...additional,
   }
-  const state = additional?.state
-  if (state !== undefined) definition.state = [source.state ?? {}, state]
   return createToken(definition.default as T, definition, prefixName)
 }
 

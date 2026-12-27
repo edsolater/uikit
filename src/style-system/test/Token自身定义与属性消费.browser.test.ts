@@ -1,4 +1,3 @@
-import { stateCondition } from '../state-condition'
 /** 验证 Token 自身定义、属性自动消费与条件变化，不依赖外部重复赋值。 */
 import { afterEach, expect, test } from 'vitest'
 import { userEvent } from 'vitest/browser'
@@ -7,11 +6,6 @@ import { rules, type RulesHandle } from '../rule'
 import { token } from '../token'
 import { $height } from '../key-registry'
 import { declare } from '../operations/declare'
-import {
-  isHovered,
-  isActive,
-  isDisabled,
-} from '../pieces/conditions/interaction'
 
 const handles: RulesHandle[] = []
 
@@ -21,16 +15,17 @@ afterEach(() => {
 })
 
 test('匿名 Token 的地址与状态自动供多个属性消费，最后消费退出后释放定义', () => {
+  const grown = token(0, { address: ':root' })
   const dimension = token('12px', {
     address: '.OwnDefinition',
-    state: [[stateCondition('&[data-grown]'), '24px']],
+    state: { [grown]: '24px' },
   })
   const width = rules('.OwnDefinition', {
     'width': dimension,
     'padding-left': token('2px'),
   })
   const height = rules('.OwnDefinition', [$height, dimension])
-  handles.push(width, height)
+  handles.push(width, height, rules('.OwnDefinition[data-grown]', [grown, 1]))
   const style = document.body.appendChild(document.createElement('style'))
   const element = document.body.appendChild(document.createElement('div'))
   element.className = 'OwnDefinition'
@@ -46,24 +41,24 @@ test('匿名 Token 的地址与状态自动供多个属性消费，最后消费�
   expect(getComputedStyle(element).height).toBe('24px')
   expect(getComputedStyle(element).paddingLeft).toBe('0px')
   height.remove()
+  handles.at(-1)!.remove()
   style.textContent = compileCSS()
   expect(style.sheet!.cssRules).toHaveLength(0)
   expect(getComputedStyle(element).height).toBe('0px')
 })
 
 test('分类和交互都由自身 state 表达，新 Token 只改变明确接入的属性', async () => {
-  const isFilled = stateCondition('&[data-appearance="filled"]')
+  const appearance = token('outlined', { name: 'owner-appearance', cases: { 'owner-filled': 'filled' } })
+  handles.push(
+    rules('.StateOwner[data-appearance="filled"]', [appearance, 'filled']),
+  )
   const material = token('10px', {
     address: '.StateOwner',
-    state: [[isFilled, '20px']],
+    state: { 'owner-filled': '20px' },
   })
   const base = token(material, {
     address: '.StateOwner',
-    state: [
-      [isHovered, '12px'],
-      [isActive, '14px'],
-      [isDisabled, '8px'],
-    ],
+    state: { hover: '12px', active: '14px', disabled: '8px' },
   })
   const local = token('30px', {
     address: '.StateOwner.Local',

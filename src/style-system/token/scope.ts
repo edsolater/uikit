@@ -5,6 +5,7 @@
  *
  * 共享定义不保存实例值，嵌套执行和退出后恢复此前作用域。
  */
+import type { Source } from '@/foundation'
 import type { Token } from './core'
 import { cssTokenName } from './css'
 import { isJSSContent, type JSSValue } from '../content'
@@ -23,6 +24,19 @@ let currentValues: Map<Token, TokenStyleValue | JSSValue> | undefined
  */
 export function writeTokenValue(target: Token, value: TokenStyleValue | JSSValue): void {
   currentValues!.set(target, value)
+}
+
+/**
+ * 将完整 Token 名称映射为 CSS 变量名，保留每个字段的来源。
+ * @param values - 以注册的完整名称为键的声明，undefined 清除该项
+ * @returns 可交给节点 style 的变量覆盖
+ * @example
+ * declareTokenStyles({ loading: 0, size: 'small' })
+ */
+export function declareTokenStyles(values: Record<string, Source<TokenStyleValue>>) {
+  return Object.fromEntries(
+    Object.entries(values).map(([name, value]) => [cssTokenName(name), value]),
+  )
 }
 
 /**

@@ -1,11 +1,10 @@
 /** 用真实 DOM 与 ResizeObserver 验收尺寸 Token 的使用、移动和释放。 */
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { createState, flush, render, state, val } from '@/foundation'
-import { createStyleValueScope } from '../token/style-value-scope'
 import { Piv } from '@/components/Piv/Piv'
 import { ElementDeclarationsContext } from '@/components/Piv/elementDeclarations'
 import { bindStyleConfig } from '@/components/tools/styleConfig'
-import { compileCSS, condition, createJSSContent, cssRoot, key, multiply, ph, pw, rule, sh, sw, token, toNearestSpace, type RulesHandle } from '../index'
+import { createTokenStyleReader, cssTokenName, compileCSS, condition, createJSSContent, cssRoot, key, multiply, ph, pw, rule, sh, sw, token, toNearestSpace, type RulesHandle } from '../index'
 
 let host: HTMLElement
 let handles: RulesHandle[]
@@ -261,27 +260,31 @@ test('原生元素按当前内联材料共享父级，过期字段和同名手�
   const child = box(parent, 'size-native-child', 100, 60)
   const other = box(parent, 'size-native-child', 100, 60)
   const observe = vi.spyOn(ResizeObserver.prototype, 'observe')
-  const scope = createStyleValueScope()
-  const second = createStyleValueScope()
+  let clearFirst!: () => void
+  let clearSecond!: () => void
   const gap = token('0px', { name: 'native-gap', address: '.size-native-child' })
-  const materials = new Map([[gap, multiply(2, pw)]])
+  const field = cssTokenName(gap)
+  const material = multiply(2, pw)
+  const apply = () => gap.set(material)
+  const first = createTokenStyleReader(apply, clear => { clearFirst = clear })
+  const second = createTokenStyleReader(apply, clear => { clearSecond = clear })
   try {
-    const value = String(scope.resolve(materials)['--native-gap'])
-    const next = String(second.resolve(materials)['--native-gap'])
-    child.style.setProperty('--native-gap', value)
-    other.style.setProperty('--native-gap', next)
+    const value = String(first()[field])
+    const next = String(second()[field])
+    child.style.setProperty(field, value)
+    other.style.setProperty(field, next)
     await expect.poll(() => inline(child, '--pw', '--ph')).toEqual(['6.4px', '2px'])
     expect(inline(other, '--pw', '--ph')).toEqual(['6.4px', '2px'])
     expect(observe).toHaveBeenCalledExactlyOnceWith(parent, { box: 'border-box' })
-    scope.clear()
+    clearFirst()
     expect(inline(child, '--pw', '--ph')).toEqual(['', ''])
     expect(inline(other, '--pw', '--ph')).toEqual(['6.4px', '2px'])
-    other.style.setProperty('--native-gap', 'calc(2 * var(--pw))')
+    other.style.setProperty(field, 'calc(2 * var(--pw))')
     await Promise.resolve()
     expect(inline(other, '--pw', '--ph')).toEqual(['', ''])
   } finally {
-    scope.clear()
-    second.clear()
+    clearFirst()
+    clearSecond()
   }
 })
 
@@ -305,7 +308,7 @@ test('实例材料只在真实内联字段生效时观察，直接 DOM 覆盖与
           width: '400px',
           height: '200px',
           color: 'red',
-          '--instance-gap': val(override),
+          [cssTokenName(target)]: val(override),
         }))} />
       </ElementDeclarationsContext>
       <Piv class="instance-size" />
@@ -378,11 +381,11 @@ test('实例材料只在真实内联字段生效时观察，直接 DOM 覆盖与
   expect(unobserve).toHaveBeenCalledTimes(2)
 })
 
-test('不同地址的具名材料不因同名把尺寸交给另一个实例字段', async () => {
+test('不同地址的具名材料只为实际消费尺寸的实例字段建立观察', async () => {
   const left = token('2px', { name: 'size-field-left', address: '.size-left' })
   const right = token('2px', { name: 'size-field-right', address: '.size-right' })
-  const fixed = token('3px', { name: 'size-same-name', address: '.size-left' })
-  const sized = token(multiply(3, sw), { name: 'size-same-name', address: '.size-right' })
+  const fixed = token('3px', { name: 'size-fixed', address: '.size-left' })
+  const sized = token(multiply(3, sw), { name: 'size-measured', address: '.size-right' })
   handles.push(
     rule('.size-left', 'margin-left', left),
     rule('.size-right', 'margin-left', right),

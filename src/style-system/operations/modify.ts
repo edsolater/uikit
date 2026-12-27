@@ -5,8 +5,6 @@
  *
  * 操作入口保存颜色与表达变化规则，实例、步骤和撤销由编译实现负责。
  */
-import { compileCSSModification } from '../token/modify'
-import { cssCustomProperty, cssOperation } from '../token/css'
 import {
   assert,
   hasProperty,
@@ -21,7 +19,7 @@ import {
   type ColorModificationContent,
 } from '../modification'
 import { oklch } from '../pieces/functions/oklch'
-import { isToken, type Token } from '../token/core'
+import { isToken, modifyToken, type Token } from '../token'
 
 /** 修改方交付的领域材料；各 type 的参数由其实际应用定义。 */
 export type ModifyProtocol = Parameters<
@@ -61,28 +59,8 @@ export function modify(
     strategy && strategy.accepts(modification),
     'modify 需要颜色配方或表达变化材料。',
   )
-  const content = Object.assign(
-    cssOperation(
-    // 编译自定义属性的修改步骤
-    (context, controller) => {
-      // 按策略从当前表达式算出替换值
-      compileCSSModification(
-        context,
-        controller,
-        cssCustomProperty(target),
-        current =>
-          (
-            strategy.apply as (
-              current: JSSValue,
-              change: ModifyProtocol,
-            ) => JSSValuable
-          )(current, modification),
-        options?.id,
-      )
-    }),
-    { kind: 'css-modification' },
-  )
-  return [target, content]
+  const apply = strategy.apply as (current: JSSValue, change: ModifyProtocol) => JSSValuable
+  return modifyToken(target, current => apply(current, modification), options?.id)
 }
 
 /** 任意 CSS 表达变化的描述；回调由 Modify 使用端应用，不承诺可独立声明。 */
@@ -104,7 +82,7 @@ const modifyTypes = {
      * @param change - 候选修改项
      * @returns Token 符合颜色调整规则时为 true
      */
-    accepts: (change: unknown) =>
+    accepts: (change: unknown): boolean =>
       isToken(change) && matchShape(change, colorModificationShape),
     /**
      * 用颜色配方调整上一步的颜色。

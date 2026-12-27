@@ -1,6 +1,6 @@
 /** 修改材料替换后采用当前规则，退出时恢复基础，不沿用旧结果或重复累计。 */
 import { stateCondition } from '../state-condition'
-import { token } from '../token'
+import { conditionToken, token } from '../token'
 import type { JSSValuable } from '../content'
 import { afterEach, expect, test } from 'vitest'
 import { compileRules } from '../css-root'
@@ -8,6 +8,8 @@ import { add, multiply } from '../pieces/functions/calc'
 import { modify } from '../operations/modify'
 import type { Rules } from '../rule'
 import { whenSettled } from './helpers/when-settled'
+
+const phase = conditionToken(stateCondition('&[data-phase]'), 'testPhase')
 
 afterEach(() => document.body.replaceChildren())
 
@@ -22,7 +24,7 @@ test('替换修改材料后默认与固定状态更新，旧配方资源退出',
   const size = token('10px', {
     name: 'replace-modification-size',
     address: '.ReplacementBox',
-    state: [[stateCondition('&[data-phase]'), '20px']],
+    state: { [phase]: '20px' },
   })
   const oldAmount = token('3px', {
     onFirstScan: () => [[['.OldModificationResource'], 'display', 'block']],

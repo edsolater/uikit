@@ -1,7 +1,7 @@
 /** 展示 Style System 公共颜色材料在当前主题下的实际值。 */
 import { onMount, createState } from '@/foundation'
 import { Piv, Database } from '@/components'
-import { cssTokenName } from '@/style-system/token/css'
+import { cssTokenName } from '../../../../token'
 import { colorShowcaseMaterials } from './colorShowcaseMaterials'
 import './ColorShowcaseTable.style'
 

@@ -1,8 +1,8 @@
 /** 以本次规则快照关联扫描与提交。只读编译不执行提交动作。 */
 import { getOrInsert } from '@edsolater/fnkit'
-import type { JSSContentNode } from './compiler/contracts'
+import type { JSSContentNode } from './compiler'
 import type { Rules } from './rule'
-import type { TokenStyleValue } from './token/scope'
+import type { TokenStyleValue } from './token'
 
 export interface InlineFields {
   names: ReadonlyMap<unknown, string>

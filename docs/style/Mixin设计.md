@@ -125,14 +125,14 @@ rules('.Preview', [
 
 ## 效果与交互分开使用
 
-`clickable()` 默认只设置普通和禁用光标，其余反馈按需选择。比如[菜单项](../../src/components/plugins/kits/menu/menu.style.ts)用光标和淡化一起提示“这项操作不可用”。选命令时还要避免误选文字。
+`clickable()` 默认只设置普通和禁用光标，其余反馈按需选择。例如使用 `aria-disabled` 的命令入口可以用光标和淡化一起提示“这项操作不可用”。选命令时还要避免误选文字。
 
 ```ts
-const isDisabled = stateCondition('&[aria-disabled="true"]')
+const ariaDisabled = conditionToken(stateCondition('&[aria-disabled="true"]'), 'ariaDisabled')
 
 clickable({
-  cursor: atom('pointer', { [isDisabled]: 'not-allowed' }),
-  opacity: atom(1, { [isDisabled]: 0.55 }),
+  cursor: atom('pointer', { ariaDisabled: 'not-allowed' }),
+  opacity: atom(1, { ariaDisabled: 0.55 }),
   userSelect: 'none',
 })
 ```

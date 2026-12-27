@@ -1,5 +1,5 @@
 /** 阴影材料按几何尺度分档，模糊半径由单一长度基准提供。 */
-import { isDarkTheme } from '../conditions/environment'
+import './context'
 import { shadowValue } from '../token-factory/shadow'
 import { joinTokens } from '../token-factory/list'
 import { token } from '../../token'
@@ -10,22 +10,12 @@ import { oklch } from '../functions/oklch'
 export const shadowColor = token('rgb(0 0 0 / 4%)', {
   name: 'shadow-color',
   address: ':root',
-  state: [
-    [
-      isDarkTheme,
-      base => oklch(base, { alpha: current => multiply(current, 38 / 4) }),
-    ],
-  ],
+  state: { 'dark-theme': base => oklch(base, { alpha: current => multiply(current, 38 / 4) }) },
 })
 export const backdropColor = token('rgb(0 0 0 / 62%)', {
   name: 'backdrop-color',
   address: ':root',
-  state: [
-    [
-      isDarkTheme,
-      base => oklch(base, { alpha: current => multiply(current, 72 / 62) }),
-    ],
-  ],
+  state: { 'dark-theme': base => oklch(base, { alpha: current => multiply(current, 72 / 62) }) },
 })
 
 /** 所有阴影共用的几何长度基准；各层保持自身的位移与模糊比例。 */
@@ -45,19 +35,16 @@ export const baseShadowSmall = token(
   {
     name: 'base-shadow-small',
     address: ':root',
-    state: [
-      [
-        isDarkTheme,
-        shadowValue({
-          x: 0,
-          y: shadowDistance,
-          blur: multiply(shadowDistance, 2),
-          color: oklch(shadowColor, {
-            alpha: current => multiply(current, 46 / 38),
-          }),
+    state: {
+      'dark-theme': shadowValue({
+        x: 0,
+        y: shadowDistance,
+        blur: multiply(shadowDistance, 2),
+        color: oklch(shadowColor, {
+          alpha: current => multiply(current, 46 / 38),
         }),
-      ],
-    ],
+      }),
+    },
   },
 )
 /** 两层阴影的基准档。 */
@@ -81,27 +68,24 @@ export const baseShadow = token(
   {
     name: 'base-shadow',
     address: ':root',
-    state: [
-      [
-        isDarkTheme,
-        joinTokens([
-          shadowValue({
-            x: 0,
-            y: shadowDistance,
-            blur: multiply(shadowDistance, 2),
-            color: oklch(shadowColor, {
-              alpha: current => multiply(current, 46 / 38),
-            }),
+    state: {
+      'dark-theme': joinTokens([
+        shadowValue({
+          x: 0,
+          y: shadowDistance,
+          blur: multiply(shadowDistance, 2),
+          color: oklch(shadowColor, {
+            alpha: current => multiply(current, 46 / 38),
           }),
-          shadowValue({
-            x: 0,
-            y: multiply(shadowDistance, 12),
-            blur: multiply(shadowDistance, 28),
-            color: shadowColor,
-          }),
-        ]),
-      ],
-    ],
+        }),
+        shadowValue({
+          x: 0,
+          y: multiply(shadowDistance, 12),
+          blur: multiply(shadowDistance, 28),
+          color: shadowColor,
+        }),
+      ]),
+    },
   },
 )
 
@@ -126,27 +110,24 @@ export const baseShadowLarge = token(
   {
     name: 'base-shadow-large',
     address: ':root',
-    state: [
-      [
-        isDarkTheme,
-        joinTokens([
-          shadowValue({
-            x: 0,
-            y: multiply(shadowDistance, 2),
-            blur: multiply(shadowDistance, 4),
-            color: oklch(shadowColor, {
-              alpha: current => multiply(current, 50 / 38),
-            }),
+    state: {
+      'dark-theme': joinTokens([
+        shadowValue({
+          x: 0,
+          y: multiply(shadowDistance, 2),
+          blur: multiply(shadowDistance, 4),
+          color: oklch(shadowColor, {
+            alpha: current => multiply(current, 50 / 38),
           }),
-          shadowValue({
-            x: 0,
-            y: multiply(shadowDistance, 16),
-            blur: multiply(shadowDistance, 36),
-            color: shadowColor,
-          }),
-        ]),
-      ],
-    ],
+        }),
+        shadowValue({
+          x: 0,
+          y: multiply(shadowDistance, 16),
+          blur: multiply(shadowDistance, 36),
+          color: shadowColor,
+        }),
+      ]),
+    },
   },
 )
 
@@ -169,27 +150,24 @@ export const baseShadowLarger = token(
   {
     name: 'base-shadow-larger',
     address: ':root',
-    state: [
-      [
-        isDarkTheme,
-        joinTokens([
-          shadowValue({
-            x: 0,
-            y: multiply(shadowDistance, 4),
-            blur: multiply(shadowDistance, 8),
-            color: oklch(shadowColor, {
-              alpha: current => multiply(current, 54 / 38),
-            }),
+    state: {
+      'dark-theme': joinTokens([
+        shadowValue({
+          x: 0,
+          y: multiply(shadowDistance, 4),
+          blur: multiply(shadowDistance, 8),
+          color: oklch(shadowColor, {
+            alpha: current => multiply(current, 54 / 38),
           }),
-          shadowValue({
-            x: 0,
-            y: multiply(shadowDistance, 24),
-            blur: multiply(shadowDistance, 56),
-            color: shadowColor,
-          }),
-        ]),
-      ],
-    ],
+        }),
+        shadowValue({
+          x: 0,
+          y: multiply(shadowDistance, 24),
+          blur: multiply(shadowDistance, 56),
+          color: shadowColor,
+        }),
+      ]),
+    },
   },
 )
 
@@ -212,27 +190,24 @@ export const baseShadowLargest = token(
   {
     name: 'base-shadow-largest',
     address: ':root',
-    state: [
-      [
-        isDarkTheme,
-        joinTokens([
-          shadowValue({
-            x: 0,
-            y: multiply(shadowDistance, 12),
-            blur: multiply(shadowDistance, 24),
-            color: oklch(shadowColor, {
-              alpha: current => multiply(current, 60 / 38),
-            }),
+    state: {
+      'dark-theme': joinTokens([
+        shadowValue({
+          x: 0,
+          y: multiply(shadowDistance, 12),
+          blur: multiply(shadowDistance, 24),
+          color: oklch(shadowColor, {
+            alpha: current => multiply(current, 60 / 38),
           }),
-          shadowValue({
-            x: 0,
-            y: multiply(shadowDistance, 52),
-            blur: multiply(shadowDistance, 108),
-            color: shadowColor,
-          }),
-        ]),
-      ],
-    ],
+        }),
+        shadowValue({
+          x: 0,
+          y: multiply(shadowDistance, 52),
+          blur: multiply(shadowDistance, 108),
+          color: shadowColor,
+        }),
+      ]),
+    },
   },
 )
 

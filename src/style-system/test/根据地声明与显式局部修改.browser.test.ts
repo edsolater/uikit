@@ -1,6 +1,7 @@
 /** 通过实际尺寸验证根据地保障、CSS 继承和显式修改，不固定编译步骤。 */
+import type { JSSValuable } from '../content'
 import { stateCondition } from '../state-condition'
-import { token } from '../token'
+import { conditionToken, token, cssTokenName } from '../token'
 import { afterEach, expect, test } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { compileCSS, compileRules } from '../css-root'
@@ -9,22 +10,24 @@ import { modify } from '../operations/modify'
 import { add, multiply } from '../pieces/functions/calc'
 import { rules } from '../rule'
 
+const phase = conditionToken(stateCondition('&[data-phase]'), 'testPhase')
+const rootPhase = conditionToken(stateCondition('&[data-root-phase]'), 'testRootPhase')
+
 afterEach(() => document.body.replaceChildren())
 
 test.each([false, true])(
   'rules 的 Token 条目与显式 declare 保留根据地、空基础和撤销，隐式=%s',
   implicit => {
     const size = token('4px', {
-      name: 'entry-home-size',
       address: '.EntryHome',
-      state: [[stateCondition('&[data-phase]'), base => multiply(base, 2)]],
+      state: { [phase]: base => multiply(base, 2) },
     })
     const empty = token('9px', {
-      name: 'entry-home-empty',
       address: '.EntryHome',
     })
+    const explicit = phase(multiply('6px', 2), '6px')
     const batch = rules('.EntryHome', [
-      implicit ? [size, '6px'] : declare(size, '6px'),
+      implicit ? [size, explicit] : declare(size, explicit),
       undefined,
       implicit ? [empty, undefined] : declare(empty, undefined),
     ])
@@ -34,7 +37,7 @@ test.each([false, true])(
     const consumer = rules('.EntryConsumer', {
       'width': size,
       'height': empty,
-      'min-height': 'var(--entry-home-empty, 1px)',
+      'min-height': `var(${cssTokenName(empty)}, 1px)`,
     })
     const style = document.body.appendChild(document.createElement('style'))
     const home = document.body.appendChild(document.createElement('div'))
@@ -69,10 +72,10 @@ test('rules 混合已有 declare 与 modify 时保留状态基础和修改效果
   const size = token('4px', {
     name: 'entry-explicit-modified',
     address: '.EntryModified',
-    state: [[stateCondition('&[data-phase]'), base => multiply(base, 2)]],
+    state: { [phase]: base => multiply(base, 2) },
   })
   const batch = rules('.EntryModified', [
-    declare(size, '6px'),
+    declare(size, phase(multiply('6px', 2), '6px')),
     modify(size, {
       type: 'expression',
       detail: current => add(current, '3px'),
@@ -96,7 +99,7 @@ test('根变量的状态只属于根，局部显式10px不会随自己的状态�
   const size = token('4px', {
     name: 'home-only-root-state',
     address: ':where(:root)',
-    state: [[stateCondition('&[data-phase]'), '8px']],
+    state: { [phase]: '8px' },
   })
   document.body.appendChild(document.createElement('style')).textContent =
     compileRules([
@@ -124,27 +127,25 @@ test.each([':root', ':where(:root)'])(
   '显式根别名%s保留已有基础和状态，undefined不补回默认',
   root => {
     const size = token('4px', {
-      name: 'home-root-alias-state',
       address: ':where(:root)',
-      state: [[stateCondition('&[data-phase]'), base => multiply(base, 2)]],
+      state: { [phase]: base => multiply(base, 2) },
     })
     const empty = token('9px', {
-      name: 'home-root-alias-empty',
       address: ':where(:root)',
     })
     const css = compileRules([
-      [[root], ...declare(size, '6px')],
+      [[root], ...declare(size, phase(multiply('6px', 2), '6px'))],
       [[root], ...declare(empty, undefined)],
       [['.AliasConsumer'], 'width', size],
       [['.AliasConsumer'], 'height', empty],
-      [['.AliasConsumer'], 'min-height', 'var(--home-root-alias-empty, 1px)'],
+      [['.AliasConsumer'], 'min-height', `var(${cssTokenName(empty)}, 1px)`],
     ])
     document.body.appendChild(document.createElement('style')).textContent = css
     const element = document.body.appendChild(document.createElement('div'))
     element.className = 'AliasConsumer'
     expect(getComputedStyle(element).width).toBe('6px')
     expect(getComputedStyle(element).minHeight).toBe('1px')
-    expect(css).not.toContain('--home-root-alias-empty: 9px')
+    expect(css).not.toContain(`${cssTokenName(empty)}: 9px`)
     document.documentElement.dataset.phase = ''
     try {
       expect(getComputedStyle(element).width).toBe('12px')
@@ -155,20 +156,21 @@ test.each([':root', ':where(:root)'])(
 )
 
 test('函数显式复用组件根据地，外部赋值只改变当地值', () => {
+  const state = { [phase]: (base: JSSValuable) => multiply(base, 2) }
   const source = token('4px', {
     name: 'home-copy-source',
     address: '.CopyHome',
-    state: [[stateCondition('&[data-phase]'), base => multiply(base, 2)]],
+    state,
   })
   const copied = token('5px', {
     name: 'home-copy-result',
     address: source.address,
-    state: source.state,
+    state,
   })
   const wide = token(multiply(copied.default, 3), {
     name: 'home-copy-wide',
     address: copied.address,
-    state: [[stateCondition('&[data-phase]'), base => multiply(base, 2)]],
+    state: { [phase]: base => multiply(base, 2) },
   })
   document.body.appendChild(document.createElement('style')).textContent =
     compileRules([
@@ -242,12 +244,12 @@ test('根声明的CSS优先关系同时决定当前值、状态基础与显式�
   const size = token('4px', {
     name: 'home-root-priority',
     address: ':where(:root)',
-    state: [[stateCondition('&[data-root-phase]'), base => multiply(base, 2)]],
+    state: { [rootPhase]: base => multiply(base, 2) },
   })
   document.body.appendChild(document.createElement('style')).textContent =
     compileRules([
-      [[':root'], '--home-root-priority', '20px'],
-      [[':where(:root)'], '--home-root-priority', '30px'],
+      [[':root'], size, rootPhase(multiply('20px', 2), '20px')],
+      [[':where(:root)'], size, rootPhase(multiply('30px', 2), '30px')],
       [['.RootModified'], 'width', size],
       [['.RootNeighbor'], 'width', size],
       [
@@ -299,7 +301,7 @@ test('显式修改无需手工基础声明，固定状态的实际结果也被�
   const size = token('10px', {
     name: 'home-modified-size',
     address: '.Modified',
-    state: [[stateCondition('&[data-phase]'), '20px']],
+    state: { [phase]: '20px' },
   })
   document.body.appendChild(document.createElement('style')).textContent =
     compileRules([

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import type { JSSValue } from '../../content'
-import { compileRules } from '../../css-root'
+import { compileRules } from '../compile'
 import type { JSSKeyObject } from '../../key-definition'
 import type { Rules } from '../../rule'
 import { ASTSession } from '../ast-controller'

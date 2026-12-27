@@ -14,12 +14,7 @@ test('内部名称在 CSS 输出时添加双连字符，保留状态顺序', () 
     compileRules([[[condition('.Shorthand')], 'opacity', content]])
   const css = compile(shorthand)
   expect(shorthand.name).toBe('public-shorthand')
-  expect(css).toContain('--public-shorthand: 1;')
-  expect(css).toContain('--public-shorthand: 2;')
-  expect(css).toContain('--public-shorthand: 3;')
-  expect(css.indexOf('--public-shorthand: 3;')).toBeLessThan(
-    css.indexOf('--public-shorthand: 2;'),
-  )
+  expect(css).toContain('--public-shorthand: if(style(--hover: 1): 2; else: if(style(--active: 1): 3; else: 1));')
 })
 
 test('默认生产函数在消费时求值，常量状态独立保留', () => {
@@ -30,7 +25,6 @@ test('默认生产函数在消费时求值，常量状态独立保留', () => {
   })
   expect(source).not.toHaveBeenCalled()
   const css = compileRules([[[condition('.LazyShorthand')], 'opacity', amount]])
-  expect(css).toContain('--public-lazy-shorthand: 1;')
-  expect(css).toContain('--public-lazy-shorthand: 2;')
+  expect(css).toContain('--public-lazy-shorthand: if(style(--hover: 1): 2; else: 1);')
   expect(source).toHaveBeenCalled()
 })

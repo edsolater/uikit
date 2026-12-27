@@ -7,7 +7,7 @@
  */
 import { isFunction, isObject, isString } from '@edsolater/fnkit'
 import { createJSSContent, isJSSContent, type JSSValue, type JSSValuable } from '../../content'
-import { token, type TokenOptions } from '../../token/core'
+import { token, type TokenOptions } from '../../token'
 
 /**
  * 固定通道内容或根据当前通道表达式计算的变化。

@@ -6,6 +6,8 @@
 
 固定值直接写成 `'2px'`。`token('2px')` 创建一个独立变量，消费时在对应地址发布 `2px`，并以系统分配的稳定名称供属性引用。
 
+以下示例为便于对照编译输出，给两个变量指定固定名称。
+
 ```ts
 const spacing = token('2px', 'spacing')
 const doubled = multiply(spacing, 2)
@@ -20,6 +22,8 @@ const adjustable = token(doubled, 'adjustable-spacing')
 
 字段省略或值为 undefined 时不调用解释函数。每次重新收集本次写入，未再写入的目标由 Piv 撤销覆盖并恢复默认，整份配置、字段来源与卸载均沿用原消费链；异步函数不属于这个同步解释协议。
 
+组件在根 Piv 的 `style` 中使用 `declareTokenStyles({ loading: loadingSource, size: undefined })`。键取完整 Token 名称，Piv 逐项读取标量或 Source。显式 0 覆盖外层值，`undefined` 撤销覆盖，恢复当地定义或继承值。普通 CSS 声明对象按属性名解释。
+
 ## 继承定义与引用内容
 
 ```ts
@@ -28,13 +32,13 @@ const doubledSpacing = token(multiply(spacing, 2), { name: 'doubled-spacing' })
 const sharedSpacing = token(spacing, { name: 'shared-spacing' })
 ```
 
-`sharedSpacing` 继承直接传入的 `spacing` 的地址、状态和生命周期等配置，默认内容仍引用 `spacing`。追加配置覆盖同名字段，`state` 按条件软合并。新定义使用自己的名称，也可省略名称由系统分配。[命名约定](样式系统命名.md#token-的语义名称与自动名称)
+`sharedSpacing` 默认引用 `spacing` 并沿用地址和生命周期。新名称对应独立控制点，额外的 `state` 只加工这份新定义。
 
 计算中的 Token 以 CSS 变量引用参与表达式。`doubledSpacing` 的基础定义读取 `spacing`，自己的地址和状态由配置给出。生产函数适用于延迟求值。
 
 ## State 与组件地址
 
-同一组状态可以独立定义，供多个 Token 使用；state 支持对象、Map、条件 entry 及其嵌套组合，按顺序展开并保留 entry 配对。状态回调收到所属 Token 的基础值，固定状态值直接决定该状态下的结果。
+将同一个对象传入多个 Token 即可复用变化。外层键取 Token 的完整名称或分支名，回调读取各自的基础值。
 
 ```ts
 const feedback = {
@@ -48,7 +52,7 @@ const buttonStrength = token(2, {
 })
 ```
 
-显式 `address` 固定 `default` 与 `state` 的发布位置。省略时，同一 Token 的定义在各实际消费位置分别发布。全局材料显式指定 `:root`。
+显式 `address` 固定 `default` 与 `state` 的发布位置。省略时，同一 Token 的定义在各实际消费位置分别发布。全局材料显式指定 `:root`。派生定义显式写 `address: '<scan-target-path>'` 时改用本次消费地址，即使来源固定在祖先。
 
 公式在其发布位置读取输入。显式把公式发布在祖先时，后代继承已算好的结果。需要使用后代覆盖的输入时，直接把计算结果用于后代的属性，或在该元素的地址定义 Token。
 

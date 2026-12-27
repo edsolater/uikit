@@ -4,9 +4,59 @@
 
 ## Token 的基本结构
 
-每次 `token()` 创建一个变量身份。对象保存 `default` 和可选的 `state`、`address`、`registration` 等配置。变量消费时提供 `var()` 引用，编译器按实际消费发布基础定义和状态。匿名变量在需要引用时取得稳定名称。
+每次 `token()` 创建一个独立变量并登记完整名称。引用它取得 `var()`，调用它构造条件值。构造时消费 `state`，返回对象不保留状态表。
 
 `JSSValuable` 是公共输入类型，包含字符串、数字、`JSSValue`、返回 `JSSValuable` 的延迟生产器和 `undefined`。计算产生的 `JSSValue` 记录依赖，并在消费位置用解析结果生成 CSS。公式中的 Token 以变量引用参与计算。需要独立控制计算结果时，可调用 `token(result)` 创建变量。
+
+## 坍缩与名称注册
+
+创建时统一登记完整 Name 与 `cases`。直接调用和 State 共用精确匹配、匹配 `1` 与范围比较。作者示例见[引用与坍缩](../../../docs/style/Token使用方法.md#引用与坍缩)。
+
+```mermaid
+flowchart LR
+  subgraph Definition[定义阶段]
+    T[来源 Token] -->|完整 Name| N[统一名称表]
+    T -->|cases 指定的条件| N
+    S[Token 或 Atom 的 State] -->|按键取调用能力| N
+    N -->|调用| E[普通选择表达式]
+    T -->|直接调用| E
+  end
+  T -->|直接引用| V[变量引用]
+  E -->|生成 CSS if| B[浏览器在声明位置求值]
+  V --> B
+```
+
+### 一次调用描述一次选择
+
+`source(choice, fallback?)` 返回 `JSSValue`。单个样式材料等价于 `{ 1: choice }`，普通映射按键给出条件。Token 和其他 `JSSValue` 本身是样式材料。结果保留来源、各分支及兜底的依赖。调用不会写入来源或另建 CSS 变量。
+
+| 输入键 | CSS 条件 |
+| --- | --- |
+| `1` | `style(--loading: 1)` |
+| `plain` | `style(--appearance: plain)` |
+| `'0.5'` | `style(--hotness: 0.5)`，精确匹配 |
+| `'<0.5'` | `style(--hotness < 0.5)`，数值比较 |
+
+普通键沿用 CSS 的精确匹配语义。以 `<=`、`>=`、`<`、`>` 开头的比较键生成原生范围条件。值输出直接拼出 `if()`，无需把 CSS 反解析成 AST。按键枚举顺序取首个匹配，省略兜底就不输出 `else`。比较要求两侧数值类型一致，见 [Chrome 142 范围语法](https://developer.chrome.com/blog/new-in-chrome-142/)。浏览器在表达式所在位置选择结果，声明 Token 时无需决定它属于布尔、枚举还是数值类型。
+
+### 快捷键在定义时生效
+
+`name` 登记完整 Token 调用能力。可选的 `cases` 是创建配置，数组中的每个字符串同时充当键和匹配值，对象的键是快捷名、值是精确值或范围条件。以下示例使用 Button 样式文件的局部定义和示例热度变量，展示各键对应的调用。
+
+这里指定名称以便对照编译输出。
+
+```ts
+// loading
+loading(value, fallback)
+// plain
+appearance({ plain: value }, fallback)
+// hot
+contextHotness({ '>=0.7': value }, fallback)
+```
+
+[名称表](../token/names.ts)按最终全名和显式分支名判重。先检查整组键，再发布绑定。登记仅持有弱引用，临时定义回收后清理对应的名称与分支。Name 与 Name、Name 与分支、分支与分支相撞都在注册时抛错，不能由加载次序决定赢家。`token(source)` 创建新身份，引用来源结果，不重复登记来源的 Name 或分支。名称登记与 CSS `@property` 注册、局部赋值、实例覆盖相互独立。
+
+只有 State 外层键查表。分支名只接受单个样式值或回调。未登记的名称给出警告并跳过，选择器和 @ 规则应放在规则地址。内层映射交给来源 Token 自己解释，分支名不会被递归当作另一个快捷键。每条外层规则都以此前的结果为兜底，后命中的规则优先。回调始终读取原基础材料。构造结束后只保留表达式和依赖，编译器、Mixin 与 `modify` 均无需理解快捷键。
 
 ## 创建写法
 
@@ -38,7 +88,7 @@ token(value, {
 | 首参数             | 解析方式                                                           |
 | ------------------ | ------------------------------------------------------------------ |
 | 可直接消费的原语   | 作为基础内容，例如 token('2px')                                    |
-| 已有 Token         | 创建独立 Token，继承来源配置并合并追加 state；default 默认引用来源 |
+| 已有 Token | 创建独立 Token，默认引用来源，并在新定义处解释新配置 |
 | `JSSValue` 计算结果 | 作为基础内容，按依赖读取公式中的变量引用                           |
 | 内容生产函数       | 作为延迟内容保存，创建时不执行                                     |
 | 普通对象或数组数据 | 原样保存为基础数据，由普通格式或第二参数中的特殊输出方法解释       |
@@ -58,17 +108,16 @@ const metadata = token(
 
 对象和数组无需额外包装；特殊格式通过第二参数提供 toCSSString 和 dependencies，不把基础数据当成定义配置。
 
-状态规则中的 `base` 是这个 Token 的基础值，类型为 `JSSValuable`，可能直接是字符串或数字。例如基础值为 `2`，则 `hover: base => multiply(base, 2)` 表达悬停时使用基础值的两倍，`active: 4` 表达按下时直接使用固定值 `4`。这些取值随浏览器中的 CSS 条件生效。
+状态回调读取同一份基础材料，例如 `hover: base => multiply(base, 2)`。浏览器在变量定义位置选择结果。
 
 ## Argument parser 的统一结果
 
-参数入口将创建输入归一为八个字段。后续按已归一的内容、变量配置和生命周期处理。
+参数入口归一基础材料、变量配置与生命周期。
 
 ```ts
 {
   default,
   name,
-  state,
   address,
   registration,
   onFirstScan,
@@ -84,9 +133,9 @@ const metadata = token(
 | 属性或方法 | 职责 |
 | --- | --- |
 | `default` | 保存原始基础值，基础定义可引用其他变量或使用计算结果。为 `undefined` 时可保留外部写入用途，省略默认声明。 |
-| `name` | 显式 CSS 名称，可省略。自动名称与对象身份关联，声明、引用和修改共用。 |
-| `state` | 条件到固定值或基础值回调的 Map，由 CSS 条件决定当前取值。 |
-| `address` | 默认为各实际消费位置，可显式固定默认值与状态的发布位置。 |
+| `name` | 创建时取得的完整名称。未指定时自动分配，登记、引用和修改共用。 |
+| `Symbol.toPrimitive` | 计算属性键取完整 Name，包含生成器前缀，不含 CSS 的 `--`。 |
+| `address` | 省略时随消费位置发布，派生时沿用来源地址。`'<scan-target-path>'` 显式重选当前消费地址。 |
 | `registration` | 按需提供 `@property` 的 `syntax`、`inherits`、可选 `initialValue`。注册初始值与 `default` 独立。 |
 | `onFirstScan` | 每对象每次编译首次扫描时可提供附加规则，包括进一步的修改。 |
 | `onScan` | 每次实际访问通知声明路径、目标、角色和 AST。 |
@@ -126,19 +175,7 @@ rules('.Panel.Special', [foreground, 'blue'])
 rules('.Panel.Special', [foreground, undefined])
 ```
 
-同一主体在某个条件下取不同值，放入该 Token 的 state；条件不局限于 hover、active，也可以表达区域、主题和组件分类：
-
-```ts
-const isSpecial = stateCondition('&.Special')
-const foreground = token('black', {
-  address: '.Panel',
-  state: [
-    [isSpecial, 'blue'],
-    ['hover', base => oklch(base, { alpha: 0.8 })],
-  ],
-})
-rules('.Panel', [$color, foreground])
-```
+同一主体依据环境选择结果时，在定义处表达。例如 `token(contentColor, { state: { disabled: mutedColor } })`。
 
 独立用途或另一份配置创建新 Token，通过明确的消费位置接入。创建 reviewForeground 不会自动替换已经消费 foreground 的组件；既有引用仍指向原 Token。
 复用材料和计算规则不要求复用同一个可被各处重新赋值的身份，不能为省一个对象而增加隐含替换关系。
@@ -148,7 +185,7 @@ rules('.Panel', [$color, foreground])
 选择依据不是避免创建 Token 的性能开销，而是避免没有独立职责的控制点和多处定义入口。
 
 declare 及等价 Token entry 保留原能力，不加 assert、类型禁用或运行时警告；这是调用方遵守的君子协定。
-编译器仍生成 Token 的默认与状态声明，rules 仍登记普通属性声明；onFirstScan、onCompile 及 modify 的既定编译职责保留。
+编译器沿依赖输出变量定义和引用，`rules` 登记规则，`modify` 加工控制点的结果。
 
 ## Context Token 的环境作用
 
@@ -162,7 +199,7 @@ declare 及等价 Token entry 保留原能力，不加 assert、类型禁用或�
 
 ## 根据地与自身定义
 
-显式 `address` 固定 `default` 和 `state` 的发布位置，全局材料应明确写 `address: ':root'`。省略时，同一 Token 在各实际 AST 消费地址分别发布其定义，`address` 字段保持省略。
+显式 `address` 固定 `default` 和 `state` 的发布位置，全局材料应明确写 `address: ':root'`。省略时，同一 Token 在各实际 AST 消费地址分别发布其定义，`address` 字段保持省略。派生定义可给出 `address: '<scan-target-path>'`，显式改用完整消费地址。此键仅用于 Token 地址配置。`conditionToken` 使用它在每次 `onScan` 访问时追加条件供值。见[主体状态条件](主体状态条件.md)。
 
 `default` 是 Token 自身定义的基础。编译器按实际消费发布变量，指定地址但未使用的定义不会自行挂载。
 
@@ -176,40 +213,15 @@ CSS 声明目标由变量名称派生。
 
 ## State 可以独立复用
 
-State 放在第二参数的 state 中，可以直接定义，也可以独立复用。输入支持快捷名对象、Map、单个条件 entry，以及这些形式的任意嵌套数组或 Iterable。入口按顺序展开容器，entry 保持条件和值的配对。条件键可以是快捷名、直接写的 CSS 条件或用 `stateCondition()` 定义的变量。
+需要多次使用同一份 State 时，保存传入的对象。已登记的条件直接写简写键。需要完整映射时使用 Token 对象作为计算属性键。详见 [状态与定义组合](../../../docs/style/Token使用方法.md#状态与定义组合)。
 
 ```ts
-const isCompact = stateCondition('&[data-density="compact"]')
-const emphasisState: TokenStateInput = [
-  [isHovered, base => multiply(base, 2)],
-  [isCompact, 4],
-]
-
-const emphasis = token(2, {
-  name: 'emphasis',
-  state: emphasisState,
-})
+const feedback = { disabled: 0.5 }
+const opacity = token(1, { state: feedback })
+const localOpacity = atom(1, feedback)
 ```
 
-独立 State 保存可复用的状态规则，接收它的 Token 提供基础值。辅助函数可以返回对象或条件 entry，调用方直接放进嵌套组合，不必先展开或转换为 Map：
-
-```ts
-const buttonColorSource = buttonToken(brandColor, {
-  state: [interactiveColorStates({ chromaResponse: 1 }), { danger: badColor }],
-})
-```
-
-argument parser 一次归一为 `Map<StateCondition, TokenStateRule>`，后续流程不再识别容器写法。已定义的 Token.state 也可以直接参与组合，不使用对象展开或 Object.entries 读取 Map。
-
-`StateCondition` 扩展 `Condition`。直接作为条目或 Map 的条件时保留状态对象。用 `[isHovered]` 作对象键时，`Symbol.toPrimitive` 返回 `header`，此时只传递选择器文本。快捷名由 `stateConditionRegistry` 解析，相同 `header` 保留首次位置并采用最后一项。
-
-组件级 state 优先使用稳定的静态预置快捷名，Style System 内部优先引用集中定义的 StateCondition 变量，便于复用和维护条件；这是写法约定，不限制另一种合法输入，见[主体状态条件](主体状态条件.md#token-提供状态反馈)。
-
-普通 rules 字符串按 CSS 地址解释，不查快捷名表。
-
-常用条件直接写 `hover`、`disabled` 等快捷名。临时条件直接写 `&[data-ready]`、`@media print` 等 CSS 条件。需要复用时定义 `const isReady = stateCondition('&[data-ready]')`，用 `[isReady]` 作为键。未知快捷名在创建时报告错误。
-
-`hover`、`active` 字符串与对应条件只判断交互状态；`isEnabled`、`isDisabled` 等条件独立匹配，不默认互相排除。不同属性的状态效果共同生效，同一属性按 CSS 层叠决定结果。Map 状态可以直接参与嵌套组合；手动读取它仍使用 Map 迭代，不使用 Object.entries 或对象展开。
+State 外层按 Name 或分支名取得调用能力。单个值匹配 1，内层对象按精确值或范围匹配。外层后枚举的键优先。结果是普通表达式，回调从原始基础值计算，编译器不再遍历状态。CSS 选择器、伪类与媒体查询直接用于规则地址。
 
 ## 产生 Token 的函数
 
@@ -225,7 +237,7 @@ const largeGap = token(calcGap, 'large-gap')
 
 ## 继承定义与延迟生产
 
-直接调用 `token(source)` 时，新定义以来源变量引用为默认内容，并继承来源的地址、状态、注册、扫描和编译配置。新定义单独命名或使用自己的自动名称。新增配置覆盖继承项，`state` 按条件合并，同条件后值覆盖并保留原位置，新条件追加。`state: {}` 保留继承状态，`state: undefined` 清空。`default` 可显式改成不同类型。
+`token(source)` 默认引用来源并继承地址、`@property` 注册、扫描和编译配置。新定义取得独立名称，追加的 `state` 只作用于新定义。`default` 可以显式替换基础材料。
 
 用 `token(multiply(source, 2))` 创建的变量以算式为基础，算式通过引用读取来源。延迟生产函数在编译实际消费时运行，例如 `token(() => currentWidth)`。
 
@@ -256,4 +268,4 @@ const panelSpace = panelToken(baseSpace)
 
 `JSSValue` 可通过依赖引用具备生命周期的资源。CSSFunction 定义与动画帧各自由对应资源对象按需提供，编译器沿实际内容引用激活资源，其最后的消费退出时释放。显式 `registration` 的 `initialValue` 可依赖普通值输入，由注册规则负责准备。[按需资源与同名替换](behaviors/按需资源与同名替换.md)
 
-实例覆盖由组件样式解释器同步收集。样式材料在实例作用域中求值得到 CSS 标量，Piv 写入或撤销对应的内联变量。[实例配置中的 set](Token定义与消费.md#实例配置中的-set)
+`declareTokenStyles({ size: selectedVariants.size })` 直接使用已注册的 Name，与用 `[contextSize]` 作键等价。分支名只能用于选值。该函数将完整 Token 名称映射为 CSS 变量名，保留各字段的标量或 Source。Piv 逐项读取并写入或撤销内联变量。组件样式配置通过 `Token.set` 同步收集实例覆盖，样式材料在实例作用域中求值得到 CSS 标量。[实例配置中的 set](Token定义与消费.md#实例配置中的-set)

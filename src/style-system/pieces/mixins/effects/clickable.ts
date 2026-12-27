@@ -20,13 +20,12 @@ import { multiply } from '../../functions/calc'
 import { motionDuration, motionEasing } from '../../tokens/motion'
 import { transitionValue } from '../../token-factory/transition'
 import { focusOutline, focusOffset } from '../../tokens/focus'
-import { isActive, isDisabled } from '../../conditions/interaction'
 
 /** 默认只设置光标，其他反馈由宿主按需选用。 */
 export interface ClickableOptions {
   /**
    * 指定宿主时，由该宿主通过 Token 发布默认光标和已启用的按压位移、焦点轮廓。
-   * 省略时，默认光标和按压位移用 Atom 在使用处展开，焦点轮廓的 Token 在使用处发布。
+   * 省略时，默认光标和按压位移在使用处选值，焦点轮廓的 Token 在使用处发布。
    */
   address?: TokenAddress
   /** 自定义光标时，禁用等状态也由传入值决定。 */
@@ -48,12 +47,12 @@ const quickDuration = multiply(motionDuration, 2 / 3)
 /**
  * 本地反馈直接随元素变化。指定地址时改由该处发布状态，使用处只引用结果。
  * @param initial - 常态值
- * @param options - 状态值及显式发布时的名称与地址
+ * @param options - 状态值及显式发布时的地址
  * @returns 局部条件值或指定宿主上的变量
  * @example
- * interactionValue('pointer', { name: 'clickable-cursor', address: '.Action', state: { disabled: 'not-allowed' } }) // 由操作宿主决定光标
+ * interactionValue('pointer', { address: '.Action', state: { disabled: 'not-allowed' } }) // 由操作宿主决定光标
  */
-function interactionValue(initial: string, options: { name: string; address?: TokenAddress; state: TokenStateInput }) {
+function interactionValue(initial: string, options: { address?: TokenAddress; state: TokenStateInput }) {
   return options.address === undefined ? atom(initial, options.state) : token(initial, options)
 }
 
@@ -67,11 +66,7 @@ function interactionValue(initial: string, options: { name: string; address?: To
  */
 function focusFeedback(color: JSSValuable, address?: TokenAddress): Declarations {
   const outline = focusOutline(color, address)
-  const offset = address === undefined ? focusOffset : token(focusOffset.default, {
-    name: focusOffset.name,
-    state: focusOffset.state,
-    address,
-  })
+  const offset = address === undefined ? focusOffset : token(focusOffset, { address })
   return boundary({ outline: { value: outline, offset } })
 }
 
@@ -90,17 +85,12 @@ function focusFeedback(color: JSSValuable, address?: TokenAddress): Declarations
 export function clickable(options: ClickableOptions = {}): Declarations {
   const { address, focusColor } = options
   const cursor = options.cursor ?? interactionValue('pointer', {
-    name: 'clickable-cursor',
     address,
     state: { disabled: 'not-allowed' },
   })
   const transform = options.press ? interactionValue('none', {
-    name: 'clickable-transform',
     address,
-    state: [
-      [isActive, translateY('1px')],
-      [isDisabled, 'none'],
-    ],
+    state: { active: translateY('1px'), disabled: 'none' },
   }) : undefined
 
   return [

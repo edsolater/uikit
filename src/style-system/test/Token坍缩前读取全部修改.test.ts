@@ -1,12 +1,11 @@
 /** Token 的扫描、编译时机与修改顺序。 */
 import { expect, test, vi } from 'vitest'
 import { compileRules } from '../css-root'
-import { token } from '../token'
+import { token, cssTokenName } from '../token'
 import { add } from '../pieces/functions/calc'
 import { modify } from '../operations/modify'
 import type { Rules } from '../rule'
 import { condition } from '../condition'
-import { cssTokenName } from '../token/css'
 
 test.each([false, true])(
   '引用位于 modify 之前=%s，所有消费共用匿名目标的变量身份',
@@ -67,7 +66,6 @@ test('编译回调插入的晚到修改会生效，撤销修改后仍沿用原�
           after: context.node,
           conditionPath: {
             targetConditionPath: [condition('.Late')],
-            stateConditionPath: [],
           },
         },
         modify(size, {

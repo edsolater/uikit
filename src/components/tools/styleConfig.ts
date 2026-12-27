@@ -6,8 +6,7 @@
  * 实例覆盖交给原 Piv 样式链，组件协议不识别 Token 或映射描述。
  */
 import { val, onCleanup, getOwner, runWithOwner, type Source } from '@/foundation'
-import { collectTokenStyles } from '@/style-system/token/scope'
-import { createStyleValueScope, type StyleValueScope } from '@/style-system/token/style-value-scope'
+import { createTokenStyleReader } from '@/style-system'
 import type { ElementDeclarations } from '../Piv/elementDeclarations'
 import {
   interpretStyleConfig,
@@ -59,30 +58,19 @@ export function bindStyleConfig(
 ): ElementDeclarations {
   /** 绑定所属的响应式生命周期。 */
   const owner = getOwner()
-  /** 首次消费材料时才建立实例作用域。 */
-  let scope: StyleValueScope | undefined
-  /**
-   * 取得材料作用域，并随实例卸载释放。
-   * @returns 当前实例共用的材料作用域
-   */
-  const getOrCreateMaterialScope = () => {
-    if (!scope) {
-      scope = createStyleValueScope()
-      if (owner) runWithOwner(owner, () => onCleanup(scope!.clear))
-    }
-    return scope
-  }
+  const read = createTokenStyleReader(
+    () => interpretStyleConfig(definition, val(props.$styleConfig)),
+    clear => {
+      if (owner) runWithOwner(owner, () => onCleanup(clear))
+    },
+  )
   const declaration: ElementDeclarations = {
     /**
      * 当前配置生成的实例样式。
      * @returns 作用于根节点的样式声明
      */
     get style() {
-      return collectTokenStyles(
-        () => interpretStyleConfig(definition, val(props.$styleConfig)),
-        getOrCreateMaterialScope,
-        scope,
-      )
+      return read()
     },
   }
   // 配置定义存在不等于实例声明配置；形状投射随上游和控制写入更新，不提前订阅配置值。

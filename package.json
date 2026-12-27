@@ -9,6 +9,10 @@
   "types": "./dist/index.d.ts",
   "sideEffects": [
     "./dist/index.js",
+    "./src/style-system/token/index.ts",
+    "./dist/style-system/token/index.js",
+    "./src/style-system/pieces/tokens/context.ts",
+    "./dist/style-system/pieces/tokens/context.js",
     "**/*.css",
     "**/*.style.ts",
     "**/*.style.js"

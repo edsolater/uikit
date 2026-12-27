@@ -1,4 +1,5 @@
 /** 可组合的交互颜色状态定义。 */
+import '../context'
 import type { JSSValuable } from '../../../content'
 import { add } from '../../functions/calc'
 import { oklch } from '../../functions/oklch'
@@ -12,7 +13,7 @@ import { oklch } from '../../functions/oklch'
  * @example
  * token(
  *   brandColor,
- *   { name: 'action-color', state: interactiveColorStates({ chromaResponse: 1 }) },
+ *   { state: interactiveColorStates({ chromaResponse: 1 }) },
  * )
  * @param arg1 - 明度与彩度对交互的响应强度
  * @returns 悬停和激活两组修改配方

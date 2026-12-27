@@ -5,10 +5,11 @@ import { flush } from 'solid-js'
 import { render } from '@solidjs/web'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { createState } from '@/foundation'
-import { Button } from './Button'
+import { Button, ButtonStyleTokens } from './Button'
+import * as buttonStyle from './Button.style'
 import type { ButtonAppearance } from './Button.prop'
 import { buttonMapping } from './Button.mapping'
-import { cssRoot } from '@/style-system'
+import { cssTokenName, cssRoot } from '@/style-system'
 
 let dispose: (() => void) | undefined
 
@@ -25,6 +26,16 @@ afterEach(() => {
 })
 
 describe('Button', () => {
+  test('公开控制点保留原 Token 身份，实例环境和解释表仅在组件内使用', () => {
+    const { buttonStyleConfig, ...tokens } = buttonStyle
+    expect(Object.keys(ButtonStyleTokens)).toEqual(Object.keys(tokens))
+    for (const name of Object.keys(tokens) as (keyof typeof tokens)[])
+      expect(ButtonStyleTokens[name]).toBe(tokens[name])
+    for (const key of ['appearance', 'tone', 'loading'])
+      expect(ButtonStyleTokens).not.toHaveProperty(key)
+    expect(ButtonStyleTokens).not.toHaveProperty('buttonStyleConfig')
+  })
+
   test('省略外观保持原始 undefined，通过公开表生成 DOM 外观', () => {
     const host = document.body.appendChild(document.createElement('div'))
     dispose = render(() => <Button>默认</Button>, host)
@@ -58,15 +69,18 @@ describe('Button', () => {
     )
     const element = host.firstElementChild as HTMLElement
     expect(element.dataset.appearance).toBe('outlined')
+    expect(element.style.getPropertyValue(cssTokenName('appearance'))).toBe('')
     appearance.set('filled')
     flush()
     expect(element.dataset.appearance).toBe('filled')
+    expect(element.style.getPropertyValue(cssTokenName('appearance'))).toBe('filled')
     appearance.set('plain')
     flush()
     expect(element.dataset.appearance).toBe('plain')
     appearance.set(undefined)
     flush()
     expect(element.dataset.appearance).toBe('outlined')
+    expect(element.style.getPropertyValue(cssTokenName('appearance'))).toBe('')
     expect(element.hasAttribute('data-variant')).toBe(false)
   })
 

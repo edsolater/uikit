@@ -61,6 +61,17 @@ export function contentToCSSString(
 }
 
 /**
+ * 提交准备读取声明时保留其输出，避免生成样式表时再次执行格式化。
+ * @param node - 本次提交的声明，读取后用输出替换其内容
+ * @returns 声明值的 CSS 文本，无输出时为 undefined
+ */
+export function materializeDeclaration(node: JSSContentNode): string | undefined {
+  const css = contentToCSSString(node.content, node.compiledContents)
+  node.content = css
+  return css
+}
+
+/**
  * 按节点地址输出 CSS 内容；同址组合已在编译队列完成。
  * @param contentNodes - 按输出顺序排列的内容节点
  * @returns 可写入样式表的 CSS 文本

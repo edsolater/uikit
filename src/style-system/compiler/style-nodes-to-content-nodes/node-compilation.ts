@@ -25,25 +25,17 @@ import type { JSSKey } from '../../key'
 import type { Rules } from '../../rule'
 import {
   isJSSProducer,
-  isJSSAtom,
   hasJSSContentOnFirstScanMethod,
   hasJSSContentOnCompileMethod,
   hasJSSContentOnScanMethod,
   hasJSSContentOutput,
   type JSSCompileContext,
   type JSSScanContext,
+  type JSSValuable,
   type JSSValue,
 } from '../../content'
-import { DeclarationValues, expandAtom } from './atom'
-import { atomSource, atomValue } from '../../atom'
-import { isToken } from '../../token/core'
-import { cssPreparation } from '../../token/css'
-import {
-  cssDefinition,
-  prepareCSSDeclaration,
-  isCSSDefinitionControl,
-} from '../../token/declare'
-import { prepareToken } from '../../token/compilation'
+import { cssPreparation } from '../operation'
+import { isToken, prepareTokenContent, isCSSDefinitionControl } from '../../token'
 import type { ASTSession, RoleCompilationState } from '../ast-controller'
 import type { ResourceCompilation } from './resource-compilation'
 import type {
@@ -109,10 +101,26 @@ function visitContent(
   const activeObjects = new Set<object>()
   return visit(input)
 
-  /** 同一声明的生产器与 Atom 状态只在首次访问时求值。 */
-  function values(): DeclarationValues {
+  /**
+   * 只在原声明内共享生产器结果。缩写拆出的多个方向及未拆分的序列都从这里读取。
+   * @param value - 声明或序列项
+   * @returns 延迟链最终提供的内容
+   * @example
+   * resolveValue(() => () => '4px') // '4px'
+   */
+  function resolveValue(value: JSSValuable): JSSValuable {
+    if (!isJSSProducer(value)) return value
     const origin = context.role === 'declaration-content' ? context.node.declarationGroup ?? state : state
-    return getOrInsert(session.declarationValues, origin, () => new DeclarationValues(origin))
+    const results = getOrInsert(session.declarationValues, origin, () => new WeakMap<() => JSSValuable, JSSValuable>())
+    const active = new Set<object>()
+    do {
+      assert(!active.has(value), 'CSS 内容存在循环引用，无法生成 CSS。')
+      assert(active.size < 256, 'Content 编译嵌套超过上限 256，编译无法终止。')
+      active.add(value)
+      if (!results.has(value)) results.set(value, value())
+      value = results.get(value)
+    } while (isJSSProducer(value))
+    return value
   }
 
   /**
@@ -128,21 +136,17 @@ function visitContent(
     assert(depth <= 256, 'Content 编译嵌套超过上限 256，编译无法终止。')
     if (isUndefined(input) || isString(input) || isNumber(input)) return true
     assert(isObjectLike(input), '无效的 CSS 内容。')
-    const atom = isJSSAtom(input) ? input : undefined
-    const source = atom ? atomSource(atom) : input
-    assert(!activeObjects.has(source), 'CSS 内容存在循环引用，无法生成 CSS。')
-    activeObjects.add(source)
+    assert(!activeObjects.has(input), 'CSS 内容存在循环引用，无法生成 CSS。')
+    activeObjects.add(input)
     state.visitedContents.add(input)
     try {
       let record = state.contents.get(input)
       if (!record) {
-        const selected = context.node.atomBranch?.inputs.get(source)
-        const content = atom && selected !== undefined ? atomValue(atom, selected) : input
-        record = { content, notified: false }
+        record = { content: input, notified: false }
         state.contents.set(input, record)
       }
       if (isJSSProducer(input)) {
-        record.content = values().resolve(input)
+        record.content = resolveValue(input)
         return visit(record.content, depth + 1)
       }
       if (hasJSSContentOnScanMethod(input)) {
@@ -155,7 +159,7 @@ function visitContent(
         ? compile(input, depth)
         : prepare(input, depth)
     } finally {
-      activeObjects.delete(source)
+      activeObjects.delete(input)
     }
   }
 
@@ -225,32 +229,22 @@ function visitContent(
       ...context,
       input: input as JSSValue,
     }
-    if (isJSSAtom(input)) {
-      // Token 控制节点保留变量绑定。首个 Atom 展开实际输出后，其他操作数由各分支继续访问。
-      const node = context.node
-      const output = isCSSDefinitionControl(node) ? cssDefinition(node)!.baseNode! : node
-      if (session.hasOutput(output)) expandAtom(input, output, state, values(), controller)
-      return true
-    }
     const operation = cssPreparation(input)
     if (operation && !record.notified) {
       const before = context.node.deferredReason
       record.notifyingContext = notification
       try {
-        operation(notification, controller, value => values().resolve(value))
+        operation(notification, controller, resolveValue)
       } finally {
         delete record.notifyingContext
       }
       record.notified = before === context.node.deferredReason
       if (!record.notified) return false
+      if (record.content !== input) return visit(record.content, depth + 1)
     }
-    const declaration = prepareCSSDeclaration(input, notification, controller)
-    if (declaration !== input) record.content = declaration
-    else if (isToken(input)) {
-      const result = prepareToken(input, notification, controller)
-      if (context.node.deferredReason) return false
-      record.content = result
-    }
+    const result = prepareTokenContent(input, notification, controller)
+    if (context.node.deferredReason) return false
+    record.content = result
     if (record.content !== input) return visit(record.content, depth + 1)
     return visitChildren(input, depth)
   }
@@ -551,11 +545,10 @@ export class NodeCompilation {
 }
 
 /**
- * 复制两条条件路径，避免回调改动原数组。
- * @param path - 当前的目标路径和状态路径
- * @returns 两个新数组，里面的条件对象仍与原来共用
+ * 复制条件路径，避免回调改动原数组。
+ * @param path - 当前的目标路径
+ * @returns 新数组中的条件对象仍与原来共用
  */
 const conditionPathSnapshot = (path: ConditionPath): ConditionPath => ({
   targetConditionPath: [...path.targetConditionPath],
-  stateConditionPath: [...path.stateConditionPath],
 })

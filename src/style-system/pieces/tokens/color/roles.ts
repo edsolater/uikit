@@ -1,14 +1,8 @@
-/** 用途颜色保存元素状态，根主题来源保持原地址。 */
-import { token } from '../../../token'
-import { stateCondition } from '../../../state-condition'
+/** 用途颜色在消费位置解释强调与交互环境，主题来源保留在根上。 */
+import { token, type TokenStateInput } from '../../../token'
 import { oklch } from '../../functions/oklch'
 import { add, multiply } from '../../functions/calc'
-import {
-  isHovered,
-  isActive,
-  isDisabled,
-} from '../../conditions/interaction'
-import { isSoft, isStrong } from '../../conditions/profile'
+import { interactiveColorStates } from './ui-token-state'
 import { colorMix } from '../../functions/color-mix'
 import {
   brandColorTheme,
@@ -24,99 +18,38 @@ import {
   inkColorTheme,
 } from './seeds'
 
-/** 品牌及反馈颜色只表达强调程度，交互反馈由动作颜色拥有。 */
-export const brandColorEmphasis = token(brandColorTheme, {
-  name: 'brand-color-emphasis',
-  address: undefined,
-  state: [
-    [
-      isSoft,
-      base => oklch(base, { alpha: current => multiply(current, 0.14) }),
-    ],
-    [
-      isStrong,
-      base =>
-        oklch(base, {
-          lightness: current => add(current, 0.08),
-          chroma: current => add(current, 0.02),
-        }),
-    ],
-  ],
-})
+/** 多个用途共用同一份输入配方，无需从已定义的 Token 读取状态。 */
+const emphasis: TokenStateInput = {
+  soft: base => oklch(base, { alpha: current => multiply(current, 0.14) }),
+  // 加强时同时提亮并提高彩度。
+  strong: base =>
+    oklch(base, {
+      lightness: current => add(current, 0.08),
+      chroma: current => add(current, 0.02),
+    }),
+}
 
-/** 动作的强调、交互和禁用各自独立匹配。 */
+// 主题色来自根节点，强调程度由实际使用位置决定。
+const localEmphasis = { address: undefined, state: emphasis }
+export const brandColorEmphasis = token(brandColorTheme, { ...localEmphasis, name: 'brand-color-emphasis' })
+export const accentColorEmphasis = token(accentColorTheme, { ...localEmphasis, name: 'accent-color-emphasis' })
+export const goodColorEmphasis = token(goodColorTheme, { ...localEmphasis, name: 'good-color-emphasis' })
+export const badColorEmphasis = token(badColorTheme, { ...localEmphasis, name: 'bad-color-emphasis' })
+export const warnColorEmphasis = token(warnColorTheme, { ...localEmphasis, name: 'warn-color-emphasis' })
+export const infoColorEmphasis = token(infoColorTheme, { ...localEmphasis, name: 'info-color-emphasis' })
+
+/** 动作色按本地状态选择交互反馈，禁用时单独取基础色的透明度。 */
 export const actionColor = token(brandColorTheme, {
   name: 'action-color',
   address: undefined,
-  state: [
-    ...(brandColorEmphasis.state ?? []),
-    [
-      isHovered,
-      base =>
-        oklch(base, {
-          lightness: current => add(current, -0.04),
-          chroma: current => add(current, 0.01),
-        }),
-    ],
-    [
-      isActive,
-      base =>
-        oklch(base, {
-          lightness: current => add(current, -0.08),
-          chroma: current => add(current, -0.01),
-        }),
-    ],
-    [
-      isDisabled,
-      base =>
-        oklch(base, {
-          alpha: current => multiply(current, 0.48),
-        }),
-    ],
-  ],
+  state: {
+    ...emphasis,
+    ...interactiveColorStates({ chromaResponse: 1 }),
+    disabled: base => oklch(base, { alpha: current => multiply(current, 0.48) }),
+  },
 })
-export const accentColorEmphasis = token(accentColorTheme, {
-  name: 'accent-color-emphasis',
-  address: undefined,
-  state: brandColorEmphasis.state,
-})
-export const goodColorEmphasis = token(goodColorTheme, {
-  name: 'good-color-emphasis',
-  address: undefined,
-  state: brandColorEmphasis.state,
-})
-export const badColorEmphasis = token(badColorTheme, {
-  name: 'bad-color-emphasis',
-  address: undefined,
-  state: brandColorEmphasis.state,
-})
-export const warnColorEmphasis = token(warnColorTheme, {
-  name: 'warn-color-emphasis',
-  address: undefined,
-  state: brandColorEmphasis.state,
-})
-export const infoColorEmphasis = token(infoColorTheme, {
-  name: 'info-color-emphasis',
-  address: undefined,
-  state: brandColorEmphasis.state,
-})
-const isVisited = stateCondition('&:visited')
 
-export const linkColor = token(brandColorTheme, {
-  name: 'link-color',
-  address: undefined,
-  state: [
-    ...(actionColor.state ?? []),
-    [
-      isVisited,
-      base =>
-        oklch(base, {
-          hue: current => add(current, 36),
-          chroma: current => add(current, -0.02),
-        }),
-    ],
-  ],
-})
+export const linkColor = token(actionColor, { name: 'link-color', address: undefined })
 
 /** 画布本身就是根主题来源；局部元素只需引用，不重定位其主题条件。 */
 export const canvasColor = canvasColorTheme
@@ -125,30 +58,24 @@ export const canvasColor = canvasColorTheme
 export const surfaceColorEmphasis = token(surfaceColorTheme, {
   name: 'surface-color-emphasis',
   address: undefined,
-  state: [
-    [isSoft, base => colorMix([base, 0.5], [canvasColorTheme, 0.5])],
-    [isStrong, base => colorMix([base, 0.9], [inkColorTheme, 0.1])],
-  ],
+  state: {
+    soft: base => colorMix([base, 0.5], [canvasColorTheme, 0.5]),
+    strong: base => colorMix([base, 0.9], [inkColorTheme, 0.1]),
+  },
 })
 export const contentColorEmphasis = token(contentColorTheme, {
   name: 'content-color-emphasis',
   address: undefined,
-  state: [
-    [isSoft, base => colorMix([base, 0.7], [surfaceColorTheme, 0.3])],
-    [isStrong, base => colorMix([base, 0.4], [inkColorTheme, 0.6])],
-  ],
+  state: {
+    soft: base => colorMix([base, 0.7], [surfaceColorTheme, 0.3]),
+    strong: base => colorMix([base, 0.4], [inkColorTheme, 0.6]),
+  },
 })
 export const boundaryColorEmphasis = token(boundaryColorTheme, {
   name: 'boundary-color-emphasis',
   address: undefined,
-  state: [
-    [
-      isSoft,
-      base => oklch(base, { alpha: current => multiply(current, 0.5) }),
-    ],
-    [
-      isStrong,
-      base => oklch(base, { alpha: current => multiply(current, 1.6) }),
-    ],
-  ],
+  state: {
+    soft: base => oklch(base, { alpha: current => multiply(current, 0.5) }),
+    strong: base => oklch(base, { alpha: current => multiply(current, 1.6) }),
+  },
 })

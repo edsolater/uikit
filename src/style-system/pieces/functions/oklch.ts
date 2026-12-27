@@ -6,7 +6,7 @@
  * 通道数据供 JS 调整，JSS 依赖供编译输出。
  */
 import { createJSSContent, isJSSContent, type JSSValue, type JSSValuable } from '../../content'
-import type { Token, TokenOptions } from '../../token/core'
+import type { Token, TokenOptions } from '../../token'
 import {
   colorFromDescription,
   isColorDescription,

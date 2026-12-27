@@ -6,7 +6,7 @@
  * 来源颜色与变化参数分别复用，CSS 继续负责局部覆盖。
  */
 import { assert, isObject, isString } from '@edsolater/fnkit'
-import { token, type Token } from './token/core'
+import { token, type Token } from './token'
 import { allocateVariableName } from './custom-property-names'
 import {
   oklchChannels,
@@ -21,10 +21,10 @@ export type ColorChannelModification = OKLCHChannelChange
 export interface ColorModificationDetail extends OKLCHChanges {}
 
 /** 独立变化 Token；type/detail 表达修改策略，基础内容按当前参数生成。 */
-export interface Modification<
+export type Modification<
   Detail = ColorModificationDetail,
   Type extends string = 'color',
-> extends Token {
+> = Token & {
   type: Type
   detail: Detail
 }

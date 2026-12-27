@@ -5,7 +5,7 @@
  *
  * 防止定义端组合在编译与资源退出时丢失原有语义。
  */
-import { token } from '../token'
+import { token, cssTokenName } from '../token'
 import { afterEach, expect, test, vi } from 'vitest'
 import { compileCSS, compileRules } from '../css-root'
 import {
@@ -49,25 +49,37 @@ import { contentLayout } from '../pieces/mixins/base/contentLayout'
 import { boundary } from '../pieces/mixins/base/boundary'
 
 import { motionDuration } from '../pieces/tokens/motion'
+import { contextReducedMotion } from '../pieces/tokens/context'
+import { baseSpace } from '../pieces/tokens/space'
 import { lineColor } from '../pieces/tokens/color/colors'
 
 test('动效按需提供根规则，分隔线在消费者处引用文字变量，空输入不激活', () => {
   expect(compileRules([])).toBe('')
+  const lineBase = token('black', 'local-line-base')
+  const localLine = lineColor(lineBase)
   const motionCSS = compileRules([
     [[condition('.Motion')], 'transition-duration', motionDuration],
   ])
-  expect(motionCSS).toContain('--motion-duration: 180ms;')
+  expect(motionCSS).toContain(`${cssTokenName(motionDuration)}: if(style(${cssTokenName(contextReducedMotion)}: 1): calc(180ms * 0); else: 180ms);`)
   expect(motionCSS).toContain('@media (prefers-reduced-motion: reduce)')
-  expect(motionCSS).toContain('--motion-duration: calc(180ms * 0);')
-  expect(motionCSS).not.toContain('--line-color:')
-  const localLine = lineColor(token('black', 'local-line-base'))
+  expect(motionCSS).toContain(`${cssTokenName(contextReducedMotion)}: 1;`)
+  expect(motionCSS).not.toContain(`${cssTokenName(localLine)}:`)
   const lineCSS = compileRules([
     [[condition('.Line')], 'border-color', localLine],
   ])
-  expect(lineCSS).toContain(`border-color: var(--${localLine.name});`)
-  expect(lineCSS).toContain('var(--local-line-base)')
+  expect(lineCSS).toContain(`border-color: ${localLine.toCSSString()};`)
+  expect(lineCSS).toContain(lineBase.toCSSString())
   expect(lineCSS).toContain(':root')
-  expect(lineCSS).not.toContain('--motion-duration:')
+  expect(lineCSS).not.toContain(`${cssTokenName(motionDuration)}:`)
+})
+
+test('同一颜色可派生两个独立的线条控制点', () => {
+  const base = token('black', 'repeated-line-source')
+  const first = lineColor(base)
+  const second = lineColor(base)
+  expect(first.name).toMatch(/^repeated-line-source-line-/)
+  expect(second.name).toMatch(/^repeated-line-source-line-/)
+  expect(first.name).not.toBe(second.name)
 })
 
 test('线条共享来源资源，最后消费者退出后释放', () => {
@@ -658,7 +670,7 @@ test('留白缩写与长属性依原声明顺序分别输出', () => {
 test('Mixin 处理方向配置，Key 不解释对象', () => {
   handles.push(rules('.Layout', [space({ padding: { left: '4px', right: 2 } })]))
   expect(compileCSS()).toContain('padding-left: 4px;')
-  expect(compileCSS()).toContain('padding-right: calc(var(--base-space) * 2);')
+  expect(compileCSS()).toContain(`padding-right: calc(${baseSpace.toCSSString()} * 2);`)
   expect(compileCSS()).not.toContain('display:')
 })
 
@@ -669,7 +681,7 @@ test('内容 Mixin 先识别完整内容，再识别方向和字体配置', () =
   const compileFont = vi.fn(
     (
       context: import('../content').JSSCompileContext,
-      controller: import('../compiler/contracts').ASTController,
+      controller: import('../compiler').ASTController,
     ) => {
       controller.setContent(context, 'italic 18px system-ui')
     },
@@ -835,17 +847,14 @@ test('后续依赖提供同名函数时，也能替换已经解析过的旧定�
   expect(css).not.toContain('result: 1px;')
 })
 
-test('同名变量注册按完整定义替换，不混入旧 initial-value', () => {
+test('注册配置变更后重新编译，不混入旧 initial-value', () => {
   const old = token(undefined, {
     name: 'registration-replacement',
     registration: { syntax: '<length>', inherits: true, initialValue: '7px' },
   })
-  const next = token(undefined, {
-    name: 'registration-replacement',
-    registration: { syntax: '*', inherits: false },
-  })
   keep(rule('.OldRegistration', 'width', old))
-  keep(rule('.NewRegistration', 'width', next))
+  expect(compileCSS()).toContain('initial-value: 7px;')
+  old.registration = { syntax: '*', inherits: false }
   const css = compileCSS()
   expect(css.match(/@property --registration-replacement/g)).toHaveLength(1)
   expect(css).toContain('syntax: "*";\ninherits: false;')

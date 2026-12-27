@@ -1,8 +1,8 @@
 /** 验证逐次扫描、首次扫描与编译通知各自的次数。 */
 import { expect, test, vi } from 'vitest'
 import { compileRules, createJSSContent, type JSSScanContext, token } from '../index'
-import type { ASTController } from '../compiler/contracts'
-import { cssTokenName } from '../token/css'
+import type { ASTController } from '../compiler'
+import { cssTokenName } from '../token'
 
 test('只有扫描回调的内容也能在跨波和嵌套位置收到通知', () => {
   const scanOnly = vi.fn<(context: JSSScanContext, ast: ASTController) => void>()

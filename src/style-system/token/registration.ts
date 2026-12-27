@@ -8,7 +8,7 @@
 import { isBoolean, isString, assert, getOrInsert } from '@edsolater/fnkit'
 import { propertyName } from '../key'
 import type { JSSCompileContext } from '../content'
-import type { ASTController, JSSStyleNode } from '../compiler/contracts'
+import type { ASTController, JSSStyleNode } from '../compiler'
 import type { TokenInput, TokenOptions } from './core'
 import type { CSSCustomProperty } from './css'
 
@@ -55,7 +55,6 @@ export function activateCSSRegistration(
         },
       },
     ],
-    stateConditionPath: [],
   }
   const provenance = {
     owner: context.node,

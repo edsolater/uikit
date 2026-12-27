@@ -18,7 +18,6 @@ function node(name: string): JSSStyleNode {
   return {
     conditionPath: {
       targetConditionPath: [condition('.controller')],
-      stateConditionPath: [],
     },
     key: name,
     content: name,

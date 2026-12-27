@@ -1,6 +1,6 @@
 /** 稳定组合不会传播 Token 的状态。 */
-import { token } from '../token'
-import { cssTokenName } from '../token/css'
+import '../pieces/tokens/context'
+import { token, cssTokenName } from '../token'
 import { expect, test, vi } from 'vitest'
 
 import { condition } from '../condition'
@@ -15,70 +15,61 @@ import type { Rules } from '../rule'
 
 const isViewportWideEnough = stateCondition('@media (width > 1px)')
 
-const independentStates = Array.from({ length: 10 }, (_, index) =>
-  stateCondition(`&[data-independentState${index}]`),
-)
+const independentStates = Array.from({ length: 10 }, () => token(0))
 
 test.each([2, 5, 10])(
-  '两个变量各有 %i 个状态时，定义数量随状态数增长而不产生交集',
+  '两个变量各有 %i 个状态时，定义数量固定，分支随状态数增长而不产生交集',
   count => {
-    const states = new Map(
-      independentStates
-        .slice(0, count)
-        .map(condition => [condition, '2px'] as const),
-    )
+    const states = Object.fromEntries(independentStates.slice(0, count).map(source => [source, '2px']))
     const first = token('1px', {
-      name: 'independent-first-size',
+      name: `independent-first-size-${count}`,
       state: states,
     })
     const second = token('1px', {
-      name: 'independent-second-size',
+      name: `independent-second-size-${count}`,
       state: states,
     })
     const css = compileRules([
       [[condition('.Independent')], 'width', first],
       [[condition('.Independent')], 'height', second],
     ])
-    expect(css.match(/--independent-first-size:/g)).toHaveLength(count + 1)
-    expect(css.match(/--independent-second-size:/g)).toHaveLength(count + 1)
+    expect(css.match(/--independent-first-size-\d+:/g)).toHaveLength(1)
+    expect(css.match(/--independent-second-size-\d+:/g)).toHaveLength(1)
+    expect(css.match(/if\(style\(/g)).toHaveLength(count * 2)
     expect(css.match(/(?:^|\n)width:/g)).toHaveLength(1)
     expect(css.match(/(?:^|\n)height:/g)).toHaveLength(1)
   },
 )
 
+const inner = token('10px', { name: 'audit-inner-size', state: { hover: '20px' } })
+const outer = token('1px', { name: 'audit-outer-size', state: { hover: inner } })
+
 test.each([false, true])(
   '状态内引用与普通消费交换顺序后，依赖仍有常态和自身状态：%s',
   ordinaryFirst => {
-    const inner = token('10px', {
-      name: 'audit-inner-size',
-      state: { hover: '20px' },
-    })
-    const outer = token('1px', {
-      name: 'audit-outer-size',
-      state: { hover: inner },
-    })
     const source: Rules = [
       [[condition('.Audit')], 'margin-left', outer],
       [[condition('.Audit')], 'width', inner],
     ]
     const css = compileRules(ordinaryFirst ? source.reverse() : source)
-    expect(css.match(/--audit-inner-size:/g)).toHaveLength(2)
-    expect(css).toContain('--audit-inner-size: 10px;')
-    expect(css).toContain('--audit-inner-size: 20px;')
+    expect(css.match(/--audit-inner-size:/g)).toHaveLength(1)
+    expect(css).toContain('--audit-inner-size: if(style(--hover: 1): 20px; else: 10px);')
+    expect(css).toContain('--audit-outer-size: if(style(--hover: 1): var(--audit-inner-size); else: 1px);')
   },
 )
 
 test('函数的局部 Token 与 result 留在同一份函数定义', () => {
   const size = token('16px', {
     name: 'function-size',
-    state: [[isViewportWideEnough, '20px']],
   })
   const content = cssFunction('--measured-size() returns <length>', [
     [undefined, 'result', size],
+    [[isViewportWideEnough], 'result', '20px'],
   ])()
   const css = compileRules([[[condition('.Example')], 'font-size', content]])
   expect(css.match(/@function --measured-size/g)).toHaveLength(1)
-  expect(css).toContain('--function-size: 20px;')
+  expect(css).toContain('--function-size: 16px;')
+  expect(css).toContain('@media (width > 1px) {\nresult: 20px;')
   expect(css).toContain('result: var(--function-size);')
 })
 
@@ -103,9 +94,9 @@ test('多个有状态变量组合时，消费属性仍只有一份声明', () =>
     ],
   ])
   expect(css.match(/(?:^|\n)background:/g)).toHaveLength(1)
-  expect(css).toContain('--first-color: navy;')
-  expect(css).toContain('--second-color: silver;')
-  expect(css).toContain('--mix-ratio: 0.7;')
+  expect(css).toContain('--first-color: if(style(--active: 1): blue; else: if(style(--hover: 1): navy;')
+  expect(css).toContain('--second-color: if(style(--active: 1): gray; else: if(style(--hover: 1): silver;')
+  expect(css).toContain('--mix-ratio: if(style(--active: 1): 0.6; else: if(style(--hover: 1): 0.7;')
 })
 
 test('共享 Token 在不同地址分别解析，重复编译不修改来源对象', () => {
@@ -121,12 +112,12 @@ test('共享 Token 在不同地址分别解析，重复编译不修改来源对�
   ]
   const compileAndCheck = () => {
     const css = compileRules(rules)
-    expect(css).toContain('--shared-position-size: 2px;')
-    expect(css).toContain('--shared-position-size: 4px;')
+    expect(css).toContain('--shared-position-size: if(style(--hover: 1): 4px; else: 2px);')
+    expect(css.match(/--shared-position-size:/g)).toHaveLength(1)
     expect(css).toContain(
       '--shared-position-copy: var(--shared-position-size);',
     )
-    expect(css).toContain('--shared-position-copy: 4px;')
+    expect(css.match(/--shared-position-copy:/g)).toHaveLength(1)
     expect(css).toContain('width: var(--shared-position-copy);')
   }
 
@@ -140,7 +131,7 @@ test('零值不会沿来源链退回', () => {
   const source = token(1, { name: 'source-opacity', state: { disabled: 0.5 } })
   const next = token(source, { name: 'next-opacity', state: { disabled: 0 } })
   expect(compileRules([[[condition('.Example')], 'opacity', next]])).toContain(
-    '--next-opacity: 0;',
+    '--next-opacity: if(style(--disabled: 1): 0; else: var(--source-opacity));',
   )
 })
 

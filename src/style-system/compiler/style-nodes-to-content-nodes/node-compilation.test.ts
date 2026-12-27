@@ -7,7 +7,7 @@
  */
 import { joinTokens } from '../../pieces/token-factory/list'
 import { expect, test, vi } from 'vitest'
-import { compileRules } from '../../css-root'
+import { compileRules } from '../compile'
 import type { JSSCompileContext, JSSValue } from '../../content'
 import type { ASTController } from '../contracts'
 

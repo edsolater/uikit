@@ -9,8 +9,7 @@ import { assert, isObjectLike } from '@edsolater/fnkit'
 import { createCompiledContent } from './compiled-content'
 import { conditionAddressKey, type ConditionPath } from '../condition'
 import { keyPriority, propertyName, type JSSKey } from '../key'
-import type { JSSCompileContext } from '../content'
-import type { DeclarationValues } from './style-nodes-to-content-nodes/atom'
+import type { JSSCompileContext, JSSValuable } from '../content'
 import type {
   JSSStyleNode,
   ASTController,
@@ -59,12 +58,11 @@ export function createASTController(session: ASTSession): ASTController {
         ? undefined
         : conditionAddressKey(query.conditionPath)
     /**
-     * 判断路径是否只指向根且不带状态。
+     * 判断路径是否只指向根。
      * @param path - 要检查的条件路径
      * @returns 仅匹配 :root 和 :where(:root)
      */
     const root = (path: ConditionPath): boolean =>
-      !path.stateConditionPath.length &&
       path.targetConditionPath.length === 1 &&
       [':root', ':where(:root)'].includes(path.targetConditionPath[0].header)
     return node =>
@@ -204,7 +202,7 @@ export class ASTSession {
    */
   compilations = new WeakMap<JSSStyleNode, StyleNodeCompileState>()
   /** 原声明与派生节点在本轮共享求值结果。 */
-  declarationValues = new WeakMap<object, DeclarationValues>()
+  declarationValues = new WeakMap<object, WeakMap<() => JSSValuable, JSSValuable>>()
   /** 对象生命周期每会话只执行一次；位置记录分别消费同一份替代结果。 */
   objectCompilations = new WeakMap<object, ContentCompilationRecord>()
   settlementChecks = new Set<() => boolean>()
@@ -494,7 +492,6 @@ export class ASTSession {
       compileRevision: 0,
       conditionPath: {
         targetConditionPath: [...path.targetConditionPath],
-        stateConditionPath: [...path.stateConditionPath],
       },
       key,
       content,

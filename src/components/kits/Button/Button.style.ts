@@ -1,13 +1,17 @@
 /**
  * 按钮的完整样式定义。
  *
- * Token 在按钮地址定义基础与状态，rules 只消费属性和效果。
+ * 按钮样式把本地选择提供为环境，独立的控制点在按钮地址读取这些值。
  *
  * 将外观、语气与交互保持为独立状态，避免后续规则重复改写基础定义。
  */
 import { componentName } from './Button.prop'
+import { buttonMapping } from './Button.mapping'
 import {
   rules,
+  token,
+  baseMargin,
+  type JSSValuable,
   elevation,
   size,
   space,
@@ -29,7 +33,10 @@ import {
   interactiveColorStates,
   baseSpace,
   textSize,
-  controlSize,
+  textSizeScale,
+  sizedSpace,
+  sizedControl,
+  contextEmphasis,
   fontWeight,
   baseBorderWidth,
   baseOpacity,
@@ -45,8 +52,19 @@ const buttonToken = createNewTokenGenerator({
   address: buttonAddress,
 })
 
+// 当前按钮的外观。未指定时取映射表的轮廓默认值，实例可覆盖。
+const appearance = token(buttonMapping.appearance.undefined, {
+  address: buttonAddress,
+  name: 'appearance',
+  cases: ['filled', 'outlined', 'plain'],
+})
+// 当前动作的语气。默认普通，危险动作提供 danger。
+const tone = token('normal', { address: buttonAddress, name: 'tone', cases: ['danger'] })
+// 当前动作是否等待结果。空闲时为 0，加载时为 1。
+const loading = token(0, { address: buttonAddress, name: 'loading' })
+
 export const buttonColorSource = buttonToken(brandColor, {
-  state: [interactiveColorStates({ chromaResponse: 1 }), { danger: badColor }],
+  state: { ...interactiveColorStates({ chromaResponse: 1 }), danger: badColor },
 })
 
 export const buttonSurfaceColor = buttonToken(
@@ -60,16 +78,11 @@ export const buttonSurfaceColor = buttonToken(
     },
     surfaceColor,
   ),
-  {
-    state: {
-      plain: 'transparent',
-      filled: buttonColorSource,
-    },
-  },
+  { state: { plain: 'transparent', filled: buttonColorSource } },
 )
 
 export const buttonContentColor = buttonToken(contentColor, {
-  state: { toned: buttonColorSource, filled: paperColor },
+  state: { danger: buttonColorSource, filled: paperColor },
 })
 
 export const buttonBoundaryColor = buttonToken(
@@ -86,60 +99,53 @@ export const buttonBorderWidth = buttonToken(baseBorderWidth, {
 })
 export const buttonRadius = buttonToken('999px', { state: { plain: 0 } })
 
-export const buttonTextSize = buttonToken(textSize)
+export const buttonTextSize = buttonToken(multiply(textSize, textSizeScale))
 export const buttonFontWeight = buttonToken(multiply(fontWeight, 7 / 4))
-export const buttonMinHeight = buttonToken(controlSize, {
-  state: { plain: 'omit' },
+export const buttonMinHeight = buttonToken(sizedControl)
+export const buttonGap = buttonToken(sizedSpace)
+export const buttonPaddingBlock = buttonToken(sizedSpace, {
+  state: { small: multiply(baseSpace, 1 / 2), xlarge: multiply(baseSpace, 3 / 2) },
 })
-export const buttonGap = buttonToken(baseSpace)
-export const buttonPaddingBlock = buttonToken(baseSpace, {
-  state: {
-    small: base => multiply(base, 1 / 2),
-    xlarge: base => multiply(base, 3 / 2),
-    plain: 'omit',
-  },
-})
-export const buttonPaddingInline = buttonToken(multiply(baseSpace, 3), {
-  state: { plain: 'omit' },
-})
+export const buttonPaddingInline = buttonToken(multiply(baseSpace, 3))
 export const buttonBoxShadow = buttonToken(baseShadowSmall, {
   state: {
-    filled: baseShadow,
     hover: baseShadow,
+    filled: baseShadow,
+    plain: 'none',
     active: 'none',
     disabled: 'none',
-    plain: 'none',
   },
 })
 // 强调选择后、禁用缩放前的独立透明度阶段，供外部引用与最终计算。
-export const buttonOpacitySource = buttonToken(multiply(baseOpacity, 0.9), {
-  state: { soft: multiply(baseOpacity, 0.7), strong: baseOpacity },
-})
+export const buttonOpacitySource = buttonToken(
+  multiply(baseOpacity, contextEmphasis({ soft: 0.7, normal: 0.9, strong: 1 })),
+)
 export const buttonOpacity = buttonToken(buttonOpacitySource, {
   state: { disabled: base => multiply(base, 0.48 / 0.9) },
 })
 
+/**
+ * 轻量按钮沿用页面原有布局。
+ * @param value - 其他外观使用的间距或最小高度
+ * @returns 普通外观取给定值，plain 让出当前规则的声明
+ */
+const layout = (value: JSSValuable) => atom(value, { plain: 'revert-rule' })
+
 rules(buttonAddress, [
   elevation({ shadow: buttonBoxShadow, opacity: buttonOpacity }),
-  size({ minHeight: buttonMinHeight }),
+  size({ minHeight: layout(buttonMinHeight) }),
   space({
-    margin: atom(0.5, { plain: 'omit' }),
-    padding: [buttonPaddingBlock, buttonPaddingInline],
+    margin: layout(multiply(baseMargin, 0.5)),
+    padding: { block: layout(buttonPaddingBlock), inline: layout(buttonPaddingInline) },
   }),
-  contentLayout({
-    mode: 'center',
-    gap: buttonGap,
-  }),
+  contentLayout({ mode: 'center', gap: buttonGap }),
   boundary({
     border: [buttonBorderWidth, 'solid', buttonBorderColor],
     radius: buttonRadius,
     cornerShape: 'squircle',
   }),
   paint({ fg: buttonContentColor, bg: buttonSurfaceColor }),
-  contentText({
-    fontSize: buttonTextSize,
-    fontWeight: buttonFontWeight,
-  }),
+  contentText({ fontSize: buttonTextSize, fontWeight: buttonFontWeight }),
   clickable({
     press: true,
     transition: true,

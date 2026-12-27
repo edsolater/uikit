@@ -6,15 +6,15 @@
  * 防止输出阶段改写已确定的声明位置。
  */
 import { expect, test, vi } from 'vitest'
-import { condition } from '../condition'
-import { contentNodesToCSSString } from '../compiler/content-nodes-to-css-string'
-import { rulesToStyleNodes } from '../compiler/rules-to-style-nodes'
-import { styleNodesToContentNodes } from '../compiler/style-nodes-to-content-nodes/compilation'
-import { createJSSContent } from '../content'
-import { compileRules } from '../css-root'
-import { rules, type Rules } from '../rule'
-import { registeredRules } from '../rule-registry'
-import { token } from '../token'
+import { condition } from '../../condition'
+import { contentNodesToCSSString } from '../content-nodes-to-css-string'
+import { rulesToStyleNodes } from '../rules-to-style-nodes'
+import { styleNodesToContentNodes } from '../style-nodes-to-content-nodes/compilation'
+import { createJSSContent } from '../../content'
+import { compileRules } from '../compile'
+import { rules, type Rules } from '../../rule'
+import { registeredRules } from '../../rule-registry'
+import { token } from '../../token'
 
 test('显式省略不建立样式节点，同一属性的其他声明正常输出', () => {
   const offset = registeredRules.length
@@ -55,7 +55,7 @@ test('解析完成仍保留内容对象，到最终输出才读取 CSS 文本', 
 test('跨地址交错的节点不为合并地址而重排', () => {
   const compiledContents = new WeakMap<
     object,
-    import('../compiler/contracts').ContentCompilationRecord
+    import('../contracts').ContentCompilationRecord
   >()
   const css = contentNodesToCSSString([
     {

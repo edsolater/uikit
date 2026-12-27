@@ -1,5 +1,5 @@
 /** 验证 Token 的数组输出规则与可变内容。 */
-import { token, type TokenData } from '../token'
+import { token, type TokenData, cssTokenName } from '../token'
 import { expect, test, vi } from 'vitest'
 import { condition } from '../condition'
 import { compileRules } from '../css-root'
@@ -7,7 +7,6 @@ import { type Rules } from '../rule'
 import { joinTokens } from '../pieces/token-factory/list'
 import { transitionValue, type Transition } from '../pieces/token-factory/transition'
 import { arraySequenceToCSSString } from '../content'
-import { cssTokenName } from '../token/css'
 
 test.each([
   { options: undefined, output: '1px, 3px' },

@@ -1,5 +1,4 @@
 /** 样式编译的节点、查询与内容访问协议；运行会话由编译实现持有。 */
-import type { AtomBranch } from './style-nodes-to-content-nodes/atom'
 import type { ContentView } from '../content'
 import type { ConditionPath, CSSConditionPath } from '../condition'
 import type { JSSKey } from '../key'
@@ -172,11 +171,9 @@ export interface ASTController {
   addSettlementCheck(check: () => boolean): void
 }
 
-/** 队列中一项可改写的样式内容；地址保留目标与状态，位置决定输出顺序。 */
+/** 队列中一项可改写的样式内容；地址保留目标路径，位置决定输出顺序。 */
 export interface JSSStyleNode {
-  /** 本分支已经选定的值与排除的状态。 */
-  atomBranch?: AtomBranch
-  /** 同一声明拆出的方向和状态分支沿用原声明身份。 */
+  /** 同一声明拆出的方向沿用原声明身份。 */
   declarationGroup?: object
   /** 同址聚合结果不是新的业务声明来源。 */
   aggregate?: boolean

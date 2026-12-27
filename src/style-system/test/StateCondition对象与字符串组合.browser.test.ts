@@ -3,26 +3,27 @@ import { afterEach, expect, test } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { compileCSS } from '../css-root'
 import { rules, type RulesHandle } from '../rule'
-import { token } from '../token'
+import { conditionToken, token } from '../token'
 import { stateCondition } from '../state-condition'
-import { isDanger } from '../pieces/conditions/profile'
+import { hover } from '../pieces/tokens/context'
+import { isDanger, isToned } from '../pieces/conditions/profile'
 import {
-  isHovered,
   isEnabled,
   isDisabled,
 } from '../pieces/conditions/interaction'
 
+const danger = conditionToken(isDanger, 'orderedDanger')
+const toned = conditionToken(isToned, 'orderedToned')
+const enabled = conditionToken(isEnabled, 'profileEnabled')
+const unavailable = conditionToken(isDisabled, 'profileDisabled')
 const handles: RulesHandle[] = []
 
 test('配置覆盖同义条件只替换值，不移动直接条件的原有顺序', () => {
-  const isFirst = stateCondition('&[data-first]')
+  const isFirst = conditionToken(stateCondition('&[data-first]'), 'probeFirst')
+  const second = conditionToken(stateCondition('&[data-second]'), 'orderSecond')
   const width = token('4px', {
     address: '.OverrideOrder',
-    state: [
-      [stateCondition('&[data-first]'), '8px'],
-      [stateCondition('&[data-second]'), '12px'],
-      [isFirst, '16px'],
-    ],
+    state: { ...{ [isFirst]: '8px' }, [second]: '12px', [isFirst]: '16px' },
   })
   handles.push(rules('.OverrideOrder', { 'padding-left': width }))
   const style = document.body.appendChild(document.createElement('style'))
@@ -49,15 +50,15 @@ test('对象与字符串 hover 等价，disabled 与 enabled 各自控制自己�
   })
   const fromObject = token('4px', {
     address: '.EquivalentState',
-    state: { [isHovered]: '8px' },
+    state: { [hover]: '8px' },
   })
   const availability = token('4px', {
     address: '.EquivalentState',
-    state: [[isEnabled, '12px']],
+    state: { [enabled]: '12px' },
   })
   const opacity = token(1, {
     address: '.EquivalentState',
-    state: [[isDisabled, 0.5]],
+    state: { [unavailable]: 0.5 },
   })
   handles.push(
     rules('.EquivalentState', {
@@ -96,7 +97,7 @@ test('独立局部条件可用于 Token 与规则地址，取消一个不影响�
   const isSelected = stateCondition('&[data-selected]')
   const distance = token('4px', {
     address: '.IndependentSubject',
-    state: [[isHovered, '12px']],
+    state: { [hover]: '12px' },
   })
   handles.push(
     rules('.IndependentSubject', {
@@ -125,14 +126,11 @@ test('独立局部条件可用于 Token 与规则地址，取消一个不影响�
 test('已登记快捷名与对象按各自定义顺序参与 CSS 层叠', () => {
   const fromObject = token('4px', {
     address: '.OrderedState',
-    state: [
-      [isDanger, '24px'],
-      ['toned', '12px'],
-    ],
+    state: { [danger]: '24px', [toned]: '12px' },
   })
   const fromString = token('4px', {
     address: '.OrderedState',
-    state: { toned: '12px', danger: '24px' },
+    state: { orderedToned: '12px', orderedDanger: '24px' },
   })
   handles.push(
     rules('.OrderedState', {
@@ -186,15 +184,15 @@ test('focus 与 focusVisible 对应同一条件，后写配置覆盖前写配置
 })
 
 test('相同局部选择器不争抢全局名称，撤销再消费后各自定义和状态仍独立', () => {
-  const isFirstLocal = stateCondition('&[data-local]')
-  const isSecondLocal = stateCondition('&[data-local]')
+  const isFirstLocal = conditionToken(stateCondition('&[data-local]'), 'probeFirstLocal')
+  const isSecondLocal = conditionToken(stateCondition('&[data-local]'), 'probeSecondLocal')
   const first = token('4px', {
     address: '.FirstLocalState',
-    state: [[isFirstLocal, '8px']],
+    state: { [isFirstLocal]: '8px' },
   })
   const second = token('6px', {
     address: '.SecondLocalState',
-    state: [[isSecondLocal, '12px']],
+    state: { [isSecondLocal]: '12px' },
   })
   const firstConsumption = rules('.FirstLocalState', { 'padding-left': first })
   const secondConsumption = rules('.SecondLocalState', {

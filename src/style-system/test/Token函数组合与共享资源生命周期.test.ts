@@ -5,14 +5,15 @@ import { compileRules } from '../css-root'
 import { multiply } from '../pieces/functions/calc'
 import type { Rules } from '../rule'
 
+const source = token(2, {
+  name: 'function-resource-source',
+  registration: { syntax: '<number>', inherits: false, initialValue: 1 },
+  onFirstScan: () => [[['.FunctionResource'], 'opacity', 0.5]],
+})
+
 test.each([false, true])(
   '普通函数返回的多个 Token 共享来源资源，全部撤销=%s',
   removeAll => {
-    const source = token(2, {
-      name: 'function-resource-source',
-      registration: { syntax: '<number>', inherits: false, initialValue: 1 },
-      onFirstScan: () => [[['.FunctionResource'], 'opacity', 0.5]],
-    })
     const scale = (factor: number) => token(multiply(source, factor))
     const first = scale(2),
       second = scale(3)

@@ -5,13 +5,16 @@
  *
  * 确保定位或外部规则接管外距时，材质仍能独立生效。
  */
-import { expect, test } from 'vitest'
+import { onTestFinished, expect, test } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { atom } from '../../atom'
 import { compileCSS } from '../../css-root'
 import { rules } from '../../rule'
-import { cssTokenName } from '../../token/css'
-import { isStrong } from '../conditions/profile'
+import { cssTokenName, createTokenStyleReader, conditionToken } from '../../token'
+import { contextEmphasis, contextDisabled } from '../tokens/context'
+import { multiply } from '../functions/calc'
+import { stateCondition } from '../../state-condition'
+import type { JSSValuable } from '../../content'
 import { baseMargin, baseSpace } from '../tokens/space'
 import { clickable } from './effects/clickable'
 import { shrinkableText } from './effects/shrinkableText'
@@ -21,8 +24,12 @@ import { contentText } from './base/contentText'
 import { elevation } from './base/elevation'
 import { space } from './base/space'
 import { material } from './base/material'
+import { frostedAcrylicTokens } from './surface-material/frostedAcrylic'
 import { boundary } from './base/boundary'
 import { paint } from './base/paint'
+
+const plain = conditionToken(stateCondition('&[data-appearance="plain"]'), 'mixinPlain')
+const levelTwo = conditionToken(stateCondition('&[data-level="2"]'), 'mixinLevelTwo')
 
 // 只检查参数类型，无需在页面登记这些样式。
 if (false) {
@@ -34,17 +41,17 @@ if (false) {
   material({ name: 'frostedAcrylic', blur: 24 })
   // @ts-expect-error 阴影不接受裸数字。
   elevation(2)
-  space({ margin: atom(0.5, [[isStrong, 1]] as const) })
-  space({ margin: atom(0.5, new Map([[isStrong, 1]] as const)) })
-  space({ margin: atom('-8px', { hover: '.5rem', plain: 'auto 8px' }) })
-  space({ margin: atom('inherit', { hover: '2rem', plain: 'omit' }) })
+  space({ margin: atom(0.5, { strong: 1 }) })
+  space({ margin: atom(0.5, { emphasis: { strong: 1 } }) })
+  space({ margin: atom('-8px', { hover: '.5rem', [plain]: 'auto 8px' }) })
+  space({ margin: atom('inherit', { hover: '2rem', [plain]: 'revert-rule' }) })
 }
 
 test('内外距倍率各用自己的基础尺度，脱流时仍保留内距', () => {
   const combined = rules('.ScaledSpace', space({ margin: 3, padding: 2 }))
   const dynamic = rules('.DynamicSpace', space({
     margin: () => 0.5,
-    padding: atom(2, { plain: 0, [isStrong]: '5px' }),
+    padding: atom(multiply(baseSpace, 2), { [plain]: 0, strong: '5px' }),
   }))
   const style = document.head.appendChild(document.createElement('style'))
   const item = document.body.appendChild(document.createElement('div'))
@@ -67,11 +74,42 @@ test('内外距倍率各用自己的基础尺度，脱流时仍保留内距', ()
     item.dataset.appearance = 'plain'
     expect(css.padding).toBe('0px')
     delete item.dataset.appearance
-    item.dataset.emphasis = 'strong'
+    item.style.setProperty(cssTokenName(contextEmphasis), 'strong')
     expect(css.padding).toBe('5px')
   } finally {
     combined.remove()
     dynamic.remove()
+    item.remove()
+    style.remove()
+  }
+})
+
+test('磨砂装饰层继承宿主的实例参数，显式零值生效，撤销后恢复默认值', () => {
+  const surface = rules('.FrostedLayers', material('frostedAcrylic'))
+  const style = document.head.appendChild(document.createElement('style'))
+  const item = document.body.appendChild(document.createElement('div'))
+  item.className = 'FrostedLayers'
+  const layers = () => [
+    getComputedStyle(item, '::before').opacity,
+    getComputedStyle(item, '::after').padding,
+    getComputedStyle(item, '::after').opacity,
+  ]
+  try {
+    style.textContent = compileCSS()
+    const defaults = layers()
+    expect(defaults).toEqual(['0.08', '1px', '0.6'])
+    const { grain, edgeWidth, edgeOpacity } = frostedAcrylicTokens
+    const overrides = createTokenStyleReader(() => {
+      grain.set(0)
+      edgeWidth.set('3px')
+      edgeOpacity.set(0.2)
+    }, onTestFinished)()
+    for (const [key, value] of Object.entries(overrides)) item.style.setProperty(key, String(value))
+    expect(layers()).toEqual(['0', '3px', '0.2'])
+    for (const key of Object.keys(overrides)) item.style.removeProperty(key)
+    expect(layers()).toEqual(defaults)
+  } finally {
+    surface.remove()
     item.remove()
     style.remove()
   }
@@ -82,7 +120,7 @@ test('外距和磨砂材质可单选或组合，脱流仅让出外距', () => {
   const surface = rules('.BoxSurface', material('frostedAcrylic'))
   const combined = rules('.BoxCombined', [
     space({ margin: 3 }),
-    material({ name: 'frostedAcrylic', blur: atom('16px', { [isStrong]: '24px' }) }),
+    material({ name: 'frostedAcrylic', blur: atom('16px', { strong: '24px' }) }),
     boundary({ radius: '6px' }),
     paint({ bg: 'red' }),
   ])
@@ -111,7 +149,7 @@ test('外距和磨砂材质可单选或组合，脱流仅让出外距', () => {
     expect(css.backgroundImage).toContain('linear-gradient')
     expect(css.backdropFilter).toContain('blur(16px)')
     item.dataset.plugin = 'fixed'
-    item.dataset.emphasis = 'strong'
+    item.style.setProperty(cssTokenName(contextEmphasis), 'strong')
     expect(css.marginBlock).toBe('7px')
     expect(css.backdropFilter).toContain('blur(24px)')
     expect(getComputedStyle(item, '::after').pointerEvents).toBe('none')
@@ -126,7 +164,7 @@ test('外距和磨砂材质可单选或组合，脱流仅让出外距', () => {
 
 test('省略状态和脱流条件同时约束默认边距与状态边距', () => {
   const handle = rules('.MarginSample', [
-    space({ margin: atom(0.5, { [isStrong]: 2, '&[data-level="2"]': '3px 5px', plain: 'omit' }) }),
+    space({ margin: atom(multiply(baseMargin, 0.5), { strong: multiply(baseMargin, 2), [levelTwo]: '3px 5px', [plain]: 'revert-rule' }) }),
   ])
   const style = document.head.appendChild(document.createElement('style'))
   const item = document.body.appendChild(document.createElement('div'))
@@ -136,7 +174,7 @@ test('省略状态和脱流条件同时约束默认边距与状态边距', () =>
     item.style.setProperty(cssTokenName(baseMargin), '20px')
     const css = getComputedStyle(item)
     expect(css.marginBlock).toBe('10px')
-    item.dataset.emphasis = 'strong'
+    item.style.setProperty(cssTokenName(contextEmphasis), 'strong')
     expect(css.marginBlock).toBe('40px')
     item.dataset.level = '2'
     expect(css.marginBlock).toBe('3px 5px')
@@ -155,16 +193,16 @@ test('省略状态和脱流条件同时约束默认边距与状态边距', () =>
 })
 
 test.each([
-  ['倍率回调', (base: unknown) => Number(base) * 2, '20px'],
+  ['倍率回调', (base: JSSValuable) => multiply(base, 2), '20px'],
   ['具体长度', '2rem', '32px'],
 ] as const)('%s 在悬停和轻量外观交集让位后恢复，默认倍率每轮只读一次', async (_, hover, expected) => {
   let reads = 0
   const handle = rules('.MarginSample', [
     space({
-      margin: atom(() => {
+      margin: atom(multiply(baseMargin, () => {
         reads++
         return 0.5
-      }, { hover, plain: 'omit' }),
+      }), { hover, [plain]: 'revert-rule' }),
     }),
   ])
   const style = document.head.appendChild(document.createElement('style'))
@@ -231,7 +269,7 @@ test('背景色的透明度只影响底色，整体不透明度可独立于阴�
   const handle = rules('.LayerSample', [
     paint({ fg: 'black', bg: 'rgb(255 0 0 / 50%)' }),
     elevation('raised'),
-    elevation({ opacity: atom(0.6, { plain: 0 }) }),
+    elevation({ opacity: atom(0.6, { [plain]: 0 }) }),
   ])
   const style = document.head.appendChild(document.createElement('style'))
   const item = document.body.appendChild(document.createElement('div'))
@@ -304,7 +342,7 @@ test('显式指定点击宿主时，子元素随宿主的键盘焦点、按压�
     await userEvent.keyboard('[Space>]')
     try {
       expect(css.transform).toBe('matrix(1, 0, 0, 1, 0, 1)')
-      host.dataset.status = 'disabled'
+      host.style.setProperty(cssTokenName(contextDisabled), '1')
       expect(css.cursor).toBe('not-allowed')
       expect(css.transform).toBe('none')
     } finally {
@@ -339,8 +377,8 @@ test('默认点击效果只切换光标，保留宿主的层次、变换、文�
     expect(css.outlineOffset).toBe('3px')
     expect(css.transform).toBe('matrix(2, 0, 0, 2, 0, 0)')
     expect(css.textOverflow).toBe('ellipsis')
-    item.dataset.status = 'disabled'
-    item.dataset.emphasis = 'soft'
+    item.style.setProperty(cssTokenName(contextDisabled), '1')
+    item.style.setProperty(cssTokenName(contextEmphasis), 'soft')
     expect(css.cursor).toBe('not-allowed')
     expect(css.opacity).toBe('0.8')
   } finally {
@@ -381,7 +419,7 @@ test('点击反馈可以单独设置文字选择和不透明度，保留阴影�
 test('尺寸、排列、文字与主题阴影可共同生效，滤镜单项让位不移除装饰的包含块', () => {
   const parent = rules('.FrostedHost', material({ name: 'frostedAcrylic', blur: '36px' }))
   const handle = rules('.FrostedNote', [
-    material({ name: 'frostedAcrylic', blur: atom('12px', { plain: 'omit' }) }),
+    material({ name: 'frostedAcrylic', blur: atom('12px', { [plain]: '0px' }) }),
     size({ width: '120px', maxWidth: '100px', minHeight: '30px', aspectRatio: '2 / 1' }),
     contentLayout({ mode: 'column', alignItems: 'center', gap: '6px' }),
     contentText({ fontWeight: 600, lineHeight: 1.5, fontSize: '16px' }),

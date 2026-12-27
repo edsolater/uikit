@@ -1,7 +1,5 @@
 /** 内容生产函数只在编译时求值，输出协议不接受函数冒充文本。 */
-import { stateCondition } from '../state-condition'
-import { token } from '../token'
-import { cssTokenName } from '../token/css'
+import { token, cssTokenName } from '../token'
 import { expect, test, vi } from 'vitest'
 import { compileRules } from '../css-root'
 import { condition, media, functionDefinition } from '../condition'
@@ -41,12 +39,12 @@ test.each([
   }
   const contents = {
     直接内容: produce,
-    Token: token(produce, 'direct-producer'),
+    Token: token(produce),
     嵌套数组: joinTokens([['1px', produce]]),
     list: joinTokens(['1px', produce]),
     sequence: joinTokens(['1px', produce], 'in-sequence'),
     替换基础: (() => {
-      const changed = token<() => string>(() => 'old', 'replaced-producer')
+      const changed = token<() => string>(() => 'old')
       changed.default = produce
       return changed
     })(),
@@ -57,7 +55,6 @@ test.each([
     } satisfies JSSValue,
     表达式: multiply(produce, 2),
     自定义resolve: token(produce, {
-      name: 'formatted-producer',
       dependencies: content => [content],
       toCSSString: (content, resolve) => resolve(content),
     }),
@@ -94,7 +91,7 @@ test.each([
 test('默认生产函数与状态 base 回调返回的生产内容保留资源和当地基础', () => {
   const source = token(() => () => '4px', {
     name: 'producer-default-state',
-    state: [[stateCondition('&:hover'), base => multiply(base, () => 2)]],
+    state: { hover: base => multiply(base, () => 2) },
     onFirstScan: () => [[['.ProducerResource'], 'color', () => 'red']],
     registration: {
       syntax: '<length>',
@@ -103,8 +100,7 @@ test('默认生产函数与状态 base 回调返回的生产内容保留资源�
     },
   })
   const css = compileRules([[['.Producer'], 'width', source]])
-  expect(css).toContain('--producer-default-state: 4px;')
-  expect(css).toContain('--producer-default-state: calc(4px * 2);')
+  expect(css).toContain('--producer-default-state: if(style(--hover: 1): calc(4px * 2); else: 4px);')
   expect(css).toContain('initial-value: 1px;')
   expect(css).toContain('color: red;')
 })
@@ -188,37 +184,29 @@ test.each(['media', 'functionDefinition', 'animationName'])(
   },
 )
 
-test('状态回调收到默认生产函数求得的基础值，而不是函数本身', () => {
+test('状态回调组合延迟基础值，在编译时求值', () => {
   const material = token(() => '4px', {
     name: 'producer-base-value',
     address: '.BaseValue',
-    state: [
-      [
-        stateCondition('&:hover'),
-        base => `${Number.parseFloat(String(base)) * 2}px`,
-      ],
-    ],
+    state: { hover: base => multiply(base, 2) },
   })
   const css = compileRules([[['.BaseValue'], 'width', material]])
-  expect(css).toContain('--producer-base-value: 4px;')
-  expect(css).toContain('--producer-base-value: 8px;')
+  expect(css).toContain('--producer-base-value: if(style(--hover: 1): calc(4px * 2); else: 4px);')
 })
 
 test('根据地的生产基础与状态不覆盖另一区域的显式局部值', () => {
   const material = token(() => '4px', {
     name: 'expanded-unused-default',
     address: ':where(:root)',
-    state: [
-      [stateCondition('&:hover'), base => `${parseFloat(String(base)) * 2}px`],
-    ],
+    state: { hover: base => multiply(base, 2) },
   })
   const css = compileRules([
     [['.Explicit'], ...declare(material, '6px')],
     [['.Explicit'], 'width', material],
   ])
-  expect(css).toMatch(/:root\)?\s*\{[^}]*--expanded-unused-default: 4px;/)
+  expect(css).toContain('--expanded-unused-default: if(style(--hover: 1): calc(4px * 2); else: 4px);')
   expect(css).toContain('--expanded-unused-default: 6px;')
-  expect(css).toContain('--expanded-unused-default: 8px;')
+  expect(css).not.toContain('calc(6px * 2)')
   expect(css).not.toContain('--expanded-unused-default: 12px;')
 })
 
@@ -233,20 +221,14 @@ test('根据地的生产基础只求值一次，多个消费者共享结果', ()
     {
       name: 'expanded-shared-default',
       address: '.SharedDefault',
-      state: [
-        [
-          stateCondition('&:hover'),
-          base => `${parseFloat(String(base)) * 2}px`,
-        ],
-      ],
+      state: { hover: base => multiply(base, 2) },
     },
   )
   const css = compileRules([
     [['.SharedDefault'], 'width', material],
     [['.SharedDefault'], 'height', 'var(--expanded-shared-default)'],
   ])
-  expect(css).toContain('--expanded-shared-default: 4px;')
-  expect(css).toContain('--expanded-shared-default: 8px;')
+  expect(css).toContain('--expanded-shared-default: if(style(--hover: 1): calc(4px * 2); else: 4px);')
   expect(css).toContain('width: var(--expanded-shared-default);')
   expect(css).toContain('height: var(--expanded-shared-default);')
 })
@@ -260,7 +242,7 @@ test.each(['函数', 'onCompile'])(
         : {
             onCompile(
               context: import('../content').JSSCompileContext,
-              controller: import('../compiler/contracts').ASTController,
+              controller: import('../compiler').ASTController,
             ) {
               controller.setContent(context, '4px')
             },
@@ -319,10 +301,10 @@ test('可调用内容对象按内容协议消费，不调用函数体', () => {
   expect(css).toContain('width: 7px;')
   const material = token(callable, {
     name: 'producer-callable-material',
-    state: [[stateCondition('&:hover'), callable]],
+    state: { hover: callable },
   })
   const materialCSS = compileRules([[['.Callable'], 'width', material]])
-  expect(materialCSS).toContain('--producer-callable-material: 7px;')
+  expect(materialCSS).toContain('--producer-callable-material: if(style(--hover: 1): 7px; else: 7px);')
   expect(materialCSS).toContain('&:hover {')
 })
 

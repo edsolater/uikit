@@ -3,7 +3,9 @@ import { afterEach, expect, test } from 'vitest'
 import { stateCondition } from '../../state-condition'
 import { compileCSS } from '../../css-root'
 import { rules, type RulesHandle } from '../../rule'
-import { token } from '../../token'
+import { contextSize, contextEmphasis } from '../tokens/context'
+import { multiply } from '../functions/calc'
+import { conditionToken, cssTokenName, token } from '../../token'
 import { baseRadius } from '../tokens/radius'
 import { baseOpacity } from '../tokens/opacity'
 import {
@@ -26,12 +28,8 @@ test('材料复用尺寸与强调条件后保留实际倍率，并在退出状�
   const address = '.ProfileMaterials'
   handles.push(
     rules(address, {
-      'border-radius': token(baseRadius, {
-        address,
-      }),
-      'opacity': token(baseOpacity, {
-        address,
-      }),
+      'border-radius': multiply(baseRadius, contextSize({ small: 0.5, large: 2, xlarge: 3 }, 1)),
+      'opacity': token(baseOpacity, { address, state: { disabled: 0.48, soft: 0.72 } }),
     }),
   )
   document.body.appendChild(document.createElement('style')).textContent =
@@ -45,15 +43,15 @@ test('材料复用尺寸与强调条件后保留实际倍率，并在退出状�
     ['large', '8px'],
     ['xlarge', '12px'],
   ]) {
-    button.dataset.size = size
+    button.style.setProperty(cssTokenName(contextSize), size)
     expect(getComputedStyle(button).borderTopLeftRadius).toBe(radius)
   }
-  button.dataset.emphasis = 'soft'
+  button.style.setProperty(cssTokenName(contextEmphasis), 'soft')
   expect(getComputedStyle(button).opacity).toBe('0.72')
-  delete button.dataset.emphasis
+  button.style.removeProperty(cssTokenName(contextEmphasis))
   button.disabled = true
   expect(getComputedStyle(button).opacity).toBe('0.48')
-  delete button.dataset.size
+  button.style.removeProperty(cssTokenName(contextSize))
   button.disabled = false
   expect(getComputedStyle(button).borderTopLeftRadius).toBe('4px')
   expect(getComputedStyle(button).opacity).toBe('1')
@@ -78,9 +76,10 @@ test.each([
 ] as const)(
   '%s 条件在不同主体中同时支持 state 和规则地址',
   (_, profile, attribute, matching, other) => {
+    const matches = conditionToken(profile, `profile-${matching}`)
     const distance = token('10px', {
       address: '.ProfileSubject',
-      state: [[profile, '12px']],
+      state: { [matches]: '12px' },
     })
     handles.push(
       rules('.ProfileSubject', {
@@ -143,15 +142,12 @@ test('loading 只匹配状态集合成员，enabled 同时排除原生和标记�
   expect(getComputedStyle(action).paddingRight).toBe('8px')
 })
 
-test('局部 StateCondition 无需注册，独立条件不改写共享分类的含义', () => {
-  const isOpen = stateCondition('&[data-local="open"]')
-  const isClosed = stateCondition('&[data-local="closed"]')
+test('局部条件各自提供环境，独立条件不改写共享分类的含义', () => {
+  const isOpen = conditionToken(stateCondition('&[data-local="open"]'), 'probeOpen')
+  const isClosed = conditionToken(stateCondition('&[data-local="closed"]'), 'probeClosed')
   const distance = token('10px', {
     address: '.LocalProfile',
-    state: [
-      [isOpen, '12px'],
-      [isClosed, '14px'],
-    ],
+    state: { [isOpen]: '12px', [isClosed]: '14px' },
   })
   handles.push(
     rules('.LocalProfile', {

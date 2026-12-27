@@ -1,5 +1,4 @@
 /** 根据地状态使用该处基础；通过浏览器验证显式赋值与层叠。 */
-import { stateCondition } from '../state-condition'
 import { token } from '../token'
 import type { JSSValuable } from '../content'
 
@@ -25,15 +24,17 @@ function mountCSS(css: string, className: string, tag = 'div'): HTMLElement {
 }
 
 test('普通 Key 两次声明保留 join，状态不移到局部', () => {
+  const phase = token(0, { address: ':root' })
   const source = token('10px', {
     name: 'joined-key-state',
-    state: [[stateCondition('&[data-phase]'), base => multiply(base, 2)]],
+    state: { [phase]: base => multiply(base, 2) },
   })
   const target = key('--joined-key-state', {
     join: values =>
       values.reduce<JSSValuable>((total, item) => add(total, item), '0px'),
   })
   const css = compileRules([
+    [['.Parent[data-phase]'], phase, 1],
     [['.Parent'], 'width', source],
     [['.Child'], ...declare(target, '3px')],
     [['.Child'], ...declare(target, '4px')],
@@ -46,20 +47,19 @@ test('普通 Key 两次声明保留 join，状态不移到局部', () => {
 })
 
 test.each(['Token', 'Key'])(
-  '同名%s declare 后，不借用另一对象状态，保持当地7px',
+  '同一变量通过%s declare 后覆盖当地取值，保持7px',
   entry => {
+    const phase = token(0, { address: ':root' })
     const source = token('10px', {
-      name: 'shared-state-size',
-      state: [[stateCondition('&[data-phase]'), base => multiply(base, 2)]],
+      name: `shared-state-size-${entry}`,
+      state: { [phase]: base => multiply(base, 2) },
     })
-    const local =
-      entry === 'Key'
-        ? key('--shared-state-size')
-        : token('1px', { name: 'shared-state-size' })
+    const local = entry === 'Key' ? key(`--${source.name}`) : source
     const css = compileRules([
+      [['[data-phase]'], phase, 1],
       [['.Parent'], 'width', source],
       [['.Child'], ...declare(local, '7px')],
-      [['.Child'], 'width', 'var(--shared-state-size)'],
+      [['.Child'], 'width', `var(--${source.name})`],
     ])
     const element = mountCSS(css, 'Child')
     expect(getComputedStyle(element).width).toBe('7px')
@@ -70,21 +70,22 @@ test.each(['Token', 'Key'])(
   },
 )
 
-test('根据地只 declare 也展开自身states，显式7px基础在状态下得到14px', () => {
+test('显式声明覆盖变量结果，环境变化后仍使用显式7px', () => {
+  const phase = token(0, { address: ':root' })
   const size = token('10px', {
     name: 'base-local-size',
     address: '.Local',
-    state: [[stateCondition('&[data-phase]'), base => multiply(base, 2)]],
+    state: { [phase]: base => multiply(base, 2) },
   })
   const css = compileRules([
     [['.Local'], ...declare(size, '7px')],
-    // 原生引用不激活 Token 依赖消费，状态必须由 declare 自己提供。
+    [['.Local[data-phase]'], phase, 1],
     [['.Local'], 'width', 'var(--base-local-size)'],
   ])
   const element = mountCSS(css, 'Local')
   expect(getComputedStyle(element).width).toBe('7px')
   element.dataset.phase = ''
-  expect(getComputedStyle(element).width).toBe('14px')
+  expect(getComputedStyle(element).width).toBe('7px')
   delete element.dataset.phase
   expect(getComputedStyle(element).width).toBe('7px')
   expect(css).not.toContain('--base-local-size: var(--base-local-size);')

@@ -1,7 +1,6 @@
 /** 选择对象的外距和内容到边界的留白。 */
 import { isNumber, isObject } from '@edsolater/fnkit'
-import { isJSSAtom, isJSSContent, isJSSProducer, type JSSValuable } from '../../../content'
-import { atom, mapAtom } from '../../../atom'
+import { isJSSContent, isJSSProducer, type JSSValuable, type JSSValue } from '../../../content'
 import type { DeclarationObject } from '../../../rule'
 import { isInFlowItem } from '../../conditions/layout'
 import { add, multiply } from '../../functions/calc'
@@ -36,18 +35,17 @@ export type SpaceOptions = {
 )
 
 /**
- * 按所在位置的基础间距换算倍率。状态回调先读取原值，再换算选中的分支。
- * @param value - 数字倍率或具体样式值，支持 Atom 和延迟取值
+ * 按所在位置的基础间距换算倍率，表达式由作者决定所需的单位。
+ * @param value - 数字倍率或具体样式值，支持延迟取值
  * @param base - 外距用 baseMargin，内距用 baseSpace
- * @returns 按倍率缩放的长度，具体样式值和 omit 原样保留
+ * @returns 按倍率缩放的长度，具体样式值原样保留
  * @example
  * spacingValue(3, baseMargin) // 三倍基础外距
  */
 function spacingValue(value: JSSValuable, base: JSSValuable): JSSValuable {
-  const input = isJSSProducer(value) ? atom(value) : value
-  if (isJSSAtom(input)) return mapAtom(input, selected => spacingValue(selected, base))
-  if (!isNumber(input)) return input
-  return input === 1 ? base : multiply(base, input)
+  if (isJSSProducer(value)) return () => spacingValue(value(), base)
+  if (!isNumber(value)) return value
+  return value === 1 ? base : multiply(base, value)
 }
 
 /**
@@ -87,8 +85,13 @@ function paddingDeclarations({ padding, density }: SpaceOptions): DeclarationObj
  * @example
  * flowMargin(0.5) // 流内使用一半的基础外距
  */
-function flowMargin(value: JSSValuable) {
-  return atom('omit', { [isInFlowItem]: spacingValue(value, baseMargin) })
+function flowMargin(value: JSSValuable): () => JSSValue {
+  // 同一份 space 可复用到多个选择器，每条声明按自己的地址附加流内条件。
+  return () => ({
+    onFirstScan: ({ conditionPath, key }) => [
+      [[...conditionPath.targetConditionPath, isInFlowItem], key, spacingValue(value, baseMargin)],
+    ],
+  })
 }
 
 /**
@@ -103,7 +106,6 @@ function flowMargin(value: JSSValuable) {
  * @returns 所选的间距声明
  * @example
  * rules('.Note', space({ margin: 3, padding: 2 })) // 三倍块方向外距，四边两倍内距
- * rules('.Field', space({ margin: atom(0.5, { plain: 'omit' }), padding: '4px' })) // plain 状态让出外距，保留 4px 内距
  * rules('.Page', [size({ maxInlineSize: '60rem' }), space({ marginInline: 'auto' })]) // 行向尺寸最多 60rem，有剩余空间时居中
  */
 export function space(options: SpaceOptions = {}): DeclarationObject {

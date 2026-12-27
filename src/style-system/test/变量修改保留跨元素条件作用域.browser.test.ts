@@ -9,7 +9,7 @@ import { stateCondition } from '../state-condition'
 import { token, type TokenAddress } from '../token'
 import { afterEach, test, expect } from 'vitest'
 import { compileRules } from '../css-root'
-import { condition, appendStateCondition } from '../condition'
+import { condition } from '../condition'
 import { declare } from '../operations/declare'
 import { modify } from '../operations/modify'
 import { createJSSContent } from '../content'
@@ -185,10 +185,7 @@ test('登记状态在父宿主命中时继续作用于子结果，退出时恢�
             controller.insert(
               {
                 before: context.node,
-                conditionPath: appendStateCondition(
-                  context.conditionPath,
-                  isActive,
-                ),
+                conditionPath: { targetConditionPath: [parent, isActive] },
               },
               modify(n, amountModification({ operator: '*', amount: 2 })),
               { owner: context.node },
@@ -401,8 +398,7 @@ test('同ID多条祖先规则的胜出条件在父元素与后代重算中一致
 test('显式后代声明隔离祖先规则，并从自己的基础继续修改', () => {
   const n = amount('explicit-descendant-boundary')
   const inner = token(5, {
-    name: n.name,
-    state: n.state,
+    name: 'explicit-descendant-inner',
     address: [parent, child, condition('& .nested-child')],
     registration: n.registration,
   })
@@ -418,7 +414,7 @@ test('显式后代声明隔离祖先规则，并从自己的基础继续修改',
         [parent, child, active],
         ...modify(n, amountModification({ operator: '*', amount: 2 })),
       ],
-      [[parent, child, nested], ...declare(n, 5)],
+      [[parent, child, nested], ...declare(inner, 5)],
       [
         [parent, child, nested],
         ...modify(inner, amountModification({ operator: '+', amount: 1 })),
@@ -524,12 +520,12 @@ test.each(['late-declare', 'removed-declare'])(
     const { modification } = await import('../modification')
     const { add } = await import('../pieces/functions/calc')
     const change = modification({
-      name: 'consumer-rule',
+      name: `consumer-rule-${operation}`,
       type: 'color',
       detail: { lightness: currentExpression => add(currentExpression, 0.1) },
     })
     const surface = token('oklch(0.2 0.1 120)', {
-      name: 'consumer-surface',
+      name: `consumer-surface-${operation}`,
       address: parent,
     })
     const declaration = declare(surface, 'oklch(0.5 0.1 120)')
@@ -547,7 +543,6 @@ test.each(['late-declare', 'removed-declare'])(
         onCompile(context, controller) {
           const path = {
             targetConditionPath: [parent, child],
-            stateConditionPath: [],
           }
           if (operation === 'late-declare')
             controller.insert(
@@ -565,7 +560,7 @@ test.each(['late-declare', 'removed-declare'])(
     ])
     mount(compileRules(input))
     const element = document.querySelector('.Parent > .child')! as HTMLElement
-    element.style.setProperty('--consumer-rule', '0.7 c h / alpha')
+    element.style.setProperty(`--${change.name}`, '0.7 c h / alpha')
     const expected = operation === 'late-declare' ? 0.5 : 0.7
     expect(
       Number(

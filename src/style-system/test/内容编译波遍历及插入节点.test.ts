@@ -6,7 +6,7 @@
  * 防止编译波推进时遗漏未完成内容或重复执行回调。
  */
 import { stateCondition } from '../state-condition'
-import { token } from '../token'
+import { conditionToken, token } from '../token'
 import { expect, test } from 'vitest'
 import { condition } from '../condition'
 import { key, type JSSKeyObject } from '../key-definition'
@@ -19,7 +19,7 @@ import {
   type JSSValue,
 } from '../content'
 import type { Rules } from '../rule'
-import type { ASTController } from '../compiler/contracts'
+import type { ASTController } from '../compiler'
 
 test.each([
   ['最早编译波', '撤销'],
@@ -61,7 +61,7 @@ test.each([
   expect(css).toBe('color: red;')
   expect(delayedCalls).toBe(waiting === '最早编译波' ? 0 : 1)
 })
-const isWaveHovered = stateCondition('&:where([data-wave-hover])')
+const isWaveHovered = conditionToken(stateCondition('&:where([data-wave-hover])'), 'waveHovered')
 
 test('Key 替换路径后，Content 激活仍复制节点访问开始时取得的路径引用', () => {
   let observed: string[] = []
@@ -73,7 +73,6 @@ test('Key 替换路径后，Content 激活仍复制节点访问开始时取得�
       )
       context.node.conditionPath = {
         targetConditionPath: [condition('.After')],
-        stateConditionPath: [],
       }
     },
   }
@@ -380,11 +379,7 @@ test('正式 Rule 按编译波访问嵌套 Content，读取复合地址并把插
       item => item.header,
     ),
   ).toEqual(['.WaveContent', '&:where([data-wave-hover])'])
-  expect(
-    observedCompileContext?.conditionPath.stateConditionPath.map(
-      item => item.header,
-    ),
-  ).toEqual([])
+  expect(observedCompileContext?.conditionPath).not.toHaveProperty('stateConditionPath')
   expect(observedController?.search({ key: key('color') })[0]?.content).toBe(
     'red',
   )
@@ -957,11 +952,7 @@ test.each([false, true])(
         item => item.header,
       ),
     ).toEqual(['.LifecycleOnly', '&:where([data-wave-hover])'])
-    expect(
-      observedContext?.conditionPath.stateConditionPath.map(
-        item => item.header,
-      ),
-    ).toEqual([])
+    expect(observedContext?.conditionPath).not.toHaveProperty('stateConditionPath')
     expect(css).toContain('.LifecycleDependency')
     expect(css).toContain('color: red;')
     expect(css).not.toContain('display:')
@@ -1089,7 +1080,7 @@ test('Token source 与状态中的可调用内容按对象编译而非工厂调�
       'color',
       token(source, {
         name: 'compilable-function-color',
-        state: [[isWaveHovered, state]],
+        state: { [isWaveHovered]: state },
       }),
     ],
   ])
@@ -1097,8 +1088,8 @@ test('Token source 与状态中的可调用内容按对象编译而非工厂调�
   expect(sourceFactoryCalls).toBe(0)
   expect(stateFactoryCalls).toBe(0)
   expect(css).toContain('color: var(--compilable-function-color);')
-  expect(css).toContain('--compilable-function-color: red;')
-  expect(css).toContain('--compilable-function-color: blue;')
+  expect(css).toContain('--compilable-function-color: if(style(--waveHovered: 1): blue; else: red);')
+  expect(css.match(/--compilable-function-color:/g)).toHaveLength(1)
   expect(css).not.toContain('green')
   expect(css).not.toContain('yellow')
 })

@@ -1,5 +1,4 @@
 /** 浏览器确认普通定义组合、CSS 当前值和状态根据地。 */
-import { stateCondition } from '../state-condition'
 import { afterEach, expect, test } from 'vitest'
 import { token, type Token } from '../token'
 import type { JSSValuable } from '../content'
@@ -11,38 +10,22 @@ import { add, multiply } from '../pieces/functions/calc'
 afterEach(() => document.body.replaceChildren())
 
 test('换基础与逐项加工是不同函数行为，来源保持原结果', () => {
-  const source = token('10px', {
-    name: 'ordinary-source',
-    address: '.Home',
-    state: [
-      [stateCondition('&[data-hover]'), base => add(base, '3px')],
-      [stateCondition('&[data-active]'), '12px'],
-    ],
-  })
-  const replaceBase = () =>
-    token('5px', {
-      name: 'ordinary-new-base',
-      address: source.address,
-      state: source.state,
-    })
+  const hovered = token(0, { address: ':root' })
+  const active = token(0, { address: ':root' })
+  const state = {
+    [hovered]: (base: JSSValuable) => add(base, '3px'),
+    [active]: '12px',
+  }
+  const source = token('10px', { name: 'ordinary-source', address: '.Home', state })
+  const replaceBase = () => token('5px', { name: 'ordinary-new-base', address: source.address, state })
   const half = (input: Token<JSSValuable>) =>
-    token(multiply(input.default, 0.5), {
-      name: 'ordinary-half',
-      address: input.address,
-      state: new Map(
-        Array.from(input.state ?? []).map(([name, rule]) => [
-          name,
-          multiply(
-            typeof rule === 'function' ? rule(input.default) : rule,
-            0.5,
-          ),
-        ]),
-      ),
-    })
+    token(multiply(input, 0.5), { name: 'ordinary-half', address: input.address })
   const replaced = replaceBase(),
     halved = half(source)
   document.body.appendChild(document.createElement('style')).textContent =
     compileRules([
+      [['.Home[data-hover]'], hovered, 1],
+      [['.Home[data-active]'], active, 1],
       [['.Home'], 'width', source],
       [['.Home'], 'height', replaced],
       [['.Home'], 'margin-left', halved],
@@ -104,19 +87,21 @@ test('函数显式复用注册，不继承时子元素采用注册初值而非 d
   expect(getComputedStyle(child).width).toBe('2px')
 })
 
-test('两个同名定义分别按自己的地址与状态发布，不从消费位置搬运状态', () => {
+test('两个独立定义分别按自己的地址与状态发布，不从消费位置搬运状态', () => {
+  const changed = token(0, { address: ':root' })
   const first = token('3px', {
-    name: 'shared-address-name',
+    name: 'first-address-name',
     address: '.First',
-    state: [[stateCondition('&[data-change]'), '5px']],
+    state: { [changed]: '5px' },
   })
   const second = token('7px', {
-    name: 'shared-address-name',
+    name: 'second-address-name',
     address: '.Second',
-    state: [[stateCondition('&[data-change]'), '11px']],
+    state: { [changed]: '11px' },
   })
   document.body.appendChild(document.createElement('style')).textContent =
     compileRules([
+      [['[data-change]'], changed, 1],
       [['.First'], 'width', first],
       [['.Second'], 'width', second],
     ])

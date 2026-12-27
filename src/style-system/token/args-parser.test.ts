@@ -1,15 +1,13 @@
-/** 验证基础内容与配置分界，状态组合只在参数入口归一。 */
+/** 验证基础内容与配置分界，状态只在构造表达式时使用。 */
 import { expect, test, vi } from 'vitest'
 import { parseTokenArgs } from './args-parser'
 import { token, tokenBaseContent } from './core'
 import { hasJSSContentOutput } from '../content'
-import { resolveStateCondition } from '../state-condition-registry'
-import { stateCondition } from '../state-condition'
+import { tokenByName } from './names'
 
 const keys = [
   'default',
   'name',
-  'state',
   'address',
   'registration',
   'onFirstScan',
@@ -17,7 +15,7 @@ const keys = [
   'compileWaveIndex',
 ].sort()
 
-test('基础内容与配置保留协议字段，缺省地址与名称不提前补齐', () => {
+test('基础内容与配置保留协议字段，只在定义时登记完整名称', () => {
   for (const parsed of [
     parseTokenArgs(2),
     parseTokenArgs(2, 'amount'),
@@ -28,37 +26,27 @@ test('基础内容与配置保留协议字段，缺省地址与名称不提前�
     expect(parsed.address).toBeUndefined()
     expect(parsed.compileWaveIndex).toBe(0)
   }
-  expect(parseTokenArgs(2).state).toBeUndefined()
+  const config = parseTokenArgs(2, 'amount', 'scope')
+  expect(config.name).toBe('scope-amount')
+  expect(tokenByName(config.name)).toBeUndefined()
+  expect('state' in config).toBe(false)
 })
 
-test('状态对象和任意嵌套容器统一展开，条件条目不会被拆开', () => {
-  const isLocal = stateCondition('&[data-local]')
-  const source = { hover: 2 }
-  const parsed = parseTokenArgs(1, {
-    state: [source, [[new Map([['active', 3]])]], [isLocal, 4], { hover: 5 }],
-  })
-  expect([...parsed.state!.values()]).toEqual([5, 3, 4])
-  expect(parsed.state!.get(isLocal)).toBe(4)
-  expect(source).toEqual({ hover: 2 })
-  expect(
-    parseTokenArgs(1, { state: ['hover', 7] }).state!.get(
-      resolveStateCondition('hover'),
-    ),
-  ).toBe(7)
-})
-
-test('StateCondition 同 header 的后项覆盖原位置，显式 undefined 保留有效值', () => {
-  const isLocal = stateCondition('&[data-local]')
-  const parsed = parseTokenArgs(1, {
-    state: [
-      [isLocal, 2],
-      { hover: 3 },
-      [[stateCondition(isLocal.header), undefined]],
-      { active: 4 },
-    ],
-  })
-  expect([...parsed.state!.values()]).toEqual([2, 3, 4])
-  expect(parsed.state!.size).toBe(3)
+test('完整名称与分支共享名称空间，冲突在创建时整组拒绝', () => {
+  const first = token(0, { name: 'scope-source', address: '.A', cases: ['scope-case'] })
+  expect(() => token(1, { name: 'scope-source', address: '.B' })).toThrow('scope-source')
+  expect(() => token(1, 'scope-case')).toThrow('scope-case')
+  expect(() => token(1, { name: 'scope-next', cases: ['scope-source'] })).toThrow('scope-source')
+  expect(() => token(1, { name: 'scope-next', cases: { free: 0, 'scope-case': 1 } })).toThrow('scope-case')
+  expect(() => token(1, { name: 'scope-next', cases: ['scope-next'] })).toThrow('scope-next')
+  expect(() => token(1, { name: 'scope-next', cases: ['free', 'free'] })).toThrow('free')
+  expect(tokenByName(first.name)).toBe(first)
+  expect(tokenByName('scope-case')!(2).dependencies).toContain(first)
+  expect(tokenByName('scope-next')).toBeUndefined()
+  expect(tokenByName('free')).toBeUndefined()
+  const next = token(first, { name: 'scope-next', cases: ['free'] })
+  expect(tokenByName('scope-next')).toBe(next)
+  expect(tokenByName('free')!(2).dependencies).toContain(next)
 })
 
 test('对象和数组始终是原始数据，default 和 state 字段不作为定义解析', () => {
@@ -72,7 +60,7 @@ test('对象和数组始终是原始数据，default 和 state 字段不作为�
   for (const value of values) {
     const parsed = parseTokenArgs(value)
     expect(parsed.default).toBe(value)
-    expect(parsed.state).toBeUndefined()
+    expect('state' in parsed).toBe(false)
   }
   const formatted = token(data, {
     toCSSString: value => `${value.duration}ms`,
@@ -85,21 +73,12 @@ test('对象和数组始终是原始数据，default 和 state 字段不作为�
 test.each(['2px', 0, false, null, undefined])('无状态值 %s 原样保留', value => {
   const parsed = parseTokenArgs(value)
   expect(parsed.default).toBe(value)
-  expect(parsed.state).toBeUndefined()
+  expect('state' in parsed).toBe(false)
 })
 
-test('所有状态组合入口拒绝未登记快捷名', () => {
-  for (const name of ['unknownParserShortcut', 'constructor']) {
-    for (const state of [
-      { [name]: 2 },
-      [[name, 2]],
-      new Map([[name, 2]]),
-      [[{ [name]: 2 }]],
-    ])
-      expect(() => parseTokenArgs(1, { state: state as never })).toThrow(
-        '未登记',
-      )
-  }
+test('反查只使用已登记名称，不继承对象原型上的键', () => {
+  expect(tokenByName('unknownParserShortcut')).toBeUndefined()
+  expect(tokenByName('constructor')).toBeUndefined()
 })
 
 test('状态与基础生产器、生命周期及特殊格式在解析时都不执行', () => {
@@ -109,7 +88,7 @@ test('状态与基础生产器、生命周期及特殊格式在解析时都不�
     onCompile = vi.fn(),
     toCSSString = vi.fn(() => '2')
   const parsed = parseTokenArgs(base, {
-    state: [{ hover }],
+    state: { hover },
     onFirstScan,
     onCompile,
     toCSSString,
@@ -117,7 +96,7 @@ test('状态与基础生产器、生命周期及特殊格式在解析时都不�
     compileWaveIndex: 3,
   })
   expect(parsed.default).toBe(base)
-  expect(parsed.state!.get(resolveStateCondition('hover'))).toBe(hover)
+  expect('state' in parsed).toBe(false)
   expect(parsed.onFirstScan).toBe(onFirstScan)
   expect(parsed.compileWaveIndex).toBe(3)
   for (const callback of [base, hover, onFirstScan, onCompile, toCSSString])

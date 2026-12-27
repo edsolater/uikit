@@ -67,7 +67,6 @@ test('根据地自动提供修改基础，非法应用规则仍给出诊断', ()
 
 test('同一目标多次主动声明按原书写顺序取值', () => {
   const first = token(1, { name: 'same-name' })
-  const second = token(1, { name: 'same-name' })
   expect(
     compileRules([
       row([button], declare(first, 1)),
@@ -98,8 +97,8 @@ test('删除修改消费者清理独占依赖，共享消费者仍保留资源',
   const resource = token(2, {
     onFirstScan: () => [[[condition('.shared-resource')], 'color', 'red']],
   })
+  const amount = token(1, { name: 'removed-change' })
   for (const shared of [false, true]) {
-    const amount = token(1, { name: 'removed-change' })
     const operation = modify(amount, {
       type: 'expression' as const,
       detail: currentExpression => add(currentExpression, resource),

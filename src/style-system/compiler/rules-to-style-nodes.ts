@@ -14,9 +14,8 @@ import { resolveJSSKey, type JSSKey } from '../key'
 import type { Rules } from '../rule'
 import { isJSSContent, isJSSProducer, type JSSValuable } from '../content'
 import { joinTokens, sequenceParts } from '../pieces/token-factory/list'
-import { isToken } from '../token/core'
-import { cssOperation } from '../token/css'
-import { localOmissions } from '../token/compilation'
+import { cssOperation } from './operation'
+import { isToken } from '../token'
 import type { JSSStyleNode } from './contracts'
 
 /**
@@ -74,7 +73,7 @@ export function rulesToStyleNodes(sourceRules: Rules): JSSStyleNode[] {
           isDeclarationValue(ruleContent),
           'Rules 声明内容不是可编译的 CSS 内容。',
         )
-        const conditionPath = { targetConditionPath, stateConditionPath: [] }
+        const conditionPath = { targetConditionPath }
         const longhands =
           key === undefined ? undefined : expandKey(key, ruleContent)
         if (longhands) {
@@ -132,26 +131,11 @@ function expandKey(key: JSSKey, value: JSSValuable): Rules | undefined {
   if (parts.includes('omit') || parts.every(part => shorthand.isLiteral(part)))
     return longhands.map((longhand, index) => [undefined, longhand, parts[mapping[index]]])
 
-  // 不透明的多值保留原生简写。只有同址变量让位时才需要独立控制方向。
-  if (!parts.some(part => isJSSProducer(part) || (isToken(part) && part.state))) return
+  // 延迟项可能返回多值，保留原生缩写，只从本次求值中去掉省略项。
+  if (!parts.some(isJSSProducer)) return
   const sequence = cssOperation((context, controller, resolveValue) => {
     const resolved = parts.map(resolveValue)
-    const split = resolved.some(part => localOmissions(part, context, controller).length)
-    if (context.node.deferredReason) return
-    if (!split) {
-      controller.setContent(context, resolved.includes('omit')
-        ? joinTokens(resolved.filter(part => part !== 'omit'), 'in-sequence')
-        : value)
-      return
-    }
-    for (const [index, longhand] of longhands.entries()) {
-      controller.insert(
-        { before: context.node, conditionPath: context.conditionPath },
-        [longhand, resolved[mapping[index]]],
-        { owner: context.node, initialize: node => { node.declarationGroup = context.node.declarationGroup } },
-      )
-    }
-    controller.setContent(context, undefined)
+    controller.setContent(context, joinTokens(resolved.filter(part => part !== 'omit'), 'in-sequence'))
   })
   return [[undefined, target, sequence]]
 }

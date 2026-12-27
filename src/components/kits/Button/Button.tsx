@@ -8,7 +8,8 @@
  * 组件选择规则见 [Button 设计规格](./Button.spec.md)。
  * 稳定语义见 [Button 基础组件 Guide](../../../../docs/guide/Button基础组件.md)。
  */
-import { val } from '@/foundation'
+import { source, val } from '@/foundation'
+import { contextEmphasis, contextSize, declareTokenStyles } from '@/style-system'
 import { kit } from '../../tools/kit'
 import { clickable } from '../../plugins/kits/clickable/clickable'
 import { Piv } from '../../Piv/Piv'
@@ -62,8 +63,8 @@ export const Button = kit<ButtonProps>(
   // 按外观和交互状态渲染按钮
   (props, { name, exposeController }) => {
     // 解析分类与状态，向外提供状态操作。
-    const { effectResult: variantEffectResultProps } = parseVariantProps(props)
-    const { effectResult: statusEffectResultProps, controller } =
+    const { selectedVariants, effectResult: variantEffectResultProps } = parseVariantProps(props)
+    const { statusSources, effectResult: statusEffectResultProps, controller } =
       parseStatusProps(props)
     exposeController(controller)
 
@@ -77,6 +78,15 @@ export const Button = kit<ButtonProps>(
           ...statusEffectResultProps,
         ]}
         class={name}
+        style={declareTokenStyles({
+          appearance: selectedVariants.appearance,
+          size: source(selectedVariants.size, size => size ?? contextSize.default),
+          emphasis: source(selectedVariants.emphasis, emphasis => emphasis ?? contextEmphasis.default),
+          tone: selectedVariants.tone,
+          loading: source(statusSources.loading, busy => busy ? 1 : 0),
+          // 解除覆盖后由浏览器判断原生禁用，包括禁用的 fieldset。
+          disabled: source(statusSources.disabled, disabled => disabled ? 1 : undefined),
+        })}
         use={clickable()}
         on={{ click: val(props.onClick) }}
       >

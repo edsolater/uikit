@@ -1,6 +1,6 @@
 /** 在浏览器验证黑盒引用链、成员状态和局部声明。 */
 import { stateCondition } from '../state-condition'
-import { token } from '../token'
+import { conditionToken, token, cssTokenName } from '../token'
 import { afterEach, expect, test } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { condition } from '../condition'
@@ -8,13 +8,15 @@ import { compileRules } from '../css-root'
 
 import { createJSSContent } from '../content'
 import { focusOutline } from '../pieces/tokens/focus'
+import { baseBorderWidth } from '../pieces/tokens/boundary'
+import { focusVisible } from '../pieces/tokens/context'
 import type { Rules } from '../rule'
 
-const isChainHovered = stateCondition('&:where([data-hover])')
-const isChainActive = stateCondition('&:where([data-active])')
+const isChainHovered = conditionToken(stateCondition('&:where([data-hover])'), 'chainHovered')
+const isChainActive = conditionToken(stateCondition('&:where([data-active])'), 'chainActive')
 
-const isSpecific = stateCondition('&[data-specific]')
-const isLater = stateCondition('&:where([data-later])')
+const isSpecific = conditionToken(stateCondition('&[data-specific]'), 'chainSpecific')
+const isLater = conditionToken(stateCondition('&:where([data-later])'), 'chainLater')
 
 afterEach(() => document.body.replaceChildren())
 
@@ -33,7 +35,7 @@ test('焦点轮廓读取调用者选择的具体颜色，局部声明保持独�
     [[condition('.ToneFocus')], tone, 'rgb(56, 78, 90)'],
   ])
   expect(css).toContain(
-    `--${accentOutline.name}: calc(var(--boundary-width) * 2) solid var(--focus-accent);`,
+    `${cssTokenName(accentOutline)}: if(style(${cssTokenName(focusVisible)}: 1): calc(${baseBorderWidth.toCSSString()} * 2) solid ${accent.toCSSString()}; else: none);`,
   )
   document.body.appendChild(document.createElement('style')).textContent = css
   const accentButton = document.body.appendChild(
@@ -46,7 +48,7 @@ test('焦点轮廓读取调用者选择的具体颜色，局部声明保持独�
   await userEvent.tab()
   expect(accentButton.matches(':focus-visible')).toBe(true)
   expect(getComputedStyle(accentButton).outlineColor).toBe('rgb(12, 34, 56)')
-  accentButton.style.setProperty('--boundary-width', '3px')
+  accentButton.style.setProperty(cssTokenName(baseBorderWidth), '3px')
   expect(getComputedStyle(accentButton).outlineWidth).toBe('6px')
   await userEvent.tab()
   expect(toneButton.matches(':focus-visible')).toBe(true)
@@ -93,14 +95,12 @@ test.each([false, true])(
   '首次状态内引用与普通消费的顺序不改变浏览器结果：%s',
   ordinaryFirst => {
     const inner = token('10px', {
-      name: 'audit-inner-size',
       address: '.Audit',
-      state: [[isChainHovered, '20px']],
+      state: { [isChainHovered]: '20px' },
     })
     const outer = token('1px', {
-      name: 'audit-outer-size',
       address: '.Audit',
-      state: [[isChainHovered, inner]],
+      state: { [isChainHovered]: inner },
     })
     const rules: Rules = [
       [[condition('.Audit')], 'margin-left', outer],
@@ -121,14 +121,11 @@ test.each([false, true])(
   },
 )
 
-test('登记不降低条件特异性，较早的高特异性规则仍可生效', () => {
+test('两个条件独立匹配，优先分支后写', () => {
   const size = token('10px', {
     name: 'priority-size',
     address: '.Priority',
-    state: [
-      [isSpecific, '20px'],
-      [isLater, '30px'],
-    ],
+    state: { [isLater]: '30px', [isSpecific]: '20px' },
   })
   const style = document.body.appendChild(document.createElement('style'))
   style.textContent = compileRules([[[condition('.Priority')], 'width', size]])
@@ -147,50 +144,36 @@ test('状态内容组合各来源当前 CSS 状态值', () => {
   const palette = token('gray', {
     name: 'context-palette-color',
     address: '.StateContext, .IndependentPalette',
-    state: [
-      [isChainHovered, 'blue'],
-      [isChainActive, 'red'],
-    ],
+    state: { [isChainHovered]: 'blue', [isChainActive]: 'red' },
   })
   const surface = token('white', {
     name: 'context-surface-color',
     address: '.StateContext',
-    state: [[isChainHovered, palette]],
+    state: { [isChainHovered]: palette },
   })
   const first = token('10px', {
     name: 'context-first-size',
     address: '.StateContext',
-    state: [
-      [isChainHovered, '20px'],
-      [isChainActive, '30px'],
-    ],
+    state: { [isChainHovered]: '20px', [isChainActive]: '30px' },
   })
   const second = token('1px', {
     name: 'context-second-size',
     address: '.StateContext',
-    state: [
-      [isChainHovered, '3px'],
-      [isChainActive, '5px'],
-    ],
+    state: { [isChainHovered]: '3px', [isChainActive]: '5px' },
   })
   const missing = token('7px', {
     name: 'context-missing-size',
     address: '.StateContext',
-    state: [[isChainActive, '9px']],
+    state: { [isChainActive]: '9px' },
   })
   const combined = token('1px', {
     name: 'context-combined-size',
     address: '.StateContext',
-    state: [
-      [
-        isChainHovered,
-        createJSSContent(
+    state: { [isChainHovered]: createJSSContent(
           resolve =>
             `calc(${resolve(first)} + ${resolve(second)} + ${resolve(missing)})`,
           [first, second, missing],
-        ),
-      ],
-    ],
+        ) },
   })
   document.body.appendChild(document.createElement('style')).textContent =
     compileRules([
@@ -221,15 +204,12 @@ test('普通 hover 条件中的状态配方引用来源当前状态', () => {
   const palette = token('gray', {
     name: 'explicit-palette-color',
     address: '.ExplicitContext',
-    state: [
-      [isChainHovered, 'blue'],
-      [isChainActive, 'red'],
-    ],
+    state: { [isChainHovered]: 'blue', [isChainActive]: 'red' },
   })
   const surface = token('white', {
     name: 'explicit-surface-color',
     address: '.ExplicitContext',
-    state: [[isChainHovered, palette]],
+    state: { [isChainHovered]: palette },
   })
   document.body.appendChild(document.createElement('style')).textContent =
     compileRules([
@@ -251,15 +231,12 @@ test('普通 active 条件内的 hover 配方读取来源 active 值', () => {
   const palette = token('gray', {
     name: 'nested-palette-color',
     address: '.NestedContext',
-    state: [
-      [isChainHovered, 'blue'],
-      [isChainActive, 'red'],
-    ],
+    state: { [isChainHovered]: 'blue', [isChainActive]: 'red' },
   })
   const surface = token('white', {
     name: 'nested-surface-color',
     address: '.NestedContext',
-    state: [[isChainHovered, palette]],
+    state: { [isChainHovered]: palette },
   })
   document.body.appendChild(document.createElement('style')).textContent =
     compileRules([

@@ -42,7 +42,6 @@ function ruleAddress(
   return JSON.stringify([
     conditionAddressKey({
       targetConditionPath: resolveConditionPath(conditionPath) ?? [],
-      stateConditionPath: [],
     }),
     key === undefined ? undefined : propertyName(key),
     identity === undefined ? undefined : identities.get(identity),

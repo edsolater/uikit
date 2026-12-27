@@ -1,33 +1,29 @@
 /**
- * CSS 根据地的声明与状态发布。
+ * CSS 根据地的声明与消费。
  *
- * 保留原始基础、默认保障和状态产物，并通过 AST 查询有效声明。
+ * 保留原始基础和默认保障，并通过 AST 查询有效声明。
  *
- * 让局部赋值与根据地状态遵循原生 CSS 作用域。
+ * 让局部赋值与根据地定义遵循原生 CSS 作用域。
  */
-import { assert, hasProperty, isFunction } from '@edsolater/fnkit'
+import { assert, hasProperty } from '@edsolater/fnkit'
 import {
   resolveConditionPath,
   conditionAddressKey,
-  appendStateCondition,
   type ConditionPath,
 } from '../condition'
 import {
   createJSSContent,
-  isJSSContent,
   type ContentView,
   type JSSCompileContext,
-  type JSSValue,
   type JSSContentProtocol,
   type JSSValuable,
 } from '../content'
 import type { Declaration } from '../operations/declare'
 import { keyPriority, propertyName, type JSSKey } from '../key'
-import { isToken, type TokenState } from './core'
-import { cssCustomProperty, cssOperation, type CSSCustomProperty } from './css'
+import { isToken, type Token } from './core'
+import { cssCustomProperty, type CSSCustomProperty } from './css'
 
-import type { ASTController, JSSStyleNode } from '../compiler/contracts'
-import { isOmittableState, type StateCondition } from '../state-condition'
+import { isCSSOperation, type ASTController, type JSSStyleNode } from '../compiler'
 
 /** 修改链绑定的真实声明及其结果；不持有局部依赖投影。 */
 export interface CSSDefinition {
@@ -41,10 +37,6 @@ export interface CSSDefinition {
    */
   getBaseName(): string
   baseNode?: JSSStyleNode
-  stateProducts: Map<string, JSSStyleNode>
-  /** 同一份定义的直接消费者共用状态回调结果。 */
-  pendingStates: Set<StateCondition>
-  omittedStates: string[]
   consumers?: Set<JSSStyleNode>
   /**
    * 通知节点消费状态变化。
@@ -68,7 +60,7 @@ type ConsumerBindings = Map<CSSCustomProperty, { definition: CSSDefinition; inpu
 const bindings = new WeakMap<JSSStyleNode, ConsumerBindings>()
 export const cssProductRoles = new WeakMap<
   JSSStyleNode,
-  'base' | 'state' | 'control' | 'result'
+  'base' | 'control' | 'result'
 >()
 /** 自动保障产物不是后写的新绑定，不参与截断已登记的修改。 */
 export const automaticCSSDeclaration = {}
@@ -117,6 +109,18 @@ const findHomeDeclaration = (
 }
 
 /**
+ * 读取 Token 的固定地址或本次扫描目标。实例材料没有扫描地址时不能猜测宿主。
+ * @param address - Token 地址配置
+ * @param usagePath - 当前声明路径
+ * @returns 完整目标路径，缺省且无使用位置时返回 undefined
+ */
+export function resolveTokenAddress(address: CSSCustomProperty['address'], usagePath?: ConditionPath) {
+  if (address !== '<scan-target-path>') return resolveConditionPath(address) ?? usagePath?.targetConditionPath
+  assert(usagePath && usagePath.targetConditionPath.some(part => !part.header.startsWith('@')), '当前声明没有可用的扫描目标。')
+  return usagePath.targetConditionPath
+}
+
+/**
  * 根据地使用与 rules 相同的条件输入，不推断 DOM 或选择器包含关系。
  * @param target - 变量定义及其指定位置
  * @param usagePath - 没有指定位置时沿用的使用地址
@@ -126,9 +130,7 @@ export function cssHomePath(
   target: CSSCustomProperty,
   usagePath: ConditionPath,
 ): ConditionPath {
-  if (target.address === undefined) return usagePath
-  const targetConditionPath = resolveConditionPath(target.address)!
-  return { targetConditionPath, stateConditionPath: [] }
+  return { targetConditionPath: resolveTokenAddress(target.address, usagePath)! }
 }
 
 /**
@@ -172,9 +174,9 @@ export const declaredCSSProperty = (
 /**
  * 查找这条声明在本次编译中生成的 CSS 定义。
  * @param node - 原始声明节点
- * @returns 基础样式和状态样式的定义，尚未生成时为 undefined
+ * @returns 变量定义，尚未生成时为 undefined
  */
-export const cssDefinition = (node: JSSStyleNode): CSSDefinition | undefined =>
+const cssDefinition = (node: JSSStyleNode): CSSDefinition | undefined =>
   definitions.get(node)?.value
 
 /**
@@ -245,7 +247,7 @@ export function consumeDeclaration(
 }
 
 /**
- * 为当前有效声明发布基础和自身状态，输入或位置变化后撤销旧产物再建立。
+ * 为当前有效声明发布基础值，输入或位置变化后撤销旧产物再建立。
  * @param node - 实际生效的声明
  * @param controller - 读写样式队列
  * @param requested - 本次请求的变量
@@ -268,103 +270,17 @@ export function ensureDefinition(
   )
     return previous.value
   if (previous) {
-    const { baseNode, stateProducts } = previous.value
+    const { baseNode } = previous.value
     if (baseNode && baseNode !== node) controller.remove(baseNode)
-    for (const product of stateProducts.values()) controller.remove(product)
     invalidateConsumers(previous.value, node)
   }
   const declared = declaredCSSProperty(node)
   const variable = declared ?? requested
   const baseContent = declared ? (node.content as CSSDeclaration).content : (node.content as JSSValuable)
   const definition = insertBase(node, controller, variable, baseContent, signature)
-  // 非根据地显式赋值只建立当地基础；状态发布属于根据地。
-  // 同根别名由 AST 统一匹配。
-  if (
-    controller
-      .search({
-        key: variable.key,
-        conditionPath: cssHomePath(variable, node.conditionPath),
-      })
-      .includes(node)
-  )
-    publishHomeStates(
-      controller,
-      definition,
-      baseContent === variable.content
-        ? (variable.token.default as JSSValuable)
-        : baseContent,
-      variable.states,
-    )
   // 定义撤销时清理消费者的关联
   controller.onRemove(node, () => invalidateConsumers(definition, node))
   return definition
-}
-
-/**
- * 将自身状态发布在根据地基础之后，保留声明键等级和撤销归属。
- * @param controller - 插入状态声明的控制器
- * @param definition - 当前变量定义
- * @param baseContent - 没有命中状态时的值
- * @param states - 各状态条件及对应规则
- * @example
- * publishHomeStates(controller, definition, baseContent, states) // 把状态声明插到基础值之后
- */
-function publishHomeStates(
-  controller: ASTController,
-  definition: CSSDefinition,
-  baseContent: JSSValuable,
-  states: TokenState | undefined,
-): void {
-  const node = definition.node
-  let anchor = definition.node
-  for (const [state, rule] of states ?? []) {
-    if (rule === 'omit') {
-      definition.omittedStates.push(state.header)
-      continue
-    }
-    const callback = isFunction(rule) && !isJSSContent(rule)
-    if (callback) definition.pendingStates.add(state)
-    const path = appendStateCondition(node.conditionPath, state)
-    const content: JSSValue = cssOperation(
-    // 沿引用寻找基础内容，避免重复访问
-    (context, controller, resolveValue) => {
-      let base = baseContent
-      const seen = new Set<unknown>()
-      while (!seen.has(base)) {
-        seen.add(base)
-        const compiled = controller.getCompiledContent(
-          definition.node,
-          base,
-        ) as JSSValuable
-        if (compiled === base) break
-        base = compiled
-      }
-      if (isFunction(base) && !isJSSContent(base)) {
-        controller.defer(context.node, '状态等待根据地基础完成求值。')
-        return
-      }
-      const value = callback ? resolveValue(rule(base)) : rule
-      definition.pendingStates.delete(state)
-      if (value === 'omit') {
-        assert(isOmittableState(state), 'Token 的 omit 状态必须使用同一主体的选择器。')
-        definition.omittedStates.push(state.header)
-      }
-      controller.setContent(context, value === 'omit' ? undefined : value)
-    })
-    const product = controller.insert(
-      { after: anchor!, conditionPath: path },
-      [definition.baseKey, content],
-      {
-        owner: node,
-        productTag: definition,
-        initialize(product) {
-          cssProductRoles.set(product, 'state')
-        },
-      },
-    )
-    definition.stateProducts.set(conditionAddressKey(path), product)
-    anchor = product
-  }
 }
 
 /**
@@ -373,7 +289,18 @@ function publishHomeStates(
  * @returns 定义已登记并指向当前节点时为 true
  */
 export const isCSSDefinitionControl = (node: JSSStyleNode): boolean =>
-  definitions.has(node) && cssDefinition(node)?.node === node
+  cssDefinition(node)?.node === node
+
+/**
+ * 只交付当前定义与实际消费位置的关系，撤销和改绑仍由 Token 管理。
+ * @param node - 待查询的变量声明
+ * @returns 消费该定义的节点和对应的基础声明
+ */
+export function* tokenConsumers(node: JSSStyleNode) {
+  const definition = cssDefinition(node)
+  if (definition?.node !== node) return
+  for (const consumer of definition.consumers ?? []) yield { consumer, base: definition.baseNode }
+}
 
 /**
  * 在每个实际声明位置准备 CSS 声明及其基础内容。
@@ -407,7 +334,7 @@ function invalidateConsumers(definition: CSSDefinition, node: JSSStyleNode) {
  * @param node - 控制节点
  * @param controller - 编译队列
  * @param variable - 声明的变量
- * @param baseContent - 未应用状态的值
+ * @param baseContent - 变量定义值
  * @param signature - 声明位置与名称的标识
  * @returns 已关联基础值节点的定义
  * @example
@@ -430,9 +357,6 @@ function insertBase(
       priority: keyPriority(node.key!),
       join: joinCSSPropertyValues,
     },
-    stateProducts: new Map(),
-    pendingStates: new Set(),
-    omittedStates: [],
   }
   definitions.set(node, {
     input: node.content,
@@ -515,4 +439,25 @@ function consumerBindings(node: JSSStyleNode, controller: ASTController) {
     return changed
   })
   return current
+}
+
+/**
+ * 保留已配对的声明和修改，省略输入时取基础值，显式 undefined 仍是一次声明。
+ * @param key - 要声明的 Token
+ * @param contents - 调用方传入的值列表，空列表代表省略
+ * @returns 以原 Token 为目标的声明
+ * @example
+ * declareToken(gap, []) // 声明 gap 的基础值
+ */
+export function declareToken(key: Token, contents: unknown[]): Declaration<unknown> {
+  const target = cssCustomProperty(key)
+  const content = contents.length ? contents[0] : target.content
+  if (
+    (isCSSDeclaration(content) && content.variable === target) ||
+    (hasProperty(content, 'kind', kind => kind === 'css-modification') &&
+      isCSSOperation(content))
+  )
+    return [key, content]
+  const declaration = declareCSSProperty(target, content as JSSValuable)
+  return [key, declaration[1]]
 }

@@ -1,6 +1,9 @@
 /** 验证实际参照尺寸、基础间距和外边距状态如何影响吸附结果。 */
+import { cssTokenName } from '../../token'
 import { expect, test } from 'vitest'
 import {
+  contextSize,
+  sizedSpace,
   baseMargin,
   baseSpace,
   compileRules,
@@ -70,8 +73,8 @@ test('尺寸状态先缩放再吸附，乘法读取同一位置的生效值', ()
   item.className = 'space-probe'
   const css = getComputedStyle(item)
   const probeToken = createNewTokenGenerator({ prefixName: 'space-probe', address: '.space-probe' })
-  const gap = probeToken(baseSpace)
-  const margin = probeToken(baseMargin)
+  const gap = probeToken(sizedSpace)
+  const margin = probeToken(contextSize({ small: toNearestMargin(multiply(baseMargin, 0.5)), large: toNearestMargin(multiply(baseMargin, 1.5)), xlarge: toNearestMargin(multiply(baseMargin, 2)) }, baseMargin))
   try {
     style.textContent = compileRules([
       [['.space-probe'], 'gap', gap],
@@ -85,7 +88,7 @@ test('尺寸状态先缩放再吸附，乘法读取同一位置的生效值', ()
       ['large', '12px', '24px'],
       ['xlarge', '16px', '32px'],
     ]) {
-      item.dataset.size = size
+      item.style.setProperty(cssTokenName(contextSize), size)
       expect([css.gap, css.marginLeft]).toEqual([length, length])
       expect([css.paddingTop, css.marginRight]).toEqual([double, double])
     }

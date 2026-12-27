@@ -7,7 +7,7 @@
  */
 import { createJSSContent, type JSSValuable } from '../../../content'
 import type { DeclarationObject } from '../../../rule'
-import { token } from '../../../token'
+import { token, cssTokenName } from '../../../token'
 import { frostedAcrylicDefaults } from './frostedAcrylic.defaults'
 
 /** 纹理在图像内部完成去色和不透明化，颗粒强度留给宿主控制。 */
@@ -32,6 +32,11 @@ const tint = token(`rgb(${frostedAcrylicDefaults.tintRGB} / ${frostedAcrylicDefa
 const grain = token(frostedAcrylicDefaults.grain / 100, 'frosted-acrylic-grain')
 const edgeWidth = token(frostedAcrylicDefaults.edgeWidth + 'px', 'frosted-acrylic-edge-width')
 const edgeOpacity = token(frostedAcrylicDefaults.edgeOpacity / 100, 'frosted-acrylic-edge-opacity')
+
+// 在宿主计算装饰参数，伪元素直接继承结果，保留宿主的实例覆盖。
+const layerGrain = token(undefined)
+const layerEdgeWidth = token(undefined)
+const layerEdgeOpacity = token(undefined)
 
 /** 磨砂亚克力配方。组件样式配置可按实例调用 set 调整参数。 */
 export const frostedAcrylicTokens = { blur, saturation, contrast, tint, grain, edgeWidth, edgeOpacity }
@@ -85,6 +90,9 @@ export function frostedAcrylic({
   const colorSaturation = filterParameter(saturation, 1)
   const colorContrast = filterParameter(contrast, 1)
   return {
+    [cssTokenName(layerGrain)]: grain,
+    [cssTokenName(layerEdgeWidth)]: edgeWidth,
+    [cssTokenName(layerEdgeOpacity)]: edgeOpacity,
     'background-image': createJSSContent(
       // 用同色渐变单独承载染色，保留 paint 选择的底色。
       resolve => {
@@ -97,9 +105,6 @@ export function frostedAcrylic({
       resolve => `blur(${resolve(blurRadius)}) saturate(${resolve(colorSaturation)}) contrast(${resolve(colorContrast)})`,
       [blurRadius, colorSaturation, colorContrast],
     ),
-    '--frosted-acrylic-layer-grain': grain,
-    '--frosted-acrylic-layer-edge-width': edgeWidth,
-    '--frosted-acrylic-layer-edge-opacity': edgeOpacity,
     // 背景滤镜建立包含块和堆叠上下文，两层装饰都绘制在普通内容下方。
     content: [
       [['&::before, &::after'], undefined, '""'],
@@ -110,9 +115,9 @@ export function frostedAcrylic({
       [['&::before, &::after'], 'z-index', -1],
       [['&::before'], 'background-image', texture],
       [['&::before'], 'mix-blend-mode', 'soft-light'],
-      [['&::before'], 'opacity', 'var(--frosted-acrylic-layer-grain)'],
-      [['&::after'], 'padding', 'var(--frosted-acrylic-layer-edge-width)'],
-      [['&::after'], 'opacity', 'var(--frosted-acrylic-layer-edge-opacity)'],
+      [['&::before'], 'opacity', layerGrain.toCSSString()],
+      [['&::after'], 'padding', layerEdgeWidth.toCSSString()],
+      [['&::after'], 'opacity', layerEdgeOpacity.toCSSString()],
       [['&::after'], 'background-image', 'linear-gradient(135deg, #fff, #aaa 25%, #808080 45%, #555 65%, #eee)'],
       [['&::after'], 'mix-blend-mode', 'overlay'],
       [['&::after'], 'mask', `${mask} content-box, ${mask}`],

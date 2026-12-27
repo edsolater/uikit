@@ -36,24 +36,25 @@ test('配方可以独立声明与引用，未指定通道保留来源且 alpha=0
   ).toContain('--keep-recipe-alpha: l c h / alpha;')
 })
 
+const recipe = Object.assign(
+  modification({
+    name: 'shared-recipe',
+    type: 'color',
+    detail: { alpha: 0.5 },
+  }),
+  {
+    onFirstScan: () =>
+      [
+        [['.SharedRecipeResource'], 'opacity', 0.3],
+      ] as import('../rule').Rules,
+  },
+)
+const first = token('red', 'recipe-first-source'),
+  second = token('blue', 'recipe-second-source')
+
 test.each([false, true])(
   '双来源共享配方的扫描资源，最后消费者撤销=%s',
   removeAll => {
-    const recipe = Object.assign(
-      modification({
-        name: 'shared-recipe',
-        type: 'color',
-        detail: { alpha: 0.5 },
-      }),
-      {
-        onFirstScan: () =>
-          [
-            [['.SharedRecipeResource'], 'opacity', 0.3],
-          ] as import('../rule').Rules,
-      },
-    )
-    const first = token('red', 'recipe-first-source'),
-      second = token('blue', 'recipe-second-source')
     const firstChange = modify(first, recipe),
       secondChange = modify(second, recipe)
     const css = compileRules([
