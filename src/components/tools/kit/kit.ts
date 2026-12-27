@@ -37,6 +37,7 @@ import {
 import type { ControllerProps } from '../createPropsController'
 import { createControllerRegistry } from './controllerRegistry'
 import type { PropsDeclarationInput } from '../propsDeclaration/shadowProps'
+import { bindControllerMembers } from './controllerMembers'
 import { createKitProps } from './createKitProps'
 
 // =============================================================================
@@ -122,7 +123,14 @@ type InstanceProps<Props> = {
 
 /** 业务接口继承 KitController 并直接声明额外能力。 */
 export interface KitController<Config extends { props: object }> {
+  /** 插件和外部回调可以在运行时增加成员，已声明的字段仍保留自身类型。 */
+  [member: string]: any
   props: ControllerProps<InstanceProps<Config['props']>>
+}
+
+/** 批量路径和组件作者的必填成员只依据静态声明，动态方法留给单个实例。 */
+export type DeclaredMembers<T> = {
+  [K in keyof T as string extends K ? never : number extends K ? never : K]: T[K]
 }
 
 /** 核心渲染期间取得的实例上下文；ControllerMembers 只包含已声明的业务能力。 */
@@ -142,7 +150,7 @@ export interface KitComponentContext<
    * 组件没有自有业务成员时，可直接使用 Kit 提供的 Controller。
    * @param members - 要公开给调用方的成员
    */
-  exposeController(members: ControllerMembers & object): void
+  addController(members: ControllerMembers & object): void
 }
 
 export type KitRefController<Props> = Props extends KitControllerProps<infer Controller>
@@ -191,7 +199,7 @@ export type KitOptions<Props extends object> = {
  */
 type KitRenderer<Props, Controller> = (
   props: Props,
-  context: KitComponentContext<Omit<Controller, 'props'>>,
+  context: KitComponentContext<Omit<DeclaredMembers<Controller>, 'props'>>,
 ) => JSX.Element
 
 /**
@@ -205,7 +213,7 @@ type KitRenderer<Props, Controller> = (
  * 函数式 children 在子内容消费处取得当前 Controller，与 ref 和 useController 共用同一实例。
  * 请直接传入回调，例如 JSX 中的箭头函数或回调变量。普通 JSX 保持惰性，Loop 等
  * 在构造时指定 controllerChildren: false 的组件沿用自己的函数参数。
- * 组件若有专有 Controller 能力，需在读取 children 前调用 exposeController。
+ * 组件若有专有 Controller 能力，需在读取 children 前调用 addController。
  * 之后替换 ref 会取得同一个 Controller，卸载时退出实例集合。
  * render 在实例创建时执行一次，动态输入由实际消费点读取，不通过重跑 render 更新。
  * 样式配置作为根声明交给内部真实元素；实例名称由 Piv 负责节点语义，kit 与 Marker 不增加容器 DOM。
@@ -241,7 +249,7 @@ export function kit<Props extends object>(
   },
   render: (
     props: Props,
-    context: KitComponentContext<Omit<KitRefController<Props>, 'props'>>,
+    context: KitComponentContext<Omit<DeclaredMembers<KitRefController<Props>>, 'props'>>,
   ) => JSX.Element,
 ): (props: Partial<Props>) => JSX.Element
 // 定义组件，为每个实例接入控制器、上下文和根节点声明
@@ -303,6 +311,7 @@ export function kit<
       }
       const {
         props: renderProps,
+        pluginLayers,
         getPropState: lookup,
         markerProps,
       } = createKitProps<Props>(
@@ -318,17 +327,18 @@ export function kit<
         if (key === 'ref') field.set = rejectRefWrite
         return field
       }
+      const { addController, receiveElement } = bindControllerMembers(
+        controller, rawProps, key => val(lookup(key as keyof Props)), pluginLayers,
+      )
       // 准备同根组合与本实例能力，资源仍绑定当前组件作用域。
       const inheritedDeclarations = useContext(ElementDeclarationsContext)
       const owner = getOwner()
-      const renderContext: KitComponentContext<Omit<Controller, 'props'>> = {
+      const renderContext: KitComponentContext<Omit<DeclaredMembers<Controller>, 'props'>> = {
         name: options.name,
         // 在创建实例的作用域里登记清理动作
         onCleanup: cleanup => runWithOwner(owner, () => onCleanup(cleanup)),
         // 把新成员加到已公开的控制器上，保留原有引用
-        exposeController: members => {
-          Object.defineProperties(controller, Object.getOwnPropertyDescriptors(members))
-        },
+        addController,
       }
       // Marker 只建立组件身份和说明边界；children 延迟创建，使核心处于此身份的作用域内。
       return createComponent(ComponentIdentityMarker, {
@@ -355,6 +365,7 @@ export function kit<
        */
       function renderWithRootDeclarations() {
         const declarations = [...inheritedDeclarations]
+        if (receiveElement) declarations.push({ receiveElement })
         if (options.$styleConfig) {
           // 样式配置由本层解释并显式交给根声明，不再自动交给下层 Kit 重复解释。
           declarations.push(

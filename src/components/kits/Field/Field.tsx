@@ -22,10 +22,10 @@ export const Field = kit<FieldProps>(
     componentDescription: '关联字段标题与单个控件',
   },
   // 让标签和输入控件共用字段标识
-  (props, { name, exposeController }) => {
+  (props, { name, addController }) => {
     const id = createFieldId(props, createFieldElementId())
     const label = props.label
-    exposeController({ id })
+    addController({ id })
     return (
       <Flex shadowProps={props} class={name} $col $gap="compact">
         <Show when={val(label) !== undefined}>

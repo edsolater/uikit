@@ -153,7 +153,11 @@ class、style、id、htmlProps、on、domRef、label 等节点累加字段按来
 
 ## 业务能力与输入控制组合
 
-Kit 创建实例时就提供带 `props(key)` 的 Controller。组件有自己的业务成员时，在读取子内容前调用 `exposeController(members)`，把成员加入同一个对象。没有自有成员的组件只需使用 Kit 的默认 Controller。
+**同名成员按登记先后覆盖。** 当前组件的外部 `on` 与 `onXxx` 最先提供默认方法。比如 `onCommit` 对应 `commit`，调用时传入原业务参数。原生 `click`、`focus`、`blur` 操作实际根元素，其他事件按原回调约定接收参数。更新默认回调不会挤掉后来登记的同名方法。
+
+组件与 Plugin 通过 `addController` 登记指令式成员。插件替换或撤回时，仅撤回该来源，恢复其余来源中最后登记的同名成员。内部子组件的操作由自己的实例持有。已有静态成员保留类型检查，单实例允许读取动态成员，调用方依据实际接入的能力使用。
+
+Kit 创建实例时就提供带 `props(key)` 的 Controller。组件有自己的业务成员时，在读取子内容前调用 `addController(members)`，把成员加入同一个对象。没有自有成员的组件只需使用 Kit 的默认 Controller。
 
 Button 的状态能力、Input 的有效性能力继续由各自解析器拥有。`.props` 干预输入，顶层能力表达组件自己的状态和操作，两者按既有来源关系连接，不按同名自动关联。Input 的 invalid 输入与 validIf 仍经过有效性规则产生最终状态。
 

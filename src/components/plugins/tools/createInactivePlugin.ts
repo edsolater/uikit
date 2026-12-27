@@ -38,6 +38,14 @@ export type Plugin<Props extends object = object> = Partial<Props> &
     readonly [pluginMarker]: string
   }
 
+/** 仅记录显式交付宿主的成员，Plugin 本身仍只携带节点声明。 */
+const hostMembers = new WeakMap<object, object[]>()
+
+/** 接入 use 时按登记顺序读取本次配置对宿主的贡献。 */
+export function getHostMembers(plugin: object) {
+  return hostMembers.get(plugin)
+}
+
 /** pluginCore 在配置时使用的上下文。 */
 export type PluginCoreContext<
   Options extends object,
@@ -48,6 +56,9 @@ export type PluginCoreContext<
 
   /** 收集统一 ShadowProps；包含 as、if、domRef 和 use。 */
   addProps: PluginAddProps<Props>
+
+  /** 向接入此插件的组件登记控制成员，独立于配置者取得的返回值。 */
+  addController(members: object): void
 
   /** 同步构建时读取以准备首次节点获取；重复读取返回同一代理。 */
   readonly domProxy: DomProxy<HTMLElement>
@@ -161,7 +172,9 @@ export function createInactivePlugin<
     const addProps: PluginAddProps<Props> = props => shadowProps.push(props)
     const owner = getOwner()
     let cachedDomProxy: DomProxy<HTMLElement> | undefined
+    let members: object[] | undefined
     const controller = pluginCore({
+      addController: entry => { (members ??= []).push(entry) },
       pluginOptions,
       addProps,
       /**
@@ -180,6 +193,7 @@ export function createInactivePlugin<
     })
 
     const plugin_ = { [pluginMarker]: name, shadowProps } as Plugin<Props>
+    if (members) hostMembers.set(plugin_, members)
     Object.assign(plugin_, { htmlProps })
     return { plugin: plugin_, controller }
   }) as InactivePlugin<Options, Members, Props>

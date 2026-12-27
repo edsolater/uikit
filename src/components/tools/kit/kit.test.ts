@@ -298,9 +298,9 @@ function verifyDefinitionContract(flow: FlexController) {
       name: 'MissingActions',
       $styleConfig: buttonStyleConfig,
     },
-    (_props, { exposeController }) => {
+    (_props, { addController }) => {
       // @ts-expect-error 交付的业务能力必须满足已声明的按钮 Controller。
-      exposeController({})
+      addController({})
       return null
     },
   )

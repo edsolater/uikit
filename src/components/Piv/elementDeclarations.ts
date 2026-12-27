@@ -11,6 +11,8 @@ import type { StyleList } from './style-binding'
 
 /** 上层提供的根声明，复用既有 DOM 字段消费链。 */
 export interface ElementDeclarations {
+  /** 仅交付同根的原生操作目标，子内容不继承。 */
+  receiveElement?: (element: HTMLElement) => void
   style?: StyleList
   htmlProps?: HTMLPropsList
 }

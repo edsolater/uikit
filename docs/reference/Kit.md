@@ -42,7 +42,7 @@ UIKit 组件、项目本地组件和业务组合均通过此入口定义。`Comp
 | 上下文成员 | 使用时机 | 结果 |
 | --- | --- | --- |
 | `name` | 核心需要引用定义身份时 | 可作为 Piv 根的 class，与结构查看共享同一个名称 |
-| `exposeController(members)` | 组件有自有业务能力时，在读取子内容前调用 | 把 `members` 自身声明的成员加入已有的实例 Controller |
+| `addController(members)` | 组件有自有业务能力时，在读取子内容前调用 | 把 `members` 自身声明的成员加入已有的实例 Controller |
 | `onCleanup(cleanup)` | 建立归本实例所有的资源时 | 退出时执行清理。从事件回调登记时也归创建该上下文的实例 |
 
 ### 示例

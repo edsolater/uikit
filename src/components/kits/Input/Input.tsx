@@ -43,7 +43,7 @@ export const Input = kit<InputProps>(
     componentDescription: '编辑单行内容',
   },
   // 绑定输入值、字段标识和校验状态
-  (props, { name, exposeController }) => {
+  (props, { name, addController }) => {
     // 取得表单关联标识，并把校验结果接为 invalid 来源。
     const id = createFieldId(props)
     const validity = createInputValidity(props)
@@ -52,7 +52,7 @@ export const Input = kit<InputProps>(
       parseInputStatusProps({
         invalid: check(validity.isValid, false),
       })
-    exposeController(controller)
+    addController(controller)
 
     // 剩余声明与状态产物交给输入节点，原生编辑选项在这里确定。
     return (

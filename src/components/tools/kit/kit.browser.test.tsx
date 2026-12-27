@@ -34,6 +34,8 @@ import { useController } from './controller'
 import { KitContext, useKitContext } from './kitContext'
 import { Grid } from '../../kits/Grid/Grid'
 import type { GridController } from '../../kits/Grid/Grid.prop'
+import { focusable } from '../../plugins/kits/focusable/focusable'
+import { clickable } from '../../plugins/kits/clickable/clickable'
 import { configPlugin } from '../../plugins/tools/configPlugin'
 import {
   createInactivePlugin,
@@ -805,3 +807,161 @@ function verifyListContract() {
   void [badFactory, asyncFactory, missing, wrong, callback]
 }
 void verifyListContract
+
+test('外部点击与原生事件控制当前根，子组件操作不外泄', () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  let button!: ButtonController
+  let field!: InputController
+  let outer!: FlexController
+  const click = vi.fn()
+  const focus = vi.fn()
+  dispose = render(() => (
+    <Flex ref={value => { outer = value }}>
+      <Button onClick={click} ref={value => { button = value }}>保存</Button>
+      <Input on={{ focus }} ref={value => { field = value }} />
+    </Flex>
+  ), host)
+  expect(outer.click).toBeUndefined()
+  expect(outer.focus).toBeUndefined()
+  button.click()
+  expect(click).toHaveBeenCalledTimes(1)
+  button.props('disabled').set(true)
+  flush()
+  button.click()
+  expect(click).toHaveBeenCalledTimes(1)
+  field.focus()
+  expect(document.activeElement).toBe(host.querySelector('input'))
+  expect(focus).toHaveBeenCalledTimes(1)
+})
+
+test('插件后登记覆盖默认点击，逐层撤回后使用最新监听且不泄漏配置者成员', () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  const first = vi.fn()
+  const second = vi.fn()
+  const original = vi.fn()
+  const latest = vi.fn()
+  const action = createInactivePlugin<{ click: () => void }, { privateValue: number }>({
+    name: 'action',
+    pluginCore({ addController, pluginOptions }) {
+      addController({ click: pluginOptions.click })
+      return { privateValue: 1 }
+    },
+  })
+  const level = createState(2)
+  let button!: ButtonController
+  dispose = render(() => {
+    const a_ = configPlugin(action, { click: first })
+    const b_ = configPlugin(action, { click: second })
+    return <Button ref={value => { button = value }} onClick={original}
+      use={val(level) === 2 ? [a_.plugin, b_] : val(level) === 1 ? a_ : undefined} />
+  }, host)
+  expect(button.privateValue).toBeUndefined()
+  expect(button.click).toBe(second)
+  button.props('onClick').set(() => latest)
+  flush()
+  expect(button.click).toBe(second)
+  level.set(1)
+  flush()
+  expect(button.click).toBe(first)
+  level.set(0)
+  flush()
+  button.click()
+  expect(latest).toHaveBeenCalledTimes(1)
+  expect(original).not.toHaveBeenCalled()
+})
+
+test('函数 use 和嵌套插件先登记，组件后登记同名成员，业务回调保留参数', () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  const commit = vi.fn()
+  const child = createInactivePlugin({
+    name: 'child',
+    pluginCore({ addController }) {
+      addController({ read: () => '插件', nested: () => true })
+      return {}
+    },
+  })
+  const parent = createInactivePlugin({
+    name: 'parent',
+    pluginCore({ addProps }) {
+      addProps({ use: configPlugin(child).plugin })
+      return {}
+    },
+  })
+  type Props = KitProps<{ props: { onCommit: (text: string) => void }; controller: FixtureController }>
+  const Fixture = kit<Props>({ name: 'CommitFixture' }, (props, { addController }) => {
+    addController({ read: () => '组件' })
+    return <Piv shadowProps={props} />
+  })
+  let instance!: FixtureController
+  dispose = render(() => <Fixture ref={value => { instance = value }} onCommit={commit} use={() => parent()} />, host)
+  instance.commit('内容')
+  expect(commit).toHaveBeenCalledExactlyOnceWith('内容')
+  expect(instance.nested()).toBe(true)
+  expect(instance.read()).toBe('组件')
+  dispose()
+  dispose = undefined
+  expect(instance.nested).toBeUndefined()
+})
+
+test('交互插件把真实操作登记到当前宿主，配置者仍保留状态', async () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  let card!: FlexController
+  const clicked = vi.fn()
+  dispose = render(() => (
+    <Flex htmlProps={{ tabIndex: 0 }} use={clickable({ onClick: clicked })} ref={value => { card = value }} />
+  ), host)
+  expect(await card.focus().result).toBe(true)
+  expect(await card.click().result).toBe(true)
+  expect(clicked).toHaveBeenCalledTimes(1)
+  expect(card.pressed).toBeUndefined()
+})
+
+test('后出现的插件没有接入位置时不发布悬空操作，事件描述按当前输入撤回', () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  const active = createState(false)
+  const callback = vi.fn()
+  let card!: FlexController
+  dispose = render(() => {
+    const focusable_ = configPlugin(focusable)
+    return <Flex ref={value => { card = value }}
+      on={val(active) ? undefined : { pointerup: { callback } }}
+      use={val(active) ? focusable_ : undefined} />
+  }, host)
+  const sample = { element: host }
+  card.pointerup(sample)
+  expect(callback).toHaveBeenCalledExactlyOnceWith(sample)
+  active.set(true)
+  flush()
+  expect(card.pointerup).toBeUndefined()
+  expect(card.focus).toBeUndefined()
+})
+
+test('同名嵌套插件按声明位置登记，前项替换时新登记覆盖后项', () => {
+  const host = document.body.appendChild(document.createElement('main'))
+  const child = createInactivePlugin<{ value: string }, object>({
+    name: 'inner',
+    pluginCore({ addController, pluginOptions }) {
+      addController({ read: () => pluginOptions.value })
+      return {}
+    },
+  })
+  const group = createInactivePlugin<{ value: string }, object>({
+    name: 'group',
+    pluginCore({ addProps, pluginOptions }) {
+      addProps({ use: configPlugin(child, pluginOptions).plugin })
+      return {}
+    },
+  })
+  let card!: FlexController
+  const changed = createState(false)
+  dispose = render(() => {
+    const a_ = configPlugin(group, { value: '甲' })
+    const b_ = configPlugin(group, { value: '乙' })
+    const c_ = configPlugin(group, { value: '丙' })
+    return <Flex ref={value => { card = value }} use={[val(changed) ? c_ : a_, b_]} />
+  }, host)
+  expect(card.read()).toBe('乙')
+  changed.set(true)
+  flush()
+  expect(card.read()).toBe('丙')
+})

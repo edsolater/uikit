@@ -46,8 +46,11 @@
 
 `PluginCore<Options, Members, Props>` 是收到 `PluginCoreContext<Options, Props>` 并返回业务成员的函数。Options 描述配置，Members 描述 Controller，Props 描述可提交的字段，缺省使用 Piv 节点的补充声明。
 
+**给组件增加方法。** 在 pluginCore 中调用 `addController({ focus, blur })`，Kit 会在 use 接入时登记这两个成员。直接传配置结果或只传 plugin 均可。单独 return 的成员只交给配置者，独立 Piv 继续消费节点声明。嵌套 use 也沿用已有声明位置，首次未接入的位置不发布控制能力。
+
 | core 上下文成员 | 输入或输出的含义 | 使用时机 |
 | --- | --- | --- |
+| `addController(members)` | 向当前 Kit 实例交付指定成员 | 插件配置时声明，接入时生效，同名后登记者覆盖前者 |
 | `pluginOptions` | 本次调用的配置 | 构建状态、业务操作和声明时读取 |
 | `addProps(declaration)` | `PluginAddProps<Props>`，将一份补充声明纳入 Plugin。可以提交多份 | 构建时声明 `as`、`if`、class、事件、`domRef` 或嵌套的 `use` |
 | `domProxy` | 首次实际 DOM 的异步引用，同一次构建中重复读取取得同一个代理 | 构建时读取以登记首次节点引用，之后按需等待或检查节点 |

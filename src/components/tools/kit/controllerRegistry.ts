@@ -11,8 +11,13 @@ import {
 } from '@edsolater/fnkit'
 import type { ComponentIdentity, InstanceController } from './controller'
 
+import type { DeclaredMembers } from './kit'
+
 /** 以组件定义为弱键，记录各定义的实时集合。 */
 const componentRegistries = new WeakMap<ComponentIdentity, unknown[]>()
+
+/** 单个实例可使用动态成员，批量入口只提供各实例共同声明的字段。 */
+type ControllerList<T> = T[] & Omit<VirtualBatchAccessor<DeclaredMembers<T>>, keyof T[]>
 
 /**
  * 取得由 kit 创建的组件定义对应的实时集合。
@@ -22,8 +27,8 @@ const componentRegistries = new WeakMap<ComponentIdentity, unknown[]>()
  */
 export function getControllers<Component extends ComponentIdentity>(
   component: Component,
-): VirtualBatchAccessor<InstanceController<Component>> {
-  return componentRegistries.get(component) as VirtualBatchAccessor<InstanceController<Component>>
+): ControllerList<InstanceController<Component>> {
+  return componentRegistries.get(component) as ControllerList<InstanceController<Component>>
 }
 
 /**

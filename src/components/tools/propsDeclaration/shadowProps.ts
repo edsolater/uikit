@@ -116,7 +116,7 @@ export interface PropsDeclaration<Props extends object> {
    * 核心读取前连接处理后的 shadowProps/use 容器；不读取其它字段，也不建立消费视图。
    * @param props - 补充的节点声明
    */
-  connectSupplementalProps(props: object): void
+  connectSupplementalProps(props: object, pluginLayers?: (() => object | undefined)[]): void
   /**
    * 记录属性读取，供后续判断哪些字段已用过。
    * @returns 读取时标记字段的属性视图
@@ -423,9 +423,9 @@ export function createPropsDeclaration<Props extends object>(
    * 只在核心创建前连接；memo 跟踪补充容器的变化，不读取或认领业务字段。
    * @param props - 补充属性的读取入口
    */
-  function connectSupplementalProps(props: object): void {
+  function connectSupplementalProps(props: object, pluginLayers?: (() => object | undefined)[]): void {
     if (Object.is(props, resolvedProps) || !('shadowProps' in directProps || 'use' in directProps)) return
-    sources = createDeclarationSources(directProps, props, fieldReader, () => consuming, getUseScope, !!useScope)
+    sources = createDeclarationSources(directProps, props, fieldReader, () => consuming, getUseScope, !!useScope, pluginLayers)
     inputKeys = undefined
   }
   /**
@@ -626,6 +626,7 @@ function createDeclarationSources(
   isConsuming: () => boolean,
   getUseScope: () => ReturnType<typeof createUseScope>,
   reconnect = false,
+  pluginLayers?: (() => object | undefined)[],
 ): DeclarationSource[] {
   let nextLayer = 0
   /** 高优先级在前，后续单字段读取按此顺序选出贡献者。 */
@@ -720,8 +721,12 @@ function createDeclarationSources(
       )
       /** 后续添加的位置没有初始字段，不加入这次实例的输入。 */
       const initialLayers = readLayers()
-      for (let index = initialLayers.length - 1; index >= 0; index--)
-        registerSource(initialLayers[index], () => readLayers()[index], false)
+      // Props 逆序查找，控制成员按实际声明顺序登记。共用位置读取器，不重复构建插件。
+      for (let index = initialLayers.length - 1; index >= 0; index--) {
+        const readLayer = () => readLayers()[index]
+        if (kind === 'use' && pluginLayers) pluginLayers.unshift(readLayer)
+        registerSource(initialLayers[index], readLayer, false)
+      }
     }
   }
   untrack(() => registerSource(directProps, () => directProps, true))

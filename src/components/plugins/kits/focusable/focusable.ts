@@ -52,7 +52,7 @@ export interface FocusableController {
 export const focusable = createInactivePlugin<FocusableOptions, FocusableController>({
   name: 'focusable',
   // 跟踪焦点并接入节点的聚焦操作
-  pluginCore({ pluginOptions: options, addProps, domProxy }) {
+  pluginCore({ pluginOptions: options, addProps, addController, domProxy }) {
     const [focused, control] = createToggle(options.initialFocused ?? false)
     const taskDOMReady_ = taskDOMReady(domProxy)
     const onFocus = (sample: FocusableSample) => {
@@ -77,7 +77,7 @@ export const focusable = createInactivePlugin<FocusableOptions, FocusableControl
         htmlProps: { 'data-focusable-appearance': scope },
       })
     }
-    return {
+    const members: FocusableController = {
       focused,
       focus: task(
       // 同步聚焦状态并确认节点获得焦点
@@ -94,5 +94,7 @@ export const focusable = createInactivePlugin<FocusableOptions, FocusableControl
         return !el.matches(':focus')
       }, { plugin: [taskDOMReady_] }),
     }
+    addController({ focus: members.focus, blur: members.blur })
+    return members
   },
 })

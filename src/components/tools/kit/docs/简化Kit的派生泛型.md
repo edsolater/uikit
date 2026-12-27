@@ -19,7 +19,7 @@
 | `KitRenderProps` | 普通组件沿用业务字段的声明类型，排除已由框架消费的 ref、shadowProps 和 use，并沿用实例的样式与子内容处理 | 业务字段按 Source 消费，字段 State 保留惰性和订阅行为 |
 | 调用签名 | 仅在调用端应用 `Partial` | 补充来源和样式快捷字段仍可用 |
 
-组件作者按约定让自己的 Controller 继承 `KitController<{ props: XxxProps }>`，并在 KitProps 中声明对应的 Controller。Kit 信任这份声明，构造组件时不再反推字段访问器并重复校验。组件通过 exposeController 交付业务成员。调用方的 ref 和通用函数式 children 从同一份声明推断实例类型，见 [Field 和 Board 的类型测试](../../test/组件调用与集合的类型约束.test.tsx)。
+组件作者按约定让自己的 Controller 继承 `KitController<{ props: XxxProps }>`，并在 KitProps 中声明对应的 Controller。Kit 信任这份声明，构造组件时不再反推字段访问器并重复校验。组件通过 addController 交付业务成员。调用方的 ref 和通用函数式 children 从同一份声明推断实例类型，见 [Field 和 Board 的类型测试](../../test/组件调用与集合的类型约束.test.tsx)。
 
 ## 当前实现
 

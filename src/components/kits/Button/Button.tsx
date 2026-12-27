@@ -61,12 +61,12 @@ export const Button = kit<ButtonProps>(
     $styleConfig: buttonStyleConfig,
   },
   // 按外观和交互状态渲染按钮
-  (props, { name, exposeController }) => {
+  (props, { name, addController }) => {
     // 解析分类与状态，向外提供状态操作。
     const { selectedVariants, effectResult: variantEffectResultProps } = parseVariantProps(props)
     const { statusSources, effectResult: statusEffectResultProps, controller } =
       parseStatusProps(props)
-    exposeController(controller)
+    addController(controller)
 
     // 剩余声明自动下传，解析产物显式补到同一个按钮节点。
     return (

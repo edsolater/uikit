@@ -134,6 +134,7 @@ export function Dode<Tag extends PivTag>(
       styleSources,
       htmlPropSources,
     )
+    for (const declaration of inheritedDeclarations) declaration.receiveElement?.(element)
     const wrap = untrack(() => 'wrapOutside' in props && val(props.wrapOutside))
     if (!wrap) return element
     // 宿主已经接收根声明，包裹层拥有自己的样式和原生属性。

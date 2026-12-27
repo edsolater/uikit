@@ -3,8 +3,8 @@
  * 已配置的 Plugin 直接提交声明，函数只在自己的位置构建能力。
  */
 import { isFunction, toPromiseResultProxy } from '@edsolater/fnkit'
-import { createRoot, type getOwner, runWithOwner, state, val } from '@/foundation'
-import { readPlugin, type PluginInput } from '../../plugins/tools/createInactivePlugin'
+import { createRenderEffect, createRoot, type getOwner, runWithOwner, state, val } from '@/foundation'
+import { getHostMembers, readPlugin, type PluginInput } from '../../plugins/tools/createInactivePlugin'
 
 /**
  * 配置时可先传字段来源，await props 则取得本层最终的非消费视图。
@@ -86,4 +86,28 @@ export function collectPluginDeclarations(input: UseInput | undefined): object[]
     return input.map(readPlugin)
   }
   return isFunction(input) ? undefined : [readPlugin(input as PluginInput)]
+}
+
+/**
+ * 与 use 展开共享声明位置，只把主动登记的成员交给宿主。
+ * 同位置的配置保持不变时，其他位置的更新不能使它重新取得覆盖权。
+ */
+export function bindPluginMembers(
+  layers: (() => object | undefined)[],
+  register: (members: object) => () => void,
+) {
+  const active = new Map<number, { plugin: object; revoke: (() => void)[] }>()
+  createRenderEffect(
+    () => layers.map(read => read()),
+    plugins => {
+      plugins.forEach((plugin, index) => {
+        const previous = active.get(index)
+        if (previous?.plugin === plugin) return
+        previous?.revoke.forEach(remove => remove())
+        active.delete(index)
+        const members = plugin && getHostMembers(plugin)
+        if (members) active.set(index, { plugin, revoke: members.map(register) })
+      })
+    },
+  )
 }

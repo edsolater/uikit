@@ -58,7 +58,8 @@ export function createKitProps<
   } as PropsControllerOptions<Props>)
 
   // 先接回处理后的 shadowProps/use，使 Controller 的修改也能参与合并。
-  declarations.connectSupplementalProps(propViews.props)
+  const pluginLayers: (() => object | undefined)[] = []
+  declarations.connectSupplementalProps(propViews.props, pluginLayers)
 
   // 包装核心读取，在之后取字段时登记使用，供后续组件接收尚未使用的声明。
   const props = declarations.markUsedOnRead(propViews.props)
@@ -67,5 +68,5 @@ export function createKitProps<
   if (options.$styleConfig) declarations.claim('$styleConfig')
 
   // 结构查看只在需要时取显示字段，不占用核心尚未使用的字段。
-  return { props, getPropState: propViews.getPropState, markerProps: propViews.props }
+  return { props, pluginLayers, getPropState: propViews.getPropState, markerProps: propViews.props }
 }

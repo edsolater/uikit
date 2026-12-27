@@ -79,6 +79,7 @@ export const clickable = createInactivePlugin<
   pluginCore({
     pluginOptions: options,
     addProps,
+    addController,
     domProxy,
   }): ClickableController {
     const { plugin: hoverable_, controller: hoverControl } = configPlugin(hoverable, {
@@ -173,6 +174,7 @@ export const clickable = createInactivePlugin<
         keyup: clickFromKeyboard,
       },
     })
+    addController({ click: members.click })
     return members
   },
 })

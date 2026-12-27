@@ -115,9 +115,11 @@ Piv 将字段匹配、原始参与者选择和完成值累加作为一份 `pivPr
 
 每个组件的 `.prop.ts` 聚合 Props、Controller 声明及候选事实，相关定义保持紧邻。`.style.ts` 聚合 StyleConfig 类型、箭头解释函数、Token 与规则；`.tsx` 负责装配、渲染和实际业务能力。`components/tools/kit/kit.ts` 中 KitOptions 与 kit 属于同一组件定义与创建板块。普通定义用 `kit<Props>`。业务泛型由 render 传递。
 
-`kit(options, render)` 固定身份、定义职责 `componentDescription`、函数式子内容的调用权及可选样式解释。Kit 根据输入契约推导核心 props 和 Context 的类型。name 与 Marker 共用组件身份，exposeController 接收已声明业务成员，onCleanup 绑定当前实例 owner；这些能力不依赖祖先 KitContext 或 App 根。
+`kit(options, render)` 固定身份、定义职责 `componentDescription`、函数式子内容的调用权及可选样式解释。Kit 根据输入契约推导核心 props 和 Context 的类型。name 与 Marker 共用组件身份，addController 接收已声明业务成员，onCleanup 绑定当前实例 owner；这些能力不依赖祖先 KitContext 或 App 根。
 
 ### 输入控制与实例生命周期
+
+Kit 在 `src/components/tools/kit/controllerMembers.ts` 组织实例成员。外部 on 与 onXxx 占据最早位置，后续登记按时间覆盖。插件配置在 `createInactivePlugin.ts` 记录显式贡献，`shadowProps.ts` 按现有 use 位置交付读取器，Kit 随位置替换撤回。Plugin 返回值只交给配置者。根元素通过 ElementDeclarationsContext 交给声明者，Dode 继续负责原生监听，不扫描后代。
 
 每个实例默认通过 Kit Context 提供普通 Controller 对象。`ref`、通用函数式 `children` 与 `useController(Component)` 交付同一个对象，`props(key)` 按字段取得控制视图。Kit 业务输入默认按来源交付。Controller 取得当前实例的稳定字段对象，写入时转交当前来源的 State，普通来源首次写入时启用本地队列。消费视图另行处理补充声明。见[按需包装来源的 state()](src/foundation/createState/tools/state.ts)与[可调用 State](src/components/tools/kit/docs/回调作为Source.md)。创建时提供 `ref` 或通用函数式 `children` 的实例进入对应组件的实例集合。Kit 按组件函数身份关联集合，公开工具 `getControllers(Component)` 返回同一份实时访问器。清空 `ref` 后实例仍在集合中，卸载时退出。完整契约见[组件 Props 与 Controller 状态](docs/guide/组件Props与Controller状态.md)。
 

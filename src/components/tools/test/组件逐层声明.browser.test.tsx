@@ -38,8 +38,8 @@ interface CaptureController extends KitController<{ props: CaptureProps }> {
 }
 const CaptureFixture = kit<CaptureProps>(
   { name: 'CaptureFixture' },
-  (props, { exposeController }) => {
-    exposeController({ capture: () => props.class })
+  (props, { addController }) => {
+    addController({ capture: () => props.class })
     return <Piv>捕获观察</Piv>
   },
 )
