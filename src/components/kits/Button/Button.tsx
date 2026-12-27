@@ -5,7 +5,7 @@
  *
  * 让动作触发与业务流程、表单编排和状态来源分开；导航交给 Link。
  *
- * 组件选择规则见 [Button 设计规格](./Button.spec.md)。
+ * 组件选择规则见 [Button 设计规格](./README.md)。
  * 稳定语义见 [Button 基础组件 Guide](../../../../docs/guide/Button基础组件.md)。
  */
 import { source, val } from '@/foundation'

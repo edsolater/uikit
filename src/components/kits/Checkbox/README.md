@@ -1,0 +1,32 @@
+# Checkbox · 切换二态选项
+
+[组件实现](./Checkbox.tsx) · [输入声明](./Checkbox.prop.ts) · [用法示例](./examples/)
+
+## Command
+
+| 调用或地址 | 作用 |
+| --- | --- |
+| `runCommand('Checkbox.toggle')` | 未禁用时向 onChange 交付反转后的勾选值 |
+| `runCommand('Checkbox.change', [checked])` | 提供 `onChange` 后可用，直接调用回调 |
+
+通用入口 `Checkbox.props` 接收字段名，返回对应的 State。见 [寻址、事件与插件](../../../../docs/reference/Kit.md#从组件外执行命令)。
+
+## Props
+
+| 字段 | 值类型 | 说明 |
+| --- | --- | --- |
+| `name` | `string` | 表单字段名，也可用作实例别名 |
+| `checked` 必填 | `boolean` | 当前勾选状态。 |
+| `label` 必填 | `string` | 复选框的可见名称。 |
+| `tooltip` | `JSXable` | 补充说明内容 |
+| `disabled` | `boolean` | 禁用状态 |
+| `required` | `boolean` | 是否必填 |
+| `onChange` | `((checked: boolean) => void)` | 通知勾选变化。 |
+
+[公共字段](../../../../docs/reference/Kit.md#公共输入速查) · `children`、`as`、`wrapOutside`、`if`、`id`、`class`、`style`、`htmlProps`、`on`、`domRef`、`descriptionDisplay`、`ref`、`shadowProps`、`use`、`$styleConfig`
+
+## Token
+
+无单独导出的组件 Token。
+
+[样式内部使用](./Checkbox.style.ts)的 Token 有 `inputOpacity`。

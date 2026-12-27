@@ -16,9 +16,9 @@ Foundation 将 Solid 的渲染、响应式计算、作用域和类型接入为 U
 
 Style System 的样式名称、语义主体与 CSS 实现位置见 [Style System 命名](src/style-system/docs/样式系统命名.md)。
 
-- `src/components/Piv`：基础 DOM 原子。对外 Piv 管理元素身份、显示、声明来源及公共拖放能力；内部 Dode 定义和处理 id、class、style、HTML props、事件、domRef 与 children。两者共用一个真实宿主。Piv 的 `wrapOutside` 在首次创建时包裹宿主，外层随宿主一起显隐。`link` 据此在组件外提供锚点，保留原组件的宿主与引用；职责与生命周期见 [SPEC.md](src/components/Piv/SPEC.md)。
+- `src/components/Piv`：基础 DOM 原子。对外 Piv 管理元素身份、显示、声明来源及公共拖放能力；内部 Dode 定义和处理 id、class、style、HTML props、事件、domRef 与 children。两者共用一个真实宿主。Piv 的 `wrapOutside` 在首次创建时包裹宿主，外层随宿主一起显隐。`link` 据此在组件外提供锚点，保留原组件的宿主与引用；职责与生命周期见 [Piv README](src/components/Piv/README.md)。
 - `src/components/kits`：可供组合的界面构件，包括基础承载与完整用途组件。Popover 与 Tooltip 的浮层能力归 plugins，旧 `kits/Popover` 的 Surface／显隐生产设施已退出；物理残留清理状态见[本轮实施详情](agents/运行方案/261106_Popover与Tooltip能力重构_实施详情.md#旧设施退出与清理受阻)。组件在各自目录内维护主体、样式、测试与 Example；语义层级区分组织承载能力、独立信息体与常用信息聚合模式，具体契约见 [组件职责与样式归属](docs/guide/组件职责与样式归属.md#零级零点五级一级与二级组件)。Card 与 Board 共享承载实现，以不同名称表达独立信息体和底层承载角色；MessageBoard 使用 Board，公共库不提供 Form。
-- [Table 领域架构](src/components/kits/Table/Architecture.md) 说明二维表格的坐标、布局、虚拟滚动与交互。[Database](src/components/kits/Database/SPEC.md) 组织记录、标题和视图，将表格内容按坐标交给 Table，将原始记录交给 [Json](src/components/kits/Json/SPEC.md)。[StableCell](src/components/kits/StableCell/SPEC.md) 提供单元格测量与尺寸记忆。
+- [Table 领域架构](src/components/kits/Table/Architecture.md) 说明二维表格的坐标、布局、虚拟滚动与交互。[Database](src/components/kits/Database/README.md) 组织记录、标题和视图，将表格内容按坐标交给 Table，将原始记录交给 [Json](src/components/kits/Json/README.md)。[StableCell](src/components/kits/StableCell/README.md) 提供单元格测量与尺寸记忆。
 - `src/components/plugins` 提供可挂接到 `Piv` 的交互和结构能力。组件逻辑和插件内部统一通过 `configPlugin` 配置，只有在 JSX 的 `use` 属性中才直接调用插件。每次配置只构建一次。单个插件返回 `{ plugin, controller }`，组合插件返回 `{ plugins, controller }`，各角色通过 `plugins.role` 交给节点。拖放组合能力、draggable、droppable 及其示例归 `plugins/kits/dragAndDrop`。浮层的显隐、定位、触发关联和焦点交接归 `plugins/kits/Popover`。
 - [键盘插件](src/components/plugins/kits/keyboard/keyboard.ts) 提供两种入口。`shortcut({ key, action })` 绑定单个操作，`keyboard({ shortcuts })` 配置一组按键。两者共用宿主自身聚焦时的按键匹配和事件处理。`formatShortcut` 与绑定共用键名解析。
 - [Menu 组件](src/components/kits/Menu/Architecture.md) 是 Button、Card、布局组件和 `menu` 插件的典型组合。每层按动作树推导连续分组和图标列，用 [formatShortcut](src/components/plugins/kits/keyboard/keyboard.ts) 显示叶项按键，绑定由业务宿主负责。组件将按钮、每层正文和操作行接入 `menu`，按插件返回的标识执行当前动作。业务可分别定制按钮、卡片和行内容。

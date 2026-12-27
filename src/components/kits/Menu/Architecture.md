@@ -1,6 +1,6 @@
 # Menu 的动作树与交互
 
-从[包入口](../../../index.ts)经[组件出口](../../index.ts)取得 `Menu`、`MenuProps` 和 `MenuItem`。`Menu` 是公开组件与插件的典型组合。需要自己组织入口、正文或操作行时，可直接按[多入口示例](../../plugins/kits/menu/examples/shared-actions.tsx)组装。真正的开关、键盘、活动项和焦点行为由 [menu 插件](../../plugins/kits/menu/Architecture.md) 管理。Props 用法和行为约定见 [SPEC](SPEC.md)。
+从[包入口](../../../index.ts)经[组件出口](../../index.ts)取得 `Menu`、`MenuProps` 和 `MenuItem`。`Menu` 是公开组件与插件的典型组合。需要自己组织入口、正文或操作行时，可直接按[多入口示例](../../plugins/kits/menu/examples/shared-actions.tsx)组装。真正的开关、键盘、活动项和焦点行为由 [menu 插件](../../plugins/kits/menu/Architecture.md) 管理。Props 用法和行为约定见 [README](README.md)。
 
 ## 文件和目录
 

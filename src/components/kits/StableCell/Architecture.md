@@ -1,6 +1,6 @@
 # StableCell 内部架构
 
-使用要求见 [SPEC](SPEC.md)。整表如何使用尺寸见 [Table 架构](../Table/Architecture.md)。
+使用要求见 [README](README.md)。整表如何使用尺寸见 [Table 架构](../Table/Architecture.md)。
 
 ## 文件与职责
 

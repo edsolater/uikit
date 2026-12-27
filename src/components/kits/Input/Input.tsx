@@ -5,7 +5,7 @@
  *
  * 将字段编辑与上层标题、说明、错误提示和布局分开。
  *
- * 组件选择规则见 [Input 设计规格](./Input.spec.md)。
+ * 组件选择规则见 [Input 设计规格](./README.md)。
  * 稳定语义见 [Input 基础组件 Guide](../../../../docs/guide/Input基础组件.md)。
  */
 import { kit } from '../../tools/kit'

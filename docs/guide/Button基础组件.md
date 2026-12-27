@@ -1,7 +1,7 @@
 # 维护契约
 
 - Guide 契约见 [how-to-write-guide.md](../how-to-write-guide.md)。
-- Button 的调用选择见 [Button 设计规格](../../src/components/kits/Button/Button.spec.md)。
+- Button 的调用选择见 [Button 设计规格](../../src/components/kits/Button/README.md)。
 - 修改 Button 的公开语义、输入轮廓或输出协议后，必须同步本文档。
 
 # Button 基础组件
@@ -113,7 +113,7 @@ Status 的初始声明来自 Props。已声明 loading 或 disabled 的实例可
 
 Button 在根 Piv 的 `style` 中将 Variant 和 Status 的选中来源交给对应 Token。当前按钮及采用这些环境的后代可以读取它们。加载时提供 1，空闲时提供 0。禁用时提供 1，解除时撤销覆盖，浏览器继续判断 `:disabled`，包括禁用的 fieldset。DOM 描述沿用同一批来源，独立改写属性不改变呈现。filled 使用填充背景，outlined 保留浅底及可见轮廓，plain 常态透明且无边界。soft、普通、strong 依次提高整颗按钮的存在感，文字和图形内容一起变化；强调不改变外观形式、语气或尺寸。当前视觉配方使用整体透明度 0.7、0.9、1，这些数值由组件样式定义，不属于 Props 固定契约。禁用时各档透明度继续按同一比例降低。`plain` 用 `revert-rule` 让同层的页面间距与最小高度重新生效。
 
-以下列出公开颜色 Token 的复用示例，供内容引用或作为新定义的输入；完整公开清单见 [Button 设计规格](../../src/components/kits/Button/Button.spec.md)。这些 Token 由 Button 自身消费并在 address 自动定义：
+以下列出公开颜色 Token 的复用示例，供内容引用或作为新定义的输入；完整公开清单见 [Button 设计规格](../../src/components/kits/Button/README.md)。这些 Token 由 Button 自身消费并在 address 自动定义：
 
 | Token              | 定义内容                       | 复用方式           |
 | ------------------ | ------------------------------ | ------------------ |
