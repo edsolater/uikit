@@ -1,4 +1,4 @@
-/** UIKit 的应用根：接入基础样式、默认主题与独立根上下文。 */
+/** UIKit 的应用根：接入基础样式、默认主题与唯一应用根上下文。 */
 import '@/css/uikit-root.css'
 import { installTextSelectionCapability } from '@/capabilities/browser/document/textSelection'
 import { onMount } from '@/foundation'
@@ -15,7 +15,7 @@ export const UIKitRoot = kit<UIKitRootProps>(
     contextRoot: true,
     componentDescription: '接入 UIKit 应用根',
   },
-  // 挂载根样式并提供应用上下文
+  // Kit 在创建子内容前检查唯一根，卸载时释放实例入口。
   (props, { name }) => {
     cssRoot.mount({ createHost: true })
     return (

@@ -3,6 +3,47 @@ import { For as nativeFor, Show as nativeShow, type Accessor, type Element } fro
 import { val } from './createState/tools/val'
 import type { Source } from './createState/source'
 
+/** 同一列表的条目共享声明位置，条目顺序由原生下标决定。 */
+type Position = { parent?: Position; slot: number; index: Accessor<number> }
+let current: Position | undefined
+let nextSlot = 0
+
+/**
+ * 记录组件的声明位置，供同名实例排序。
+ * @returns 读取位置序列的函数，每次调用都取当前的列表下标
+ */
+export function capturePosition() {
+  const slot = nextSlot++
+  const position = current
+  return () => {
+    const path = [slot]
+    for (let item = position; item; item = item.parent) path.unshift(item.slot, item.index())
+    return path
+  }
+}
+
+/**
+ * 给列表或条件分支预留一个位置，稍后出现的内容仍排在后续兄弟之前。
+ * @returns 在指定下标处创建内容的函数，创建结束后恢复外层位置
+ * @example
+ * const renderAt = createBranchRenderer()
+ * const position = renderAt(() => 2, capturePosition)
+ * position().at(-2) // 2，即这项在列表中的下标
+ */
+function createBranchRenderer() {
+  const parent = current
+  const slot = nextSlot++
+  return <T>(index: Accessor<number>, render: () => T) => {
+    const previous = current
+    current = { parent, slot, index }
+    try {
+      return render()
+    } finally {
+      current = previous
+    }
+  }
+}
+
 /** 继承原生函数子项约定：无参数函数不是条件值接收器。 */
 type NonZeroParams<T extends (...args: never[]) => unknown> = Parameters<T>['length'] extends 0 ? never : T
 
@@ -70,12 +111,29 @@ export function For(props: {
   keyed?: boolean | ((item: never) => unknown)
   children: unknown
 }): Element {
+  const render = createBranchRenderer()
+  /**
+   * 在条目当前位置创建子内容。
+   * @param value - 原生 For 交付的条目或读取函数
+   * @param index - 条目的固定下标或随重排更新的下标读取函数
+   * @returns 用户为该条目创建的内容
+   */
+  const renderItem = (value: unknown, index: number | Accessor<number>) => render(
+    typeof index === 'number' ? () => index : index,
+    () => (props.children as (value: unknown, index: unknown) => Element)(value, index),
+  )
   // 通过代理读取属性，不改原 props，也不提前读取子项或 fallback。
   const nativeProps = new Proxy({}, {
-    get: (_, key) => key === 'each' ? val(props.each) : Reflect.get(props, key),
+    // 列表项与空列表的占位内容共用列表的声明位置。
+    get: (_, key) => {
+      if (key === 'each') return val(props.each)
+      if (key === 'children') return renderItem
+      if (key === 'fallback') return render(() => 0, () => props.fallback)
+      return Reflect.get(props, key)
+    },
     has: (_, key) => key in props,
   })
-  // 原生三个类型重载共用同一运行入口，keyed 与 children 原样转交。
+  // 原生三个类型重载共用同一运行入口。
   return nativeFor(nativeProps as Parameters<typeof nativeFor>[0])
 }
 
@@ -121,8 +179,18 @@ export function Show(props: {
   fallback?: Element
   children: unknown
 }): Element {
+  const render = createBranchRenderer()
   const nativeProps = new Proxy({}, {
-    get: (_, key) => key === 'when' ? val(props.when) : Reflect.get(props, key),
+    // 条件切换时让两侧内容占据同一位置，保留函数子项的延迟调用。
+    get: (_, key) => {
+      if (key === 'when') return val(props.when)
+      if (key === 'fallback') return render(() => 0, () => props.fallback)
+      if (key !== 'children') return Reflect.get(props, key)
+      const child = render(() => 0, () => props.children)
+      return typeof child === 'function' && child.length > 0
+        ? (value: unknown) => render(() => 0, () => child(value))
+        : child
+    },
     has: (_, key) => key in props,
   })
   return nativeShow(nativeProps as Parameters<typeof nativeShow>[0])

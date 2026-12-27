@@ -7,7 +7,7 @@
  */
 import { IdGenerator, type ID } from '@edsolater/fnkit'
 import { createDomRef } from '@/capabilities/createDomRef'
-import { createEffect, createState, source, state, untrack, val, type Source } from '@/foundation'
+import { createEffect, createState, state, untrack, val, type Source } from '@/foundation'
 import { declareTokenStyles } from '@/style-system'
 import { configPlugin } from '../../tools/configPlugin'
 import { createInactivePlugin, type PluginCore, type PluginResult } from '../../tools/createInactivePlugin'
@@ -38,6 +38,15 @@ export interface MenuOptions<T extends ID> {
 
 /** 当前层的打开状态、活动项和成员入口。 */
 export interface MenuController<T extends ID> {
+  /** 打开或关闭当前层，保留原有焦点交接。 */
+  open: PopoverController['showPopover']
+  close: PopoverController['hidePopover']
+  /**
+   * 在已打开的菜单中激活指定项，分支展开子菜单，叶项执行选择。
+   * @param id - 本层菜单项的标识。未挂载或禁用的项不改变当前位置
+   */
+  select(id: T): void
+
   /** 正文是否已打开。 */
   isOpen: Source<boolean>
 
@@ -198,19 +207,19 @@ function createMenuLevel<T extends ID>(options: MenuOptions<T>, parent?: ParentM
     pluginCore({ pluginOptions: { id, child }, addProps }) {
       const domId = `uikit-menu-${itemIds.genID()}`
       /** 当前菜单项的可用性，同时供辅助技术和外观使用。 */
-      const disabled = state(() => val(options.isDisabled?.(id)) ? 1 : 0)
+      const disabled = state(() => menuFlag(val(options.isDisabled?.(id), false)))
       /** 当前项由键盘导航或指针移动确定。 */
-      const selected = source(current, value => value === id ? 1 : 0)
+      const selected = state(() => menuFlag(val(current) === id))
       addProps({
         id: domId,
         style: declareTokenStyles({
-          'menu-current': selected,
-          'menu-disabled': disabled,
+          'menu-current': selected.token,
+          'menu-disabled': disabled.token,
         }),
         htmlProps: {
           'role': 'menuitem',
-          'aria-disabled': source(disabled, value => value ? 'true' : 'false'),
-          'data-active': source(selected, value => value ? 'true' : 'false'),
+          'aria-disabled': disabled.attribute,
+          'data-active': selected.attribute,
         },
         // 宿主撤回后不再接受指针或键盘操作。
         domRef(element) {
@@ -264,6 +273,14 @@ function createMenuLevel<T extends ID>(options: MenuOptions<T>, parent?: ParentM
   }
 
   const controller: MenuController<T> = {
+    open: panel.showPopover,
+    close: panel.hidePopover,
+    // 确认可激活后再移动高亮，避免禁用项抢走当前位置。
+    select(id) {
+      if (!body.matches?.(':popover-open') || !members.has(id) || val(options.isDisabled?.(id))) return
+      position.goTo(id)
+      activate(id, body as HTMLElement)
+    },
     isOpen: panel.isOpen,
     current,
     item: id => configPlugin(member, { id }),
@@ -292,7 +309,8 @@ function createMenuLevel<T extends ID>(options: MenuOptions<T>, parent?: ParentM
   }
 
   // 所有项共用正文上的键盘和指针入口。
-  const bodyCore: PluginCore<object, object> = ({ addProps }) => {
+  const bodyCore: PluginCore<object, object> = ({ addProps, addController }) => {
+    addController({ select: controller.select, close: controller.close })
     const commands_ = configPlugin(keyboard, {
       shortcuts: {
         'up': position.previous,
@@ -333,4 +351,13 @@ function createMenuLevel<T extends ID>(options: MenuOptions<T>, parent?: ParentM
     body: { name: 'menu-body', pluginCore: bodyCore },
   }, { controller: () => controller })
   return configPlugin(roles)
+}
+
+/**
+ * 将菜单项的状态同时交给样式和 HTML 属性。
+ * @param matches - 当前项是否符合指定状态，例如已禁用或已选中
+ * @returns 样式用 0 或 1，HTML 属性用字符串 'false' 或 'true'，避免布尔值 false 移除属性
+ */
+function menuFlag(matches: boolean) {
+  return matches ? { token: 1, attribute: 'true' } as const : { token: 0, attribute: 'false' } as const
 }

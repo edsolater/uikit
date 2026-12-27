@@ -12,6 +12,7 @@ import {
 import {
   type InputValidityProps,
 } from './validity.prop'
+import type { FocusableController } from '../../plugins/kits/focusable/focusable'
 import type { StatusController } from '../utils/parseStatusProps'
 
 /** 组件统一身份，供创建声明和样式关联引用。 */
@@ -31,4 +32,5 @@ export type InputProps = KitProps<{
 export interface InputController
   extends
     KitController<{ props: InputProps }>,
-    StatusController<'invalid'> {}
+    StatusController<'invalid'>,
+    Pick<FocusableController, 'focus' | 'blur'> {}

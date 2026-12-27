@@ -5,6 +5,7 @@
  *
  * 让导航机制与调用方的链接内容各自独立。
  */
+import { configPlugin } from '../../plugins/tools/configPlugin'
 import { Piv } from '../../Piv/Piv'
 import { kit } from '../../tools/kit'
 import {
@@ -22,13 +23,17 @@ export const Link = kit<LinkProps>(
     componentDescription: '导航到目标页面',
   },
   // 把链接行为交给锚点插件
-  props => (
-    <Piv<'a'>
-      shadowProps={props}
-      htmlProps={props.htmlProps}
-      use={linkAnchor({ href: props.href, openInNewTab: props.openInNewTab })}
-    >
-      {props.children}
-    </Piv>
-  ),
+  (props, { addController }) => {
+    const { plugin: anchor_, controller } = configPlugin(linkAnchor, { href: props.href, openInNewTab: props.openInNewTab })
+    addController({ click: controller.click })
+    return (
+      <Piv<'a'>
+        shadowProps={props}
+        htmlProps={props.htmlProps}
+        use={anchor_}
+      >
+        {props.children}
+      </Piv>
+    )
+  },
 )

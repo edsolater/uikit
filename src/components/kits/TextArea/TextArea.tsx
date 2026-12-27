@@ -5,7 +5,7 @@
  *
  * 把字段编辑与上层标题、校验编排分开。
  */
-import { val } from '@/foundation'
+import { val, withDefault } from '@/foundation'
 import { kit } from '../../tools/kit'
 import {
   componentName,
@@ -14,6 +14,7 @@ import {
 import { Piv } from '../../Piv/Piv'
 import { createFieldId } from '../Field/id'
 import './TextArea.style'
+import { configPlugin } from '../../plugins/tools/configPlugin'
 import { typeable } from '../../plugins/kits/typeable/typeable'
 
 /**
@@ -25,15 +26,19 @@ export const TextArea = kit<TextAreaProps>(
     componentDescription: '编辑多行文字',
   },
   // 将多行输入框关联到表单字段
-  (props, { name }) => {
+  (props, { name, addController }) => {
     const id = createFieldId(props)
+    const { plugin: typeable_, controller: { focus, blur } } = configPlugin(typeable<HTMLTextAreaElement>, {
+      onInput: text => val(props.onInput)?.(text),
+    })
+    addController({ focus, blur })
     return (
       <Piv
         as="textarea"
         shadowProps={props}
         class={name}
         id={id}
-        use={typeable<HTMLTextAreaElement>({ onInput: text => val(props.onInput)?.(text) })}
+        use={typeable_}
         htmlProps={{
           name: props.name,
           /**
@@ -48,7 +53,7 @@ export const TextArea = kit<TextAreaProps>(
           placeholder: props.placeholder,
           disabled: props.disabled,
           required: props.required,
-          rows: val(props.rows) ?? 3,
+          rows: withDefault(props.rows, 3),
         }}
       />
     )

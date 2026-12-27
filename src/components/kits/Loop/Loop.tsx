@@ -7,7 +7,7 @@
  */
 import { Piv } from '../../Piv/Piv'
 import { kit, type KitComponentContext } from '../../tools/kit'
-import { mapArray, createEffect, createState, val } from '@/foundation'
+import { For, createEffect, createState, val } from '@/foundation'
 
 import {
   componentName,
@@ -47,16 +47,13 @@ export const Loop = kit(
     )
 
     const render = props.children
-    const mapped = mapArray(innerState.accessor, (item, index) => <>{val(render)(item, index)}</>, {
-      fallback: () => props.fallback,
-    })
 
     return (
       <Piv shadowProps={props} class={name} domRef={element => {
         container.set(element)
         return () => container.set(undefined)
       }}>
-        {mapped()}
+        <For each={innerState} fallback={props.fallback}>{(item, index) => <>{val(render)(item, index)}</>}</For>
       </Piv>
     )
   },

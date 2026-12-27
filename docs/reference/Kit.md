@@ -42,7 +42,7 @@ UIKit 组件、项目本地组件和业务组合均通过此入口定义。`Comp
 | 上下文成员 | 使用时机 | 结果 |
 | --- | --- | --- |
 | `name` | 核心需要引用定义身份时 | 可作为 Piv 根的 class，与结构查看共享同一个名称 |
-| `addController(members)` | 组件有自有业务能力时，在读取子内容前调用 | 把 `members` 自身声明的成员加入已有的实例 Controller |
+| `addController(members)` | 组件有自有业务能力时，在读取子内容前调用 | 每次可提交一部分自有业务成员，类型须匹配已声明的成员。后登记覆盖，撤回后恢复 |
 | `onCleanup(cleanup)` | 建立归本实例所有的资源时 | 退出时执行清理。从事件回调登记时也归创建该上下文的实例 |
 
 ### 示例
@@ -150,3 +150,19 @@ Kit 对业务字段和公共字段统一交付 Source。转交时保留来源，
 写组件样式时，值域由组件声明，用公共 `StyleConfig<Config>` 校验解释表。普通字段提供函数，静态布尔快捷可以提供目标映射。内部区域有自己的解释位置。见 [样式配置约定](../guide/组件Props与Controller状态.md#样式配置与原生样式)与 [结构查看](../guide/组件结构查看.md)。
 
 领域入口见 [Kit](../../src/components/tools/kit/index.ts) 和 [字段控制](../../src/components/tools/createPropsController.ts)。
+
+## 从组件外执行命令
+
+```ts
+import { runCommand } from '@edsolater/uikit'
+
+await runCommand('Card.Button[0].click')
+await runCommand('#save.setStatus', ['loading', true])
+await runCommand('#save.setStatus', { args: ['loading', false] })
+```
+
+应用同时挂载一个 UIKitRoot。每次调用同步取得 FNKit TaskResult，可直接 await 或读取 result。参数列表是配置中 args 的简写。未找到目标、重名未指定下标、终点不可调用和业务异常都由任务拒绝交付。
+
+定义名始终可用，实例 name 补充别名，大小写敏感。地址名称只含英文字母、数字、下划线、中划线和美元符。每段先查当前控制器，再逐层找最近的匹配组件。相同层次按当前顺序从 0 编号。使用 # 加组件直接声明的 id 可跳过祖先，数组中的每个 ID 都能寻址，跨实例重复时会报错。省略中间层时，新增更近的同名实例会改变目标，需要稳定指向时使用唯一 ID。
+
+`Input.focus` 只调用 Input 的公开操作。组件可借助自身插件完成聚焦。若组件没有公开 focus，即使有可聚焦的宿主也会寻址失败。例示 `Menu.select` 接收当前层的项目标识，`NumberInput.stepUp` 沿用原有步长和范围，`Checkbox.toggle` 将新勾选状态交给 onChange。

@@ -95,13 +95,13 @@ export const NumberInput = kit<NumberInputProps>(
     componentDescription: '编辑与调整数字',
   },
   // 让文本编辑、拖动和按键共用数值校验
-  (props, { name }) => {
+  (props, { name, addController }) => {
     /** 原生输入框的标识，缺省时沿用所属 Field 的身份。 */
     const id = createFieldId(props)
     /** Piv 的名称声明保留在真实输入上。 */
     const label = props.label
     /** 输入能力持有原生节点与焦点，数字草稿和提交策略仍由本组件决定。 */
-    const { plugin: typeable_, controller: { element: input, focused } } = configPlugin(typeable, {
+    const { plugin: typeable_, controller: { element: input, focused, focus, blur } } = configPlugin(typeable, {
       onFocus: ({ element }) => {
         if (val(props.formatValue)) element.value = val(displayText)
       },
@@ -119,6 +119,7 @@ export const NumberInput = kit<NumberInputProps>(
       },
       onKeyDown: ({ event, element }) => handleKey(event, element),
     })
+    addController({ focus, blur })
     /** 实际编辑过的原文；调用方未回写时也独立保留到失焦。 */
     const draft = createState<NumberDraft>()
     /** 拖动终值发布前的数字串，空闲与未越过阈值均为 undefined。 */
@@ -319,7 +320,7 @@ export const NumberInput = kit<NumberInputProps>(
      * @example
      * adjustValue(element, direction, event) // 按当前步长增减数值
      */
-    const adjustValue = (element: HTMLInputElement, direction: 1 | -1, event: KeyboardEvent | WheelEvent) => {
+    const adjustValue = (element: HTMLInputElement, direction: 1 | -1, event?: KeyboardEvent | WheelEvent) => {
       const step = val(props.step)
       skipBlurCommit = false
       const range = val(showSlider) ? val(sliderBounds) : val(bounds)
@@ -331,6 +332,25 @@ export const NumberInput = kit<NumberInputProps>(
       element.value = formatAdjustedNumber(next, minimum, maximum, step)
       publish(element, element.value)
     }
+
+    /**
+     * 输入框可编辑时，按方向键的步长规则调整当前值。
+     * @param direction - 1 表示增加，-1 表示减少
+     */
+    function step(direction: 1 | -1) {
+      const element = val(input)
+      if (element && !element.disabled && !element.readOnly) adjustValue(element, direction)
+    }
+
+    addController({
+      stepUp: () => step(1),
+      stepDown: () => step(-1),
+      // 只提交已挂载且可编辑的输入框中的草稿。
+      commit() {
+        const element = val(input)
+        if (element && !element.disabled && !element.readOnly) commit(element)
+      },
+    })
 
     /**
      * 上下方向键调值，Enter 提交，左右键继续由原生输入处理。
@@ -388,9 +408,9 @@ export const NumberInput = kit<NumberInputProps>(
           'number-input-size': props.size,
           // 关闭时清空进度，阻止上游样式重新提供旧值。
           'number-input-progress': source(showSlider, enabled => enabled ? sliderProgress : undefined),
-          numberSlider: source(showSlider, enabled => enabled ? 1 : 0),
-          negative: source(isNegative, negative => negative ? 1 : 0),
-          disabled: source(props.disabled, disabled => disabled ? 1 : 0),
+          numberSlider: val(showSlider) ? 1 : 0,
+          negative: val(isNegative) ? 1 : 0,
+          disabled: val(props.disabled) ? 1 : 0,
         })}
         htmlProps={{
           'data-uikit-number-input': '',
@@ -418,7 +438,7 @@ export const NumberInput = kit<NumberInputProps>(
             'disabled': props.disabled,
           }}
           // 空回调留在列表内，避免显式 undefined 截断输入插件的 domRef。
-          domRef={[val(props.inputRef)]}
+          domRef={[props.inputRef]}
         />
       </Piv>
     )

@@ -31,6 +31,7 @@ import type { InputController } from '../../kits/Input/Input.prop'
 import { Card } from '../../kits/Card/Card'
 import { UIKitRoot } from '../../kits/UIKitRoot/UIKitRoot'
 import { useController } from './controller'
+import { runCommand } from './command'
 import { KitContext, useKitContext } from './kitContext'
 import { Grid } from '../../kits/Grid/Grid'
 import type { GridController } from '../../kits/Grid/Grid.prop'
@@ -191,8 +192,8 @@ test('普通后代按定义读取最近祖先，手工 payload 与应用根各�
   try {
     dispose = render(() => (
       <First ref={controller => { outer = controller }}>
-        <UIKitRoot><Probe isolated /></UIKitRoot>
         <UIKitRoot>
+          <Probe isolated />
           <KitContext name="SameName" payloads={manual}>
             <Card><First><Second><Probe /></Second></First></Card>
           </KitContext>
@@ -808,7 +809,7 @@ function verifyListContract() {
 }
 void verifyListContract
 
-test('外部点击与原生事件控制当前根，子组件操作不外泄', () => {
+test('外部点击与原生事件控制当前根，子组件操作不外泄', async () => {
   const host = document.body.appendChild(document.createElement('main'))
   let button!: ButtonController
   let field!: InputController
@@ -829,12 +830,12 @@ test('外部点击与原生事件控制当前根，子组件操作不外泄', ()
   flush()
   button.click()
   expect(click).toHaveBeenCalledTimes(1)
-  field.focus()
+  await field.focus()
   expect(document.activeElement).toBe(host.querySelector('input'))
   expect(focus).toHaveBeenCalledTimes(1)
 })
 
-test('插件后登记覆盖默认点击，逐层撤回后使用最新监听且不泄漏配置者成员', () => {
+test('插件后登记覆盖默认点击，逐层撤回后使用最新监听且不泄漏配置者成员', async () => {
   const host = document.body.appendChild(document.createElement('main'))
   const first = vi.fn()
   const second = vi.fn()
@@ -852,20 +853,24 @@ test('插件后登记覆盖默认点击，逐层撤回后使用最新监听且�
   dispose = render(() => {
     const a_ = configPlugin(action, { click: first })
     const b_ = configPlugin(action, { click: second })
-    return <Button ref={value => { button = value }} onClick={original}
-      use={val(level) === 2 ? [a_.plugin, b_] : val(level) === 1 ? a_ : undefined} />
+    return <UIKitRoot><Button ref={value => { button = value }} onClick={original}
+      use={val(level) === 2 ? [a_.plugin, b_] : val(level) === 1 ? a_ : undefined} /></UIKitRoot>
   }, host)
   expect(button.privateValue).toBeUndefined()
   expect(button.click).toBe(second)
+  await runCommand('Button.click')
+  expect(second).toHaveBeenCalledTimes(1)
   button.props('onClick').set(() => latest)
   flush()
   expect(button.click).toBe(second)
   level.set(1)
   flush()
   expect(button.click).toBe(first)
+  await runCommand('Button.click')
+  expect(first).toHaveBeenCalledTimes(1)
   level.set(0)
   flush()
-  button.click()
+  await runCommand('Button.click')
   expect(latest).toHaveBeenCalledTimes(1)
   expect(original).not.toHaveBeenCalled()
 })

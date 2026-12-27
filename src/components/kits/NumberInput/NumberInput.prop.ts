@@ -6,6 +6,7 @@
  * 让业务值的持有者与输入框的交互过程保持独立。
  */
 import { type KitController, type KitProps } from '../../tools/kit'
+import type { FocusableController } from '../../plugins/kits/focusable/focusable'
 import type { NumberInputStep } from './numeric-control'
 
 /** 定位框与组件根使用的统一身份。 */
@@ -79,4 +80,11 @@ export type NumberInputProps = KitProps<{
 }>
 
 /** 修改当前实例的输入声明，校验与格式化函数可随配置替换。 */
-export type NumberInputController = KitController<{ props: NumberInputProps }>
+export interface NumberInputController extends KitController<{ props: NumberInputProps }>, Pick<FocusableController, 'focus' | 'blur'> {
+  /** 按当前步长增加一次，不超过可调范围。 */
+  stepUp(): void
+  /** 按当前步长减少一次，不低于可调范围。 */
+  stepDown(): void
+  /** 校验当前草稿，成功时通知提交。 */
+  commit(): void
+}

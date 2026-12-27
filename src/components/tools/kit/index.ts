@@ -1,3 +1,4 @@
+export { runCommand, type CommandOptions } from './command'
 export {
   kit,
   type KitComponentContext,

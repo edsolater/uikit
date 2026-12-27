@@ -34,4 +34,9 @@ export type DetailsProps = KitProps<{
 }>
 
 /** 控制摘要和展开输入，并保留原生节点能力。 */
-export interface DetailsController extends KitController<{ props: DetailsProps }> {}
+export interface DetailsController extends KitController<{ props: DetailsProps }> {
+  /** 展开正文，状态变化时触发原生 toggle 通知。 */
+  open(): void
+  /** 收起正文，状态变化时触发原生 toggle 通知。 */
+  close(): void
+}

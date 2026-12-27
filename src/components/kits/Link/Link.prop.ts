@@ -6,6 +6,7 @@
  * 渲染行为由同名组件实现，样式仍归所属样式文件。
  */
 import type { JSX } from '@/foundation'
+import type { ClickableController } from '../../plugins/kits/clickable/clickable'
 
 import {
   type KitProps,
@@ -29,4 +30,4 @@ export type LinkProps = KitProps<{
 }>
 
 /** 控制导航目标及原生链接输入。 */
-export interface LinkController extends KitController<{ props: LinkProps }> {}
+export interface LinkController extends KitController<{ props: LinkProps }>, Pick<ClickableController, 'click'> {}

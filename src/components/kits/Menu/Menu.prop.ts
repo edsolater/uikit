@@ -10,6 +10,7 @@ import type { JSX } from '@/foundation'
 import type { ShortcutKey } from '../../plugins/kits/keyboard/keyboard'
 import type { KitController, KitProps } from '../../tools/kit'
 import type { JSXable } from '../../tools/toJSX'
+import type { MenuController } from '../../plugins/kits/menu/menu'
 import type { ButtonProps } from '../Button/Button.prop'
 import type { CardProps } from '../Card/Card.prop'
 import type { IconShape } from '../Icon/Icon.prop'
@@ -93,4 +94,5 @@ export type MenuProps = KitProps<{
 }>
 
 /** 通过 Kit 控制当前菜单实例的输入。 */
-interface MenuComponentController extends KitController<{ props: MenuProps }> {}
+interface MenuComponentController extends KitController<{ props: MenuProps }>,
+  Pick<MenuController<ID>, 'open' | 'close' | 'select'> {}

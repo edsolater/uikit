@@ -8,6 +8,7 @@
 import { Piv } from '../../Piv/Piv'
 import { withDefault } from '@/foundation'
 
+import { configPlugin } from '../../plugins/tools/configPlugin'
 import { tooltip } from '../../plugins/kits/tooltip/tooltip'
 import { kit } from '../../tools/kit'
 import {
@@ -25,15 +26,17 @@ export const Help = kit<HelpProps>(
     componentDescription: '查看补充说明',
   },
   // 将帮助内容绑定到触发入口
-  (props, { name }) => {
+  (props, { name, addController }) => {
     const label = withDefault(props.label, '帮助说明')
     const trigger = withDefault(props.trigger, '?')
+    const { plugin: tooltip_, controller } = configPlugin(tooltip, { content: props.tooltip })
+    addController({ show: controller.showPopover, hide: controller.hidePopover })
     return (
       <Piv
         shadowProps={props}
         as="button"
         class={name}
-        use={tooltip({ content: props.tooltip })}
+        use={tooltip_}
         label={label}
         htmlProps={{ type: 'button' }}
       >

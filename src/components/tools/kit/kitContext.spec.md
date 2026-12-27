@@ -1,6 +1,6 @@
 # KitContext 使用与设计规范
 
-KitContext 在组件树中建立具名祖先链，供后代读取共享数据。它不收集子节点，也不向父组件注册子组件。
+Kit 实例在组件树中记录父子关系，挂载时登记，卸载时移除。手工 KitContext 只建立具名祖先链，供后代读取共享数据。
 
 [kitContext.tsx](kitContext.tsx) 建立作用域、提供实例并查找上下文。[controller.ts](controller.ts) 通过实例上下文取得 Controller。[nestingLevel.ts](nestingLevel.ts) 在同一实例链上推导并登记层级。
 
@@ -18,7 +18,7 @@ Hook 在返回数字之前把结果登记到当前 Kit 实例，后代因此读�
 
 ## 根与普通节点
 
-KitContextRoot 是无默认值的原生 Solid Context，直接保存 KitContextNode。UIKitRoot 在每个实例内部创建根节点，并将它作为 value 提供给后代；普通应用无需自行准备提供者。底层直接使用 KitContextRoot 时，传入的 value 本身就是根。嵌套 UIKitRoot 提供新的独立根，查询不跨越该边界。
+KitContextRoot 是无默认值的原生 Solid Context，直接保存 KitContextNode。UIKitRoot 在每个实例内部创建根节点，并将它作为 value 提供给后代；普通应用无需自行准备提供者。底层直接使用 KitContextRoot 时，传入的 value 本身就是根。同一时间只能有一个 UIKitRoot，第二个根在创建子内容前报错。
 
 节点用 isRoot 区分：根只有 `isRoot: true`，没有 parent、业务 name 或 payloads；普通节点具有 `isRoot: false`、name、parent 和 payloads。缺少 Context 提供者时按原生契约抛错，不自动创建根或返回空值。
 
@@ -47,7 +47,7 @@ useKitContext 从当前可见节点向上查询，返回第一个匹配节点的
 
 ## 父组件提供能力，子组件使用能力
 
-以下 Card 和 CardHeading 是演示组件。Card 将修改标题的能力放入 payloads，CardHeading 按名称找到它，用 Effect 同步标题来源，结束本轮动作时清空标题。数据变化来自显式调用 setTitle；读取上下文本身不会登记 CardHeading，也不会让 Card 自动获知子组件是否存在。
+以下 Card 和 CardHeading 是演示组件。Card 将修改标题的能力放入 payloads，CardHeading 按名称找到它，用 Effect 同步标题来源，结束本轮动作时清空标题。数据变化来自显式调用 setTitle；读取手工上下文本身不会登记组件实例。
 
 ```tsx
 import {

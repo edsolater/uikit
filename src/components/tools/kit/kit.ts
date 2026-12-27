@@ -96,6 +96,7 @@ type KitCommonProps<Config extends KitPropsConfig, Controller = KitRole<Config, 
   ComponentIdentityMarkerDisplayProps &
   KitStyleConfigProps<KitRole<Config, '$styleConfig', {}>> &
   KitControllerProps<Controller> &
+  { name?: Source<string | undefined> } &
   KitChildren<'children' extends keyof Config ? Config : { children?: JSXable }, Controller>
 
 /** 延迟展开补充字段，让所有层级沿用同一份公开契约。 */
@@ -146,11 +147,11 @@ export interface KitComponentContext<
    */
   onCleanup: (cleanup: () => void) => void
   /**
-   * 在核心读取 children 前，将自有业务成员加入当前实例的 Controller。
+   * 在核心读取 children 前，分次将自有业务成员加入当前实例的 Controller。
    * 组件没有自有业务成员时，可直接使用 Kit 提供的 Controller。
    * @param members - 要公开给调用方的成员
    */
-  addController(members: ControllerMembers & object): void
+  addController(members: Partial<ControllerMembers>): void
 }
 
 export type KitRefController<Props> = Props extends KitControllerProps<infer Controller>
@@ -280,7 +281,7 @@ export function kit<
      */
     let getPropState: (key: keyof Props) => unknown
     const controller = { props: (key: keyof Props) => getPropState(key) } as Controller
-    return provideKitInstanceContext(Component, controller, renderInstance, options)
+    return provideKitInstanceContext(Component, controller, renderInstance, options, sourceInput)
 
     /**
      * 准备实例输入，再依次建立组件标记、根声明并渲染核心内容。

@@ -34,4 +34,10 @@ export type SelectProps = KitProps<{
 }>
 
 /** Select 的输入干预入口。 */
-export interface SelectController extends KitController<{ props: SelectProps }> {}
+export interface SelectController extends KitController<{ props: SelectProps }> {
+  /**
+   * 请求切换选项，通过 onChange 通知调用方更新受控值。
+   * @param value - 目标选项的值。已选中、选项不存在或控件禁用时不通知
+   */
+  select(value: string): void
+}

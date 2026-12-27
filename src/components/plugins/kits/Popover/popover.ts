@@ -441,6 +441,7 @@ function createPopoverActions(group: PopoverGroup) {
  */
 function popoverTriggerCore({
   pluginOptions: options,
+  addController,
   addProps,
   id,
 }: PluginCoreContext<PopoverTriggerOptions>): PopoverTriggerController {
@@ -482,7 +483,12 @@ function popoverTriggerCore({
       },
     },
   })
-  return createPopoverActions(group)
+  const controller = createPopoverActions(group)
+  if (group.triggerAction === 'show' || group.triggerAction === 'toggle') {
+    addController({ showPopover: controller.showPopover })
+  }
+  if (group.triggerAction === 'toggle') addController({ togglePopover: controller.togglePopover })
+  return controller
 }
 
 /**
@@ -495,6 +501,7 @@ function popoverTriggerCore({
  */
 function popoverBodyCore({
   pluginOptions: options,
+  addController,
   addProps,
   domProxy,
   id,
@@ -583,6 +590,7 @@ function popoverBodyCore({
     },
   })
   const controller = createPopoverActions(group)
+  addController({ hidePopover: controller.hidePopover })
   // 首个完成的来源值只决定一次初始状态，不响应后续变化。
   let initialized = false
   // 只在初始化时应用默认展开状态

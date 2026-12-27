@@ -293,14 +293,15 @@ function verifyDefinitionContract(flow: FlexController) {
   }
   // @ts-expect-error 按钮标签契约不退化为默认 div。
   const wrongButton: Partial<ButtonProps> = { as: 'div' }
-  const RenderMissingActions = kit<ButtonProps>(
+  const RenderActions = kit<ButtonProps>(
     {
-      name: 'MissingActions',
+      name: 'ButtonActions',
       $styleConfig: buttonStyleConfig,
     },
     (_props, { addController }) => {
-      // @ts-expect-error 交付的业务能力必须满足已声明的按钮 Controller。
-      addController({})
+      addController({ setStatus: () => {} })
+      // @ts-expect-error 分次交付时仍须匹配已声明的成员类型。
+      addController({ setStatus: 1 })
       return null
     },
   )
@@ -310,7 +311,7 @@ function verifyDefinitionContract(flow: FlexController) {
   }
   void button
   void wrongButton
-  void RenderMissingActions
+  void RenderActions
   void invalid
 }
 void verifyDefinitionContract

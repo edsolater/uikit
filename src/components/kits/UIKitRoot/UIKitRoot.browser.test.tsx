@@ -90,7 +90,7 @@ test('无手工宿主即可接入，根外观不越界，卸载保留文档级�
   )
 })
 
-test('子内容初始化前已有样式与上下文，多根和嵌套根共用宿主但不共用上下文', () => {
+test('子内容初始化前已有样式与上下文，卸载后可重新接入', () => {
   style.textContent = '.borrowed-prefix { color: red }'
   const measurements = new Map<string, { context: KitContextNode; width: string }>()
   const probe = host.appendChild(document.createElement('div'))
@@ -107,10 +107,8 @@ test('子内容初始化前已有样式与上下文，多根和嵌套根共用�
     dispose = render(() => <>
       <UIKitRoot>
         <Probe name="outer-before" />
-        <UIKitRoot><Probe name="inner" /></UIKitRoot>
         <Probe name="outer-after" />
       </UIKitRoot>
-      <UIKitRoot><Probe name="sibling" /></UIKitRoot>
     </>, host)
     expect(document.querySelectorAll('style#css-root')).toHaveLength(1)
     expect(document.getElementById('css-root')).toBe(style)
@@ -119,13 +117,12 @@ test('子内容初始化前已有样式与上下文，多根和嵌套根共用�
       expect(measurement.context.isRoot).toBe(true)
       expect(measurement.width).toBe('62px')
     }
-    expect(measurements.size).toBe(4)
+    expect(measurements.size).toBe(2)
     expect(measurements.get('outer-before')!.context).toBe(measurements.get('outer-after')!.context)
-    expect(measurements.get('inner')!.context).not.toBe(measurements.get('outer-before')!.context)
-    expect(measurements.get('sibling')!.context).not.toBe(measurements.get('outer-before')!.context)
-    expect(measurements.get('sibling')!.context).not.toBe(measurements.get('inner')!.context)
     dispose()
     dispose = undefined
+    dispose = render(() => <UIKitRoot><Probe name="next" /></UIKitRoot>, host)
+    expect(measurements.get('next')!.context).not.toBe(measurements.get('outer-before')!.context)
     expect(style.isConnected).toBe(true)
     expect(style.textContent).toContain('.borrowed-prefix')
   } finally {
@@ -134,19 +131,12 @@ test('子内容初始化前已有样式与上下文，多根和嵌套根共用�
 })
 
 test('根内普通鼠标拖动不选字，Alt 拖选与根外原生选字可用', async () => {
-  const firstRoot = createState(true)
   const outside = host.appendChild(document.createElement('span'))
   outside.textContent = '根外原生选字'
   const target = host.appendChild(document.createElement('div'))
 
-  dispose = render(() => (
-    <>
-      <UIKitRoot if={firstRoot}><span>第一个应用根</span></UIKitRoot>
-      <UIKitRoot><span>需要按住 Alt 拖选的文字</span></UIKitRoot>
-    </>
-  ), target)
-  const first = target.querySelectorAll('span')[0]!
-  const second = target.querySelectorAll('span')[1]!
+  dispose = render(() => <UIKitRoot><span>需要按住 Alt 拖选的文字</span></UIKitRoot>, target)
+  const second = target.querySelector('span')!
 
   function drag(element: HTMLElement) {
     const selection = document.getSelection()!
@@ -158,10 +148,6 @@ test('根内普通鼠标拖动不选字，Alt 拖选与根外原生选字可用'
     })
   }
 
-  await drag(first)
-  expect(document.getSelection()?.toString()).toBe('')
-  firstRoot.set(false)
-  flush()
   await drag(second)
   expect(document.getSelection()?.toString()).toBe('')
 

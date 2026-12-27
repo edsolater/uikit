@@ -66,6 +66,8 @@ export function TrackingPanel(props: { canRead: Source<boolean> }) {
 | `shadowProps` | 一份或多份补充字段，适合上层组件转交 | `shadowProps={{ htmlProps: { title: '订单说明' } }}` |
 | `use` | 已配置的 Plugin、单个能力结果、[接收 Props Promise 代理的函数](Plugin.md#用最终-props-配置插件)或这些条目的数组 | `use={hoverable()}` |
 
+`domRef` 的列表项也可以直接传 Source，例如 `domRef={[receive, props.inputRef]}`。节点按当前回调换接，单项清空时其余引用保持绑定。
+
 `on`、`domRef`、`shadowProps` 与 `use` 也可以传入整体 Source。前两者由节点绑定读取，后两者由声明工具展开。普通字段优先采用直接声明。补充声明的数组按后项优先，class 等节点累加字段按各自的合并规则消费。子内容由直接 Props 提供。首次渲染确定字段与来源位置，之后更新已声明字段的值。需要先保留空值再设置时，在创建时显式声明该字段。
 
 上层 Kit 读取过的字段需要显式再次提供，才能继续传给内部节点。只接入已配置的能力时见 [Plugin 使用参考](Plugin.md#宿主接入与字段消费)，定义自己的组件时见 [Kit 使用参考](Kit.md#调用与字段消费)。

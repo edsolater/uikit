@@ -8,7 +8,7 @@ import { UIKitRoot } from '../../kits/UIKitRoot/UIKitRoot'
 import { kit, type KitProps } from './kit'
 import { useNestingLevel, type NestingLevel } from './nestingLevel'
 
-test('层级按组件定义查找祖先，保留显式起点、上限和独立应用根', () => {
+test('层级按组件定义查找祖先，保留显式起点、上限和根边界', () => {
   type LevelProps = KitProps & { level?: NestingLevel }
   function createLevelledKit(maxNestingLevel?: number) {
     const Component = kit<LevelProps>(
@@ -38,7 +38,7 @@ test('层级按组件定义查找祖先，保留显式起点、上限和独立�
             </Branch>
             <Branch>右侧</Branch>
           </SameName>
-          <UIKitRoot><Branch>独立根</Branch></UIKitRoot>
+          <Branch>普通后代</Branch>
         </Branch>
         <Capped level={2}>
           <Capped>
@@ -49,8 +49,9 @@ test('层级按组件定义查找祖先，保留显式起点、上限和独立�
     )
   }, host)
   try {
+    expect(() => render(() => <UIKitRoot />, document.createElement('div'))).toThrow('只能挂载一个 UIKitRoot')
     const levels = [...host.querySelectorAll('[data-level]')].map(node => node.getAttribute('data-level'))
-    expect(levels).toEqual(['1', '1', '2', '4', '5', '2', '1', '2', '3', '3'])
+    expect(levels).toEqual(['1', '1', '2', '4', '5', '2', '2', '2', '3', '3'])
   } finally {
     dispose()
   }

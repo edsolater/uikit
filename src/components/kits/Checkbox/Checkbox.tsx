@@ -22,9 +22,17 @@ export const Checkbox = kit<CheckboxProps>(
     componentDescription: '切换二态选项',
   },
   // 关联复选框与标签，同步勾选状态
-  (props, { name }) => {
+  (props, { name, addController }) => {
     const id = createFieldId(props, createFieldElementId())
     const label = props.label
+    const change = (checked: boolean) => {
+      val(props.onChange)?.(checked)
+    }
+    addController({
+      toggle() {
+        if (!val(props.disabled)) change(!val(props.checked))
+      },
+    })
     return (
       <Piv shadowProps={props} class={name}>
         <Piv
@@ -39,9 +47,7 @@ export const Checkbox = kit<CheckboxProps>(
             required: props.required,
           }}
           on={{
-            change: ({ element }) => {
-              val(props.onChange)?.((element as HTMLInputElement).checked)
-            },
+            change: ({ element }) => change((element as HTMLInputElement).checked),
           }}
         />
         <Label for={id} tooltip={props.tooltip}>

@@ -8,7 +8,7 @@
 import { expect, expectTypeOf, onTestFinished, test, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import {
-  Button, Card, Input, Menu, Text, UIKitRoot, createState, flush, formatShortcut, menu, render, settings, shortcut,
+  Button, Card, Input, Menu, Text, UIKitRoot, createState, flush, formatShortcut, menu, render, runCommand, settings, shortcut,
   type JSXElement, type MenuItem, type MenuProps,
 } from '@/index'
 
@@ -69,6 +69,29 @@ test('包根保留 menu，Menu 的项只能是叶项或分支', () => {
   expectTypeOf<{ label: string }>().not.toExtend<MenuItem>()
   expectTypeOf<{ label: string; onSelect: string }>().not.toExtend<MenuItem>()
   expectTypeOf<{ label: string; items: MenuItem[]; shortcut: string }>().not.toExtend<MenuItem>()
+})
+
+test('菜单指令拒绝禁用项和未知项，保留当前项和焦点', async () => {
+  const select = vi.fn()
+  const { trigger } = mountMenu(() => (
+    <Menu label="操作" items={[
+      { label: '复制', onSelect: select },
+      { label: '删除', disabled: true, onSelect: select },
+    ]} />
+  ))
+  await runCommand('Menu.open')
+  await expect.poll(() => trigger.ariaExpanded).toBe('true')
+  const body = await focusedMenu(trigger)
+  const first = activeItem(body)
+  await runCommand('Menu.select', ['删除'])
+  await runCommand('Menu.select', ['未知'])
+  flush()
+  expect(activeItem(body)).toBe(first)
+  expect(document.activeElement).toBe(body)
+  expect(select).not.toHaveBeenCalled()
+  await runCommand('Menu.select', ['复制'])
+  expect(select).toHaveBeenCalledTimes(1)
+  await expect.poll(() => body.matches(':popover-open')).toBe(false)
 })
 
 test('宿主快捷键和菜单提示共用同一动作，焦点进入按钮后按键不再触发', async () => {

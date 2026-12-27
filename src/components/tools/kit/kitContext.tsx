@@ -5,8 +5,8 @@
  *
  * 后代沿组件树取得所属实例或共享数据，查找范围由 UIKitRoot 隔离。
  */
-import type { AnyRecord } from '@edsolater/fnkit'
-import { createComponent, createContext, useContext, type JSX } from '@/foundation'
+import type { AnyRecord, ID, MayArray } from '@edsolater/fnkit'
+import { capturePosition, createComponent, createContext, onCleanup, useContext, type Source, type JSX } from '@/foundation'
 import type { ComponentIdentity, InstanceController, UnspecifiedKitController } from './controller'
 import type { NestingLevelState } from './nestingLevel'
 
@@ -20,7 +20,7 @@ export type KitContextNode =
       payloads: AnyRecord
     }
 
-/** UIKitRoot 为每个实例提供独立根节点；底层缺少提供者时沿用原生 Context 错误。 */
+/** UIKitRoot 提供应用根节点；底层缺少提供者时沿用原生 Context 错误。 */
 export const KitContextRoot = createContext<KitContextNode>()
 
 /** Kit 按组件定义提供的实例能力。 */
@@ -33,7 +33,19 @@ export interface KitInstanceContext<Controller> {
 export type KitInstanceNode = KitInstanceContext<unknown> & NestingLevelState & {
   component: ComponentIdentity
   parent: KitInstanceNode | null
+  children: Set<KitInstanceNode>
+  /**
+   * 读取实例在当前组件组合中的位置。
+   * @returns 从外到内的位置序列，列表项使用重排后的下标
+   */
+  position: () => number[]
+  name: string
+  /** 保留直接声明的来源，寻址时再读取最新值。 */
+  readonly input: { name?: Source<string | undefined>; id?: Source<MayArray<ID> | undefined> }
 }
+
+/** 当前应用的实例入口，随 UIKitRoot 的生命周期建立和释放。 */
+export let applicationRoot: KitInstanceNode | undefined
 
 /** 独立 Kit 也可建立实例链，手工共享数据仍沿自己的根查询。 */
 const KitInstanceScope = createContext<KitInstanceNode | null>(null)
@@ -52,19 +64,35 @@ export function useKitInstance(): KitInstanceNode | null {
  * @param component - 当前组件定义
  * @param controller - 后代可查找的控制器
  * @param render - 创建本实例内容
- * @param arg4 - 是否重置祖先查找和最大嵌套层数
+ * @param arg4 - 组件定义名、根标识和最大嵌套层数
+ * @param input - 本次实例直接声明的名称和 ID
  * @returns 实例作用域内的渲染结果
  * @example
- * provideKitInstanceContext(component, controller, render, {}) // 后代能按组件查找控制器
+ * provideKitInstanceContext(component, controller, render, { name: 'Card' }, {}) // 后代能按组件查找控制器
  */
 export function provideKitInstanceContext(
   component: ComponentIdentity,
   controller: unknown,
   render: () => JSX.Element,
-  { contextRoot, maxNestingLevel }: { contextRoot?: true; maxNestingLevel?: number },
+  { name, contextRoot, maxNestingLevel }: { name: string; contextRoot?: true; maxNestingLevel?: number },
+  input: KitInstanceNode['input'],
 ): JSX.Element {
+  if (contextRoot && applicationRoot) throw new Error('只能挂载一个 UIKitRoot')
   const parent = contextRoot ? null : useKitInstance()
-  const instance: KitInstanceNode = { component, controller, parent, maxNestingLevel }
+  const instance: KitInstanceNode = {
+    name, component, controller, parent, maxNestingLevel,
+    children: new Set(),
+    position: capturePosition(),
+    input,
+  }
+  if (contextRoot) {
+    applicationRoot = instance
+    onCleanup(() => { applicationRoot = undefined })
+  } else if (parent) {
+    parent.children.add(instance)
+    onCleanup(() => parent.children.delete(instance))
+  }
+
   /**
    * 在当前应用范围内渲染实例，使子内容能够读取它的 Context。
    * @returns 可读取当前上下文的实例内容

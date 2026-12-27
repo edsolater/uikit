@@ -6,13 +6,13 @@ UIKitRoot 统一接入 UIKit 应用所需的根上下文、基础样式和默认
 
 Kit 创建 UIKitRoot 的组件身份，模板以 Piv 建立唯一真实根，公共节点输入与子内容交给该节点。
 
-Kit 为每个 UIKitRoot 建立独立的实例上下文范围，并提供一个 `{ isRoot: true }` 作为手工 payload 查询根。两种查找都在当前根终止。兄弟或嵌套 Root 不共享节点，离开内层恢复外层上下文。根提供者先于子内容创建。
+Kit 在读取子内容前登记 UIKitRoot 作为唯一应用根，提供一个 `{ isRoot: true }` 作为手工 payload 查询根。根存活期间再次创建 UIKitRoot 时立即报错，卸载后可重新挂载。
 
 ## 样式接入与文档生命周期
 
 UIKitRoot 静态导入 `uikit-root.css → reset.css`，组件模块的静态样式先登记到 Style System。核心在读取子内容前调用 `cssRoot.mount({ createHost: true })`，同步提交当前规则。
 
-CSSRoot 持有文档级共享样式投影：没有宿主时先编译成功，再在 head 创建 `style#css-root`；已有有效宿主时复用并保留前缀。多个 Root 不创建重复宿主；Root 卸载不删除文档级节点或样式。编译失败不创建空宿主、不覆盖既有成功结果；同名非 style 节点或没有可用样式表的既有宿主明确报错。
+CSSRoot 持有文档级共享样式投影：没有宿主时先编译成功，再在 head 创建 `style#css-root`；已有有效宿主时复用并保留前缀。重新挂载时复用同一宿主；Root 卸载不删除文档级节点或样式。编译失败不创建空宿主、不覆盖既有成功结果；同名非 style 节点或没有可用样式表的既有宿主明确报错。
 
 ## 鼠标选字
 

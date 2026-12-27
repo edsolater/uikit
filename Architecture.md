@@ -73,6 +73,16 @@ IndexedDB 的存储能力归 [IndexedDB](src/capabilities/browser/indexedDB/stor
 
 Kit 与 Piv 共用 `tools/propsDeclaration`，在各自消费前组织直接声明、shadowProps 与 use 中已构建 Plugin 的声明。组件核心直接取得 Kit 处理后的 Props；本层读取认领字段，自动交接只提供尚未被认领的声明，已消费值由组件显式重新提供。原始数据共享，消费权属于本次传递链；下层遵守消费协议，不通过原对象枚举或展开恢复声明。Piv 保留节点字段的解释与合并，Dode 读取结果并执行 DOM 绑定。能力 core 在组件内配置调用时运行一次，返回完整 Controller 并收集声明；`use` 逐项接入声明，不重跑 core，也不让下层重复展开上层已接入的条目；节点接入与清理由 `domRef` 承担。首次渲染收齐各来源提供的字段。Kit 为层间交接记录消费身份，终端 Piv 只消费已交付的字段；Dode 为实际声明的原生字段安装绑定。规则与示例见[实例创建时固定字段](docs/guide/组件Props与Controller状态.md#实例创建时固定字段)。组件可以使用 hooks、构件工具和 Style System；渲染基础设施与插件运行机制不依赖具体用途组件；tooltip 等具体插件可消费共享浮层。
 
+## 组件命令
+
+[runCommand](src/components/tools/kit/command.ts) 从 Kit 经 components、src/index.ts 导出。FNKit task 同步交付 TaskResult。调用者传入点分地址和可选参数列表或 { args }。任务按段读取 [Kit 实例上下文](src/components/tools/kit/kitContext.tsx)，保留当前方法的接收者并返回业务结果。异常通过任务拒绝传递。
+
+[UIKitRoot](src/components/kits/UIKitRoot/UIKitRoot.tsx) 的 contextRoot 在子内容创建前占用唯一应用根，重复挂载报错，卸载后释放。kit.ts 把定义名、输入和现有 Controller 交给 provideKitInstanceContext。普通实例在父级登记并在清理时退出。[For、Show](src/foundation/flow.ts) 在创建分支时保留组合位置，Kit 实例记录该位置。寻址使用索引时按组合位置和列表当前下标排序。Loop 复用 For。现有 getControllers 批量范围不变。
+
+寻址只观测当前 Component Tree。先匹配 Controller 自有成员，再逐层向下寻找最近一层的组件。定义名与 name 别名区分大小写，重名用零基下标，#id 在应用内唯一定位。不会创建额外命令树，也不查 DOM。组件与 Plugin 通过 addController 分次交付业务方法。外部 on 先登记，后来者覆盖，撤回后恢复。输入控件复用聚焦和编辑能力，数值步进与提交沿用 NumberInput 的校验。菜单的选择归菜单，独立 menu 插件把选择与关闭交给正文宿主。Popover 的触发端按配置交付打开或切换操作，正文交付关闭操作。
+
+[ExampleDashboard](src/app/example-dashboard/pages/ExampleDashboard.tsx) 将 navigate 交给 Controller，与链接共用站内历史更新。浏览器验收从包入口调用命令，依据每页具体行为检查结果。
+
 ## 组件定位框
 
 kit在定义处以ComponentIdentityMarker声明静态身份与componentDescription职责说明，使用处通过PivProps.label表达实例业务名称。Marker只选一份标注：非空label优先，否则使用componentDescription；两者均空时默认不画自身框，不用组件名补位，也不阻止有说明的子组件。显示回退不改写实例label，Piv仍只将label转换为真实根元素的低优先级aria-label。label沿声明来源合并，支持整体及列表项Source，非空文字以空格连接。创建时提供的 label 即使当前值为 undefined 仍是已声明字段，可由 Controller 更新。Marker用Comment界定真实节点范围，在存活集合登记并在卸载时释放，不增加布局元素；Piv及内部实现不登记。用途协议与跨项目接入见[组件定位框](docs/guide/组件结构查看.md)。
@@ -175,7 +185,7 @@ FNKit 的 [createPathCollector](../fnkit/src/structure-path-collector.ts) 单独
   -> 提供根上下文并创建子内容
 ```
 
-Button 静态导入自身样式模块，模块执行时只登记配置。CSSRoot 拥有内部账本、登记句柄和文档级编译投影，UIKitRoot 在读取子内容前自动提交并按需创建宿主。Button 自身渲染不触发编译。字符串未变化时不改写节点，编译失败保留之前的成功结果，句柄修改后可以显式再次 mount。多个 Root 共用宿主，卸载 Root 保留共享样式。
+Button 静态导入自身样式模块，模块执行时只登记配置。CSSRoot 拥有内部账本、登记句柄和文档级编译投影，UIKitRoot 在读取子内容前自动提交并按需创建宿主。Button 自身渲染不触发编译。字符串未变化时不改写节点，编译失败保留之前的成功结果，句柄修改后可以显式再次 mount。根卸载后保留共享样式，重新挂载时复用宿主。
 
 组件从[样式入口](src/style-system/index.ts)取得 Mixin，把同一部分的效果和原生 CSS 放进一次 `rules()` 登记。[Select](src/components/kits/Select/Select.style.ts) 的 `optionChecked` 在选项上匹配原生 `:checked`，`paint` 用这个值选择底色。选择面板的整组声明由支持性条件和 `::picker(select)` 地址限定。详见[状态展开与变量发布](src/style-system/architecture.md#从定义到浏览器)和[实例覆盖](src/style-system/architecture.md#实例覆盖)。
 

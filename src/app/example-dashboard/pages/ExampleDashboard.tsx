@@ -543,10 +543,21 @@ const ExampleDashboard = kit<KitProps>(
     componentDescription: '浏览组件示例和运行结果',
   },
   // 按当前网址选择示例，导航时同步浏览器历史
-  () => {
+  (_, { addController }) => {
     const pathname = createState(window.location.pathname)
     /** 页面语义与展示内容共用当前 URL 选中的示例。 */
     const exampleId = source(pathname, readExampleId)
+
+    /**
+     * 切换示例页，写入浏览器历史并回到页首。
+     * @param path - 示例目录或详情页的站内路径
+     */
+    function navigateTo(path: string) {
+      window.history.pushState(null, '', path)
+      pathname.set(path)
+      window.scrollTo({ top: 0 })
+    }
+    addController({ navigate: navigateTo })
 
     const syncLocation = () => pathname.set(window.location.pathname)
 
@@ -570,10 +581,7 @@ const ExampleDashboard = kit<KitProps>(
         return
 
       event.preventDefault()
-      const nextPath = (event.currentTarget as HTMLAnchorElement).pathname
-      window.history.pushState(null, '', nextPath)
-      pathname.set(nextPath)
-      window.scrollTo({ top: 0 })
+      navigateTo((event.currentTarget as HTMLAnchorElement).pathname)
     }
 
     return (

@@ -5,6 +5,7 @@
  *
  * 渲染行为由同名组件实现，样式仍归所属样式文件。
  */
+import type { TooltipController } from '../../plugins/kits/tooltip/tooltip'
 import type { JSXable } from '../../tools/toJSX'
 import {
   type KitProps,
@@ -26,4 +27,8 @@ export type HelpProps = KitProps<{
 }>
 
 /** 控制帮助内容、触发文字与可访问名称。 */
-export interface HelpController extends KitController<{ props: HelpProps }> {}
+export interface HelpController extends KitController<{ props: HelpProps }> {
+  /** 显示或隐藏当前帮助说明。 */
+  show: TooltipController['showPopover']
+  hide: TooltipController['hidePopover']
+}

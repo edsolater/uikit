@@ -250,7 +250,7 @@ export {
   type KitContextNode,
   type KitInstanceContext,
 } from './tools/kit'
-export { useController } from './tools/kit'
+export { useController, runCommand, type CommandOptions } from './tools/kit'
 export { useNestingLevel, type NestingLevel } from './tools/kit'
 export {
   createVariantPropsParser,

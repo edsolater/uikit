@@ -6,7 +6,7 @@
  * 自行组织结构时，可直接将 menu 的 trigger 和 body 交给独立宿主，沿用浮层与菜单交互。
  */
 import type { ID } from '@edsolater/fnkit'
-import { createMemo, For, mapArray, mergeProps, Show, state, val, type JSX, type Source } from '@/foundation'
+import { check, createMemo, For, mapArray, mergeProps, Show, state, val, type JSX, type Source } from '@/foundation'
 import { kit } from '../../tools/kit'
 import { Piv } from '../../Piv/Piv'
 import { formatShortcut } from '../../plugins/kits/keyboard/keyboard'
@@ -46,7 +46,7 @@ interface MenuBranch {
 export const Menu = kit<MenuProps>(
   { name: 'Menu', componentDescription: '展开操作菜单' },
   // 业务字段由 Menu 消费，其他节点声明交给入口按钮。
-  (props, { name }) => {
+  (props, { name, addController }) => {
     const { items, label, renderTrigger, renderCard, renderItem } = props
 
     /**
@@ -62,7 +62,7 @@ export const Menu = kit<MenuProps>(
         class: name,
         label,
         use: trigger_,
-        disabled: state(() => !val(items).length),
+        disabled: check(items, list => !list.length),
       }
       return (
         <>
@@ -125,8 +125,9 @@ export const Menu = kit<MenuProps>(
     } {
       /** 展示、导航和命令查找都按本层的稳定标识。 */
       const byId = state(() => new Map(val(actions).map(item => [item.id ?? item.label, item])))
+      const ids = state(() => Array.from(val(byId).keys()))
       const options: MenuOptions<ID> = {
-        items: state(() => Array.from(val(byId).keys())),
+        items: ids,
         // 禁用的分支和空分支都不能展开。
         isDisabled(id) {
           const item = val(byId).get(id)
@@ -138,17 +139,22 @@ export const Menu = kit<MenuProps>(
         ? configPlugin(branch.owner.submenu<ID>, { ...options, id: branch.id })
         : configPlugin(menu<ID>, options)
 
-      const hasIcons = state(() => val(actions).some(item => item.icon))
+      if (!branch) {
+        const { open, close, select } = controller
+        addController({ open, close, select })
+      }
+      const hasIcons = check(actions, list => list.some(item => item.icon))
       const rows = mapArray(
-        () => val(options.items),
+        ids.accessor,
         // 按标识保留行和子层，分组只决定它们的显示位置。
         id => {
           const item = mergeProps(() => val(byId).get(id)!)
           const isBranch = createMemo(() => !!item.items)
+          const readChildItems = () => item.disabled ? [] : item.items!
           const child = createMemo(
             // 只在叶项与分支互换时重建子层，撤销权限时清空该层。
             () => isBranch()
-              ? renderLevel(state(() => item.disabled ? [] : item.items!), { id, parent: item, owner: controller })
+              ? renderLevel(state(readChildItems), { id, parent: item, owner: controller })
               : undefined,
           )
           const row = <>{renderRow(item, child()?.trigger ?? controller.item(id), hasIcons)}</>

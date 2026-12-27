@@ -9,6 +9,8 @@
  * 稳定语义见 [Input 基础组件 Guide](../../../../docs/guide/Input基础组件.md)。
  */
 import { kit } from '../../tools/kit'
+import { configPlugin } from '../../plugins/tools/configPlugin'
+import { focusable } from '../../plugins/kits/focusable/focusable'
 import {
   componentName,
   type InputProps,
@@ -17,7 +19,7 @@ import { Piv } from '../../Piv/Piv'
 import { createStatusPropsParser } from '../utils/parseStatusProps'
 import './Input.style'
 import { createFieldId } from '../Field/id'
-import { check, source, withDefault } from '@/foundation'
+import { check, val, withDefault } from '@/foundation'
 import { declareTokenStyles } from '@/style-system'
 import { createInputValidity } from './validity'
 
@@ -47,25 +49,27 @@ export const Input = kit<InputProps>(
     // 取得表单关联标识，并把校验结果接为 invalid 来源。
     const id = createFieldId(props)
     const validity = createInputValidity(props)
-    const inputType = withDefault(props.type, 'text')
     const { statusSources, effectResult: statusEffectResultProps, controller } =
       parseInputStatusProps({
         invalid: check(validity.isValid, false),
       })
     addController(controller)
+    const { plugin: focusable_, controller: { focus, blur } } = configPlugin(focusable, { $headless: true })
+    addController({ focus, blur })
 
     // 剩余声明与状态产物交给输入节点，原生编辑选项在这里确定。
     return (
       <Piv
         as="input"
+        use={focusable_}
         shadowProps={[props, ...statusEffectResultProps]}
         class={name}
         style={declareTokenStyles({
-          invalid: source(statusSources.invalid, invalid => invalid ? 1 : 0),
+          invalid: val(statusSources.invalid) ? 1 : 0,
         })}
         id={id}
         htmlProps={{
-          type: inputType,
+          type: withDefault(props.type, 'text'),
           autocorrect: 'off',
           spellcheck: 'false',
           autocomplete: 'off',

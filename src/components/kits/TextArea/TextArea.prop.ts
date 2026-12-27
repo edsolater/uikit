@@ -10,6 +10,8 @@ import {
   type KitController,
 } from '../../tools/kit'
 
+import type { FocusableController } from '../../plugins/kits/focusable/focusable'
+
 /** 组件统一身份，供创建声明和样式关联引用。 */
 export const componentName = 'TextArea'
 
@@ -34,4 +36,4 @@ export type TextAreaProps = KitProps<{
 }>
 
 /** TextArea 的输入干预入口。 */
-export interface TextAreaController extends KitController<{ props: TextAreaProps }> {}
+export interface TextAreaController extends KitController<{ props: TextAreaProps }>, Pick<FocusableController, 'focus' | 'blur'> {}

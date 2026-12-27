@@ -24,7 +24,7 @@ export const Select = kit<SelectProps>(
     componentDescription: '从有限选项中选择',
   },
   // 关联表单字段并同步下拉选项
-  (props, { name }) => {
+  (props, { name, addController }) => {
     const id = createFieldId(props)
     /**
      * 读取下拉选项。允许空数组，取值为 undefined 时抛 TypeError。
@@ -35,6 +35,16 @@ export const Select = kit<SelectProps>(
       if (options === undefined) throw new TypeError('Select 缺少 options')
       return options
     }
+    const change = (value: string) => {
+      val(props.onChange)?.(value)
+    }
+    addController({
+      // 只把有效的新选择交给调用方。
+      select(value: string) {
+        if (val(props.disabled) || val(props.value) === value) return
+        if (readOptions().some(option => option.value === value)) change(value)
+      },
+    })
     return (
       <Piv
         as="select"
@@ -48,9 +58,7 @@ export const Select = kit<SelectProps>(
           required: props.required,
         }}
         on={{
-          change: ({ element }) => {
-            val(props.onChange)?.((element as HTMLSelectElement).value)
-          },
+          change: ({ element }) => change((element as HTMLSelectElement).value),
         }}
       >
         <For each={readOptions()} keyed={option => option.value}>

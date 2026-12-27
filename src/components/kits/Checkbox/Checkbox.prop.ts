@@ -35,4 +35,7 @@ export type CheckboxProps = KitProps<{
 }>
 
 /** Checkbox 的输入干预入口。 */
-export interface CheckboxController extends KitController<{ props: CheckboxProps }> {}
+export interface CheckboxController extends KitController<{ props: CheckboxProps }> {
+  /** 按当前勾选来源请求切换，交由 onChange 更新业务值。 */
+  toggle(): void
+}

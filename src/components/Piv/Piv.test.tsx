@@ -388,6 +388,26 @@ describe('Piv 生命周期', () => {
     },
   )
 
+  test('domRef 列表直接接收引用 State，换接只清理变动的一项', () => {
+    const host = document.createElement('div')
+    const release = vi.fn()
+    const stable = vi.fn()
+    const first = vi.fn(() => release)
+    const next = vi.fn()
+    const current = createState<{ receive: (node: HTMLDivElement) => void }>({ receive: first })
+    const dispose = render(() => <Piv domRef={[stable, current.receive]} />, host)
+    try {
+      expect(first).toHaveBeenCalledWith(host.firstElementChild)
+      current.set({ receive: next })
+      flush()
+      expect(release).toHaveBeenCalledTimes(1)
+      expect(next).toHaveBeenCalledWith(host.firstElementChild)
+      expect(stable).toHaveBeenCalledTimes(1)
+    } finally {
+      dispose()
+    }
+  })
+
   test('外部 domRef 拿到已提交初始字段的真实 DOM', () => {
     const host = document.createElement('div')
     let observed: unknown

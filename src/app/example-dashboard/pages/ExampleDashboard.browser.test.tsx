@@ -1,3 +1,4 @@
+import { runCommand } from '@/index'
 import { flush } from 'solid-js'
 import { render } from '@solidjs/web'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
@@ -469,3 +470,200 @@ function pointerEvent(
     clientY,
   })
 }
+
+/** 目录中直接展示静态内容的页面。 */
+const displayOnly = new Set([
+  'uikit-root', 'content', 'icon', 'article', 'section-and-panel', 'divider',
+  'piv-structure', 'message-board', 'heading',
+])
+
+/** 这些示例仍有交互，原始宿主缺少可寻址的方法。 */
+const missingOperations: Record<string, string> = {
+  'async-state': '完成或拒绝请求的原生按钮没有 Kit 实例',
+  focusable: '示例中的焦点目标由 Piv 承载',
+  color: '主题切换使用原生单选框',
+  draggable: '拖动源由 Piv 承载，只有指针手势',
+  droppable: '接收区没有指令式交付入口',
+  'drag-and-drop': '分组拖放没有源到接收方的语义操作',
+}
+
+test('用公开命令逐页打开原有示例，验证业务反馈并记录欠定义的操作', async () => {
+  window.history.replaceState(null, '', '/examples')
+  const host = document.body.appendChild(document.createElement('div'))
+  dispose = render(() => <App />, host)
+  for (const { id } of exampleEntries) {
+    const path = '/examples/' + id
+    await runCommand('ExampleDashboard.navigate', [path])
+    flush()
+    expect(window.location.pathname).toBe(path)
+    const detail = host.querySelector<HTMLElement>('.example-detail')!
+    expect(detail, id).not.toBeNull()
+    const buttons = detail.querySelectorAll('button')
+    const input = detail.querySelector('input')
+    const text = () => detail.innerText
+    const command = async (expression: string, args: unknown[] = []) => {
+      await runCommand(expression, args)
+      flush()
+    }
+    const open = () => detail.querySelector(':popover-open') !== null
+    switch (id) {
+      case 'tabs':
+        await command('Tabs.Tab[1].select')
+        expect(text()).toContain('剩余一项正在验证')
+        break
+      case 'keyboard':
+        await command('Button.click')
+        expect(text()).toMatch(/上次保存\s*0/)
+        break
+      case 'navigation':
+        await command('Button[1].click')
+        expect(buttons[1].getAttribute('aria-current')).toBe('location')
+        break
+      case 'menu':
+        await command('Button[0].showPopover')
+        expect(open()).toBe(true)
+        await command('Card[0].Card[0].select', ['创建副本'])
+        expect(text()).toMatch(/最近选择\s*创建副本/)
+        await expect.poll(open).toBe(false)
+        break
+      case 'markdown':
+        await command('Button.click')
+        expect(text()).toContain('原文已经更新')
+        break
+      case 'card':
+        await command('Card.Card[0].focus')
+        expect(document.activeElement?.classList.contains('card-example-item')).toBe(true)
+        break
+      case 'status-light':
+        await command('Button.click')
+        expect(text()).toContain('项目已就绪')
+        break
+      case 'button': {
+        const path = 'Card[0].Content.Button'
+        await command(path + '[3].click')
+        expect(buttons[0].getAttribute('aria-busy')).toBe('true')
+        await command(path + '[4].click')
+        expect(buttons[0].hasAttribute('aria-busy')).toBe(false)
+        await command(path + '[0].setStatus', ['loading', true])
+        expect(buttons[0].getAttribute('aria-busy')).toBe('true')
+        await runCommand(path + '[0].setStatus', { args: ['loading', false] })
+        flush()
+        expect(buttons[0].hasAttribute('aria-busy')).toBe(false)
+        break
+      }
+      case 'menu-component':
+        await command('Menu[0].open')
+        expect(open()).toBe(true)
+        await command('Menu[0].select', ['创建副本'])
+        expect(text()).toMatch(/最近选择\s*创建副本/)
+        await expect.poll(open).toBe(false)
+        break
+      case 'input':
+        await command('Field[0].Input.focus')
+        expect(document.activeElement).toBe(detail.querySelector('[placeholder="默认输入框"]'))
+        break
+      case 'number-input':
+        await command('NumberInput[0].stepUp')
+        expect(input?.value).toBe('2.6')
+        await command('NumberInput[1].stepDown')
+        await command('NumberInput[1].commit')
+        expect(text()).toContain('已提交的偏移量 -26')
+        break
+      case 'popover':
+        await command('Button.showPopover')
+        expect(open()).toBe(true)
+        await command('Card.Card.hidePopover')
+        await expect.poll(open).toBe(false)
+        break
+      case 'flow':
+        await command('TextArea.input', ['流程'])
+        expect(detail.querySelector('textarea')?.value).toBe('流程')
+        break
+      case 'frosted-acrylic':
+      case 'database':
+        await command('Button[1].click')
+        expect(buttons[1].getAttribute('aria-pressed')).toBe('true')
+        break
+      case 'use-document-title':
+        await command('Button.click')
+        expect(document.title).toBe('Button Preview')
+        break
+      case 'flex':
+        await command('Button[0].click')
+        expect(getComputedStyle(buttons[1].parentElement!).flexDirection).toBe('column')
+        break
+      case 'grid':
+        await command('Button[0].click')
+        expect(getComputedStyle(detail.querySelector('.Grid')!).gridTemplateColumns.split(' ')).toHaveLength(1)
+        break
+      case 'field':
+        await command('Field[1].Input.focus')
+        expect(document.activeElement).toBe(detail.querySelectorAll('input')[1])
+        break
+      case 'navigation-region':
+      case 'link':
+        await command(id === 'link' ? 'Link[0].click' : 'Link[1].click')
+        expect(decodeURIComponent(location.hash)).toBe(id === 'link' ? '#链接目标' : '#边界')
+        break
+      case 'page':
+        await command('Checkbox.toggle')
+        expect(input?.checked).toBe(false)
+        expect(text()).not.toContain('项目概览')
+        break
+      case 'text-area':
+        await command('TextArea.input', ['检查'])
+        expect(text()).toContain('已输入 2 个字符')
+        break
+      case 'select':
+        await command('Select.select', ['running'])
+        expect(text()).toContain('当前阶段：进行中')
+        break
+      case 'checkbox':
+        await command('Checkbox.toggle')
+        expect(input?.checked).toBe(true)
+        expect(text()).toContain('核对已确认')
+        break
+      case 'details':
+        await command('Details.close')
+        expect(detail.querySelector('details')?.open).toBe(false)
+        await command('Details.open')
+        expect(detail.querySelector('details')?.open).toBe(true)
+        break
+      case 'text':
+        await command('Button[1].click')
+        expect(text()).toContain('本次阅读完成')
+        break
+      case 'help':
+      case 'label':
+        await command(id === 'help' ? 'Help[0].show' : 'Label[0].Help.show')
+        expect(open()).toBe(true)
+        break
+      case 'stable-cell':
+        await command('Button[0].click')
+        expect(text()).toContain('第 6 段')
+        break
+      case 'table':
+        await expect.poll(() => detail.querySelector('[aria-label="查看项目 1的进度"]')).not.toBeNull()
+        await command('Database[1].TableCell[1].select')
+        expect(text()).toContain('已选择项目 1')
+        break
+      case 'loop':
+        await command('Button[0].click')
+        await expect.poll(text).toContain('新增检查')
+        break
+      case 'component-identity-marker':
+        await command('Button.click')
+        expect(text()).toContain('关闭组件定位框')
+        break
+      case 'component-identity-marker-structure-view-trigger':
+        await command('Card.Button.click')
+        expect(text()).toContain('已操作 1 次')
+        break
+      default:
+        expect(displayOnly.has(id) || !!missingOperations[id], id).toBe(true)
+    }
+  }
+  await runCommand('ExampleDashboard.navigate', ['/examples'])
+  flush()
+  expect(host.querySelectorAll('.example-link')).toHaveLength(exampleEntries.length)
+})
