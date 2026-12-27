@@ -15,7 +15,7 @@ import {
   clickable,
   token,
   accentColorTheme,
-  baseOpacity,
+  controlOpacity,
 } from '@/style-system'
 rules(`.${componentName}`, [
   space({ margin: 0.5 }),
@@ -24,7 +24,7 @@ rules(`.${componentName}`, [
 ])
 
 /** 禁用或弱化只改变当前勾选框。 */
-const inputOpacity = token(baseOpacity, { name: 'checkbox-input-opacity', address: '.Checkbox-input' })
+const inputOpacity = token(controlOpacity, { name: 'checkbox-input-opacity', address: '.Checkbox-input' })
 
 rules('.Checkbox-input', [
   elevation({ opacity: inputOpacity }),

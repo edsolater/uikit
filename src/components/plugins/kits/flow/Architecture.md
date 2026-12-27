@@ -31,6 +31,8 @@
 
 默认线条只有 1px，鼠标热区至少 8px。`feedback: false` 关闭内置反馈并保留操作。`renderDivider: () => null` 让中间轨不占空间，同时移除调整入口。
 
+分割节点提供 `flow-axis`，热区继承排列轴并选择相应光标。调整尺寸时手势同步写入 `flow-first` 和 `flow-second`。分组、热区和手柄各自提供 `flow-feedback`，自定义分隔组件关闭默认细线。手柄提供 `flow-dragging`。预览期间手势在当前手柄或分组写入 `flow-drop`，更换落点或退出时清除，恢复默认的 `none`。
+
 ## 示例与验收
 
 [标签示例](examples/basic.tsx)和[示例样式](examples/basic.style.ts)展示外层如何管理选中项和正文滚动。[行为约定](test/Behavior.md)列出操作与通过条件。[领域行为测试](test/拖动排版与保留内容.browser.test.tsx)用标签和普通标题验证完整交互。

@@ -1,5 +1,6 @@
 /** 交付单个面板标签的名称、当前状态和激活行为。 */
-import { val } from '@/foundation'
+import { source, val } from '@/foundation'
+import { declareTokenStyles } from '@/style-system'
 import { Piv } from '../../Piv/Piv'
 import { clickable } from '../../plugins/kits/clickable/clickable'
 import { kit } from '../../tools/kit'
@@ -16,6 +17,10 @@ export const Tab = kit<TabProps>(
     <Piv
       shadowProps={props}
       class={name}
+      style={declareTokenStyles({
+        tabSelected: source(props.selected, selected => selected ? 1 : 0),
+        disabled: source(props.disabled, disabled => disabled ? 1 : 0),
+      })}
       htmlProps={{
         'role': 'tab',
         'aria-controls': props.panelId,

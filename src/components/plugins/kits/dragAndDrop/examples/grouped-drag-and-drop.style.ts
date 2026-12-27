@@ -9,7 +9,7 @@ import {
   contentText,
   atom,
   token,
-  stateCondition,
+  transitionValue,
   multiply,
   colorMix,
   baseSpace,
@@ -26,7 +26,7 @@ import {
   motionDuration,
   motionEasing,
 } from '@/style-system'
-import { transitionValue } from '@/style-system/pieces/token-factory/transition'
+import '../droppable/droppable.style'
 
 /** 卡片和接收区共享的过渡时长。 */
 const duration = multiply(motionDuration, 2 / 3)
@@ -69,9 +69,8 @@ rules('.drag-drop-example-card', [
   { 'cursor': atom('grab', { active: 'grabbing' }), 'user-select': 'none', transition },
 ])
 
-const isHovering = stateCondition('&[data-drop-hovering="true"]')
-const isAcceptable = stateCondition('&[data-drop-acceptable="true"]')
-const isReceived = stateCondition('&[data-drop-received="true"]')
+/** 示例接收区及其结果文字共享的接收状态，默认 0，收到材料后为 1。 */
+const received = token(0, { name: 'drop-received', address: '.drag-drop-example-target' })
 
 rules('.drag-drop-example-target', [
   sharedSize,
@@ -79,27 +78,25 @@ rules('.drag-drop-example-target', [
   contentLayout({ display: 'grid', placeItems: 'center', alignContent: 'center', gap: multiply(baseSpace, 0.5) }),
   boundary({
     borderWidth: '2px',
-    borderStyle: atom('dashed', { [isReceived]: 'solid' }),
+    borderStyle: atom('dashed', { 'drop-received': 'solid' }),
     borderColor: atom(boundaryColorTheme, {
-      [isHovering]: badColorTheme,
-      [isAcceptable]: goodColorTheme,
-      [isReceived]: goodColorTheme,
+      'drop-hovering': badColorTheme,
+      'drop-acceptable': goodColorTheme,
+      'drop-received': goodColorTheme,
     }),
     radius,
   }),
   paint({
     fg: contentColorTheme,
     bg: atom(colorMix([surfaceColorTheme, 0.8], 'transparent'), {
-      [isHovering]: colorMix([badColorTheme, 0.08], surfaceColorTheme),
-      [isAcceptable]: colorMix([goodColorTheme, 0.1], surfaceColorTheme),
-      [isReceived]: colorMix([goodColorTheme, 0.12], surfaceColorTheme),
+      'drop-hovering': colorMix([badColorTheme, 0.08], surfaceColorTheme),
+      'drop-acceptable': colorMix([goodColorTheme, 0.1], surfaceColorTheme),
+      'drop-received': colorMix([goodColorTheme, 0.12], surfaceColorTheme),
     }),
   }),
   contentText({ textAlign: 'center' }),
   { transition },
 ])
-
-const isTargetReceived = stateCondition('.drag-drop-example-target[data-drop-received="true"] &')
 
 /** 接收区内播报拖放结果的文字。 */
 const result = '.drag-drop-example-target-result'
@@ -108,7 +105,7 @@ const result = '.drag-drop-example-target-result'
 const resultColor = token(contentColorTheme, {
   name: 'drag-example-result-color',
   address: result,
-  state: { [isTargetReceived]: goodColorTheme },
+  state: { 'drop-received': goodColorTheme },
 })
 
 rules(result, [
@@ -116,7 +113,7 @@ rules(result, [
   paint({ fg: resultColor }),
   contentText({
     fontSize: multiply(textSize, 0.75),
-    fontWeight: atom(fontWeight, { [isTargetReceived]: multiply(fontWeight, 1.25) }),
+    fontWeight: atom(fontWeight, { 'drop-received': multiply(fontWeight, 1.25) }),
     overflowWrap: 'anywhere',
   }),
 ])

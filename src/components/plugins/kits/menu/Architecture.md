@@ -19,7 +19,7 @@ menu/      让现有按钮和内容节点组成命令菜单，向调用方交付
 
 1. 叶项通过 `controller.item(id)` 接入。各项在 `domRef` 交付时按业务标识登记节点与可选的子层控制器。各层共用 FNKit 的 `IdGenerator` 分配带 `uikit-menu-` 前缀的 DOM ID，业务标识可以跨层重复。
 2. 本层按 `items` 的顺序留下已登记的成员，交给 [Navigation](../navigation/navigation.ts) 的控制器循环导航。每层只维护自己的位置，关闭导航栈。当前项移除后把回退到的首项设为新目标，旧项重新加入时保留这个位置。
-3. 正文持有焦点。`aria-activedescendant` 和各项的 `data-active` 都取自本层当前位置。打开、移动或重排后，菜单将活动项滚入视野。禁用项可定位，`aria-disabled` 和激活判断共用 `isDisabled`。
+3. 正文持有焦点。`aria-activedescendant`、各项的 `data-active` 和 `menu-current` 都取自本层当前位置。打开、移动或重排后，菜单将活动项滚入视野。禁用项可定位，`aria-disabled`、`menu-disabled` 和激活判断共用 `isDisabled`。各项在自己的宿主提供 1 或 0。
 
 ## 从页尾进入分享
 

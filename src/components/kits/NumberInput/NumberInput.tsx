@@ -5,7 +5,8 @@
  *
  * 让调用方直接持有业务值，浏览器持有原生编辑串和表单有效性。
  */
-import { check, createEffect, createState, src, val, withDefault, type Val } from '@/foundation'
+import { check, createEffect, createState, source, src, val, withDefault, type Val } from '@/foundation'
+import { declareTokenStyles } from '@/style-system'
 import { isFinite } from '@edsolater/fnkit'
 import { Piv } from '../../Piv/Piv'
 import { kit } from '../../tools/kit'
@@ -383,9 +384,14 @@ export const NumberInput = kit<NumberInputProps>(
         shadowProps={props}
         class={name}
         label={undefined}
-        style={{
-          '--number-input-progress': val(showSlider) ? sliderProgress : null,
-        }}
+        style={declareTokenStyles({
+          'number-input-size': props.size,
+          // 关闭时清空进度，阻止上游样式重新提供旧值。
+          'number-input-progress': source(showSlider, enabled => enabled ? sliderProgress : undefined),
+          numberSlider: source(showSlider, enabled => enabled ? 1 : 0),
+          negative: source(isNegative, negative => negative ? 1 : 0),
+          disabled: source(props.disabled, disabled => disabled ? 1 : 0),
+        })}
         htmlProps={{
           'data-uikit-number-input': '',
           'data-number-size': props.size,

@@ -101,26 +101,43 @@ describe('droppable', () => {
     const source = document.querySelector<HTMLElement>(
       '.drag-drop-example-card',
     )!
-    const target = document.querySelector<HTMLElement>(
+    const [target, fileTarget] = host.querySelectorAll<HTMLElement>(
       '.drag-drop-example-target',
-    )!
+    )
     const result = target.querySelector<HTMLOutputElement>(
       '.drag-drop-example-target-result',
     )!
     stubPointerCapture(source)
-    vi.spyOn(document, 'elementsFromPoint').mockReturnValue([target])
+    const hit = vi.spyOn(document, 'elementsFromPoint').mockReturnValue([fileTarget])
 
     expect(result.textContent).toBe('等待放下')
+    target.style.transition = 'none'
+    fileTarget.style.transition = 'none'
+    const waiting = getComputedStyle(target).backgroundColor
+    const fileWaiting = getComputedStyle(fileTarget).backgroundColor
     source.dispatchEvent(pointerEvent('pointerdown', 6, 10, 10))
     flush()
+    // 内部材料先经过只接收文件的目标，再移入允许接收的目标。
+    window.dispatchEvent(pointerEvent('pointermove', 6, 20, 20))
+    flush()
+    const rejected = getComputedStyle(fileTarget).backgroundColor
+    expect(rejected).not.toBe(fileWaiting)
+    expect(getComputedStyle(target).backgroundColor).toBe(waiting)
+    hit.mockReturnValue([target])
     window.dispatchEvent(pointerEvent('pointermove', 6, 30, 30))
     flush()
+    expect(getComputedStyle(fileTarget).backgroundColor).toBe(fileWaiting)
+    expect(getComputedStyle(target).backgroundColor).not.toBe(waiting)
+    expect(getComputedStyle(target).backgroundColor).not.toBe(rejected)
     window.dispatchEvent(pointerEvent('pointerup', 6, 30, 30))
     flush()
 
     expect(result.parentElement).toBe(target)
     expect(result.textContent).toBe('已接收：{"widget":"weather"}')
     expect(target.getAttribute('data-drop-received')).toBe('true')
+    expect(getComputedStyle(target).borderStyle).toBe('solid')
+    expect(Number(getComputedStyle(result).fontWeight)).toBeGreaterThan(400)
+    expect(getComputedStyle(fileTarget).borderStyle).toBe('dashed')
   })
 
   test('取消原地拖动时只撤销一次预览，回调可以立即禁用目标', () => {

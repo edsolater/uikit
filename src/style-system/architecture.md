@@ -17,6 +17,10 @@ CSSRoot → Compiler → CSS 与待执行的提交动作 → CSSRoot 写入宿�
 
 Pieces 提供共享值和效果。计算工具和 `atom()` 生成记录依赖的 `JSSValue`。`token()` 创建独立变量，定义时登记完整名称与可选分支，直接引用得到 `var()`，调用得到由浏览器选择结果的 CSS `if()` 表达式。`state` 只在构造期间按名称或分支名取得调用能力。
 
+[名称登记](token/names.ts) 对完整名称和分支统一判重。`token()` 的 `state` 与 `atom()` 共用 [值构造入口](token/value-state.ts)，逐键调用 `tokenByName` 取得选择能力。未登记的键在构造时跳过，后续登记无法补上。检查缺失分支时从这次查找确认键和定义顺序，再查消费位置是否取得了值。实例声明通过 `tokenTarget` 只接受完整名称。
+
+组件或插件已知的输入由实际宿主提供，浏览器条件由 `conditionToken` 在消费位置提供。结构关系、伪元素、支持性和起始样式可以限定整个声明的地址。例如 [Popover](../components/plugins/kits/Popover/popover.style.ts) 只在关闭时提交 `display: none !important`，打开后交还宿主自己的显示方式。
+
 [样式入口](index.ts)公开[基础 Mixin 与具体效果](../../docs/style/Mixin设计.md#mixin-能力索引)。Mixin 按印象分类，可以使用相同的 CSS 属性，也可以相互复用。例如 `clickable` 调用 `boundary` 生成焦点轮廓。组件在同一次 `rules()` 调用中组合这些声明与原生属性。
 
 组合时保留必要的顺序与作用范围。例如 `size` 先写逻辑尺寸，再写物理宽高，竖排时允许 `minWidth` 接管同轴的 `minBlockSize`。`paint.bg` 只设置背景色，保留 `material` 生成的图层。`elevation` 决定合成后的整体不透明度与阴影。
@@ -62,7 +66,7 @@ compileCSS 只返回字符串；cssRoot.mount 默认要求已有有效的 style#
 | css-function.ts                                               | 提供按需 CSSFunction 定义，调用接收 `JSSValuable` 实参并返回 `JSSValue`              |
 | rule-registry.ts                                              | 单一源规则账本与登记句柄，内部共享                                                 |
 | css-root.ts                                                   | 请求编译、CSS 宿主提交及已提交样式效果同步                                          |
-| token/scope.ts                                                | 在同步配置中收集实例覆盖，区分标量与样式材料                                           |
+| token/scope.ts                                                | 将完整名称映射到实例样式字段，在同步配置中收集覆盖并区分标量与样式材料               |
 | token/style-value-scope.ts                                    | 为实例创建读取函数，按需缓存材料的 CSS 字段并向宿主登记清理                                 |
 | style-commit.ts                                              | 按规则快照关联扫描和成功提交，交接上次提交的清理动作                              |
 | compiler/index.ts | 对外公开编译、提交准备时的声明读取和扩展协议 |
@@ -106,9 +110,9 @@ compileCSS 只返回字符串；cssRoot.mount 默认要求已有有效的 style#
 | test/fixtures                                                 | 测试使用的固定参考数据                                                             |
 | docs                                                          | 面向使用和设计阅读的对象契约                                                       |
 
-打包时需保留 Token 入口和共享环境模块的登记副作用，否则只导入具名函数时，字符串简写会丢失来源。
+打包时需保留 Token 入口和共享环境模块的登记副作用，否则只导入具名函数时，字符串简写会丢失来源。局部环境由消费者静态导入对应的样式模块。例如拖放示例导入接收区的样式定义后才构造状态表达式。
 
-`index.ts` 公开规则、声明、`JSSValuable` 与 `JSSValue`、Atom、Token、修改、CSSFunction、动画及共享 Pieces。Token 的公开导出由 `token/index.ts` 汇总，底层变量准备和定义关联属于内部编译。[API 参考](docs/样式系统API参考.md)
+`index.ts` 公开规则、声明、`JSSValuable` 与 `JSSValue`、Atom、Token、修改、CSSFunction、动画及共享 Pieces。列表、阴影和过渡分别用 `joinTokens`、`shadowValue` 和 `transitionValue` 组合。Token 的公开导出由 `token/index.ts` 汇总，底层变量准备和定义关联属于内部编译。[API 参考](docs/样式系统API参考.md)
 
 Key 文件的用途边界与收录依据见 [Key 注册表文件职责](docs/Key注册表文件职责.md)。
 现役预置表包含 545 个属性、87 个用途文件；废弃、前缀及未满足收录证据的项不预置。
@@ -223,7 +227,7 @@ Token 的 CSS 属性注册按需发布。活跃消费者复用注册产物，最
 
 ## 状态与变量接入
 
-同一状态对象按键的枚举顺序构造嵌套选择，后项优先。Button 在实例上提供分类和动作状态，浏览器提供原生交互。选择器仍负责决定在哪里提供环境，`state` 外层键查找 Token 的完整名称或分支名。一次调用中的映射按首个匹配分支选值。Button 通过 `plain` 选择圆角，通过 `loading` 和 `disabled` 选择光标。
+同一状态对象按键的枚举顺序构造嵌套选择，后项优先。一次调用中的映射按首个匹配分支选值。Button 通过 `plain` 选择圆角，通过 `loading` 和 `disabled` 选择光标。[Board](../components/kits/Board/Board.style.ts) 用 `board-material` 下的 `soft` 选择材质，单独的 `soft` 快捷键属于共享强调。
 
 [conditionToken](token/conditionToken.ts) 用 `token(0, …)` 定义变量。每次 `onScan` 访问实际值时，按完整路径追加原生条件，在消费节点之后插入值 1，确保等权条件覆盖默认值。声明键和派生对象继承的回调不再插入。原有声明处理发布默认值 0，同址重复贡献沿用 CSS 自定义属性的合并规则。浏览器自行匹配，交互变化不触发重新编译。实例材料遇到显式扫描目标却缺少具体选择器时报告错误。详见[主体状态条件](docs/主体状态条件.md)。
 

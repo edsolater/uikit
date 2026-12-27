@@ -12,6 +12,8 @@ import {
   type InternalDrag,
   type InternalDropMatch,
 } from '../../dragSession'
+import { cssTokenName } from '@/style-system'
+import { dragX, dragY } from './draggable.style'
 import {
   createTopLayerController,
   type TopLayerController,
@@ -242,11 +244,11 @@ class PointerDragSession implements PointerDrag {
       y: point.y - interaction.origin.y - active.compensation.y,
     }
     this.options.target.style.setProperty(
-      '--drag-x',
+      cssTokenName(dragX),
       `${active.translation.x}px`,
     )
     this.options.target.style.setProperty(
-      '--drag-y',
+      cssTokenName(dragY),
       `${active.translation.y}px`,
     )
   }
@@ -327,8 +329,8 @@ class PointerDragSession implements PointerDrag {
     interaction.dropMatch?.target.leave()
     if (interaction.active?.topLayer) {
       interaction.active.topLayer.leave()
-      this.options.target.style.removeProperty('--drag-x')
-      this.options.target.style.removeProperty('--drag-y')
+      this.options.target.style.removeProperty(cssTokenName(dragX))
+      this.options.target.style.removeProperty(cssTokenName(dragY))
       this.options.target.removeAttribute('data-interacting')
     }
 

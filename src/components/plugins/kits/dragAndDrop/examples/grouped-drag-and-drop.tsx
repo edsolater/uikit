@@ -1,5 +1,6 @@
 /** Drag and Drop Example：同一次组合共享内部身份，不同组拒绝。 */
-import { createState, val } from '@/foundation'
+import { createState, source, val } from '@/foundation'
+import { declareTokenStyles } from '@/style-system'
 import { Piv } from '@/components/Piv/Piv'
 import { Card } from '@/components/kits/Card/Card'
 import { Content } from '@/components/kits/Content/Content'
@@ -50,6 +51,7 @@ export function GroupedDragAndDropExample() {
       <Piv
         use={group_.plugins.droppable}
         class="drag-drop-example-target"
+        style={declareTokenStyles({ 'drop-received': source(results[name], value => value ? 1 : 0) })}
         htmlProps={{ 'data-drop-received': val(results[name]) ? 'true' : false }}
       >
         <span class="drag-drop-example-target-label">放入 组 {name}</span>

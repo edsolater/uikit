@@ -67,7 +67,7 @@ TableCell 是 Table 内部的正文格。调用方通过 Table 提供内容和�
 - `$compact` 缩小单元格空间并保持正文单行；`$cellPadding` 覆盖统一内边距，省略使用默认值。
 - `cellIntensity` 接收调用方计算的 0～1 强度，`null` 使用最低强度；Table 只负责着色，不解释业务分数或图表配色。
 - Table 不假设承载页为白底，也不绘制实色卡片。表头和首列始终使用同一半透明表面蒙层及背景模糊，保留业务强度着色；`$tableSurfaceColor` 可传入 CSS 颜色字符串，只影响当前实例；省略或清空时引用主题承载面。吸附前后底色及模糊保持一致，只有方向阴影随吸附状态改变。
-- Table 的所有 Token 都通过所属组件的同名 `$` 配置字段提供实例覆盖。根配置提供 `$tableColumns`、`$tableRows`、`$tableCellPadding`、`$tableCellWhiteSpace`、`$tableCellFontSize`、`$maxHeight`、`$headerPosition`、`$headerTop`、`$firstPosition`、`$firstLeft`、`$cornerPosition` 和 `$tableSurfaceColor`。
+- Table 负责提供首列身份和强度是否存在。根配置提供 `$tableColumns`、`$tableRows`、`$tableCellPadding`、`$tableCellWhiteSpace`、`$tableCellFontSize`、`$maxHeight`、`$headerPosition`、`$headerTop`、`$firstPosition`、`$firstLeft`、`$cornerPosition` 和 `$tableSurfaceColor`，用于覆盖对应实例的样式值。
 - `$headerStyleConfig` 配置私有 TableHeader，`$cellStyleConfig` 配置私有 TableCell。两者共同提供 `$cellColumn`、`$cellRow`、`$tableColumnWidth`、`$tableColumnMinWidth`、`$tableCellIntensity` 和 `$background`。显式配置优先于内部提供的行列号、宽度和强度，清空后恢复内部计算。
 - TableHeader 另外提供 `$effectiveHeaderPosition`、`$headerLeft`、`$headerLayer`、`$headerContainer`、`$headerShadow` 和 `$firstShadow`。TableCell 另外提供 `$weight`、`$bodyPosition`、`$bodyLeft`、`$bodyLayer`、`$bodyColor`、`$bodyContainer` 和 `$firstShadow`。格子覆盖绑定在格子自身，保持对本地状态声明的覆盖能力。阴影 Token 决定对应方向的形状，吸附状态控制透明度。
 - `$maxHeight` 限制组件自身滚动容器，横纵滚动共用该容器。保留浏览器滚动条、惯性和键盘滚动，不以 JS 自造滚动替代。

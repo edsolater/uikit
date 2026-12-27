@@ -15,7 +15,7 @@ import {
   paint,
   atom,
   token,
-  stateCondition,
+  joinTokens,
   color,
   colorMix,
   surfaceColorTheme,
@@ -27,9 +27,10 @@ import {
   baseShadowSmall,
   multiply,
 } from '@/style-system'
-import { joinTokens } from '@/style-system/pieces/token-factory/list'
-const isSoft = stateCondition('&[data-variant="soft"]')
-const isSolid = stateCondition('&[data-variant="solid"]')
+
+/** 当前承载根的材质，默认半透明，soft 更轻，solid 为实体背景。 */
+const boardMaterial = token('normal', { name: 'board-material', address: `.${componentName}` })
+
 const boardLineColor = color({
   base: boundaryColorTheme,
   alpha: alpha => multiply(alpha, 0.5),
@@ -44,19 +45,27 @@ export const boardBorder = token(
   {
     name: 'board-border',
     state: {
-      [isSoft]: joinTokens([
+      [boardMaterial]: {
+        soft: joinTokens([
           baseBorderWidth,
           'solid',
           colorMix([boardLineColor, 0.48], 'transparent'),
         ], 'in-sequence'),
-      [isSolid]: joinTokens([baseBorderWidth, 'solid', boardLineColor], 'in-sequence'),
+        solid: joinTokens([baseBorderWidth, 'solid', boardLineColor], 'in-sequence'),
+      },
     },
   },
 )
 
 rules(`.${componentName}`, [
-  elevation({ shadow: atom(baseShadow, { [isSoft]: baseShadowSmall }) }),
-  space({ padding: atom(3, { small: 1.5, large: 4, xlarge: 6 }) }),
+  elevation({ shadow: boardMaterial({ soft: baseShadowSmall }, baseShadow) }),
+  space({
+    padding: atom(multiply(baseSpace, 3), {
+      small: multiply(baseSpace, 1.5),
+      large: multiply(baseSpace, 4),
+      xlarge: multiply(baseSpace, 6),
+    }),
+  }),
   contentLayout({
     display: 'grid',
     gap: atom(multiply(baseSpace, 2), {
@@ -70,10 +79,10 @@ rules(`.${componentName}`, [
     radius: atom(multiply(baseRadius, 3), { small: multiply(baseRadius, 2) }),
   }),
   paint({
-    bg: atom(colorMix([surfaceColorTheme, 0.78], 'transparent'), {
-      [isSoft]: colorMix([surfaceColorTheme, 0.58], 'transparent'),
-      [isSolid]: surfaceColorTheme,
-    }),
+    bg: boardMaterial({
+      soft: colorMix([surfaceColorTheme, 0.58], 'transparent'),
+      solid: surfaceColorTheme,
+    }, colorMix([surfaceColorTheme, 0.78], 'transparent')),
   }),
   { 'backdrop-filter': 'saturate(1.12) brightness(1.03)' },
 ])

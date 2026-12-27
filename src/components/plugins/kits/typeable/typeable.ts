@@ -1,5 +1,6 @@
 /** 原生输入与多行输入的文字输入接入：持有节点、组合焦点并统一交付文本与按键事件。 */
 import { createState, val, type State } from '@/foundation'
+import { declareTokenStyles } from '@/style-system'
 import { configPlugin } from '../../tools/configPlugin'
 import { createInactivePlugin } from '../../tools/createInactivePlugin'
 import { focusable, type FocusableController } from '../focusable/focusable'
@@ -70,7 +71,10 @@ export function typeable<Element extends TypeableElement = HTMLInputElement>(opt
       })
       // 内部只提供焦点行为；原生编辑节点由 typeable 自己选择共享外观。
       if (!pluginOptions.$headless) {
-        addProps({ htmlProps: { 'data-focusable-appearance': 'self' } })
+        addProps({
+          style: declareTokenStyles({ 'focusable-scope': 'self' }),
+          htmlProps: { 'data-focusable-appearance': 'self' },
+        })
       }
       addProps({
         use: focusable_,

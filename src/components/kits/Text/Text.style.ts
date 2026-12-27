@@ -14,7 +14,7 @@ import {
   contentText,
   atom,
   token,
-  stateCondition,
+  baseMargin,
   contentColorTheme,
   contextDisplay,
   surfaceColorTheme,
@@ -29,19 +29,19 @@ export interface TextStyleConfig {
   $small?: boolean
 }
 
-const isHint = stateCondition('&[data-tone="hint"]')
-const isWarning = stateCondition('&[data-tone="warning"]')
-const isResult = stateCondition('&[data-tone="result"]')
-const isBlockText = stateCondition(`&:is(p, div).${componentName}`)
-const isParagraph = stateCondition('&:is(p)')
-const isStructureViewOpen = stateCondition('body:has(.StructureViewOverlay:popover-open) &')
+/** 文字根的语气。默认 normal，hint、warning 和 result 分别表达提示、警告与结果。 */
+const textTone = token('normal', {
+  name: 'text-tone',
+  address: `:is(.${componentName}, .${valueComponentName})`,
+  cases: ['hint', 'warning', 'result'],
+})
 
 const smallFontSize = '0.8em'
 
 /** 提示文字缩小显示，其他语气继承父级字号。可单独设置当前实例的字号。 */
 const textFontSize = token('inherit', {
   name: 'text-font-size',
-  state: { [isHint]: smallFontSize },
+  state: { hint: smallFontSize },
 })
 
 /** 仅在开启时覆盖当前实例的字号。 */
@@ -54,20 +54,21 @@ export const textStyleConfig = {
 
 /** 纯文字和标量读数采用相同的排版、颜色继承和结构查看行为。 */
 rules(`:is(.${componentName}, .${valueComponentName})`, [
-  space({ margin: atom('omit', { [isBlockText]: 1 }) }),
   paint({
     fg: atom('inherit', {
-      [isHint]: colorMix([contentColorTheme, 0.7], [surfaceColorTheme, 0.3]),
-      [isWarning]: warnColorTheme,
-      [isResult]: contentColorTheme,
+      hint: colorMix([contentColorTheme, 0.7], [surfaceColorTheme, 0.3]),
+      warning: warnColorTheme,
+      result: contentColorTheme,
     }),
   }),
   contentText({
     fontSize: textFontSize,
     whiteSpace: 'normal',
-    textWrap: atom('inherit', { [isParagraph]: 'pretty' }),
+    textWrap: 'inherit',
     overflowWrap: 'anywhere',
   }),
   [contextDisplay, 'inline-block'],
-  { visibility: atom('inherit', { [isStructureViewOpen]: 'hidden' }) },
+  { visibility: atom('inherit', { structureViewOpen: 'hidden' }) },
 ])
+rules(`:is(p, div).${componentName}`, space({ margin: baseMargin }))
+rules(`p:is(.${componentName}, .${valueComponentName})`, contentText({ textWrap: 'pretty' }))

@@ -2,7 +2,8 @@
  * Droppable Example。
  * 内置拖动源只负责配合验收；独立拖动场景见 ../../draggable/examples/pointer-dragging.tsx。
  */
-import { createState, val } from '@/foundation'
+import { createState, source, val } from '@/foundation'
+import { declareTokenStyles } from '@/style-system'
 import { Piv } from '@/components/Piv/Piv'
 import { Card } from '@/components/kits/Card/Card'
 import { Content } from '@/components/kits/Content/Content'
@@ -70,6 +71,7 @@ export function InternalAndFileDropExample() {
             <Piv
               use={droppable_}
               class="drag-drop-example-target"
+              style={declareTokenStyles({ 'drop-received': source(payloadResult, value => value ? 1 : 0) })}
               htmlProps={{ 'data-drop-received': val(payloadResult) ? 'true' : false }}
             >
               <span class="drag-drop-example-target-label">
@@ -85,6 +87,7 @@ export function InternalAndFileDropExample() {
             <Piv
               use={fileDroppable_}
               class="drag-drop-example-target"
+              style={declareTokenStyles({ 'drop-received': source(fileResult, value => value ? 1 : 0) })}
               htmlProps={{ 'data-drop-received': val(fileResult) ? 'true' : false }}
             >
               <span class="drag-drop-example-target-label">

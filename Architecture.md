@@ -175,9 +175,15 @@ FNKit 的 [createPathCollector](../fnkit/src/structure-path-collector.ts) 单独
 
 Button 静态导入自身样式模块，模块执行时只登记配置。CSSRoot 拥有内部账本、登记句柄和文档级编译投影，UIKitRoot 在读取子内容前自动提交并按需创建宿主。Button 自身渲染不触发编译。字符串未变化时不改写节点，编译失败保留之前的成功结果，句柄修改后可以显式再次 mount。多个 Root 共用宿主，卸载 Root 保留共享样式。
 
-组件从[样式入口](src/style-system/index.ts)取得 Mixin，把同一部分的效果和原生 CSS 放进一次 `rules()` 登记。例如 [Select](src/components/kits/Select/Select.style.ts) 用 `paint` 给选项着色，局部 Atom 将选中条件展开在选项上。控件本身用 `elevation` 引用具名的 `selectOpacity`，在控件上发布禁用和弱化状态。详见[状态展开与变量发布](src/style-system/architecture.md#从定义到浏览器)和[实例覆盖](src/style-system/architecture.md#实例覆盖)。
+组件从[样式入口](src/style-system/index.ts)取得 Mixin，把同一部分的效果和原生 CSS 放进一次 `rules()` 登记。[Select](src/components/kits/Select/Select.style.ts) 的 `optionChecked` 在选项上匹配原生 `:checked`，`paint` 用这个值选择底色。选择面板的整组声明由支持性条件和 `::picker(select)` 地址限定。详见[状态展开与变量发布](src/style-system/architecture.md#从定义到浏览器)和[实例覆盖](src/style-system/architecture.md#实例覆盖)。
 
-Button 在最外层 Piv 的 `style` 中用 `declareTokenStyles` 按已注册的完整 Name 将 `selectedVariants` 和 `statusSources` 的字段交给对应 Token。Piv 逐项读取来源，`Button.style.ts` 定义环境与静态样式。原有 DOM 描述和原生属性继续由解析器提供。`conditionToken` 让原生交互随实际消费位置生效。组件用 Token 发布需要独立控制的颜色和布局值。固定内容可直接声明或传给计算工具，乘法、混色的 `JSSValue` 结果可以直接交给声明，并在消费位置读取依赖。`modify` 在使用端修改同一变量，扫描产生的修改和源规则中的修改按声明顺序处理。[Token 设计](src/style-system/docs/Token设计.md)
+Button 在最外层 Piv 的 `style` 中用 `declareTokenStyles` 按已注册的完整 Name 将 `selectedVariants` 和 `statusSources` 的字段交给对应 Token。Piv 逐项读取来源，`Button.style.ts` 定义环境与静态样式。原有 DOM 描述和原生属性继续由解析器提供。加载结束时写 0，解除禁用覆盖时传 `undefined`，让浏览器继续判断 `:disabled`。
+
+[Board](src/components/kits/Board/Board.tsx) 在面板根提供 `board-material` 和 `size`，分别选择背景与间距。[Input](src/components/kits/Input/Input.tsx) 在编辑节点提供校验结果 `invalid`，原生禁用和可见焦点由浏览器提供。[Grid](src/components/kits/Grid/Grid.style.ts) 读取 `narrowScreen`，视口窄于 48rem 时默认回到单列，关闭响应布局时沿用实例的列模板。
+
+插件同样在实际宿主提供环境。[菜单项](src/components/plugins/kits/menu/menu.ts) 按当前位置和命令可用性提供反馈。[接收区](src/components/plugins/kits/dragAndDrop/droppable/droppable.ts) 提供悬停和接收条件，后代能继承接收结果。[Popover](src/components/plugins/kits/Popover/popover.style.ts) 的间距和方向由正文提供，关闭与起始样式使用原生规则地址。
+
+组件用 Token 发布需要独立控制的颜色和布局值。固定内容可直接声明或传给计算工具，乘法、混色的 `JSSValue` 结果可以直接交给声明，并在消费位置读取依赖。`modify` 在使用端修改同一变量，扫描产生的修改和源规则中的修改按声明顺序处理。[Token 设计](src/style-system/docs/Token设计.md)
 
 Example 入口静态导入全部 Example，由 UIKitRoot 接入样式；缩略图 runner 也使用 UIKitRoot 承载独立场景。懒加载组件的样式必须由应用样式清单提前导入。package.json 保留 `.style.ts` 与产物 `.style.js` 的副作用，防止静态登记被打包器删除。
 

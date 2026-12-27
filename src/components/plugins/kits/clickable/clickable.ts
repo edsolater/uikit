@@ -6,6 +6,7 @@
  */
 import { createToggle } from '@/capabilities'
 import type { State } from '@/foundation'
+import { declareTokenStyles } from '@/style-system'
 import { isPromiseLike } from '@/foundation/createState/promise-like'
 import { task, type Task } from '@edsolater/fnkit'
 import { configPlugin } from '../../tools/configPlugin'
@@ -90,7 +91,10 @@ export const clickable = createInactivePlugin<
     })
     // 内部只提供焦点行为；clickable 自己选择覆盖后代的共享外观。
     if (!options.$headless) {
-      addProps({ htmlProps: { 'data-focusable-appearance': 'within' } })
+      addProps({
+        style: declareTokenStyles({ 'focusable-scope': 'within' }),
+        htmlProps: { 'data-focusable-appearance': 'within' },
+      })
     }
     const [pressed, pressControl] = createToggle(
       options.initialPressed ?? false,

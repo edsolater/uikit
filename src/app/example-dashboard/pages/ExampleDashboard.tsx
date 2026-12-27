@@ -62,8 +62,9 @@ import { FlowBasicExample } from '@/components/plugins/kits/flow/examples/basic'
 import { ColorShowcase } from '@/style-system/pieces/tokens/color/ColorShowcase/ColorShowcase.example'
 import { FrostedAcrylicExample } from '@/style-system/pieces/mixins/surface-material/frostedAcrylic.example'
 import { UseDocumentTitleExample } from '@/capabilities/browser/document/title/example'
+import { cssTokenName } from '@/style-system'
 import './ExampleDashboard.style'
-import './ExampleHome.style'
+import { categoryColor } from './ExampleHome.style'
 
 interface ExampleEntry {
   id: string
@@ -638,7 +639,7 @@ function ExampleHome(props: {
               />
               <span
                 class="example-link-ribbon"
-                style={{ '--example-category-color': entry.category.color }}
+                style={{ [cssTokenName(categoryColor)]: entry.category.color }}
               >
                 {entry.level === undefined
                   ? entry.category.label

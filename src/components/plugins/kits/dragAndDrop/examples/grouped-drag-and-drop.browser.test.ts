@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { cssRoot } from '@/style-system'
+import { cssRoot, cssTokenName } from '@/style-system'
 import './grouped-drag-and-drop.style'
 
 test('拖拽示例接收区域表达悬停、可接收和已接收状态', () => {
@@ -14,15 +14,25 @@ test('拖拽示例接收区域表达悬停、可接收和已接收状态', () =>
   try {
     const original = getComputedStyle(target).backgroundColor
     target.dataset.dropHovering = 'true'
+    expect(getComputedStyle(target).backgroundColor).toBe(original)
+    target.style.setProperty(cssTokenName('drop-hovering'), '1')
     const hovering = getComputedStyle(target).backgroundColor
     expect(hovering).not.toBe(original)
     target.dataset.dropAcceptable = 'true'
+    target.style.setProperty(cssTokenName('drop-acceptable'), '1')
     const acceptable = getComputedStyle(target).backgroundColor
     expect(acceptable).not.toBe(hovering)
     target.dataset.dropReceived = 'true'
+    target.style.setProperty(cssTokenName('drop-received'), '1')
     expect(getComputedStyle(target).borderStyle).toBe('solid')
     expect(getComputedStyle(target).backgroundColor).not.toBe(acceptable)
     expect(Number(getComputedStyle(result).fontWeight)).toBeGreaterThan(400)
+    target.style.setProperty(cssTokenName('drop-received'), '0')
+    expect(getComputedStyle(target).backgroundColor).toBe(acceptable)
+    target.style.setProperty(cssTokenName('drop-acceptable'), '0')
+    expect(getComputedStyle(target).backgroundColor).toBe(hovering)
+    target.style.setProperty(cssTokenName('drop-hovering'), '0')
+    expect(getComputedStyle(target).backgroundColor).toBe(original)
   } finally {
     target.remove()
     style.remove()

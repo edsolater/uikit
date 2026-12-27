@@ -22,7 +22,6 @@ import {
   controlSize,
   createJSSContent,
   multiply,
-  stateCondition,
   surfaceColorTheme,
   token,
 } from '@/style-system'
@@ -33,25 +32,25 @@ const root = '[data-uikit-number-input]'
 const rootAddress = ['@layer uikit', root]
 /** 组件的实际原生输入。 */
 const editorAddress = [...rootAddress, '> .NumberInput-editor']
-/** 开启调值时显示进度填充。 */
-const isSliderEnabled = stateCondition('&[data-number-slider="true"]:not([data-number-disabled="true"])')
-/** 在整个控件包含焦点时高亮外边界。 */
-const isFocused = stateCondition('&:focus-within:not([data-number-disabled="true"])')
-/** 组件禁用状态。 */
-const isDisabled = stateCondition('&[data-number-disabled="true"]')
-/** 定位框开启时保留正常几何，隐藏数字和光标。 */
-const isStructureViewOpen = stateCondition('body:has(.StructureViewOverlay:popover-open) &')
-
-const isCompact = stateCondition('&[data-number-size="compact"]')
-const isFluid = stateCondition('&[data-number-size="fluid"]')
-const isNegative = stateCondition('&[data-number-negative="true"]')
+/** 数字框根的宽度档位，默认 standard，compact 紧凑，fluid 填满可用宽度。 */
+const numberSize = token('standard', {
+  name: 'number-input-size',
+  address: rootAddress,
+  cases: ['compact', 'fluid'],
+})
+/** 根节点开启背景调值时为 1，关闭时为 0。禁用时不显示填充。 */
+const numberSlider = token(0, { name: 'numberSlider', address: rootAddress })
+/** 根节点处于负数模式时为 1，从右侧起算填充。 */
+const negative = token(0, { name: 'negative', address: rootAddress })
+/** 当前调值范围内的填充比例，关闭调值时撤销实例覆盖。 */
+const progress = token('0%', { name: 'number-input-progress', address: rootAddress })
 
 /** 控件横向占位。 */
 export const numberInputWidth = token('11.25rem', {
   name: 'number-input-width',
   state: {
-    [isCompact]: '6.875rem',
-    [isFluid]: '100%',
+    compact: '6.875rem',
+    fluid: '100%',
   },
 })
 /** 与 UIKit 单行控件共用的行高依据。 */
@@ -64,33 +63,33 @@ export const numberInputRadius = token(multiply(baseRadius, 2), { name: 'number-
 export const numberInputBackground = token(colorMix([contentColorTheme, 0.03], surfaceColorTheme), {
   name: 'number-input-background',
   state: {
-    [isFocused]: surfaceColorTheme,
-    [isDisabled]: colorMix([contentColorTheme, 0.05], surfaceColorTheme),
+    focusWithin: surfaceColorTheme,
+    disabled: colorMix([contentColorTheme, 0.05], surfaceColorTheme),
   },
 })
 /** 统一反馈所在的边界颜色。 */
 export const numberInputBorderColor = token(colorMix([contentColorTheme, 0.18], 'transparent'), {
   name: 'number-input-border-color',
   state: {
-    [isFocused]: brandColorTheme,
-    [isDisabled]: colorMix([contentColorTheme, 0.12], 'transparent'),
+    focusWithin: brandColorTheme,
+    disabled: colorMix([contentColorTheme, 0.12], 'transparent'),
   },
 })
 /** 已覆盖范围的填色在获得焦点时使用品牌色。 */
 export const numberInputFillColor = token(colorMix([contentColorTheme, 0.1], 'transparent'), {
   name: 'number-input-fill-color',
-  state: { [isFocused]: colorMix([brandColorTheme, 0.2], 'transparent') },
+  state: { focusWithin: colorMix([brandColorTheme, 0.2], 'transparent') },
 })
 
 /** 负数范围从右端开始。独立切换方向，避免在负数条件下重新发布填色。 */
 const fillDirection = token('to right', {
   name: 'number-input-fill-direction',
-  state: { [isNegative]: 'to left' },
+  state: { negative: 'to left' },
 })
 /** 交互进度由组件直传，主题材料由 Token 解释。 */
 const fillGradient = createJSSContent(
-  resolve => `linear-gradient(${resolve(fillDirection)}, ${resolve(numberInputFillColor)} var(--number-input-progress, 0%), transparent 0)`,
-  [fillDirection, numberInputFillColor],
+  resolve => `linear-gradient(${resolve(fillDirection)}, ${resolve(numberInputFillColor)} ${resolve(progress)}, transparent 0)`,
+  [fillDirection, numberInputFillColor, progress],
 )
 
 rules(rootAddress, [
@@ -100,8 +99,8 @@ rules(rootAddress, [
   boundary({ border: [baseBorderWidth, 'solid', numberInputBorderColor], radius: numberInputRadius }),
   paint({ bg: numberInputBackground }),
   {
-    'background-image': atom('none', { [isSliderEnabled]: fillGradient }),
-    'touch-action': atom('auto', { [isSliderEnabled]: 'none' }),
+    'background-image': atom('none', { numberSlider: fillGradient, disabled: 'none' }),
+    'touch-action': atom('auto', { numberSlider: 'none', disabled: 'auto' }),
   },
 ])
 
@@ -110,13 +109,13 @@ export const numberInputContentColor = token(() => contentColorTheme, {
   name: 'number-input-content-color',
   state: {
     disabled: colorMix([contentColorTheme, 0.45], 'transparent'),
-    [isStructureViewOpen]: 'transparent',
+    structureViewOpen: 'transparent',
   },
 })
 /** 编辑光标保持低于正文的对比度。 */
 export const numberInputCaretColor = token(colorMix([contentColorTheme, 0.5], 'transparent'), {
   name: 'number-input-caret-color',
-  state: { [isStructureViewOpen]: 'transparent' },
+  state: { structureViewOpen: 'transparent' },
 })
 
 rules(editorAddress, [

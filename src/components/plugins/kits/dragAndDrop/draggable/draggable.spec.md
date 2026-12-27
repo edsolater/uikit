@@ -29,7 +29,7 @@ Top Layer 自动留下原位影子，这个影子同时就是 Anchor。它使用
 
 source 位于 Top Layer，Anchor 留在普通页面层；二者不再依靠 `z-index` 跨 stacking context 比较层级。`anchor-size()`只负责尺寸，不使用 `anchor()`持续绑定位置，因此滚动原容器时 Anchor 随布局移动，source 仍留在指针所在的视口坐标。一次会话按照 `start → moving → end / cancel` 推进。
 
-拖动期间 `topLayer` 独占 Anchor、基础几何、Popover 状态和提升阴影，`draggable` 独占 individual `translate`。结束时 Drag 只退出本次 Top Layer 事务并清除位移。原有 `transform`、`rotate` 和 `scale` 不会被覆盖；来源元素已经使用 `popover` 或 `translate` 时拒绝开始拖动，不能覆盖另一项能力的状态。
+拖动期间 `topLayer` 独占 Anchor、基础几何、Popover 状态和提升阴影，`draggable` 独占 individual `translate`。原始节点的水平和垂直位移由指针事务同步写入 `drag-x` 和 `drag-y`，结束时退出本次 Top Layer 事务并清除位移。原有 `transform`、`rotate` 和 `scale` 不会被覆盖。来源元素已经使用 `popover` 或 `translate` 时拒绝开始拖动。
 
 ## Options
 

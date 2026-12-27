@@ -125,14 +125,14 @@ rules('.Preview', [
 
 ## 效果与交互分开使用
 
-`clickable()` 默认只设置普通和禁用光标，其余反馈按需选择。例如使用 `aria-disabled` 的命令入口可以用光标和淡化一起提示“这项操作不可用”。选命令时还要避免误选文字。
+`clickable()` 默认只设置普通和禁用光标，其余反馈按需选择。菜单项允许键盘定位到禁用命令，因此用自己的禁用状态控制光标与淡化。菜单插件从同一个判断提供 `aria-disabled` 和样式环境。
 
 ```ts
-const ariaDisabled = conditionToken(stateCondition('&[aria-disabled="true"]'), 'ariaDisabled')
+const disabled = token(0, { name: 'menu-disabled', address: '[data-plugin~="menu-item"]' })
 
 clickable({
-  cursor: atom('pointer', { ariaDisabled: 'not-allowed' }),
-  opacity: atom(1, { ariaDisabled: 0.55 }),
+  cursor: disabled('not-allowed', 'pointer'),
+  opacity: disabled(0.55, 1),
   userSelect: 'none',
 })
 ```

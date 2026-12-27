@@ -1,6 +1,7 @@
 /** 节点焦点能力：统一原生焦点事件、状态与等待挂载后的焦点操作。 */
 import { createToggle } from '@/capabilities'
 import type { State } from '@/foundation'
+import { declareTokenStyles } from '@/style-system'
 import { task, type Task } from '@edsolater/fnkit'
 import { createInactivePlugin } from '../../tools/createInactivePlugin'
 import { taskDOMReady } from '../../tools/taskDOMReady'
@@ -69,10 +70,11 @@ export const focusable = createInactivePlugin<FocusableOptions, FocusableControl
         : { focus: onFocus, blur: onBlur },
     })
     if (!options.$headless) {
+      /** 默认只显示自身的焦点提示，容器可同时显示内部焦点。 */
+      const scope = options.includeChildren ? 'within' : 'self'
       addProps({
-        htmlProps: {
-          'data-focusable-appearance': options.includeChildren ? 'within' : 'self',
-        },
+        style: declareTokenStyles({ 'focusable-scope': scope }),
+        htmlProps: { 'data-focusable-appearance': scope },
       })
     }
     return {

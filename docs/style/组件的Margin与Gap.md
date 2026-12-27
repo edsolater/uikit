@@ -15,18 +15,14 @@
 状态决定距离时，可以给 `margin` 传入 Atom。Button 在 `plain` 状态下把边距交给外部排版。Heading 需要上方分隔主题、下方靠近正文，因此按标题层级给出不对称的距离。
 
 ```ts
-space({ margin: atom(0.5, { plain: 'omit' }) })
+space({ margin: atom(multiply(baseMargin, 0.5), { plain: 'revert-rule' }) })
 
 space({
-  margin: atom('4.5rem 2.25rem', {
-    '&[data-level="2"]': '3rem 1.5rem',
-    '&[data-level="3"]': '2rem 1rem',
-    '&:is([data-level="4"], [data-level="5"], [data-level="6"])': '1.5rem 0.75rem',
-  }),
+  margin: headingLevel({ 2: '3rem 1.5rem', 3: '2rem 1rem', '>=4': '1.5rem 0.75rem' }, '4.5rem 2.25rem'),
 })
 ```
 
-基础值和状态值都受流内条件约束。命中 `'omit'` 状态时，整条边距声明让位。Text 用 `'omit'` 作为基础值，只给段落和块级文字设置边距。
+基础值和状态值都受流内条件约束。Button 在属性值中用 `revert-rule` 让出当前规则的边距。Heading 从标题区域的 `heading-level` 读取层级。Text 只在 `:is(p, div).Text` 的规则地址声明边距，行内文字没有这条声明。
 
 行内文字可以紧跟标点，同行按钮也可能紧挨着。普通文档流里的空格、换行和显式外边距都交给浏览器处理。
 

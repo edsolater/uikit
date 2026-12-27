@@ -9,6 +9,8 @@ import {
   contentText,
   atom,
   createJSSContent,
+  conditionToken,
+  joinTokens,
   stateCondition,
   baseSpace,
   baseRadius,
@@ -22,16 +24,16 @@ import {
   multiply,
   colorMix,
 } from '@/style-system'
-import { joinTokens } from '@/style-system/pieces/token-factory/list'
 
-const isNarrow = stateCondition('@media (max-width: 640px)')
+/** 示例页面各自按视口判断，宽度不超过 640px 时收紧留白并改为两列。 */
+const isNarrow = conditionToken(stateCondition('@media (max-width: 640px)'), 'example-narrow')
 const muted = colorMix([contentColorTheme, 0.7], [surfaceColorTheme, 0.3])
 const smallText = multiply(textSize, 0.75)
 const semibold = multiply(fontWeight, 1.25)
 
 /** 窄屏时按主题间距收紧页面四周的留白。 */
 const shellPadding = atom('24px clamp(16px, 5vw, 80px) 96px', {
-  [isNarrow]: joinTokens([multiply(baseSpace, 3), multiply(baseSpace, 1.5), multiply(baseSpace, 4)], 'in-sequence'),
+  'example-narrow': joinTokens([multiply(baseSpace, 3), multiply(baseSpace, 1.5), multiply(baseSpace, 4)], 'in-sequence'),
 })
 
 const shellAccent = colorMix([accentColorTheme, 0.2], 'transparent')
@@ -64,7 +66,7 @@ rules('.button-row', contentLayout({
   display: 'flex',
   alignItems: 'center',
   flexWrap: 'wrap',
-  gap: atom(baseSpace, { [isNarrow]: multiply(baseSpace, 0.5) }),
+  gap: atom(baseSpace, { 'example-narrow': multiply(baseSpace, 0.5) }),
 }))
 rules('.button-example-grid', contentLayout({
   display: 'grid',

@@ -8,7 +8,6 @@
 import { Button } from '../Button/Button'
 import type { ButtonController } from '../Button/Button.prop'
 import { buttonGap } from '../Button/Button.style'
-import { cssTokenName } from '@/style-system/token/css'
 import { Container } from '../Container/Container'
 import { Content } from '../Content/Content'
 import { Grid } from '../Grid/Grid'
@@ -21,7 +20,7 @@ import '../../../css/uikit-root.css'
 import { createState, render, val, type Val } from '@/foundation'
 import { absolute, fixed } from '../../plugins/kits/position/position'
 import { clickable } from '../../plugins/kits/clickable/clickable'
-import { cssRoot } from '@/style-system'
+import { cssRoot, cssTokenName } from '@/style-system'
 import { DirectionSwitchingExample } from './examples/direction-switching'
 import { Flex } from './Flex'
 import { flexGap } from './Flex.style'
@@ -644,12 +643,12 @@ test('固定列、内容列和自动填充持续消费来源，内层布局不�
   expect(container!.hasAttribute('data-grow')).toBe(false)
   grow.set(false)
   await expect.poll(() => getComputedStyle(container!).flexGrow).toBe('0')
-  expect(container!.style.getPropertyValue('--flex-flex')).toBe('')
+  expect(container!.style.getPropertyValue(cssTokenName('flex-flex'))).toBe('')
   grow.set(true)
   await expect.poll(() => getComputedStyle(container!).flexGrow).toBe('1')
   grow.set(undefined)
   await expect.poll(() => getComputedStyle(container!).flexGrow).toBe('0')
-  expect(container!.style.getPropertyValue('--flex-flex')).toBe('')
+  expect(container!.style.getPropertyValue(cssTokenName('flex-flex'))).toBe('')
   expect(getComputedStyle(outer!).flexWrap).toBe('wrap')
   await page.viewport(1024, 768)
 })

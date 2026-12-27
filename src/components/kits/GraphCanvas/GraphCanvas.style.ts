@@ -6,7 +6,6 @@ import {
   contentLayout,
   paint,
   contentText,
-  isReducedMotion,
   space,
   accentColorTheme,
   animationName,
@@ -16,13 +15,19 @@ import {
   contentColorTheme,
   surfaceColorTheme,
   atom,
-  stateCondition,
+  token,
+  joinTokens,
 } from '@/style-system'
 
 rules('.GraphCanvas', [space({ margin: 1 })])
 
-/** 平移画布时切换抓取手势，避免拖动误选文字。 */
-const isDragging = stateCondition('&[data-dragging]')
+/** 当前画布正在拖动时为 1，松手或取消后恢复 0。 */
+const graphDragging = token(0, { name: 'graphDragging', address: '.GraphCanvasViewport' })
+/** 世界坐标到当前画布的平移和缩放。 */
+const graphTransform = token('none', { name: 'graph-transform', address: '.GraphCanvasWorld' })
+/** 节点中心在世界坐标系中的横纵位置。 */
+const graphX = token('0px', { name: 'graph-x', address: '.GraphCanvasNode' })
+const graphY = token('0px', { name: 'graph-y', address: '.GraphCanvasNode' })
 
 rules('.GraphCanvasViewport', [
   size({ blockSize: 'clamp(22rem, 60dvh, 34rem)' }),
@@ -32,8 +37,8 @@ rules('.GraphCanvasViewport', [
     'container-type': 'inline-size',
     overflow: 'hidden',
     'touch-action': 'none',
-    cursor: atom('grab', { [isDragging]: 'grabbing' }),
-    'user-select': atom('omit', { [isDragging]: 'none' }),
+    cursor: atom('grab', { graphDragging: 'grabbing' }),
+    'user-select': atom('revert-rule', { graphDragging: 'none' }),
   },
 ])
 
@@ -41,7 +46,7 @@ rules('.GraphCanvasWorld', {
   position: 'absolute',
   inset: '50% auto auto 50%',
   'transform-origin': '0 0',
-  transform: 'var(--graph-transform)',
+  transform: graphTransform,
 })
 
 rules('.GraphCanvasNode', [
@@ -50,7 +55,7 @@ rules('.GraphCanvasNode', [
   paint({ bg: surfaceColorTheme }),
   {
     position: 'absolute',
-    inset: 'var(--graph-y) auto auto var(--graph-x)',
+    inset: joinTokens([graphY, 'auto', 'auto', graphX], 'in-sequence'),
     transform: 'translate(-50%, -50%)',
   },
 ])
@@ -78,7 +83,7 @@ rules('.GraphCanvasPulse', [
     'stroke-width': 3,
     'stroke-linecap': 'round',
     'stroke-dasharray': '16 100',
-    'animation': atom(animationValue({ name: pulse, duration: '1.05s', easing: 'linear' }), { [isReducedMotion]: 'none' }),
+    'animation': atom(animationValue({ name: pulse, duration: '1.05s', easing: 'linear' }), { 'reduced-motion': 'none' }),
   },
 ])
 

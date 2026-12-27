@@ -4,7 +4,9 @@
  *
  * 页面内材料按组合构建的内部身份配对，外部材料由目标的启用状态和 accepts 判断。
  */
-import { createState, val, type State } from '@/foundation'
+import { createState, source, val, type State } from '@/foundation'
+import { declareTokenStyles } from '@/style-system'
+import './droppable.style'
 import { createToggle } from '@/capabilities'
 import {
   createInactivePlugin,
@@ -126,6 +128,10 @@ export function droppablePluginCore({
         resetHover()
       }
     },
+    style: declareTokenStyles({
+      'drop-hovering': source(hovering, value => value ? 1 : 0),
+      'drop-acceptable': source(acceptable, value => value ? 1 : 0),
+    }),
     htmlProps: {
       'data-drop-hovering': hovering,
       'data-drop-acceptable': acceptable,

@@ -23,13 +23,16 @@ import {
   atom,
   token,
   stateCondition,
+  conditionToken,
   accentColorTheme,
   colorMix,
-  baseOpacity,
+  controlOpacity,
 } from '@/style-system'
 
 const isPickerSupported = stateCondition('@supports (appearance: base-select)')
-const selectOpacity = token(baseOpacity, {
+/** 浏览器支持原生可定制选择面板时，选择框也启用 base-select 外观。 */
+const pickerSupported = conditionToken(isPickerSupported, 'pickerSupported')
+const selectOpacity = token(controlOpacity, {
   name: 'select-opacity',
   address: `.${componentName}`,
 })
@@ -44,7 +47,7 @@ rules(`.${componentName}`, [
   }),
   paint({ fg: contentColorTheme, bg: surfaceColorTheme }),
   clickable({ focusColor: accentColorTheme }),
-  { appearance: atom('auto', { [isPickerSupported]: 'base-select' }) },
+  { appearance: atom('auto', { pickerSupported: 'base-select' }) },
 ])
 
 /** 选择面板属于 Select 的原生部分，不影响其他选择框。 */
@@ -59,12 +62,13 @@ rules(
     { appearance: 'base-select' },
   ],
 )
-const isChecked = stateCondition('&:checked')
+/** 当前原生选项被选中时为 1，切换选项后恢复 0。 */
+const optionChecked = conditionToken(stateCondition('&:checked'), 'optionChecked')
 rules('.Select-option', [
   space({ padding: '0.5em 0.75em' }),
   paint({
     bg: atom('transparent', {
-      [isChecked]: colorMix([accentColorTheme, 0.16], 'transparent'),
+      optionChecked: colorMix([accentColorTheme, 0.16], 'transparent'),
     }),
   }),
 ])

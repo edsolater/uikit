@@ -18,7 +18,7 @@ await focus().result
 
 ## 默认外观与 $headless
 
-默认轮廓由相邻 `focusable.style.ts` 定义，使用现有品牌色、边框宽度和间距材料，放在 `use` 层；组件自有外观可以通过正常层叠接管。插件不改宿主边框、背景或 box-shadow。
+默认轮廓由相邻 `focusable.style.ts` 定义，使用现有品牌色、边框宽度和间距材料，放在 `is` 层。组件自有外观可以通过正常层叠接管。插件不改宿主边框、背景或 box-shadow。
 
 导航轮廓使用 `:focus-visible`，鼠标点击非文本按钮或卡片即使获得真实焦点，也不因此画圈。`includeChildren: true` 的外观在自身匹配 `:focus-visible` 或存在匹配后代时提示，使用 `:has(:focus-visible)`，不能因任意 `:focus-within` 画圈。轮廓和外移距离使用同一条件，强制颜色模式使用系统高亮色。
 
@@ -33,7 +33,7 @@ const { plugin: headlessFocusable_ } = configPlugin(focusable, { $headless: true
 
 `$headless?: boolean` 是本 Plugin 自己的外观配置，缺省 false，在构建时固定，不接受 Source 或 State。true 时不提交自身外观标记，保留同一份状态、事件与 Task；既不设置轮廓，也不清除用户或浏览器已有的轮廓，不改变导航顺序。模块静态登记的规则不匹配该节点。旧 `headless` 字段不再支持。
 
-`data-focusable-appearance="self"` 或 `"within"` 只表达共享外观的接入和范围，不冒充内部 Plugin 身份。clickable 和 typeable 的内部 focusable 固定 `$headless: true`，只复用行为；外层分别自行选择后代焦点和原生编辑节点的外观，不向内部透传用户选项，也不复制 CSS。用户只配置最外层 Plugin 自己的 `$headless`。
+开启共享外观的宿主提供 `focusable-scope`，取 `self` 或 `within`，同时保留 `data-focusable-appearance` 标记。clickable 和 typeable 的内部 focusable 固定 `$headless: true`，只复用行为。外层分别选择后代焦点和原生编辑节点的外观。用户只配置最外层 Plugin 自己的 `$headless`。
 
 Button 自有 `uikit` 层焦点样式继续接管。SelectInput 在触发容器上组合后代焦点，使用实线轮廓替代原私有软阴影，边框颜色继续由组件拥有；NumberInput 沿 typeable 的原生 editor 复用轮廓，根边框与调值填充保持自己的职责。
 

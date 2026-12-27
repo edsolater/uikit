@@ -15,6 +15,7 @@ import {
   For,
 } from '@/foundation'
 import { useBrowserAnimationFrame } from '@/capabilities/browser/window/animation-frame/hook'
+import { declareTokenStyles } from '@/style-system'
 import { absolute, fixed } from '../../../plugins/kits/position/position'
 import { Piv } from '../../../Piv/Piv'
 import {
@@ -176,7 +177,7 @@ export function StructureViewOverlay(props: { control: HTMLButtonElement }) {
             style={{
               'width': `${group.rectangle.width}px`,
               'height': `${group.rectangle.height}px`,
-              '--structure-view-mask-clip': group.maskClip,
+              ...declareTokenStyles({ 'structure-view-mask-clip': group.maskClip }),
             }}
           >
             <Piv class="labels">

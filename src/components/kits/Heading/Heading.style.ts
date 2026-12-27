@@ -12,25 +12,20 @@ import {
   space,
   contentText,
   shrinkableText,
-  stateCondition,
   atom,
   contextDisplay,
   token,
   shrinkableTextMinWidth,
 } from '@/style-system'
 
-const isLevel2 = stateCondition('&[data-level="2"]')
-const isLevel3 = stateCondition('&[data-level="3"]')
-const isLevel4To6 = stateCondition('&:is([data-level="4"], [data-level="5"], [data-level="6"])')
-const isStructureViewOpen = stateCondition('body:has(.StructureViewOverlay:popover-open) &')
+/** 标题单元的层级从 1 到 6，四级起共享字号与间距。 */
+const headingLevel = token(1, { name: 'heading-level', address: '.HeadingRegion' })
 
 /** 板块标题层级对应的整体字号。 */
 export const headingTextSize = token('2em', {
   name: 'heading-region-size',
   state: {
-    [isLevel2]: '1.5em',
-    [isLevel3]: '1.17em',
-    [isLevel4To6]: '1em',
+    [headingLevel]: { 2: '1.5em', 3: '1.17em', '>=4': '1em' },
   },
 })
 
@@ -39,11 +34,7 @@ rules('.HeadingRegion', [
   size({ minWidth: shrinkableTextMinWidth }),
   // 上方分隔主题，下方靠近正文。
   space({
-    margin: atom('4.5rem 2.25rem', {
-      [isLevel2]: '3rem 1.5rem',
-      [isLevel3]: '2rem 1rem',
-      [isLevel4To6]: '1.5rem 0.75rem',
-    }),
+    margin: headingLevel({ 2: '3rem 1.5rem', 3: '2rem 1rem', '>=4': '1.5rem 0.75rem' }, '4.5rem 2.25rem'),
   }),
   { 'display': 'block', 'margin-trim': 'block' },
 ])
@@ -51,5 +42,5 @@ rules(`.${componentName}`, [
   contentText({ fontSize: 'inherit', lineHeight: 'normal' }),
   shrinkableText,
   [contextDisplay, 'inline-block'],
-  { visibility: atom('inherit', { [isStructureViewOpen]: 'hidden' }) },
+  { visibility: atom('inherit', { structureViewOpen: 'hidden' }) },
 ])

@@ -7,7 +7,8 @@
  */
 import { IdGenerator, type ID } from '@edsolater/fnkit'
 import { createDomRef } from '@/capabilities/createDomRef'
-import { createEffect, createState, state, untrack, val, type Source } from '@/foundation'
+import { createEffect, createState, source, state, untrack, val, type Source } from '@/foundation'
+import { declareTokenStyles } from '@/style-system'
 import { configPlugin } from '../../tools/configPlugin'
 import { createInactivePlugin, type PluginCore, type PluginResult } from '../../tools/createInactivePlugin'
 import { createInactivePlugins } from '../../tools/createInactivePlugins'
@@ -196,12 +197,20 @@ function createMenuLevel<T extends ID>(options: MenuOptions<T>, parent?: ParentM
     // 声明本层身份，实际节点进出时再更新可导航列表。
     pluginCore({ pluginOptions: { id, child }, addProps }) {
       const domId = `uikit-menu-${itemIds.genID()}`
+      /** 当前菜单项的可用性，同时供辅助技术和外观使用。 */
+      const disabled = state(() => val(options.isDisabled?.(id)) ? 1 : 0)
+      /** 当前项由键盘导航或指针移动确定。 */
+      const selected = source(current, value => value === id ? 1 : 0)
       addProps({
         id: domId,
+        style: declareTokenStyles({
+          'menu-current': selected,
+          'menu-disabled': disabled,
+        }),
         htmlProps: {
           'role': 'menuitem',
-          'aria-disabled': state(() => val(options.isDisabled?.(id)) ? 'true' : 'false'),
-          'data-active': state(() => val(current) === id ? 'true' : 'false'),
+          'aria-disabled': source(disabled, value => value ? 'true' : 'false'),
+          'data-active': source(selected, value => value ? 'true' : 'false'),
         },
         // 宿主撤回后不再接受指针或键盘操作。
         domRef(element) {

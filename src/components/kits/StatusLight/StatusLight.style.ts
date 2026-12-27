@@ -4,7 +4,7 @@ import {
   elevation,
   size,
   atom,
-  stateCondition,
+  token,
   boundary,
   paint,
   colorMix,
@@ -14,18 +14,19 @@ import {
 } from '@/style-system'
 import { componentName } from './StatusLight.prop'
 
-/** 点亮时改变灯色，光晕可以单独开启。 */
-const isOn = stateCondition('&[data-on]')
-const isGlowing = stateCondition('&[data-glow]')
+/** 当前状态灯的布尔值为 true 时点亮，其他状态默认熄灭。 */
+const lightOn = token(0, { name: 'lightOn', address: `.${componentName}` })
+/** 当前状态灯需要显示光晕时为 1，灯芯颜色可独立指定。 */
+const lightGlow = token(0, { name: 'lightGlow', address: `.${componentName}` })
 
 rules(`.${componentName}`, [
   elevation({
-    shadow: atom('omit', { [isGlowing]: '0 0 0.5em 0.14em color-mix(in oklab, currentColor 36%, transparent)' }),
+    shadow: atom('none', { lightGlow: '0 0 0.5em 0.14em color-mix(in oklab, currentColor 36%, transparent)' }),
   }),
   size({ inlineSize: '0.5em', blockSize: '0.5em' }),
   boundary({ radius: '50%' }),
   paint({
-    fg: atom(colorMix([neutralColor, 0.55], surfaceColorTheme), { [isOn]: goodColorTheme }),
+    fg: atom(colorMix([neutralColor, 0.55], surfaceColorTheme), { lightOn: goodColorTheme }),
     bg: 'currentColor',
   }),
   {

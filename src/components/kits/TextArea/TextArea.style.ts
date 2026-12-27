@@ -22,12 +22,13 @@ import {
   multiply,
   token,
   accentColorTheme,
-  baseOpacity,
+  controlOpacity,
+  focusOffset,
+  focusOutline,
 } from '@/style-system'
-import { focusOffset, focusOutline } from '@/style-system/pieces/tokens/focus'
 
 /** 多行编辑框在自己的宿主上响应禁用和弱化状态。 */
-const textAreaOpacity = token(baseOpacity, { name: 'text-area-opacity', address: `.${componentName}` })
+const textAreaOpacity = token(controlOpacity, { name: 'text-area-opacity', address: `.${componentName}` })
 const textAreaFocusOutline = focusOutline(accentColorTheme)
 
 rules(`.${componentName}`, [

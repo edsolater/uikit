@@ -6,20 +6,20 @@
  * 差异只作用当前根，不改动承载的内部布局或其他实例。
  */
 import { componentName } from './MessageBoard.prop'
-import { rules, space, boundary, contentText, stateCondition, baseBorderWidth, token } from '@/style-system'
-import { joinTokens } from '@/style-system/pieces/token-factory/list'
+import { rules, space, boundary, contentText, baseBorderWidth, token, joinTokens } from '@/style-system'
 import { boardBorder } from '../Board/Board.style'
 
-const isError = stateCondition('&[data-tone="error"]')
-const isSuccess = stateCondition('&[data-tone="success"]')
-const isWarning = stateCondition('&[data-tone="warning"]')
+/** 当前消息根的反馈语气，默认 info，error、success、warning 分别调整边界颜色。 */
+const messageTone = token('info', { name: 'message-tone', address: `.${componentName}` })
 
 const border = token(boardBorder, {
   name: 'message-board-border',
   state: {
-    [isError]: joinTokens([baseBorderWidth, 'solid', '#dc2626'], 'in-sequence'),
-    [isSuccess]: joinTokens([baseBorderWidth, 'solid', '#16a34a'], 'in-sequence'),
-    [isWarning]: joinTokens([baseBorderWidth, 'solid', '#d97706'], 'in-sequence'),
+    [messageTone]: {
+      error: joinTokens([baseBorderWidth, 'solid', '#dc2626'], 'in-sequence'),
+      success: joinTokens([baseBorderWidth, 'solid', '#16a34a'], 'in-sequence'),
+      warning: joinTokens([baseBorderWidth, 'solid', '#d97706'], 'in-sequence'),
+    },
   },
 })
 

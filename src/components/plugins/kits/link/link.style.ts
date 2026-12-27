@@ -5,7 +5,7 @@
  *
  * 导航反馈无需额外卡片皮肤。
  */
-import { rules, paint, contentText, clickable, isFocusVisible, atom, brandColorTheme, oklch, add } from '@/style-system'
+import { rules, paint, contentText, clickable, atom, brandColorTheme, oklch, add } from '@/style-system'
 
 rules('.Link', [
   paint({
@@ -17,7 +17,7 @@ rules('.Link', [
     }),
   }),
   contentText({
-    textDecoration: atom('none', { hover: 'underline', [isFocusVisible]: 'underline' }),
+    textDecoration: atom('none', { hover: 'underline', focusVisible: 'underline' }),
     textUnderlineOffset: '.2em',
   }),
   clickable({ cursor: 'pointer' }),

@@ -6,7 +6,7 @@
  * 让可见标题在字段组合中紧凑呈现，提示浮层独立定位。
  */
 import { componentName } from './Label.prop'
-import { rules, size, contentLayout, paint, contentText, clickable, atom, stateCondition } from '@/style-system'
+import { rules, size, contentLayout, paint, contentText, clickable, atom } from '@/style-system'
 import { helpSize } from '../Help/Help.style'
 
 rules(`.${componentName}`, [
@@ -18,9 +18,7 @@ rules(`.${componentName}`, [
 ])
 
 /** 结构查看时只隐藏标签文字，保留帮助入口。 */
-const isStructureViewOpen = stateCondition('body:has(.StructureViewOverlay:popover-open) &')
-
 rules([`.${componentName}`, '> label'], [
   clickable({ cursor: 'pointer' }),
-  { visibility: atom('omit', { [isStructureViewOpen]: 'hidden' }) },
+  { visibility: atom('inherit', { structureViewOpen: 'hidden' }) },
 ])

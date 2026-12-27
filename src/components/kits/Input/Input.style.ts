@@ -14,7 +14,9 @@ import {
   boundary,
   paint,
   createNewTokenGenerator,
-  stateCondition,
+  atom,
+  shadowValue,
+  transitionValue,
   colorMix,
   multiply,
   surfaceColorTheme,
@@ -27,22 +29,14 @@ import {
   controlSize,
   motionDuration,
   motionEasing,
-  baseOpacity,
+  controlOpacity,
 } from '@/style-system'
-import { shadowValue } from '@/style-system/pieces/token-factory/shadow'
-import { transitionValue } from '@/style-system/pieces/token-factory/transition'
 
 const inputAddress = ['@layer uikit', `.${componentName}`]
 const inputToken = createNewTokenGenerator({
   prefixName: 'input',
   address: inputAddress,
 })
-const isHoveredAndEnabled = stateCondition('&:hover:not(:disabled)')
-const isHoveredAndValid = stateCondition(
-  '&:hover:not(:disabled, [data-status~="invalid"])',
-)
-const isInvalid = stateCondition('&[data-status~="invalid"]')
-const isInvalidAndFocusVisible = stateCondition('&[data-status~="invalid"]:focus-visible')
 
 export const inputMinHeight = inputToken(multiply(controlSize, 5 / 6))
 export const inputPaddingInline = inputToken(() => baseSpace)
@@ -54,7 +48,7 @@ export const inputBackgroundColor = inputToken(
   colorMix([contentColorTheme, 0.03], surfaceColorTheme),
   {
     state: {
-      [isHoveredAndEnabled]: surfaceColorTheme,
+      hover: surfaceColorTheme,
       focus: surfaceColorTheme,
       disabled: colorMix([contentColorTheme, 0.05], 'transparent'),
     },
@@ -73,34 +67,28 @@ export const inputBorderColor = inputToken(
   colorMix([contentColorTheme, 0.18], 'transparent'),
   {
     state: {
-      [isHoveredAndValid]: colorMix([contentColorTheme, 0.35], 'transparent'),
+      hover: colorMix([contentColorTheme, 0.35], 'transparent'),
       focus: brandColorTheme,
       disabled: colorMix([contentColorTheme, 0.12], 'transparent'),
-      [isInvalid]: badColorTheme,
+      invalid: badColorTheme,
     },
   },
 )
 export const inputFocusShadow = inputToken('none', {
   state: {
     focus: shadowValue({
-        x: 0,
-        y: 0,
-        spread: '0.2em',
-        color: colorMix([brandColorTheme, 0.25], 'transparent'),
-      }),
-    [isInvalidAndFocusVisible]: shadowValue({
-        x: 0,
-        y: 0,
-        spread: '0.2em',
-        color: colorMix([badColorTheme, 0.25], 'transparent'),
-      }),
+      x: 0,
+      y: 0,
+      spread: '0.2em',
+      color: colorMix([atom(brandColorTheme, { invalid: badColorTheme }), 0.25], 'transparent'),
+    }),
   },
 })
 export const inputCursor = inputToken('inherit', {
   state: { disabled: 'not-allowed' },
 })
 /** 禁用状态的整体淡化不依赖原生标签的全局皮肤。 */
-export const inputOpacity = inputToken(baseOpacity)
+export const inputOpacity = inputToken(controlOpacity)
 
 rules(inputAddress, [
   elevation({ shadow: inputFocusShadow, opacity: inputOpacity }),

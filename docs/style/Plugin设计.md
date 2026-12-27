@@ -49,7 +49,11 @@ const popover = createInactivePlugins({
 | 具有点击能力的 Button | `.Button[data-plugin~="clickable"]` |
 | 当前打开的 Popover 正文 | `[data-plugin~="popover-body"]:popover-open` |
 
-能力身份说明宿主接入了什么。暂时禁用交互时，插件仍可能挂载。判断当前是否打开、聚焦或按下，要读取对应的原生状态或状态属性。只有需要单独选择内部结构或表达状态时，才另设标记。
+能力身份说明宿主接入了什么。暂时禁用交互时，插件仍可能挂载。浏览器决定浮层是否打开、焦点是否可见。插件已知的配置和交互结果由实际宿主提供给 Token。
+
+例如 [droppable](../../src/components/plugins/kits/dragAndDrop/droppable/droppable.ts) 在接收区的 `style` 中直接提供 `drop-hovering` 和 `drop-acceptable`。材料移入但不符合要求时，前者为 1，后者为 0。离开后两者归零。示例用这些值区分拒绝和允许接收，保留原有 DOM 标记。
+
+Popover 正文从配置提供 `popover-gap` 和 `popover-placement`，分别选择距离和避让方向。显隐依赖原生 `:popover-open`，关闭时才需要的声明由[规则地址](../../src/components/plugins/kits/Popover/popover.style.ts)限定。
 
 ## 父布局如何识别自行定位的子项
 

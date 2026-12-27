@@ -11,7 +11,6 @@ import {
   type PluginCoreContext,
 } from '../../../tools/createInactivePlugin'
 import { createPointerDrag, type PointerDrag } from './pointer-drag'
-import './draggable.style'
 
 export interface DraggableOptions {
   /** 当前拖动携带的数据包。 */

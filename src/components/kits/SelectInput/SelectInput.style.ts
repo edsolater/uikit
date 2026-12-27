@@ -16,6 +16,8 @@ import {
   contentText,
   clickable,
   stateCondition,
+  conditionToken,
+  token,
   surfaceColorTheme,
   contentColorTheme,
   brandColorTheme,
@@ -58,15 +60,17 @@ rules(
     contentText({ fontSize: '0.75em', fontWeight: 'normal', whiteSpace: 'nowrap' }),
   ],
 )
-const isPopoverOpen = stateCondition('&:popover-open')
-const isSelected = stateCondition('&[aria-selected="true"]')
+/** 候选面板进入原生弹层时为 1，关闭时为 0。 */
+const optionsOpen = conditionToken(stateCondition('&:popover-open'), 'optionsOpen')
+/** 当前候选项是否为键盘或点击将要提交的选项。 */
+const optionSelected = token(0, { name: 'optionSelected', address: '.SelectInput-option' })
 
 // 候选列表与选中状态
 rules(
   ['@layer uikit', '.SelectInput-options'],
   [
     size({ width: 'anchor-size(width)', maxWidth: 'calc(100vw - 1rem)', maxHeight: '50vh' }),
-    contentLayout({ display: atom('none', { [isPopoverOpen]: 'flex' }), flexDirection: 'column' }),
+    contentLayout({ display: atom('none', { optionsOpen: 'flex' }), flexDirection: 'column' }),
     boundary({
       border: '1px solid',
       borderColor: colorMix([contentColorTheme, 0.18], 'transparent'),
@@ -83,7 +87,7 @@ rules(['@layer uikit', '.SelectInput-option'], [
   boundary({ border: 'none' }),
   paint({
     fg: contentColorTheme,
-    bg: atom('transparent', { [isSelected]: colorMix([brandColorTheme, 0.12], surfaceColorTheme) }),
+    bg: atom('transparent', { optionSelected: colorMix([brandColorTheme, 0.12], surfaceColorTheme) }),
   }),
   contentText({ textAlign: 'left' }),
   clickable({ cursor: 'pointer' }),

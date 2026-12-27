@@ -7,8 +7,7 @@
  */
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { createState, flush, render, val, type Val } from '@/foundation'
-import { cssRoot } from '@/style-system'
-import { cssTokenName } from '@/style-system/token/css'
+import { cssRoot, cssTokenName } from '@/style-system'
 import { Table } from './Table'
 import { Database } from '../Database/Database'
 import type { DatabaseController } from '../Database/Database.prop'
@@ -84,7 +83,44 @@ test('JSX 属性直接读取 State 属性节点，行列计数和索引持续更
   expect(table.getAttribute('aria-colcount')).toBe('2')
   expect(firstRow.getAttribute('aria-rowindex')).toBe('3')
   expect(firstRow.querySelectorAll('[role="cell"]')[1]!.getAttribute('aria-colindex')).toBe('2')
+  const moved = firstRow.querySelectorAll('[role="cell"]')[1]!
+  expect(getComputedStyle(moved).gridColumnStart).toBe('2')
+  expect(getComputedStyle(moved).gridRowStart).toBe('3')
+  expect(getComputedStyle(moved, '::before').content).toBe('none')
   expect(host.querySelectorAll('.Table-row')[1]).toBe(firstRow)
+})
+
+test('格子以坐标和强度供值，显式覆盖退出后恢复原值', () => {
+  const intensity = createState<number | null | undefined>(0)
+  const config = createState<Val<TableSettings['$styleConfig']>>(undefined)
+  dispose = render(() => (
+    <Table
+      rowCount={1}
+      columnCount={2}
+      renderCell={(_, column) => column}
+      cellIntensity={(_, column) => column === 1 ? val(intensity) : undefined}
+      $styleConfig={config}
+    />
+  ), host)
+  const [first, second] = host.querySelectorAll('[role="cell"]')
+  const style = getComputedStyle(second)
+  expect(style.gridColumnStart).toBe('2')
+  expect(style.backgroundColor).toMatch(/(?:\/ 0\.04|, 0\.04)\)$/)
+  expect(style.fontWeight).toBe('650')
+  expect(getComputedStyle(first).fontWeight).toBe('400')
+  config.set({ $cellStyleConfig: { $cellColumn: 3, $cellRow: 2, $tableCellIntensity: 1 } })
+  flush()
+  expect(style.gridColumnStart).toBe('3')
+  expect(style.gridRowStart).toBe('2')
+  expect(style.backgroundColor).toMatch(/(?:\/ 0\.27|, 0\.27)\)$/)
+  config.set(undefined)
+  intensity.set(undefined)
+  flush()
+  expect(style.gridColumnStart).toBe('2')
+  expect(style.gridRowStart).toBe('1')
+  expect(style.backgroundColor).toBe('rgba(0, 0, 0, 0)')
+  expect(style.fontWeight).toBe('400')
+  expect(getComputedStyle(first, '::before').content).toBe('""')
 })
 
 test('重复记录各自占行，相同列键只挂载一次', () => {
@@ -514,12 +550,13 @@ test('表面颜色配置通过 Token.set 局部绑定，支持直传、更新与
   const otherHeader = roots[1]!.querySelector('[role="columnheader"]')!
   const cells = roots[0]!.querySelectorAll('[role="cell"]')
   const overlay = (element: Element) => getComputedStyle(element, '::before').backgroundColor
+  const surfaceName = cssTokenName('table-surface-color')
 
   // 默认引用随主题变化，两张表的实例覆盖分别写在自己的根元素上。
   document.documentElement.setAttribute('data-theme', 'light')
   const $defaultLight = overlay(header)
-  expect(roots[0]!.style.getPropertyValue('--table-surface-color')).toBe('')
-  expect(roots[1]!.style.getPropertyValue('--table-surface-color')).toBe('#f0e5d5')
+  expect(roots[0]!.style.getPropertyValue(surfaceName)).toBe('')
+  expect(roots[1]!.style.getPropertyValue(surfaceName)).toBe('#f0e5d5')
   const $customColor = overlay(otherHeader)
   expect($customColor).not.toBe($defaultLight)
   document.documentElement.setAttribute('data-theme', 'dark')
@@ -530,7 +567,7 @@ test('表面颜色配置通过 Token.set 局部绑定，支持直传、更新与
   // 修改第一张表的配置只更新它的行内变量，表头和首列共同消费这个值。
   $tableSurfaceColor.set('#f0e5d5')
   flush()
-  expect(roots[0]!.style.getPropertyValue('--table-surface-color')).toBe('#f0e5d5')
+  expect(roots[0]!.style.getPropertyValue(surfaceName)).toBe('#f0e5d5')
   expect(overlay(header)).toBe($customColor)
   expect(overlay(cells[0]!)).toBe($customColor)
   expect(getComputedStyle(cells[1]!).backgroundColor).toBe('rgba(0, 0, 0, 0)')
@@ -542,7 +579,7 @@ test('表面颜色配置通过 Token.set 局部绑定，支持直传、更新与
   // 清空实例覆盖后恢复共享默认引用，另一张表继续使用自己的颜色。
   $tableSurfaceColor.set(undefined)
   flush()
-  expect(roots[0]!.style.getPropertyValue('--table-surface-color')).toBe('')
+  expect(roots[0]!.style.getPropertyValue(surfaceName)).toBe('')
   expect(overlay(header)).toBe($defaultDark)
   expect(overlay(otherHeader)).toBe($customColor)
   document.documentElement.setAttribute('data-theme', 'light')

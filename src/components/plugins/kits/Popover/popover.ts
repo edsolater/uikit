@@ -5,6 +5,7 @@
  * 使用方在实际按钮和内容节点上分别安装两个角色。
  */
 import { fixed } from '../position/position'
+import { declareTokenStyles } from '@/style-system'
 import {
   getOrInsert,
   IdGenerator,
@@ -522,8 +523,12 @@ function popoverBodyCore({
     },
     use: configPlugin(fixed),
     style: {
-      '--uikit-popover-duration': duration === undefined ? undefined : `${duration}ms`,
-      '--uikit-popover-easing': options.$animation?.$easing,
+      ...declareTokenStyles({
+        'popover-gap': options.$anchorGap,
+        'popover-placement': position,
+        'uikit-popover-duration': duration === undefined ? undefined : `${duration}ms`,
+        'uikit-popover-easing': options.$animation?.$easing,
+      }),
       'position-anchor': group.hasPopup ? undefined : `--${group.id}`,
       'position-area': position,
     },

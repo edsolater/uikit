@@ -5,7 +5,8 @@
  *
  * 外层可以换用标签或普通标题，用户仍能回到原来的内容和阅读位置。
  */
-import { onMount, type JSX, type Source } from '@/foundation'
+import { onMount, source, type JSX, type Source } from '@/foundation'
+import { declareTokenStyles } from '@/style-system'
 import { createInactivePlugin, type PluginInput } from '../../tools/createInactivePlugin'
 
 export interface FlowMember {
@@ -66,6 +67,10 @@ export const flowHandle = createInactivePlugin<
   pluginCore({ addProps, pluginOptions }) {
     addProps({
       use: [pluginOptions.drag, pluginOptions.drop],
+      style: declareTokenStyles({
+        'flow-feedback': pluginOptions.feedback ? 1 : 0,
+        'flow-dragging': source(pluginOptions.dragging, value => value ? 1 : 0),
+      }),
       htmlProps: {
         'data-flow-dragging': pluginOptions.dragging,
         'data-flow-value': pluginOptions.id,

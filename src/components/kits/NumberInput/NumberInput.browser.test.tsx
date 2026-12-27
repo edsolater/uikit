@@ -9,7 +9,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { page, userEvent } from 'vitest/browser'
 import '@/css/uikit-root.css'
 import { createState, flush, render, val } from '@/foundation'
-import { cssRoot } from '@/style-system'
+import { cssRoot, cssTokenName } from '@/style-system'
 import { ComponentIdentityMarkerStructureViewTrigger } from '../../tools/kit/ComponentIdentityMarker/ComponentIdentityMarkerStructureViewTrigger'
 import { Field } from '../Field/Field'
 import { NumberInput } from './NumberInput'
@@ -68,7 +68,7 @@ test.each([false, true])('范围来源贯穿验证与背景计算，启用 Contr
     ref={enableController ? () => {} : undefined} onInput={() => {}} />, host)
   const input = host.querySelector('input')!
   const surface = host.querySelector<HTMLElement>('[data-uikit-number-input]')!
-  const progress = () => parseFloat(surface.style.getPropertyValue('--number-input-progress'))
+  const progress = () => parseFloat(surface.style.getPropertyValue(cssTokenName('number-input-progress')))
   expect(input.min).toBe('0')
   expect(input.max).toBe('20')
   expect(progress()).toBeCloseTo(50)
@@ -132,11 +132,11 @@ test('关闭背景时不读取异步滑块范围，开启后跟随完成范围�
       sliderMax={sliderMax}
       ref={() => {}}
       onInput={() => {}}
-      shadowProps={{ style: { '--number-input-progress': '25%' } }}
+      shadowProps={{ style: { [cssTokenName('number-input-progress')]: '25%' } }}
     />
   ), host)
   const surface = host.querySelector<HTMLElement>('[data-uikit-number-input]')!
-  const progress = () => surface.style.getPropertyValue('--number-input-progress')
+  const progress = () => surface.style.getPropertyValue(cssTokenName('number-input-progress'))
   expect(progress()).toBe('')
   expect([minimumReads, maximumReads]).toEqual([0, 0])
   minimumRequest.resolve(0)
@@ -474,7 +474,7 @@ test('框内拖动在预览时保持业务值，松手一次性提交；取消�
   maximum.set(-2)
   flush()
   expect(input.value).toBe('-15')
-  expect(Number.parseFloat(surface.style.getPropertyValue('--number-input-progress'))).toBeCloseTo(13 / 38 * 100)
+  expect(Number.parseFloat(surface.style.getPropertyValue(cssTokenName('number-input-progress')))).toBeCloseTo(13 / 38 * 100)
 
   const beforeRelease: string[] = []
   surface.addEventListener('pointermove', () => {
@@ -630,7 +630,7 @@ test('默认背景可拖动并使用独立滑块边界，结构查看保留实�
   flush()
   const width = surface.getBoundingClientRect().width
   const visibleColor = getComputedStyle(input).color
-  expect(surface.style.getPropertyValue('--number-input-progress')).toBe('100%')
+  expect(surface.style.getPropertyValue(cssTokenName('number-input-progress'))).toBe('100%')
   expect(input.validity.valid).toBe(true)
 
   await userEvent.click(trigger)

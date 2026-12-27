@@ -38,6 +38,9 @@ export const componentIdentityMarkerStructureViewMaskBlur = token('4px', {
   name: 'component-marker-structure-view-mask-blur',
 })
 
+/** 每个边界框单独提供遮罩裁剪路径，默认不裁剪，伪元素继承该框的测量结果。 */
+const maskClip = token('none', { name: 'structure-view-mask-clip', address: '.StructureViewOverlay > .frame' })
+
 rules('.StructureViewOverlay > .frame::before', [
   paint({ bg: componentIdentityMarkerStructureViewMaskColor }),
   {
@@ -50,7 +53,7 @@ rules('.StructureViewOverlay > .frame::before', [
       [componentIdentityMarkerStructureViewMaskBlur],
     ),
     // 每个框的逐帧几何数据由其宿主单独传入，不作为全局视觉状态。
-    'clip-path': 'var(--structure-view-mask-clip, none)',
+    'clip-path': maskClip,
   },
 ])
 

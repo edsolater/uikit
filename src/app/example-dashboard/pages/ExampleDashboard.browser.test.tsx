@@ -3,8 +3,7 @@ import { render } from '@solidjs/web'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
 import '../../../css/uikit-root.css'
 import ExampleDashboard, { exampleEntries } from './ExampleDashboard'
-import { cssRoot, accentColorTheme } from '@/style-system'
-import { cssTokenName } from '@/style-system/token/css'
+import { cssRoot, accentColorTheme, cssTokenName } from '@/style-system'
 import { page } from 'vitest/browser'
 import App from '../App'
 import { componentBoundaries } from '@/components/tools/kit'
@@ -73,6 +72,17 @@ describe('ExampleDashboard', () => {
         .size,
     ).toBeGreaterThan(1)
     const initialBackground = getComputedStyle(shell).backgroundImage
+    const initialPadding = getComputedStyle(shell).padding
+    const initialGap = getComputedStyle(list).gap
+    await page.viewport(1100, 800)
+    expect(getComputedStyle(list).gridTemplateColumns.split(' ')).toHaveLength(4)
+    await page.viewport(641, 800)
+    expect(getComputedStyle(list).gridTemplateColumns.split(' ')).toHaveLength(4)
+    expect(getComputedStyle(list).gap).toBe(initialGap)
+    await page.viewport(640, 800)
+    expect(getComputedStyle(list).gridTemplateColumns.split(' ')).toHaveLength(2)
+    expect(getComputedStyle(shell).padding).not.toBe(initialPadding)
+    expect(getComputedStyle(list).gap).not.toBe(initialGap)
     const accentName = cssTokenName(accentColorTheme)
     document.documentElement.style.setProperty(accentName, 'red')
     expect(getComputedStyle(shell).backgroundImage).not.toBe(initialBackground)
@@ -82,6 +92,9 @@ describe('ExampleDashboard', () => {
       2,
     )
     await page.viewport(1280, 720)
+    expect(getComputedStyle(list).gridTemplateColumns.split(' ')).toHaveLength(6)
+    expect(getComputedStyle(shell).paddingBottom).toBe('96px')
+    expect(getComputedStyle(list).gap).toBe(initialGap)
   })
 
   test('主页不预选详情，选择条目后写入可直达 URL', async () => {

@@ -20,6 +20,16 @@ export const contextEmphasis = token('normal', { name: 'emphasis', address: ':ro
 /** 当前区域的尺寸档位，默认普通，局部档位供内容自行换算。 */
 export const contextSize = token('normal', { name: 'size', address: ':root', cases: ['small', 'large', 'xlarge'] })
 
+/** 当前字段的校验结果。有效时为 0，无效时由字段提供 1。 */
+export const invalid = token(0, { name: 'invalid' })
+/** 消费位置的视口宽度小于 48rem 时为 1，供页面与网格切换布局。 */
+export const narrowScreen = conditionToken(stateCondition('@media (width < 48rem)'), 'narrowScreen')
+/** 组件结构查看浮层在当前页面打开时为 1，关闭时为 0。 */
+export const structureViewOpen = conditionToken(
+  stateCondition('body:has(.StructureViewOverlay:popover-open) &'),
+  'structureViewOpen',
+)
+
 /** 当前动作默认可用。原生禁用或提供方显式禁用时为 1。 */
 export const contextDisabled = conditionToken(stateCondition(':disabled'), 'disabled')
 /** 指针是否悬停在当前目标，默认 0，悬停时为 1。 */

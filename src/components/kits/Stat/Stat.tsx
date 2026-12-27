@@ -1,5 +1,6 @@
 /** 在内容频繁变化时保持信息单元的阅读位置。 */
 import { createEffect, createState, source, val } from '@/foundation'
+import { declareTokenStyles } from '@/style-system'
 import { Piv } from '../../Piv/Piv'
 import { kit } from '../../tools/kit'
 import {
@@ -86,7 +87,10 @@ export const Stat = kit<StatProps>(
         htmlProps={{
           'data-fit-content': val(props.fitContent) ? '' : false,
         }}
-        style={{ '--stat-content-height': `${Math.max(val(tallest), val(remembered))}px` }}
+        style={declareTokenStyles({
+          'stat-content-height': `${Math.max(val(tallest), val(remembered))}px`,
+          fitContent: source(props.fitContent, fit => fit ? 1 : 0),
+        })}
       >
         <Piv
           class="StatContent"

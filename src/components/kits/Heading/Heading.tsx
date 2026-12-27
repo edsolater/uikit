@@ -14,6 +14,7 @@ import {
   type HeadingTag,
 } from './Heading.prop'
 import { val, createState, check, onMount, Show, untrack } from '@/foundation'
+import { declareTokenStyles } from '@/style-system'
 import { Description } from '../Description/Description'
 import { Content } from '../Content/Content'
 
@@ -65,6 +66,7 @@ export const Heading = kit<HeadingProps>(
         class="HeadingRegion"
         if={hasCondition ? props.if : true}
         htmlProps={{ 'data-level': level }}
+        style={declareTokenStyles({ 'heading-level': level })}
       >
         <Piv<HeadingTag>
           as={tag}

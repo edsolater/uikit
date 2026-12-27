@@ -6,6 +6,7 @@
  * 共同接线交给 kit，不复制查看状态或修改原文字。
  */
 import { val, untrack } from '@/foundation'
+import { declareTokenStyles } from '@/style-system'
 import { Piv } from '../../Piv/Piv'
 import { kit } from '../../tools/kit'
 
@@ -30,6 +31,7 @@ export const Text = kit<TextProps>(
       as={untrack(() => val(props.as) ?? (val(props.strong) ? 'strong' : val(props.inline) ? 'span' : 'p'))}
       shadowProps={props}
       class={name}
+      style={declareTokenStyles({ 'text-tone': props.tone })}
       htmlProps={{ 'data-tone': props.tone }}
     >
       {props.children}

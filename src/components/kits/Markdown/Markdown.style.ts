@@ -5,7 +5,7 @@
  *
  * 样式仅作用于默认生成的部分，不接管 Heading、Link 或自定义组件。
  */
-import { rules, size, space, boundary, contentText, atom, stateCondition, token } from '@/style-system'
+import { rules, size, space, boundary, contentText, token } from '@/style-system'
 
 /** Markdown 块内容之间的阅读间隔。 */
 export const markdownBlockSpace = token('1em', { name: 'markdown-block-space' })
@@ -23,20 +23,13 @@ rules('.Markdown-quote', [
   boundary({ borderInlineStart: '3px solid currentColor' }),
 ])
 rules('.Markdown-table', space({ margin: markdownBlockSpace }))
-const isAlignedLeft = stateCondition('&[data-align="left"]')
-const isAlignedCenter = stateCondition('&[data-align="center"]')
-const isAlignedRight = stateCondition('&[data-align="right"]')
+/** 当前表格单元格的列对齐方式，原文未指定时按行内起点对齐。 */
+const markdownAlign = token('start', { name: 'markdown-align', address: '.Markdown-cell' })
 
 rules('.Markdown-cell', [
   space({ padding: 1 }),
   boundary({ border: '1px solid currentColor' }),
-  contentText({
-    textAlign: atom('start', {
-      [isAlignedLeft]: 'left',
-      [isAlignedCenter]: 'center',
-      [isAlignedRight]: 'right',
-    }),
-  }),
+  contentText({ textAlign: markdownAlign }),
 ])
 rules('.Markdown-inline-code', contentText({ whiteSpace: 'break-spaces' }))
 rules('.Markdown-code-block', [

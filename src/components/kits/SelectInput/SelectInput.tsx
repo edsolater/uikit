@@ -6,6 +6,7 @@
  * 让业务拥有数据来源，组件统一维护候选交互和原生选择语义。
  */
 import { createState, For, Show, src, val } from '@/foundation'
+import { declareTokenStyles } from '@/style-system'
 import { kit } from '../../tools/kit'
 import {
   componentName,
@@ -173,6 +174,7 @@ export const SelectInput = kit<SelectInputProps>(
                 <Piv
                   as="button"
                   class="SelectInput-option"
+                  style={declareTokenStyles({ optionSelected: index() === val(currentOptionIndex) ? 1 : 0 })}
                   id={`${optionsId}-${index()}`}
                   htmlProps={{
                     'type': 'button',

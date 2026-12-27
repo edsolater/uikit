@@ -8,7 +8,9 @@ import {
   boundary,
   paint,
   contentText,
-  isFocusVisible,
+  conditionToken,
+  joinTokens,
+  token,
   atom,
   stateCondition,
   baseSpace,
@@ -22,10 +24,12 @@ import {
   fontWeight,
   multiply,
 } from '@/style-system'
-import { joinTokens } from '@/style-system/pieces/token-factory/list'
+import './ExampleDashboard.style'
 
-const isNarrow = stateCondition('@media (max-width: 640px)')
-const isMedium = stateCondition('@media (max-width: 1100px)')
+/** 首页列表在不超过 1100px 时改为四列，窄屏条件优先。 */
+const isMedium = conditionToken(stateCondition('@media (max-width: 1100px)'), 'example-medium')
+/** 每个条目在自己的类别标签上提供底色。 */
+export const categoryColor = token('transparent', 'example-category-color')
 
 rules('.example-home', [
   size({ inlineSize: 'min(100%, 1600px)' }),
@@ -47,20 +51,20 @@ rules('.example-home-head h1', contentText({ fontSize: '40px', lineHeight: 1 }))
 rules('.example-list', contentLayout({
   display: 'grid',
   gridTemplateColumns: atom('repeat(6, minmax(0, 1fr))', {
-    [isMedium]: 'repeat(4, minmax(0, 1fr))',
-    [isNarrow]: 'repeat(2, minmax(0, 1fr))',
+    'example-medium': 'repeat(4, minmax(0, 1fr))',
+    'example-narrow': 'repeat(2, minmax(0, 1fr))',
   }),
-  gap: atom(multiply(baseSpace, 3), { [isNarrow]: baseSpace }),
+  gap: atom(multiply(baseSpace, 3), { 'example-narrow': baseSpace }),
 }))
 
 rules('.example-link', [
-  size({ minInlineSize: 0, aspectRatio: atom('16 / 10', { [isNarrow]: 1.25 }) }),
+  size({ minInlineSize: 0, aspectRatio: atom('16 / 10', { 'example-narrow': 1.25 }) }),
   contentLayout({ display: 'grid', alignContent: 'end' }),
   boundary({
     border: [baseBorderWidth, 'solid', boundaryColorTheme],
     radius: multiply(baseRadius, 3),
     outline: {
-      width: atom(0, { [isFocusVisible]: '2px' }),
+      width: atom(0, { focusVisible: '2px' }),
       style: 'solid',
       color: accentColorTheme,
       offset: '3px',
@@ -80,11 +84,11 @@ rules('.example-link-thumbnail', [
   },
 ])
 rules('.example-link-ribbon', [
-  space({ padding: atom('5px 12px', { [isNarrow]: '5px 10px' }) }),
+  space({ padding: atom('5px 12px', { 'example-narrow': '5px 10px' }) }),
   boundary({ borderTopRightRadius: baseRadius, borderBottomRightRadius: baseRadius }),
-  paint({ fg: 'white', bg: 'var(--example-category-color)' }),
+  paint({ fg: 'white', bg: categoryColor }),
   contentText({
-    fontSize: atom('11px', { [isNarrow]: '10px' }),
+    fontSize: atom('11px', { 'example-narrow': '10px' }),
     fontWeight: multiply(fontWeight, 1.25),
     letterSpacing: '0.08em',
     textTransform: 'uppercase',
@@ -92,7 +96,7 @@ rules('.example-link-ribbon', [
   {
     'position': 'absolute',
     'z-index': 2,
-    'inset-block-start': atom(0, { [isNarrow]: multiply(baseSpace, 0.5) }),
+    'inset-block-start': atom(0, { 'example-narrow': multiply(baseSpace, 0.5) }),
     'inset-inline-start': 0,
   },
 ])
@@ -100,7 +104,7 @@ rules('.example-link-ribbon', [
 /** 文字上方留出缩略图区域，窄屏时缩小留白。 */
 const copyPadding = atom(
   joinTokens(['48px', multiply(baseSpace, 1.5), multiply(baseSpace, 1.5)], 'in-sequence'),
-  { [isNarrow]: joinTokens(['40px', baseSpace, baseSpace], 'in-sequence') },
+  { 'example-narrow': joinTokens(['40px', baseSpace, baseSpace], 'in-sequence') },
 )
 
 rules('.example-link-copy', [

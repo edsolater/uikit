@@ -1,7 +1,7 @@
 import { render } from '@solidjs/web'
 import '@/css/uikit-root.css'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { cssRoot } from '@/style-system'
+import { cssRoot, cssTokenName } from '@/style-system'
 import { val } from '@/foundation'
 import { Piv } from '../../../Piv/Piv'
 import { configPlugin } from '../../tools/configPlugin'
@@ -77,7 +77,7 @@ describe('topLayer', () => {
     const source = host.appendChild(document.createElement('div'))
     source.className = 'top-layer'
     expect(getComputedStyle(source).boxShadow).toContain('16px 32px')
-    host.style.setProperty('--top-layer-shadow', 'rgb(1, 2, 3) 1px 2px 3px')
+    host.style.setProperty(cssTokenName('top-layer-shadow'), 'rgb(1, 2, 3) 1px 2px 3px')
     expect(getComputedStyle(source).boxShadow).toBe(
       'rgb(1, 2, 3) 1px 2px 3px 0px',
     )

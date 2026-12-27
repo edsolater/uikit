@@ -6,6 +6,7 @@
  * 局部排版变化需要保留其他分区和原有内容，外层可以继续使用未受影响的界面。
  */
 import { find, insertAt, removeItem } from '@edsolater/fnkit'
+import { declareTokenStyles } from '@/style-system'
 import { Piv, type PivProps } from '../../../Piv/Piv'
 import { areaDrag, resizeGesture } from './gesture'
 import { createComponent, createRoot, createState, getOwner, insert, runWithOwner, val, type State } from '@/foundation'
@@ -44,12 +45,17 @@ function layoutHost(props: PivProps) {
 /**
  * 分组只提供成员和区域绑定。外层管理选择状态、名称和操作控件。
  * @param dispose - 分组退出时释放作用域
+ * @param feedback - 是否显示落点预览
  * @returns 内部定位节点，以及外层消费的分组能力
  * @example
- * const group = createRoot(createGroup) // 新组没有预设的界面和成员
+ * const group = createRoot(dispose => createGroup(dispose, true)) // 新组没有预设的界面和成员
  */
-function createGroup(dispose: () => void) {
-  const element = layoutHost({ class: 'flow-group' })
+function createGroup(dispose: () => void, feedback: boolean) {
+  const element = layoutHost({
+    class: 'flow-group',
+    style: declareTokenStyles({ 'flow-feedback': feedback ? 1 : 0 }),
+    htmlProps: { 'data-flow-feedback': feedback ? 'on' : undefined },
+  })
   const items = createState<FlowMember[]>([])
   const controller: FlowGroup = {
     members: items,
@@ -75,13 +81,22 @@ function createGroup(dispose: () => void) {
 function split(target: HTMLElement, edge: Edge, added: HTMLElement, options: FlowAreaOptions) {
   const horizontal = edge === 'left' || edge === 'right'
   const orientation = horizontal ? 'vertical' : 'horizontal'
-  const branch = layoutHost({ class: 'flow-split', htmlProps: { 'data-axis': horizontal ? 'x' : 'y' } })
+  /** 新分割的排列轴，分隔线沿另一轴延伸。 */
+  const axis = horizontal ? 'x' : 'y'
+  const branch = layoutHost({
+    class: 'flow-split',
+    style: declareTokenStyles({ 'flow-axis': axis }),
+    htmlProps: { 'data-axis': axis },
+  })
   const controller: FlowDivider = { orientation, plugin: configPlugin(flowDivider, { orientation }).plugin }
-  const resize_ = resizeGesture()
+  const resize_ = resizeGesture(horizontal)
+  /** 只有使用默认分隔线时才显示细线。 */
+  const feedback = !options.renderDivider && options.feedback
   const divider = layoutHost({
     class: 'flow-divider',
     use: options.renderDivider ? resize_ : [resize_, controller.plugin],
-    htmlProps: { 'data-flow-feedback': !options.renderDivider && options.feedback ? 'on' : undefined },
+    style: declareTokenStyles({ 'flow-feedback': feedback ? 1 : 0 }),
+    htmlProps: { 'data-flow-feedback': feedback ? 'on' : undefined },
     children: options.renderDivider?.(controller),
   })
   target.before(branch)
@@ -135,8 +150,7 @@ export function createLayout(
    * @returns 新分组
    */
   function group() {
-    const created = runWithOwner(owner, () => createRoot(createGroup))
-    if (feedback) created.element.dataset.flowFeedback = 'on'
+    const created = runWithOwner(owner, () => createRoot(dispose => createGroup(dispose, feedback)))
     groups.set(created.element, created)
     publishGroups()
     return created

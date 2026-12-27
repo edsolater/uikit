@@ -3,7 +3,7 @@ import { expect, test } from 'vitest'
 import { Flex, Grid, Icon, Text, Heading, UIKitRoot, settings, type IconShape } from '@/components'
 import { componentBoundaries } from '@/components/tools/kit'
 import { createState, flush, render } from '@/foundation'
-import { compileCSS, contextDisplay, cssRoot, rules } from '@/style-system'
+import { compileCSS, contextDisplay, cssRoot, cssTokenName, rules } from '@/style-system'
 
 test('按照文字字号和颜色绘制单条路径，并随图形和填充选择更新', () => {
   const host = document.body.appendChild(document.createElement('div'))
@@ -168,12 +168,12 @@ test('生产样式把默认值发布在 root，消费处裸引用，提供方只
 
   /** 消费处直接引用具名 Token，编译为裸 var()，不携带本地默认声明。 */
   const iconBlock = blockOf('.Icon')
-  expect(iconBlock).toContain('display: var(--context-display);')
-  expect(iconBlock).not.toContain('--context-display:')
+  expect(iconBlock).toContain(`display: ${contextDisplay.toCSSString()};`)
+  expect(iconBlock).not.toContain(`${cssTokenName(contextDisplay)}:`)
 
   /** 默认值按 root 地址发布，无提供方时由所有后代继承。 */
   const rootBlocks = blockOf(':root')
-  expect(rootBlocks).toContain('--context-display: block;')
+  expect(rootBlocks).toContain(`${cssTokenName(contextDisplay)}: block;`)
   expect(contextDisplay.address).toBe(':root')
 
   /** 提供方在自身规则用 Token 目标声明发布环境值。 */
@@ -186,9 +186,9 @@ test('生产样式把默认值发布在 root，消费处裸引用，提供方只
   ] as const
   for (const [selector, value] of providers) {
     const block = blockOf(selector)
-    expect(block, selector).toContain(`--context-display: ${value};`)
+    expect(block, selector).toContain(`${cssTokenName(contextDisplay)}: ${value};`)
     /** 环境值只写入变量，不成为提供方自身的 display。 */
-    expect(block, selector).not.toContain('display: var(--context-display)')
+    expect(block, selector).not.toContain(`display: ${contextDisplay.toCSSString()}`)
   }
 
   /** Text 和 Heading 没有自己的 display；Flex 和 Grid 保留自己的布局值。 */

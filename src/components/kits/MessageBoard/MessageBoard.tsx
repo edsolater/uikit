@@ -12,6 +12,7 @@ import {
   type MessageBoardProps,
 } from './MessageBoard.prop'
 import { val } from '@/foundation'
+import { declareTokenStyles } from '@/style-system'
 
 import './MessageBoard.style'
 
@@ -29,6 +30,7 @@ export const MessageBoard = kit<MessageBoardProps>(
       shadowProps={props}
       small
       class={name}
+      style={declareTokenStyles({ 'message-tone': props.tone })}
       htmlProps={{
         'data-tone': props.tone,
         role: val(props.tone) === 'error' ? 'alert' : 'status',

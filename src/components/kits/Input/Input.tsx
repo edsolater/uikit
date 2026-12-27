@@ -17,7 +17,8 @@ import { Piv } from '../../Piv/Piv'
 import { createStatusPropsParser } from '../utils/parseStatusProps'
 import './Input.style'
 import { createFieldId } from '../Field/id'
-import { check, withDefault } from '@/foundation'
+import { check, source, withDefault } from '@/foundation'
+import { declareTokenStyles } from '@/style-system'
 import { createInputValidity } from './validity'
 
 /**
@@ -47,7 +48,7 @@ export const Input = kit<InputProps>(
     const id = createFieldId(props)
     const validity = createInputValidity(props)
     const inputType = withDefault(props.type, 'text')
-    const { effectResult: statusEffectResultProps, controller } =
+    const { statusSources, effectResult: statusEffectResultProps, controller } =
       parseInputStatusProps({
         invalid: check(validity.isValid, false),
       })
@@ -59,6 +60,9 @@ export const Input = kit<InputProps>(
         as="input"
         shadowProps={[props, ...statusEffectResultProps]}
         class={name}
+        style={declareTokenStyles({
+          invalid: source(statusSources.invalid, invalid => invalid ? 1 : 0),
+        })}
         id={id}
         htmlProps={{
           type: inputType,

@@ -164,7 +164,7 @@ await popoverController.hidePopover().result
 
 # 功能定位与当前边界
 
-`popover.style.ts` 只控制浮层的 position、inset、margin、anchor 关联、四向位置、fallback 和锚点可见性；不接管 padding、尺寸排版、材料或普通 overflow 裁剪。
+正文在实际宿主提供 `popover-gap`、`popover-placement`、`uikit-popover-duration` 和 `uikit-popover-easing`。间距为空时恢复 md，方向为空时恢复 top。关闭和起始样式由原生规则控制，减弱动效时过渡时长归零。正文内容的内距、尺寸、材料和裁剪仍由宿主决定。
 
 正文引用可能先于挂载就绪。`showPopover()` 通过正文代理的 `isReady()` 等到同一节点接入文档，再调用原生打开。等待期间取消任务会以原取消原因拒绝；所属作用域先退出时，动作正常结束并报告 `false`。实际打开前正文已移出文档时也报告 `false`。`hidePopover()` 和 `togglePopover()` 取得正文后直接尝试原生操作。
 

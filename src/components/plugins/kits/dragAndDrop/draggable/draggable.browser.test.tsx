@@ -1,7 +1,7 @@
 import { flush } from 'solid-js'
 import { render } from '@solidjs/web'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { cssRoot } from '@/style-system'
+import { cssRoot, cssTokenName } from '@/style-system'
 import { val } from '@/foundation'
 import { Piv } from '@/components/Piv/Piv'
 import { createPointerDrag } from './pointer-drag'
@@ -100,8 +100,8 @@ describe('draggable', () => {
       sourceIdentity,
     )
     expect(document.querySelectorAll('[data-testid="source"]')).toHaveLength(1)
-    expect(source.style.getPropertyValue('--drag-x')).toBe('0px')
-    expect(source.style.getPropertyValue('--drag-y')).toBe('0px')
+    expect(source.style.getPropertyValue(cssTokenName('drag-x'))).toBe('0px')
+    expect(source.style.getPropertyValue(cssTokenName('drag-y'))).toBe('0px')
     expect(getComputedStyle(source).translate).toBe('0px')
     expect(source.style.transform).toBe('rotate(1deg)')
     expect(getComputedStyle(source).visibility).not.toBe('hidden')
@@ -116,8 +116,8 @@ describe('draggable', () => {
 
     window.dispatchEvent(pointerEvent('pointermove', 7, 52, 74))
     flush()
-    expect(source.style.getPropertyValue('--drag-x')).toBe('32px')
-    expect(source.style.getPropertyValue('--drag-y')).toBe('44px')
+    expect(source.style.getPropertyValue(cssTokenName('drag-x'))).toBe('32px')
+    expect(source.style.getPropertyValue(cssTokenName('drag-y'))).toBe('44px')
     expect(getComputedStyle(source).translate).toBe('32px 44px')
     expect(document.querySelector('[data-testid="source"]')).toBe(
       sourceIdentity,
@@ -125,8 +125,8 @@ describe('draggable', () => {
 
     window.dispatchEvent(pointerEvent('pointerup', 7, 52, 74))
     flush()
-    expect(source.style.getPropertyValue('--drag-x')).toBe('')
-    expect(source.style.getPropertyValue('--drag-y')).toBe('')
+    expect(source.style.getPropertyValue(cssTokenName('drag-x'))).toBe('')
+    expect(source.style.getPropertyValue(cssTokenName('drag-y'))).toBe('')
     expect(getComputedStyle(source).translate).toBe('none')
     expect(source.hasAttribute('data-interacting')).toBe(false)
     expect(source.hasAttribute('popover')).toBe(false)
@@ -156,8 +156,8 @@ describe('draggable', () => {
     flush()
     expect(source.getAttribute('data-interacting')).toBe('true')
     expect(source.classList.contains('top-layer')).toBe(true)
-    expect(source.style.getPropertyValue('--drag-x')).toBe('0px')
-    expect(source.style.getPropertyValue('--drag-y')).toBe('0px')
+    expect(source.style.getPropertyValue(cssTokenName('drag-x'))).toBe('0px')
+    expect(source.style.getPropertyValue(cssTokenName('drag-y'))).toBe('0px')
   })
 
   test('显式激活距离默认承接按下后的累计位移', () => {
@@ -188,8 +188,8 @@ describe('draggable', () => {
     flush()
     expect(source.getAttribute('data-interacting')).toBe('true')
     expect(source.classList.contains('top-layer')).toBe(true)
-    expect(source.style.getPropertyValue('--drag-x')).toBe('6px')
-    expect(source.style.getPropertyValue('--drag-y')).toBe('4px')
+    expect(source.style.getPropertyValue(cssTokenName('drag-x'))).toBe('6px')
+    expect(source.style.getPropertyValue(cssTokenName('drag-y'))).toBe('4px')
   })
 
   test('可以消费激活距离后再开始移动 source', () => {
@@ -217,12 +217,12 @@ describe('draggable', () => {
     flush()
     window.dispatchEvent(pointerEvent('pointermove', 18, 8, 0))
     flush()
-    expect(source.style.getPropertyValue('--drag-x')).toBe('2px')
-    expect(source.style.getPropertyValue('--drag-y')).toBe('0px')
+    expect(source.style.getPropertyValue(cssTokenName('drag-x'))).toBe('2px')
+    expect(source.style.getPropertyValue(cssTokenName('drag-y'))).toBe('0px')
 
     window.dispatchEvent(pointerEvent('pointermove', 18, 10, 0))
     flush()
-    expect(source.style.getPropertyValue('--drag-x')).toBe('4px')
+    expect(source.style.getPropertyValue(cssTokenName('drag-x'))).toBe('4px')
   })
 
   test('pointercancel 与 lostpointercapture 都会恢复 source', () => {

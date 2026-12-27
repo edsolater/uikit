@@ -16,14 +16,14 @@ import {
   brandColorTheme,
   controlSize,
   multiply,
-  baseOpacity,
+  controlOpacity,
 } from '@/style-system'
 
 /** 滑块及其状态变量都归入组件样式层。 */
 const address = ['@layer uikit', `.${componentName}`]
 
 /** 每个滑块独立响应禁用和弱化状态。 */
-const inputRangeOpacity = token(baseOpacity, { name: 'input-range-opacity', address })
+const inputRangeOpacity = token(controlOpacity, { name: 'input-range-opacity', address })
 
 rules(address, [
   elevation({ opacity: inputRangeOpacity }),

@@ -6,6 +6,7 @@
  * 挂载集合按业务身份保留节点，内容与选择需要跟随这些身份的当前位置。
  */
 import { For, omitProps, state, untrack, val, type Source } from '@/foundation'
+import { declareTokenStyles } from '@/style-system'
 import { Piv } from '../../Piv/Piv'
 import type { HTMLPropsRecord } from '../../Piv/html-props'
 import type { EventCallback } from '../../Piv/on/event-listeners'
@@ -175,9 +176,13 @@ export function renderHeader(context: CellContext, key: TableColumnKey, windowWo
       scope={scope}
       identity={{ widthKey: JSON.stringify([typeof key, key]), source: JSON.stringify(['header']) }}
       class="Table-header-cell"
+      $column={val(columnIndexByKey).get(key)! + 1}
       $width={val(columnLayout).get(key)?.width}
       $minWidth={$columnMinWidths?.[key]}
       $styleConfig={$styleConfig?.$headerStyleConfig}
+      style={declareTokenStyles({
+        'table-first-column': val(columnIndexByKey).get(key) === 0 ? 1 : 0,
+      })}
       htmlProps={{ 'aria-colindex': val(columnIndexByKey).get(key)! + 1 }}
     >
       {content()}
@@ -246,12 +251,17 @@ function renderCell(
       scope={scope}
       identity={identity}
       class="Table-cell"
+      $column={val(columnIndexByKey).get(key)! + 1}
       selectable={val(selectableColumns).has(key)}
       onSelect={() => selectCell(props, coords, entry.key, key)}
       $width={val(columnLayout).get(key)?.width}
       $minWidth={$columnMinWidths?.[key]}
       $intensity={intensity()}
       $styleConfig={$styleConfig?.$cellStyleConfig}
+      style={declareTokenStyles({
+        'table-first-column': val(columnIndexByKey).get(key) === 0 ? 1 : 0,
+        'table-intensity-enabled': intensity() !== undefined ? 1 : 0,
+      })}
       htmlProps={attributes}
     >
       {content}
@@ -294,6 +304,7 @@ export function renderRow(context: CellContext, entry: MountedTableRow, windowWo
   return (
     <Piv
       class="Table-row"
+      style={declareTokenStyles({ 'table-cell-row': val(entry.index) + (val(props.renderHeader) ? 2 : 1) })}
       htmlProps={attributes}
     >
       <For each={entry.columns.readOrderedKeys()} keyed={key => key}>

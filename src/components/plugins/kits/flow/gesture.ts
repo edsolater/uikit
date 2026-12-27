@@ -7,6 +7,8 @@
  */
 import { clamp, removeItem } from '@edsolater/fnkit'
 import { val } from '@/foundation'
+import { cssTokenName } from '@/style-system'
+import { drop as dropDirection, firstTrack, secondTrack } from './flow.style'
 import { configPlugin } from '../../tools/configPlugin'
 import { createInactivePlugin, type PluginCoreContext } from '../../tools/createInactivePlugin'
 import { draggablePluginCore, type DraggableOptions } from '../dragAndDrop/draggable/draggable'
@@ -109,21 +111,21 @@ export function areaDrag(
     let marker: HTMLElement | undefined
     return configPlugin(droppable, {
       accepts: context => context.kind === 'internal' && !!destination(context, handle),
-      /**
-       * 在当前可接收位置绘制提示，失去落点时撤销。
-       * @param context - 当前指针命中的位置
-       */
-      onPreview(context) {
+      // 在当前可接收位置绘制提示，失去落点时撤销。
+      onPreview: context => {
         const drop = context && destination(context, handle)
-        if (marker !== drop?.marker) marker?.removeAttribute('data-flow-drop')
+        if (marker && marker !== drop?.marker) {
+          marker.removeAttribute('data-flow-drop')
+          marker.style.removeProperty(cssTokenName(dropDirection))
+        }
         marker = drop?.marker
-        if (drop) drop.marker.dataset.flowDrop = drop.side
+        if (drop) {
+          drop.marker.dataset.flowDrop = drop.side
+          drop.marker.style.setProperty(cssTokenName(dropDirection), drop.side)
+        }
       },
-      /**
-       * 按松开时的位置调整布局。
-       * @param context - 拖放插件交付的内容和目标
-       */
-      onDrop(context) {
+      // 按松开时的位置调整布局。
+      onDrop: context => {
         if (context.kind !== 'internal') return
         const drop = destination(context, handle)
         if (drop) move(drop.source, drop.entry, drop.target, drop.place)
@@ -137,20 +139,20 @@ export function areaDrag(
  * 沿分割轴调整相邻子树的占比，留出可再次操作的空间。
  * @param divider - 两个区域之间的操作热区
  * @param start - 起拖点，宽手柄也按实际位移调整
+ * @param horizontal - 两个分区是否左右排列
  * @returns 调整、确认和还原比例的动作
  * @example
- * resize(divider, down).move(moveEvent) // 起拖点移动十像素，分隔线同步移动
+ * resize(divider, down, true).move(moveEvent) // 起拖点移动十像素，分隔线同步移动
  */
-function resize(divider: HTMLElement, start: PointerEvent) {
+function resize(divider: HTMLElement, start: PointerEvent, horizontal: boolean) {
   const branch = divider.closest<HTMLElement>('.flow-split')!
-  const horizontal = branch.dataset.axis === 'x'
   const size = horizontal ? 'width' : 'height'
   const axis = horizontal ? 'clientX' : 'clientY'
   const first = branch.firstElementChild!.getBoundingClientRect()[size]
   const available = first + branch.lastElementChild!.getBoundingClientRect()[size]
   const setRatio = (ratio: number) => {
-    branch.style.setProperty('--flow-first', ratio + 'fr')
-    branch.style.setProperty('--flow-second', 1 - ratio + 'fr')
+    branch.style.setProperty(cssTokenName(firstTrack), ratio + 'fr')
+    branch.style.setProperty(cssTokenName(secondTrack), 1 - ratio + 'fr')
   }
   const move = (event: PointerEvent) => setRatio(clamp(0.1, (first + event[axis] - start[axis]) / available, 0.9))
   return { move, end: move, cancel: () => setRatio(first / available) }
@@ -158,15 +160,16 @@ function resize(divider: HTMLElement, start: PointerEvent) {
 
 /**
  * 将手势直接绑定到分隔热区。
+ * @param horizontal - 两个分区是否左右排列
  * @returns 调整尺寸的插件
  * @example
- * const resize_ = resizeGesture() // 只跟踪这一处分隔线
+ * const resize_ = resizeGesture(true) // 调整这一对左右分区
  */
-export function resizeGesture() {
+export function resizeGesture(horizontal: boolean) {
   let action: ReturnType<typeof resize>
   return configPlugin(dragGesture, {
     canStart(event, divider) {
-      action = resize(divider, event)
+      action = resize(divider, event, horizontal)
       return true
     },
     onMove: ({ event }) => action.move(event),

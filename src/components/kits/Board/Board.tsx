@@ -7,6 +7,8 @@
  */
 import { Piv, type PivProps } from '../../Piv/Piv'
 import { kit, type KitComponentContext } from '../../tools/kit'
+import { source } from '@/foundation'
+import { contextSize, declareTokenStyles } from '@/style-system'
 
 import type { PivSupportedElementTag } from '../../Piv/domMap'
 import { createVariantPropsParser } from '../utils/parseVariantProps'
@@ -46,13 +48,17 @@ export function renderBoard<Tag extends PivSupportedElementTag>(
   props: Omit<BoardProps<Tag>, 'ref'>,
   className: string,
 ) {
-  const { effectResult: variantEffectResultProps } =
+  const { selectedVariants, effectResult: variantEffectResultProps } =
     parseBoardVariantProps(props)
   return (
     <Piv
       as={props.as}
       shadowProps={[props, ...variantEffectResultProps]}
       class={className}
+      style={declareTokenStyles({
+        'board-material': selectedVariants.variant,
+        size: source(selectedVariants.size, size => size ?? contextSize.default),
+      })}
     >
       {/* 泛型签名保留上游回调，Kit 在交给根节点前已绑定实例。 */}
       {props.children as PivProps['children']}

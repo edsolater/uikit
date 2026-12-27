@@ -1,5 +1,6 @@
 /** 状态灯在可见说明旁显示一个可随状态变化的圆点。 */
 import { state, val } from '@/foundation'
+import { declareTokenStyles } from '@/style-system'
 import { Piv } from '../../Piv/Piv'
 import { kit } from '../../tools/kit'
 import {
@@ -27,8 +28,8 @@ export const StatusLight = kit<StatusLightProps>(
       const glow = mapped === undefined ? on : typeof mapped !== 'string' && mapped.glow === true
       return {
         color: typeof mapped === 'string' ? mapped : mapped?.color,
-        onAttribute: on ? '' : undefined,
-        glowAttribute: glow ? '' : undefined,
+        on,
+        glow,
       }
     })
 
@@ -39,10 +40,16 @@ export const StatusLight = kit<StatusLightProps>(
         class={name}
         htmlProps={{
           'aria-hidden': 'true',
-          'data-on': appearance.onAttribute,
-          'data-glow': appearance.glowAttribute,
+          'data-on': val(appearance.on) ? '' : undefined,
+          'data-glow': val(appearance.glow) ? '' : undefined,
         }}
-        style={{ color: appearance.color }}
+        style={{
+          ...declareTokenStyles({
+            lightOn: val(appearance.on) ? 1 : 0,
+            lightGlow: val(appearance.glow) ? 1 : 0,
+          }),
+          color: appearance.color,
+        }}
       />
     )
   },

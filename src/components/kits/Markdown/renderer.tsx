@@ -7,6 +7,7 @@
  */
 import type { MarkdownNode } from './syntax-tree'
 import type { JSX } from '@/foundation'
+import { declareTokenStyles } from '@/style-system'
 import { Piv } from '../../Piv/Piv'
 import { Title } from '../Heading/Heading'
 import { Link } from '../Link/Link'
@@ -84,12 +85,18 @@ const defaultRenderers: { [K in NonHeadingKey]: (input: MarkdownRendererInputs[K
       <Piv
         as="th"
         class="Markdown-cell"
+        style={declareTokenStyles({ 'markdown-align': align ?? undefined })}
         htmlProps={{ 'data-align': align, 'scope': 'col' }}
       >
         {content}
       </Piv>
     ) : (
-      <Piv as="td" class="Markdown-cell" htmlProps={{ 'data-align': align }}>
+      <Piv
+        as="td"
+        class="Markdown-cell"
+        style={declareTokenStyles({ 'markdown-align': align ?? undefined })}
+        htmlProps={{ 'data-align': align }}
+      >
         {content}
       </Piv>
     ),

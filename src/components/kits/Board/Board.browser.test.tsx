@@ -13,7 +13,7 @@ import { Content } from '../Content/Content'
 import { Button } from '../Button/Button'
 import { MessageBoard } from '../MessageBoard/MessageBoard'
 import { createState, render } from '@/foundation'
-import { baseBorderWidth, cssRoot } from '@/style-system'
+import { baseBorderWidth, contextEmphasis, cssRoot, cssTokenName, surfaceColorTheme } from '@/style-system'
 import { componentBoundaries } from '@/components/tools/kit'
 import '@/css/uikit-root.css'
 
@@ -29,13 +29,60 @@ test('Board 使用系统材料并响应根主题', () => {
   try {
     const board = host.firstElementChild!
     const light = getComputedStyle(board).backgroundColor
-    expect(style.textContent).toContain('--surface-color-theme')
+    expect(style.textContent).toContain(cssTokenName(surfaceColorTheme))
     expect(style.textContent).not.toContain('var(--color-surface)')
     root.setAttribute('data-theme', 'dark')
     expect(getComputedStyle(board).backgroundColor).not.toBe(light)
   } finally {
     if (previousTheme === null) root.removeAttribute('data-theme')
     else root.setAttribute('data-theme', previousTheme)
+    dispose()
+    host.remove()
+    style.remove()
+  }
+})
+
+test('材质、强调和尺寸各自切换，撤销后恢复本面板的默认外观', async () => {
+  const host = document.body.appendChild(document.createElement('div'))
+  const style = document.head.appendChild(document.createElement('style'))
+  style.id = 'css-root'
+  cssRoot.mount()
+  const variant = createState<'soft' | undefined>()
+  const size = createState<'large' | undefined>()
+  const dispose = render(() => (
+    <>
+      <Board variant={variant} size={size}>承载</Board>
+      <Board>相邻承载</Board>
+    </>
+  ), host)
+  try {
+    const [board, neighbor] = host.children
+    const material = (element: Element) => {
+      const { backgroundColor, borderTopColor, boxShadow } = getComputedStyle(element)
+      return { backgroundColor, borderTopColor, boxShadow }
+    }
+    const emphasis = () => getComputedStyle(board).getPropertyValue(cssTokenName(contextEmphasis)).trim()
+    const initial = material(board)
+    const gap = getComputedStyle(board).gap
+    variant.set('soft')
+    await expect.poll(() => material(board).backgroundColor).not.toBe(initial.backgroundColor)
+    expect(emphasis()).toBe('normal')
+    const soft = material(board)
+    host.style.setProperty(cssTokenName(contextEmphasis), 'soft')
+    expect(emphasis()).toBe('soft')
+    expect(material(board)).toEqual(soft)
+    size.set('large')
+    await expect.poll(() => getComputedStyle(board).gap).not.toBe(gap)
+    expect(material(neighbor)).toEqual(initial)
+    expect(getComputedStyle(neighbor).gap).toBe(gap)
+    variant.set(undefined)
+    size.set(undefined)
+    await expect.poll(() => material(board)).toEqual(initial)
+    await expect.poll(() => getComputedStyle(board).gap).toBe(gap)
+    expect(emphasis()).toBe('soft')
+    host.style.removeProperty(cssTokenName(contextEmphasis))
+    expect(emphasis()).toBe('normal')
+  } finally {
     dispose()
     host.remove()
     style.remove()

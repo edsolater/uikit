@@ -103,7 +103,7 @@ rules('.Button', { 'margin-left': multiply(3, sw) })
 
 ## Context Token
 
-**先问要告诉后代什么。** 要让后代知道自己处在什么环境里，用 Context Token。要给样式提供一个具体的值，用普通 Token。两者都用 `token()`，区别见 [Token 设计](../../src/style-system/docs/Token设计.md#context-token-的环境作用)。
+**先问当前元素或后代需要知道什么。** 用 Context Token 描述环境，用普通 Token 表达具体样式值。两者都用 `token()`。在声明旁说明环境的含义、值域、默认值和生效位置。区别见 [Token 设计](../../src/style-system/docs/Token设计.md#context-token-的环境作用)。
 
 ### 什么时候使用
 
@@ -246,6 +246,15 @@ rules('.Panel > span', { color: hover('red', 'black') })
 指针在面板空白处时，面板变蓝，文字仍为黑色。子元素直接调用 `hover` 会在自己位置判断。引用固定在面板上的 `surface` 则沿用面板的结果。自定义条件可用 `conditionToken(isHovered, 'over')` 创建普通 Token。详见[主体状态条件](../../src/style-system/docs/主体状态条件.md)。
 
 ## 状态与定义组合
+
+同一个词在不同环境中可以表示不同含义。Board 的材质 `soft` 与共享的弱强调各自独立。用完整名称下的枚举映射区分它们。
+
+```ts
+const boardMaterial = token('normal', { name: 'board-material', address: '.Board' })
+const shadow = atom(baseShadow, { 'board-material': { soft: baseShadowSmall } })
+```
+
+[Board](../../src/components/kits/Board/Board.tsx) 在根节点将 `selectedVariants.variant` 直接交给 `board-material`。只写 `{ soft: baseShadowSmall }` 会读取共享强调，改变强调时也会改动阴影。
 
 下面三种写法得到相同的光标值。
 

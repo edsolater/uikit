@@ -6,7 +6,7 @@
  * 每个实例只覆盖自己的 Token，嵌套网格保持独立默认值。
  */
 import { componentName } from './Grid.prop'
-import { rules, size, contentLayout, contextDisplay, atom, token, stateCondition } from '@/style-system'
+import { rules, size, contentLayout, contextDisplay, atom, token } from '@/style-system'
 import type { StyleConfig } from '../../tools/styleConfig'
 
 /** 网格的排列配置；省略字段沿用 Token 默认值。 */
@@ -66,10 +66,9 @@ export const gridStyleConfig = {
 export const gridColumns = token('repeat(1, minmax(0, 1fr))', {
   name: 'grid-columns',
 })
-const isNarrow = stateCondition('@media (width < 48rem)')
 const columns = token(gridColumns, {
   name: 'grid-template-columns',
-  state: { [isNarrow]: 'minmax(0, 1fr)' },
+  state: { narrowScreen: 'minmax(0, 1fr)' },
 })
 /** 当前网格作为父级子项的列跨度。 */
 export const gridColumnSpan = token('auto', { name: 'grid-column' })
@@ -80,7 +79,7 @@ export const gridColumnRule = token('none', { name: 'grid-column-rule' })
 export const gridRowRule = token('none', { name: 'grid-row-rule' })
 const fillFlex = token('initial', { name: 'grid-fill-flex' })
 /** 窄屏取消填满剩余高度，显式的伸展配置仍优先。 */
-const flex = token(fillFlex, { name: 'grid-flex', state: { [isNarrow]: 'initial' } })
+const flex = token(fillFlex, { name: 'grid-flex', state: { narrowScreen: 'initial' } })
 const alignment = token('start', { name: 'grid-alignment' })
 const minBlockSize = token('auto', { name: 'grid-min-block-size' })
 const autoRows = token('auto', { name: 'grid-auto-rows' })
@@ -89,14 +88,14 @@ rules(`.${componentName}`, [
   contentLayout({
     display: 'grid',
     gridTemplateColumns: columns,
-    gridAutoRows: atom(autoRows, { [isNarrow]: 'auto' }),
-    alignItems: atom(alignment, { [isNarrow]: 'start' }),
+    gridAutoRows: atom(autoRows, { narrowScreen: 'auto' }),
+    alignItems: atom(alignment, { narrowScreen: 'start' }),
     gap: gridGap,
     columnRule: gridColumnRule,
     rowRule: gridRowRule,
   }),
   // 竖排时两项都约束宽度，最后保留横向收缩能力。
-  size({ minBlockSize: atom(minBlockSize, { [isNarrow]: 'auto' }), minWidth: '0' }),
+  size({ minBlockSize: atom(minBlockSize, { narrowScreen: 'auto' }), minWidth: '0' }),
   [contextDisplay, 'block'],
   {
     // 允许内容撑宽，并让后代继续查询外层分配的空间。

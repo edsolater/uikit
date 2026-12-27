@@ -3,19 +3,16 @@ import {
   rules,
   size,
   paint,
-  stateCondition,
   token,
   accentColorTheme,
   canvasColorTheme,
   contentColorTheme,
 } from '@/style-system'
 
-const isRootDarkTheme = stateCondition(':root[data-theme="dark"] &')
-
 /** 色彩方案与现有文档根主题来源保持一致，不建立第二套模式状态。 */
 export const uikitRootColorScheme = token('light', {
   name: 'uikit-root-color-scheme',
-  state: { [isRootDarkTheme]: 'dark' },
+  state: { 'dark-theme': 'dark' },
 })
 
 rules(
