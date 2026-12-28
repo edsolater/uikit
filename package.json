@@ -87,6 +87,7 @@
     "scriptkit:suggest-names": "bun ../scriptkit/src/analyze/naming-cli.ts suggest",
     "scriptkit:check-function-complexity": "bun ../scriptkit/src/complexity/cli.ts",
     "scriptkit:fill-tsdoc": "bun ../scriptkit/src/tsdoc/cli.ts fill",
+    "scriptkit:generate-function-map": "bun ../scriptkit/src/function-map/cli.ts",
     "scriptkit:check-tsdoc": "bun ../scriptkit/src/tsdoc/cli.ts check",
     "prepublishOnly": "bun run build"
   },
