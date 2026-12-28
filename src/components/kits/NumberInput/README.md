@@ -37,6 +37,7 @@
 | `inputRef` | `((input: HTMLInputElement) => void)` | 接收真实数字输入节点。 |
 | `formatValue` | `((value: string) => string)` | 格式化失焦后的显示值。 |
 | `onInput` 必填 | `(value: string, valid: boolean) => void` | 接收用户编辑结果，由调用方决定是否写回。 |
+| `onDragPreview` | `(value: string \| undefined) => void` | 拖动值变化时通知临时数值，取消时通知 undefined。 |
 | `onCommit` | `((value: string) => void)` | 提交已通过校验的输入。 |
 
 [公共字段](../../../../docs/reference/Kit.md#公共输入速查) · `children`、`label`、`as`、`wrapOutside`、`if`、`id`、`class`、`style`、`htmlProps`、`on`、`domRef`、`descriptionDisplay`、`ref`、`name`、`shadowProps`、`use`、`$styleConfig`
@@ -91,7 +92,7 @@ Enter、默认的失焦以及拖动松手都会尝试提交。提交调用原生
 
 - 短按可聚焦并按原生方式放置光标。按住 Alt 再按下可拖选文字；拖动已开始后再按 Alt 则切换为细调。箭头继续执行原生步进。
 - 在输入框内按下并移动满 4px 后开始预览，此时暂停键入。已有值时，向右每 8px 增加一个步长，向左同量减少。向上增加、向下减少，纵向速度是横向的 10 倍，斜向拖动把两轴变化相加。从空值开始拖动时，按指针横向位置映射至范围，并按步长取整。
-- 拖动中只显示预览。松手时发布一次编辑结果并尝试提交。取消、丢失指针捕获或卸载不发布，松手后未继续编辑的失焦不重复提交。
+- 拖动中显示预览，可通过 `onDragPreview` 观察变化。松手时发布一次编辑结果并尝试提交。取消或丢失指针捕获时撤销预览，不发布编辑结果。松手后未继续编辑的失焦不重复提交。
 - 上下方向键按同一步长调值，左右方向键保留原生编辑行为。数字框聚焦且鼠标位于控件内时，滚轮向上增加、向下减少。Ctrl 加滚轮留给浏览器；未聚焦时保留页面滚动。
 
 ## 外观与结构查看

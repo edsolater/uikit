@@ -439,6 +439,7 @@ test('真实滚轮仅在聚焦控件内调值，与方向键共享实时修饰�
 test('框内拖动在预览时保持业务值，松手一次性提交；取消恢复未回写的草稿', async () => {
   const emitted: [string, boolean][] = []
   const committed: string[] = []
+  const previews: (string | undefined)[] = []
   const value = createState('-20')
   const maximum = createState(-1)
   const showSlider = createState<boolean>()
@@ -446,6 +447,7 @@ test('框内拖动在预览时保持业务值，松手一次性提交；取消�
     <>
       <NumberInput value={value} mode="negative" max={maximum} showSlider={showSlider} sliderMin={-40}
         step={{ default: 1, 'alt+': 5, 'shift+alt+': 2 }}
+        onDragPreview={text => previews.push(text)}
         onInput={(text, valid) => emitted.push([text, valid])}
         onCommit={text => committed.push(text)} />
       <button>离开输入</button>
@@ -494,11 +496,14 @@ test('框内拖动在预览时保持业务值，松手一次性提交；取消�
   }
   surface.addEventListener('pointermove', cancelOnMove)
   await drag()
+  expect(previews.at(-1)).toBeUndefined()
+  expect(previews.length).toBeGreaterThan(1)
   expect(input.value).toBe('-15')
   expect(emitted).toEqual([['-15', true]])
   expect(committed).toEqual([])
 
   await drag()
+  expect(previews.at(-1)).toBe('-12')
   expect(beforeRelease).toContain('-20:1:0')
   expect(input.readOnly).toBe(false)
   expect(input.value).toBe('-12')

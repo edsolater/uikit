@@ -271,7 +271,10 @@ export const NumberInput = kit<NumberInputProps>(
       } else {
         next = drag.value + Math.round(distance / 8) * increment
       }
-      preview.set(formatAdjustedNumber(next, minimum, maximum, step))
+      const text = formatAdjustedNumber(next, minimum, maximum, step)
+      if (text === previous) return
+      preview.set(text)
+      val(props.onDragPreview)?.(text)
     }
 
     /**
@@ -295,6 +298,7 @@ export const NumberInput = kit<NumberInputProps>(
       } else if (text !== undefined) {
         element.value = val(displayText)
         validateInput(element, element.value)
+        val(props.onDragPreview)?.(undefined)
       }
       if (document.activeElement === element) moveCaretToEnd(element)
     }

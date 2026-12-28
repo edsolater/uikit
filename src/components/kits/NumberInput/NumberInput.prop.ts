@@ -72,6 +72,11 @@ export type NumberInputProps = KitProps<{
      */
     onInput: (value: string, valid: boolean) => void
     /**
+     * 查看拖动中的临时数值，取消时传入 undefined。松手仍通过 onInput 和 onCommit 提交。
+     * @param value - 当前拖动预览的数字串
+     */
+    onDragPreview?: (value: string | undefined) => void
+    /**
      * 提交已通过校验的输入。
      * @param value - 提交的数字串
      */
