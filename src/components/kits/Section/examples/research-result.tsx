@@ -1,9 +1,9 @@
 /** 在同一结果页中呈现主题内容与独立的统计说明。 */
-import { Flex } from '../../Flex/Flex'
-import { Heading } from '../../Heading/Heading'
-import { Panel } from '../../Panel/Panel'
-import { Text } from '../../Text/Text'
-import { Section } from '../Section'
+import { Flex } from '../../Flex'
+import { Heading } from '../../Heading'
+import { Panel } from '../../Panel'
+import { Text } from '../../Text'
+import { Section } from '..'
 
 /**
  * 展示研究结果的分节排版。

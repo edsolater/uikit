@@ -2,7 +2,7 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { Button, Card, Checkbox, For, Show, Select, UIKitRoot, createState, flush, kit, render, runCommand, type KitProps, type JSX } from '@/index'
-import { AppearanceAndStateExample } from '../../kits/Button/examples/appearance-and-state'
+import { AppearanceAndStateExample } from '../../kits/Button/examples'
 
 let dispose: (() => void) | undefined
 let host: HTMLElement

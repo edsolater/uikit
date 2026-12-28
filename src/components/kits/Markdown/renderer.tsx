@@ -9,9 +9,9 @@ import type { MarkdownNode } from './syntax-tree'
 import type { JSX } from '@/foundation'
 import { declareTokenStyles } from '@/style-system'
 import { Piv } from '../../Piv/Piv'
-import { Title } from '../Heading/Heading'
-import { Link } from '../Link/Link'
-import type { MarkdownRendererInputs, MarkdownRenderers } from './Markdown.prop'
+import { Title } from '../Heading'
+import { Link } from '../Link'
+import type { MarkdownRendererInputs, MarkdownRenderers } from './props'
 
 /** 默认呈现只拥有自己生成的节点，不覆盖 Heading、Link 或调用方组件的样式。 */
 type NonHeadingKey = Exclude<keyof MarkdownRendererInputs, `h${number}`>

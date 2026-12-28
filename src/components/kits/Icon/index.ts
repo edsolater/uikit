@@ -1,0 +1,6 @@
+export { Icon } from './Component'
+export { type IconShape } from './props'
+export { navigationLink } from './iconPaths/navigation-link'
+export { person } from './iconPaths/person'
+export { settings } from './iconPaths/settings'
+export { soundWave } from './iconPaths/sound-wave'

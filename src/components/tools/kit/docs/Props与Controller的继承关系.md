@@ -1,6 +1,6 @@
 # 组件作者是否应该显式声明 Controller？
 
-**应该。** 组件作者用 `KitProps` 组合业务字段，用 `interface extends` 继承 `KitController`。`Kit` 已表明基础能力由框架提供。即使 [Json](../../../kits/Json/Json.prop.ts) 没有额外的控制方法，使用方也直接引用 `JsonController`，无需写 `ControllerOf<typeof Json>`。[Field](../../../kits/Field/Field.prop.ts) 需要交付控件身份，就在自己的 Controller 上增加 `id`，沿用框架的 `props(key)`。
+**应该。** 组件作者用 `KitProps` 组合业务字段，用 `interface extends` 继承 `KitController`。`Kit` 已表明基础能力由框架提供。即使 [Json](../../../kits/Json/props.ts) 没有额外的控制方法，使用方也直接引用 `JsonController`，无需写 `ControllerOf<typeof Json>`。[Field](../../../kits/Field/props.ts) 需要交付控件身份，就在自己的 Controller 上增加 `id`，沿用框架的 `props(key)`。
 
 两条类型关系都要明确。以 Json 为例：
 

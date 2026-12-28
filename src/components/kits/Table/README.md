@@ -1,6 +1,6 @@
 # Table · 按坐标呈现二维表格
 
-[组件实现](./Table.tsx) · [输入声明](./Table.prop.ts) · [用法示例](./examples/) · [内部结构](./Architecture.md)
+[组件入口](./index.ts) · [组件实现](./Component.tsx) · [输入声明](./props.ts) · [用法示例](./examples/index.ts) · [内部结构](./Architecture.md)
 
 ## Command
 
@@ -37,7 +37,7 @@
 
 无单独导出的组件 Token。
 
-[样式内部使用](./Table.style.ts)的 Token 有 `surfaceColor`、`gridColumns`、`gridRows`、`cellPadding`、`cellWhiteSpace`、`cellFontSize`、`columnWidthToken`、`columnMinWidthToken`、`cellIntensity`、`cellColumn`、`cellRow`、`maxHeight`、`headerPosition`、`headerTop`、`firstPosition`、`firstLeft`、`cornerPosition`、`isFirstColumn`、`isIntensityEnabled`、`background`、`weight`、`bodyPosition`、`bodyLeft`、`bodyLayer`、`bodyColor`、`bodyContainer`、`effectiveHeaderPosition`、`headerLeft`、`headerLayer`、`headerContainer`、`shadowLeft`、`overlayContent`、`headerShadow`、`firstShadow`。
+[样式内部使用](./styles.ts)的 Token 有 `surfaceColor`、`gridColumns`、`gridRows`、`cellPadding`、`cellWhiteSpace`、`cellFontSize`、`columnWidthToken`、`columnMinWidthToken`、`cellIntensity`、`cellColumn`、`cellRow`、`maxHeight`、`headerPosition`、`headerTop`、`firstPosition`、`firstLeft`、`cornerPosition`、`isFirstColumn`、`isIntensityEnabled`、`background`、`weight`、`bodyPosition`、`bodyLeft`、`bodyLayer`、`bodyColor`、`bodyContainer`、`effectiveHeaderPosition`、`headerLeft`、`headerLayer`、`headerContainer`、`shadowLeft`、`overlayContent`、`headerShadow`、`firstShadow`。
 
 调用方给出行列数量和每个坐标的内容，就能展示一张表。需要跨重排跟踪同一条记录时，调用方再提供稳定身份。调用方无需预量每一格、计算可见范围或在内容变化后手动纠正滚动位置。
 
@@ -65,7 +65,7 @@ TableCell 是 Table 内部的正文格。调用方通过 Table 提供内容和�
 
 单格如何占位、随内容伸缩和复用尺寸，见 [StableCell 的基本要求](../StableCell/README.md)。Table 负责把各格的尺寸协调成整行、整列的位置和大小。
 
-验收分别见[布局与选择](Table.browser.test.tsx)、[滚动中更新与重排](Table.scroll.browser.test.tsx)、[行高变化、阅读位置与焦点](Table.virtual.browser.test.tsx)。另见[当前实现](Architecture.md)和[沿革与验收记录](../../../../docs/项目要点历史记录.md#2026-11-26-table-与-stablecell)。
+验收分别见[布局与选择](Component.browser.test.tsx)、[滚动中更新与重排](Table.scroll.browser.test.tsx)、[行高变化、阅读位置与焦点](Table.virtual.browser.test.tsx)。另见[当前实现](Architecture.md)和[沿革与验收记录](../../../../docs/项目要点历史记录.md#2026-11-26-table-与-stablecell)。
 
 ## 与 Database 的分工
 

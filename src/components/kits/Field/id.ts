@@ -8,7 +8,7 @@
 import { state, untrack, val } from '@/foundation'
 import type { PivProps } from '../../Piv/Piv'
 import { useController } from '../../tools/kit'
-import { Field } from './Field'
+import { Field } from './Component'
 
 /**
  * 生成随机 ID，把控件和标签或候选列表关联起来。普通 HTTP 页面也能用。

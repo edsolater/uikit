@@ -5,7 +5,7 @@ import { afterEach, expect, test } from 'vitest'
 import '../pages/ExampleDashboard.style'
 import { exampleEntries } from '../pages/ExampleDashboard'
 import './ExampleThumbnailCapture.style'
-import { UIKitRoot } from '@/components/kits/UIKitRoot/UIKitRoot'
+import { UIKitRoot } from '@/components/kits/UIKitRoot'
 
 /**
  * 释放缩略图预览占用的资源。

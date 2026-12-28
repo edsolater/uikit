@@ -6,7 +6,7 @@
 
 ## 什么时候直接复用 Plugin
 
-**UI 组件需要的交互已有 Plugin 提供时，优先直接接入这个 Plugin。** 组件本身就要组织内容、安排布局、呈现状态。再逐个接入底层模块，组件还得协调事件、状态变化和清理时机。例如 [`Button`](../../src/components/kits/Button/Button.tsx) 用 `use={clickable()}` 接入点击行为，悬停、聚焦和按下状态由 [`clickable`](../../src/components/plugins/kits/clickable/clickable.ts) 统一管理。
+**UI 组件需要的交互已有 Plugin 提供时，优先直接接入这个 Plugin。** 组件本身就要组织内容、安排布局、呈现状态。再逐个接入底层模块，组件还得协调事件、状态变化和清理时机。例如 [`Button`](../../src/components/kits/Button/Component.tsx) 用 `use={clickable()}` 接入点击行为，悬停、聚焦和按下状态由 [`clickable`](../../src/components/plugins/kits/clickable/clickable.ts) 统一管理。
 
 编写 Plugin 时也可以直接复用另一个 Plugin，或按需调用能力模块。[`navigation`](../../src/components/plugins/kits/navigation/navigation.ts) 同时用了这两种方式。
 

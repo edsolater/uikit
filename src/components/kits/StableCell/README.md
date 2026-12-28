@@ -1,6 +1,6 @@
 # StableCell · 稳定内容尺寸
 
-[组件实现](./StableCell.tsx) · [输入声明](./StableCell.prop.ts) · [用法示例](./examples/) · [内部结构](./Architecture.md)
+[组件入口](./index.ts) · [组件实现](./Component.tsx) · [输入声明](./props.ts) · [用法示例](./examples/index.ts) · [内部结构](./Architecture.md)
 
 ## Command
 
@@ -23,7 +23,7 @@
 
 无单独导出的组件 Token。
 
-[样式内部使用](./StableCell.style.ts)的 Token 有 `stableCellWidth`、`stableCellHeight`。
+[样式内部使用](./styles.ts)的 Token 有 `stableCellWidth`、`stableCellHeight`。
 
 StableCell 让内容在加载、更新和重新出现时有合适的占用空间。它可以独立使用。调用方无需预先知道内容的宽高。
 
@@ -34,7 +34,7 @@ StableCell 让内容在加载、更新和重新出现时有合适的占用空间
 | 内容没变，但分配宽度、字体或内边距改变 | 按新条件确定所需空间。即使文字没变，也不能沿用已经不适合的旧行高。过渡中的临时尺寸不能记成最终尺寸。 |
 | 离屏后返回或内容被删除 | 同一内容在条件仍适用时能复用记录。真正删除后不再贡献尺寸，迟到的历史记录不能恢复已删除的内容或覆盖本次实测。 |
 
-用[独立组件测试](StableCell.browser.test.tsx)检查单格的占位、伸缩与记忆。多个格子一起变化时，还要按 [Table 与 TableCell 的基本要求](../Table/README.md)检查同行对齐和阅读位置。
+用[独立组件测试](Component.browser.test.tsx)检查单格的占位、伸缩与记忆。多个格子一起变化时，还要按 [Table 与 TableCell 的基本要求](../Table/README.md)检查同行对齐和阅读位置。
 
 另见[当前实现](Architecture.md)和[沿革与验收记录](../../../../docs/项目要点历史记录.md#2026-11-26-table-与-stablecell)。
 

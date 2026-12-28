@@ -1,6 +1,6 @@
 # Loop · 排列重复内容
 
-[组件实现](./Loop.tsx) · [输入声明](./Loop.prop.ts) · [用法示例](./examples/)
+[组件入口](./index.ts) · [组件实现](./Component.tsx) · [输入声明](./props.ts) · [用法示例](./examples/index.ts)
 
 ## Command
 

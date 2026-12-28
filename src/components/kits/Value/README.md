@@ -1,6 +1,6 @@
 # Value · 按值的类型和格式规则显示内容
 
-[组件实现](./Value.tsx) · [输入声明](./Value.prop.ts)
+[组件入口](./index.ts) · [组件实现](./Component.tsx) · [输入声明](./props.ts)
 
 ## Command
 

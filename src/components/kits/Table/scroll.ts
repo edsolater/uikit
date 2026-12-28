@@ -7,7 +7,7 @@
  */
 import { createEffect, val } from '@/foundation'
 import type { EventCallback } from '../../Piv/on/event-listeners'
-import type { TableProps } from './Table.prop'
+import type { TableProps } from './props'
 import type { ColumnLayout } from './column-layout'
 import type { Coordinates } from './coordinates'
 import type { Geometry, Measurements } from './geometry'

@@ -6,11 +6,11 @@
  * 逐层返回时，可以核对每层是否仍停在离开时选中的地点。
  */
 import { For, val } from '@/foundation'
-import { Button } from '@/components/kits/Button/Button'
-import { Card } from '@/components/kits/Card/Card'
-import { Flex } from '@/components/kits/Flex/Flex'
-import { Heading } from '@/components/kits/Heading/Heading'
-import { Text } from '@/components/kits/Text/Text'
+import { Button } from '@/components/kits/Button'
+import { Card } from '@/components/kits/Card'
+import { Flex } from '@/components/kits/Flex'
+import { Heading } from '@/components/kits/Heading'
+import { Text } from '@/components/kits/Text'
 import { kit, type KitProps } from '@/components/tools/kit'
 import { configPlugin } from '../../../tools/configPlugin'
 import { focusable } from '../../focusable/focusable'

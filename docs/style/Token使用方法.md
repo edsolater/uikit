@@ -82,7 +82,7 @@ rules(button, [paint({ fg: buttonContentColor })])
 
 ## 相对于元素尺寸的长度
 
-在组件的 `.style.ts` 中，从 `@edsolater/uikit/style-system` 引入尺寸 Token 和计算函数。
+在组件的 `styles.ts` 中，从 `@edsolater/uikit/style-system` 引入尺寸 Token 和计算函数。
 
 ```ts
 import { multiply, rules, sw } from '@edsolater/uikit/style-system'
@@ -156,7 +156,7 @@ rules('.Title', shrinkableText)
 
 **引用 Token 取得变量值，调用 Token 描述怎样根据这个值选择结果。** 例如热度是 0.4，间距可以连续缩放到原来的 40%，颜色也可以按 0.5 这条界线分成两档。只有第二种用法发生了坍缩。
 
-[Button.style.ts](../../src/components/kits/Button/Button.style.ts) 定义自己的 `loading` 与 `appearance`。下面摘取两个定义，再举一个热度环境的例子。每个名称只定义一次。
+[styles.ts](../../src/components/kits/Button/styles.ts) 定义自己的 `loading` 与 `appearance`。下面摘取两个定义，再举一个热度环境的例子。每个名称只定义一次。
 
 ```ts
 // 当前动作是否正在等待结果。1 表示等待，0 表示空闲。
@@ -254,7 +254,7 @@ const boardMaterial = token('normal', { name: 'board-material', address: '.Board
 const shadow = atom(baseShadow, { 'board-material': { soft: baseShadowSmall } })
 ```
 
-[Board](../../src/components/kits/Board/Board.tsx) 在根节点将 `selectedVariants.variant` 直接交给 `board-material`。只写 `{ soft: baseShadowSmall }` 会读取共享强调，改变强调时也会改动阴影。
+[Board](../../src/components/kits/Board/Component.tsx) 在根节点将 `selectedVariants.variant` 直接交给 `board-material`。只写 `{ soft: baseShadowSmall }` 会读取共享强调，改变强调时也会改动阴影。
 
 下面三种写法得到相同的光标值。
 

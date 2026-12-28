@@ -1,6 +1,6 @@
 # Panel · 组织主体的辅助信息
 
-[组件实现](./Panel.tsx) · [输入声明](./Panel.prop.ts)
+[组件入口](./index.ts) · [组件实现](./Component.tsx) · [输入声明](./props.ts)
 
 ## Command
 

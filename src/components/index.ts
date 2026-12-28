@@ -28,11 +28,11 @@ export { collectPluginDeclarations } from './tools/propsDeclaration/plugins'
 export * from './Piv/plugin/structure'
 export { Piv, type PivProps } from './Piv/Piv'
 export * from './Piv/type'
-export { UIKitRoot } from './kits/UIKitRoot/UIKitRoot'
+export { UIKitRoot } from './kits/UIKitRoot'
 export type {
   UIKitRootProps,
   UIKitRootController,
-} from './kits/UIKitRoot/UIKitRoot.prop'
+} from './kits/UIKitRoot'
 export type { ComponentIdentityMarkerDisplayProps } from './tools/kit'
 export { ComponentIdentityMarkerStructureViewTrigger } from './tools/kit/ComponentIdentityMarker/ComponentIdentityMarkerStructureViewTrigger'
 export { componentIdentityMarkerStructureViewTriggerOffset } from './tools/kit'
@@ -41,63 +41,52 @@ export {
   componentIdentityMarkerStructureViewMaskBlur,
   componentIdentityMarkerStructureViewLabelColor,
 } from './tools/kit'
-export { Loop } from './kits/Loop/Loop'
-export type { LoopProps, LoopController } from './kits/Loop/Loop.prop'
-export { Container } from './kits/Container/Container'
-export type { ContainerProps, ContainerController } from './kits/Container/Container.prop'
-export { Flex } from './kits/Flex/Flex'
+export { Loop } from './kits/Loop'
+export type { LoopProps, LoopController } from './kits/Loop'
+export { Container } from './kits/Container'
+export type { ContainerProps, ContainerController } from './kits/Container'
+export { Flex } from './kits/Flex'
 export {
   type FlexProps,
   type FlexController,
-} from './kits/Flex/Flex.prop'
-export type { FlexStyleConfig } from './kits/Flex/Flex.style'
-export { Page } from './kits/Page/Page'
-export type { PageProps, PageController } from './kits/Page/Page.prop'
-export { TextArea } from './kits/TextArea/TextArea'
+} from './kits/Flex'
+export type { FlexStyleConfig } from './kits/Flex'
+export { Page } from './kits/Page'
+export type { PageProps, PageController } from './kits/Page'
+export { TextArea } from './kits/TextArea'
 export type {
   TextAreaProps,
   TextAreaController,
-} from './kits/TextArea/TextArea.prop'
-export { Select } from './kits/Select/Select'
-export type { SelectProps, SelectController } from './kits/Select/Select.prop'
-export { Checkbox } from './kits/Checkbox/Checkbox'
+} from './kits/TextArea'
+export { Select } from './kits/Select'
+export type { SelectProps, SelectController } from './kits/Select'
+export { Checkbox } from './kits/Checkbox'
 export type {
   CheckboxProps,
   CheckboxController,
-} from './kits/Checkbox/Checkbox.prop'
-export { Details } from './kits/Details/Details'
+} from './kits/Checkbox'
+export { Details } from './kits/Details'
 export type {
   DetailsProps,
   DetailsController,
-} from './kits/Details/Details.prop'
-export { MessageBoard } from './kits/MessageBoard/MessageBoard'
+} from './kits/Details'
+export { MessageBoard } from './kits/MessageBoard'
 export type {
   MessageBoardProps,
   MessageBoardController,
-} from './kits/MessageBoard/MessageBoard.prop'
-export { Link } from './kits/Link/Link'
-export type { LinkProps, LinkController } from './kits/Link/Link.prop'
-export { Tab } from './kits/Tab/Tab'
-export type { TabProps, TabController } from './kits/Tab/Tab.prop'
-export { Tabs } from './kits/Tabs/Tabs'
-export type { TabsProps, TabsController, TabsItem } from './kits/Tabs/Tabs.prop'
-export * from './kits/Button/Button.mapping'
-export * from './kits/Button/Button.style'
-export { Button, ButtonStyleTokens } from './kits/Button/Button'
-export {
-  type ButtonAppearance,
-  type ButtonEmphasis,
-  type ButtonTone,
-  type ButtonSize,
-  type ButtonStatus,
-  type ButtonProps,
-  type ButtonController,
-} from './kits/Button/Button.prop'
-export { Input } from './kits/Input/Input'
-export type { InputProps, InputController } from './kits/Input/Input.prop'
-export { NumberInput } from './kits/NumberInput/NumberInput'
-export type { NumberInputProps, NumberInputController, NumberInputMode } from './kits/NumberInput/NumberInput.prop'
-export type { NumberInputStep } from './kits/NumberInput/numeric-control'
+} from './kits/MessageBoard'
+export { Link } from './kits/Link'
+export type { LinkProps, LinkController } from './kits/Link'
+export { Tab } from './kits/Tab'
+export type { TabProps, TabController } from './kits/Tab'
+export { Tabs } from './kits/Tabs'
+export type { TabsProps, TabsController, TabsItem } from './kits/Tabs'
+export * from './kits/Button'
+export { Input } from './kits/Input'
+export type { InputProps, InputController } from './kits/Input'
+export { NumberInput } from './kits/NumberInput'
+export type { NumberInputProps, NumberInputController, NumberInputMode } from './kits/NumberInput'
+export type { NumberInputStep } from './kits/NumberInput'
 export {
   numberInputWidth,
   numberInputMinHeight,
@@ -108,54 +97,54 @@ export {
   numberInputFillColor,
   numberInputContentColor,
   numberInputCaretColor,
-} from './kits/NumberInput/NumberInput.style'
-export { InputRange } from './kits/InputRange/InputRange'
+} from './kits/NumberInput'
+export { InputRange } from './kits/InputRange'
 export type {
   InputRangeProps,
   InputRangeController,
-} from './kits/InputRange/InputRange.prop'
-export { Text } from './kits/Text/Text'
-export type { TextProps, TextController } from './kits/Text/Text.prop'
-export type { TextStyleConfig } from './kits/Text/Text.style'
-export { Icon } from './kits/Icon/Icon'
-export type { IconShape } from './kits/Icon/Icon.prop'
-export { navigationLink } from './kits/Icon/iconPaths/navigation-link'
-export { person } from './kits/Icon/iconPaths/person'
-export { settings } from './kits/Icon/iconPaths/settings'
-export { soundWave } from './kits/Icon/iconPaths/sound-wave'
-export { StatusLight } from './kits/StatusLight/StatusLight'
+} from './kits/InputRange'
+export { Text } from './kits/Text'
+export type { TextProps, TextController } from './kits/Text'
+export type { TextStyleConfig } from './kits/Text'
+export { Icon } from './kits/Icon'
+export type { IconShape } from './kits/Icon'
+export { navigationLink } from './kits/Icon'
+export { person } from './kits/Icon'
+export { settings } from './kits/Icon'
+export { soundWave } from './kits/Icon'
+export { StatusLight } from './kits/StatusLight'
 export type {
   StatusLightAppearance,
   StatusLightProps,
   StatusLightController,
-} from './kits/StatusLight/StatusLight.prop'
-export { Numeric } from './kits/Numeric/Numeric'
-export { Value } from './kits/Value/Value'
-export type { ValueProps, ValueController, ValueRenderRule } from './kits/Value/Value.prop'
+} from './kits/StatusLight'
+export { Numeric } from './kits/Numeric'
+export { Value } from './kits/Value'
+export type { ValueProps, ValueController, ValueRenderRule } from './kits/Value'
 export type {
   NumericProps,
   NumericController,
-} from './kits/Numeric/Numeric.prop'
-export { Percent } from './kits/Percent/Percent'
+} from './kits/Numeric'
+export { Percent } from './kits/Percent'
 export type {
   PercentProps,
   PercentController,
-} from './kits/Percent/Percent.prop'
-export { Label } from './kits/Label/Label'
-export type { LabelProps, LabelController } from './kits/Label/Label.prop'
-export { Help } from './kits/Help/Help'
-export type { HelpProps, HelpController } from './kits/Help/Help.prop'
-export { Heading, Title, useHeadingLevel } from './kits/Heading/Heading'
-export { Divider } from './kits/Divider/Divider'
-export type { DividerProps, DividerController } from './kits/Divider/Divider.prop'
-export { Description } from './kits/Description/Description'
-export type { DescriptionProps, DescriptionController } from './kits/Description/Description.prop'
+} from './kits/Percent'
+export { Label } from './kits/Label'
+export type { LabelProps, LabelController } from './kits/Label'
+export { Help } from './kits/Help'
+export type { HelpProps, HelpController } from './kits/Help'
+export { Heading, Title, useHeadingLevel } from './kits/Heading'
+export { Divider } from './kits/Divider'
+export type { DividerProps, DividerController } from './kits/Divider'
+export { Description } from './kits/Description'
+export type { DescriptionProps, DescriptionController } from './kits/Description'
 export type {
   HeadingProps,
   HeadingController,
   TitleProps,
   TitleController,
-} from './kits/Heading/Heading.prop'
+} from './kits/Heading'
 export {
   popover,
   type AnchorPosition,
@@ -176,24 +165,24 @@ export {
   type PopoverTriggerController,
   type PopoverBodyController,
 } from './plugins/kits/Popover'
-export { Card } from './kits/Card/Card'
+export { Card } from './kits/Card'
 export type {
   CardVariantProps,
   CardSizeProps,
   CardProps,
   CardController,
-} from './kits/Card/Card.prop'
-export { Board } from './kits/Board/Board'
-export { Stat } from './kits/Stat/Stat'
-export type { StatProps, StatController } from './kits/Stat/Stat.prop'
+} from './kits/Card'
+export { Board } from './kits/Board'
+export { Stat } from './kits/Stat'
+export type { StatProps, StatController } from './kits/Stat'
 export type {
   BoardProps,
   BoardVariantProps,
   BoardSizeProps,
   BoardController,
-} from './kits/Board/Board.prop'
-export { boardBorder } from './kits/Board/Board.style'
-export { GraphCanvas } from './kits/GraphCanvas/GraphCanvas'
+} from './kits/Board'
+export { boardBorder } from './kits/Board'
+export { GraphCanvas } from './kits/GraphCanvas'
 export type {
   GraphCanvasController,
   GraphCanvasEdge,
@@ -202,47 +191,47 @@ export type {
   GraphCanvasPoint,
   GraphCanvasProps,
   GraphCanvasPulse,
-} from './kits/GraphCanvas/GraphCanvas.prop'
-export { Article } from './kits/Article/Article'
-export { Main } from './kits/Main/Main'
-export type { MainProps, MainController } from './kits/Main/Main.prop'
-export { Content } from './kits/Content/Content'
-export type { ContentProps, ContentController } from './kits/Content/Content.prop'
-export { Group } from './kits/Group/Group'
-export type { GroupProps, GroupController } from './kits/Group/Group.prop'
-export { Section } from './kits/Section/Section'
-export type { SectionProps, SectionController } from './kits/Section/Section.prop'
-export { Panel } from './kits/Panel/Panel'
-export type { PanelProps, PanelController } from './kits/Panel/Panel.prop'
-export { Markdown } from './kits/Markdown/Markdown'
+} from './kits/GraphCanvas'
+export { Article } from './kits/Article'
+export { Main } from './kits/Main'
+export type { MainProps, MainController } from './kits/Main'
+export { Content } from './kits/Content'
+export type { ContentProps, ContentController } from './kits/Content'
+export { Group } from './kits/Group'
+export type { GroupProps, GroupController } from './kits/Group'
+export { Section } from './kits/Section'
+export type { SectionProps, SectionController } from './kits/Section'
+export { Panel } from './kits/Panel'
+export type { PanelProps, PanelController } from './kits/Panel'
+export { Markdown } from './kits/Markdown'
 export type {
   MarkdownProps,
   MarkdownController,
   MarkdownRenderers,
   MarkdownRendererInputs,
   MarkdownContent,
-} from './kits/Markdown/Markdown.prop'
-export { markdownBlockSpace } from './kits/Markdown/Markdown.style'
+} from './kits/Markdown'
+export { markdownBlockSpace } from './kits/Markdown'
 export type {
   ArticleProps,
   ArticleController,
-} from './kits/Article/Article.prop'
-export { Json } from './kits/Json/Json'
-export type { JsonProps, JsonController } from './kits/Json/Json.prop'
-export { Table } from './kits/Table/Table'
-export type { TableProps, TableSettings, TableController } from './kits/Table/Table.prop'
-export type { TableStyleConfig, TableColumnWidthPreset } from './kits/Table/Table.style'
-export { StableCell } from './kits/StableCell/StableCell'
-export type { StableCellProps, StableCellController } from './kits/StableCell/StableCell.prop'
-export { createStableCellMemory } from './kits/StableCell/stableCellMemory'
-export type { StableCellMemory, StableCellIdentity, StableCellScope, StableCellSizes } from './kits/StableCell/stableCellMemory'
-export { Database } from './kits/Database/Database'
+} from './kits/Article'
+export { Json } from './kits/Json'
+export type { JsonProps, JsonController } from './kits/Json'
+export { Table } from './kits/Table'
+export type { TableProps, TableSettings, TableController } from './kits/Table'
+export type { TableStyleConfig, TableColumnWidthPreset } from './kits/Table'
+export { StableCell } from './kits/StableCell'
+export type { StableCellProps, StableCellController } from './kits/StableCell'
+export { createStableCellMemory } from './kits/StableCell'
+export type { StableCellMemory, StableCellIdentity, StableCellScope, StableCellSizes } from './kits/StableCell'
+export { Database } from './kits/Database'
 export type {
   DatabaseProps,
   DatabaseColumn,
   DatabaseView,
   DatabaseController,
-} from './kits/Database/Database.prop'
+} from './kits/Database'
 export {
   KitContext,
   KitContextRoot,
@@ -292,26 +281,26 @@ export * from './tools/defaultProps'
 export { toJSX, type JSXable } from './tools/toJSX'
 export * from './tools/type'
 
-export { Grid } from './kits/Grid/Grid'
-export type { GridProps, GridController } from './kits/Grid/Grid.prop'
-export type { GridStyleConfig } from './kits/Grid/Grid.style'
-export { Field } from './kits/Field/Field'
-export type { FieldProps, FieldController } from './kits/Field/Field.prop'
-export { Menu } from './kits/Menu/Menu'
-export type { MenuItem, MenuProps } from './kits/Menu/Menu.prop'
-export { SelectInput } from './kits/SelectInput/SelectInput'
+export { Grid } from './kits/Grid'
+export type { GridProps, GridController } from './kits/Grid'
+export type { GridStyleConfig } from './kits/Grid'
+export { Field } from './kits/Field'
+export type { FieldProps, FieldController } from './kits/Field'
+export { Menu } from './kits/Menu'
+export type { MenuItem, MenuProps } from './kits/Menu'
+export { SelectInput } from './kits/SelectInput'
 export type {
   SelectInputOption,
   SelectInputPagination,
   SelectInputTag,
   SelectInputProps,
   SelectInputController,
-} from './kits/SelectInput/SelectInput.prop'
-export { NavigationRegion } from './kits/NavigationRegion/NavigationRegion'
+} from './kits/SelectInput'
+export { NavigationRegion } from './kits/NavigationRegion'
 export type {
   NavigationRegionProps,
   NavigationRegionController,
-} from './kits/NavigationRegion/NavigationRegion.prop'
+} from './kits/NavigationRegion'
 
 export {
   kit,

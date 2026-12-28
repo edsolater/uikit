@@ -64,7 +64,7 @@ Button 有四个 Variant 分组：
 
 确定描述词让阅读者直接看到选择结果；不定字段让阅读者先看到“这一分类是不定的”。两种输入都可以响应式变化。分组字段一旦声明便接管同组输入，即使当前值是 `undefined`。同组冲突只警告，不中断运行。
 
-省略分组时，原始选择为 `undefined`，不建立 `normal`、`neutral` 或 `medium` 候选。组件的公开映射表 `buttonMapping` 定义于 [Button.mapping.ts](../../src/components/kits/Button/Button.mapping.ts)，其中 `appearance.undefined` 初始为 `outlined`，应用可以在生成组件前更改：
+省略分组时，原始选择为 `undefined`，不建立 `normal`、`neutral` 或 `medium` 候选。组件的公开映射表 `buttonMapping` 定义于 [mapping.ts](../../src/components/kits/Button/mapping.ts)，其中 `appearance.undefined` 初始为 `outlined`，应用可以在生成组件前更改：
 
 ```ts
 import { buttonMapping } from '@edsolater/uikit'
@@ -132,6 +132,6 @@ flowchart LR
   Local --> CSS
 ```
 
-主体定义与分类交集都在 [Button.style.ts](../../src/components/kits/Button/Button.style.ts) 的 Token state 中，rules 不再给这些 Token 重新赋值。混色参数不分别包装成控制点；尺寸、间距、阴影和存在感也在组件地址处理自身状态。elevation 使用 buttonBoxShadow 和 buttonOpacity 设置阴影与整体不透明度，clickable 负责过渡动画。
+主体定义与分类交集都在 [styles.ts](../../src/components/kits/Button/styles.ts) 的 Token state 中，rules 不再给这些 Token 重新赋值。混色参数不分别包装成控制点；尺寸、间距、阴影和存在感也在组件地址处理自身状态。elevation 使用 buttonBoxShadow 和 buttonOpacity 设置阴影与整体不透明度，clickable 负责过渡动画。
 
 局部定制创建新 Token，使用对象属性或 [Key, token] 明确接入按钮属性。直接创建新 Token 不会替换组件已有引用。手动 declare 和 [existingToken, value] 仍可执行，但属于 dangerous 操作，不作运行时或类型拦截，不作为正常定制模板。定义与消费登记后由应用挂载 CSS，不自动插入样式。

@@ -1,6 +1,6 @@
 # Heading · 显示随内容层级自动定级的标题。Title 是同一组件的别名，寻址使用 Heading
 
-[组件实现](./Heading.tsx) · [输入声明](./Heading.prop.ts) · [用法示例](./examples/)
+[组件入口](./index.ts) · [组件实现](./Component.tsx) · [输入声明](./props.ts) · [用法示例](./examples/index.ts)
 
 ## Command
 
@@ -19,7 +19,7 @@
 
 无单独导出的组件 Token。
 
-[样式内部使用](./Heading.style.ts)的 Token 有 `headingLevel`、`headingTextSize`。
+[样式内部使用](./styles.ts)的 Token 有 `headingLevel`、`headingTextSize`。
 
 ## Heading、Title 与 Description
 

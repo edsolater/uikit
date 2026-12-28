@@ -5,9 +5,9 @@
  *
  * Card 保留内容首尾的外边距，正文裁边由卡片内的 Content 负责。
  */
-import { Card } from '../Card'
-import { Content } from '../../Content/Content'
-import { Flex } from '../../Flex/Flex'
+import { Card } from '..'
+import { Content } from '../../Content'
+import { Flex } from '../../Flex'
 import { configPlugin } from '../../../plugins/tools/configPlugin'
 import { clickable } from '../../../plugins/kits/clickable/clickable'
 import './appearance-and-size.style'

@@ -1,6 +1,6 @@
 # Section · 组织主体中的一个主题
 
-[组件实现](./Section.tsx) · [输入声明](./Section.prop.ts) · [用法示例](./examples/)
+[组件入口](./index.ts) · [组件实现](./Component.tsx) · [输入声明](./props.ts) · [用法示例](./examples/index.ts)
 
 ## Command
 

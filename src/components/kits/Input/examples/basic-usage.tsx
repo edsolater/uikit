@@ -2,12 +2,12 @@
  * Input 的本地 Example。
  * 它只服务本地 HTML 验证，不参与组件库正式导出。
  */
-import { Input } from '../Input'
-import { Card } from '../../Card/Card'
-import { Content } from '../../Content/Content'
-import { Flex } from '../../Flex/Flex'
-import { Field } from '../../Field/Field'
-import { Text } from '../../Text/Text'
+import { Input } from '..'
+import { Card } from '../../Card'
+import { Content } from '../../Content'
+import { Flex } from '../../Flex'
+import { Field } from '../../Field'
+import { Text } from '../../Text'
 import { kit, type KitProps } from '../../../tools/kit'
 import './basic-usage.style'
 

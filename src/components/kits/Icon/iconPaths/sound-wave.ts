@@ -2,7 +2,7 @@
  * Google Material Symbols Outlined 的 graphic_eq，24px，Apache-2.0。
  * https://fonts.gstatic.com/s/i/short-term/release/materialsymbolsoutlined/graphic_eq/{default|fill1}/24px.svg
  */
-import type { IconShape } from '../Icon.prop'
+import type { IconShape } from '../props'
 
 // 两种官方预设共用路径。
 export const soundWave: IconShape = {

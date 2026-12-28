@@ -14,15 +14,15 @@ import { configPlugin } from '../../plugins/tools/configPlugin'
 import { clickFromKeyboard } from '../../plugins/kits/clickable/clickable'
 import { createInactivePlugin } from '../../plugins/tools/createInactivePlugin'
 import { kit, type KitProps, type KitController } from '../../tools/kit'
-import { StableCell } from '../StableCell/StableCell'
-import type { StableCellSizeProps } from '../StableCell/StableCell.prop'
-import type { TableColumnKey, TableProps } from './Table.prop'
+import { StableCell } from '../StableCell'
+import type { StableCellSizeProps } from '../StableCell'
+import type { TableColumnKey, TableProps } from './props'
 import {
   cellStyleConfig,
   headerStyleConfig,
   type TableCellStyleConfig,
   type TableHeaderStyleConfig,
-} from './Table.style'
+} from './styles'
 import type { ColumnLayout } from './column-layout'
 import type { Coordinates } from './coordinates'
 import type { Measurements, createSizeScope } from './geometry'

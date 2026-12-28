@@ -19,59 +19,61 @@ import {
 import {
   type FlexProps,
   type FlexController,
-} from '../../kits/Flex/Flex.prop'
-import { Heading } from '../../kits/Heading/Heading'
-import { Icon } from '../../kits/Icon/Icon'
-import { Flex } from '../../kits/Flex/Flex'
-import { Database } from '../../kits/Database/Database'
-import { Grid } from '../../kits/Grid/Grid'
-import { Loop } from '../../kits/Loop/Loop'
-import { Tabs } from '../../kits/Tabs/Tabs'
-import { Board } from '../../kits/Board/Board'
+} from '../../kits/Flex'
+import { Heading } from '../../kits/Heading'
+import { Icon } from '../../kits/Icon'
+import { Flex } from '../../kits/Flex'
+import { Database } from '../../kits/Database'
+import { Grid } from '../../kits/Grid'
+import { Loop } from '../../kits/Loop'
+import { Tabs } from '../../kits/Tabs'
+import { Board } from '../../kits/Board'
 import { configPlugin } from '../../plugins/tools/configPlugin'
 import { createInactivePlugin } from '../../plugins/tools/createInactivePlugin'
-import { Button } from '../../kits/Button/Button'
-import type { ButtonProps, ButtonController } from '../../kits/Button/Button.prop'
-import { flexStyleConfig, type FlexStyleConfig } from '../../kits/Flex/Flex.style'
-import * as buttonStyle from '../../kits/Button/Button.style'
+import {
+  Button,
+  buttonGap,
+  buttonStyleConfig,
+  type ButtonProps,
+  type ButtonController,
+} from '../../kits/Button'
+import { flexStyleConfig, type FlexStyleConfig } from '../../kits/Flex'
 import {
   type HelpProps,
   type HelpController,
-} from '../../kits/Help/Help.prop'
+} from '../../kits/Help'
 import {
   type NumericProps,
   type NumericController,
-} from '../../kits/Numeric/Numeric.prop'
+} from '../../kits/Numeric'
 import {
   type PercentProps,
   type PercentController,
-} from '../../kits/Percent/Percent.prop'
+} from '../../kits/Percent'
 import {
   type SelectProps,
   type SelectController,
-} from '../../kits/Select/Select.prop'
+} from '../../kits/Select'
 import {
   type SelectInputProps,
   type SelectInputController,
-} from '../../kits/SelectInput/SelectInput.prop'
+} from '../../kits/SelectInput'
 import {
   type DatabaseProps,
   type DatabaseController,
-} from '../../kits/Database/Database.prop'
+} from '../../kits/Database'
 import {
   type InputProps,
   type InputController,
-} from '../../kits/Input/Input.prop'
+} from '../../kits/Input'
 import {
   type InputRangeProps,
   type InputRangeController,
-} from '../../kits/InputRange/InputRange.prop'
+} from '../../kits/InputRange'
 import {
   type TextAreaProps,
   type TextAreaController,
-} from '../../kits/TextArea/TextArea.prop'
-
-const { buttonStyleConfig } = buttonStyle
+} from '../../kits/TextArea'
 
 /**
  * 具名角色独立选用，缺省保持公共契约；可选属性仍保留其声明的值域。
@@ -269,7 +271,7 @@ test('Button 直接公开原样式 Token，集合只访问实例', () => {
   expectTypeOf(getControllers(Button)).not.toHaveProperty('style')
   expectTypeOf(getControllers(Button)[0]).toEqualTypeOf<ButtonController>()
   expect(Object.hasOwn(ButtonStyleTokens, 'buttonStyleConfig')).toBe(false)
-  expect(ButtonStyleTokens.buttonGap).toBe(buttonStyle.buttonGap)
+  expect(ButtonStyleTokens.buttonGap).toBe(buttonGap)
 })
 
 /**

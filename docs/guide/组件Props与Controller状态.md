@@ -38,8 +38,9 @@ Kit 自动提供 `context.controller`。从后代调用 `useKitContext()` 或 `u
 
 | 负责位置                  | 聚合内容                                                                                  |
 | ------------------------- | ----------------------------------------------------------------------------------------- |
-| `Component.prop.ts`       | 主体命名的 Props、Controller 声明，以及候选事实和紧邻的派生类型 |
-| `Component.style.ts`      | 本组件的 StyleConfig 类型、箭头解释函数、Token 与样式规则                                 |
+| `index.ts`                 | 公开组件、类型及相关能力 |
+| `props.ts`               | 主体命名的 Props、Controller 声明，以及候选事实和紧邻的派生类型 |
+| `styles.ts`              | 本组件的 StyleConfig 类型、箭头解释函数、Token 与样式规则                                 |
 | `Component.tsx`           | 组件装配、内容渲染，以及实际业务 Controller 的创建与交付                                  |
 | `components/tools/kit/kit.ts` | 公共输入、组件创建与实例装配；KitOptions 紧邻 kit，不按类型与实现拆开           |
 
@@ -52,7 +53,7 @@ Kit 的信息整合类型统一接收具名配置对象。`KitProps` 的 $styleC
 以 Flex 的现役声明为例，以下内容分别归对应文件：
 
 ```tsx
-// Flex.prop.ts
+// props.ts
 export const componentName = 'Flex'
 
 export type FlexProps = KitProps<{
@@ -63,7 +64,7 @@ export interface FlexController extends KitController<{
   props: FlexProps
 }> {}
 
-// Flex.tsx
+// Component.tsx
 export const Flex = kit<FlexProps>(
   {
     name: componentName,
@@ -82,7 +83,7 @@ export const Flex = kit<FlexProps>(
 
 按每次调用推导业务参数时，优先在 render 上声明泛型。通用函数式 children 取得当前 Controller。Loop 和 Tabs 使用 `controllerChildren: false`，其工厂由组件自行调用。[构造选项](../reference/Kit.md#定义组件)说明了实际调用方式。
 
-每个组件的 `componentName` 统一定义在自身 `.prop.ts` 的元数据位置，组件实现与自有根样式引用同一身份。它不从包根汇总为同名出口，子部件和 Token 的独立名称保持各自含义。
+每个组件的 `componentName` 统一定义在自身 `props.ts` 的元数据位置，组件实现与自有根样式引用同一身份。它不从包根汇总为同名出口，子部件和 Token 的独立名称保持各自含义。
 
 ## 实例创建时固定字段
 
@@ -171,7 +172,7 @@ Button、Board、Card 的互斥分类由同一份 `as const` 候选事实定义�
 
 默认呈现和信息用途先按 [Kit 公约](Kit公约.md) 判断，本节说明样式输入与覆盖机制。`$` 标识样式配置，例如布局方向、间距和宽度；判断看属性表达的职责，不能只看它最终是否影响外观，也不要求它与某个 CSS 属性一一对应。
 
-推荐名称及职责见 [Kit 公约](Kit公约.md#常用-props-的共同词汇)：`tone` 表达信息，`variant` 表达构成形态，`$size`、`$emphasis` 表达高层呈现选择。公约不代表现役 API 已迁移；Button 当前仍使用 `appearance`、`size`、`emphasis` 等字段，以及 `danger`、`strong`、`outlined`、`large` 等确定描述词简写。实际调用以 [ButtonProps 定义](../../src/components/kits/Button/Button.prop.ts) 为准，不为旧入口额外添加一组别名。
+推荐名称及职责见 [Kit 公约](Kit公约.md#常用-props-的共同词汇)：`tone` 表达信息，`variant` 表达构成形态，`$size`、`$emphasis` 表达高层呈现选择。公约不代表现役 API 已迁移；Button 当前仍使用 `appearance`、`size`、`emphasis` 等字段，以及 `danger`、`strong`、`outlined`、`large` 等确定描述词简写。实际调用以 [ButtonProps 定义](../../src/components/kits/Button/props.ts) 为准，不为旧入口额外添加一组别名。
 
 ```tsx
 <Button danger strong outlined>删除</Button>

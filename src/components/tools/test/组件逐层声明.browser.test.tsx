@@ -509,7 +509,7 @@ test('泛型表格的必填记录可全部来自当前层Plugin', () => {
   const capability_ = configPlugin(createInactivePlugin<
     {},
     {},
-    import('../../kits/Database/Database.prop').DatabaseProps<{ amount: number }>
+    import('../../kits/Database').DatabaseProps<{ amount: number }>
   >({
     name: '表格记录',
     pluginCore({ addProps }) {

@@ -1,0 +1,32 @@
+/**
+ * Grid 是按行与列分配界面空间的二维布局组件。
+ *
+ * 将内容与区域名称交给同一真实根，样式配置由同名样式文件解释。
+ *
+ * 单轴顺序排列交给 Flex；段落、标题等内容保留在 Content 的普通文档流。
+ */
+import { Container } from '../Container'
+import { kit } from '../../tools/kit'
+
+import {
+  componentName,
+  type GridProps,
+} from './props'
+import { gridStyleConfig } from './styles'
+
+/**
+ * 按二维轨道排列界面项，默认单列并自动适应窄屏。
+ */
+export const Grid = kit<GridProps>(
+  {
+    name: componentName,
+    componentDescription: '按行列排列界面项',
+    $styleConfig: gridStyleConfig,
+  },
+  // 按网格排列子项
+  (props, { name }) => (
+    <Container shadowProps={props} class={name}>
+      {props.children}
+    </Container>
+  ),
+)

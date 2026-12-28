@@ -227,7 +227,7 @@ Token 的 CSS 属性注册按需发布。活跃消费者复用注册产物，最
 
 ## 状态与变量接入
 
-同一状态对象按键的枚举顺序构造嵌套选择，后项优先。一次调用中的映射按首个匹配分支选值。Button 通过 `plain` 选择圆角，通过 `loading` 和 `disabled` 选择光标。[Board](../components/kits/Board/Board.style.ts) 用 `board-material` 下的 `soft` 选择材质，单独的 `soft` 快捷键属于共享强调。
+同一状态对象按键的枚举顺序构造嵌套选择，后项优先。一次调用中的映射按首个匹配分支选值。Button 通过 `plain` 选择圆角，通过 `loading` 和 `disabled` 选择光标。[Board](../components/kits/Board/styles.ts) 用 `board-material` 下的 `soft` 选择材质，单独的 `soft` 快捷键属于共享强调。
 
 [conditionToken](token/conditionToken.ts) 用 `token(0, …)` 定义变量。每次 `onScan` 访问实际值时，按完整路径追加原生条件，在消费节点之后插入值 1，确保等权条件覆盖默认值。声明键和派生对象继承的回调不再插入。原有声明处理发布默认值 0，同址重复贡献沿用 CSS 自定义属性的合并规则。浏览器自行匹配，交互变化不触发重新编译。实例材料遇到显式扫描目标却缺少具体选择器时报告错误。详见[主体状态条件](docs/主体状态条件.md)。
 
@@ -239,7 +239,7 @@ Token 在定义地址选择有效基础，修改链按声明位置连接。选�
 
 ## Button 接入
 
-Button.style.ts 定义外观、语气、加载环境和公开控制点。Button.tsx 在根 Piv 的 `style` 中直接声明各项来源，缺省尺寸和强调读取共享 Token 的默认档位。禁用状态提供 1，撤销后由 `:disabled` 继续判断。一次 `rules()` 组合各项效果，`plain` 在布局属性处选择 `revert-rule`。共享基础材料和普通转换函数留在 Style System；组件选择来源、地址及自身差异。表面、内容、边线等用途通过普通函数与具体 Token 表达，不放进 Token 的内置用途成员表。
+Button/styles.ts 定义外观、语气、加载环境和公开控制点。Button/Component.tsx 在根 Piv 的 `style` 中直接声明各项来源，缺省尺寸和强调读取共享 Token 的默认档位。禁用状态提供 1，撤销后由 `:disabled` 继续判断。一次 `rules()` 组合各项效果，`plain` 在布局属性处选择 `revert-rule`。共享基础材料和普通转换函数留在 Style System；组件选择来源、地址及自身差异。表面、内容、边线等用途通过普通函数与具体 Token 表达，不放进 Token 的内置用途成员表。
 
 阴影公共材料按几何尺度提供档位，Button 自己选择外观与交互所用阴影。Button 的 padding 比例同样属于组件布局，不由公共间距材料代管；独立控制点通过 Token 对象引用，计算表达式仍可直接组合。
 

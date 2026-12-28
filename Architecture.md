@@ -10,7 +10,7 @@ Foundation 将 Solid 的渲染、响应式计算、作用域和类型接入为 U
 
 # 当前系统组成
 
-`src/style-system` 接管组件样式及其材料，组件改造参照 Button；`reset.css` 只重置浏览器默认行为，`uikit-root.css` 只汇总应用基础 CSS，根尺寸与主题归 `UIKitRoot.style.ts`。本仓库由 UIKitRoot 静态导入 `src/css/uikit-root.css`，统一提供根上下文、样式接入与默认主题；业务 App 组合页面，挂载入口只负责 render。组件内样式必须通过自身 `.style.ts` 接入 Style System，不能因首屏加载而改用组件 CSS；具体边界见[样式文件写法](docs/style/样式文件写法.md)。当前运行链见 [Style System 架构](src/style-system/architecture.md)。
+`src/style-system` 接管组件样式及其材料，组件改造参照 Button；`reset.css` 只重置浏览器默认行为，`uikit-root.css` 只汇总应用基础 CSS，根尺寸与主题归 `UIKitRoot/styles.ts`。本仓库由 UIKitRoot 静态导入 `src/css/uikit-root.css`，统一提供根上下文、样式接入与默认主题；业务 App 组合页面，挂载入口只负责 render。Kit 组件样式必须通过自身 `styles.ts` 接入 Style System，不能因首屏加载而改用组件 CSS；具体边界见[样式文件写法](docs/style/样式文件写法.md)。当前运行链见 [Style System 架构](src/style-system/architecture.md)。
 
 组件样式文件的配置、命名、注释与组装约定见 [样式文件写法](docs/style/样式文件写法.md)。
 
@@ -38,7 +38,7 @@ Style System 的样式名称、语义主体与 CSS 实现位置见 [Style System
 
 IndexedDB 的存储能力归 [IndexedDB](src/capabilities/browser/indexedDB/store.ts)。核心只依赖浏览器与 JavaScript，负责异步按键读写，连接、事务和原生键范围均在内部处理。如果某个调用方需要把存储接入 Solid 状态或作用域，适配 Hook 与核心放在同一领域，由适配层依赖核心。调用其他 Hook 的入口也属于适配层，因为它承接了被调用 Hook 的框架约束。
 
-[Stat](src/components/kits/Stat/Stat.tsx) 负责测量与保留组件高度。启用高度记忆时，Stat 用稳定位置键和当前宽度选择记录，协调异步读写与本次测量，并直接调用 IndexedDB 工具。调用方通过组件 Props 表达位置和内容是否就绪。
+[Stat](src/components/kits/Stat/Component.tsx) 负责测量与保留组件高度。启用高度记忆时，Stat 用稳定位置键和当前宽度选择记录，协调异步读写与本次测量，并直接调用 IndexedDB 工具。调用方通过组件 Props 表达位置和内容是否就绪。
 
 # 公开入口
 
@@ -77,7 +77,7 @@ Kit 与 Piv 共用 `tools/propsDeclaration`，在各自消费前组织直接声�
 
 [runCommand](src/components/tools/kit/command.ts) 从 Kit 经 components、src/index.ts 导出。FNKit task 同步交付 TaskResult。调用者传入点分地址和可选参数列表或 { args }。任务按段读取 [Kit 实例上下文](src/components/tools/kit/kitContext.tsx)，保留当前方法的接收者并返回业务结果。异常通过任务拒绝传递。
 
-[UIKitRoot](src/components/kits/UIKitRoot/UIKitRoot.tsx) 的 contextRoot 在子内容创建前占用唯一应用根，重复挂载报错，卸载后释放。kit.ts 把定义名、输入和现有 Controller 交给 provideKitInstanceContext。普通实例在父级登记并在清理时退出。[For、Show](src/foundation/flow.ts) 在创建分支时保留组合位置，Kit 实例记录该位置。寻址使用索引时按组合位置和列表当前下标排序。Loop 复用 For。现有 getControllers 批量范围不变。
+[UIKitRoot](src/components/kits/UIKitRoot/Component.tsx) 的 contextRoot 在子内容创建前占用唯一应用根，重复挂载报错，卸载后释放。kit.ts 把定义名、输入和现有 Controller 交给 provideKitInstanceContext。普通实例在父级登记并在清理时退出。[For、Show](src/foundation/flow.ts) 在创建分支时保留组合位置，Kit 实例记录该位置。寻址使用索引时按组合位置和列表当前下标排序。Loop 复用 For。现有 getControllers 批量范围不变。
 
 寻址只观测当前 Component Tree。先匹配 Controller 自有成员，再逐层向下寻找最近一层的组件。定义名与 name 别名区分大小写，重名用零基下标，#id 在应用内唯一定位。不会创建额外命令树，也不查 DOM。组件与 Plugin 通过 addController 分次交付业务方法。外部 on 先登记，后来者覆盖，撤回后恢复。输入控件复用聚焦和编辑能力，数值步进与提交沿用 NumberInput 的校验。菜单的选择归菜单，独立 menu 插件把选择与关闭交给正文宿主。Popover 的触发端按配置交付打开或切换操作，正文交付关闭操作。
 
@@ -93,7 +93,7 @@ App手动放入ComponentIdentityMarkerStructureViewTrigger，作为ComponentIden
 
 内容表述包含 Heading、Description、Text 和 Divider，也可组合图片和小组件。每个内容块最多拥有一个 Heading，独立子块有各自的标题归属。Content 在自己的 Kit 实例上登记标题层级。[层级查询](src/components/tools/kit/nestingLevel.ts)沿祖先链查找最近的 Content。Section、Article 复用 Content，Flex 与 Grid 只组织排版。Main 以原生 main 开启一级，Page 用 Main 作为单一根。Heading 默认读取最近 Content 的标题层级，也可显式指定 1～6，解析结果决定默认的 h1～h6，显式 as 优先。未指定 id 时，Heading 观察最终 DOM 文本并同步为导航定位 ID，观察器随原生节点退出释放。Title 与 Heading 共用定义。Heading 的 `description` 接收 Piv children 类型，由 Description 承担自身外观和外边距，标题单元裁剪边缘外边距。Divider 以原生 hr 表达同一块内的内容分割。Text 默认使用 p 承载段落，`inline` 与 `strong` 分别选择 span 与 strong。
 
-Text 与 Heading 的 .style.ts 感知既有 Overlay 的原生开启状态，只隐藏文字显示并保留排版、身份和 Source 更新。关闭或卸载 FAB 即恢复最新内容。Marker 和统一 Overlay 负责定位框与标注。
+Text 与 Heading 的 `styles.ts` 感知既有 Overlay 的原生开启状态，只隐藏文字显示并保留排版、身份和 Source 更新。关闭或卸载 FAB 即恢复最新内容。Marker 和统一 Overlay 负责定位框与标注。
 
 ## Flow 排版区域
 
@@ -105,7 +105,7 @@ Text 与 Heading 的 .style.ts 感知既有 Overlay 的原生开启状态，只�
 
 同一正文可以关联多个入口。[Popover](src/components/plugins/kits/Popover/popover.ts) 按本次打开来源定位，只把实际触发端标为展开。初始焦点由正文配置决定，关闭时由 Popover 调用[焦点恢复模块](src/components/plugins/kits/Popover/focusRestoration.ts)判断是否补回目标。打开子菜单时，触发端是父项，恢复目标是父菜单正文。焦点已移到其他控件时保留新去向。
 
-`popover.style.ts` 只提供锚定、定位、翻向、间距和锚点可见性等功能规则；实际 Card 或业务 `.style.ts` 负责内容布局和绘制。Plugin 不生成背板、箭头或内容容器，也没有额外 ComponentIdentityMarker；组件结构查看展示实际 Button／Card 的身份与边界。
+`popover.style.ts` 只提供锚定、定位、翻向、间距和锚点可见性等功能规则；Card 的 `styles.ts` 或业务样式模块 负责内容布局和绘制。Plugin 不生成背板、箭头或内容容器，也没有额外 ComponentIdentityMarker；组件结构查看展示实际 Button／Card 的身份与边界。
 
 `configPlugin(tooltip, { content, $anchorPosition, $anchorGap })` 是一元自身能力，内部一次构建 `popover` 和单个 Piv 正文；触发端以 `triggerAction:false` 保留锚定但关闭按钮关联及 dialog／expanded 语义，正文以 `autoFocus:false` 避免提示夺取焦点。Popover 统一原生显隐、状态和功能定位，Tooltip 自己负责描述关联、阅读交互及同一正文的暗色材料。旧 Surface、VisibilityController、Geometry／Paint 及其目录内的生产设施不再参与运行链。
 
@@ -123,7 +123,7 @@ KitProps、KitController 和 KitOptions 以具名配置表达所整合的信息�
 
 Piv 将字段匹配、原始参与者选择和完成值累加作为一份 `pivPropAccumulation` 策略交给声明工具。Kit 通过 `createKitProps(rawProps, options)` 一次取得核心 `props`、字段查询函数 `getPropState` 和结构查看字段 `markerProps`。`createKitProps.ts` 负责补充输入展开、样式归一与按读记录字段使用权。Variant 缺省分组和候选省略由一份规则共同生成。实例准备先连接补充声明，再取得核心消费视图。内部 `createPropsController.ts` 分离本层写入目标与合并后的消费来源，惰性累加来源由声明工具构建并由字段记录缓存。
 
-每个组件的 `.prop.ts` 聚合 Props、Controller 声明及候选事实，相关定义保持紧邻。`.style.ts` 聚合 StyleConfig 类型、箭头解释函数、Token 与规则；`.tsx` 负责装配、渲染和实际业务能力。`components/tools/kit/kit.ts` 中 KitOptions 与 kit 属于同一组件定义与创建板块。普通定义用 `kit<Props>`。业务泛型由 render 传递。
+每个 Kit 组件通过目录下的 `index.ts` 公开组件与相关能力。`props.ts` 聚合 Props、Controller 声明及候选事实，`styles.ts` 聚合 StyleConfig 类型、箭头解释函数、Token 与规则，`Component.tsx` 负责装配、渲染和实际业务能力。独立映射配置放在 `mapping.ts`，示例入口限于本地开发。`components/tools/kit/kit.ts` 中 KitOptions 与 kit 属于同一组件定义与创建板块。普通定义用 `kit<Props>`。业务泛型由 render 传递。
 
 `kit(options, render)` 固定身份、定义职责 `componentDescription`、函数式子内容的调用权及可选样式解释。Kit 根据输入契约推导核心 props 和 Context 的类型。name 与 Marker 共用组件身份，addController 接收已声明业务成员，onCleanup 绑定当前实例 owner；这些能力不依赖祖先 KitContext 或 App 根。
 
@@ -143,11 +143,11 @@ kit 的透明 ComponentIdentityMarker 建立身份与用途边界，`Piv/element
 
 样式编译通过 `onScan(context, ast)` 向内容交付本次访问的声明地址与通用 AST。相对自身和父元素的长度单位由 `src/style-system/pieces/tokens/custom-unit/element-size/` 定义，随样式提交建立观察，直接向消费元素写入 CSS 变量。Piv 沿用原有样式绑定。详见[元素尺寸自定义单位](src/style-system/architecture.md#元素尺寸自定义单位)。
 
-Kit 根据用途选择语义根，或通过已有承载组件取得真实根。Piv/Dode 创建元素，Kit 提供组件的透明 Marker。Panel 直接用 Piv 渲染原生 `aside`，只登记 Panel 身份，保留区域名称，不参与标题层级计算。Content 通过 `flow-root` 与 `margin-trim: block` 裁掉内容块首尾外边距，行内间距与换行沿用自然文档流。Panel 用 `flow-root` 保留子项自身的外边距。Card 经 `renderBoard` 复用 Board 材质，自身的块排版保留内容外边距。Heading 的标题单元按自动推导或显式指定的层级设置块方向外边距。[Panel 实现](src/components/kits/Panel/Panel.tsx) · [Panel 样式](src/components/kits/Panel/Panel.style.ts) · [Content 样式](src/components/kits/Content/Content.style.ts) · [Card 样式](src/components/kits/Card/Card.style.ts) · [Heading 样式](src/components/kits/Heading/Heading.style.ts)
+Kit 根据用途选择语义根，或通过已有承载组件取得真实根。Piv/Dode 创建元素，Kit 提供组件的透明 Marker。Panel 直接用 Piv 渲染原生 `aside`，只登记 Panel 身份，保留区域名称，不参与标题层级计算。Content 通过 `flow-root` 与 `margin-trim: block` 裁掉内容块首尾外边距，行内间距与换行沿用自然文档流。Panel 用 `flow-root` 保留子项自身的外边距。Card 经 `renderBoard` 复用 Board 材质，自身的块排版保留内容外边距。Heading 的标题单元按自动推导或显式指定的层级设置块方向外边距。[Panel 实现](src/components/kits/Panel/Component.tsx) · [Panel 样式](src/components/kits/Panel/styles.ts) · [Content 样式](src/components/kits/Content/styles.ts) · [Card 样式](src/components/kits/Card/styles.ts) · [Heading 样式](src/components/kits/Heading/styles.ts)
 
-各组件在自己的 `.style.ts` 中用 [space](src/style-system/pieces/mixins/base/space.ts) 选择与上下文的距离。Button 用 `space` 提供半倍外距，`plain` 通过 `revert-rule` 恢复页面原有间距。`isInFlowItem` 限制块方向的外距。Page 的显式 `marginInline` 在定位后仍然生效。
+各 Kit 组件在自己的 `styles.ts` 中用 [space](src/style-system/pieces/mixins/base/space.ts) 选择与上下文的距离。Button 用 `space` 提供半倍外距，`plain` 通过 `revert-rule` 恢复页面原有间距。`isInFlowItem` 限制块方向的外距。Page 的显式 `marginInline` 在定位后仍然生效。
 
-Flex 和 Grid 都通过 Container 渲染根节点。`Container.style.ts` 用 `inFlowItem` 把外边距重置限定在正常参与当前布局的直系子项，定位、全屏、对话框和浮层保留自己的边距。Flex 和 Grid 各自在样式文件定义默认及实例 `gap`。[Container 样式](src/components/kits/Container/Container.style.ts) · [Flex 样式](src/components/kits/Flex/Flex.style.ts) · [Grid 样式](src/components/kits/Grid/Grid.style.ts)
+Flex 和 Grid 都通过 Container 渲染根节点。`styles.ts` 用 `inFlowItem` 把外边距重置限定在正常参与当前布局的直系子项，定位、全屏、对话框和浮层保留自己的边距。Flex 和 Grid 各自在样式文件定义默认及实例 `gap`。[Container 样式](src/components/kits/Container/styles.ts) · [Flex 样式](src/components/kits/Flex/styles.ts) · [Grid 样式](src/components/kits/Grid/styles.ts)
 
 StyleConfig 独立声明配置值域，解释函数仅接受该契约校验。KitComponent 的公开调用类型复用该契约中的 `$direction` 等同名样式属性；Table 的样式快捷属性复用相同类型规则，组件内部 Props、字段协议与 Controller 不新增别名字段。
 
@@ -163,9 +163,9 @@ Parser 在消费时聚合已声明的样式快捷字段与显式配置，普通�
 
 整体与字段 Source 在消费时读取，Controller 通过 `props('$styleConfig')` 取得 State 并干预最终配置，写入清空不会再补回入口别名。
 
-kit 在当前组件实例的同步作用域调用解释函数。`Token.set` 按变量收集字符串、数字、清除值或样式材料，材料由实例作用域解析为 CSS 标量。Piv 应用本次覆盖，在配置变化或卸载时清理，其他实例继续使用各自的值。无配置时直接采用默认效果，无配置字段的组件不创建空解释对象。Flex 的方向与排列差异、Grid 的列结构均归 `.style.ts`，底层原生 style 由 Piv 提供。
+kit 在当前组件实例的同步作用域调用解释函数。`Token.set` 按变量收集字符串、数字、清除值或样式材料，材料由实例作用域解析为 CSS 标量。Piv 应用本次覆盖，在配置变化或卸载时清理，其他实例继续使用各自的值。无配置时直接采用默认效果，无配置字段的组件不创建空解释对象。Flex 的方向与排列差异、Grid 的列结构均归 `styles.ts`，底层原生 style 由 Piv 提供。
 
-Text 的纯文字及标签选择、Heading 的标题层级与定位 ID、Label 的字段关联和 Help 组合由各自组件维护。组件样式归同名 `.style.ts`，父组件不接管子组件外观。Popover 等 Plugin 通过能力结果的 controller 使用，实际 Button/Card 继续拥有组件 Controller、Marker 与样式。
+Text 的纯文字及标签选择、Heading 的标题层级与定位 ID、Label 的字段关联和 Help 组合由各自组件维护。Kit 组件样式归各自的 `styles.ts`，父组件不接管子组件外观。Popover 等 Plugin 通过能力结果的 controller 使用，实际 Button/Card 继续拥有组件 Controller、Marker 与样式。
 
 拖放在真实 DOM 绑定时创建同步 Pointer 会话和接收目标登记，指针默认行为、捕获及材料交付保持在原事件事务内；节点绑定退出时取消或注销。Top Layer 同样通过 domRef 接入节点，挂载后提升并随绑定退出恢复，不通过异步操作代理延后真实事件。
 
@@ -174,7 +174,7 @@ FNKit 的 [createPathCollector](../fnkit/src/structure-path-collector.ts) 单独
 批量访问器以函数为 target、Array.prototype 为原型；FNKit 的 isArray 识别它，原生 Array.isArray 仍为 false。数组固有成员与数字索引优先，map 等直接绑定本次映射快照，保留原生参数和返回值，不增加数组结果包装。只有成员路径及成员方法的调用结果继续保持批量访问能力。数组操作不改变注册集合。
 
 ```txt
-导入 Button.style.ts
+导入 Button/styles.ts
   -> 模块顶层 rule() / rules() 登记到 CSSRoot 源账本
 
 渲染 UIKitRoot，在读取子内容前执行 cssRoot.mount({ createHost: true })
@@ -187,27 +187,27 @@ FNKit 的 [createPathCollector](../fnkit/src/structure-path-collector.ts) 单独
 
 Button 静态导入自身样式模块，模块执行时只登记配置。CSSRoot 拥有内部账本、登记句柄和文档级编译投影，UIKitRoot 在读取子内容前自动提交并按需创建宿主。Button 自身渲染不触发编译。字符串未变化时不改写节点，编译失败保留之前的成功结果，句柄修改后可以显式再次 mount。根卸载后保留共享样式，重新挂载时复用宿主。
 
-组件从[样式入口](src/style-system/index.ts)取得 Mixin，把同一部分的效果和原生 CSS 放进一次 `rules()` 登记。[Select](src/components/kits/Select/Select.style.ts) 的 `optionChecked` 在选项上匹配原生 `:checked`，`paint` 用这个值选择底色。选择面板的整组声明由支持性条件和 `::picker(select)` 地址限定。详见[状态展开与变量发布](src/style-system/architecture.md#从定义到浏览器)和[实例覆盖](src/style-system/architecture.md#实例覆盖)。
+组件从[样式入口](src/style-system/index.ts)取得 Mixin，把同一部分的效果和原生 CSS 放进一次 `rules()` 登记。[Select](src/components/kits/Select/styles.ts) 的 `optionChecked` 在选项上匹配原生 `:checked`，`paint` 用这个值选择底色。选择面板的整组声明由支持性条件和 `::picker(select)` 地址限定。详见[状态展开与变量发布](src/style-system/architecture.md#从定义到浏览器)和[实例覆盖](src/style-system/architecture.md#实例覆盖)。
 
-Button 在最外层 Piv 的 `style` 中用 `declareTokenStyles` 按已注册的完整 Name 将 `selectedVariants` 和 `statusSources` 的字段交给对应 Token。Piv 逐项读取来源，`Button.style.ts` 定义环境与静态样式。原有 DOM 描述和原生属性继续由解析器提供。加载结束时写 0，解除禁用覆盖时传 `undefined`，让浏览器继续判断 `:disabled`。
+Button 在最外层 Piv 的 `style` 中用 `declareTokenStyles` 按已注册的完整 Name 将 `selectedVariants` 和 `statusSources` 的字段交给对应 Token。Piv 逐项读取来源，`Button/styles.ts` 定义环境与静态样式。原有 DOM 描述和原生属性继续由解析器提供。加载结束时写 0，解除禁用覆盖时传 `undefined`，让浏览器继续判断 `:disabled`。
 
-[Board](src/components/kits/Board/Board.tsx) 在面板根提供 `board-material` 和 `size`，分别选择背景与间距。[Input](src/components/kits/Input/Input.tsx) 在编辑节点提供校验结果 `invalid`，原生禁用和可见焦点由浏览器提供。[Grid](src/components/kits/Grid/Grid.style.ts) 读取 `narrowScreen`，视口窄于 48rem 时默认回到单列，关闭响应布局时沿用实例的列模板。
+[Board](src/components/kits/Board/Component.tsx) 在面板根提供 `board-material` 和 `size`，分别选择背景与间距。[Input](src/components/kits/Input/Component.tsx) 在编辑节点提供校验结果 `invalid`，原生禁用和可见焦点由浏览器提供。[Grid](src/components/kits/Grid/styles.ts) 读取 `narrowScreen`，视口窄于 48rem 时默认回到单列，关闭响应布局时沿用实例的列模板。
 
 插件同样在实际宿主提供环境。[菜单项](src/components/plugins/kits/menu/menu.ts) 按当前位置和命令可用性提供反馈。[接收区](src/components/plugins/kits/dragAndDrop/droppable/droppable.ts) 提供悬停和接收条件，后代能继承接收结果。[Popover](src/components/plugins/kits/Popover/popover.style.ts) 的间距和方向由正文提供，关闭与起始样式使用原生规则地址。
 
 组件用 Token 发布需要独立控制的颜色和布局值。固定内容可直接声明或传给计算工具，乘法、混色的 `JSSValue` 结果可以直接交给声明，并在消费位置读取依赖。`modify` 在使用端修改同一变量，扫描产生的修改和源规则中的修改按声明顺序处理。[Token 设计](src/style-system/docs/Token设计.md)
 
-Example 入口静态导入全部 Example，由 UIKitRoot 接入样式；缩略图 runner 也使用 UIKitRoot 承载独立场景。懒加载组件的样式必须由应用样式清单提前导入。package.json 保留 `.style.ts` 与产物 `.style.js` 的副作用，防止静态登记被打包器删除。
+Example 入口静态导入全部 Example，由 UIKitRoot 接入样式；缩略图 runner 也使用 UIKitRoot 承载独立场景。懒加载组件的样式必须由应用样式清单提前导入。package.json 保留 Kit 组件的 `styles.ts`、其他样式模块的 `.style.ts` 及对应 JavaScript 产物的副作用，防止静态登记被打包器删除。
 
 ## 当前静态 CSS
 
 ```txt
-src/components/kits/UIKitRoot/UIKitRoot.tsx
+src/components/kits/UIKitRoot/Component.tsx
   -> src/css/uikit-root.css
     -> src/css/reset.css
 ```
 
-组件和插件样式由各自通过 Style System 登记。UIKitRoot 通过 Kit 和 Piv 提供真实应用根，根尺寸和主题由自身 `.style.ts` 拥有；组件聚合入口不安装裸控件皮肤。Pieces 只提供复用材料。`src/css/uikit-root.css` 只汇总基础 CSS，由 UIKitRoot 静态引用。
+组件和插件样式由各自通过 Style System 登记。UIKitRoot 通过 Kit 和 Piv 提供真实应用根，根尺寸和主题由自身 `styles.ts` 拥有；组件聚合入口不安装裸控件皮肤。Pieces 只提供复用材料。`src/css/uikit-root.css` 只汇总基础 CSS，由 UIKitRoot 静态引用。
 
 ## Example 浏览
 
@@ -223,8 +223,8 @@ Example Dashboard 只负责发现、导航和展示各主体旁边的 Example，
 
 # 领域边界
 
-- 通用 Mixin 表达完整效果。可复用 Pieces 按描述目标和领域归属组织，Button 专属定义归 `Button.style.ts`。
-- `src/style-system` 提供 Rule 登记、Condition 寻址、`JSSValuable` 输入、`JSSValue` 对象协议、Token 定义、编译和挂载，以及可复用 Pieces 和 Theme 配方。具体组件 selector 与业务分类留在组件的 `.style.ts` 中。
+- 通用 Mixin 表达完整效果。可复用 Pieces 按描述目标和领域归属组织，Button 专属定义归 `Button/styles.ts`。
+- `src/style-system` 提供 Rule 登记、Condition 寻址、`JSSValuable` 输入、`JSSValue` 对象协议、Token 定义、编译和挂载，以及可复用 Pieces 和 Theme 配方。具体组件 selector 与业务分类留在 Kit 组件的 `styles.ts` 中。
 - `src/components/Piv`、插件运行机制、`src/capabilities` 和 `src/style-system` 不反向依赖具体用途 kit。tooltip 等具体插件复用 `plugins/kits/Popover` 的成对功能能力；附属正文通过 Piv 创建，提示材料在 tooltip.style.ts，不反向依赖用途 kit 或旧 Surface。
 - 组件 `examples/` 内的场景、`.test.tsx`、`.browser.test.tsx` 和 `.spec.md` 是角色文件，不因拥有独立文件而成为新领域。非组件领域的示例仍沿用各自现有组织。
 - `src/app/example-dashboard` 不能成为绕过组件库、直接堆叠正式业务视觉的页面层。

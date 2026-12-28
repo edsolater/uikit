@@ -16,7 +16,7 @@ import {
   type LabelController,
 } from '../../..'
 import { createRef } from '@/capabilities/createRef'
-import { createFieldElementId } from '../../Field/id'
+import { createFieldElementId } from '../../Field'
 
 /**
  * 显示一个具名输入，点击标题聚焦，停留在帮助按钮上可阅读说明。

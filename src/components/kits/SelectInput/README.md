@@ -1,6 +1,6 @@
 # SelectInput · 搜索并选择一项
 
-[组件实现](./SelectInput.tsx) · [输入声明](./SelectInput.prop.ts)
+[组件入口](./index.ts) · [组件实现](./Component.tsx) · [输入声明](./props.ts)
 
 ## Command
 
@@ -32,4 +32,4 @@
 
 无单独导出的组件 Token。
 
-[样式内部使用](./SelectInput.style.ts)的 Token 有 `optionsOpen`、`optionSelected`。
+[样式内部使用](./styles.ts)的 Token 有 `optionsOpen`、`optionSelected`。

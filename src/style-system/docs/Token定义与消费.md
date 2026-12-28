@@ -68,4 +68,4 @@ const buttonStrength = token(2, {
 
 正常编写直接把 Token 放入 rules 的属性内容，由架构自动定义；不手动补 declare。条件变化在自身 state 中表达，独立配置创建新 Token 并明确消费。`[token, value]` 是同一入口，rules 会把它隐式交给 declare，与手动 declare 等价；它改变的是取值归属：取值完全由自身 default、state、address 确定的 Token 被外部重新赋值时，会遮蔽原有状态与其它消费，属于调用方承担后果的底层用法。环境值的提供方声明（Context Token）是取值归属的一部分，属于正常用法。
 
-组件在自己的 `.style.ts` 中登记规则，应用统一提交 CSS。规则登记句柄更新后由 CSSRoot 在下次提交时发布。
+组件在自己的 `styles.ts` 中登记规则，应用统一提交 CSS。规则登记句柄更新后由 CSSRoot 在下次提交时发布。

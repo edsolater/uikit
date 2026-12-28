@@ -6,11 +6,11 @@
 
 | 位置 | 负责什么 |
 | --- | --- |
-| [Menu.prop.ts](Menu.prop.ts) | 定义组名、图标、叶项快捷键提示，约束叶项与分支的互斥输入，定义三种定制函数能取得的内容。组件使用 Kit 实例控制，包根的 `MenuController` 仍属于插件 |
-| [Menu.tsx](Menu.tsx) | `kit()` 定义组件。根层与子层共用 `renderLevel`，分别由 `renderButton` 和 `renderRow` 提供入口 |
-| [Menu.style.ts](Menu.style.ts) | 为短命令和分支箭头保留卡片宽度，窄屏留出子层空间。滚动、活动项和禁用样式归插件 |
+| [props.ts](props.ts) | 定义组名、图标、叶项快捷键提示，约束叶项与分支的互斥输入，定义三种定制函数能取得的内容。组件使用 Kit 实例控制，包根的 `MenuController` 仍属于插件 |
+| [Component.tsx](Component.tsx) | `kit()` 定义组件。根层与子层共用 `renderLevel`，分别由 `renderButton` 和 `renderRow` 提供入口 |
+| [styles.ts](styles.ts) | 为短命令和分支箭头保留卡片宽度，窄屏留出子层空间。滚动、活动项和禁用样式归插件 |
 | [examples/](examples/actions.tsx) | 同一组清单动作分别交给默认与定制菜单，通过最近选择回显结果 |
-| [Menu.browser.test.tsx](Menu.browser.test.tsx) | 从包入口验证默认与替换宿主的行为，以及菜单打开时更新数据的结果 |
+| [Component.browser.test.tsx](Component.browser.test.tsx) | 从包入口验证默认与替换宿主的行为，以及菜单打开时更新数据的结果 |
 
 ## 从「更多操作」到「复制链接」
 

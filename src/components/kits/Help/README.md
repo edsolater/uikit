@@ -1,6 +1,6 @@
 # Help · 查看补充说明
 
-[组件实现](./Help.tsx) · [输入声明](./Help.prop.ts) · [用法示例](./examples/)
+[组件入口](./index.ts) · [组件实现](./Component.tsx) · [输入声明](./props.ts) · [用法示例](./examples/index.ts)
 
 ## Command
 

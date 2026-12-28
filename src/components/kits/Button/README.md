@@ -1,6 +1,10 @@
 # Button · 执行动作
 
-[组件实现](./Button.tsx) · [输入声明](./Button.prop.ts) · [用法示例](./examples/)
+使用组件库时从 `@edsolater/uikit` 导入。仓库内其他领域通过 [Button 正式入口](./index.ts) 使用组件、类型、样式和映射配置。
+
+[示例入口](./examples/index.ts) 仅供本地开发，向示例面板和浏览器测试提供 `AppearanceAndStateExample`。正式入口和组件库均不导出示例。
+
+[组件实现](./Component.tsx) · [输入声明](./props.ts) · [样式](./styles.ts) · [映射配置](./mapping.ts)
 
 ## Command
 
@@ -43,7 +47,7 @@
 
 `buttonColorSource`、`buttonSurfaceColor`、`buttonContentColor`、`buttonBoundaryColor`、`buttonBorderColor`、`buttonBorderWidth`、`buttonRadius`、`buttonTextSize`、`buttonFontWeight`、`buttonMinHeight`、`buttonGap`、`buttonPaddingBlock`、`buttonPaddingInline`、`buttonBoxShadow`、`buttonOpacitySource`、`buttonOpacity`
 
-[样式内部使用](./Button.style.ts)的 Token 有 `appearance`、`tone`、`loading`。
+[样式内部使用](./styles.ts)的 Token 有 `appearance`、`tone`、`loading`。
 
 ## 实例与整体控制
 
@@ -61,7 +65,7 @@ FNKit 的 `createVirtualBatchAccessor(controllers)` 直接接收 Controller 集�
 
 ## 分类契约与样式
 
-组件 API 使用 appearance、tone、emphasis、size 四组分类。Button.style.ts 消费这些分类：filled 使用填充背景及对应内容色，outlined 保留浅底和可见轮廓，plain 常态透明且无边界；danger 选择危险配色。emphasis 调整整颗按钮的存在感，包含文字与图形内容，不改变外观形式和尺寸。
+组件 API 使用 appearance、tone、emphasis、size 四组分类。styles.ts 消费这些分类：filled 使用填充背景及对应内容色，outlined 保留浅底和可见轮廓，plain 常态透明且无边界；danger 选择危险配色。emphasis 调整整颗按钮的存在感，包含文字与图形内容，不改变外观形式和尺寸。
 
 - `emphasis` 表达组件整体的存在感，取值为 `soft`、`strong`；直接属性使用同名描述词，省略时为普通表现。不规定透明、实底或边框等实现方式。
 - `tone` 表达动作的语义基调，当前确定的标记为 `danger`；原 `accent` 退出。其他候选以后讨论。
@@ -71,13 +75,13 @@ FNKit 的 `createVirtualBatchAccessor(controllers)` 直接接收 Controller 集�
 
 ## 样式来源与公开控制点
 
-[Button.style.ts](./Button.style.ts) 定义环境和样式。Button 在最外层 Piv 的 `style` 中用 `declareTokenStyles` 以注册的 `appearance`、`size`、`emphasis`、`tone`、`loading`、`disabled` 为键，将 `selectedVariants` 与 `statusSources` 的字段交给对应 Token。Piv 按字段读取来源。加载时为 1，空闲时为 0。禁用时提供 1，解除时撤销覆盖，浏览器继续判断 `:disabled`，包括禁用 fieldset。悬停、按压和可见焦点按消费位置匹配。DOM 描述保留独立输出，单独改写这些属性不会改变按钮样式。
+[styles.ts](./styles.ts) 定义环境和样式。Button 在最外层 Piv 的 `style` 中用 `declareTokenStyles` 以注册的 `appearance`、`size`、`emphasis`、`tone`、`loading`、`disabled` 为键，将 `selectedVariants` 与 `statusSources` 的字段交给对应 Token。Piv 按字段读取来源。加载时为 1，空闲时为 0。禁用时提供 1，解除时撤销覆盖，浏览器继续判断 `:disabled`，包括禁用 fieldset。悬停、按压和可见焦点按消费位置匹配。DOM 描述保留独立输出，单独改写这些属性不会改变按钮样式。
 
 `plain` 在外距、内距和最小高度声明中选择 `revert-rule`，恢复同层页面规则。目标浏览器须支持 CSS `if()`、样式查询与 `revert-rule`，已验证 Edge 159。
 
 Button 背景配方直接引用 surfaceColor，普通内容引用 contentColor；主题来源的实际 CSS 变化继续传递给消费者。buttonColorSource 提供基色，buttonSurfaceColor、buttonContentColor、buttonBoundaryColor 分别表达背景、内容和边界；需要声明的 Token 在显式 address 或当前 AST 消费地址建立定义，无须额外注入组件地址。表达式保留来源引用，rules 只消费属性，不再在其他位置给这些 Token 赋值。
 
-公开 Token 在 [Button.style.ts](./Button.style.ts) 独立命名并导出，外界可以读取定义、组合当前值引用、创建自己的派生定义，或通过 modify 在明确范围加工。控制包括读取和复用，不要求给 Token 增加可写接口，也不根据组件内部的消费次数决定是否公开。
+公开 Token 在 [styles.ts](./styles.ts) 独立命名并导出，外界可以读取定义、组合当前值引用、创建自己的派生定义，或通过 modify 在明确范围加工。控制包括读取和复用，不要求给 Token 增加可写接口，也不根据组件内部的消费次数决定是否公开。
 
 组件独有且具有稳定视觉含义的控制量独立命名并公开，包括颜色、字号、字重、尺度、内容间隔、两向 padding、阴影和透明度。Source 表达独立来源阶段，不能与最终结果混同。取舍依据见[样式书写的一些权衡建议](../../../style-system/docs/样式书写的一些权衡建议.md)。
 
@@ -208,7 +212,7 @@ interface ButtonProps
 - `plain`：无边界形式。
 - 外观形式不决定存在感，可以独立组合 `strong` 或 `soft`。
 
-`buttonMapping` 定义于 [Button.mapping.ts](./Button.mapping.ts)，是组件的公开配置对象；每个分组使用一个子表，原始值通过 `String()` 转为属性名。初始配置为：
+`buttonMapping` 定义于 [mapping.ts](./mapping.ts)，是组件的公开配置对象；每个分组使用一个子表，原始值通过 `String()` 转为属性名。初始配置为：
 
 ```ts
 export const buttonMapping = {
@@ -216,7 +220,7 @@ export const buttonMapping = {
 } as const
 ```
 
-应用可在生成组件前通过 `Object.assign(buttonMapping.appearance, { undefined: 'filled' })` 更改默认输出。未配置的候选原样输出。`as const` 保留字面量类型，不冻结运行时对象；普通对象修改不主动触发响应式更新。外观候选类型 `ButtonAppearance` 属于 `Button.tsx`，不由映射表定义。
+应用可在生成组件前通过 `Object.assign(buttonMapping.appearance, { undefined: 'filled' })` 更改默认输出。未配置的候选原样输出。`as const` 保留字面量类型，不冻结运行时对象；普通对象修改不主动触发响应式更新。外观候选类型 `ButtonAppearance` 属于 `props.ts`，不由映射表定义。
 
 ### Tone
 

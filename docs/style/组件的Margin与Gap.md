@@ -4,7 +4,7 @@
 
 ## 组件默认只设 margin-block
 
-组件在自己的 `.style.ts` 中用 [space](Mixin设计.md#空间与材质可以独立选择) 选择与上下文的距离。`margin` 中的数字是 `baseMargin` 的倍率。space 只为匹配 UIKit 流内条件的对象设置 `margin-block`。没有选择 `margin` 时，已有的外距保持原样。
+组件在自己的 `styles.ts` 中用 [space](Mixin设计.md#空间与材质可以独立选择) 选择与上下文的距离。`margin` 中的数字是 `baseMargin` 的倍率。space 只为匹配 UIKit 流内条件的对象设置 `margin-block`。没有选择 `margin` 时，已有的外距保持原样。
 
 | 与上下文的关系 | 组件样式 | 当前尺度 | 使用处 |
 | --- | --- | --- | --- |

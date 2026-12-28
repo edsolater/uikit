@@ -2,13 +2,13 @@
 
 UIKitRoot 是标准应用的统一接入组件，组合独立根上下文、样式接入与默认主题。业务渲染 `<UIKitRoot><App /></UIKitRoot>`，无需在 HTML 准备样式宿主或手动挂载。
 
-静态 CSS 只有一条基础加载链：UIKitRoot 导入 `src/css/uikit-root.css`，由其声明层顺序并导入 `reset.css`。包根通过导出的 UIKitRoot 接入这条链。uikit-root 是基础 CSS 入口，不承载根组件的尺寸或主题规则；这些规则属于 `UIKitRoot.style.ts`。
+静态 CSS 只有一条基础加载链：UIKitRoot 导入 `src/css/uikit-root.css`，由其声明层顺序并导入 `reset.css`。包根通过导出的 UIKitRoot 接入这条链。uikit-root 是基础 CSS 入口，不承载根组件的尺寸或主题规则；这些规则属于 `UIKitRoot/styles.ts`。
 
-组件和插件通过各自的 `.style.ts` 登记自己拥有的外观、部分与状态。Pieces 提供 Token、Mixin、条件与计算材料，不放自动生效的页面或裸控件皮肤。独立材料例如 `pieces/tokens/color/seeds.ts` 在 `:root` 提供颜色变量来源，并未给具体节点设置背景或边框；Root 和控件如何消费材料，由各自样式决定。
+Kit 组件通过各自的 `styles.ts`，插件通过各自的 `.style.ts` 登记自己拥有的外观、部分与状态。Pieces 提供 Token、Mixin、条件与计算材料，不放自动生效的页面或裸控件皮肤。独立材料例如 `pieces/tokens/color/seeds.ts` 在 `:root` 提供颜色变量来源，并未给具体节点设置背景或边框；Root 和控件如何消费材料，由各自样式决定。
 
 ## 字体族由全局唯一定义
 
-Reset 与 UIKitRoot 同属全局管理层。全局统一管理各个语义环境的字体族，每个环境只有一处定义。当前 [UIKitRoot.style.ts](../../src/components/kits/UIKitRoot/UIKitRoot.style.ts) 提供正文环境。Reset 可以为 `code`、`pre` 等原生标签统一指定代码环境的字体族，例如等宽字体。当前沿用浏览器为这些标签提供的默认环境。
+Reset 与 UIKitRoot 同属全局管理层。全局统一管理各个语义环境的字体族，每个环境只有一处定义。当前 [styles.ts](../../src/components/kits/UIKitRoot/styles.ts) 提供正文环境。Reset 可以为 `code`、`pre` 等原生标签统一指定代码环境的字体族，例如等宽字体。当前沿用浏览器为这些标签提供的默认环境。
 
 组件通过内容语义选择标签，标签激活相应环境，后代自然继承。Markdown 用 `code` 表达行内代码，用 `pre` 包裹 `code` 表达代码块。Database 的 JSON 视图在普通文本环境里保留缩进和折行，沿用正文的字体族。组件不能为了换字体而改用无关的语义标签。
 
@@ -21,7 +21,7 @@ Canvas 等独立绘制环境在绘制文字时读取宿主的计算字体族。�
 ```mermaid
 flowchart TD
     Root[UIKitRoot：根上下文与样式接入] --> RootNode[Piv：真实应用根]
-    Root --> RootStyle[UIKitRoot.style.ts：根尺寸与默认主题]
+    Root --> RootStyle[styles.ts：根尺寸与默认主题]
     Root --> AppCSS[uikit-root.css：层顺序与 Reset 汇总]
     AppCSS --> Reset[reset.css：浏览器重置]
     RootStyle --> Materials[Style System Pieces：独立材料]

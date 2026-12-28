@@ -1,7 +1,7 @@
 /** 展示普通内容中标题、结果与说明的阅读顺序。 */
-import { Heading } from '../../Heading/Heading'
-import { Text } from '../../Text/Text'
-import { Content } from '../Content'
+import { Heading } from '../../Heading'
+import { Text } from '../../Text'
+import { Content } from '..'
 
 /**
  * 展示正文区域的内容边界。

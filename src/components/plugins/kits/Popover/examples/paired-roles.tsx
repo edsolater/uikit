@@ -3,10 +3,10 @@
  *
  * 使用按钮和内容卡片展示双角色调用，不增加浮层组件外壳。
  */
-import { Content } from '@/components/kits/Content/Content'
-import { Button } from '@/components/kits/Button/Button'
-import { Card } from '@/components/kits/Card/Card'
-import { Text } from '@/components/kits/Text/Text'
+import { Content } from '@/components/kits/Content'
+import { Button } from '@/components/kits/Button'
+import { Card } from '@/components/kits/Card'
+import { Text } from '@/components/kits/Text'
 import { configPlugin } from '../../../tools/configPlugin'
 import { popover } from '../popover'
 

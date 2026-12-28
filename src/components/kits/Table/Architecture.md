@@ -4,13 +4,13 @@ Table 接收行列数量、身份和按坐标取内容的函数，输出带有�
 
 ## 源码目录
 
-从 [Table.tsx](Table.tsx) 看实例怎样建立和连接各项能力。定位某个行为时，按下表进入持有相应信息的文件。
+从 [Component.tsx](Component.tsx) 看实例怎样建立和连接各项能力。定位某个行为时，按下表进入持有相应信息的文件。
 
 | 文件 | 职责与修改入口 |
 | --- | --- |
-| [Table.tsx](Table.tsx) | 定义公开组件，连接调度、坐标、布局、挂载与渲染，组织表头和正文的 Grid 结构。`settingsToProps` 将组合组件传来的配置归并为 `virtual` 和 `$styleConfig`。 |
-| [Table.prop.ts](Table.prop.ts) | 定义 Kit 属性协议和控制器。查行列输入、内容回调和选择事件看 `TableProps`，查组合组件可转交的配置看 `TableSettings`。 |
-| [Table.style.ts](Table.style.ts) | 定义表格、表头和正文格的样式配置、Token 与 CSS 规则，管理阅读宽度档位、固定区域、吸附阴影和强度着色。 |
+| [Component.tsx](Component.tsx) | 定义公开组件，连接调度、坐标、布局、挂载与渲染，组织表头和正文的 Grid 结构。`settingsToProps` 将组合组件传来的配置归并为 `virtual` 和 `$styleConfig`。 |
+| [props.ts](props.ts) | 定义 Kit 属性协议和控制器。查行列输入、内容回调和选择事件看 `TableProps`，查组合组件可转交的配置看 `TableSettings`。 |
+| [styles.ts](styles.ts) | 定义表格、表头和正文格的样式配置、Token 与 CSS 规则，管理阅读宽度档位、固定区域、吸附阴影和强度着色。 |
 | [coordinates.ts](coordinates.ts) | `createRowKeys` 优先使用显式行键，按出现次序区分重复身份，缺省时按位置标识。`createCoordinates` 分开维护最新输入、待发布顺序和已显示坐标。 |
 | [column-layout.ts](column-layout.ts) | `createColumnLayout` 统一解析默认列宽、单列覆盖和下限。`allocateColumnWidth` 结合内容尺寸和轨道约束分配虚拟列宽，`createGridStyle` 生成完整行列轨道。 |
 | [geometry.ts](geometry.ts) | `createSizeScope` 确定尺寸记忆的适用范围，`retainMeasurements` 通知 StableCell 保留哪些身份。`createGeometry` 根据尺寸结果建立整表的横纵坐标轴。 |
@@ -26,7 +26,7 @@ Table 接收行列数量、身份和按坐标取内容的函数，输出带有�
 
 ### 从记录到单元格，再回到记录
 
-[Database.tsx](../Database/Database.tsx) 的 `renderTableView` 将字段和记录映射为行列数量、身份与渲染回调。`coordinates.ts` 建立行列索引。`renderer.tsx` 根据挂载结果调用外部传入的 `renderCell(row, column)`。直接生成矩阵时，调用方可以自行提供坐标回调，省去记录映射。
+[Component.tsx](../Database/Component.tsx) 的 `renderTableView` 将字段和记录映射为行列数量、身份与渲染回调。`coordinates.ts` 建立行列索引。`renderer.tsx` 根据挂载结果调用外部传入的 `renderCell(row, column)`。直接生成矩阵时，调用方可以自行提供坐标回调，省去记录映射。
 
 点击或键盘激活时，画面可能仍显示重排前的行。此时 `renderer.tsx` 中的 `selectCell` 用显示节点的行键查找最新行号，核对列是否仍存在且可选。Table 返回行键、行号和列键，Database 再按行号取出原始记录。字段收集、记录格式化、数据集标题与视图切换由 Database 组织。
 
@@ -64,7 +64,7 @@ Database 在 UIKit 内部复用 `settingsToProps`。该函数、内部表头和�
 | 文件 | 验证或演示的内容 |
 | --- | --- |
 | [examples/record-table.tsx](examples/record-table.tsx) | 对照 Database 组织记录和 Table 直接生成大矩阵的两种调用。 |
-| [Table.browser.test.tsx](Table.browser.test.tsx) | 直接坐标渲染，以及通过 Database 验证的列变化、节点复用、宽度、吸附和键盘选择。 |
+| [Component.browser.test.tsx](Component.browser.test.tsx) | 直接坐标渲染，以及通过 Database 验证的列变化、节点复用、宽度、吸附和键盘选择。 |
 | [Table.virtual.browser.test.tsx](Table.virtual.browser.test.tsx) | 首屏补齐、尺寸变化、阅读锚点、离屏焦点与节点回收。 |
 | [Table.scroll.browser.test.tsx](Table.scroll.browser.test.tsx) | 滚动中暂停发布、停稳后交付最新输入，以及重排过程中点击取得的记录。 |
 | [work-scheduler.browser.test.ts](work-scheduler.browser.test.ts) | 任务从检查点继续、过期工作取消与卸载后停止提交。 |

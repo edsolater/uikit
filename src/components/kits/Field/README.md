@@ -1,6 +1,6 @@
 # Field · 关联字段标题与单个控件
 
-[组件实现](./Field.tsx) · [输入声明](./Field.prop.ts) · [用法示例](./examples/)
+[组件入口](./index.ts) · [组件实现](./Component.tsx) · [输入声明](./props.ts) · [用法示例](./examples/index.ts)
 
 ## Command
 

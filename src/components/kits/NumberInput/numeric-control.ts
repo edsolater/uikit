@@ -7,7 +7,7 @@
  */
 import { isFinite, isObject } from '@edsolater/fnkit'
 import { src } from '@/foundation'
-import type { NumberInputMode } from './NumberInput.prop'
+import type { NumberInputMode } from './props'
 
 export type RangeValue = { lower: string; upper: string }
 

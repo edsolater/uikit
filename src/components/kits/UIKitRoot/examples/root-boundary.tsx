@@ -1,7 +1,7 @@
 /** 以公共应用根接入样式与上下文，业务内容保持独立。 */
-import { Card } from '../../Card/Card'
-import { Heading } from '../../Heading/Heading'
-import { Text } from '../../Text/Text'
+import { Card } from '../../Card'
+import { Heading } from '../../Heading'
+import { Text } from '../../Text'
 import { kit, type KitProps } from '../../../tools/kit'
 
 /** 展示当前应用根提供的样式和上下文。 */

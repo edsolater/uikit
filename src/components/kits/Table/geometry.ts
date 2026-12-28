@@ -6,8 +6,8 @@
  * 离屏格尚未挂载时，Grid 和窗口规划仍需依据整表尺寸确定位置。
  */
 import { createEffect, createState, onCleanup, val, type Source, type Val } from '@/foundation'
-import { createStableCellMemory } from '../StableCell/stableCellMemory'
-import type { TableProps } from './Table.prop'
+import { createStableCellMemory } from '../StableCell'
+import type { TableProps } from './props'
 import { createAxis } from './axis'
 import { allocateColumnWidth, type ColumnLayout } from './column-layout'
 import type { Coordinates } from './coordinates'

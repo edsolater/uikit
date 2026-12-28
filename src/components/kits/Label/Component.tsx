@@ -1,0 +1,51 @@
+/**
+ * Label 是独立控件的可见字段标题。
+ *
+ * 通过 for 关联控件，并在需要时提供辅助说明入口。
+ *
+ * 让标题、控件和说明各自保持职责，通过字段身份协作。
+ */
+import { Show, val, withDefault } from '@/foundation'
+import { Help } from '../Help'
+import { Piv } from '../../Piv/Piv'
+
+import { hasTooltipContent } from '../../plugins/kits/tooltip/tooltip'
+
+import { kit } from '../../tools/kit'
+
+import {
+  componentName,
+  type LabelProps,
+} from './props'
+import './styles'
+import { useFieldId } from '../Field'
+
+/**
+ * 显示标题与说明，保持原生表单关联，浮层不参与字段布局。
+ */
+export const Label = kit<LabelProps>(
+  { name: componentName },
+  // 将标签关联到指定控件或所在字段
+  (props, { name }) => {
+    const fieldId = useFieldId()
+    const targetId = withDefault(props.for, fieldId)
+    const hasTooltip = hasTooltipContent(props.tooltip)
+    return (
+      <Piv as="span" shadowProps={props} class={name}>
+        <Piv
+          as="label"
+          htmlProps={{ for: targetId }}
+        >
+          {props.children}
+        </Piv>
+        <Show when={hasTooltip}>
+          <Help
+            tooltip={props.tooltip}
+            trigger={props.tooltipTrigger}
+            label={val(props.children) + '说明'}
+          />
+        </Show>
+      </Piv>
+    )
+  },
+)

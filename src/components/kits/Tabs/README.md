@@ -1,6 +1,6 @@
 # Tabs · 在同一区域切换面板
 
-[组件实现](./Tabs.tsx) · [输入声明](./Tabs.prop.ts) · [用法示例](./examples/)
+[组件入口](./index.ts) · [组件实现](./Component.tsx) · [输入声明](./props.ts) · [用法示例](./examples/index.ts)
 
 ## Command
 

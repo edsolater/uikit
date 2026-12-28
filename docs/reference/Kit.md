@@ -16,7 +16,7 @@ UIKit 组件、项目本地组件和业务组合均通过此入口定义。`Comp
 
 组件作者只定义输入和自身提供的能力。组件作者在 `KitProps` 的 `props` 中写业务完成值。Kit 只给顶层字段加上 `Source`，按定义保留消费时的必填性。调用签名使用 `Partial<XxxProps>`，所有输入均可省略，已提供的值仍须符合声明。用返回的组件函数身份关联实例集合。禁止手写 `XxxComponent`、用嵌套工厂或类型断言拼装返回值，也不要在组件中声明登记机制或另列集合要排除的字段。需要引用完整组件类型时使用 `typeof 组件名`。
 
-以 [Loop](../../src/components/kits/Loop/Loop.tsx) 为例，render 直接接收 `LoopProps<Item>`。调用方从 `each` 推导条目类型，内容工厂和实例 `ref` 共享该类型。选项 `controllerChildren: false` 让 Loop 自行向工厂提供条目和索引。普通组件省略该选项，Kit 便向函数式子内容提供当前实例的 Controller。详见[函数式 children 的调用权](../../src/components/tools/kit/docs/函数式children的调用权.md)。
+以 [Loop](../../src/components/kits/Loop/Component.tsx) 为例，render 直接接收 `LoopProps<Item>`。调用方从 `each` 推导条目类型，内容工厂和实例 `ref` 共享该类型。选项 `controllerChildren: false` 让 Loop 自行向工厂提供条目和索引。普通组件省略该选项，Kit 便向函数式子内容提供当前实例的 Controller。详见[函数式 children 的调用权](../../src/components/tools/kit/docs/函数式children的调用权.md)。
 
 | 公开入口 | 填写什么 | 得到什么 |
 | --- | --- | --- |
@@ -179,7 +179,7 @@ UIKit 组件、项目本地组件和业务组合均通过此入口定义。`Comp
 
 组件作者只定义输入和自身提供的能力。组件作者在 `KitProps` 的 `props` 中写业务完成值。Kit 只给顶层字段加上 `Source`，按定义保留消费时的必填性。调用签名使用 `Partial<XxxProps>`，所有输入均可省略，已提供的值仍须符合声明。用返回的组件函数身份关联实例集合。禁止手写 `XxxComponent`、用嵌套工厂或类型断言拼装返回值，也不要在组件中声明登记机制或另列集合要排除的字段。需要引用完整组件类型时使用 `typeof 组件名`。
 
-以 [Loop](../../src/components/kits/Loop/Loop.tsx) 为例，render 直接接收 `LoopProps<Item>`。调用方从 `each` 推导条目类型，内容工厂和实例 `ref` 共享该类型。选项 `controllerChildren: false` 让 Loop 自行向工厂提供条目和索引。普通组件省略该选项，Kit 便向函数式子内容提供当前实例的 Controller。详见[函数式 children 的调用权](../../src/components/tools/kit/docs/函数式children的调用权.md)。
+以 [Loop](../../src/components/kits/Loop/Component.tsx) 为例，render 直接接收 `LoopProps<Item>`。调用方从 `each` 推导条目类型，内容工厂和实例 `ref` 共享该类型。选项 `controllerChildren: false` 让 Loop 自行向工厂提供条目和索引。普通组件省略该选项，Kit 便向函数式子内容提供当前实例的 Controller。详见[函数式 children 的调用权](../../src/components/tools/kit/docs/函数式children的调用权.md)。
 
 | 公开入口 | 填写什么 | 得到什么 |
 | --- | --- | --- |

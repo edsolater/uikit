@@ -1,6 +1,6 @@
 # 状态与条件选择
 
-在定义时，`token(base, { state })` 与 `atom(base, state)` 共用选择表达式。浏览器在表达式所在位置选值。对照 [Button 的使用](../../../../src/components/kits/Button/Button.style.ts) 和 [值协议测试](../../atom.test.ts)。
+在定义时，`token(base, { state })` 与 `atom(base, state)` 共用选择表达式。浏览器在表达式所在位置选值。对照 [Button 的使用](../../../../src/components/kits/Button/styles.ts) 和 [值协议测试](../../atom.test.ts)。
 
 ## 条件与分支
 

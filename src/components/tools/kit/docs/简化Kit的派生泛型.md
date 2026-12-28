@@ -31,13 +31,13 @@
 
 新入口通过组件函数身份查询集合。遵守项目中所有组件均由 `kit()` 构造的约定，类型签名不再要求登记标记。普通函数不会凭空拥有集合，不能把未经过 Kit 构造的函数交给 `getControllers`。
 
-Database 通过 `state(props.data)` 保留单行与长度的独立订阅。若先对整个数组取值再访问索引或长度，滚动中的行刷新会提前触发。Value 的子值既参与转换回调推断，又允许由 Controller 回调提供，由 [Value](../../../kits/Value/Value.tsx) 在 render 上声明泛型。默认值域写作 `{} | null | undefined`，保留所有值并让 TypeScript 能给函数式子内容提供 Controller 上下文。子值由函数返回且转换规则依赖记录形状时，显式传入记录类型，见 [Value 测试](../../../kits/Value/Value.test.tsx)。
+Database 通过 `state(props.data)` 保留单行与长度的独立订阅。若先对整个数组取值再访问索引或长度，滚动中的行刷新会提前触发。Value 的子值既参与转换回调推断，又允许由 Controller 回调提供，由 [Value](../../../kits/Value/Component.tsx) 在 render 上声明泛型。默认值域写作 `{} | null | undefined`，保留所有值并让 TypeScript 能给函数式子内容提供 Controller 上下文。子值由函数返回且转换规则依赖记录形状时，显式传入记录类型，见 [Value 测试](../../../kits/Value/Component.test.tsx)。
 
 ## 直接使用业务 Props
 
 组件作者在 `KitProps` 的 `props` 中写业务完成值。Kit 只给顶层字段加上 `Source`，按定义保留消费时的必填性。调用签名使用 `Partial<XxxProps>`，所有输入均可省略，已提供的值仍须符合声明。
 
-例如 [LoopProps](../../../kits/Loop/Loop.prop.ts) 在 KitProps 内直接声明条目与工厂。Kit 在读取 shadowProps 的类型时才展开字段，避免在定义阶段递归展开整个组件。生成的调用签名为 `<Item>(props: Partial<LoopProps<Item>>) => JSX.Element`。直接输入和补充输入都能推断条目类型，内容工厂与 ref 共享同一个 Item。
+例如 [LoopProps](../../../kits/Loop/props.ts) 在 KitProps 内直接声明条目与工厂。Kit 在读取 shadowProps 的类型时才展开字段，避免在定义阶段递归展开整个组件。生成的调用签名为 `<Item>(props: Partial<LoopProps<Item>>) => JSX.Element`。直接输入和补充输入都能推断条目类型，内容工厂与 ref 共享同一个 Item。
 
 业务必填表示消费时需要该值。Kit 不检查补充输入是否齐全，也不替缺失值编造默认值。Loop 的 `each`、Database 的 `data`、Select 的 `options` 和 TextArea 的 `value` 在对应消费位置仍有缺失检查。空数组和空字符串是有效输入。 可选字段在 Controller 读取结果中也包含 `undefined`。
 

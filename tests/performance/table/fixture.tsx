@@ -5,8 +5,8 @@
  * 避免为验证显示内容而进行的布局读取污染时间线。
  */
 import { createState, flush, render, val, type Source } from '@/foundation'
-import { Database } from '@/components/kits/Database/Database'
-import type { TableStyleConfig } from '@/components/kits/Table/Table.style'
+import { Database } from '@/components/kits/Database'
+import type { TableStyleConfig } from '@/components/kits/Table'
 import { cssRoot } from '@/style-system'
 import '@/css/uikit-root.css'
 import { trackCenters, visibleTrackCenter } from './coverage'

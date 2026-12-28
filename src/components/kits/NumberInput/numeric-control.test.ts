@@ -7,7 +7,7 @@
  */
 import { expect, test } from 'vitest'
 import { createRoot, createState, flush, val } from '@/foundation'
-import type { NumberInputMode } from './NumberInput.prop'
+import type { NumberInputMode } from './props'
 import { srcCreateNumberInputBounds, srcCreateNumberInputSliderBounds } from './numeric-control'
 import { acceptsNumberText, numberInputPrecisionStep, numberInputStep, moveRangeHandle, normalizeNumberInput, sliderPosition, validRange } from './numeric-control'
 

@@ -2,7 +2,7 @@
 name: "uikit"
 description: 项目公开函数索引，按领域组织，点击函数名查看声明或项目内的转导出。
 generated-by: ScriptKit
-git-commit: "a485aa878708ce8c4f01b02a3d499c1fc27eccab"
+git-commit: "602b54305ca588fbea3531ce6dc208ccb5d65fa6"
 draft: true
 regenerate: bun run scriptkit:generate-function-map
 instructions: |
@@ -36,34 +36,10 @@ instructions: |
 
 - [absolute](./src/components/plugins/kits/position/position.ts#L77)
 - [addDefaultProps](./src/components/tools/defaultProps.ts#L10) — 合并默认属性，显式 undefined 继续使用对应默认值。
-- [Article](./src/components/kits/Article/Article.tsx#L21) — 用原生 article 根表达独立正文，正文的阅读排版由 Content 提供。
-- [Board](./src/components/kits/Board/Board.tsx#L30) — 固定定义供不同原生根使用，实例状态由 kit 各自创建。
-- [boardBorder](./src/components/kits/Board/Board.style.ts#L39) — 面板边框，供消息面板等组件调整颜色。
-- [Button](./src/components/kits/Button/Button.tsx#L56) — 呈现可执行动作，按外观和状态输入更新按钮。
-- [buttonBorderColor](./src/components/kits/Button/Button.style.ts#L94)
-- [buttonBorderWidth](./src/components/kits/Button/Button.style.ts#L97)
-- [buttonBoundaryColor](./src/components/kits/Button/Button.style.ts#L88)
-- [buttonBoxShadow](./src/components/kits/Button/Button.style.ts#L110)
-- [buttonColorSource](./src/components/kits/Button/Button.style.ts#L66)
-- [buttonContentColor](./src/components/kits/Button/Button.style.ts#L84)
-- [buttonFontWeight](./src/components/kits/Button/Button.style.ts#L103)
-- [buttonGap](./src/components/kits/Button/Button.style.ts#L105)
-- [buttonMinHeight](./src/components/kits/Button/Button.style.ts#L104)
-- [buttonOpacity](./src/components/kits/Button/Button.style.ts#L123)
-- [buttonOpacitySource](./src/components/kits/Button/Button.style.ts#L120)
-- [buttonPaddingBlock](./src/components/kits/Button/Button.style.ts#L106)
-- [buttonPaddingInline](./src/components/kits/Button/Button.style.ts#L109)
-- [buttonRadius](./src/components/kits/Button/Button.style.ts#L100)
-- [buttonSurfaceColor](./src/components/kits/Button/Button.style.ts#L70)
-- [buttonTextSize](./src/components/kits/Button/Button.style.ts#L102)
-- [Card](./src/components/kits/Card/Card.tsx#L21) — 独立信息单元默认使用普通容器。
-- [Checkbox](./src/components/kits/Checkbox/Checkbox.tsx#L19) — 带可点击标题的二态表单选择。
 - [clickable](./src/components/plugins/kits/clickable/clickable.ts#L73) — 组件声明可点击的唯一插件。
 - [clickFromKeyboard](./src/components/plugins/kits/clickable/clickable.ts#L20)
 - [collectPluginDeclarations](./src/components/tools/propsDeclaration/plugins.ts#L82) — 普通插件无需创建代理。
 - [configPlugin](./src/components/plugins/tools/configPlugin.ts#L21) — 配置单个插件或一组角色，保留工厂的参数要求和控制器类型。
-- [Container](./src/components/kits/Container/Container.tsx#L10) — 组织可用空间，供后代按容器尺寸排版。
-- [Content](./src/components/kits/Content/Content.tsx#L18) — 整理同一区域内的内容，为 Article 等语义组件提供相同的排版。
 - [createEventListenerDiscriptor](./src/components/Piv/on/event-declarations.ts#L37) — 【工具函数】 创建一个完整的事件声明对象，方便用户在业务层复用
 - [createExternalDropContext](./src/components/plugins/kits/dragAndDrop/droppable/dropContext.ts#L71) — 从原生拖放事件读取外部数据。
 - [createInactivePlugin](./src/components/plugins/tools/createInactivePlugin.ts#L152) — 用稳定名称和业务 pluginCore 定义能力。
@@ -71,95 +47,148 @@ instructions: |
 - [createInternalDropContext](./src/components/plugins/kits/dragAndDrop/droppable/dropContext.ts#L45) — 收集页面内拖动的来源和载荷。
 - [createPivStructure](./src/components/Piv/plugin/structure.ts#L23) — 创建目标元素的结构插入工具，支持等待异步目标。
 - [createPropsDeclaration](./src/components/tools/propsDeclaration/shadowProps.ts#L254) — 建立本层的声明读取与消费入口。
-- [createStableCellMemory](./src/components/kits/StableCell/stableCellMemory.ts#L150) — 汇集各格的实测和历史尺寸，结果变化时通过 onChange 通知布局读取。
 - [createStatusPropsParser](./src/components/kits/utils/parseStatusProps.tsx#L73) — 按候选状态创建解析器，交付节点属性、持续响应的状态来源和内部控制入口。
 - [createTopLayerController](./src/components/plugins/kits/topLayer/topLayer.ts#L61) — 为现有元素创建一个独立的 Top Layer 控制器。
 - [createVariantPropsParser](./src/components/kits/utils/parseVariantProps.tsx#L78) — 按互斥分组创建解析器，交付选中来源和用于节点的 effectResult。
-- [Database](./src/components/kits/Database/Database.tsx#L171)
-- [Description](./src/components/kits/Description/Description.tsx#L19) — 显示可组合的说明内容。
-- [Details](./src/components/kits/Details/Details.tsx#L21) — 保留原生键盘与展开语义的按需阅读区域。
-- [Divider](./src/components/kits/Divider/Divider.tsx#L19) — 在调用位置表达信息内容的分割。
 - [dragAndDrop](./src/components/plugins/kits/dragAndDrop/dragAndDrop.ts#L16) — 组织拖动与接收角色，每次组合调用在内部创建共享身份。
 - [draggable](./src/components/plugins/kits/dragAndDrop/draggable/draggable.ts#L116) — 在组件内配置页面内拖动能力，构建独立的状态与控制入口。
 - [draggablePluginCore](./src/components/plugins/kits/dragAndDrop/draggable/draggable.ts#L47) — 配置拖动能力；首次取得节点后建立 Pointer 事务，构建作用域退出时取消并释放。
 - [dragGesture](./src/components/plugins/kits/dragGesture/dragGesture.ts#L76) — 主指针移动达到阈值时开始报告拖动，短按和原生指针动作继续由节点处理。
 - [droppable](./src/components/plugins/kits/dragAndDrop/droppable/droppable.ts#L168) — 在组件内配置材料接收能力，构建独立的状态与控制入口。
 - [droppablePluginCore](./src/components/plugins/kits/dragAndDrop/droppable/droppable.ts#L63) — 让节点接收拖放。
-- [Field](./src/components/kits/Field/Field.tsx#L19) — 关联字段标题与单个控件。
 - [fixed](./src/components/plugins/kits/position/position.ts#L78)
-- [Flex](./src/components/kits/Flex/Flex.tsx#L20) — 按一维主轴排列界面项。
 - [flow](./src/components/plugins/kits/flow/flow.ts#L18) — 将原有内容登记到最近的排版区域。
 - [flowArea](./src/components/plugins/kits/flow/flowArea.ts#L27) — 将容器中的 flow 宿主交给同一个排版区域。
 - [focusable](./src/components/plugins/kits/focusable/focusable.ts#L52) — 配置节点焦点能力，原生聚焦先更新状态，原生失焦业务完成后再关闭状态。
 - [formatShortcut](./src/components/plugins/kits/keyboard/keyboard.ts#L140) — 显示一个组合键，沿用 keyboard 的修饰键顺序和别名规则，不注册按键。
 - [getHostMembers](./src/components/plugins/tools/createInactivePlugin.ts#L45) — 接入 use 时按登记顺序读取本次配置对宿主的贡献。
-- [GraphCanvas](./src/components/kits/GraphCanvas/GraphCanvas.tsx#L27) — 节点负责各自的内容，画布负责世界坐标、手势和连线的生命周期。
-- [Grid](./src/components/kits/Grid/Grid.tsx#L20) — 按二维轨道排列界面项，默认单列并自动适应窄屏。
-- [Group](./src/components/kits/Group/Group.tsx#L7)
 - [hasPropDeclaration](./src/components/tools/propsDeclaration/shadowProps.ts#L228) — 检查外部有没有传入这个属性。
-- [Heading](./src/components/kits/Heading/Heading.tsx#L42) — Heading 是界面板块的 H1 至 H6 结构与导航定位节点。
-- [Help](./src/components/kits/Help/Help.tsx#L23) — 显示可独立使用的帮助入口，浮层定位与阅读交互交给 tooltip。
 - [hoverable](./src/components/plugins/kits/hoverable/hoverable.ts#L37) — 配置节点的独立悬停状态与控制方法。
-- [Icon](./src/components/kits/Icon/Icon.tsx#L8)
-- [Input](./src/components/kits/Input/Input.tsx#L42) — 编辑单行内容并呈现字段有效性，保持输入值与状态来源持续更新。
-- [InputRange](./src/components/kits/InputRange/InputRange.tsx#L20) — 使用原生 min、max、step 和 value 调整连续数值。
 - [isPlugin](./src/components/plugins/tools/createInactivePlugin.ts#L112) — 根据既有 pluginMarker 识别 Plugin 对象。
-- [Json](./src/components/kits/Json/Json.tsx#L8)
 - [keyboard](./src/components/plugins/kits/keyboard/keyboard.ts#L264) — 在宿主上处理单键和组合键，跳过输入法组合和已取消的事件。
-- [Label](./src/components/kits/Label/Label.tsx#L26) — 显示标题与说明，保持原生表单关联，浮层不参与字段布局。
 - [link](./src/components/plugins/kits/link/link.ts#L54) — 插件保留目标组件的标签和引用，把导航交给外层锚点。
-- [Link](./src/components/kits/Link/Link.tsx#L20) — 保留原生导航和另开页面语义的链接。
-- [Loop](./src/components/kits/Loop/Loop.tsx#L20) — 创建列表实例，内容工厂在条目作用域消费原始条目。
-- [Main](./src/components/kits/Main/Main.tsx#L6) — 页面的主要内容，以原生 main 建立一级 Content。
-- [Markdown](./src/components/kits/Markdown/Markdown.tsx#L29) — 渲染 children 中的 Markdown，renderers 的 content 接收已渲染子内容。
-- [markdownBlockSpace](./src/components/kits/Markdown/Markdown.style.ts#L11) — Markdown 块内容之间的阅读间隔。
 - [menu](./src/components/plugins/kits/menu/menu.ts#L132) — 让一个或多个按钮打开同一份菜单。
-- [Menu](./src/components/kits/Menu/Menu.tsx#L46) — 用动作树组合典型命令菜单，自动安排每层的分组、图标、名称和提示。
 - [mergePivProps](./src/components/Piv/plugin/mergePivProps.ts#L94) — 直接 Piv 与 Kit 使用同一个公共声明入口，不重复展开上层已经接入的 Plugin。
-- [MessageBoard](./src/components/kits/MessageBoard/MessageBoard.tsx#L22) — 面向操作结果的可访问反馈，不承担普通内容卡片职责。
 - [navigation](./src/components/plugins/kits/navigation/navigation.ts#L120) — 用键盘或控制器切换列表中的当前项。
-- [NavigationRegion](./src/components/kits/NavigationRegion/NavigationRegion.tsx#L20) — 组织具名导航区域。
-- [NumberInput](./src/components/kits/NumberInput/NumberInput.tsx#L92) — 编辑数字串，可在同一控件中查看范围和拖动调值。
-- [numberInputBackground](./src/components/kits/NumberInput/NumberInput.style.ts#L63) — 普通、焦点和禁用态的底色。
-- [numberInputBorderColor](./src/components/kits/NumberInput/NumberInput.style.ts#L71) — 统一反馈所在的边界颜色。
-- [numberInputCaretColor](./src/components/kits/NumberInput/NumberInput.style.ts#L116) — 编辑光标保持低于正文的对比度。
-- [numberInputContentColor](./src/components/kits/NumberInput/NumberInput.style.ts#L108) — 原生文本在禁用和结构查看时分别弱化与隐藏。
-- [numberInputFillColor](./src/components/kits/NumberInput/NumberInput.style.ts#L79) — 已覆盖范围的填色在获得焦点时使用品牌色。
-- [numberInputMinHeight](./src/components/kits/NumberInput/NumberInput.style.ts#L57) — 与 UIKit 单行控件共用的行高依据。
-- [numberInputPaddingInline](./src/components/kits/NumberInput/NumberInput.style.ts#L59) — 数字文字与外边界之间的横向留白。
-- [numberInputRadius](./src/components/kits/NumberInput/NumberInput.style.ts#L61) — 根边界的圆角。
-- [numberInputWidth](./src/components/kits/NumberInput/NumberInput.style.ts#L49) — 控件横向占位。
-- [Numeric](./src/components/kits/Numeric/Numeric.tsx#L18) — 固定显示指定有效位数（默认3）；缺值与非有限数显示斜杠，输入变化持续更新。
-- [Page](./src/components/kits/Page/Page.tsx#L24) — 页面根负责阅读范围；标题、说明与动作可省略，没有这些内容时保留原正文顺序。
-- [Panel](./src/components/kits/Panel/Panel.tsx#L13) — 组织围绕当前主体的辅助信息，例如背景资料或指标说明。
-- [Percent](./src/components/kits/Percent/Percent.tsx#L24) — 将分子与分母的比值呈现为百分数；缺值、非有限数或零分母整项显示斜杠。
 - [Piv](./src/components/Piv/Piv.tsx#L82) — 对外公开的原生组件输入。
 - [readPlugin](./src/components/plugins/tools/createInactivePlugin.ts#L126) — 从 Plugin 或携带有效 plugin 的对象取出 Plugin；普通回调和无效对象被拒绝。
-- [Section](./src/components/kits/Section/Section.tsx#L13) — 组织页面或文章主线中的一个主题。
-- [Select](./src/components/kits/Select/Select.tsx#L21) — 有限选项的原生单选字段，持续消费值和选项来源。
-- [SelectInput](./src/components/kits/SelectInput/SelectInput.tsx#L32) — 搜索并选择一项；输入时调用 onQuery，选择时交付选项。
 - [shortcut](./src/components/plugins/kits/keyboard/keyboard.ts#L300) — 为宿主上的一个操作增加键盘触发方式。
-- [StableCell](./src/components/kits/StableCell/StableCell.tsx#L22) — 按有效布局作用域观察自然内容，卸载只释放本次观察。
-- [Stat](./src/components/kits/Stat/Stat.tsx#L18) — 承载任意读数、说明或组合内容。
-- [StatusLight](./src/components/kits/StatusLight/StatusLight.tsx#L13) — 用状态对应的颜色和可选光晕提示读者。
-- [Tab](./src/components/kits/Tab/Tab.tsx#L10)
-- [Table](./src/components/kits/Table/Table.tsx#L36) — 按行列坐标渲染表格。
-- [Tabs](./src/components/kits/Tabs/Tabs.tsx#L52)
 - [tabularNum](./src/components/plugins/kits/tabular-num/tabular-num.ts#L20) — 配置等宽数字能力，由 Plugin 声明对应功能类。
 - [taskDOMReady](./src/components/plugins/tools/taskDOMReady.ts#L23) — 每次执行等待节点挂载，并在业务开始前提供 el。
-- [Text](./src/components/kits/Text/Text.tsx#L23) — 显示纯文字，缺省使用段落，inline 使用 span，strong 表达原生重要性；显式 as 优先。
-- [TextArea](./src/components/kits/TextArea/TextArea.tsx#L23) — 带原生字段身份的多行编辑，保留受控值与表单校验。
-- [Title](./src/components/kits/Heading/Heading.tsx#L105) — 文档流中的内容标题，和界面标题 Heading 共用同一个定义。
 - [toEventListenersList](./src/components/Piv/on/event-declarations.ts#L94) — 展平事件声明，去掉空项。
 - [toJSX](./src/components/tools/toJSX.ts#L52) — 读取内容并转成 JSX。
 - [toListenerDiscriptorPairs](./src/components/Piv/on/event-declarations.ts#L129) — 把事件声明拆成列表，暂不绑定到元素。
 - [tooltip](./src/components/plugins/kits/tooltip/tooltip.tsx#L130) — 沿 Piv 实例挂载附属浮层，保留宿主原有 id 与声明优先级。
 - [topLayer](./src/components/plugins/kits/topLayer/topLayer.ts#L212) — 插件构建时提供状态与控制入口，元素接入后建立提升事务。
 - [typeable](./src/components/plugins/kits/typeable/typeable.ts#L60) — 配置原生文字输入能力，输入回调直接取得当前文本和类型化节点。
-- [UIKitRoot](./src/components/kits/UIKitRoot/UIKitRoot.tsx#L12) — 在读取子内容前提交静态样式，文档级宿主不随组件卸载移除。
-- [useHeadingLevel](./src/components/kits/Heading/Heading.tsx#L27) — 按 Content 的嵌套层级选择标题级别。
-- [Value](./src/components/kits/Value/Value.tsx#L50) — Dode 交付原值时，根据当前实例选项选择渲染规则。
 - [whenAttachedInDocument](./src/components/tools/whenAttachedInDocument.ts#L13) — 等元素接入文档后返回同一元素。
+
+## Article
+
+- [Article](./src/components/kits/Article/Component.tsx#L21) — 用原生 article 根表达独立正文，正文的阅读排版由 Content 提供。
+
+## Board
+
+- [Board](./src/components/kits/Board/Component.tsx#L30) — 固定定义供不同原生根使用，实例状态由 kit 各自创建。
+- [boardBorder](./src/components/kits/Board/styles.ts#L39) — 面板边框，供消息面板等组件调整颜色。
+
+## Button
+
+- [Button](./src/components/kits/Button/Component.tsx#L56) — 呈现可执行动作，按外观和状态输入更新按钮。
+- [buttonBorderColor](./src/components/kits/Button/styles.ts#L94)
+- [buttonBorderWidth](./src/components/kits/Button/styles.ts#L97)
+- [buttonBoundaryColor](./src/components/kits/Button/styles.ts#L88)
+- [buttonBoxShadow](./src/components/kits/Button/styles.ts#L110)
+- [buttonColorSource](./src/components/kits/Button/styles.ts#L66)
+- [buttonContentColor](./src/components/kits/Button/styles.ts#L84)
+- [buttonFontWeight](./src/components/kits/Button/styles.ts#L103)
+- [buttonGap](./src/components/kits/Button/styles.ts#L105)
+- [buttonMinHeight](./src/components/kits/Button/styles.ts#L104)
+- [buttonOpacity](./src/components/kits/Button/styles.ts#L123)
+- [buttonOpacitySource](./src/components/kits/Button/styles.ts#L120)
+- [buttonPaddingBlock](./src/components/kits/Button/styles.ts#L106)
+- [buttonPaddingInline](./src/components/kits/Button/styles.ts#L109)
+- [buttonRadius](./src/components/kits/Button/styles.ts#L100)
+- [buttonSurfaceColor](./src/components/kits/Button/styles.ts#L70)
+- [buttonTextSize](./src/components/kits/Button/styles.ts#L102)
+
+## Card
+
+- [Card](./src/components/kits/Card/Component.tsx#L21) — 独立信息单元默认使用普通容器。
+
+## Checkbox
+
+- [Checkbox](./src/components/kits/Checkbox/Component.tsx#L19) — 带可点击标题的二态表单选择。
+
+## Container
+
+- [Container](./src/components/kits/Container/Component.tsx#L10) — 组织可用空间，供后代按容器尺寸排版。
+
+## Content
+
+- [Content](./src/components/kits/Content/Component.tsx#L18) — 整理同一区域内的内容，为 Article 等语义组件提供相同的排版。
+
+## Database
+
+- [Database](./src/components/kits/Database/Component.tsx#L171)
+
+## Description
+
+- [Description](./src/components/kits/Description/Component.tsx#L19) — 显示可组合的说明内容。
+
+## Details
+
+- [Details](./src/components/kits/Details/Component.tsx#L21) — 保留原生键盘与展开语义的按需阅读区域。
+
+## Divider
+
+- [Divider](./src/components/kits/Divider/Component.tsx#L19) — 在调用位置表达信息内容的分割。
+
+## Field
+
+- [Field](./src/components/kits/Field/Component.tsx#L19) — 关联字段标题与单个控件。
+
+## Flex
+
+- [Flex](./src/components/kits/Flex/Component.tsx#L20) — 按一维主轴排列界面项。
+
+## GraphCanvas
+
+- [GraphCanvas](./src/components/kits/GraphCanvas/Component.tsx#L27) — 节点负责各自的内容，画布负责世界坐标、手势和连线的生命周期。
+
+## Grid
+
+- [Grid](./src/components/kits/Grid/Component.tsx#L20) — 按二维轨道排列界面项，默认单列并自动适应窄屏。
+
+## Group
+
+- [Group](./src/components/kits/Group/Component.tsx#L7)
+
+## Heading
+
+- [Heading](./src/components/kits/Heading/Component.tsx#L42) — Heading 是界面板块的 H1 至 H6 结构与导航定位节点。
+- [Title](./src/components/kits/Heading/Component.tsx#L105) — 文档流中的内容标题，和界面标题 Heading 共用同一个定义。
+- [useHeadingLevel](./src/components/kits/Heading/Component.tsx#L27) — 按 Content 的嵌套层级选择标题级别。
+
+## Help
+
+- [Help](./src/components/kits/Help/Component.tsx#L23) — 显示可独立使用的帮助入口，浮层定位与阅读交互交给 tooltip。
+
+## Icon
+
+- [Icon](./src/components/kits/Icon/Component.tsx#L8)
+
+## Input
+
+- [Input](./src/components/kits/Input/Component.tsx#L42) — 编辑单行内容并呈现字段有效性，保持输入值与状态来源持续更新。
+
+## InputRange
+
+- [InputRange](./src/components/kits/InputRange/Component.tsx#L20) — 使用原生 min、max、step 和 value 调整连续数值。
+
+## Json
+
+- [Json](./src/components/kits/Json/Component.tsx#L8)
 
 ## kit
 
@@ -177,9 +206,124 @@ instructions: |
 - [useKitContext](./src/components/tools/kit/kitContext.tsx#L141) — 读取当前可见范围内最近的 Kit 实例上下文，未找到时返回 undefined。
 - [useNestingLevel](./src/components/tools/kit/nestingLevel.ts#L20) — 在同定义的 Kit 核心中读取并登记最终层级，供后代自动推导。
 
+## Label
+
+- [Label](./src/components/kits/Label/Component.tsx#L26) — 显示标题与说明，保持原生表单关联，浮层不参与字段布局。
+
+## Link
+
+- [Link](./src/components/kits/Link/Component.tsx#L20) — 保留原生导航和另开页面语义的链接。
+
+## Loop
+
+- [Loop](./src/components/kits/Loop/Component.tsx#L20) — 创建列表实例，内容工厂在条目作用域消费原始条目。
+
+## Main
+
+- [Main](./src/components/kits/Main/Component.tsx#L6) — 页面的主要内容，以原生 main 建立一级 Content。
+
+## Markdown
+
+- [Markdown](./src/components/kits/Markdown/Component.tsx#L29) — 渲染 children 中的 Markdown，renderers 的 content 接收已渲染子内容。
+- [markdownBlockSpace](./src/components/kits/Markdown/styles.ts#L11) — Markdown 块内容之间的阅读间隔。
+
+## Menu
+
+- [Menu](./src/components/kits/Menu/Component.tsx#L46) — 用动作树组合典型命令菜单，自动安排每层的分组、图标、名称和提示。
+
+## MessageBoard
+
+- [MessageBoard](./src/components/kits/MessageBoard/Component.tsx#L22) — 面向操作结果的可访问反馈，不承担普通内容卡片职责。
+
+## NavigationRegion
+
+- [NavigationRegion](./src/components/kits/NavigationRegion/Component.tsx#L20) — 组织具名导航区域。
+
+## NumberInput
+
+- [NumberInput](./src/components/kits/NumberInput/Component.tsx#L92) — 编辑数字串，可在同一控件中查看范围和拖动调值。
+- [numberInputBackground](./src/components/kits/NumberInput/styles.ts#L63) — 普通、焦点和禁用态的底色。
+- [numberInputBorderColor](./src/components/kits/NumberInput/styles.ts#L71) — 统一反馈所在的边界颜色。
+- [numberInputCaretColor](./src/components/kits/NumberInput/styles.ts#L116) — 编辑光标保持低于正文的对比度。
+- [numberInputContentColor](./src/components/kits/NumberInput/styles.ts#L108) — 原生文本在禁用和结构查看时分别弱化与隐藏。
+- [numberInputFillColor](./src/components/kits/NumberInput/styles.ts#L79) — 已覆盖范围的填色在获得焦点时使用品牌色。
+- [numberInputMinHeight](./src/components/kits/NumberInput/styles.ts#L57) — 与 UIKit 单行控件共用的行高依据。
+- [numberInputPaddingInline](./src/components/kits/NumberInput/styles.ts#L59) — 数字文字与外边界之间的横向留白。
+- [numberInputRadius](./src/components/kits/NumberInput/styles.ts#L61) — 根边界的圆角。
+- [numberInputWidth](./src/components/kits/NumberInput/styles.ts#L49) — 控件横向占位。
+
+## Numeric
+
+- [Numeric](./src/components/kits/Numeric/Component.tsx#L18) — 固定显示指定有效位数（默认3）；缺值与非有限数显示斜杠，输入变化持续更新。
+
+## Page
+
+- [Page](./src/components/kits/Page/Component.tsx#L24) — 页面根负责阅读范围；标题、说明与动作可省略，没有这些内容时保留原正文顺序。
+
+## Panel
+
+- [Panel](./src/components/kits/Panel/Component.tsx#L13) — 组织围绕当前主体的辅助信息，例如背景资料或指标说明。
+
+## Percent
+
+- [Percent](./src/components/kits/Percent/Component.tsx#L24) — 将分子与分母的比值呈现为百分数；缺值、非有限数或零分母整项显示斜杠。
+
 ## Popover
 
 - [popover](./src/components/plugins/kits/Popover/popover.ts#L708) — 在组件内构建成对浮层能力，配置分别作用于触发端和正文端。
+
+## Section
+
+- [Section](./src/components/kits/Section/Component.tsx#L13) — 组织页面或文章主线中的一个主题。
+
+## Select
+
+- [Select](./src/components/kits/Select/Component.tsx#L21) — 有限选项的原生单选字段，持续消费值和选项来源。
+
+## SelectInput
+
+- [SelectInput](./src/components/kits/SelectInput/Component.tsx#L32) — 搜索并选择一项；输入时调用 onQuery，选择时交付选项。
+
+## StableCell
+
+- [createStableCellMemory](./src/components/kits/StableCell/stableCellMemory.ts#L150) — 汇集各格的实测和历史尺寸，结果变化时通过 onChange 通知布局读取。
+- [StableCell](./src/components/kits/StableCell/Component.tsx#L22) — 按有效布局作用域观察自然内容，卸载只释放本次观察。
+
+## Stat
+
+- [Stat](./src/components/kits/Stat/Component.tsx#L18) — 承载任意读数、说明或组合内容。
+
+## StatusLight
+
+- [StatusLight](./src/components/kits/StatusLight/Component.tsx#L13) — 用状态对应的颜色和可选光晕提示读者。
+
+## Tab
+
+- [Tab](./src/components/kits/Tab/Component.tsx#L10)
+
+## Table
+
+- [Table](./src/components/kits/Table/Component.tsx#L36) — 按行列坐标渲染表格。
+
+## Tabs
+
+- [Tabs](./src/components/kits/Tabs/Component.tsx#L52)
+
+## Text
+
+- [Text](./src/components/kits/Text/Component.tsx#L23) — 显示纯文字，缺省使用段落，inline 使用 span，strong 表达原生重要性；显式 as 优先。
+
+## TextArea
+
+- [TextArea](./src/components/kits/TextArea/Component.tsx#L23) — 带原生字段身份的多行编辑，保留受控值与表单校验。
+
+## UIKitRoot
+
+- [UIKitRoot](./src/components/kits/UIKitRoot/Component.tsx#L12) — 在读取子内容前提交静态样式，文档级宿主不随组件卸载移除。
+
+## Value
+
+- [Value](./src/components/kits/Value/Component.tsx#L50) — Dode 交付原值时，根据当前实例选项选择渲染规则。
 
 # foundation
 

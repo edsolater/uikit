@@ -1,6 +1,6 @@
 # Percent · 将分子与分母的比值显示为百分比
 
-[组件实现](./Percent.tsx) · [输入声明](./Percent.prop.ts)
+[组件入口](./index.ts) · [组件实现](./Component.tsx) · [输入声明](./props.ts)
 
 ## Command
 

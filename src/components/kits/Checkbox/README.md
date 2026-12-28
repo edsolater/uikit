@@ -1,6 +1,6 @@
 # Checkbox · 切换二态选项
 
-[组件实现](./Checkbox.tsx) · [输入声明](./Checkbox.prop.ts) · [用法示例](./examples/)
+[组件入口](./index.ts) · [组件实现](./Component.tsx) · [输入声明](./props.ts) · [用法示例](./examples/index.ts)
 
 ## Command
 
@@ -29,4 +29,4 @@
 
 无单独导出的组件 Token。
 
-[样式内部使用](./Checkbox.style.ts)的 Token 有 `inputOpacity`。
+[样式内部使用](./styles.ts)的 Token 有 `inputOpacity`。

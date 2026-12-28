@@ -4,10 +4,10 @@
 
 ## 文件与职责
 
-- [StableCell.tsx](StableCell.tsx) 连接内容、尺寸记忆和加载占位。独立实例创建自己的记忆对象，共享布局传入同一个对象。
-- [StableCell.prop.ts](StableCell.prop.ts) 定义身份、作用域和实例输入。[StableCell.style.ts](StableCell.style.ts) 管理宽高配置与容器样式。
+- [Component.tsx](Component.tsx) 连接内容、尺寸记忆和加载占位。独立实例创建自己的记忆对象，共享布局传入同一个对象。
+- [props.ts](props.ts) 定义身份、作用域和实例输入。[styles.ts](styles.ts) 管理宽高配置与容器样式。
 - [stableCellMemory.ts](stableCellMemory.ts) 负责观察、测量、估计、记录和过渡。公开入口为 createStableCellMemory。
-- [独立示例](examples/stable-cell.tsx) 展示调用方式。[浏览器测试](StableCell.browser.test.tsx) 验证独立使用时的实际尺寸变化。
+- [独立示例](examples/stable-cell.tsx) 展示调用方式。[浏览器测试](Component.browser.test.tsx) 验证独立使用时的实际尺寸变化。
 
 ## 从内容变化到空间过渡
 

@@ -7,7 +7,7 @@
  */
 import { createState, val, Show } from '@/foundation'
 import { fixed } from '../../../plugins/kits/position/position'
-import { Button } from '../../../kits/Button/Button'
+import { Button } from '../../../kits/Button'
 import { StructureViewControl } from './ComponentIdentityMarker'
 import { StructureViewOverlay } from './StructureViewOverlay'
 import './ComponentIdentityMarkerStructureViewTrigger.style'

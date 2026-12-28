@@ -2,7 +2,7 @@
  * Google Material Symbols Outlined 的 open_in_new，24px，Apache-2.0。
  * https://fonts.gstatic.com/s/i/short-term/release/materialsymbolsoutlined/open_in_new/{default|fill1}/24px.svg
  */
-import type { IconShape } from '../Icon.prop'
+import type { IconShape } from '../props'
 
 // 两种官方预设共用路径。
 export const navigationLink: IconShape = {

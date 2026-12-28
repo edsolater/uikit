@@ -1,6 +1,6 @@
 # Tab · 选择关联面板
 
-[组件实现](./Tab.tsx) · [输入声明](./Tab.prop.ts)
+[组件入口](./index.ts) · [组件实现](./Component.tsx) · [输入声明](./props.ts)
 
 ## Command
 
@@ -25,7 +25,7 @@
 
 无单独导出的组件 Token。
 
-[样式内部使用](./Tab.style.ts)的 Token 有 `tabSelected`。
+[样式内部使用](./styles.ts)的 Token 有 `tabSelected`。
 
 `Tab` 显示一个可选择的面板标签，由 `selected` 表达当前状态。
 

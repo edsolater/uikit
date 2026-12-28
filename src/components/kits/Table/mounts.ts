@@ -8,7 +8,7 @@
  */
 import { createState, state, val, type Source, type State } from '@/foundation'
 import type { TableItemWork } from './work-scheduler'
-import type { TableColumnKey } from './Table.prop'
+import type { TableColumnKey } from './props'
 
 /** 以业务列序为准，把已挂载的列交给 For。 */
 class MountedColumns {

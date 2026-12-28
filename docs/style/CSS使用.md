@@ -64,7 +64,7 @@ export function ThemeControls() {
 
 ## 登记自己的规则
 
-为项目拥有的节点指定 class，在组件的 `.style.ts` 中通过 Style System 登记样式。规则可以直接引用共享材料，主题切换时由同一来源提供颜色。
+为项目拥有的节点指定 class，在组件的 `styles.ts` 中通过 Style System 登记样式。规则可以直接引用共享材料，主题切换时由同一来源提供颜色。
 
 ```ts
 import {

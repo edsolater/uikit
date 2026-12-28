@@ -1,6 +1,6 @@
 # Markdown · 阅读 Markdown 内容
 
-[组件实现](./Markdown.tsx) · [输入声明](./Markdown.prop.ts) · [用法示例](./examples/)
+[组件入口](./index.ts) · [组件实现](./Component.tsx) · [输入声明](./props.ts) · [用法示例](./examples/index.ts)
 
 ## Command
 
@@ -21,4 +21,4 @@
 
 `markdownBlockSpace`
 
-[样式内部使用](./Markdown.style.ts)的 Token 有 `markdownAlign`。
+[样式内部使用](./styles.ts)的 Token 有 `markdownAlign`。

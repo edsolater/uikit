@@ -61,7 +61,7 @@ flowchart LR
   entry --> compiler[Compiler] --> css[CSS 规则]
 ```
 
-[Group 的样式](../../src/components/kits/Group/Group.style.ts)用 `space({ margin: 3 })` 选择三倍外距。[space](../../src/style-system/pieces/mixins/base/space.ts) 负责组织间距声明。其中的 `margin-block` 用 `baseMargin` 换算长度，用 Atom 和 `isInFlowItem` 限定生效范围。Group 只需决定留多少外距，无需再拼一遍环境判断。编译器沿通用协议处理声明，无需认识 Group。
+[Group 的样式](../../src/components/kits/Group/styles.ts)用 `space({ margin: 3 })` 选择三倍外距。[space](../../src/style-system/pieces/mixins/base/space.ts) 负责组织间距声明。其中的 `margin-block` 用 `baseMargin` 换算长度，用 Atom 和 `isInFlowItem` 限定生效范围。Group 只需决定留多少外距，无需再拼一遍环境判断。编译器沿通用协议处理声明，无需认识 Group。
 
 **Mixin 组织同一种印象所需的声明，每条声明按自己的职责响应环境。** 例如，假设某个区域通过 [Context Token](Token使用方法.md#context-token) 表达禁用环境，`clickable` 组织的光标样式可以据此改变光标。至于文字是否变淡，由负责文字外观的样式决定。需要环境信息时，先复用已有条件和 Token，缺少的能力沿现有机制扩充。
 
@@ -98,7 +98,7 @@ rules('.Overlay', [
 ])
 ```
 
-- `size` 先写逻辑尺寸，再写物理宽高。以 [Label](../../src/components/kits/Label/Label.style.ts) 为例，`minBlockSize` 在横排时预留高度，竖排时与 `minWidth` 一同约束宽度，后者为零时允许标签收窄。
+- `size` 先写逻辑尺寸，再写物理宽高。以 [Label](../../src/components/kits/Label/styles.ts) 为例，`minBlockSize` 在横排时预留高度，竖排时与 `minWidth` 一同约束宽度，后者为零时允许标签收窄。
 - `margin` 设置流内的块方向外距，只设末端用 `marginBlockEnd`。数字乘以 `baseMargin`，例如 `0.5` 表示半倍外距。显式行向外距 `marginInline` 在定位后仍生效，常用 `'auto'` 使限宽内容居中。详见[组件的 Margin 与 Gap](组件的Margin与Gap.md)。
 - `padding` 设置内容到边缘的留白。单个数字或指定方向的数字乘以 `baseSpace`。`padding: { left: 2 }` 只给左侧留两倍内距，`padding: { inlineStart: 2 }` 则跟随行首方向。具体长度可直接写，如 `padding: '12px'`。数组按原有 CSS 顺序提供样式值。
 - `density` 选择紧凑或宽松的内部留白。`comfortable` 的块方向留白为半个 `baseSpace` 加四分之一字号，行内方向为它的两倍。`compact` 各减半。字号或基础尺度改变时，留白跟着变。脱流时仍保留内距。`density` 与 `padding` 二选一。
@@ -137,11 +137,11 @@ clickable({
 })
 ```
 
-[Button 样式](../../src/components/kits/Button/Button.style.ts) 的不透明度还要表达按钮的强调程度，因此和阴影一起交给 `elevation`。此时 `clickable` 省略 `opacity`，只设置光标、文字选择、按压位移、过渡和焦点轮廓。[Button 组件](../../src/components/kits/Button/Button.tsx) 通过同名 Plugin 接入点击和键盘行为。
+[Button 样式](../../src/components/kits/Button/styles.ts) 的不透明度还要表达按钮的强调程度，因此和阴影一起交给 `elevation`。此时 `clickable` 省略 `opacity`，只设置光标、文字选择、按压位移、过渡和焦点轮廓。[Button 组件](../../src/components/kits/Button/Component.tsx) 通过同名 Plugin 接入点击和键盘行为。
 
 当子元素需要跟随宿主的状态时，用 `clickable({ address: '.Action', press: true, focusColor: 'currentColor' })` 指定内建光标、按压和焦点反馈的状态来源。自定义的 `cursor`、`opacity` 和 `userSelect` 直接在使用处生效。传入 `cursor` 时也要自己指定禁用光标。
 
-[Heading](../../src/components/kits/Heading/Heading.style.ts) 的承载区用 `size` 预留宽度，文字用 `shrinkableText` 在溢出时显示省略号。两处的 `min-width` 共用普通 Token `shrinkableTextMinWidth`。外层可以[为整个区域选择保留宽度](Token使用方法.md#普通-token-也可以按区域取值)，无需分别配置两处，也不会给承载区加上文字截断效果。
+[Heading](../../src/components/kits/Heading/styles.ts) 的承载区用 `size` 预留宽度，文字用 `shrinkableText` 在溢出时显示省略号。两处的 `min-width` 共用普通 Token `shrinkableTextMinWidth`。外层可以[为整个区域选择保留宽度](Token使用方法.md#普通-token-也可以按区域取值)，无需分别配置两处，也不会给承载区加上文字截断效果。
 
 ## 同一片空白由谁决定
 

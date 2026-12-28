@@ -1,7 +1,7 @@
 /** 通过标签在同一项目的概况与进展之间切换。 */
 import { createState } from '@/foundation'
-import { Text } from '../../Text/Text'
-import { Tabs } from '../Tabs'
+import { Text } from '../../Text'
+import { Tabs } from '..'
 
 const sections = [
   { value: 'overview', label: '概况' },

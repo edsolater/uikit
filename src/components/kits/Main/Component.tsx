@@ -1,0 +1,17 @@
+import { kit } from '../../tools/kit'
+import { Content } from '../Content'
+import { componentName, type MainProps } from './props'
+
+/** 页面的主要内容，以原生 main 建立一级 Content。 */
+export const Main = kit<MainProps>(
+  {
+    name: componentName,
+    componentDescription: '页面主要内容',
+  },
+  // 标记页面的主要内容
+  (props, { name }) => (
+    <Content as="main" shadowProps={props} class={name}>
+      {props.children}
+    </Content>
+  ),
+)

@@ -1,6 +1,6 @@
 # Grid · 按行列排列界面项
 
-[组件实现](./Grid.tsx) · [输入声明](./Grid.prop.ts) · [用法示例](./examples/)
+[组件入口](./index.ts) · [组件实现](./Component.tsx) · [输入声明](./props.ts) · [用法示例](./examples/index.ts)
 
 ## Command
 
@@ -16,7 +16,7 @@
 
 无单独导出的组件 Token。
 
-[样式内部使用](./Grid.style.ts)的 Token 有 `gridColumns`、`columns`、`gridColumnSpan`、`gridGap`、`gridColumnRule`、`gridRowRule`、`fillFlex`、`flex`、`alignment`、`minBlockSize`、`autoRows`。
+[样式内部使用](./styles.ts)的 Token 有 `gridColumns`、`columns`、`gridColumnSpan`、`gridGap`、`gridColumnRule`、`gridRowRule`、`fillFlex`、`flex`、`alignment`、`minBlockSize`、`autoRows`。
 
 Grid 通过行列轨道分配界面空间。默认单列，可用 `$columns` 指定等宽列数或列模板，并在窄屏回到单列。沿单一主轴顺序排列时用 Flex。标题、段落和图文说明按 Content 的普通文档流呈现。
 

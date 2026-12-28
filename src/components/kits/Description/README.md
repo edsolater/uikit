@@ -1,6 +1,6 @@
 # Description · 显示补充说明
 
-[组件实现](./Description.tsx) · [输入声明](./Description.prop.ts)
+[组件入口](./index.ts) · [组件实现](./Component.tsx) · [输入声明](./props.ts)
 
 ## Command
 
@@ -14,7 +14,7 @@
 
 无单独导出的组件 Token。
 
-[样式内部使用](./Description.style.ts)的 Token 有 `descriptionTextSize`、`descriptionFontWeight`、`descriptionColor`。
+[样式内部使用](./styles.ts)的 Token 有 `descriptionTextSize`、`descriptionFontWeight`、`descriptionColor`。
 
 Description 承载 Heading 的可选辅助内容，归属由 `description` 输入表达。说明可以包含文字、图片或组件，不参与 Heading 的主标题定位 ID。
 

@@ -1,6 +1,6 @@
 # InputRange · 调整范围内的数值
 
-[组件实现](./InputRange.tsx) · [输入声明](./InputRange.prop.ts)
+[组件入口](./index.ts) · [组件实现](./Component.tsx) · [输入声明](./props.ts)
 
 ## Command
 
@@ -16,4 +16,4 @@
 
 无单独导出的组件 Token。
 
-[样式内部使用](./InputRange.style.ts)的 Token 有 `inputRangeOpacity`。
+[样式内部使用](./styles.ts)的 Token 有 `inputRangeOpacity`。

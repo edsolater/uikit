@@ -1,0 +1,49 @@
+/**
+ * Page 承载当前页面的阅读根。
+ *
+ * 组合标题、副标题、动作与主要内容。
+ *
+ * 页面编排使用基础组件，不接管它们的内部样式。
+ */
+import { Show, val } from '@/foundation'
+import { Main } from '../Main'
+import { Heading } from '../Heading'
+import { Text } from '../Text'
+import { Flex } from '../Flex'
+import { kit } from '../../tools/kit'
+import {
+  componentName,
+  type PageProps,
+} from './props'
+
+import { pageStyleConfig } from './styles'
+
+/**
+ * 页面根负责阅读范围；标题、说明与动作可省略，没有这些内容时保留原正文顺序。
+ */
+export const Page = kit<PageProps>(
+  {
+    name: componentName,
+    componentDescription: '组织页面标题、说明、动作与内容',
+    $styleConfig: pageStyleConfig,
+  },
+  // 将页面主体和可选区域组合起来
+  (props, { name }) => {
+    return (
+      <Main shadowProps={props} class={name}>
+        <Show when={val(props.title) || val(props.subtitle) || val(props.actions)}>
+          <Flex $col>
+            <Show when={props.title}>
+              <Heading>{props.title}</Heading>
+            </Show>
+            <Show when={props.subtitle}>
+              <Text>{props.subtitle}</Text>
+            </Show>
+            <Flex>{props.actions}</Flex>
+          </Flex>
+        </Show>
+        {props.children}
+      </Main>
+    )
+  },
+)

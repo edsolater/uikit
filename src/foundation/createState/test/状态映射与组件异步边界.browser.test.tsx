@@ -2,8 +2,7 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { createMemo } from 'solid-js'
 import { createState, Errored, flush, Loading, render, state, val } from '@/foundation'
-import { Button } from '@/components/kits/Button/Button'
-import type { ButtonSize } from '@/components/kits/Button/Button.prop'
+import { Button, type ButtonSize } from '@/components'
 import { kit, type KitProps, type KitController } from '@/components/tools/kit'
 import { createPropsDeclaration } from '@/components/tools/propsDeclaration/shadowProps'
 

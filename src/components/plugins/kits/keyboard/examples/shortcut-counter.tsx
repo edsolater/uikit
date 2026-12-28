@@ -6,11 +6,11 @@
  * 退出确认时恢复原方案。保存按钮通过点击或 Ctrl+S 记录当前值。
  */
 import { createState, val } from '@/foundation'
-import { Button } from '@/components/kits/Button/Button'
-import { Card } from '@/components/kits/Card/Card'
-import { Flex } from '@/components/kits/Flex/Flex'
-import { Heading } from '@/components/kits/Heading/Heading'
-import { Text } from '@/components/kits/Text/Text'
+import { Button } from '@/components/kits/Button'
+import { Card } from '@/components/kits/Card'
+import { Flex } from '@/components/kits/Flex'
+import { Heading } from '@/components/kits/Heading'
+import { Text } from '@/components/kits/Text'
 import { kit, type KitProps } from '@/components/tools/kit'
 import { configPlugin } from '../../../tools/configPlugin'
 import { focusable } from '../../focusable/focusable'

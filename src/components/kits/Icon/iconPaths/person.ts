@@ -1,5 +1,5 @@
 /** 通用个人身份图形。 */
-import type { IconShape } from '../Icon.prop'
+import type { IconShape } from '../props'
 
 export const person: IconShape = {
   viewBox: '0 0 24 24',

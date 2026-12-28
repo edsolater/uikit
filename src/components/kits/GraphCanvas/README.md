@@ -1,6 +1,6 @@
 # GraphCanvas · 呈现可交互的有向节点图
 
-[组件实现](./GraphCanvas.tsx) · [输入声明](./GraphCanvas.prop.ts)
+[组件入口](./index.ts) · [组件实现](./Component.tsx) · [输入声明](./props.ts)
 
 ## Command
 
@@ -29,7 +29,7 @@
 
 无单独导出的组件 Token。
 
-[样式内部使用](./GraphCanvas.style.ts)的 Token 有 `graphDragging`、`graphTransform`、`graphX`、`graphY`。
+[样式内部使用](./styles.ts)的 Token 有 `graphDragging`、`graphTransform`、`graphX`、`graphY`。
 
 用 `GraphCanvas` 呈现带方向的节点关系。传入带稳定 `id` 的 `nodes`，用 `renderNode` 组合节点内容，边用 `edges` 的 `from` 和 `to` 指向节点。窄画布缩小节点的排版宽度，自动安排两列。
 

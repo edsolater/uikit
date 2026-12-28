@@ -1,8 +1,8 @@
 /** 展示以独立文章形式阅读的复核记录。 */
-import { Card } from '../../Card/Card'
-import { Heading } from '../../Heading/Heading'
-import { Text } from '../../Text/Text'
-import { Article } from '../Article'
+import { Card } from '../../Card'
+import { Heading } from '../../Heading'
+import { Text } from '../../Text'
+import { Article } from '..'
 
 /**
  * 展示文章的标题和正文排版。

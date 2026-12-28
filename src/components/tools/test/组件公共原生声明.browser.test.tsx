@@ -17,7 +17,7 @@ import {
   SelectInput,
   TextArea,
 } from '@/components'
-import type { FieldController } from '../../kits/Field/Field.prop'
+import type { FieldController } from '../../kits/Field'
 
 test('Select 跟随值来源，候选对象替换后仍选中非首项', () => {
   const host = document.body.appendChild(document.createElement('main'))

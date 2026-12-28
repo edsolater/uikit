@@ -1,6 +1,6 @@
 # Card · 组织独立信息
 
-[组件实现](./Card.tsx) · [输入声明](./Card.prop.ts) · [用法示例](./examples/)
+[组件入口](./index.ts) · [组件实现](./Component.tsx) · [输入声明](./props.ts) · [用法示例](./examples/index.ts)
 
 ## Command
 
@@ -174,7 +174,7 @@ variant 与 size 的默认解析结果都是 `undefined`，没有额外的默认
 
 Card 是一级独立信息体，Board 是零点五级承载角色。二者调用同一渲染实现，分别登记 Card 或 Board 身份，只创建一个原生节点，不互相套壳。Card 默认采用块排版，Board 保留网格和按尺寸变化的 gap。两者都不裁剪内容首尾的外边距。
 
-材质唯一落在 `../Board/Board.style.ts`，Card 自身的块排版归 `Card.style.ts`；正文需要裁边时，在 Card 内组合 Content 或 Article。Card入口选择自己的身份样式类，共享节点本体只转交调用方的class，不识别Card语义或分支。背景、边界、阴影、内部空间按上述 variant 与 size 规则产生；不再维护旧 `--Card-*` CSS 变量。`boardBorder` 是可供信息主体派生的公开边界材料；MessageBoard 在同一承载根消费自己的反馈边界，不修改 Board 的后代或默认材质。业务调用方按公开组件协议组合，不传样式袋。
+材质唯一落在 `../Board/styles.ts`，Card 自身的块排版归 `styles.ts`；正文需要裁边时，在 Card 内组合 Content 或 Article。Card入口选择自己的身份样式类，共享节点本体只转交调用方的class，不识别Card语义或分支。背景、边界、阴影、内部空间按上述 variant 与 size 规则产生；不再维护旧 `--Card-*` CSS 变量。`boardBorder` 是可供信息主体派生的公开边界材料；MessageBoard 在同一承载根消费自己的反馈边界，不修改 Board 的后代或默认材质。业务调用方按公开组件协议组合，不传样式袋。
 
 ## 交互边界
 

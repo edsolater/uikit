@@ -1,5 +1,5 @@
 /** 由节点尺寸和位置推导自动排布、适配范围与有向边。 */
-import type { GraphCanvasPoint } from './GraphCanvas.prop'
+import type { GraphCanvasPoint } from './props'
 
 export type Size = { width: number; height: number }
 export type NodeBounds = GraphCanvasPoint & Size

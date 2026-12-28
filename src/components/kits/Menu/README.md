@@ -1,6 +1,6 @@
 # Menu · 展开操作菜单
 
-[组件实现](./Menu.tsx) · [输入声明](./Menu.prop.ts) · [用法示例](./examples/) · [内部结构](./Architecture.md)
+[组件入口](./index.ts) · [组件实现](./Component.tsx) · [输入声明](./props.ts) · [用法示例](./examples/index.ts) · [内部结构](./Architecture.md)
 
 ## Command
 
@@ -58,7 +58,7 @@ const view = (
 ## 名称、动作和身份
 
 - `label` 给入口命名。默认按钮显示这个名字，换成纯图标按钮时仍要让用户能读到它。
-- `items` 的排列决定显示和导航顺序。每个 [MenuItem](Menu.prop.ts) 用 `label` 命名，只能在 `onSelect` 和 `items` 中选一个。前者执行无参数回调，后者展开下一层。
+- `items` 的排列决定显示和导航顺序。每个 [MenuItem](props.ts) 用 `label` 命名，只能在 `onSelect` 和 `items` 中选一个。前者执行无参数回调，后者展开下一层。
 - 同一层内，`id ?? label` 必须唯一。同名操作和名称会变化的操作要提供稳定的 `id`。不同层可以使用相同标识。标识用于追踪动作，和页面节点的 ID 无关。
 - 入口列表为空时按钮禁用。分支没有子项时也显示为禁用。设置 `disabled` 后，菜单项仍可被方向键定位，不能执行或展开。
 
@@ -106,4 +106,4 @@ const view = (
 - 在子层按 ← 或 Esc 回到父层原来的分支。在根层按 Esc 回到入口。取消不执行命令。
 - 用 Tab、Shift+Tab 或点击外部控件离开菜单时，焦点可以继续移动。动作打开对话框时，焦点留给新界面。
 
-默认和定制菜单遵守相同的交互约定。实现分工见 [Menu 架构](Architecture.md)，可操作的断言见 [浏览器测试](Menu.browser.test.tsx)。
+默认和定制菜单遵守相同的交互约定。实现分工见 [Menu 架构](Architecture.md)，可操作的断言见 [浏览器测试](Component.browser.test.tsx)。

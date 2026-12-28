@@ -5,8 +5,8 @@
  */
 import { Loading, val } from '@/foundation'
 import { Piv } from '../Piv'
-import { Card } from '../../kits/Card/Card'
-import { Content } from '../../kits/Content/Content'
+import { Card } from '../../kits/Card'
+import { Content } from '../../kits/Content'
 import { createPivStructure } from '../plugin/structure'
 import { configPlugin } from '../../plugins/tools/configPlugin'
 import { createInactivePlugin } from '@/components/plugins/tools/createInactivePlugin'

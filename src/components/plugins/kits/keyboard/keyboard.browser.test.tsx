@@ -8,7 +8,7 @@
 import { expect, test, vi } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { createState, flush, render, slice, val } from '@/foundation'
-import { Button } from '@/components/kits/Button/Button'
+import { Button } from '@/components/kits/Button'
 import { Piv } from '../../../Piv/Piv'
 import { configPlugin } from '../../tools/configPlugin'
 import { shortcut, type EventListenerInput } from '@/index'

@@ -1,6 +1,6 @@
 # Link · 导航到目标页面
 
-[组件实现](./Link.tsx) · [输入声明](./Link.prop.ts) · [用法示例](./examples/)
+[组件入口](./index.ts) · [组件实现](./Component.tsx) · [输入声明](./props.ts) · [用法示例](./examples/index.ts)
 
 ## Command
 

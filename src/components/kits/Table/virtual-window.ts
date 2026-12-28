@@ -6,7 +6,7 @@
  * 数据重排时先退出失效身份，再发布成对的行列坐标，避免新旧索引混用。
  */
 import { createEffect, val } from '@/foundation'
-import type { TableColumnKey, TableProps } from './Table.prop'
+import type { TableColumnKey, TableProps } from './props'
 import type { Coordinates } from './coordinates'
 import type { Geometry, Measurements } from './geometry'
 import type { Mounts } from './mounts'

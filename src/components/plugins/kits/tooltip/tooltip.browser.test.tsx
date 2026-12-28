@@ -11,8 +11,8 @@ import type {
   AnchorGap,
   AnchorPosition,
 } from '@/components/plugins/kits/Popover/popover'
-import { Button } from '@/components/kits/Button/Button'
-import { Card } from '@/components/kits/Card/Card'
+import { Button } from '@/components/kits/Button'
+import { Card } from '@/components/kits/Card'
 import '@/css/uikit-root.css'
 
 let dispose: (() => void) | undefined

@@ -1,6 +1,6 @@
 # Icon · 显示辅助图形
 
-[组件实现](./Icon.tsx) · [输入声明](./Icon.prop.ts) · [用法示例](./examples/)
+[组件入口](./index.ts) · [组件实现](./Component.tsx) · [输入声明](./props.ts) · [用法示例](./examples/index.ts)
 
 ## Command
 
@@ -19,7 +19,7 @@
 
 无单独导出的组件 Token。
 
-[样式内部使用](./Icon.style.ts)的 Token 有 `iconSize`。
+[样式内部使用](./styles.ts)的 Token 有 `iconSize`。
 
 ## 图标
 

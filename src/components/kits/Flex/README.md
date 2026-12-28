@@ -1,6 +1,6 @@
 # Flex · 组织内容方向
 
-[组件实现](./Flex.tsx) · [输入声明](./Flex.prop.ts) · [用法示例](./examples/)
+[组件入口](./index.ts) · [组件实现](./Component.tsx) · [输入声明](./props.ts) · [用法示例](./examples/index.ts)
 
 ## Command
 
@@ -16,7 +16,7 @@
 
 无单独导出的组件 Token。
 
-[样式内部使用](./Flex.style.ts)的 Token 有 `direction`、`wrap`、`defaultAlignment`、`alignment`、`justification`、`flex`、`flexGap`、`flexColumnRule`、`flexRowRule`、`flexWidth`、`flexHeight`、`flexOverflowY`。
+[样式内部使用](./styles.ts)的 Token 有 `direction`、`wrap`、`defaultAlignment`、`alignment`、`justification`、`flex`、`flexGap`、`flexColumnRule`、`flexRowRule`、`flexWidth`、`flexHeight`、`flexOverflowY`。
 
 Flex 把一组界面项沿一个主轴依次排列。默认横排、允许换行并在交叉轴居中。使用 `$col` 纵排，使用 `$row` 显式横排。需要同时按行和列分配空间时用 Grid；标题、段落等信息由 Content 的普通文档流承载。
 

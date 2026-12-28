@@ -2,15 +2,14 @@
  * Button 的本地 Example。
  * 它只服务本地 HTML 验证，不参与组件库正式导出。
  */
-import { Button } from '../Button'
-import type { ButtonController } from '../Button.prop'
+import { Button, type ButtonController } from '..'
 import { createRef } from '@/capabilities/createRef'
 import { createDomRef } from '@/capabilities/createDomRef'
-import { Card } from '../../Card/Card'
-import { Content } from '../../Content/Content'
+import { Card } from '../../Card'
+import { Content } from '../../Content'
 import { ComponentIdentityMarkerStructureViewTrigger } from '../../../tools/kit/ComponentIdentityMarker/ComponentIdentityMarkerStructureViewTrigger'
-import { Text } from '../../Text/Text'
-import { Heading } from '../../Heading/Heading'
+import { Text } from '../../Text'
+import { Heading } from '../../Heading'
 
 /**
  * 展示按钮外观和状态切换。

@@ -1,6 +1,6 @@
 # Database · 以表格或 JSON 查看同一组记录
 
-[组件实现](./Database.tsx) · [输入声明](./Database.prop.ts) · [用法示例](./examples/)
+[组件入口](./index.ts) · [组件实现](./Component.tsx) · [输入声明](./props.ts) · [用法示例](./examples/index.ts)
 
 ## Command
 

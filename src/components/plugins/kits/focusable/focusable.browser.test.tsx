@@ -9,9 +9,9 @@ import { Piv } from '../../../Piv/Piv'
 import { focusable, type FocusableController, type FocusableOptions } from './focusable'
 import { clickable, type ClickableOptions } from '../clickable/clickable'
 import { typeable, type TypeableOptions } from '../typeable/typeable'
-import { Button } from '../../../kits/Button/Button'
+import { Button } from '../../../kits/Button'
 import { configPlugin } from '../../tools/configPlugin'
-import { Card } from '../../../kits/Card/Card'
+import { Card } from '../../../kits/Card'
 
 let dispose: (() => void) | undefined
 beforeEach(() => { cssRoot.mount({ createHost: true }) })

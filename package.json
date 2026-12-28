@@ -13,6 +13,8 @@
     "./dist/style-system/token/index.js",
     "./src/style-system/pieces/tokens/context.ts",
     "./dist/style-system/pieces/tokens/context.js",
+    "./src/components/kits/*/styles.ts",
+    "./dist/components/kits/*/styles.js",
     "**/*.css",
     "**/*.style.ts",
     "**/*.style.js"

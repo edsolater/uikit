@@ -1,6 +1,6 @@
 # UIKitRoot · 接入 UIKit 应用根
 
-[组件实现](./UIKitRoot.tsx) · [输入声明](./UIKitRoot.prop.ts) · [用法示例](./examples/)
+[组件入口](./index.ts) · [组件实现](./Component.tsx) · [输入声明](./props.ts) · [用法示例](./examples/index.ts)
 
 ## Command
 
@@ -14,7 +14,7 @@
 
 无单独导出的组件 Token。
 
-[样式内部使用](./UIKitRoot.style.ts)的 Token 有 `uikitRootColorScheme`。
+[样式内部使用](./styles.ts)的 Token 有 `uikitRootColorScheme`。
 
 UIKitRoot 统一接入 UIKit 应用所需的根上下文、基础样式和默认主题。业务只需渲染 `<UIKitRoot><App /></UIKitRoot>`，无需手写 HTML 样式宿主或调用样式挂载。Root 不包含业务页面，内容由调用方提供。
 

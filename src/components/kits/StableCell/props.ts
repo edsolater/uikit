@@ -1,0 +1,35 @@
+/**
+ * StableCell 的内容和尺寸身份协议。
+ *
+ * 让独立容器或二维布局共享同一套尺寸事实。
+ *
+ * 消费者只提交身份和约束，不接管测量或持久化。
+ */
+import { type KitProps, type KitController } from '../../tools/kit'
+import type { StableCellIdentity, StableCellMemory, StableCellScope } from './stableCellMemory'
+import type { StableCellStyleConfig } from './styles'
+
+/** 组件统一身份。 */
+export const componentName = 'StableCell'
+
+/** 表头和正文格共用的尺寸输入。 */
+export interface StableCellSizeProps {
+  /** 必填。跨挂载稳定的记录身份。 */
+  identity: StableCellIdentity
+  /** 必填。记录所处布局条件。 */
+  scope: StableCellScope
+  /** 同一布局共享尺寸事实，省略时由组件独立创建。 */
+  memory?: StableCellMemory
+  /** 内容是否已就绪可测量；加载占位期间保留历史尺寸，缺省为 true。 */
+  ready?: boolean
+}
+
+/** 内容的稳定身份及可选共享尺寸控制器。 */
+export type StableCellProps = KitProps<{
+  controller: StableCellController
+  $styleConfig: StableCellStyleConfig
+  props: StableCellSizeProps
+}>
+
+/** 实例输入控制。 */
+export interface StableCellController extends KitController<{ props: StableCellProps }> {}

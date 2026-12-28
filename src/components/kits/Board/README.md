@@ -1,6 +1,6 @@
 # Board · 承载上层信息主体
 
-[组件实现](./Board.tsx) · [输入声明](./Board.prop.ts)
+[组件入口](./index.ts) · [组件实现](./Component.tsx) · [输入声明](./props.ts)
 
 ## Command
 
@@ -26,4 +26,4 @@
 
 `boardBorder`
 
-[样式内部使用](./Board.style.ts)的 Token 有 `boardMaterial`。
+[样式内部使用](./styles.ts)的 Token 有 `boardMaterial`。

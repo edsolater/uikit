@@ -31,6 +31,6 @@ export const Loop = kit(
 
 `controllerChildren: false` 只决定运行时调用权。组件还要覆盖从 KitProps 继承的 `children`，否则调用方仍会得到 Controller 回调提示。Loop 在 `props` 中声明 `children: (item: Item, index: Accessor<number>) => JSX.Element`，同时支持直接传函数和传函数来源。组件在实际消费时用 `val` 取得当前工厂。
 
-一个只用第一个参数的 Loop 回调与 Field 回调长得一样。运行时无法从形参个数区分两者，TypeScript 的参数类型也不会随函数进入浏览器。显式选项补的是这个运行时事实。 若业务工厂漏掉关闭选项，类型可能仍接受该调用。应像 [Loop 的浏览器测试](../../../kits/Loop/Loop.browser.test.tsx) 那样核对实际参数和登记数量。
+一个只用第一个参数的 Loop 回调与 Field 回调长得一样。运行时无法从形参个数区分两者，TypeScript 的参数类型也不会随函数进入浏览器。显式选项补的是这个运行时事实。 若业务工厂漏掉关闭选项，类型可能仍接受该调用。应像 [Loop 的浏览器测试](../../../kits/Loop/Component.browser.test.tsx) 那样核对实际参数和登记数量。
 
-业务工厂参见 [Loop](../../../kits/Loop/Loop.tsx) 和 [Tabs](../../../kits/Tabs/Tabs.tsx)。替换工厂时用 `controller.props('children').set(() => nextFactory)`。新工厂仍由业务组件调用。
+业务工厂参见 [Loop](../../../kits/Loop/Component.tsx) 和 [Tabs](../../../kits/Tabs/Component.tsx)。替换工厂时用 `controller.props('children').set(() => nextFactory)`。新工厂仍由业务组件调用。

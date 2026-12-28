@@ -6,7 +6,7 @@
  * 虚拟表格分批交付数据时，已显示的格子仍可定位，交互也能查询最新位置。
  */
 import { createMemo, createState, source, state, val } from '@/foundation'
-import type { TableColumnKey, TableProps } from './Table.prop'
+import type { TableColumnKey, TableProps } from './props'
 import type { Publication } from './work-scheduler'
 
 /**

@@ -1,0 +1,43 @@
+/**
+ * Markdown 是可按语法类型定制的 Markdown 阅读组件。
+ *
+ * 接收原文并将解析结果交给默认或调用方提供的渲染函数。
+ *
+ * 解析与显示保持分工，组件不强制独立正文或卡片语义。
+ */
+import { source, val } from '@/foundation'
+import { Piv } from '../../Piv/Piv'
+import { kit } from '../../tools/kit'
+import {
+  componentName,
+  type MarkdownProps,
+} from './props'
+import { renderMarkdown } from './renderer'
+import { parseMarkdown } from './parser'
+import './styles'
+
+/**
+ * 渲染 children 中的 Markdown，renderers 的 content 接收已渲染子内容。
+ * 原文与配置均持续更新；原生 HTML 默认显示为文本。
+ *
+ * @example
+ * // 此自定义渲染器为标题加前缀，沿用所在内容块的层级。
+ * <Markdown renderers={{ h2: ({ content }) => <Title>主题：{content}</Title> }}>
+ *   {'## 认识 **UIKit**'}
+ * </Markdown>
+ */
+export const Markdown = kit<MarkdownProps>(
+  {
+    name: componentName,
+    componentDescription: '阅读 Markdown 内容',
+  },
+  // 解析 Markdown 并按节点渲染
+  (props, { name }) => {
+    const content = source(props.children, parseMarkdown)
+    return (
+      <Piv shadowProps={props} class={name}>
+        {renderMarkdown(val(content), val(props.renderers))}
+      </Piv>
+    )
+  },
+)

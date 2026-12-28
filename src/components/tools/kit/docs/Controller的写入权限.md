@@ -10,7 +10,7 @@ State 把传给 set 的函数当作更新函数。替换回调或内容工厂时
 controller.props('onInput').set(() => nextCallback)
 ```
 
-[NumberInput](../../../kits/NumberInput/NumberInput.browser.test.tsx) 的同一个输入框会在下次输入时调用新回调。[Loop](../../../kits/Loop/Loop.browser.test.tsx) 和 [Tabs](../../../kits/Tabs/Tabs.browser.test.tsx) 的内容工厂也支持替换。工厂接收哪些参数由[调用方职责](函数式children的调用权.md)决定。
+[NumberInput](../../../kits/NumberInput/Component.browser.test.tsx) 的同一个输入框会在下次输入时调用新回调。[Loop](../../../kits/Loop/Component.browser.test.tsx) 和 [Tabs](../../../kits/Tabs/Component.browser.test.tsx) 的内容工厂也支持替换。工厂接收哪些参数由[调用方职责](函数式children的调用权.md)决定。
 
 ## Kit 交付实例的 ref
 

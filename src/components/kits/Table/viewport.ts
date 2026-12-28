@@ -6,7 +6,7 @@
  * 窗口范围取决于实际布局，固定表头和首列也会改变正文的可见空间。
  */
 import { createEffect, createState, untrack, val, type Source } from '@/foundation'
-import type { TableColumnKey } from './Table.prop'
+import type { TableColumnKey } from './props'
 import type { ColumnLayout, createGridStyle } from './column-layout'
 import type { Geometry, Measurements } from './geometry'
 import type { WindowWork } from './work-scheduler'

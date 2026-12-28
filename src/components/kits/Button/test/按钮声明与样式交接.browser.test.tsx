@@ -11,12 +11,12 @@ import {
   type Source,
 } from '@/foundation'
 import { untrack } from '@/foundation'
-import { Button } from '../Button'
+import { Button } from '../Component'
 import {
   type ButtonProps,
   type ButtonController,
   type ButtonSize,
-} from '../Button.prop'
+} from '../props'
 import { configPlugin } from '../../../plugins/tools/configPlugin'
 import { createInactivePlugin } from '../../../plugins/tools/createInactivePlugin'
 import {

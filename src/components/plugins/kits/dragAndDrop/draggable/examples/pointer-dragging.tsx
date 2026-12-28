@@ -1,7 +1,7 @@
 /** Draggable Example：验证原始元素移动不依赖 Droppable。 */
 import { Piv } from '@/components/Piv/Piv'
-import { Card } from '@/components/kits/Card/Card'
-import { Content } from '@/components/kits/Content/Content'
+import { Card } from '@/components/kits/Card'
+import { Content } from '@/components/kits/Content'
 import '@/components/plugins/kits/dragAndDrop/examples/grouped-drag-and-drop.style'
 import { draggable } from '../draggable'
 

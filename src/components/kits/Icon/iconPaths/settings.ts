@@ -2,7 +2,7 @@
  * Google Material Symbols Outlined 的 settings，24px，Apache-2.0。
  * https://fonts.gstatic.com/s/i/short-term/release/materialsymbolsoutlined/settings/{default|fill1}/24px.svg
  */
-import type { IconShape } from '../Icon.prop'
+import type { IconShape } from '../props'
 
 export const settings: IconShape = {
   viewBox: '0 -960 960 960',

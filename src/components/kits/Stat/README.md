@@ -1,6 +1,6 @@
 # Stat · 承载动态信息
 
-[组件实现](./Stat.tsx) · [输入声明](./Stat.prop.ts)
+[组件入口](./index.ts) · [组件实现](./Component.tsx) · [输入声明](./props.ts)
 
 ## Command
 
@@ -21,7 +21,7 @@
 
 无单独导出的组件 Token。
 
-[样式内部使用](./Stat.style.ts)的 Token 有 `contentHeight`、`fitContent`。
+[样式内部使用](./styles.ts)的 Token 有 `contentHeight`、`fitContent`。
 
 Stat 承载会异步到达或动态变化的界面信息。它为这些信息保留阅读位置，避免加载、刷新或内容缩短时把相邻区域推来拉去。
 

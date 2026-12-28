@@ -1,6 +1,6 @@
 # NumberInput · 编辑与调整数字
 
-[组件实现](./NumberInput.tsx) · [输入声明](./NumberInput.prop.ts) · [用法示例](./examples/)
+[组件入口](./index.ts) · [组件实现](./Component.tsx) · [输入声明](./props.ts) · [用法示例](./examples/index.ts)
 
 ## Command
 
@@ -48,7 +48,7 @@
 
 `numberInputWidth`、`numberInputMinHeight`、`numberInputPaddingInline`、`numberInputRadius`、`numberInputBackground`、`numberInputBorderColor`、`numberInputFillColor`、`numberInputContentColor`、`numberInputCaretColor`
 
-[样式内部使用](./NumberInput.style.ts)的 Token 有 `numberSize`、`numberSlider`、`negative`、`progress`、`fillDirection`。
+[样式内部使用](./styles.ts)的 Token 有 `numberSize`、`numberSlider`、`negative`、`progress`、`fillDirection`。
 
 NumberInput 用原生数字框接收数字串，支持键入、方向键和滚轮调值，默认显示背景进度，并允许直接在输入框上拖动。业务值由调用方持有，组件在输入时通知变化，在有效提交时通知结果。字段标题可由 `Field` 或 `Label` 提供。
 

@@ -7,8 +7,8 @@
  */
 import { state, source, val, type Source } from '@/foundation'
 import { bindStyleConfig } from '../../tools/styleConfig'
-import type { TableProps } from './Table.prop'
-import { rootStyleConfig, windowStyleConfig, readingWidthRem, type TableColumnWidthPreset } from './Table.style'
+import type { TableProps } from './props'
+import { rootStyleConfig, windowStyleConfig, readingWidthRem, type TableColumnWidthPreset } from './styles'
 import type { Coordinates } from './coordinates'
 import type { Publication } from './work-scheduler'
 

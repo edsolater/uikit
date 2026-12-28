@@ -86,7 +86,7 @@ flowchart LR
     materials -->|由组件样式消费| presentation
 ```
 
-组件样式归自己的 `.style.ts`，共享材料仍归 Style System。组合组件优先使用子组件已有的能力，不能接管子组件内部样式，也不能把日常样式决定推给调用方。边界判据见[组件职责与样式归属](组件职责与样式归属.md)。
+组件样式归自己的 `styles.ts`，共享材料仍归 Style System。组合组件优先使用子组件已有的能力，不能接管子组件内部样式，也不能把日常样式决定推给调用方。边界判据见[组件职责与样式归属](组件职责与样式归属.md)。
 
 普通内容流用 Content，独立成篇的内容用 Article，页面或文章中的主题章节用 Section，可单独查阅的辅助信息用 Panel。共同描述同一主体的信息用 [Group](../../src/components/kits/Group/README.md)，例如一个模型的名称、用途与指标。界面项的一维排列用 Flex，二维行列用 Grid。
 
@@ -138,7 +138,7 @@ flowchart LR
 
 例如，同一个破坏性操作在工具栏与明确决策的位置，可以分别需要 `plain` 或 `filled` 形态；改变形态后，操作要表达的风险仍然存在。同一形态内部再通过 `$size`、`$emphasis` 表达尺度与注意力差异。组件负责将这些输入共同转化为恰当的结构、空间和视觉表现。
 
-[Button 的现役定义注释](../../src/components/kits/Button/Button.prop.ts) 可用于核对已实现的分类和候选。当前 Button 仍使用 `appearance`、`size`、`emphasis` 等名称；公约的命名约定不代表这些 API 已改名。现役静态调用可使用已实现的确定描述词，例如 `<Button danger outlined>删除</Button>`，具体候选与覆盖规则以公开定义为准。
+[Button 的现役定义注释](../../src/components/kits/Button/props.ts) 可用于核对已实现的分类和候选。当前 Button 仍使用 `appearance`、`size`、`emphasis` 等名称；公约的命名约定不代表这些 API 已改名。现役静态调用可使用已实现的确定描述词，例如 `<Button danger outlined>删除</Button>`，具体候选与覆盖规则以公开定义为准。
 
 ## 默认承担通常需求
 

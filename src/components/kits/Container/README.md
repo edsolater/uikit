@@ -1,6 +1,6 @@
 # Container · 组织子项的排版空间
 
-[组件实现](./Container.tsx) · [输入声明](./Container.prop.ts)
+[组件入口](./index.ts) · [组件实现](./Component.tsx) · [输入声明](./props.ts)
 
 ## Command
 

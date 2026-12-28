@@ -1,5 +1,5 @@
 /** 示例应用只组合公共应用根与业务页面。 */
-import { UIKitRoot } from '@/components/kits/UIKitRoot/UIKitRoot'
+import { UIKitRoot } from '@/components/kits/UIKitRoot'
 import { kit, type KitProps } from '@/components/tools/kit'
 import ExampleDashboard from './pages/ExampleDashboard'
 
