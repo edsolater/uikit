@@ -10,7 +10,7 @@ import {
   componentName,
   type InputRangeProps,
 } from './props'
-import { Piv } from '../../Piv/Piv'
+import { Piv } from '../../Piv'
 import './styles'
 import { createFieldId } from '../Field'
 

@@ -7,10 +7,10 @@
  */
 import type { ID } from '@edsolater/fnkit'
 import type { JSX } from '@/foundation'
-import type { ShortcutKey } from '../../plugins/kits/keyboard/keyboard'
+import type { ShortcutKey } from '../../plugins/kits/keyboard'
 import type { KitController, KitProps } from '../../tools/kit'
 import type { JSXable } from '../../tools/toJSX'
-import type { MenuController } from '../../plugins/kits/menu/menu'
+import type { MenuController } from '../../plugins/kits/menu'
 import type { ButtonProps } from '../Button'
 import type { CardProps } from '../Card'
 import type { IconShape } from '../Icon'

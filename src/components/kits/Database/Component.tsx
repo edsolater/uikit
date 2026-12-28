@@ -1,7 +1,7 @@
 /** Database 管理同一组记录的视图，只有表格使用列定义。 */
 import { IdGenerator, isBoolean } from '@edsolater/fnkit'
 import { createState, Show, state, untrack, val } from '@/foundation'
-import { Piv } from '../../Piv/Piv'
+import { Piv } from '../../Piv'
 import { kit, type KitComponentContext } from '../../tools/kit'
 import { Content } from '../Content'
 import { Description } from '../Description'

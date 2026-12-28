@@ -8,7 +8,7 @@
 import { afterEach, expect, test, vi } from 'vitest'
 import { createSignal } from 'solid-js'
 import { createState, Errored, flush, Loading, render, Show } from '@/foundation'
-import { Piv } from '../Piv'
+import { Piv } from '..'
 
 /** 每项测试独立持有真实宿主与退出动作。 */
 let host: HTMLElement

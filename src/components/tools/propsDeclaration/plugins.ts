@@ -4,7 +4,7 @@
  */
 import { isFunction, toPromiseResultProxy } from '@edsolater/fnkit'
 import { createRenderEffect, createRoot, type getOwner, runWithOwner, state, val } from '@/foundation'
-import { getHostMembers, readPlugin, type PluginInput } from '../../plugins/tools/createInactivePlugin'
+import { getHostMembers, readPlugin, type PluginInput } from '../../plugins/tools'
 
 /**
  * 配置时可先传字段来源，await props 则取得本层最终的非消费视图。

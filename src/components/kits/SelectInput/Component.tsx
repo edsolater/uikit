@@ -13,14 +13,14 @@ import {
   type SelectInputProps,
   type SelectInputOption,
 } from './props'
-import { Piv } from '../../Piv/Piv'
+import { Piv } from '../../Piv'
 import { Button } from '../Button'
 import { Flex } from '../Flex'
 import { Text } from '../Text'
-import { configPlugin } from '../../plugins/tools/configPlugin'
-import { popover } from '../../plugins/kits/Popover/popover'
-import { tooltip } from '../../plugins/kits/tooltip/tooltip'
-import { focusable } from '../../plugins/kits/focusable/focusable'
+import { configPlugin } from '../../plugins/tools'
+import { popover } from '../../plugins/kits/Popover'
+import { tooltip } from '../../plugins/kits/tooltip'
+import { focusable } from '../../plugins/kits/focusable'
 import { createFieldElementId, createFieldId } from '../Field'
 import './styles'
 

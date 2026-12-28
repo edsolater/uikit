@@ -4,7 +4,7 @@ import { compileCSS, compileRules } from '../css-root'
 import { conditionToken, token } from '../token'
 import { stateCondition } from '../state-condition'
 import { add, multiply } from '../pieces/functions/calc'
-import { modify } from '../operations/modify'
+import { modify } from '../operations'
 import { rules } from '../rule'
 
 const isPhaseSet = conditionToken(stateCondition('&[data-phase]'), 'probePhaseSet')

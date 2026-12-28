@@ -6,7 +6,7 @@
  * 解析与显示保持分工，组件不强制独立正文或卡片语义。
  */
 import { source, val } from '@/foundation'
-import { Piv } from '../../Piv/Piv'
+import { Piv } from '../../Piv'
 import { kit } from '../../tools/kit'
 import {
   componentName,

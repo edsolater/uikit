@@ -1,4 +1,4 @@
-import { useBrowserAnimationFrame } from '@/capabilities/browser/window/animation-frame/hook'
+import { useBrowserAnimationFrame } from '@/capabilities/browser/window/animation-frame'
 
 type CreateElementAttributeMarkerOptions = {
   /** 要被写入标记属性的目标元素。 */

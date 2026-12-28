@@ -7,7 +7,7 @@
  */
 import { createEffect, onCleanup, onMount, createState } from '@/foundation'
 import { createElementAttributeMarker } from '@/capabilities/browser/element/attribute-marker/create'
-import { useDOMRegisterer } from '@/capabilities/browser/dom/registration/hook'
+import { useDOMRegisterer } from '@/capabilities/browser/dom/registration'
 
 export type UIThemeMode = 'light' | 'dark' | 'system'
 

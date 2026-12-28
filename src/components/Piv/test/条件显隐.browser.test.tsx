@@ -9,9 +9,9 @@ import { flush, onCleanup } from 'solid-js'
 import { render } from '@solidjs/web'
 import { afterEach, expect, test, vi } from 'vitest'
 import { createState, For, Show, val } from '@/foundation'
-import { Piv } from '../Piv'
-import { configPlugin } from '../../plugins/tools/configPlugin'
-import { createInactivePlugin } from '@/components/plugins/tools/createInactivePlugin'
+import { Piv } from '..'
+import { configPlugin } from '../../plugins/tools'
+import { createInactivePlugin } from '@/components/plugins/tools'
 
 let dispose: (() => void) | undefined
 afterEach(() => {

@@ -5,7 +5,7 @@
  *
  * 调用方按内容意义选择分隔位置。
  */
-import { Piv } from '../../Piv/Piv'
+import { Piv } from '../../Piv'
 import { kit } from '../../tools/kit'
 import {
   componentName,

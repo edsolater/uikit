@@ -8,7 +8,7 @@
 import { expect, expectTypeOf, test } from 'vitest'
 import { createState, flush, render } from '@/foundation'
 import { cssRoot } from '@/style-system'
-import type { PivProps } from '../../Piv/Piv'
+import type { PivProps } from '../../Piv'
 import type { JSXable } from '../../tools/toJSX'
 import { Heading } from './Component'
 import type { HeadingProps } from './props'

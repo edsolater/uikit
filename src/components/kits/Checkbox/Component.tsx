@@ -9,7 +9,7 @@ import { val } from '@/foundation'
 import { kit } from '../../tools/kit'
 import { componentName, type CheckboxProps } from './props'
 import { Label } from '../Label'
-import { Piv } from '../../Piv/Piv'
+import { Piv } from '../../Piv'
 import { createFieldElementId, createFieldId } from '../Field'
 import './styles'
 

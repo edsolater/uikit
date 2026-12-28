@@ -9,10 +9,10 @@ import { afterEach, beforeEach, expect, test } from 'vitest'
 import { createState, flush, render, val } from '@/foundation'
 import { cssRoot, cssTokenName } from '@/style-system'
 import { StableCell } from './Component'
-import { Piv } from '../../Piv/Piv'
+import { Piv } from '../../Piv'
 import { createStableCellMemory } from './stableCellMemory'
-import { getElementSizeMemory } from '@/capabilities/sizeMemory/sizeMemory'
-import { createIndexedDBStore } from '@/capabilities/browser/indexedDB/store'
+import { getElementSizeMemory } from '@/capabilities/sizeMemory'
+import { createIndexedDBStore } from '@/capabilities/browser/indexedDB'
 import '@/css/uikit-root.css'
 
 /** 当前测试的挂载宿主。 */

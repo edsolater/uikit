@@ -18,7 +18,7 @@ await focus().result
 
 ## 默认外观与 $headless
 
-默认轮廓由相邻 `focusable.style.ts` 定义，使用现有品牌色、边框宽度和间距材料，放在 `is` 层。组件自有外观可以通过正常层叠接管。插件不改宿主边框、背景或 box-shadow。
+默认轮廓由相邻 `styles.ts` 定义，使用现有品牌色、边框宽度和间距材料，放在 `is` 层。组件自有外观可以通过正常层叠接管。插件不改宿主边框、背景或 box-shadow。
 
 导航轮廓使用 `:focus-visible`，鼠标点击非文本按钮或卡片即使获得真实焦点，也不因此画圈。`includeChildren: true` 的外观在自身匹配 `:focus-visible` 或存在匹配后代时提示，使用 `:has(:focus-visible)`，不能因任意 `:focus-within` 画圈。轮廓和外移距离使用同一条件，强制颜色模式使用系统高亮色。
 

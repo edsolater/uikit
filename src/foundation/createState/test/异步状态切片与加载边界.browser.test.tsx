@@ -11,7 +11,7 @@ import {
   val,
   slice,
 } from '@/foundation'
-import { Piv } from '@/components/Piv/Piv'
+import { Piv } from '@/components/Piv'
 
 let dispose: (() => void) | undefined
 afterEach(() => {

@@ -6,7 +6,7 @@
  * 浏览器能连续滚动已挂载内容，读者也能在尺寸或顺序更新后继续查看原位置。
  */
 import { createEffect, val } from '@/foundation'
-import type { EventCallback } from '../../Piv/on/event-listeners'
+import type { EventCallback } from '../../Piv'
 import type { TableProps } from './props'
 import type { ColumnLayout } from './column-layout'
 import type { Coordinates } from './coordinates'

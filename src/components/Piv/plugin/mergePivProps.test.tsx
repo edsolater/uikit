@@ -3,10 +3,10 @@ import { createRoot, flush } from 'solid-js'
 import { render } from '@solidjs/web'
 import { describe, expect, test } from 'vitest'
 import { createState, Errored } from '@/foundation'
-import { Piv } from '../Piv'
+import { Piv } from '../Component'
 import { mergePivProps } from './mergePivProps'
-import { configPlugin } from '../../plugins/tools/configPlugin'
-import { createInactivePlugin } from '@/components/plugins/tools/createInactivePlugin'
+import { configPlugin } from '../../plugins/tools'
+import { createInactivePlugin } from '@/components/plugins/tools'
 
 describe('配置插件消费', () => {
   test('合并 class 时空来源保留其他层的类名与单个来源的身份', () => {

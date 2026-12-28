@@ -28,8 +28,8 @@ import { Grid } from '../../kits/Grid'
 import { Loop } from '../../kits/Loop'
 import { Tabs } from '../../kits/Tabs'
 import { Board } from '../../kits/Board'
-import { configPlugin } from '../../plugins/tools/configPlugin'
-import { createInactivePlugin } from '../../plugins/tools/createInactivePlugin'
+import { configPlugin } from '../../plugins/tools'
+import { createInactivePlugin } from '../../plugins/tools'
 import {
   Button,
   buttonGap,

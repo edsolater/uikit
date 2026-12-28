@@ -7,7 +7,7 @@
  */
 import { val, onCleanup, getOwner, runWithOwner, type Source } from '@/foundation'
 import { createTokenStyleReader } from '@/style-system'
-import type { ElementDeclarations } from '../Piv/elementDeclarations'
+import type { ElementDeclarations } from '../Piv'
 import {
   interpretStyleConfig,
   type StyleConfigDefinition,

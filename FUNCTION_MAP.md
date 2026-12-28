@@ -22,7 +22,7 @@ instructions: |
 - [createMatcher](./src/capabilities/value-state/matcher.ts#L70) — 判断当前值是否匹配。
 - [createRef](./src/capabilities/createRef.ts#L24) — 创建稳定的组件引用及接收器，直接通过引用访问当前 Controller 的能力。
 - [createToggle](./src/capabilities/value-state/toggle.ts#L46) — 创建开关。
-- [getElementSizeMemory](./src/capabilities/sizeMemory/sizeMemory.ts#L24) — 取得作用域的共享尺寸记录；同一 identity 在当前页面复用同一个对象。
+- [getElementSizeMemory](./src/capabilities/sizeMemory/memory.ts#L24) — 取得作用域的共享尺寸记录；同一 identity 在当前页面复用同一个对象。
 - [snapshot](./src/capabilities/snapshots.ts#L51) — 读取树形输入的当前快照。
 - [useBrowserAnimationFrame](./src/capabilities/browser/window/animation-frame/hook.ts#L34) — 安排回调在指定帧执行。
 - [useDocumentFocus](./src/capabilities/browser/document/focus/hook.ts#L13) — 返回当前文档是否拥有焦点，不把失焦解释为页面隐藏。
@@ -34,10 +34,10 @@ instructions: |
 
 # components
 
-- [absolute](./src/components/plugins/kits/position/position.ts#L77)
+- [absolute](./src/components/plugins/kits/position/plugin.ts#L77)
 - [addDefaultProps](./src/components/tools/defaultProps.ts#L10) — 合并默认属性，显式 undefined 继续使用对应默认值。
-- [clickable](./src/components/plugins/kits/clickable/clickable.ts#L73) — 组件声明可点击的唯一插件。
-- [clickFromKeyboard](./src/components/plugins/kits/clickable/clickable.ts#L20)
+- [clickable](./src/components/plugins/kits/clickable/plugin.ts#L73) — 组件声明可点击的唯一插件。
+- [clickFromKeyboard](./src/components/plugins/kits/clickable/plugin.ts#L20)
 - [collectPluginDeclarations](./src/components/tools/propsDeclaration/plugins.ts#L82) — 普通插件无需创建代理。
 - [configPlugin](./src/components/plugins/tools/configPlugin.ts#L21) — 配置单个插件或一组角色，保留工厂的参数要求和控制器类型。
 - [createEventListenerDiscriptor](./src/components/Piv/on/event-declarations.ts#L37) — 【工具函数】 创建一个完整的事件声明对象，方便用户在业务层复用
@@ -48,39 +48,39 @@ instructions: |
 - [createPivStructure](./src/components/Piv/plugin/structure.ts#L23) — 创建目标元素的结构插入工具，支持等待异步目标。
 - [createPropsDeclaration](./src/components/tools/propsDeclaration/shadowProps.ts#L254) — 建立本层的声明读取与消费入口。
 - [createStatusPropsParser](./src/components/kits/utils/parseStatusProps.tsx#L73) — 按候选状态创建解析器，交付节点属性、持续响应的状态来源和内部控制入口。
-- [createTopLayerController](./src/components/plugins/kits/topLayer/topLayer.ts#L61) — 为现有元素创建一个独立的 Top Layer 控制器。
+- [createTopLayerController](./src/components/plugins/kits/topLayer/plugin.ts#L61) — 为现有元素创建一个独立的 Top Layer 控制器。
 - [createVariantPropsParser](./src/components/kits/utils/parseVariantProps.tsx#L78) — 按互斥分组创建解析器，交付选中来源和用于节点的 effectResult。
-- [dragAndDrop](./src/components/plugins/kits/dragAndDrop/dragAndDrop.ts#L16) — 组织拖动与接收角色，每次组合调用在内部创建共享身份。
-- [draggable](./src/components/plugins/kits/dragAndDrop/draggable/draggable.ts#L116) — 在组件内配置页面内拖动能力，构建独立的状态与控制入口。
-- [draggablePluginCore](./src/components/plugins/kits/dragAndDrop/draggable/draggable.ts#L47) — 配置拖动能力；首次取得节点后建立 Pointer 事务，构建作用域退出时取消并释放。
-- [dragGesture](./src/components/plugins/kits/dragGesture/dragGesture.ts#L76) — 主指针移动达到阈值时开始报告拖动，短按和原生指针动作继续由节点处理。
-- [droppable](./src/components/plugins/kits/dragAndDrop/droppable/droppable.ts#L168) — 在组件内配置材料接收能力，构建独立的状态与控制入口。
-- [droppablePluginCore](./src/components/plugins/kits/dragAndDrop/droppable/droppable.ts#L63) — 让节点接收拖放。
-- [fixed](./src/components/plugins/kits/position/position.ts#L78)
-- [flow](./src/components/plugins/kits/flow/flow.ts#L18) — 将原有内容登记到最近的排版区域。
-- [flowArea](./src/components/plugins/kits/flow/flowArea.ts#L27) — 将容器中的 flow 宿主交给同一个排版区域。
-- [focusable](./src/components/plugins/kits/focusable/focusable.ts#L52) — 配置节点焦点能力，原生聚焦先更新状态，原生失焦业务完成后再关闭状态。
-- [formatShortcut](./src/components/plugins/kits/keyboard/keyboard.ts#L140) — 显示一个组合键，沿用 keyboard 的修饰键顺序和别名规则，不注册按键。
+- [dragAndDrop](./src/components/plugins/kits/dragAndDrop/plugin.ts#L16) — 组织拖动与接收角色，每次组合调用在内部创建共享身份。
+- [draggable](./src/components/plugins/kits/dragAndDrop/draggable/plugin.ts#L116) — 在组件内配置页面内拖动能力，构建独立的状态与控制入口。
+- [draggablePluginCore](./src/components/plugins/kits/dragAndDrop/draggable/plugin.ts#L47) — 配置拖动能力；首次取得节点后建立 Pointer 事务，构建作用域退出时取消并释放。
+- [dragGesture](./src/components/plugins/kits/dragGesture/plugin.ts#L76) — 主指针移动达到阈值时开始报告拖动，短按和原生指针动作继续由节点处理。
+- [droppable](./src/components/plugins/kits/dragAndDrop/droppable/plugin.ts#L168) — 在组件内配置材料接收能力，构建独立的状态与控制入口。
+- [droppablePluginCore](./src/components/plugins/kits/dragAndDrop/droppable/plugin.ts#L63) — 让节点接收拖放。
+- [fixed](./src/components/plugins/kits/position/plugin.ts#L78)
+- [flow](./src/components/plugins/kits/flow/plugin.ts#L18) — 将原有内容登记到最近的排版区域。
+- [flowArea](./src/components/plugins/kits/flow/area.ts#L27) — 将容器中的 flow 宿主交给同一个排版区域。
+- [focusable](./src/components/plugins/kits/focusable/plugin.ts#L52) — 配置节点焦点能力，原生聚焦先更新状态，原生失焦业务完成后再关闭状态。
+- [formatShortcut](./src/components/plugins/kits/keyboard/plugin.ts#L140) — 显示一个组合键，沿用 keyboard 的修饰键顺序和别名规则，不注册按键。
 - [getHostMembers](./src/components/plugins/tools/createInactivePlugin.ts#L45) — 接入 use 时按登记顺序读取本次配置对宿主的贡献。
 - [hasPropDeclaration](./src/components/tools/propsDeclaration/shadowProps.ts#L228) — 检查外部有没有传入这个属性。
-- [hoverable](./src/components/plugins/kits/hoverable/hoverable.ts#L37) — 配置节点的独立悬停状态与控制方法。
+- [hoverable](./src/components/plugins/kits/hoverable/plugin.ts#L37) — 配置节点的独立悬停状态与控制方法。
 - [isPlugin](./src/components/plugins/tools/createInactivePlugin.ts#L112) — 根据既有 pluginMarker 识别 Plugin 对象。
-- [keyboard](./src/components/plugins/kits/keyboard/keyboard.ts#L264) — 在宿主上处理单键和组合键，跳过输入法组合和已取消的事件。
-- [link](./src/components/plugins/kits/link/link.ts#L54) — 插件保留目标组件的标签和引用，把导航交给外层锚点。
-- [menu](./src/components/plugins/kits/menu/menu.ts#L132) — 让一个或多个按钮打开同一份菜单。
+- [keyboard](./src/components/plugins/kits/keyboard/plugin.ts#L264) — 在宿主上处理单键和组合键，跳过输入法组合和已取消的事件。
+- [link](./src/components/plugins/kits/link/plugin.ts#L54) — 插件保留目标组件的标签和引用，把导航交给外层锚点。
+- [menu](./src/components/plugins/kits/menu/plugin.ts#L132) — 让一个或多个按钮打开同一份菜单。
 - [mergePivProps](./src/components/Piv/plugin/mergePivProps.ts#L94) — 直接 Piv 与 Kit 使用同一个公共声明入口，不重复展开上层已经接入的 Plugin。
-- [navigation](./src/components/plugins/kits/navigation/navigation.ts#L120) — 用键盘或控制器切换列表中的当前项。
-- [Piv](./src/components/Piv/Piv.tsx#L82) — 对外公开的原生组件输入。
+- [navigation](./src/components/plugins/kits/navigation/plugin.ts#L120) — 用键盘或控制器切换列表中的当前项。
+- [Piv](./src/components/Piv/Component.tsx#L82) — 对外公开的原生组件输入。
 - [readPlugin](./src/components/plugins/tools/createInactivePlugin.ts#L126) — 从 Plugin 或携带有效 plugin 的对象取出 Plugin；普通回调和无效对象被拒绝。
-- [shortcut](./src/components/plugins/kits/keyboard/keyboard.ts#L300) — 为宿主上的一个操作增加键盘触发方式。
-- [tabularNum](./src/components/plugins/kits/tabular-num/tabular-num.ts#L20) — 配置等宽数字能力，由 Plugin 声明对应功能类。
+- [shortcut](./src/components/plugins/kits/keyboard/plugin.ts#L300) — 为宿主上的一个操作增加键盘触发方式。
+- [tabularNum](./src/components/plugins/kits/tabular-num/plugin.ts#L20) — 配置等宽数字能力，由 Plugin 声明对应功能类。
 - [taskDOMReady](./src/components/plugins/tools/taskDOMReady.ts#L23) — 每次执行等待节点挂载，并在业务开始前提供 el。
 - [toEventListenersList](./src/components/Piv/on/event-declarations.ts#L94) — 展平事件声明，去掉空项。
 - [toJSX](./src/components/tools/toJSX.ts#L52) — 读取内容并转成 JSX。
 - [toListenerDiscriptorPairs](./src/components/Piv/on/event-declarations.ts#L129) — 把事件声明拆成列表，暂不绑定到元素。
-- [tooltip](./src/components/plugins/kits/tooltip/tooltip.tsx#L130) — 沿 Piv 实例挂载附属浮层，保留宿主原有 id 与声明优先级。
-- [topLayer](./src/components/plugins/kits/topLayer/topLayer.ts#L212) — 插件构建时提供状态与控制入口，元素接入后建立提升事务。
-- [typeable](./src/components/plugins/kits/typeable/typeable.ts#L60) — 配置原生文字输入能力，输入回调直接取得当前文本和类型化节点。
+- [tooltip](./src/components/plugins/kits/tooltip/plugin.tsx#L130) — 沿 Piv 实例挂载附属浮层，保留宿主原有 id 与声明优先级。
+- [topLayer](./src/components/plugins/kits/topLayer/plugin.ts#L212) — 插件构建时提供状态与控制入口，元素接入后建立提升事务。
+- [typeable](./src/components/plugins/kits/typeable/plugin.ts#L60) — 配置原生文字输入能力，输入回调直接取得当前文本和类型化节点。
 - [whenAttachedInDocument](./src/components/tools/whenAttachedInDocument.ts#L13) — 等元素接入文档后返回同一元素。
 
 ## Article
@@ -195,8 +195,8 @@ instructions: |
 - [componentIdentityMarkerStructureViewLabelColor](./src/components/tools/kit/ComponentIdentityMarker/StructureViewOverlay.style.ts#L62)
 - [componentIdentityMarkerStructureViewMaskBlur](./src/components/tools/kit/ComponentIdentityMarker/StructureViewOverlay.style.ts#L37)
 - [componentIdentityMarkerStructureViewMaskColor](./src/components/tools/kit/ComponentIdentityMarker/StructureViewOverlay.style.ts#L31)
-- [ComponentIdentityMarkerStructureViewTrigger](./src/components/tools/kit/ComponentIdentityMarker/ComponentIdentityMarkerStructureViewTrigger.tsx#L21) — 手动加载组件定位框开关，切换不重建原组件。
-- [componentIdentityMarkerStructureViewTriggerOffset](./src/components/tools/kit/ComponentIdentityMarker/ComponentIdentityMarkerStructureViewTrigger.style.ts#L5) — 激活器距视口右侧和底部的共同距离。
+- [ComponentIdentityMarkerStructureViewTrigger](./src/components/tools/kit/ComponentIdentityMarker/trigger/StructureViewTrigger.tsx#L21) — 手动加载组件定位框开关，切换不重建原组件。
+- [componentIdentityMarkerStructureViewTriggerOffset](./src/components/tools/kit/ComponentIdentityMarker/StructureViewTrigger.style.ts#L5) — 激活器距视口右侧和底部的共同距离。
 - [getControllers](./src/components/tools/kit/controllerRegistry.ts#L28) — 取得由 kit 创建的组件定义对应的实时集合。
 - [kit](./src/components/tools/kit/kit.ts#L240) — 将组件定义和核心渲染函数组合为组件入口，并提供已登记的实例集合。
 - [KitContext](./src/components/tools/kit/kitContext.tsx#L119) — 在已建立的手工上下文范围内共享 `payloads`，供后代按名称或属性读取。
@@ -270,7 +270,7 @@ instructions: |
 
 ## Popover
 
-- [popover](./src/components/plugins/kits/Popover/popover.ts#L708) — 在组件内构建成对浮层能力，配置分别作用于触发端和正文端。
+- [popover](./src/components/plugins/kits/Popover/plugin.ts#L708) — 在组件内构建成对浮层能力，配置分别作用于触发端和正文端。
 
 ## Section
 

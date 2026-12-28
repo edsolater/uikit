@@ -12,9 +12,9 @@ import { Flex } from '@/components/kits/Flex'
 import { Heading } from '@/components/kits/Heading'
 import { Text } from '@/components/kits/Text'
 import { kit, type KitProps } from '@/components/tools/kit'
-import { configPlugin } from '../../../tools/configPlugin'
-import { focusable } from '../../focusable/focusable'
-import { keyboard, shortcut } from '../keyboard'
+import { configPlugin } from '../../../tools'
+import { focusable } from '../../focusable'
+import { keyboard, shortcut } from '..'
 
 /**
  * 用可见的计数变化演示单键、组合键和临时按键方案。

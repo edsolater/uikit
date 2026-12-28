@@ -1,4 +1,4 @@
-import { Piv } from '../../Piv/Piv'
+import { Piv } from '../../Piv'
 import { kit } from '../../tools/kit'
 import {
   componentName,

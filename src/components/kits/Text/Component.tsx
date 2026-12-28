@@ -7,7 +7,7 @@
  */
 import { val, untrack } from '@/foundation'
 import { declareTokenStyles } from '@/style-system'
-import { Piv } from '../../Piv/Piv'
+import { Piv } from '../../Piv'
 import { kit } from '../../tools/kit'
 
 import {

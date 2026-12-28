@@ -3,7 +3,7 @@
 import { createRoot } from 'solid-js'
 import { render } from '@solidjs/web'
 import { createComponent } from '@/foundation'
-import { Piv } from '@/components/Piv/Piv'
+import { Piv } from '@/components/Piv'
 import { expect, test, vi } from 'vitest'
 import {
   createInactivePlugin,

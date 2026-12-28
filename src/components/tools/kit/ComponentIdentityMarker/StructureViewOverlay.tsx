@@ -14,14 +14,14 @@ import {
   val,
   For,
 } from '@/foundation'
-import { useBrowserAnimationFrame } from '@/capabilities/browser/window/animation-frame/hook'
+import { useBrowserAnimationFrame } from '@/capabilities/browser/window/animation-frame'
 import { declareTokenStyles } from '@/style-system'
-import { absolute, fixed } from '../../../plugins/kits/position/position'
-import { Piv } from '../../../Piv/Piv'
+import { absolute, fixed } from '../../../plugins/kits/position'
+import { Piv } from '../../../Piv'
 import {
   componentBoundaries,
   type ComponentBoundary,
-} from './ComponentIdentityMarker'
+} from './Component'
 import './StructureViewOverlay.style'
 
 /** 一帧中的真实边界，单位为视口像素。 */

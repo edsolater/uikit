@@ -1,7 +1,7 @@
 /** 实例名称的共同解释入口；列表与其中的 Source 在实际消费作用域读取。 */
 import { isArray } from '@edsolater/fnkit'
 import { val } from '@/foundation'
-import type { PivProps } from './Piv'
+import type { PivProps } from './Component'
 
 /**
  * 空缺项不产生文字；已声明的空字符串保留为空名称，非空项以空格连接。

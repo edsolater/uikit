@@ -5,7 +5,7 @@ import { compileCSS } from '../css-root'
 import { rules, type RulesHandle } from '../rule'
 import { token } from '../token'
 import { $height } from '../key-registry'
-import { declare } from '../operations/declare'
+import { declare } from '../operations'
 
 const handles: RulesHandle[] = []
 

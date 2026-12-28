@@ -20,8 +20,8 @@ Style System 的样式名称、语义主体与 CSS 实现位置见 [Style System
 - `src/components/kits`：可供组合的界面构件，包括基础承载与完整用途组件。Popover 与 Tooltip 的浮层能力归 plugins，旧 `kits/Popover` 的 Surface／显隐生产设施已退出；物理残留清理状态见[本轮实施详情](agents/运行方案/261106_Popover与Tooltip能力重构_实施详情.md#旧设施退出与清理受阻)。组件在各自目录内维护主体、样式、测试与 Example；语义层级区分组织承载能力、独立信息体与常用信息聚合模式，具体契约见 [组件职责与样式归属](docs/guide/组件职责与样式归属.md#零级零点五级一级与二级组件)。Card 与 Board 共享承载实现，以不同名称表达独立信息体和底层承载角色；MessageBoard 使用 Board，公共库不提供 Form。
 - [Table 领域架构](src/components/kits/Table/Architecture.md) 说明二维表格的坐标、布局、虚拟滚动与交互。[Database](src/components/kits/Database/README.md) 组织记录、标题和视图，将表格内容按坐标交给 Table，将原始记录交给 [Json](src/components/kits/Json/README.md)。[StableCell](src/components/kits/StableCell/README.md) 提供单元格测量与尺寸记忆。
 - `src/components/plugins` 提供可挂接到 `Piv` 的交互和结构能力。组件逻辑和插件内部统一通过 `configPlugin` 配置，只有在 JSX 的 `use` 属性中才直接调用插件。每次配置只构建一次。单个插件返回 `{ plugin, controller }`，组合插件返回 `{ plugins, controller }`，各角色通过 `plugins.role` 交给节点。拖放组合能力、draggable、droppable 及其示例归 `plugins/kits/dragAndDrop`。浮层的显隐、定位、触发关联和焦点交接归 `plugins/kits/Popover`。
-- [键盘插件](src/components/plugins/kits/keyboard/keyboard.ts) 提供两种入口。`shortcut({ key, action })` 绑定单个操作，`keyboard({ shortcuts })` 配置一组按键。两者共用宿主自身聚焦时的按键匹配和事件处理。`formatShortcut` 与绑定共用键名解析。
-- [Menu 组件](src/components/kits/Menu/Architecture.md) 是 Button、Card、布局组件和 `menu` 插件的典型组合。每层按动作树推导连续分组和图标列，用 [formatShortcut](src/components/plugins/kits/keyboard/keyboard.ts) 显示叶项按键，绑定由业务宿主负责。组件将按钮、每层正文和操作行接入 `menu`，按插件返回的标识执行当前动作。业务可分别定制按钮、卡片和行内容。
+- [键盘插件](src/components/plugins/kits/keyboard/plugin.ts) 提供两种入口。`shortcut({ key, action })` 绑定单个操作，`keyboard({ shortcuts })` 配置一组按键。两者共用宿主自身聚焦时的按键匹配和事件处理。`formatShortcut` 与绑定共用键名解析。
+- [Menu 组件](src/components/kits/Menu/Architecture.md) 是 Button、Card、布局组件和 `menu` 插件的典型组合。每层按动作树推导连续分组和图标列，用 [formatShortcut](src/components/plugins/kits/keyboard/plugin.ts) 显示叶项按键，绑定由业务宿主负责。组件将按钮、每层正文和操作行接入 `menu`，按插件返回的标识执行当前动作。业务可分别定制按钮、卡片和行内容。
 - [menu 插件](src/components/plugins/kits/menu/Architecture.md) 也可直接接入页面已有节点，让多个按钮共用一份动作菜单。每层用 `navigation` 的控制器管理当前位置，单独用 `keyboard` 绑定该层的键位。点击和键盘共用动作判断。子菜单以父项为锚点，由 `popover` 打开，返回时父层仍保留原位置。
 - [Flow 排版插件](src/components/plugins/kits/flow/Architecture.md) 组织单一区域中的原有内容宿主，提供拖动分组、拆分和尺寸调整。
 - `src/components/tools`：服务构件定义、控制与检查的工具。`tools/kit` 收纳 [Kit 定义与设计](src/components/tools/kit/docs/reference--Kit设计.md)、上下文及实例能力，领域外从 `tools/kit/index.ts` 取得能力。`tools/propsDeclaration` 由 Kit 和 Piv 共用，组织 shadowProps、use 与逐层消费；各构件直接交接消费视图，字段身份与业务值由当前层显式路由。`tools/kit/ComponentIdentityMarker` 为 Kit 构件及使用方组合提供透明边界、用途说明和手动结构查看，不改变原主体或自动挂载开关。
@@ -103,9 +103,9 @@ Text 与 Heading 的 `styles.ts` 感知既有 Overlay 的原生开启状态，�
 
 `src/components/plugins/kits/Popover` 提供组合能力 `popover`。组合工具统一汇集 `{ plugins, controller }`；Popover 直接声明 trigger／body core，并通过工具第二参数的 controller 回调补充本领域快捷引用。`plugins` 的 trigger／body 是原始能力结果，分别交给实际 Button／Card 等宿主，`controller` 提供两端完整 Controller 与常用显隐方法的直接引用。内部身份关联本组两端，打开状态以原生 toggle 为事实来源；默认打开、原生事件和焦点操作属于这项功能，不通过旧 Popover 组件 ref 或 `Controller.props` 接入。
 
-同一正文可以关联多个入口。[Popover](src/components/plugins/kits/Popover/popover.ts) 按本次打开来源定位，只把实际触发端标为展开。初始焦点由正文配置决定，关闭时由 Popover 调用[焦点恢复模块](src/components/plugins/kits/Popover/focusRestoration.ts)判断是否补回目标。打开子菜单时，触发端是父项，恢复目标是父菜单正文。焦点已移到其他控件时保留新去向。
+同一正文可以关联多个入口。[Popover](src/components/plugins/kits/Popover/plugin.ts) 按本次打开来源定位，只把实际触发端标为展开。初始焦点由正文配置决定，关闭时由 Popover 调用[焦点恢复模块](src/components/plugins/kits/Popover/focusRestoration.ts)判断是否补回目标。打开子菜单时，触发端是父项，恢复目标是父菜单正文。焦点已移到其他控件时保留新去向。
 
-`popover.style.ts` 只提供锚定、定位、翻向、间距和锚点可见性等功能规则；Card 的 `styles.ts` 或业务样式模块 负责内容布局和绘制。Plugin 不生成背板、箭头或内容容器，也没有额外 ComponentIdentityMarker；组件结构查看展示实际 Button／Card 的身份与边界。
+`styles.ts` 只提供锚定、定位、翻向、间距和锚点可见性等功能规则；Card 的 `styles.ts` 或业务样式模块 负责内容布局和绘制。Plugin 不生成背板、箭头或内容容器，也没有额外 ComponentIdentityMarker；组件结构查看展示实际 Button／Card 的身份与边界。
 
 `configPlugin(tooltip, { content, $anchorPosition, $anchorGap })` 是一元自身能力，内部一次构建 `popover` 和单个 Piv 正文；触发端以 `triggerAction:false` 保留锚定但关闭按钮关联及 dialog／expanded 语义，正文以 `autoFocus:false` 避免提示夺取焦点。Popover 统一原生显隐、状态和功能定位，Tooltip 自己负责描述关联、阅读交互及同一正文的暗色材料。旧 Surface、VisibilityController、Geometry／Paint 及其目录内的生产设施不再参与运行链。
 
@@ -193,7 +193,7 @@ Button 在最外层 Piv 的 `style` 中用 `declareTokenStyles` 按已注册的�
 
 [Board](src/components/kits/Board/Component.tsx) 在面板根提供 `board-material` 和 `size`，分别选择背景与间距。[Input](src/components/kits/Input/Component.tsx) 在编辑节点提供校验结果 `invalid`，原生禁用和可见焦点由浏览器提供。[Grid](src/components/kits/Grid/styles.ts) 读取 `narrowScreen`，视口窄于 48rem 时默认回到单列，关闭响应布局时沿用实例的列模板。
 
-插件同样在实际宿主提供环境。[菜单项](src/components/plugins/kits/menu/menu.ts) 按当前位置和命令可用性提供反馈。[接收区](src/components/plugins/kits/dragAndDrop/droppable/droppable.ts) 提供悬停和接收条件，后代能继承接收结果。[Popover](src/components/plugins/kits/Popover/popover.style.ts) 的间距和方向由正文提供，关闭与起始样式使用原生规则地址。
+插件同样在实际宿主提供环境。[菜单项](src/components/plugins/kits/menu/plugin.ts) 按当前位置和命令可用性提供反馈。[接收区](src/components/plugins/kits/dragAndDrop/droppable/plugin.ts) 提供悬停和接收条件，后代能继承接收结果。[Popover](src/components/plugins/kits/Popover/styles.ts) 的间距和方向由正文提供，关闭与起始样式使用原生规则地址。
 
 组件用 Token 发布需要独立控制的颜色和布局值。固定内容可直接声明或传给计算工具，乘法、混色的 `JSSValue` 结果可以直接交给声明，并在消费位置读取依赖。`modify` 在使用端修改同一变量，扫描产生的修改和源规则中的修改按声明顺序处理。[Token 设计](src/style-system/docs/Token设计.md)
 
@@ -225,7 +225,7 @@ Example Dashboard 只负责发现、导航和展示各主体旁边的 Example，
 
 - 通用 Mixin 表达完整效果。可复用 Pieces 按描述目标和领域归属组织，Button 专属定义归 `Button/styles.ts`。
 - `src/style-system` 提供 Rule 登记、Condition 寻址、`JSSValuable` 输入、`JSSValue` 对象协议、Token 定义、编译和挂载，以及可复用 Pieces 和 Theme 配方。具体组件 selector 与业务分类留在 Kit 组件的 `styles.ts` 中。
-- `src/components/Piv`、插件运行机制、`src/capabilities` 和 `src/style-system` 不反向依赖具体用途 kit。tooltip 等具体插件复用 `plugins/kits/Popover` 的成对功能能力；附属正文通过 Piv 创建，提示材料在 tooltip.style.ts，不反向依赖用途 kit 或旧 Surface。
+- `src/components/Piv`、插件运行机制、`src/capabilities` 和 `src/style-system` 不反向依赖具体用途 kit。tooltip 等具体插件复用 `plugins/kits/Popover` 的成对功能能力；附属正文通过 Piv 创建，提示材料在 styles.ts，不反向依赖用途 kit 或旧 Surface。
 - 组件 `examples/` 内的场景、`.test.tsx`、`.browser.test.tsx` 和 `.spec.md` 是角色文件，不因拥有独立文件而成为新领域。非组件领域的示例仍沿用各自现有组织。
 - `src/app/example-dashboard` 不能成为绕过组件库、直接堆叠正式业务视觉的页面层。
 - `src/index.ts` 和各目录 `index.ts` 只表达公开契约，不承载 demo、测试或新的业务实现。

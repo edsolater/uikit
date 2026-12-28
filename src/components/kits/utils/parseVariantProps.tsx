@@ -8,7 +8,7 @@
 import { untrack } from '@/foundation'
 import { toRecord } from '@edsolater/fnkit'
 import { state, val, type Source } from '@/foundation'
-import type { ShadowProps } from '../../Piv/plugin/mergePivProps'
+import type { ShadowProps } from '../../Piv'
 import { mapVariantProps } from './variantPropsMapping'
 
 /**

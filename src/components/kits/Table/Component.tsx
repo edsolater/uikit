@@ -6,7 +6,7 @@
  * 启用二维虚拟渲染时，浏览器滚动已有内容，Table 待滚动结束后优先交付当前可见行列。
  */
 import { createState, onCleanup, state, For, val, untrack, Show } from '@/foundation'
-import { Piv } from '../../Piv/Piv'
+import { Piv } from '../../Piv'
 import { kit } from '../../tools/kit'
 import { parseStyleConfigProps } from '../../tools/parseStyleConfigProps'
 import { componentName, type TableSettings, type TableProps } from './props'

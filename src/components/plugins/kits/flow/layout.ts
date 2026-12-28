@@ -7,10 +7,10 @@
  */
 import { find, insertAt, removeItem } from '@edsolater/fnkit'
 import { declareTokenStyles } from '@/style-system'
-import { Piv, type PivProps } from '../../../Piv/Piv'
+import { Piv, type PivProps } from '../../../Piv'
 import { areaDrag, resizeGesture } from './gesture'
 import { createComponent, createRoot, createState, getOwner, insert, runWithOwner, val, type State } from '@/foundation'
-import { configPlugin } from '../../tools/configPlugin'
+import { configPlugin } from '../../tools'
 import {
   flowDivider,
   flowHandle,

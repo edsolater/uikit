@@ -14,9 +14,9 @@ import {
 } from '@edsolater/fnkit'
 import { getOwner } from '@/foundation'
 import { createDomProxy, type DomProxy } from './domProxy'
-import type { ShadowProps } from '../../Piv/plugin/mergePivProps'
-import type { PivTag } from '../../Piv/domMap'
-import type { PropsDeclarationInput } from '../../tools/propsDeclaration/shadowProps'
+import type { ShadowProps } from '../../Piv'
+import type { PivTag } from '../../Piv'
+import type { PropsDeclarationInput } from '../../tools/propsDeclaration'
 
 /** 识别 Plugin 声明，不参与节点状态存储。 */
 export const pluginMarker = Symbol('nodePlugin')

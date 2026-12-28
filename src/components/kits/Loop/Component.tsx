@@ -5,7 +5,7 @@
  *
  * 条目身份由列表维护，具体内容与行为由调用方决定。
  */
-import { Piv } from '../../Piv/Piv'
+import { Piv } from '../../Piv'
 import { kit, type KitComponentContext } from '../../tools/kit'
 import { For, createEffect, createState, val } from '@/foundation'
 

@@ -8,7 +8,7 @@
 import { expect, test } from 'vitest'
 import { createState } from '@/foundation'
 import { token } from './core'
-import { surfaceStrength } from '../pieces/tokens/color/ui-action-colors'
+import { surfaceStrength } from '../pieces/tokens/color'
 import { cssTokenName } from './css'
 import { collectTokenStyles, declareTokenStyles } from './scope'
 

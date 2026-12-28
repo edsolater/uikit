@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { compileRules } from '../css-root'
-import * as roles from '../pieces/tokens/color/roles'
+import { roles } from '../pieces/tokens/color'
 import { baseShadow, backdropColor } from '../pieces/tokens/shadow'
 import { motionDuration } from '../pieces/tokens/motion'
 

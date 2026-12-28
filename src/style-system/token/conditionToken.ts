@@ -1,6 +1,6 @@
 /** 让普通 Token 在每个消费位置提供浏览器条件的匹配结果。 */
 import type { Condition } from '../condition'
-import { declare } from '../operations/declare'
+import { declare } from '../operations'
 import { token, type TokenOptions } from './core'
 
 /**

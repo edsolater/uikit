@@ -4,12 +4,12 @@
  * 这里用可运行示例展示 insertBefore、appendChild、wrapOutside 和元素接入回调的使用边界。
  */
 import { Loading, val } from '@/foundation'
-import { Piv } from '../Piv'
+import { Piv } from '..'
 import { Card } from '../../kits/Card'
 import { Content } from '../../kits/Content'
-import { createPivStructure } from '../plugin/structure'
-import { configPlugin } from '../../plugins/tools/configPlugin'
-import { createInactivePlugin } from '@/components/plugins/tools/createInactivePlugin'
+import { createPivStructure } from '..'
+import { configPlugin } from '../../plugins/tools'
+import { createInactivePlugin } from '@/components/plugins/tools'
 
 const beforeLabel = createInactivePlugin({
   name: 'beforeLabel',

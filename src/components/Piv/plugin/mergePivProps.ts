@@ -5,14 +5,14 @@
  */
 import { mergeMayArray } from '@edsolater/fnkit'
 import { val } from '@/foundation'
-import type { PivProps } from '../Piv'
+import type { PivProps } from '../Component'
 import type { PivTag } from '../domMap'
 import {
   createPropsDeclaration,
   type PropSource,
   type PropAccumulation,
   type PropSelection,
-} from '../../tools/propsDeclaration/shadowProps'
+} from '../../tools/propsDeclaration'
 
 /** Piv 可接受的补充声明，children 仍由直接输入提供。 */
 export type ShadowProps<Tag extends PivTag> = Omit<PivProps<Tag>, 'children'>

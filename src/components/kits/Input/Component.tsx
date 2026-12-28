@@ -9,13 +9,13 @@
  * 稳定语义见 [Input 基础组件 Guide](../../../../docs/guide/Input基础组件.md)。
  */
 import { kit } from '../../tools/kit'
-import { configPlugin } from '../../plugins/tools/configPlugin'
-import { focusable } from '../../plugins/kits/focusable/focusable'
+import { configPlugin } from '../../plugins/tools'
+import { focusable } from '../../plugins/kits/focusable'
 import {
   componentName,
   type InputProps,
 } from './props'
-import { Piv } from '../../Piv/Piv'
+import { Piv } from '../../Piv'
 import { createStatusPropsParser } from '../utils/parseStatusProps'
 import './styles'
 import { createFieldId } from '../Field'

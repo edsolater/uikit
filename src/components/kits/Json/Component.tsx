@@ -1,6 +1,6 @@
 /** 原样展示 JSON，长字段只在视觉上折行。 */
 import { val } from '@/foundation'
-import { Piv } from '../../Piv/Piv'
+import { Piv } from '../../Piv'
 import { kit } from '../../tools/kit'
 import { componentName, type JsonProps } from './props'
 import './styles'

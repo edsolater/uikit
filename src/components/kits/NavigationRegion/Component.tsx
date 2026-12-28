@@ -5,7 +5,7 @@
  *
  * 具体链接与导航内容由调用方组合。
  */
-import { Piv } from '../../Piv/Piv'
+import { Piv } from '../../Piv'
 import { kit } from '../../tools/kit'
 import {
   componentName,

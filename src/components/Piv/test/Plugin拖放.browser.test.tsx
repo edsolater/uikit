@@ -2,10 +2,10 @@ import { flush } from 'solid-js'
 import { render } from '@solidjs/web'
 import { afterEach, expect, test, vi } from 'vitest'
 import { createState, val } from '@/foundation'
-import { Piv } from '../Piv'
-import { configPlugin } from '../../plugins/tools/configPlugin'
-import { draggable } from '../../plugins/kits/dragAndDrop/draggable/draggable'
-import { droppable } from '../../plugins/kits/dragAndDrop/droppable/droppable'
+import { Piv } from '..'
+import { configPlugin } from '../../plugins/tools'
+import { draggable } from '../../plugins/kits/dragAndDrop'
+import { droppable } from '../../plugins/kits/dragAndDrop'
 import {
   createInternalDrag,
   findInternalDropTarget,

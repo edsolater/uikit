@@ -11,8 +11,8 @@ import {
   type Source,
 } from '@/foundation'
 import { createPropsController } from './createPropsController'
-import { createPropsDeclaration } from './propsDeclaration/shadowProps'
-import { mergePivProps, pivPropAccumulation } from '../Piv/plugin/mergePivProps'
+import { createPropsDeclaration } from './propsDeclaration'
+import { mergePivProps, pivPropAccumulation } from '../Piv'
 
 test('字段订阅中再次写入时每次成立的指令只通知一次', () => {
   const { field, dispose } = createRoot(dispose => ({

@@ -17,14 +17,14 @@ import {
   type ButtonController,
   type ButtonSize,
 } from '../props'
-import { configPlugin } from '../../../plugins/tools/configPlugin'
-import { createInactivePlugin } from '../../../plugins/tools/createInactivePlugin'
+import { configPlugin } from '../../../plugins/tools'
+import { createInactivePlugin } from '../../../plugins/tools'
 import {
   kit,
   type KitProps,
   type KitController,
 } from '../../../tools/kit'
-import { createPropsDeclaration } from '../../../tools/propsDeclaration/shadowProps'
+import { createPropsDeclaration } from '../../../tools/propsDeclaration'
 import { componentBoundaries } from '../../../tools/kit'
 import { cssRoot } from '@/style-system'
 

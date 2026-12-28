@@ -1,7 +1,7 @@
 /** 在原生子内容消费处选择 Value 的自定义或内置呈现。 */
 import { formatDate, isFinite, isJSDate } from '@edsolater/fnkit'
 import { untrack, val } from '@/foundation'
-import { PivInternal } from '../../Piv/Piv'
+import { PivInternal } from '../../Piv'
 import { kit } from '../../tools/kit'
 import type { JSXable } from '../../tools/toJSX'
 import { Numeric } from '../Numeric'

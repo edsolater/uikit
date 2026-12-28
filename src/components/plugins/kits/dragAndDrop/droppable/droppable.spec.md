@@ -45,7 +45,7 @@ function Example() {
 - `acceptable`：当前材料是否可接收；页面内材料还须匹配同次组合的内部身份。
 - `enable()`、`disable()`：控制接收能力。
 
-接收区在宿主上提供 [drop-hovering 和 drop-acceptable](droppable.style.ts)。进入目标时前者为 1，通过接收检查时后者也为 1。离开、取消、放下或禁用后，两者恢复 0。接收结果是否持续显示由示例自行决定。
+接收区在宿主上提供 [drop-hovering 和 drop-acceptable](styles.ts)。进入目标时前者为 1，通过接收检查时后者也为 1。离开、取消、放下或禁用后，两者恢复 0。接收结果是否持续显示由示例自行决定。
 
 ## Example
 

@@ -1,7 +1,7 @@
 /** 验证 Piv 在真实浏览器中追踪 JSX 属性表达式，并自动读取直接传入的 State。 */
 import { afterEach, expect, test, vi } from 'vitest'
 import { createState, flush, render, val } from '@/foundation'
-import { Piv } from '../Piv'
+import { Piv } from '..'
 
 test('多层样式的重复键保留后层优先与 undefined 回退，来源替换后清理退出字段', () => {
   host = document.createElement('div')

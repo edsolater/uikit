@@ -5,7 +5,7 @@ import type { JSSValuable } from '../content'
 import { afterEach, expect, test } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { compileRules } from '../css-root'
-import { declare } from '../operations/declare'
+import { declare } from '../operations'
 import { add, multiply } from '../pieces/functions/calc'
 
 import { key } from '../key-definition'

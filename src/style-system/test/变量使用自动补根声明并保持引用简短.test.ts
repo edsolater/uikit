@@ -4,7 +4,7 @@
 import { token } from '../token'
 import { expect, test } from 'vitest'
 import { compileRules } from '../css-root'
-import { declare } from '../operations/declare'
+import { declare } from '../operations'
 import type { JSSValue } from '../content'
 import { key } from '../key-definition'
 import { condition } from '../condition'

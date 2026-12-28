@@ -12,9 +12,9 @@ import { Flex } from '@/components/kits/Flex'
 import { Heading } from '@/components/kits/Heading'
 import { Text } from '@/components/kits/Text'
 import { kit, type KitProps } from '@/components/tools/kit'
-import { configPlugin } from '../../../tools/configPlugin'
-import { focusable } from '../../focusable/focusable'
-import { navigation } from '../navigation'
+import { configPlugin } from '../../../tools'
+import { focusable } from '../../focusable'
+import { navigation } from '..'
 
 /** 用完整路径标识目的地，景点没有下一层。 */
 const destinations: Record<string, string[]> = {

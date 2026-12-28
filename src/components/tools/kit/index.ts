@@ -22,10 +22,10 @@ export { getControllers } from './controllerRegistry'
 export {
   componentBoundaries,
   type ComponentIdentityMarkerDisplayProps,
-} from './ComponentIdentityMarker/ComponentIdentityMarker'
-export { componentIdentityMarkerStructureViewTriggerOffset } from './ComponentIdentityMarker/ComponentIdentityMarkerStructureViewTrigger.style'
+} from './ComponentIdentityMarker'
+export { componentIdentityMarkerStructureViewTriggerOffset } from './ComponentIdentityMarker'
 export {
   componentIdentityMarkerStructureViewMaskColor,
   componentIdentityMarkerStructureViewMaskBlur,
   componentIdentityMarkerStructureViewLabelColor,
-} from './ComponentIdentityMarker/StructureViewOverlay.style'
+} from './ComponentIdentityMarker'

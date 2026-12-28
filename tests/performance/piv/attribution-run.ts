@@ -20,7 +20,7 @@ const output = path.join(artifacts, 'production')
 const baselinePath = process.argv[2]
 const baselineReport = baselinePath ? JSON.parse(await readFile(path.resolve(root, baselinePath), 'utf8')) : undefined
 const identity = capturePerformanceIdentity([
-  'src/components/Piv/Piv.tsx', 'src/components/Piv/Dode.tsx', 'src/components/Piv/html-props.ts',
+  'src/components/Piv/Component.tsx', 'src/components/Piv/Dode.tsx', 'src/components/Piv/html-props.ts',
   'src/components/Piv/html-prop-binding.ts', 'src/components/Piv/style-binding.ts',
   'src/components/Piv/plugin/mergePivProps.ts', 'tests/performance/piv/attribution.tsx',
   'tests/performance/piv/attribution-run.ts', 'src/components/tools/propsDeclaration/shadowProps.ts',

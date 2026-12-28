@@ -2,7 +2,7 @@
 import { isNumber, isObject } from '@edsolater/fnkit'
 import { isJSSContent, isJSSProducer, type JSSValuable, type JSSValue } from '../../../content'
 import type { DeclarationObject } from '../../../rule'
-import { isInFlowItem } from '../../conditions/layout'
+import { isInFlowItem } from '../../conditions'
 import { add, multiply } from '../../functions/calc'
 import { baseMargin, baseSpace } from '../../tokens/space'
 import { joinTokens } from '../../token-factory/list'

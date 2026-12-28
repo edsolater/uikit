@@ -24,19 +24,19 @@ import {
 import type { RefReceiver } from '@/capabilities/createRef'
 import { provideKitInstanceContext } from './kitContext'
 import type { JSXable } from '../toJSX'
-import type { PivProps } from '../../Piv/Piv'
-import type { PivTag } from '../../Piv/domMap'
+import type { PivProps } from '../../Piv'
+import type { PivTag } from '../../Piv'
 import type { VariantPropsGroup } from '../../kits/utils/parseVariantProps'
 import { bindStyleConfig } from '../styleConfig'
 import type { StyleConfigDefinition } from '../styleConfigShortcuts'
-import { ElementDeclarationsContext } from '../../Piv/elementDeclarations'
+import { ElementDeclarationsContext } from '../../Piv'
 import {
   ComponentIdentityMarker,
   type ComponentIdentityMarkerDisplayProps,
-} from './ComponentIdentityMarker/ComponentIdentityMarker'
+} from './ComponentIdentityMarker'
 import type { ControllerProps } from '../createPropsController'
 import { createControllerRegistry } from './controllerRegistry'
-import type { PropsDeclarationInput } from '../propsDeclaration/shadowProps'
+import type { PropsDeclarationInput } from '../propsDeclaration'
 import { bindControllerMembers } from './controllerMembers'
 import { createKitProps } from './createKitProps'
 

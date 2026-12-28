@@ -8,9 +8,9 @@
 import { expectTypeOf, test } from 'vitest'
 import type { State, Val } from '@/foundation'
 import type { RefReceiver } from '@/capabilities/createRef'
-import { configPlugin } from '../../plugins/tools/configPlugin'
-import { popover } from '../../plugins/kits/Popover/popover'
-import { createInactivePlugin } from '../../plugins/tools/createInactivePlugin'
+import { configPlugin } from '../../plugins/tools'
+import { popover } from '../../plugins/kits/Popover'
+import { createInactivePlugin } from '../../plugins/tools'
 import {
   getControllers,
   Article,

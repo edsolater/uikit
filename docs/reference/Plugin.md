@@ -6,11 +6,11 @@
 
 ## 什么时候直接复用 Plugin
 
-**UI 组件需要的交互已有 Plugin 提供时，优先直接接入这个 Plugin。** 组件本身就要组织内容、安排布局、呈现状态。再逐个接入底层模块，组件还得协调事件、状态变化和清理时机。例如 [`Button`](../../src/components/kits/Button/Component.tsx) 用 `use={clickable()}` 接入点击行为，悬停、聚焦和按下状态由 [`clickable`](../../src/components/plugins/kits/clickable/clickable.ts) 统一管理。
+**UI 组件需要的交互已有 Plugin 提供时，优先直接接入这个 Plugin。** 组件本身就要组织内容、安排布局、呈现状态。再逐个接入底层模块，组件还得协调事件、状态变化和清理时机。例如 [`Button`](../../src/components/kits/Button/Component.tsx) 用 `use={clickable()}` 接入点击行为，悬停、聚焦和按下状态由 [`clickable`](../../src/components/plugins/kits/clickable/plugin.ts) 统一管理。
 
-编写 Plugin 时也可以直接复用另一个 Plugin，或按需调用能力模块。[`navigation`](../../src/components/plugins/kits/navigation/navigation.ts) 同时用了这两种方式。
+编写 Plugin 时也可以直接复用另一个 Plugin，或按需调用能力模块。[`navigation`](../../src/components/plugins/kits/navigation/plugin.ts) 同时用了这两种方式。
 
-- **需要完整的宿主行为，复用 Plugin。** `navigation` 指定各按键对应的导航动作，通过 `addProps({ use: keyboard_ })` 接入配置好的 [`keyboard`](../../src/components/plugins/kits/keyboard/keyboard.ts)。监听按键、匹配快捷键、跳过输入法组合事件都由 `keyboard` 负责。
+- **需要完整的宿主行为，复用 Plugin。** `navigation` 指定各按键对应的导航动作，通过 `addProps({ use: keyboard_ })` 接入配置好的 [`keyboard`](../../src/components/plugins/kits/keyboard/plugin.ts)。监听按键、匹配快捷键、跳过输入法组合事件都由 `keyboard` 负责。
 - **只需要模块本身的功能，直接调用模块。** `navigation` 用 FNKit 的 `createStack()` 保存父层位置。`keyboard` 开启临时按键方案时也用它保存各层方案。栈只负责存取值，脱离这两个 Plugin 也能照常使用。
 
 ## 在组件中使用 Plugin
@@ -221,7 +221,7 @@ const view = (
 
 在 [Keyboard 示例](../../src/components/plugins/kits/keyboard/examples/shortcut-counter.tsx) 中，用 Tab 聚焦卡片，按 ↑ 和 Shift+↑ 把计数从 0 加到 11。按 Enter 请求清零后，方向键暂停计数。按 Esc 保留 11，或再按 Enter 清零。两种操作都会恢复计数快捷键。
 
-[`keyboard`](../../src/components/plugins/kits/keyboard/keyboard.ts) 可以单独使用。`+` 连接同时按下的键，逗号让多个快捷键共用一个动作。按键名不区分大小写，修饰键顺序不限，必须全部匹配。例如按 Ctrl+J 只触发 `ctrl+j`，不会触发 `j`。
+[`keyboard`](../../src/components/plugins/kits/keyboard/plugin.ts) 可以单独使用。`+` 连接同时按下的键，逗号让多个快捷键共用一个动作。按键名不区分大小写，修饰键顺序不限，必须全部匹配。例如按 Ctrl+J 只触发 `ctrl+j`，不会触发 `j`。
 
 ```tsx
 return <Card use={keyboard({
@@ -277,7 +277,7 @@ controller.pop() // 结束编辑后恢复 Esc 关闭面板。
 
 在[旅行目的地示例](../../src/components/plugins/kits/navigation/examples/travel-destinations.tsx)中聚焦卡片，依次按 →、Enter、→、Enter，路径变成「江苏 / 苏州 / 拙政园」。连按两次 Esc，先回到苏州，再回到江苏。
 
-[`navigation`](../../src/components/plugins/kits/navigation/navigation.ts) 已经配置了 `keyboard`。卡片自身聚焦时，方向键在同层移动，Home 和 End 跳到首尾。下面的「下一项」按钮和方向键共用同一个 `controller.current`，卡片会显示最新位置。
+[`navigation`](../../src/components/plugins/kits/navigation/plugin.ts) 已经配置了 `keyboard`。卡片自身聚焦时，方向键在同层移动，Home 和 End 跳到首尾。下面的「下一项」按钮和方向键共用同一个 `controller.current`，卡片会显示最新位置。
 
 ```tsx
 const { plugin: navigation_, controller } = configPlugin(navigation, {
@@ -298,7 +298,7 @@ return (
 
 ## 多入口菜单
 
-两个按钮可以共用一份菜单。只配置一次 [`menu`](../../src/components/plugins/kits/menu/menu.ts)，把同一个 `trigger` 交给两个按钮，把 `body` 交给一张卡片。下面的例子会显示刚执行的动作。
+两个按钮可以共用一份菜单。只配置一次 [`menu`](../../src/components/plugins/kits/menu/plugin.ts)，把同一个 `trigger` 交给两个按钮，把 `body` 交给一张卡片。下面的例子会显示刚执行的动作。
 
 ```tsx
 const actions = ['复制', '重命名']

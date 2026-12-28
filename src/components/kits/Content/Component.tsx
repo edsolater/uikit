@@ -5,7 +5,7 @@
  * 横排、纵排和网格由 Flex、Grid 负责；完整的独立文章使用 Article。
  */
 import { untrack, val } from '@/foundation'
-import { Piv } from '../../Piv/Piv'
+import { Piv } from '../../Piv'
 import { kit, useNestingLevel } from '../../tools/kit'
 import {
   componentName,

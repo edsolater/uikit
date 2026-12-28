@@ -6,7 +6,7 @@
  * 组件实现按这份输入契约创建内容。
  */
 import type { KitProps, KitController } from '../../tools/kit'
-import type { PivSupportedElementTag } from '../../Piv/domMap'
+import type { PivSupportedElementTag } from '../../Piv'
 import {
   type BoardVariantProps,
   type BoardSizeProps,

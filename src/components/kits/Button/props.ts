@@ -4,7 +4,7 @@
  * 动作执行与状态能力由同名组件实现，样式配置由样式文件拥有。
  */
 import type { KitController, KitProps } from '../../tools/kit'
-import type { EventListenerInput } from '../../Piv/on/event-declarations'
+import type { EventListenerInput } from '../../Piv'
 import type { VariantProps } from '../utils/parseVariantProps'
 import type { StatusProps, StatusController } from '../utils/parseStatusProps'
 import type { ButtonStyleConfig } from './styles'

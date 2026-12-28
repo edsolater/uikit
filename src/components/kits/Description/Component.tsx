@@ -5,7 +5,7 @@
  *
  * 标题层级和配对由所属组件决定。
  */
-import { Piv } from '../../Piv/Piv'
+import { Piv } from '../../Piv'
 import { kit } from '../../tools/kit'
 import {
   componentName,

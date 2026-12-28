@@ -3,17 +3,17 @@ import { flush } from 'solid-js'
 import { render } from '@solidjs/web'
 import { afterEach, expect, test, vi } from 'vitest'
 import { createState, onCleanup, val } from '@/foundation'
-import { Piv } from '../Piv'
+import { Piv } from '..'
 import { createToggle } from '@/capabilities'
-import { configPlugin } from '../../plugins/tools/configPlugin'
-import { createInactivePlugins } from '../../plugins/tools/createInactivePlugins'
-import { createInactivePlugin } from '../../plugins/tools/createInactivePlugin'
+import { configPlugin } from '../../plugins/tools'
+import { createInactivePlugins } from '../../plugins/tools'
+import { createInactivePlugin } from '../../plugins/tools'
 import {
   createInternalDrag,
   findInternalDropTarget,
 } from '../../plugins/kits/dragSession'
-import { draggable } from '../../plugins/kits/dragAndDrop/draggable/draggable'
-import { droppable } from '../../plugins/kits/dragAndDrop/droppable/droppable'
+import { draggable } from '../../plugins/kits/dragAndDrop'
+import { droppable } from '../../plugins/kits/dragAndDrop'
 
 let dispose: (() => void) | undefined
 afterEach(() => {

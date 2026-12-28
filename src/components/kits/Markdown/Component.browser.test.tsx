@@ -18,7 +18,7 @@ import {
   type MarkdownController,
 } from '@/components'
 import { cssRoot } from '@/style-system'
-import { ElementDeclarationsContext } from '../../Piv/elementDeclarations'
+import { ElementDeclarationsContext } from '../../Piv'
 import '@/css/uikit-root.css'
 
 let dispose: (() => void) | undefined

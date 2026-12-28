@@ -6,10 +6,10 @@
  * 祖先只需描述环境，后代的具体样式自行决定是否响应、怎样响应。
  */
 import type { Rules } from '../../rule'
-import { declare } from '../../operations/declare'
-import { isDarkTheme, isReducedMotion } from '../conditions/environment'
+import { declare } from '../../operations'
+import { isDarkTheme, isReducedMotion } from '../conditions'
 import { token, conditionToken } from '../../token'
-import { isHovered, isActive, isFocused, isFocusedWithin, isFocusVisible } from '../conditions/interaction'
+import { isHovered, isActive, isFocused, isFocusedWithin, isFocusVisible } from '../conditions'
 import { stateCondition } from '../../state-condition'
 
 /** 所在区域给后代的排版建议，默认是 `block`。Text 提供 `inline-block`，让采纳建议的图标随文字排版。 */

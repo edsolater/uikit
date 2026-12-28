@@ -5,7 +5,7 @@
  *
  * 渲染行为由同名组件实现，样式仍归所属样式文件。
  */
-import type { TooltipController } from '../../plugins/kits/tooltip/tooltip'
+import type { TooltipController } from '../../plugins/kits/tooltip'
 import type { JSXable } from '../../tools/toJSX'
 import {
   type KitProps,

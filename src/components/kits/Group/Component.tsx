@@ -1,5 +1,5 @@
 /** 把共同描述同一主体的信息归在一起，并留出组间距离。 */
-import { Piv } from '../../Piv/Piv'
+import { Piv } from '../../Piv'
 import { kit } from '../../tools/kit'
 import { componentName, type GroupProps, type GroupTag } from './props'
 import './styles'

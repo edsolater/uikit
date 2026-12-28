@@ -5,7 +5,7 @@
  *
  * 让板块层级和导航位置由同一份标题内容表达。
  */
-import { Piv } from '../../Piv/Piv'
+import { Piv } from '../../Piv'
 import { kit, useAncestorNestingLevel } from '../../tools/kit'
 import {
   componentName,

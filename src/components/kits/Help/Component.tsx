@@ -5,11 +5,11 @@
  *
  * 让字段标题和其他界面都能组合相同的帮助组件。
  */
-import { Piv } from '../../Piv/Piv'
+import { Piv } from '../../Piv'
 import { withDefault } from '@/foundation'
 
-import { configPlugin } from '../../plugins/tools/configPlugin'
-import { tooltip } from '../../plugins/kits/tooltip/tooltip'
+import { configPlugin } from '../../plugins/tools'
+import { tooltip } from '../../plugins/kits/tooltip'
 import { kit } from '../../tools/kit'
 import {
   componentName,

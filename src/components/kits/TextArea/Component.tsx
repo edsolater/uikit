@@ -11,11 +11,11 @@ import {
   componentName,
   type TextAreaProps,
 } from './props'
-import { Piv } from '../../Piv/Piv'
+import { Piv } from '../../Piv'
 import { createFieldId } from '../Field'
 import './styles'
-import { configPlugin } from '../../plugins/tools/configPlugin'
-import { typeable } from '../../plugins/kits/typeable/typeable'
+import { configPlugin } from '../../plugins/tools'
+import { typeable } from '../../plugins/kits/typeable'
 
 /**
  * 带原生字段身份的多行编辑，保留受控值与表单校验。

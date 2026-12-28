@@ -7,7 +7,7 @@
  */
 import { createDomRef } from '@/capabilities/createDomRef'
 import { val, withDefault } from '@/foundation'
-import { Piv } from '../../Piv/Piv'
+import { Piv } from '../../Piv'
 import { kit } from '../../tools/kit'
 import {
   componentName,

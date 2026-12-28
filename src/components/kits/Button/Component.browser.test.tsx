@@ -47,7 +47,7 @@ import { userEvent } from 'vitest/browser'
 import { createState } from '@/foundation'
 import { Button } from './Component'
 import type { ButtonProps, ButtonAppearance, ButtonController } from './props'
-import { Piv } from '../../Piv/Piv'
+import { Piv } from '../../Piv'
 import { buttonMapping } from './mapping'
 
 import * as globalColors from '@/style-system'
@@ -57,7 +57,7 @@ import {
   paperColor,
 } from '@/style-system'
 import '../../../components/kits/Input'
-import '../../plugins/kits/Popover/popover.style'
+import '../../plugins/kits/Popover/styles'
 
 let dispose: (() => void) | undefined
 const handles: RulesHandle[] = []

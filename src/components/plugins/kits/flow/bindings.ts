@@ -7,7 +7,7 @@
  */
 import { onMount, source, type JSX, type Source } from '@/foundation'
 import { declareTokenStyles } from '@/style-system'
-import { createInactivePlugin, type PluginInput } from '../../tools/createInactivePlugin'
+import { createInactivePlugin, type PluginInput } from '../../tools'
 
 export interface FlowMember {
   id: string

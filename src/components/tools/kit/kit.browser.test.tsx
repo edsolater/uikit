@@ -8,7 +8,7 @@
 import { afterEach, expect, expectTypeOf, test, vi } from 'vitest'
 import { createContext, createState, isState, flush, onCleanup, render, Show, useContext, val } from '@/foundation'
 import type { RefReceiver } from '@/capabilities/createRef'
-import { Piv } from '../../Piv/Piv'
+import { Piv } from '../../Piv'
 import { flexGap } from '../../kits/Flex'
 import type { FlexStyleConfig } from '../../kits/Flex'
 import { cssRoot } from '@/style-system'
@@ -18,7 +18,7 @@ import {
   type KitController,
 } from './kit'
 import { getControllers } from './controllerRegistry'
-import { componentBoundaries } from './ComponentIdentityMarker/ComponentIdentityMarker'
+import { componentBoundaries } from './ComponentIdentityMarker'
 import type { StyleConfig } from '../styleConfig'
 import { Flex } from '../../kits/Flex'
 import type { FlexController } from '../../kits/Flex'
@@ -34,13 +34,13 @@ import { runCommand } from './command'
 import { KitContext, useKitContext } from './kitContext'
 import { Grid } from '../../kits/Grid'
 import type { GridController } from '../../kits/Grid'
-import { focusable } from '../../plugins/kits/focusable/focusable'
-import { clickable } from '../../plugins/kits/clickable/clickable'
-import { configPlugin } from '../../plugins/tools/configPlugin'
+import { focusable } from '../../plugins/kits/focusable'
+import { clickable } from '../../plugins/kits/clickable'
+import { configPlugin } from '../../plugins/tools'
 import {
   createInactivePlugin,
   type PluginResult,
-} from '../../plugins/tools/createInactivePlugin'
+} from '../../plugins/tools'
 
 type FixtureProps = KitProps<{
   $styleConfig: { $gap?: string }

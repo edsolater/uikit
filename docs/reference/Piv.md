@@ -75,4 +75,4 @@ export function TrackingPanel(props: { canRead: Source<boolean> }) {
 ## 继续查阅
 
 - [JSX 中使用 State 与 Source](../guide/JSX与State的简洁写法.md)说明哪些字段可直接传来源，以及何时需要 `val`。
-- `PivProps<Tag>` 可从包根导入。标签、补充声明和原生字段的具体类型见 [PivProps](../../src/components/Piv/Piv.tsx) 及 [DOM 字段](../../src/components/Piv/Dode.tsx)。
+- `PivProps<Tag>` 可从包根导入。标签、补充声明和原生字段的具体类型见 [PivProps](../../src/components/Piv/Component.tsx) 及 [DOM 字段](../../src/components/Piv/Dode.tsx)。

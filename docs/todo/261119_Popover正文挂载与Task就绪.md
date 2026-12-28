@@ -8,7 +8,7 @@
 
 `domProxy` 交付正文元素时，元素可能还没接入文档。例如触发端先收到焦点事件，正文由同一轮渲染稍后接入。程序打开需要等到正文实际挂载。
 
-[Popover 打开入口](../../src/components/plugins/kits/Popover/popover.ts#L257) · [UIKit 的挂载边界](../../src/components/plugins/kits/Popover/SPEC.md#功能定位与当前边界)
+[Popover 打开入口](../../src/components/plugins/kits/Popover/plugin.ts#L257) · [UIKit 的挂载边界](../../src/components/plugins/kits/Popover/SPEC.md#功能定位与当前边界)
 
 ## 挂载等待的接入方式
 

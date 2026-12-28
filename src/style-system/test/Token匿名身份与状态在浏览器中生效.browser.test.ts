@@ -2,11 +2,11 @@
 import { afterEach, expect, test } from 'vitest'
 import { compileRules } from '../css-root'
 import { token } from '../token'
-import { modify } from '../operations/modify'
+import { modify } from '../operations'
 import { add, multiply } from '../pieces/functions/calc'
 import { condition } from '../condition'
 import { modification } from '../modification'
-import { declare } from '../operations/declare'
+import { declare } from '../operations'
 
 afterEach(() => {
   document.body.replaceChildren()

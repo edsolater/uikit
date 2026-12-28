@@ -1,8 +1,8 @@
 /** 交付单个面板标签的名称、当前状态和激活行为。 */
 import { source, val } from '@/foundation'
 import { declareTokenStyles } from '@/style-system'
-import { Piv } from '../../Piv/Piv'
-import { clickable } from '../../plugins/kits/clickable/clickable'
+import { Piv } from '../../Piv'
+import { clickable } from '../../plugins/kits/clickable'
 import { kit } from '../../tools/kit'
 import { type TabProps } from './props'
 import './styles'

@@ -1,12 +1,12 @@
 /** Drag and Drop Example：同一次组合共享内部身份，不同组拒绝。 */
 import { createState, source, val } from '@/foundation'
 import { declareTokenStyles } from '@/style-system'
-import { Piv } from '@/components/Piv/Piv'
+import { Piv } from '@/components/Piv'
 import { Card } from '@/components/kits/Card'
 import { Content } from '@/components/kits/Content'
 import './grouped-drag-and-drop.style'
-import { configPlugin } from '../../../tools/configPlugin'
-import { dragAndDrop } from '@/components/plugins/kits/dragAndDrop/dragAndDrop'
+import { configPlugin } from '../../../tools'
+import { dragAndDrop } from '@/components/plugins/kits/dragAndDrop'
 
 type ExampleGroup = ReturnType<typeof dragAndDrop>
 

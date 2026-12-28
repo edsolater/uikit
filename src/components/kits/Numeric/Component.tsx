@@ -3,7 +3,7 @@
  */
 import { src } from '@/foundation'
 import { isFinite } from '@edsolater/fnkit'
-import { tabularNum } from '../../plugins/kits/tabular-num/tabular-num'
+import { tabularNum } from '../../plugins/kits/tabular-num'
 import { kit } from '../../tools/kit'
 import { Text } from '../Text'
 

@@ -5,12 +5,12 @@
  *
  * 上层主体复用同一承载行为，并保留自己的语义身份。
  */
-import { Piv, type PivProps } from '../../Piv/Piv'
+import { Piv, type PivProps } from '../../Piv'
 import { kit, type KitComponentContext } from '../../tools/kit'
 import { source } from '@/foundation'
 import { contextSize, declareTokenStyles } from '@/style-system'
 
-import type { PivSupportedElementTag } from '../../Piv/domMap'
+import type { PivSupportedElementTag } from '../../Piv'
 import { createVariantPropsParser } from '../utils/parseVariantProps'
 import {
   componentName,

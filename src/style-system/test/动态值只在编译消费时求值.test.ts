@@ -7,7 +7,7 @@ import { createJSSContent, type JSSValue } from '../content'
 import { joinTokens } from '../pieces/token-factory/list'
 import { multiply } from '../pieces/functions/calc'
 import { key } from '../key-definition'
-import { declare } from '../operations/declare'
+import { declare } from '../operations'
 import { modification } from '../modification'
 import { animationName } from '../pieces/token-factory/animation'
 

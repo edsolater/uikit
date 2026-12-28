@@ -6,7 +6,7 @@
  * 让业务值的持有者与输入框的交互过程保持独立。
  */
 import { type KitController, type KitProps } from '../../tools/kit'
-import type { FocusableController } from '../../plugins/kits/focusable/focusable'
+import type { FocusableController } from '../../plugins/kits/focusable'
 import type { NumberInputStep } from './numeric-control'
 
 /** 定位框与组件根使用的统一身份。 */

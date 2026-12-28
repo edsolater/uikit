@@ -27,8 +27,8 @@ import {
   type KitController,
   createPropsDeclaration,
 } from '@/components'
-import { configPlugin } from '../../plugins/tools/configPlugin'
-import { createInactivePlugin } from '../../plugins/tools/createInactivePlugin'
+import { configPlugin } from '../../plugins/tools'
+import { createInactivePlugin } from '../../plugins/tools'
 
 let dispose: (() => void) | undefined
 

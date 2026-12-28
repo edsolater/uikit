@@ -8,8 +8,8 @@
 import { Card } from '..'
 import { Content } from '../../Content'
 import { Flex } from '../../Flex'
-import { configPlugin } from '../../../plugins/tools/configPlugin'
-import { clickable } from '../../../plugins/kits/clickable/clickable'
+import { configPlugin } from '../../../plugins/tools'
+import { clickable } from '../../../plugins/kits/clickable'
 import './appearance-and-size.style'
 
 /**

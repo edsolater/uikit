@@ -1,7 +1,7 @@
 /** 验证页面可见性和焦点能分别跟踪、组合使用，并在作用域释放时停止监听。 */
 import { afterEach, expect, test } from 'vitest'
 import { createEffect, flush, render, state, val, type State } from '@/foundation'
-import { useDocumentFocus } from '@/capabilities/browser/document/focus/hook'
+import { useDocumentFocus } from '@/capabilities/browser/document/focus'
 import { useDocumentVisibility } from './hook'
 
 let dispose: (() => void) | undefined

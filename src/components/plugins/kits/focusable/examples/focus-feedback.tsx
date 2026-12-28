@@ -1,12 +1,12 @@
 /** 默认焦点、宿主自绘与后代焦点使用同一插件能力。 */
-import { focusable } from '../focusable'
-import { Piv } from '../../../../Piv/Piv'
+import { focusable } from '..'
+import { Piv } from '../../../../Piv'
 import { kit, type KitProps } from '../../../../tools/kit'
 import { Card } from '../../../../kits/Card'
 import { Flex } from '../../../../kits/Flex'
 import { Heading } from '../../../../kits/Heading'
 import { Text } from '../../../../kits/Text'
-import { configPlugin } from '../../../tools/configPlugin'
+import { configPlugin } from '../../../tools'
 import './focus-feedback.style'
 
 /** 用真实按钮演示 Tab 和原生焦点，headless 保留示例自己声明的轮廓。 */

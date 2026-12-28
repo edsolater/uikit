@@ -1,10 +1,10 @@
 /** UIKit 的应用根：接入基础样式、默认主题与唯一应用根上下文。 */
 import '@/css/uikit-root.css'
-import { installTextSelectionCapability } from '@/capabilities/browser/document/textSelection'
+import { installTextSelectionCapability } from '@/capabilities/browser/document'
 import { onMount } from '@/foundation'
 import { cssRoot } from '@/style-system'
 import { kit } from '../../tools/kit'
-import { Piv } from '../../Piv/Piv'
+import { Piv } from '../../Piv'
 import { componentName, type UIKitRootProps } from './props'
 import './styles'
 

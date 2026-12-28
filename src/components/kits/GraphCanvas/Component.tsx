@@ -1,9 +1,9 @@
 /** 在可拖动和缩放的画布中排列节点，并沿定向连接呈现活动。 */
 import { createMemo, createState, For, Show, source, untrack, val } from '@/foundation'
 import { declareTokenStyles } from '@/style-system'
-import { Piv } from '../../Piv/Piv'
-import { configPlugin } from '../../plugins/tools/configPlugin'
-import { dragGesture } from '../../plugins/kits/dragGesture/dragGesture'
+import { Piv } from '../../Piv'
+import { configPlugin } from '../../plugins/tools'
+import { dragGesture } from '../../plugins/kits/dragGesture'
 import { kit, type KitComponentContext } from '../../tools/kit'
 import { Board } from '../Board'
 import { Button } from '../Button'

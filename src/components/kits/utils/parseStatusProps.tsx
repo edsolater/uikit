@@ -14,8 +14,8 @@ import {
   type State,
 } from '@/foundation'
 import { untrack } from '@/foundation'
-import type { ShadowProps } from '../../Piv/plugin/mergePivProps'
-import { hasPropDeclaration } from '../../tools/propsDeclaration/shadowProps'
+import type { ShadowProps } from '../../Piv'
+import { hasPropDeclaration } from '../../tools/propsDeclaration'
 
 /** Status Props 中的每一个字段都是可以独立存在、也可以同时成立的状态来源。 */
 export type StatusProps<StatusName extends string> = {

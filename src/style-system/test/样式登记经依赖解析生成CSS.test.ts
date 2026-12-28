@@ -23,7 +23,7 @@ import {
 } from '../condition'
 import { key } from '../key-definition'
 import { registerGlobalJSSKeyInStorage } from '../key'
-import { declare } from '../operations/declare'
+import { declare } from '../operations'
 import { createJSSContent } from '../content'
 import { joinTokens } from '../pieces/token-factory/list'
 import { $margin, $marginLeft } from '../key-registry'
@@ -51,7 +51,7 @@ import { boundary } from '../pieces/mixins/base/boundary'
 import { motionDuration } from '../pieces/tokens/motion'
 import { contextReducedMotion } from '../pieces/tokens/context'
 import { baseSpace } from '../pieces/tokens/space'
-import { lineColor } from '../pieces/tokens/color/colors'
+import { lineColor } from '../pieces/tokens/color'
 
 test('动效按需提供根规则，分隔线在消费者处引用文字变量，空输入不激活', () => {
   expect(compileRules([])).toBe('')

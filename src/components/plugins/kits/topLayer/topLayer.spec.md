@@ -50,7 +50,7 @@ controller.leave()
 ## 边界
 
 - 拥有原位影子 Anchor、基础位置、border-box 尺寸、Popover 状态、提升元素阴影和完整恢复。
-- 自己绑定 `top-layer` class；样式由同领域 `topLayer.style.ts` 登记，调用方不操作内部 selector。
+- 自己绑定 `top-layer` class；样式由同领域 `styles.ts` 登记，调用方不操作内部 selector。
 - `createTopLayerController()` 是原子控制入口，`topLayer` 是它的 Piv 生命周期包装；二者不得分叉实现。
 - 不决定元素为何提升，也不解释提升后的业务位移、动画或交互。
 - 原位影子自动成为 Anchor；Top Layer 独占它的创建、几何、视觉和删除，调用能力不认识其 DOM 或样式。

@@ -13,11 +13,11 @@ import {
   type InternalDropMatch,
 } from '../../dragSession'
 import { cssTokenName } from '@/style-system'
-import { dragX, dragY } from './draggable.style'
+import { dragX, dragY } from './styles'
 import {
   createTopLayerController,
   type TopLayerController,
-} from '../../topLayer/topLayer'
+} from '../../topLayer'
 
 /** 已接入节点的一次拖动配置；激活距离以 CSS px 计。 */
 export interface PointerDragOptions {

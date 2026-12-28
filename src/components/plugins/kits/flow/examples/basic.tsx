@@ -1,13 +1,13 @@
 import { createState, For, mapArray, state, val } from '@/foundation'
 import { Tabs } from '@/components/kits/Tabs'
-import { Piv } from '@/components/Piv/Piv'
-import type { FlowGroup } from '../bindings'
+import { Piv } from '@/components/Piv'
+import type { FlowGroup } from '..'
 import { Container } from '@/components/kits/Container'
 import { Content } from '@/components/kits/Content'
 import { TextArea } from '@/components/kits/TextArea'
-import { configPlugin } from '../../../tools/configPlugin'
-import { flow } from '../flow'
-import { flowArea } from '../flowArea'
+import { configPlugin } from '../../../tools'
+import { flow } from '..'
+import { flowArea } from '..'
 import './basic.style'
 
 /**

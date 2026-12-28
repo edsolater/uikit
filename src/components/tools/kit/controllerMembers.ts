@@ -4,8 +4,8 @@
  */
 import { getOrInsert, isFunction } from '@edsolater/fnkit'
 import { createRenderEffect, onCleanup } from '@/foundation'
-import { toListenerDiscriptorPairs, type EventListeners } from '../../Piv/on/event-declarations'
-import { bindPluginMembers } from '../propsDeclaration/plugins'
+import { toListenerDiscriptorPairs, type EventListeners } from '../../Piv'
+import { bindPluginMembers } from '../propsDeclaration'
 
 /** 只有这些事件需要让浏览器真正执行操作，通知由原监听器接收。 */
 type NativeAction = 'focus' | 'blur' | 'click'

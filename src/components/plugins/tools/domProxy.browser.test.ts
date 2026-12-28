@@ -2,7 +2,7 @@ import { createMemo, createRoot, createSignal, flush } from 'solid-js'
 import { render } from '@solidjs/web'
 import { expect, test, vi } from 'vitest'
 import { createComponent } from '@/foundation'
-import { Piv } from '@/components/Piv/Piv'
+import { Piv } from '@/components/Piv'
 import { isPromiseResultProxy, task } from '@edsolater/fnkit'
 import { configPlugin } from './configPlugin'
 import {

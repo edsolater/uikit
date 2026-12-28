@@ -32,8 +32,8 @@ import { ElementDeclarationsContext, type ElementDeclarations } from './elementD
 import {
   toEventListenersList,
   type EventListeners,
-} from './on/event-declarations'
-import { consumeEventListeners } from './on/event-listeners'
+} from './on'
+import { consumeEventListeners } from './on'
 import { consumeDomRefs, type PivDomRef } from './domRef'
 import { normalizeJSXChildren, normalizeJSXValue, type JSXable } from '../tools/toJSX'
 

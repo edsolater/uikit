@@ -1,7 +1,7 @@
 /** 状态灯在可见说明旁显示一个可随状态变化的圆点。 */
 import { state, val } from '@/foundation'
 import { declareTokenStyles } from '@/style-system'
-import { Piv } from '../../Piv/Piv'
+import { Piv } from '../../Piv'
 import { kit } from '../../tools/kit'
 import {
   componentName,

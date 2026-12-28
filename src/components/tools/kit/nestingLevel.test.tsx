@@ -3,7 +3,7 @@
 import { val, untrack } from '@/foundation'
 import { render } from '@solidjs/web'
 import { expect, test } from 'vitest'
-import { Piv } from '../../Piv/Piv'
+import { Piv } from '../../Piv'
 import { UIKitRoot } from '../../kits/UIKitRoot'
 import { kit, type KitProps } from './kit'
 import { useNestingLevel, type NestingLevel } from './nestingLevel'

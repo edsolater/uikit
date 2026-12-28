@@ -5,7 +5,7 @@ import type { JSSValuable } from '../content'
 import { afterEach, expect, test } from 'vitest'
 import { compileRules } from '../css-root'
 import { add, multiply } from '../pieces/functions/calc'
-import { modify } from '../operations/modify'
+import { modify } from '../operations'
 import type { Rules } from '../rule'
 import { whenSettled } from './helpers/when-settled'
 

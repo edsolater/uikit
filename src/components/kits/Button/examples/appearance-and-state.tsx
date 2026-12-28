@@ -7,7 +7,7 @@ import { createRef } from '@/capabilities/createRef'
 import { createDomRef } from '@/capabilities/createDomRef'
 import { Card } from '../../Card'
 import { Content } from '../../Content'
-import { ComponentIdentityMarkerStructureViewTrigger } from '../../../tools/kit/ComponentIdentityMarker/ComponentIdentityMarkerStructureViewTrigger'
+import { ComponentIdentityMarkerStructureViewTrigger } from '../../../tools/kit/ComponentIdentityMarker/trigger'
 import { Text } from '../../Text'
 import { Heading } from '../../Heading'
 

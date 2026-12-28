@@ -6,10 +6,10 @@ import { createState, onCleanup, val, type State } from '@/foundation'
 import { createKitProps } from '../kit/createKitProps'
 import { createPropsDeclaration, hasPropDeclaration, readTerminalProps } from './shadowProps'
 import type { UseInput } from './plugins'
-import { configPlugin } from '../../plugins/tools/configPlugin'
-import { createInactivePlugin } from '../../plugins/tools/createInactivePlugin'
+import { configPlugin } from '../../plugins/tools'
+import { createInactivePlugin } from '../../plugins/tools'
 import { createPropsController } from '../createPropsController'
-import { pivPropAccumulation } from '../../Piv/plugin/mergePivProps'
+import { pivPropAccumulation } from '../../Piv'
 
 describe('use 共享最终 Props', () => {
   const supply = createInactivePlugin<{ value: string }, {}, { value: string }>({

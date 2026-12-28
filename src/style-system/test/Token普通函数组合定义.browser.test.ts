@@ -3,8 +3,8 @@ import { afterEach, expect, test } from 'vitest'
 import { token, type Token } from '../token'
 import type { JSSValuable } from '../content'
 import { compileRules } from '../css-root'
-import { declare } from '../operations/declare'
-import { modify } from '../operations/modify'
+import { declare } from '../operations'
+import { modify } from '../operations'
 import { add, multiply } from '../pieces/functions/calc'
 
 afterEach(() => document.body.replaceChildren())

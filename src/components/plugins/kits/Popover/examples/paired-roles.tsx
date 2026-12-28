@@ -7,8 +7,8 @@ import { Content } from '@/components/kits/Content'
 import { Button } from '@/components/kits/Button'
 import { Card } from '@/components/kits/Card'
 import { Text } from '@/components/kits/Text'
-import { configPlugin } from '../../../tools/configPlugin'
-import { popover } from '../popover'
+import { configPlugin } from '../../../tools'
+import { popover } from '..'
 
 /**
  * 展示触发、内容与关闭操作。

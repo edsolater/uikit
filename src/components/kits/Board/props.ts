@@ -9,7 +9,7 @@ import {
   type KitProps,
   type KitController,
 } from '../../tools/kit'
-import type { PivSupportedElementTag } from '../../Piv/domMap'
+import type { PivSupportedElementTag } from '../../Piv'
 import type { VariantProps } from '../utils/parseVariantProps'
 
 /** 组件统一身份，供创建声明和样式关联引用。 */

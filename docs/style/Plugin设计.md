@@ -18,7 +18,7 @@ Plugin 给已有节点增加一项能力。设计时先想清楚使用者要完�
 </Flex>
 ```
 
-[定位插件](../../src/components/plugins/kits/position/position.ts) 设置定位方式、偏移和层叠顺序。数字偏移表示像素，字符串保留 CSS 单位或表达式。偏移可以接受 Source。插件不增加包裹节点，按钮的文字、工具栏的排列方式和各自的视觉外观继续由宿主负责。
+[定位插件](../../src/components/plugins/kits/position/plugin.ts) 设置定位方式、偏移和层叠顺序。数字偏移表示像素，字符串保留 CSS 单位或表达式。偏移可以接受 Source。插件不增加包裹节点，按钮的文字、工具栏的排列方式和各自的视觉外观继续由宿主负责。
 
 ## 名称直接写在定义处
 
@@ -28,7 +28,7 @@ Plugin 给已有节点增加一项能力。设计时先想清楚使用者要完�
 
 框架原样登记 `name`，不添加组件前缀。`drag-gesture`、`dragGesture` 和 `DragGesture` 都可以用作名称，选择器须与声明的拼写和大小写一致。审查时只需核对身份能否准确匹配，无需为统一命名风格而改名。
 
-组合插件的每个角色都遵循同一个约定。以下摘自 [Popover 的角色定义](../../src/components/plugins/kits/Popover/popover.ts)，省略了组合 Controller 的快捷方法。
+组合插件的每个角色都遵循同一个约定。以下摘自 [Popover 的角色定义](../../src/components/plugins/kits/Popover/plugin.ts)，省略了组合 Controller 的快捷方法。
 
 ```ts
 const popover = createInactivePlugins({
@@ -51,9 +51,9 @@ const popover = createInactivePlugins({
 
 能力身份说明宿主接入了什么。暂时禁用交互时，插件仍可能挂载。浏览器决定浮层是否打开、焦点是否可见。插件已知的配置和交互结果由实际宿主提供给 Token。
 
-例如 [droppable](../../src/components/plugins/kits/dragAndDrop/droppable/droppable.ts) 在接收区的 `style` 中直接提供 `drop-hovering` 和 `drop-acceptable`。材料移入但不符合要求时，前者为 1，后者为 0。离开后两者归零。示例用这些值区分拒绝和允许接收，保留原有 DOM 标记。
+例如 [droppable](../../src/components/plugins/kits/dragAndDrop/droppable/plugin.ts) 在接收区的 `style` 中直接提供 `drop-hovering` 和 `drop-acceptable`。材料移入但不符合要求时，前者为 1，后者为 0。离开后两者归零。示例用这些值区分拒绝和允许接收，保留原有 DOM 标记。
 
-Popover 正文从配置提供 `popover-gap` 和 `popover-placement`，分别选择距离和避让方向。显隐依赖原生 `:popover-open`，关闭时才需要的声明由[规则地址](../../src/components/plugins/kits/Popover/popover.style.ts)限定。
+Popover 正文从配置提供 `popover-gap` 和 `popover-placement`，分别选择距离和避让方向。显隐依赖原生 `:popover-open`，关闭时才需要的声明由[规则地址](../../src/components/plugins/kits/Popover/styles.ts)限定。
 
 ## 父布局如何识别自行定位的子项
 

@@ -6,7 +6,7 @@
  * 控件可以沿用字段标题关联的身份，容器继续转交剩余声明。
  */
 import { state, untrack, val } from '@/foundation'
-import type { PivProps } from '../../Piv/Piv'
+import type { PivProps } from '../../Piv'
 import { useController } from '../../tools/kit'
 import { Field } from './Component'
 

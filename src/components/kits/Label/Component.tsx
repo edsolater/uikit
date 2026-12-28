@@ -7,9 +7,9 @@
  */
 import { Show, val, withDefault } from '@/foundation'
 import { Help } from '../Help'
-import { Piv } from '../../Piv/Piv'
+import { Piv } from '../../Piv'
 
-import { hasTooltipContent } from '../../plugins/kits/tooltip/tooltip'
+import { hasTooltipContent } from '../../plugins/kits/tooltip'
 
 import { kit } from '../../tools/kit'
 

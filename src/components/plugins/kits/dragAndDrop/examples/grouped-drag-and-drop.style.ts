@@ -26,7 +26,7 @@ import {
   motionDuration,
   motionEasing,
 } from '@/style-system'
-import '../droppable/droppable.style'
+import '../droppable'
 
 /** 卡片和接收区共享的过渡时长。 */
 const duration = multiply(motionDuration, 2 / 3)

@@ -1,8 +1,8 @@
 /** 用真实 DOM 与 ResizeObserver 验收尺寸 Token 的使用、移动和释放。 */
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { createState, flush, render, state, val } from '@/foundation'
-import { Piv } from '@/components/Piv/Piv'
-import { ElementDeclarationsContext } from '@/components/Piv/elementDeclarations'
+import { Piv } from '@/components/Piv'
+import { ElementDeclarationsContext } from '@/components/Piv'
 import { bindStyleConfig } from '@/components/tools/styleConfig'
 import { createTokenStyleReader, cssTokenName, compileCSS, condition, createJSSContent, cssRoot, key, multiply, ph, pw, rule, sh, sw, token, toNearestSpace, type RulesHandle } from '../index'
 

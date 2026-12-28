@@ -6,7 +6,7 @@
  * 让未挂载内容也有占位依据，共享尺寸观察与记录。
  */
 import { getOrInsert } from '@edsolater/fnkit'
-import { getElementSizeMemory } from '@/capabilities/sizeMemory/sizeMemory'
+import { getElementSizeMemory } from '@/capabilities/sizeMemory'
 
 /** 内容在两个尺寸分组中的稳定身份。 */
 export interface StableCellIdentity {

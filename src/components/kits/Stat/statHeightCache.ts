@@ -1,5 +1,5 @@
 /** 按 Stat 位置和内容宽度读取上次自然高度，并保存本次真实内容的最新测量。 */
-import { createIndexedDBStore } from '@/capabilities/browser/indexedDB/store'
+import { createIndexedDBStore } from '@/capabilities/browser/indexedDB'
 
 type StatHeight = { widthBucket: number; heightPx: number }
 type StatHeightMemory = {

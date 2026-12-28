@@ -14,8 +14,8 @@ export {
   type EventListenerDiscriptorPair,
   type EventListenerDeclaration,
   type EventListeners,
-} from './Piv/on/event-declarations'
-export * from './Piv/plugin/mergePivProps'
+} from './Piv'
+export { mergePivProps, pivPropAccumulation, type ShadowProps } from './Piv'
 export {
   createPropsDeclaration,
   hasPropDeclaration,
@@ -23,18 +23,18 @@ export {
   type PropsDeclarationInput,
   type PropsDeclarationOptions,
   type PropAccumulation,
-} from './tools/propsDeclaration/shadowProps'
-export { collectPluginDeclarations } from './tools/propsDeclaration/plugins'
-export * from './Piv/plugin/structure'
-export { Piv, type PivProps } from './Piv/Piv'
-export * from './Piv/type'
+} from './tools/propsDeclaration'
+export { collectPluginDeclarations } from './tools/propsDeclaration'
+export { createPivStructure } from './Piv'
+export { Piv, type PivProps } from './Piv'
+export { type Accessable, type AccessablePropValueWrapper } from './Piv'
 export { UIKitRoot } from './kits/UIKitRoot'
 export type {
   UIKitRootProps,
   UIKitRootController,
 } from './kits/UIKitRoot'
 export type { ComponentIdentityMarkerDisplayProps } from './tools/kit'
-export { ComponentIdentityMarkerStructureViewTrigger } from './tools/kit/ComponentIdentityMarker/ComponentIdentityMarkerStructureViewTrigger'
+export { ComponentIdentityMarkerStructureViewTrigger } from './tools/kit/ComponentIdentityMarker/trigger'
 export { componentIdentityMarkerStructureViewTriggerOffset } from './tools/kit'
 export {
   componentIdentityMarkerStructureViewMaskColor,
@@ -249,34 +249,63 @@ export {
   type VariantPropsParseResult,
 } from './kits/utils/parseVariantProps'
 export * from './kits/utils/parseStatusProps'
-export * from './plugins/kits/dragAndDrop/dragAndDrop'
-export { flow, type FlowOptions } from './plugins/kits/flow/flow'
-export { flowArea } from './plugins/kits/flow/flowArea'
-export type { FlowAreaOptions, FlowAreaController, FlowGroup, FlowMember, FlowDivider } from './plugins/kits/flow/bindings'
-export { absolute, fixed, type PositionOptions } from './plugins/kits/position/position'
-export * from './plugins/tools/createInactivePlugin'
-export { configPlugin } from './plugins/tools/configPlugin'
-export * from './plugins/tools/createInactivePlugins'
-export { taskDOMReady } from './plugins/tools/taskDOMReady'
-export * from './plugins/kits/clickable/clickable'
-export { link, type LinkOptions } from './plugins/kits/link/link'
-export * from './plugins/kits/focusable/focusable'
-export * from './plugins/kits/keyboard/keyboard'
-export { menu, type MenuOptions, type MenuController } from './plugins/kits/menu/menu'
-export * from './plugins/kits/navigation/navigation'
-export * from './plugins/kits/typeable/typeable'
-export * from './plugins/kits/dragGesture/dragGesture'
-export * from './plugins/kits/dragAndDrop/draggable/draggable'
-export * from './plugins/kits/dragAndDrop/droppable/droppable'
-export * from './plugins/kits/dragAndDrop/droppable/dropContext'
-export * from './plugins/kits/hoverable/hoverable'
-export * from './plugins/kits/tabular-num/tabular-num'
-export * from './plugins/kits/topLayer/topLayer'
+export { dragAndDrop } from './plugins/kits/dragAndDrop'
+export { flow, type FlowOptions } from './plugins/kits/flow'
+export { flowArea } from './plugins/kits/flow'
+export type { FlowAreaOptions, FlowAreaController, FlowGroup, FlowMember, FlowDivider } from './plugins/kits/flow'
+export { absolute, fixed, type PositionOptions } from './plugins/kits/position'
+export {
+  pluginMarker,
+  type PluginAddProps,
+  type Plugin,
+  getHostMembers,
+  type PluginCoreContext,
+  type PluginCore,
+  type PluginInput,
+  type PluginResult,
+  type InactivePlugin,
+  isPlugin,
+  readPlugin,
+  createInactivePlugin,
+} from './plugins/tools'
+export { configPlugin } from './plugins/tools'
+export { type PluginsOptions, type InactivePlugins, createInactivePlugins } from './plugins/tools'
+export { taskDOMReady } from './plugins/tools'
+export * from './plugins/kits/clickable'
+export { link, type LinkOptions } from './plugins/kits/link'
+export * from './plugins/kits/focusable'
+export * from './plugins/kits/keyboard'
+export { menu, type MenuOptions, type MenuController } from './plugins/kits/menu'
+export * from './plugins/kits/navigation'
+export * from './plugins/kits/typeable'
+export * from './plugins/kits/dragGesture'
+export {
+  type DraggableOptions,
+  type DraggableController,
+  draggablePluginCore,
+  draggable,
+} from './plugins/kits/dragAndDrop'
+export {
+  type DroppableOptions,
+  type DroppableController,
+  droppablePluginCore,
+  droppable,
+} from './plugins/kits/dragAndDrop'
+export {
+  type InternalDropContext,
+  type ExternalDropContext,
+  type DropContext,
+  createInternalDropContext,
+  createExternalDropContext,
+} from './plugins/kits/dragAndDrop'
+export * from './plugins/kits/hoverable'
+export * from './plugins/kits/tabular-num'
+export * from './plugins/kits/topLayer'
 export {
   tooltip,
   type TooltipOptions,
   type TooltipController,
-} from './plugins/kits/tooltip/tooltip'
+} from './plugins/kits/tooltip'
 export * from './tools/defaultProps'
 export { toJSX, type JSXable } from './tools/toJSX'
 export * from './tools/type'

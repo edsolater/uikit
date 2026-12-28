@@ -3,7 +3,7 @@ import { atom } from './atom'
 import { compileRules } from './css-root'
 import { add, multiply } from './pieces/functions/calc'
 import { token, createTokenStyleReader } from './token'
-import { modify } from './operations/modify'
+import { modify } from './operations'
 
 test('同一连续值驱动乘法和分段选择，映射首项与外层末项分别优先', () => {
   const heat = token(0, { name: 'sample-heat', address: ':root', cases: { low: '<0.5', lower: '<0.3' } })

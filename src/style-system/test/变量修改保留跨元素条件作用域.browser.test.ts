@@ -10,8 +10,8 @@ import { token, type TokenAddress } from '../token'
 import { afterEach, test, expect } from 'vitest'
 import { compileRules } from '../css-root'
 import { condition } from '../condition'
-import { declare } from '../operations/declare'
-import { modify } from '../operations/modify'
+import { declare } from '../operations'
+import { modify } from '../operations'
 import { createJSSContent } from '../content'
 afterEach(() => document.body.replaceChildren())
 

@@ -11,7 +11,7 @@ import {
   type SelectProps,
 } from './props'
 import { For, val } from '@/foundation'
-import { Piv } from '../../Piv/Piv'
+import { Piv } from '../../Piv'
 import './styles'
 import { createFieldId } from '../Field'
 

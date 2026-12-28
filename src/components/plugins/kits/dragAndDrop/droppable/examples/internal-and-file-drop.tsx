@@ -4,13 +4,13 @@
  */
 import { createState, source, val } from '@/foundation'
 import { declareTokenStyles } from '@/style-system'
-import { Piv } from '@/components/Piv/Piv'
+import { Piv } from '@/components/Piv'
 import { Card } from '@/components/kits/Card'
 import { Content } from '@/components/kits/Content'
-import { configPlugin } from '../../../../tools/configPlugin'
+import { configPlugin } from '../../../../tools'
 import '@/components/plugins/kits/dragAndDrop/examples/grouped-drag-and-drop.style'
-import { dragAndDrop } from '@/components/plugins/kits/dragAndDrop/dragAndDrop'
-import { droppable } from '@/components/plugins/kits/dragAndDrop/droppable/droppable'
+import { dragAndDrop } from '@/components/plugins/kits/dragAndDrop'
+import { droppable } from '@/components/plugins/kits/dragAndDrop/droppable'
 
 /**
  * 显示刚收到的内容。

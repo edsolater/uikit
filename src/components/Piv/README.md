@@ -10,7 +10,7 @@ Piv 自身不建立 Kit 实例，不能用 `Piv.click` 寻址。操作所属组�
 
 ## Props
 
-[PivProps](Piv.tsx) 提供 `label`、`shadowProps`、`use`。[宿主声明](Dode.tsx) 接收 `as`、`if`、`wrapOutside`、`children`、`id`、`class`、`style`、`htmlProps`、`on`、`domRef`。
+[PivProps](Component.tsx) 提供 `label`、`shadowProps`、`use`。[宿主声明](Dode.tsx) 接收 `as`、`if`、`wrapOutside`、`children`、`id`、`class`、`style`、`htmlProps`、`on`、`domRef`。
 
 ## Token
 
@@ -114,7 +114,7 @@ style/HTML 按字段 key 保留作用域，同 key 换来源由原生 Effect 清
 
 ## 代码落点
 
-- [Piv.tsx](Piv.tsx)：公开契约组合、声明来源与插件展开入口。
+- [Component.tsx](Component.tsx)：公开契约组合、声明来源与插件展开入口。
 - [Dode.tsx](Dode.tsx)：as/if 与底层 DOM 属性契约、条件执行、创建和按字段声明接入绑定。
 - [label.ts](label.ts)：Piv 与结构查看共用的实例名称列表解释。
 - [domMap.tsx](domMap.tsx)：受支持 tag 的裸 JSX 工厂。

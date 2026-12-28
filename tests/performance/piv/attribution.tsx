@@ -4,8 +4,8 @@
  */
 import { createSignal } from 'solid-js'
 import { createComponent, createState, flush, onCleanup, render, val } from '@/foundation'
-import { Dode } from '@/components/Piv/Dode'
-import { Piv } from '@/components/Piv/Piv'
+import { Dode } from '@/components/Piv'
+import { Piv } from '@/components/Piv'
 import { cssRoot } from '@/style-system'
 import '@/css/uikit-root.css'
 

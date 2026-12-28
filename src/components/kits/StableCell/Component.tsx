@@ -6,7 +6,7 @@
  * 独立实例在内容就绪前使用本地占位；Table 等共享布局汇集各格实测后统一分配空间。
  */
 import { createEffect, createState, onCleanup, state, untrack, val } from '@/foundation'
-import { Piv } from '../../Piv/Piv'
+import { Piv } from '../../Piv'
 import { kit } from '../../tools/kit'
 import {
   componentName,

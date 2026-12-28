@@ -10,7 +10,7 @@ import {
   type KitController,
 } from '../../tools/kit'
 
-import type { FocusableController } from '../../plugins/kits/focusable/focusable'
+import type { FocusableController } from '../../plugins/kits/focusable'
 
 /** 组件统一身份，供创建声明和样式关联引用。 */
 export const componentName = 'TextArea'

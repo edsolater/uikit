@@ -1,9 +1,9 @@
 /** Draggable Example：验证原始元素移动不依赖 Droppable。 */
-import { Piv } from '@/components/Piv/Piv'
+import { Piv } from '@/components/Piv'
 import { Card } from '@/components/kits/Card'
 import { Content } from '@/components/kits/Content'
 import '@/components/plugins/kits/dragAndDrop/examples/grouped-drag-and-drop.style'
-import { draggable } from '../draggable'
+import { draggable } from '..'
 
 /**
  * 展示如何用指针拖动卡片。

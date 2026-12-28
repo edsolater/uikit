@@ -18,7 +18,7 @@ import {
   type ConditionInput,
 } from './condition'
 import { isJSSKey, resolveJSSKey, type JSSKey } from './key'
-import { declare, isCSSPair, type Declaration } from './operations/declare'
+import { declare, isCSSPair, type Declaration } from './operations'
 import { registerRule } from './rule-registry'
 import type { JSSValuable } from './content'
 

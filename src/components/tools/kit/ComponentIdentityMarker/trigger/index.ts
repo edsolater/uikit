@@ -1,0 +1,1 @@
+export { ComponentIdentityMarkerStructureViewTrigger } from './StructureViewTrigger'

@@ -8,7 +8,7 @@
 import type { MarkdownNode } from './syntax-tree'
 import type { JSX } from '@/foundation'
 import { declareTokenStyles } from '@/style-system'
-import { Piv } from '../../Piv/Piv'
+import { Piv } from '../../Piv'
 import { Title } from '../Heading'
 import { Link } from '../Link'
 import type { MarkdownRendererInputs, MarkdownRenderers } from './props'

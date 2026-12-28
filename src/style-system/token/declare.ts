@@ -18,7 +18,7 @@ import {
   type JSSContentProtocol,
   type JSSValuable,
 } from '../content'
-import type { Declaration } from '../operations/declare'
+import type { Declaration } from '../operations'
 import { keyPriority, propertyName, type JSSKey } from '../key'
 import { isToken, type Token } from './core'
 import { cssCustomProperty, type CSSCustomProperty } from './css'

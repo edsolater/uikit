@@ -5,14 +5,14 @@
  *
  * 让导航机制与调用方的链接内容各自独立。
  */
-import { configPlugin } from '../../plugins/tools/configPlugin'
-import { Piv } from '../../Piv/Piv'
+import { configPlugin } from '../../plugins/tools'
+import { Piv } from '../../Piv'
 import { kit } from '../../tools/kit'
 import {
   componentName,
   type LinkProps,
 } from './props'
-import { linkAnchor } from '../../plugins/kits/link/link'
+import { linkAnchor } from '../../plugins/kits/link'
 
 /**
  * 保留原生导航和另开页面语义的链接。

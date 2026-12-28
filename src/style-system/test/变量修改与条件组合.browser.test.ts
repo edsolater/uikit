@@ -7,7 +7,7 @@
  */
 import { token } from '../token'
 
-import { modify } from '../operations/modify'
+import { modify } from '../operations'
 import { afterEach, expect, test } from 'vitest'
 import { userEvent } from 'vitest/browser'
 import { add, multiply } from '../pieces/functions/calc'

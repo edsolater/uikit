@@ -9,7 +9,7 @@ import { Show, src, val } from '@/foundation'
 import { isFinite } from '@edsolater/fnkit'
 import { Numeric } from '../Numeric'
 import { Text } from '../Text'
-import { Piv } from '../../Piv/Piv'
+import { Piv } from '../../Piv'
 
 import { kit } from '../../tools/kit'
 

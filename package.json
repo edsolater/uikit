@@ -16,6 +16,10 @@
     "./src/components/kits/*/styles.ts",
     "./dist/components/kits/*/styles.js",
     "**/*.css",
+    "./src/components/plugins/kits/*/styles.ts",
+    "./src/components/plugins/kits/dragAndDrop/*/styles.ts",
+    "./dist/components/plugins/kits/*/styles.js",
+    "./dist/components/plugins/kits/dragAndDrop/*/styles.js",
     "**/*.style.ts",
     "**/*.style.js"
   ],

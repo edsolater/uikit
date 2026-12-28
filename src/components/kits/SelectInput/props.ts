@@ -7,7 +7,7 @@
  */
 import { type KitProps, type KitController } from '../../tools/kit'
 import type { Source } from '@/foundation'
-import type { TooltipOptions } from '../../plugins/kits/tooltip/tooltip'
+import type { TooltipOptions } from '../../plugins/kits/tooltip'
 /** 组件统一身份，供创建声明和样式关联引用。 */
 export const componentName = 'SelectInput'
 

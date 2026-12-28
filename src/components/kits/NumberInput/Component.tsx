@@ -8,11 +8,11 @@
 import { check, createEffect, createState, source, src, val, withDefault, type Val } from '@/foundation'
 import { declareTokenStyles } from '@/style-system'
 import { isFinite } from '@edsolater/fnkit'
-import { Piv } from '../../Piv/Piv'
+import { Piv } from '../../Piv'
 import { kit } from '../../tools/kit'
-import { configPlugin } from '../../plugins/tools/configPlugin'
-import { dragGesture, type DragGestureSample } from '../../plugins/kits/dragGesture/dragGesture'
-import { typeable } from '../../plugins/kits/typeable/typeable'
+import { configPlugin } from '../../plugins/tools'
+import { dragGesture, type DragGestureSample } from '../../plugins/kits/dragGesture'
+import { typeable } from '../../plugins/kits/typeable'
 import { createFieldId } from '../Field'
 import {
   componentName,

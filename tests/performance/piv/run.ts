@@ -39,7 +39,7 @@ const rounds = 5
 const samples: Sample[] = []
 const failures: string[] = []
 const identity = capturePerformanceIdentity([
-  'src/components/Piv/Piv.tsx', 'src/components/Piv/Dode.tsx', 'src/components/Piv/html-props.ts',
+  'src/components/Piv/Component.tsx', 'src/components/Piv/Dode.tsx', 'src/components/Piv/html-props.ts',
   'src/components/Piv/html-prop-binding.ts', 'src/components/Piv/style-binding.ts',
   'src/components/Piv/plugin/mergePivProps.ts', 'src/components/tools/parseStyleConfigProps.ts',
   'tests/performance/piv/fixture.tsx', 'tests/performance/piv/run.ts',

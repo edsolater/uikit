@@ -6,11 +6,11 @@ import { rules, type RulesHandle } from '../rule'
 import { conditionToken, token } from '../token'
 import { stateCondition } from '../state-condition'
 import { hover } from '../pieces/tokens/context'
-import { isDanger, isToned } from '../pieces/conditions/profile'
+import { isDanger, isToned } from '../pieces/conditions'
 import {
   isEnabled,
   isDisabled,
-} from '../pieces/conditions/interaction'
+} from '../pieces/conditions'
 
 const danger = conditionToken(isDanger, 'orderedDanger')
 const toned = conditionToken(isToned, 'orderedToned')

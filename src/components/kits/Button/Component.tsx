@@ -11,8 +11,8 @@
 import { source, val } from '@/foundation'
 import { contextEmphasis, contextSize, declareTokenStyles } from '@/style-system'
 import { kit } from '../../tools/kit'
-import { clickable } from '../../plugins/kits/clickable/clickable'
-import { Piv } from '../../Piv/Piv'
+import { clickable } from '../../plugins/kits/clickable'
+import { Piv } from '../../Piv'
 import { createVariantPropsParser } from '../utils/parseVariantProps'
 import { createStatusPropsParser } from '../utils/parseStatusProps'
 import {

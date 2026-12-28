@@ -19,7 +19,7 @@ Pieces 提供共享值和效果。计算工具和 `atom()` 生成记录依赖的
 
 [名称登记](token/names.ts) 对完整名称和分支统一判重。`token()` 的 `state` 与 `atom()` 共用 [值构造入口](token/value-state.ts)，逐键调用 `tokenByName` 取得选择能力。未登记的键在构造时跳过，后续登记无法补上。检查缺失分支时从这次查找确认键和定义顺序，再查消费位置是否取得了值。实例声明通过 `tokenTarget` 只接受完整名称。
 
-组件或插件已知的输入由实际宿主提供，浏览器条件由 `conditionToken` 在消费位置提供。结构关系、伪元素、支持性和起始样式可以限定整个声明的地址。例如 [Popover](../components/plugins/kits/Popover/popover.style.ts) 只在关闭时提交 `display: none !important`，打开后交还宿主自己的显示方式。
+组件或插件已知的输入由实际宿主提供，浏览器条件由 `conditionToken` 在消费位置提供。结构关系、伪元素、支持性和起始样式可以限定整个声明的地址。例如 [Popover](../components/plugins/kits/Popover/styles.ts) 只在关闭时提交 `display: none !important`，打开后交还宿主自己的显示方式。
 
 [样式入口](index.ts)公开[基础 Mixin 与具体效果](../../docs/style/Mixin设计.md#mixin-能力索引)。Mixin 按印象分类，可以使用相同的 CSS 属性，也可以相互复用。例如 `clickable` 调用 `boundary` 生成焦点轮廓。组件在同一次 `rules()` 调用中组合这些声明与原生属性。
 

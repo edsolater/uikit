@@ -1,9 +1,9 @@
 import { createRoot } from 'solid-js'
 import { expect, test } from 'vitest'
 import { createState, Loading, Show, val, render } from '@/foundation'
-import { Piv } from '../Piv'
+import { Piv } from '../Component'
 import { createPivStructure } from './structure'
-import { createInactivePlugin } from '@/components/plugins/tools/createInactivePlugin'
+import { createInactivePlugin } from '@/components/plugins/tools'
 
 test('能力通过异步目标读取节点，按顺序插入并在释放时清理', async () => {
   const host = document.createElement('div')

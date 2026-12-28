@@ -1,8 +1,8 @@
 /** 组织同一区域内的标签和面板，并保留手动提交的键盘切换。 */
 import { createState, For, Show, state, val, withDefault } from '@/foundation'
 import type { ID, MayArray } from '@edsolater/fnkit'
-import { Piv } from '../../Piv/Piv'
-import type { EventCallback } from '../../Piv/on/event-listeners'
+import { Piv } from '../../Piv'
+import type { EventCallback } from '../../Piv'
 import { kit, type KitComponentContext } from '../../tools/kit'
 import { createFieldElementId } from '../Field'
 import { Tab } from '../Tab'

@@ -1,7 +1,7 @@
 /** 在内容频繁变化时保持信息单元的阅读位置。 */
 import { createEffect, createState, source, val } from '@/foundation'
 import { declareTokenStyles } from '@/style-system'
-import { Piv } from '../../Piv/Piv'
+import { Piv } from '../../Piv'
 import { kit } from '../../tools/kit'
 import {
   componentName,

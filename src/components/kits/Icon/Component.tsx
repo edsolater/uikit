@@ -1,6 +1,6 @@
 /** 绘制随周围字号取档、继承文字颜色的辅助图形。 */
 import { val } from '@/foundation'
-import { Piv } from '../../Piv/Piv'
+import { Piv } from '../../Piv'
 import { kit } from '../../tools/kit'
 import { type IconProps } from './props'
 import './styles'

@@ -6,7 +6,7 @@
  * 渲染行为由同名组件实现，样式仍归所属样式文件。
  */
 import type { JSX } from '@/foundation'
-import type { ClickableController } from '../../plugins/kits/clickable/clickable'
+import type { ClickableController } from '../../plugins/kits/clickable'
 
 import {
   type KitProps,

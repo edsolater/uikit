@@ -12,7 +12,7 @@ import { cacheFn, getOrInsert } from '@edsolater/fnkit'
 import type {
   PropsDeclaration,
   PropSource,
-} from './propsDeclaration/shadowProps'
+} from './propsDeclaration'
 
 /**
  * 按字段名取得本层输入的 State。
